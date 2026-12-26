@@ -4455,5 +4455,10 @@
     "label": "A Linux count gate builds each checkout from one folder that keeps the times of unchanged files, so a relative count no longer cleans the workspace between the base and the candidate. In a fixture with one changed and one unchanged dependency, the pair of counts compiles three dependencies, down from four, and a second attempt compiles two.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite checks merged source for file length and rule ownership before starting independent builds. A new source failure can refuse the landing as soon as it is compared with staging.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

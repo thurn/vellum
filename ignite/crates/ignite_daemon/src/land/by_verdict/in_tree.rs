@@ -82,7 +82,7 @@ impl Landing {
             Heeds::Nothing
         };
         let skips = turns.may_skip();
-        let mut families = recheck.families.to_vec();
+        let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let ran = turns.limited(ctx, || {
             let mut moved = None;

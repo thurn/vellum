@@ -171,3 +171,51 @@ fn a_peer_is_cancelled_while_the_first_confirmation_is_already_visible() {
     assert_eq!(outcome(&gated.run, "alpha:a"), Outcome::Fail);
     runner.join().unwrap();
 }
+
+/// Resolving the rebase changed the input key of the size check. The earlier pass cannot
+/// cover the merged source, and the rule failure must be reported before the other work.
+#[test]
+fn a_resolved_conflict_is_checked_before_other_commands() {
+    let manifest = [family("lint"), family("scan")].concat();
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.land.recheck_on_overlap = vec![name("lint:size"), name("lint:ownership")];
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"lint:size"}
+{"check":"lint:ownership"}
+{"check":"lint:other"}
+{"check":"scan:workspace"}"#
+        .into();
+    let options = RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: ignite_core::protocol::hub::RunStage::Gate,
+        ..options(false)
+    };
+    let tree = TreeId::new("tree-01").unwrap();
+    let gated = world.checks.gate(&world.ctx, &tree, &options);
+    assert!(gated.run.passed(), "{gated:?}");
+    world.launcher.runs.lock().unwrap().clear();
+    world
+        .git
+        .set_object("src", Oid::new("b".repeat(40)).unwrap());
+    world
+        .launcher
+        .script("lint:size", &[Some("fail"), Some("fail")]);
+    world
+        .launcher
+        .script("lint:ownership", &[Some("fail"), Some("fail")]);
+
+    let merged = world.checks.gate(&world.ctx, &tree, &options);
+
+    assert_eq!(outcome(&merged.run, "lint:size"), Outcome::Fail);
+    assert_eq!(outcome(&merged.run, "lint:ownership"), Outcome::Fail);
+    assert_eq!(merged.run.from_cache, 0, "{merged:?}");
+    assert_eq!(world.launcher.commands("lister").len(), 1);
+    let runs = world.launcher.commands("runner");
+    assert_eq!(runs.len(), 2, "{runs:?}");
+    assert!(
+        runs.iter().all(|run| run.len() == 3
+            && run[1..].contains(&"lint:size".to_owned())
+            && run[1..].contains(&"lint:ownership".to_owned())),
+        "{runs:?}"
+    );
+}

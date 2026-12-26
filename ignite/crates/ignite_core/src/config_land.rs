@@ -34,7 +34,8 @@ pub struct Land {
     #[serde(default = "default_max_base_age_hours")]
     pub max_base_age_hours: f64,
     /// Checks to run on the replayed commit when the ticket and the commits since its
-    /// gated base change a common path.
+    /// gated base change a common path. These should be cheap: they run before independent
+    /// checks on the replay, and before the other no-build checks of a full landing gate.
     #[serde(default)]
     pub recheck_on_overlap: Vec<CheckName>,
     /// In verdict mode, when commits have landed since the gated base, run the families

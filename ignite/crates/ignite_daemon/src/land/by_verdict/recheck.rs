@@ -48,6 +48,7 @@ pub(super) struct ReplayRegressions {
 impl Landing {
     /// Runs `recheck` on the replayed commit, and keeps its tree for the next pass when every
     /// check passed. `Ok(Err)` says why the pass ended first.
+    #[allow(clippy::too_many_arguments)]
     fn replay_verdicts(
         &self,
         ctx: &Context,
@@ -56,12 +57,17 @@ impl Landing {
         recheck: &Recheck<'_>,
         options: &RunOptions,
         turns: &mut Turns,
+        replay_s: &mut f64,
+        more: bool,
     ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
         let head = &candidate.head;
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, options, turns)?;
         Ok(ran.map(|ran| {
-            turns.note_recheck(ran.seconds);
-            let keep = turns.keeps_tree() || self.trees.lends_only_tree();
+            *replay_s += ran.seconds;
+            if !more {
+                turns.note_recheck(*replay_s);
+            }
+            let keep = more || turns.keeps_tree() || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
             if keep && passed {
@@ -101,7 +107,7 @@ impl Landing {
     /// compared with the candidate's parent so a failure already on staging goes to its own
     /// ticket. A failure ends the landing's turn before the comparison, except for a check that
     /// [`Landing::judge_on_staging`] compared first.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn check_replay(
         &self,
         ctx: &Context,
@@ -113,6 +119,99 @@ impl Landing {
         turns: &mut Turns,
     ) -> Result<Checked, Stop> {
         steps::step(format!("checking replay {}", short(&candidate.head)));
+        let priority = &ctx.config.land.recheck_on_overlap;
+        let (early, rest): (Vec<_>, Vec<_>) = recheck.checks.iter().cloned().partition(|check| {
+            priority.contains(check)
+                && !recheck.held.contains(check)
+                && !recheck
+                    .families
+                    .iter()
+                    .any(|family| *family == check.family())
+        });
+        let mut replay_s = 0.0;
+        if early.is_empty()
+            || rest.is_empty() && recheck.families.is_empty() && recheck.held.is_empty()
+        {
+            return self.check_replay_part(
+                ctx,
+                holder,
+                candidate,
+                recheck,
+                options,
+                switch_on,
+                turns,
+                &mut replay_s,
+                false,
+            );
+        }
+
+        // Compare failures from the cheap checks with staging before deciding whether the
+        // rest can run. A check already failing there can be excused by the usual comparison.
+        let (early_repairs, rest_repairs): (Vec<_>, Vec<_>) = recheck
+            .repairs
+            .iter()
+            .cloned()
+            .partition(|check| early.contains(check));
+        let first = Recheck {
+            checks: &early,
+            repairs: &early_repairs,
+            families: &[],
+            held: &[],
+            ..*recheck
+        };
+        let first = self.check_replay_part(
+            ctx,
+            holder,
+            candidate,
+            &first,
+            options,
+            switch_on,
+            turns,
+            &mut replay_s,
+            true,
+        )?;
+        let Checked::Ready(mut lines, mut passes, mut cleared) = first else {
+            return Ok(first);
+        };
+        let rest = Recheck {
+            checks: &rest,
+            repairs: &rest_repairs,
+            ..*recheck
+        };
+        match self.check_replay_part(
+            ctx,
+            holder,
+            candidate,
+            &rest,
+            options,
+            switch_on,
+            turns,
+            &mut replay_s,
+            false,
+        )? {
+            Checked::Ready(rest_lines, rest_passes, rest_cleared) => {
+                lines.extend(rest_lines);
+                passes.extend(rest_passes);
+                cleared.extend(rest_cleared);
+                Ok(Checked::Ready(lines, passes, cleared))
+            }
+            ended => Ok(ended),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+    fn check_replay_part(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        candidate: &Rebased,
+        recheck: &Recheck<'_>,
+        options: &RunOptions,
+        switch_on: &[CheckName],
+        turns: &mut Turns,
+        replay_s: &mut f64,
+        more: bool,
+    ) -> Result<Checked, Stop> {
         let replay_options = RunOptions {
             verb: "replay".into(),
             ..options.clone()
@@ -154,17 +253,20 @@ impl Landing {
             ..*recheck
         };
         if recheck.is_empty() {
-            turns.note_recheck(0.0);
-            if !turns.keeps_tree() && !self.trees.lends_only_tree() {
-                turns.kept.free();
+            if !more {
+                turns.note_recheck(*replay_s);
+                if !turns.keeps_tree() && !self.trees.lends_only_tree() {
+                    turns.kept.free();
+                }
             }
             return Ok(Checked::Ready(lines, Vec::new(), Vec::new()));
         }
-        let (replay, held) =
-            match self.replay_verdicts(ctx, holder, candidate, recheck, options, turns)? {
-                Ok(replay) => replay,
-                Err(why) => return Ok(Checked::EndedEarly(why)),
-            };
+        let (replay, held) = match self.replay_verdicts(
+            ctx, holder, candidate, recheck, options, turns, replay_s, more,
+        )? {
+            Ok(replay) => replay,
+            Err(why) => return Ok(Checked::EndedEarly(why)),
+        };
         // What such a check does on `staging` decides nothing, so it is not compared.
         let unproven = held::unproven(recheck.held, &held);
         if !unproven.is_empty() {

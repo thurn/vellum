@@ -201,8 +201,8 @@ fn check_reports_failures_across_fast_and_built_families() {
     assert!(!text.contains("stopped  "), "{text}");
 }
 
-/// When every fast pre-pass check passes, heavier families build and run next without running
-/// the fast checks a second time or double-counting their outcomes.
+/// The overlap check passes on the landing tree before the rest. It runs once, and every
+/// required check still gets a verdict.
 #[test]
 fn passing_no_build_checks_run_once_before_heavy_families() {
     let manifest = [
@@ -211,27 +211,26 @@ fn passing_no_build_checks_run_once_before_heavy_families() {
         family("zlint", ""),
     ]
     .join("\n");
-    let world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.land.recheck_on_overlap = vec![name("zlint:size")];
     *world.launcher.listing.lock().unwrap() =
-        "{\"check\": \"unit:a\"}\n{\"check\": \"zlint:ok\"}\n".to_owned();
+        "{\"check\": \"unit:a\"}\n{\"check\": \"zlint:other\"}\n{\"check\": \"zlint:size\"}\n"
+            .to_owned();
 
     let gated = world.checks.gate(&world.ctx, &tree(), &landing());
 
     assert!(gated.run.passed(), "{gated:?}");
     assert!(!world.builds.requests().is_empty(), "deps built for unit");
-    let runs = world.launcher.commands("runner");
     assert_eq!(
-        runs.iter().filter(|r| r[1] == "zlint:ok").count(),
-        1,
-        "{runs:?}"
+        world.launcher.commands("runner"),
+        [
+            ["runner", "zlint:size"],
+            ["runner", "zlint:other"],
+            ["runner", "unit:a"],
+        ]
     );
-    assert_eq!(
-        runs.iter().filter(|r| r[1] == "unit:a").count(),
-        1,
-        "{runs:?}"
-    );
-    assert_eq!(gated.run.outcomes.len(), 2, "{:?}", gated.run.outcomes);
-    assert_eq!(gated.run.ran, 2);
+    assert_eq!(gated.run.outcomes.len(), 3, "{:?}", gated.run.outcomes);
+    assert_eq!(gated.run.ran, 3);
 }
 
 /// `ignite check` prints a copy-pasteable `rerun` line covering every shown failing check and

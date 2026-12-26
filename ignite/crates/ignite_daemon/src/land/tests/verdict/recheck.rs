@@ -106,6 +106,73 @@ fn separately_passing_edits_that_fail_after_replay_leave_staging_alone() {
     assert!(world.hub.hub.regressions().is_empty());
 }
 
+/// The merge driver combines two edits to a source file. Check the merged file before
+/// building, using the usual comparison when staging already has the same failure.
+#[test]
+fn a_merged_source_check_precedes_the_independent_replay_build() {
+    for (merged_fails, base_fails) in [(false, false), (true, false), (true, true)] {
+        let mut world = in_verdict_mode(super::world_with_checks(vec![
+            ("lint:size", vec!["a.txt"]),
+            ("unit:workspace", vec!["a.txt"]),
+        ]));
+        world.ctx.config.land.recheck_on_overlap = vec!["lint:size".parse().unwrap()];
+        world.ctx.config.land.recheck_builds = true;
+        world.gate.builds.lock().unwrap().push("unit");
+        world
+            .git
+            .land_other(&[("a.txt", "top\nseparator\nbottom\n")]);
+        hold_one_edit(&world);
+        store_verdict(&world, &base_of(&world));
+        world.git.land_other(&[("a.txt", OTHER_EDIT)]);
+        queue_merged_file(&world);
+        if merged_fails {
+            world
+                .gate
+                .broken_by
+                .lock()
+                .unwrap()
+                .push(("lint:size", "a.txt", BOTH_EDITS));
+        }
+        if base_fails {
+            world
+                .gate
+                .broken_by
+                .lock()
+                .unwrap()
+                .push(("lint:size", "a.txt", OTHER_EDIT));
+        }
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        let runs = world.gate.checks_runs.lock().unwrap();
+        let checks: Vec<_> = runs.iter().map(|(_, checks)| checks.as_slice()).collect();
+        if !merged_fails {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert_eq!(checks, [&["lint:size"][..], &["unit:workspace"][..]]);
+        } else if base_fails {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert!(
+                reply.text.contains("lint:size already fails on staging"),
+                "{}",
+                reply.text
+            );
+            assert_eq!(
+                checks,
+                [
+                    &["lint:size"][..],
+                    &["lint:size"][..],
+                    &["unit:workspace"][..]
+                ]
+            );
+        } else {
+            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+            assert!(reply.text.contains("passes on staging"), "{}", reply.text);
+            assert_eq!(checks, [&["lint:size"][..], &["lint:size"][..]]);
+            assert!(world.git.pushes().is_empty());
+        }
+    }
+}
+
 /// Two changes that add to one place of `a.txt` used to conflict. The worker then rebased the
 /// ticket tree, which built everything again at the new base. When a merge driver merges the file,
 /// the landing gates in the tree where it stands and only rechecks the replayed commit.

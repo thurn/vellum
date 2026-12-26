@@ -24,6 +24,9 @@ pub(super) struct Recheck<'a> {
     /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
     /// these say whether it still compiles with what landed since.
     pub families: &'a [String],
+    /// The build families of the whole replay, used to choose a warm checkout even when
+    /// the overlapping source checks run first.
+    pub tree_families: &'a [String],
     /// What the change and the commits landed since its gated base edit. Of `families`, only
     /// the checks whose inputs both touch run (see [`crate::land::both_sides`]).
     pub sides: &'a Sides,
