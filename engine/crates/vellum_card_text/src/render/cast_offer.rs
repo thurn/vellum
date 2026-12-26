@@ -601,5 +601,9 @@ fn from_graveyard(named: String) -> String {
     }
     named
         .replacen(" in your graveyard", " from your graveyard", 1)
-        .replacen(" in an opponent's graveyard", " from an opponent's graveyard", 1)
+        .replacen(
+            " in an opponent's graveyard",
+            " from an opponent's graveyard",
+            1,
+        )
 }

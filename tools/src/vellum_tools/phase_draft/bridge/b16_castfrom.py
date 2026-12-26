@@ -95,7 +95,9 @@ def cast_target(older: Reader) -> Reader:
             raise reject("CastFromZone.duration", "a permission that lasts")
         words = r"\byou may cast (?:up to one )?target\b"
         if not build.optional or re.search(words, build.description, re.I) is None:
-            raise reject("effect:CastFromZone@wording", "not a permission you are given")
+            raise reject(
+                "effect:CastFromZone@wording", "not a permission you are given"
+            )
         subject = target(code.take("target"), build)
         if subject.kind != "GraveyardCard" or build.targets:
             raise reject("effect:CastFromZone@target", "not one graveyard card")
