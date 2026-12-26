@@ -7,6 +7,7 @@
 //! {T}: Exile the top card of your library. Until end of turn, you may play that card without
 //! paying its mana cost. Activate only if there are three or more brick counters on this artifact.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::OraclesVault

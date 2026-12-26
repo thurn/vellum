@@ -8,6 +8,7 @@
 //! God-Pharaoh's Gift and put it onto the battlefield. If you search your library this way,
 //! shuffle. Activate only if there are six or more creature cards in your graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

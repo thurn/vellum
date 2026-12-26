@@ -6,6 +6,7 @@
 //! Oketra can't attack or block unless you control at least three other creatures.
 //! {3}{W}: Create a 1/1 white Warrior creature token with vigilance.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Oketra the True

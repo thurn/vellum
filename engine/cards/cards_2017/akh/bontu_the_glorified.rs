@@ -6,6 +6,7 @@
 //! Bontu can't attack or block unless a creature died under your control this turn.
 //! {1}{B}, Sacrifice another creature: Scry 1. Each opponent loses 1 life and you gain 1 life.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::BontuTheGlorified

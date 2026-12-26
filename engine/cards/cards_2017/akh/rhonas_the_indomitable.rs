@@ -6,6 +6,7 @@
 //! Rhonas can't attack or block unless you control another creature with power 4 or greater.
 //! {2}{G}: Another target creature gets +2/+0 and gains trample until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::RhonasTheIndomitable

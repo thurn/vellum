@@ -6,6 +6,7 @@
 //! Hazoret can't attack or block unless you have one or fewer cards in hand.
 //! {2}{R}, Discard a card: Hazoret deals 2 damage to each opponent.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::HazoretTheFervent

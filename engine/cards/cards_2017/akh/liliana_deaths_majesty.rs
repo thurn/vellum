@@ -7,6 +7,7 @@
 //! Zombie in addition to its other colors and types.
 //! −7: Destroy all non-Zombie creatures.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Liliana, Death's Majesty

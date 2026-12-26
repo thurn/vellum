@@ -5,6 +5,7 @@
 //! Choose an artifact card name. Search target opponent's graveyard, hand, and library for any
 //! number of cards with the chosen name and exile them. Then that player shuffles.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const ARTIFACT: Filter = Filter::Types(Types::ARTIFACT);

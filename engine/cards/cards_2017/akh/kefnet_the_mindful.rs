@@ -6,6 +6,7 @@
 //! Kefnet can't attack or block unless you have seven or more cards in hand.
 //! {3}{U}: Draw a card, then you may return a land you control to its owner's hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::KefnetTheMindful

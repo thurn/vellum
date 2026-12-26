@@ -8,6 +8,7 @@
 //! −10: Creatures you control get +2/+2 until end of turn. Tap all creatures your opponents
 //! control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const YOUR_CREATURES: Filter = Filter::All(&[

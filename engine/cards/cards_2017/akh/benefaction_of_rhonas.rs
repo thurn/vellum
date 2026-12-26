@@ -5,6 +5,7 @@
 //! Reveal the top five cards of your library. You may put a creature card and/or an enchantment
 //! card from among them into your hand. Put the rest into your graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::BenefactionOfRhonas

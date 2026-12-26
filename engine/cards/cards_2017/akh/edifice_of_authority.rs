@@ -7,6 +7,7 @@
 //! abilities can't be activated. Activate only if there are three or more brick counters on this
 //! artifact.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::EdificeOfAuthority
