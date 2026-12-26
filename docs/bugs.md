@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
   `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
   hybrid symbols from `ManaCost::hybrid_plus`.
+
 - A two-player Doomsday game allocated on the heap once, where the search's
   games must allocate nothing. A batch of more than 20 cards is put in order
   with the rules crates' shared sort, `vellum_kernel::sorting`, which built a
