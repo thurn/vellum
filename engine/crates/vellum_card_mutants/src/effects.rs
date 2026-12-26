@@ -161,6 +161,13 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |effect| Effect::ForEachObject { objects, effect }),
             );
         }
+        Effect::WithSavedCount(count, body) => {
+            child(
+                body,
+                format!("{at}, with the saved count"),
+                Rc::new(move |body| Effect::WithSavedCount(count, body)),
+            );
+        }
         Effect::ForEachColor(body) => {
             child(
                 body,
@@ -433,6 +440,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)
+        | Effect::WithSavedCount(_, effect)
         | Effect::ReplaceNextDraw {
             instead: effect, ..
         }

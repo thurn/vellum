@@ -1,6 +1,5 @@
-//! [`Run::instruction`] dispatches each effect. Nested instructions use [`Run::carry_out`].
-//! Instructions act on named objects together or visit them in entry order, with
-//! [`at_once`] keeping the events in one group.
+//! [`Run::instruction`] dispatches each effect; nested ones use [`Run::carry_out`]. They act on
+//! named objects together or in entry order, with [`at_once`] keeping the events in one group.
 //!
 //! Implements: CR 608.2f
 
@@ -17,8 +16,7 @@ use crate::casting::{payment, start};
 use crate::fixed::Full;
 use crate::game::{designations, ending, life, restart, subgame};
 use crate::interpret::run::{Run, exchanged};
-use crate::interpret::scene::Outcome;
-use crate::interpret::{bring, choose, fight, may, named, repeat};
+use crate::interpret::{Outcome, bring, choose, fight, may, named, repeat};
 use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::objects::{copy, linked, one_shot, phasing};
@@ -150,6 +148,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.for_each_object(objects, effect)?;
                 self.registers.outcome
             }
+            Effect::WithSavedCount(count, body) => self.with_saved_count(count, body)?,
             Effect::ForEachColor(body) => crate::interpret::each_color::instruction(self, body)?,
             Effect::OneOf(effects) => {
                 crate::interpret::one_of::instruction(self, effects)?;
@@ -183,6 +182,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 prompt,
             } => choose_cards::cards_instruction(self, player, among, count, (limit, prompt))?,
             Effect::ChooseAtRandom(among) => choose::at_random_instruction(self, among)?,
+            Effect::ChooseRandomUpTo { among, count } => choose::randoms(self, among, count)?,
             Effect::ChooseFor(card) => choose::remember_instruction(self, card)?,
             Effect::LookAt { player, cards } => zones::look_at_instruction(self, player, cards),
             Effect::ChooseValue {

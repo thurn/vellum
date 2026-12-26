@@ -168,6 +168,7 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
         Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::AddRandomMissingCounter { .. }
     ) {
         return true;
@@ -184,7 +185,8 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
     if let Effect::May { effect, .. }
     | Effect::ForEachPlayer { effect, .. }
     | Effect::ForEachObject { effect, .. }
-    | Effect::ForEachColor(effect) = effect
+    | Effect::ForEachColor(effect)
+    | Effect::WithSavedCount(_, effect) = effect
     {
         return has_per_object_mutation(effect);
     }

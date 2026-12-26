@@ -82,6 +82,8 @@ pub(crate) struct Registers<L: Layout> {
     /// What the last instruction to discard discarded, as each card arrived
     /// ([`vellum_card::Objects::Discarded`]), kept in a game with a card that reads it.
     pub(crate) discarded: Vec<ObjectRef<L>>,
+    /// What [`vellum_card::Effect::WithSavedCount`] found, while its body is carried out.
+    pub(crate) saved_count: Option<L::Count>,
     /// What the instructions to exile of this resolution exiled
     /// ([`vellum_card::Objects::ExiledThisWay`]), kept in a game with a card that reads it.
     pub(crate) exiled: Vec<ObjectRef<L>>,
@@ -138,6 +140,7 @@ impl<L: Layout> Default for Registers<L> {
             tapped: Vec::new(),
             milled: Vec::new(),
             discarded: Vec::new(),
+            saved_count: None,
             exiled: Vec::new(),
             exiled_permanents: Vec::new(),
             put_into_graveyard: Vec::new(),

@@ -90,6 +90,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),
         Effect::ChooseAtRandom(o) => objects_of(o, Effect::ChooseAtRandom, &mut add),
+        Effect::ChooseRandomUpTo { among, count } => objects_of(
+            among,
+            |among| Effect::ChooseRandomUpTo { among, count },
+            &mut add,
+        ),
         Effect::NoteLifeTotal(who) => {
             for (name, player) in chooser(who) {
                 add(Kind::EffectPlayers, name, Effect::NoteLifeTotal(player));
@@ -811,6 +816,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::Throw(_)
         | Effect::RollAgain
         | Effect::ForEachColor(_)
+        // The body has its own, and the count is the number its card names.
+        | Effect::WithSavedCount(..)
         => {}
         Effect::Bring(bring) => bring::neighbours(bring, &mut add),
     }

@@ -95,6 +95,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::WithSavedCount(..)
         | Effect::OneOf(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
@@ -103,6 +104,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
         | Effect::Transform(_)
         | Effect::Flip(_)

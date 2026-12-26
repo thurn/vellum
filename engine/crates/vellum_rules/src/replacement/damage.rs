@@ -604,6 +604,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)
+        | Effect::WithSavedCount(_, effect)
         | Effect::ReplaceNextDraw {
             instead: effect, ..
         } => find(effect),
@@ -615,6 +616,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }

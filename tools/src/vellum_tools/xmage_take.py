@@ -63,7 +63,9 @@ def queue_hidden_pick(
                 f"setChoice({who}, {java_string(position.object_name(card))});"
             )
         return True
-    if purpose in SEARCH_PURPOSES or not exporter.cards.hidden_pick(source):
+    if purpose in {*SEARCH_PURPOSES, "replace"} or not exporter.cards.hidden_pick(
+        source
+    ):
         return False
     # XMage asks whether to put a card from the hand before asking which one.
     if card is None:
@@ -92,6 +94,31 @@ def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
     return len(picks) > 1 or any(
         isinstance(i.get("count"), int) and i["count"] > 1 for i in picks
     )
+
+
+def picks_hand_targets(
+    exporter: Exporter, who: str, at: Position, card: str | None, source: str | None
+) -> bool:
+    """Answers a discard of any number of hand cards whose number the rest of the effect
+    keeps ("discard any number of land cards. Put that many ..."), which XMage asks once,
+    as targets from the hand with no yes or no, or a skip for none. Says whether this pick
+    is one of those."""
+    kinds = [
+        (i["kind"], i.get("hidden"))
+        for i in (exporter.cards.instructions(source) if source else [])
+    ]
+    if (
+        at.purpose != "discard"
+        or ("Choose", True) not in kinds
+        or all(k != "WithSavedCount" for k, _ in kinds)
+    ):
+        return False
+    queued = exporter.discard_queued
+    if card is not None:
+        queue_discard(exporter, who, at.object_name(card))
+    elif not (queued and exporter.lines and exporter.lines[-1] is queued[2]):
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    return True
 
 
 def looks_else(cards: Cards, card: str) -> bool:

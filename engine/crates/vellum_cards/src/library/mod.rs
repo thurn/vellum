@@ -230,6 +230,7 @@ mod prevented_this_way;
 mod processing;
 mod proliferating;
 pub mod punisher;
+mod random_and_saved_counts;
 mod random_returns;
 pub mod references;
 mod remembered_objects;
@@ -491,6 +492,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cant_be_attacked::BY_CARD,
     permanent_rules::BY_CARD,
     barred_counters::BY_CARD,
+    random_and_saved_counts::BY_CARD,
     given_embalm::BY_CARD,
     pack_tactics::BY_CARD,
     given_unearth::BY_CARD,

@@ -102,9 +102,11 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::WithSavedCount(..)
         | Effect::Choice(_)
         | Effect::OneOf(_)
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
         | Effect::Counter(_)
         | Effect::CopySpell { .. }

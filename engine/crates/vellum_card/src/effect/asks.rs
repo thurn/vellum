@@ -174,7 +174,8 @@ impl Effect {
                     }
             }
             Effect::ForEachPlayer { effect, .. }
-            | Effect::ForEachColor(effect) => effect.asks(),
+            | Effect::ForEachColor(effect)
+            | Effect::WithSavedCount(_, effect) => effect.asks(),
             // A player who controlled several of the objects chooses which is next.
             Effect::ForEachObject { effect, .. } => {
                 effect.is_by_each_controller() || effect.asks()
@@ -215,6 +216,7 @@ impl Effect {
             } => from.is_some() && !prevention.covers_each_source(),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::DiscardAtRandom { .. }
             | Effect::LookAt { .. }
             | Effect::Counter(_)
@@ -408,9 +410,11 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

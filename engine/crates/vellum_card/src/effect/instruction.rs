@@ -58,6 +58,8 @@ pub enum Effect {
     },
     /// "For each color, ... of that color" ([`super::build::for_each_color`]).
     ForEachColor(&'static Effect),
+    /// [`super::build::with_saved_count`].
+    WithSavedCount(&'static Amount, &'static Effect),
     /// "[Do this] or [do that]", chosen as it resolves ([`super::build::one_of`]).
     OneOf(&'static [Effect]),
     /// "[Body]. [Player] may repeat this process any number of times", or "If [condition],
@@ -99,6 +101,8 @@ pub enum Effect {
     /// One of `[objects]`, chosen uniformly at random, for the next instruction to act on as
     /// [`Objects::Those`]: "a creature card at random from your graveyard" (see CR 609.3).
     ChooseAtRandom(Objects),
+    /// [`super::build::choose_random_up_to`].
+    ChooseRandomUpTo { among: Objects, count: Amount },
     /// Makes [`Objects`] the source's "last chosen card" ([`crate::LentFrom::LastChosen`]).
     ChooseFor(Objects),
     /// "[Player] looks at [cards]", cards of a hidden zone ([`super::build::look_at`]).
@@ -158,8 +162,7 @@ pub enum Effect {
         matching: ExileMatch,
         when_found: &'static Effect,
     },
-    /// "[Player] discovers [value]" ([`super::build::discover`]), and what follows of the
-    /// discovered card ([`super::build::discover_then`]).
+    /// [`super::build::discover`], [`super::build::discover_then`]: "discovers [value]".
     Discover {
         player: Players,
         value: Amount,
@@ -171,16 +174,14 @@ pub enum Effect {
     ExileLinked(Objects),
     /// "Sacrifice [permanents]": each one's controller does (`build::sacrifice`).
     Sacrifice(Objects),
-    /// "[Players] sacrifices [count] [permanents] of their choice" (`build::sacrifice_chosen`). Each
-    /// player is "that player" in the count.
+    /// "[Players] sacrifices [count] [permanents]" (`build::sacrifice_chosen`), a count each.
     SacrificeChosen {
         player: Players,
         filter: Filter,
         count: Amount,
         /// For a nonempty set of types, each permanent satisfies one distinct type.
         distinct_types: Types,
-        /// "Another": the ability's source can't be chosen as the filter's first `AnyOf`
-        /// alternative, or at all for any other filter.
+        /// "Another": the source can't be the first `AnyOf` choice, or any of another filter.
         other: bool,
     },
     /// "Return [objects] to their owners' hands" (see CR 400.3).
@@ -613,8 +614,7 @@ pub enum Effect {
         player: Players,
         instead: &'static Effect,
     },
-    /// "[Objects] gain [keyword] until end of turn. The [keyword] cost is equal to its mana
-    /// cost." Its rules are on the docs of `build::gain_flashback` and `build::gain_harmonize`.
+    /// "[Objects] gain flashback or harmonize": `build::gain_flashback`, `build::gain_harmonize`.
     GainGraveyardCast {
         objects: Objects,
         keyword: GraveyardKeyword,

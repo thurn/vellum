@@ -18,6 +18,7 @@ impl Scope<'_> {
             Some(extra) => Scope {
                 for_a_player: false,
                 for_an_object: false,
+                in_saved_count: false,
                 ..self
             }
             .condition(&extra.condition),
@@ -59,6 +60,7 @@ impl Scope<'_> {
         let outer = Scope {
             for_a_player: false,
             for_an_object: false,
+            in_saved_count: false,
             ..self
         };
         let condition = match self.ability.condition() {

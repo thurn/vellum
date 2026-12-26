@@ -9303,5 +9303,17 @@
     "diff": [
       "Falling Star: flip [-~-] {+it+} onto the [-playing area-] {+battlefield+} from a height of at least one foot . [-~ deals 3 damage to each creature it lands on . tap all creatures dealt damage by ~ .-] if ~ [-doesn't turn-] {+turns over+} completely [-over-] at least once during the flip , {+~ deals 3 damage to the creature cards among+} it [-has no effect-] . {+tap it .+}"
     ]
+  },
+  "Nantuko Cultivator": {
+    "reason": "wording",
+    "note": "The renderer words the choice of any number of land cards as choosing a land card and its owner discarding it; the scenarios discard two lands and none.",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
   }
 }

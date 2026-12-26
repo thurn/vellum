@@ -59,6 +59,7 @@ impl Scope<'_> {
             Some(condition) => Scope {
                 for_a_player: false,
                 for_an_object: false,
+                in_saved_count: false,
                 part: super::Part::Condition,
                 ..self
             }
@@ -321,6 +322,10 @@ impl Scope<'_> {
 
     /// An instruction: itself, and then the instructions it holds. What it may have moved
     /// by its end, with what was moved before it.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per way of holding instructions"
+    )]
     pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
         if let Err(malformed) = self.instruction(effect) {
             return Err(malformed);
@@ -348,6 +353,11 @@ impl Scope<'_> {
                     None => Ok(then),
                 }
             }
+            Branches::Within(body) if matches!(effect, Effect::WithSavedCount(..)) => Scope {
+                in_saved_count: true,
+                ..self
+            }
+            .effect(body),
             Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
             Branches::Unless(effect, cost) => {
                 if let Err(malformed) = self.resolution_cost(cost) {

@@ -543,6 +543,7 @@ impl Scope<'_> {
             | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
@@ -551,6 +552,7 @@ impl Scope<'_> {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }

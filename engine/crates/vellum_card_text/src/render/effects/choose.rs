@@ -6,7 +6,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, types as type_words, with_article};
 use crate::characteristics::Types;
-use crate::effect::{Effect, Objects, PickLimit, Players};
+use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
 use crate::filter::Filter;
 
 /// What an effect whose controller makes every player's keep choices says.
@@ -181,6 +181,85 @@ impl Ctx {
         });
         self.plural = false;
         vec![clause]
+    }
+
+    /// "Choose X cards at random from among [the objects]", where no instruction after it
+    /// makes one sentence with the choice (`Renderer::chosen_at_random`).
+    pub(super) fn choose_randoms(&mut self, among: Objects, count: Amount) -> Vec<String> {
+        let clause = self.clause(Players::You, ("choose", "chooses"), |c| {
+            let count = c.count_of(count, "object", "objects");
+            format!("{count} at random from among {}", c.each_of(among))
+        });
+        self.plural = true;
+        vec![clause]
+    }
+
+    /// "Discard two cards, then draw two cards. For each nonland card discarded this way,
+    /// create a token": the number is kept across the draw. Elsewhere the body says "that
+    /// many" of the number itself.
+    pub(super) fn with_saved_count(&mut self, count: Amount, body: &Effect) -> Vec<String> {
+        if let Amount::Count(&Objects::Matching(&Objects::Discarded, filter)) = count
+            && let Effect::Sequence(
+                [
+                    first @ ..,
+                    Effect::CreateTokens {
+                        player,
+                        token,
+                        count: Amount::Carried,
+                        arrival,
+                    },
+                ],
+            ) = *body
+        {
+            let mut clauses: Vec<_> = (first.iter())
+                .flat_map(|step| self.effect_clauses(step))
+                .collect();
+            let kind = super::super::filters::Kind::Card(None);
+            let card = self.noun(filter, kind).indefinite(kind);
+            let card = card.split_once(' ').map_or(card.as_str(), |(_, noun)| noun);
+            let create = self.create_tokens(*player, token, Amount::Fixed(1), *arrival);
+            clauses.push(format!("for each {card} discarded this way, {create}"));
+            return clauses;
+        }
+        self.effect_clauses(body)
+    }
+
+    /// "Return X cards at random from your graveyard to your hand": the choice and the move
+    /// are one sentence.
+    pub(in crate::render) fn several_at_random_returned(
+        &mut self,
+        choose: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::ChooseRandomUpTo {
+                among:
+                    Objects::InZoneOf {
+                        zone,
+                        players,
+                        filter: Filter::Any,
+                    },
+                count,
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        Some(self.clause(Players::You, ("return", "returns"), |c| {
+            let cards = c.count_of(count, "card", "cards");
+            let from = c.possessive(*players);
+            let to = if *players == Players::You {
+                "your hand"
+            } else {
+                "its owner's hand"
+            };
+            let zone = super::super::filters::zone_name(zone);
+            format!("{cards} at random from {from} {zone} to {to}")
+        }))
     }
 
     pub(super) fn add_random_missing_counter(

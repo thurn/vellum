@@ -89,6 +89,8 @@ impl Ctx {
             } => vec![self.choose_value_noting_type(player, kind, among)],
             Effect::Choice(choice) => vec![self.choice(&choice)],
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
+            Effect::ChooseRandomUpTo { among, count } => self.choose_randoms(among, count),
+            Effect::WithSavedCount(count, body) => self.with_saved_count(*count, body),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
             Effect::CounterInto { spells, zone } => self.counter_into(spells, zone),
@@ -148,8 +150,7 @@ impl Ctx {
             }
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
-                // "Whenever enchanted creature is dealt damage, it deals that much damage":
-                // the trigger has just named the creature.
+                // "It deals that much damage", after a trigger that has just named the creature.
                 let subject = if matches!(from, Objects::TriggeredOn | Objects::Carried)
                     && self.trigger.is_some_and(|trigger| {
                         matches!(
@@ -185,8 +186,7 @@ impl Ctx {
                 )]
             }
             Effect::Fight(first, second) => {
-                // A target an earlier "choose" clause named is "that creature"; inside a "may",
-                // "[player] may have" goes before the bare verb.
+                // A target "choose" named is "that creature"; "may have" precedes the verb.
                 let named = matches!(second, Objects::Target(n) if self.mentioned.get(n.index()) == Some(&true));
                 let second = if named {
                     "that creature".to_owned()

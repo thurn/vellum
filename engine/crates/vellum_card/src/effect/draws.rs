@@ -99,6 +99,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::Choose { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)
             | Effect::ChooseCards { .. }
             | Effect::ChooseValue { .. }
@@ -160,6 +161,7 @@ impl Effect {
             | Effect::Throw(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::WithSavedCount(..)
             | Effect::OneOf(_)
             | Effect::ForEachPlayer { .. }
             | Effect::GainGraveyardCast { .. }

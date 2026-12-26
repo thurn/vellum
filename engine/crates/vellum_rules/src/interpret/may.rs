@@ -401,6 +401,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::WithSavedCount(..)
         | Effect::OneOf(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
@@ -408,6 +409,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
