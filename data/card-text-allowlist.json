@@ -9060,5 +9060,81 @@
       "least",
       "other"
     ]
+  },
+  "Fraying Sanity": {
+    "reason": "wording",
+    "note": "\"Mills X cards, where X is the number of cards put into their graveyard\" and \"mills cards equal to the number of cards that were put into their graveyard\" count the same cards.",
+    "missing": [],
+    "extra": [
+      "were"
+    ]
+  },
+  "Imminent Doom": {
+    "reason": "wording",
+    "note": "The damage is the mana value of the spell that triggered the ability, which equals the number of doom counters as it triggered, so it is the same amount as \"that much\".",
+    "missing": [
+      "much"
+    ],
+    "extra": []
+  },
+  "Liliana's Defeat": {
+    "reason": "wording",
+    "note": "The planeswalker is checked before it moves and both branches destroy it, so it is destroyed once and its controller loses 3 life only if it was a Liliana planeswalker.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "destroy, lose 3 -> destroy, lose 3, destroy"
+  },
+  "Nicol Bolas, God-Pharaoh": {
+    "reason": "wording",
+    "note": "Each opponent chooses two cards from their own hand and exiles them.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Nimble Obstructionist": {
+    "reason": "wording",
+    "note": "Without teammates, the abilities you don't control are exactly the abilities an opponent controls.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Nissa, Genesis Mage": {
+    "reason": "wording",
+    "note": "The renderer says \"untap\" once per target group, and \"any number\" already lets you choose none, which is what \"you may\" says.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [],
+    "order": "untap, look -> untap, untap, look"
+  },
+  "Tenacious Hunter": {
+    "reason": "wording",
+    "note": "\"A creature has a -1/-1 counter on it\" is true exactly when at least one creature on the battlefield has one.",
+    "missing": [],
+    "extra": [
+      "1",
+      "battlefield",
+      "least"
+    ]
+  },
+  "Torment of Hailfire": {
+    "reason": "wording",
+    "note": "\"For each of X\" repeats the instruction X times, as \"repeat the following process X times\" does.",
+    "missing": [
+      "following",
+      "process",
+      "repeat",
+      "time"
+    ],
+    "extra": []
   }
 }

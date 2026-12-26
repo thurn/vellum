@@ -7958,5 +7958,29 @@
     "card": "Giver of Runes",
     "scenario": "generated 38: activate 0 temporary protection then target on next turn on the battlefield",
     "gap": "Vellum asks for the color-or-colorless choice and the Forge harness never matches it with a Forge question, so it cannot drive the protection choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, God-Pharaoh",
+    "scenario": "generated 10: activate ability 1 on the battlefield",
+    "gap": "XMage has each opponent pick the cards to exile as targets, and the exporter queues them as choices, so XMage finds no target answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nissa, Genesis Mage",
+    "scenario": "generated 61: activate ability 2 on the battlefield with no creature among the top six cards",
+    "gap": "The exporter's answer to XMage's look-and-put choice does not put the chosen creature onto the battlefield, so XMage's library holds one card more. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unesh, Criosphinx Sovereign",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unesh, Criosphinx Sovereign",
+    "scenario": "generated 17: cast a matching spell on the battlefield",
+    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
   }
 ]

@@ -8306,5 +8306,64 @@
       "CR 604.3 (https://yawgatog.com/resources/magic-rules/#R6043): ",
       "\"Characteristic-defining abilities function in all zones.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana's Defeat",
+    "scenario": [
+      "generated 10: cast from hand with a regeneration shield on a filter ",
+      "partner"
+    ],
+    "reason": [
+      "apply calls permanent.destroy with noRegen true, so a regeneration ",
+      "shield is ignored, though the card does not say the permanent can't be ",
+      "regenerated."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/l/LilianasDefeat.java#LilianasDefeatEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If ",
+      "the effect of a resolving spell or ability regenerates a permanent, it ",
+      "creates a replacement effect that protects the permanent the next time ",
+      "it would be destroyed this turn. In this case, 'Regenerate ",
+      "[permanent]' means 'The next time [permanent] would be destroyed this ",
+      "turn, instead remove all damage marked on it and its controller taps ",
+      "it. If it's an attacking or blocking creature, remove it from ",
+      "combat.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hostile Desert",
+    "scenario": [
+      "generated 36: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "In the type-changing layer the effect removes the permanent's creature ",
+      "types before adding Elemental, though \"it's still a land\" retains ",
+      "all prior subtypes."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]

@@ -379,6 +379,14 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"turn\b",
         "costs {1} less to cast for each 1 life your opponent have lost thi turn",
     ),
+    # "Add {R} for each 1 life your opponents have lost this turn" arrives here as an amount
+    # equal to "the number of 1 life" they lost, and is rendered as the amount of life they
+    # lost: both are the total of all of them.
+    (
+        r"\b(add an amount of \{[wubrgc]\} equal to the )amount of life each opponent lost "
+        r"this turn\b",
+        r"\1number of 1 life your opponent have lost thi turn",
+    ),
     # A step of every player's turn is "each player's end step" or "each end step".
     (r"\beach player's end step\b", "each end step"),
     # "For each {U}{U} spent to cast it, draw a card" is "draw a card for each ...".
