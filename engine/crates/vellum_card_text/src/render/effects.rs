@@ -504,7 +504,12 @@ impl Ctx {
                     },
             } if *players == player => {
                 let direction = if round_up { "up" } else { "down" };
-                let whose = self.possessive(player);
+                // The subject names a target first, so the library is "their".
+                let whose = if player == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
                 vec![self.clause(player, ("mill", "mills"), |_| {
                     format!("half {whose} library, rounded {direction}")
                 })]

@@ -83,8 +83,12 @@ impl Ctx {
         } else {
             None
         };
+        // "You choose a card from it. Exile that card until this creature leaves the
+        // battlefield."
+        let held = matches!(action, Effect::ExileUntilThisLeaves(Objects::Those));
         if players != from
             || (!exile
+                && !held
                 && !exile_if_chosen
                 && discard_if_chosen.is_none()
                 && !matches!(action, Effect::DiscardCards(Objects::Those)))
@@ -110,6 +114,11 @@ impl Ctx {
         if exile {
             self.done_this_way = Some("exiled");
             return Some(vec![reveal, format!("{choose} and exile that card")]);
+        }
+        if held {
+            self.done_this_way = Some("exiled");
+            let until = format!("exile that card until {} leaves the battlefield", self.this);
+            return Some(vec![reveal, choose, until]);
         }
         if exile_if_chosen {
             self.done_this_way = Some("exiled");

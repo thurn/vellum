@@ -164,12 +164,11 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     );
     assert!(text.contains("to your hand"), "{text}");
     assert!(!text.contains("from your graveyard"), "{text}");
-    let put = render_ability(
-        &Ability::triggered(&UPKEEP)
-            .in_graveyard()
-            .only_if(&exists(&this_card_in_graveyard()))
-            .effect(&PUT),
-    );
+    static CHECKED: Ability = Ability::triggered(&UPKEEP)
+        .in_graveyard()
+        .only_if(&exists(&this_card_in_graveyard()))
+        .effect(&PUT);
+    let put = render_ability(&CHECKED);
     assert!(!put.contains("from your graveyard"), "{put}");
     // A definition that never checks where its card is must not read as though it did.
     let unchecked = render_ability(&Ability::triggered(&UPKEEP).in_graveyard().effect(&PUT));

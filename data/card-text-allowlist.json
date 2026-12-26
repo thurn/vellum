@@ -1305,16 +1305,6 @@
     ],
     "extra": []
   },
-  "Greenhouse // Rickety Gazebo": {
-    "reason": "wording",
-    "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",
-    "missing": [
-      "your"
-    ],
-    "extra": [
-      "owner"
-    ]
-  },
   "Victor, Valgavoth's Seneschal": {
     "reason": "wording",
     "note": "The one creature card is chosen from among every player's graveyard and put onto the battlefield under its controller's control, as \"put a creature card from a graveyard onto the battlefield\" says; the other differences restate which resolution this is.",
@@ -6487,14 +6477,6 @@
       "long"
     ]
   },
-  "Kitesail Freebooter": {
-    "reason": "wording",
-    "note": "A card chosen \"from it\", the revealed hand, is a card in that player's hand, and \"it\" after the choice is that card.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
   "Liliana's Standard Bearer": {
     "reason": "wording",
     "note": "A creature that died under your control is a creature you controlled that died.",
@@ -8815,15 +8797,6 @@
       "permanent"
     ],
     "extra": []
-  },
-  "Blood Operative": {
-    "reason": "wording",
-    "note": "The condition counts this card in your graveyard and asks for at least one, which is the card's \"if this card is in your graveyard\".",
-    "missing": [],
-    "extra": [
-      "1",
-      "least"
-    ]
   },
   "Fires of Invention": {
     "reason": "wording",
