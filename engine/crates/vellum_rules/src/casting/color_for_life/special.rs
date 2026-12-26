@@ -8,8 +8,8 @@
 
 use std::ops::AddAssign;
 
+use vellum_card::CostPart;
 use vellum_card::mana::SymbolCount;
-use vellum_card::{ActionSet, CostPart};
 use vellum_kernel::UnsignedNumber;
 
 use super::{numbers, pay_life, pays_none, prompt, unanswerable};
@@ -143,8 +143,7 @@ fn choices<L: Layout>(
         }
         ColorForLife::Unlocking { cost, .. } => {
             let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
-                let paying = Paying::taking(t, ActionSet::UNLOCK_DOOR).owing(life);
-                mana::payable(s, t, player, as_paid(s, t, player, left)?, none, paying)
+                room::payable(s, t, player, left, life)
             })?;
             (found, cost)
         }

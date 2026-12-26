@@ -236,9 +236,7 @@ fn locked_doors<L: Layout>(
         for door in Door::BOTH {
             if let Some(cost) = unlock_cost(s, t, slot, door)
                 && color_for_life::payable_so(s, t, player, cost, 0, |cost, life| {
-                    let paying = Paying::taking(t, ActionSet::UNLOCK_DOOR).owing(life);
-                    let cost = as_paid(s, t, player, cost)?;
-                    mana::payable(s, t, player, cost, Bitboard::EMPTY, paying)
+                    payable(s, t, player, cost, life)
                 })?
             {
                 out.push(Opt::Unlock { slot, door })?;
@@ -246,6 +244,24 @@ fn locked_doors<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The unlock payment uses the same plans as turning a permanent face up. Neither
+/// action asks which objects to tap or sacrifice for mana. Before unlocking the
+/// door, "a player may activate an activated mana ability whenever they have
+/// priority" (see [CR 605.3a]).
+///
+/// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+pub(crate) fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost,
+    life: u16,
+) -> Result<bool, Full> {
+    let paying = Paying::taking(t, ActionSet::UNLOCK_DOOR).owing(life);
+    let cost = as_paid(s, t, player, cost)?;
+    mana::payable_without_outlets(s, t, player, cost, Bitboard::EMPTY, paying)
 }
 
 /// The least life `player` must pay for symbols of a color to unlock `door` of the Room in `slot`.

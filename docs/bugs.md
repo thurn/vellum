@@ -69,6 +69,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/chance.rs` check the move and the
   outcomes within one tree, including when the game outgrows `Small`.
 
+- Previewing a Room unlock panicked when its cost needed mana from tapping
+  two creatures with Supportive Parents. The offer counted the mana, but the
+  payment could not ask which creatures to tap. Both the offer and the choice
+  of how much life to pay now count that mana only after the player activates
+  the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+  checks the offer before activation and unlocks the door afterward.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents
