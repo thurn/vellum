@@ -10,10 +10,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PigmentStorm
-    .abilities(&[Ability::spell()
-        .target(&TargetSpec::creature())
-        .effect(&Effect::DealDamageExcess {
+    .abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
+        &Effect::DealDamageExcess {
             to: Recipients::Permanents(target()),
             amount: Amount::Fixed(5),
-        })])
+        },
+    )])
     .card();
