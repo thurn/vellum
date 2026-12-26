@@ -305,16 +305,16 @@ impl Ctx {
         verb
     }
 
-    /// "Transforms", or "transforms into a Phyrexian" where the trigger asks for a subtype of
-    /// the face the permanent has afterwards.
-    pub(super) fn transforms_verb(trigger: &Trigger) -> String {
+    /// "Transforms", or "transforms into a Phyrexian" where the trigger asks what the permanent
+    /// is afterwards.
+    pub(super) fn transforms_verb(&mut self, trigger: &Trigger) -> String {
         let Subject::A(filter) = trigger.subject else {
             return "transforms".to_owned();
         };
         match transformed_into(filter).1 {
-            Some(subtype) => format!(
+            Some(into) => format!(
                 "transforms into {}",
-                super::super::words::with_article(subtype.name())
+                self.noun(into, Kind::Permanent).indefinite(Kind::Permanent)
             ),
             None => "transforms".to_owned(),
         }

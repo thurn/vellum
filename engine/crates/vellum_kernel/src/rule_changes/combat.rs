@@ -287,6 +287,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
+        | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)

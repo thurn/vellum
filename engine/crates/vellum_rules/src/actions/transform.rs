@@ -8,6 +8,7 @@ use vellum_card::{Objects, Players};
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Stop, Types};
 use crate::continuous::layers;
+use crate::continuous::rule_change::{cant_transform, free_to_transform};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -86,6 +87,9 @@ pub(crate) fn during_replacement<L: Layout>(
     game: &mut Game<'_, L>,
     permanent: Permanent<L>,
 ) -> Result<bool, Full> {
+    if cant_transform(game.state, game.table, permanent.slot()) {
+        return Ok(false);
+    }
     let Some(face) = other_face(game, permanent) else {
         return Ok(false);
     };
@@ -148,6 +152,9 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut affected = Bitboard::EMPTY;
     let objects = run.scene().objects(objects);
+    // Read before the first of them turns over, because they all transform at once.
+    let game = run.game();
+    let objects = free_to_transform(game.state, game.table, objects);
     for &slot in run.in_game_order(objects)?.iter() {
         let (game, resolution) = run.resolving();
         let Some(permanent) = game.state.permanent_at(slot) else {
@@ -184,6 +191,23 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), affected))
+}
+
+/// Those of `objects` that an instruction to transform them would turn over
+/// ([`instruction`]), which "you may transform it" asks about.
+pub(crate) fn transformable<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Bitboard<L::Slot> {
+    let objects = run.permanents(objects).slots();
+    let (game, resolution) = run.resolving();
+    free_to_transform(game.state, game.table, objects).filter(|slot| {
+        game.state.permanent_at(slot).is_some_and(|permanent| {
+            let ignored = resolution.entry.source() == Some(permanent.into())
+                && resolution.entry.source_has_transformed();
+            !ignored && other_face(game, permanent).is_some()
+        })
+    })
 }
 
 /// Exiles a permanent, then returns it to the battlefield transformed under its owner's

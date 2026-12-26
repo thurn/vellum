@@ -221,6 +221,14 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, turning)
         }
+        // Nor about a permanent that can't transform or has no other face.
+        Effect::Transform(objects) => {
+            let turning = crate::actions::transform::transformable(run, objects);
+            if turning.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, turning)
+        }
         Effect::TurnFaceDown(objects) => {
             let turning = run.permanents(objects).slots();
             let game = run.game();
@@ -413,7 +421,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::ReturnTransformedAttached(_)
-        | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::MeldAttacking(_)
         | Effect::Flip(_)

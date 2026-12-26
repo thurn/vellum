@@ -209,6 +209,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
+        | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)
@@ -430,6 +431,7 @@ impl RuleChange {
                 "with creatures that can't become suspected".to_owned()
             }
             (Governed::Crew(_), _) => "with creatures that can't crew Vehicles".to_owned(),
+            (Governed::Transform(_), _) => "with permanents that can't transform".to_owned(),
             (Governed::UmbraArmor(_), _) => "with Auras that have umbra armor".to_owned(),
             (Governed::UntapAtMost { limit, .. }, _) => {
                 format!("untapping at most {limit} of some permanents during their untap step")

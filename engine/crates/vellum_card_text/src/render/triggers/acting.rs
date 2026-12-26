@@ -129,9 +129,11 @@ impl Ctx {
                 self.this.clone(),
             ),
             Subject::AttachedTo => (
-                if trigger.event == TriggerEvent::DiesOrExiled
-                    || (trigger.event == TriggerEvent::Dies
-                        && matches!(self.attached, crate::render::Attached::Aura { .. }))
+                if matches!(
+                    trigger.event,
+                    TriggerEvent::DiesOrExiled | TriggerEvent::Transforms
+                ) || (trigger.event == TriggerEvent::Dies
+                    && matches!(self.attached, crate::render::Attached::Aura { .. }))
                 {
                     "when"
                 } else {

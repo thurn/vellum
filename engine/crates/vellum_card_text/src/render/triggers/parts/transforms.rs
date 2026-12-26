@@ -1,29 +1,27 @@
-//! The subtype a trigger says after "transforms into".
+//! What a trigger says after "transforms into".
 
+use crate::Filter;
 use crate::trigger::TriggerEvent;
 
-/// A filter such as "a Phyrexian you control" split into "you control" and the subtype, so
-/// that the subtype is said after "transforms into". Any other shape is returned whole.
-pub(in super::super) fn transformed_into(
-    filter: crate::Filter,
-) -> (crate::Filter, Option<crate::Subtype>) {
-    if let crate::Filter::All(&[first, second]) = filter {
+/// A filter such as "a Phyrexian you control" or "a non-Human creature you control" split into
+/// "you control" and what the permanent is, so that the latter is said after "transforms into".
+/// Any other shape is returned whole.
+pub(in super::super) fn transformed_into(filter: Filter) -> (Filter, Option<Filter>) {
+    if let Filter::All(&[first, second]) = filter {
         match (first, second) {
-            (rest, crate::Filter::SubtypeWord(word)) | (crate::Filter::SubtypeWord(word), rest) => {
-                return (rest, Some(word.printed()));
-            }
+            (rest @ Filter::Whose(_), into)
+            | (into, rest @ Filter::Whose(_))
+            | (rest, into @ Filter::SubtypeWord(_))
+            | (into @ Filter::SubtypeWord(_), rest) => return (rest, Some(into)),
             _ => {}
         }
     }
     (filter, None)
 }
 
-/// What of `filter` is said before the verb of `event`: all but the subtype that "transforms
-/// into" says after it ([`transformed_into`]).
-pub(in super::super) fn named_before_the_verb(
-    event: TriggerEvent,
-    filter: crate::Filter,
-) -> crate::Filter {
+/// What of `filter` is said before the verb of `event`: all but what "transforms into" says
+/// after it ([`transformed_into`]).
+pub(in super::super) fn named_before_the_verb(event: TriggerEvent, filter: Filter) -> Filter {
     if event == TriggerEvent::Transforms {
         transformed_into(filter).0
     } else {

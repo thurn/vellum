@@ -151,6 +151,7 @@ impl Governed {
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
+            | Governed::Transform(objects)
             | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)

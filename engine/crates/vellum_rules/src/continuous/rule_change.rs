@@ -53,6 +53,7 @@ mod spelled;
 mod spend;
 mod stations;
 mod suspicion;
+mod transforms;
 mod umbra;
 mod zone;
 
@@ -111,6 +112,7 @@ pub use spend::{SpendsToActivate, spends_to_activate};
 pub(crate) use spend::{as_paid, spends_for_anything, unpaid};
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
+pub(crate) use transforms::{cant_transform, free_to_transform};
 pub(crate) use umbra::umbra_armors;
 pub(crate) use zone::{
     prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
@@ -259,6 +261,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
+        | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)

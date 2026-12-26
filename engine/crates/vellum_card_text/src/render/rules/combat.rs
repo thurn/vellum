@@ -200,6 +200,7 @@ impl Ctx {
             | Governed::CantPhaseIn(_)
             | Governed::BecomeSuspected(_)
             | Governed::Crew(_)
+            | Governed::Transform(_)
             | Governed::SpellXAtMost(_)
             | Governed::CantTargetWhenCasting(_)
             | Governed::UmbraArmor(_)

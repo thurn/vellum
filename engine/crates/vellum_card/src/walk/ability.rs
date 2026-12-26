@@ -655,6 +655,7 @@ impl crate::RuleChange {
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
+            | Governed::Transform(objects)
             | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)

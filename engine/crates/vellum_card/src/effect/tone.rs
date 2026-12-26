@@ -705,6 +705,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
         | Governed::Crew(_)
+        | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)

@@ -697,6 +697,12 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
     TurnFaceUp(Objects),
+    /// Transforming these permanents ([CR 701.27a]). With [`When::Never`], "Enchanted creature
+    /// can't ... transform.": no instruction and no daybound or nightbound ability turns it over
+    /// (see CR 101.2). It may still enter the battlefield transformed. Bound by Moonsilver.
+    ///
+    /// [CR 701.27a]: https://yawgatog.com/resources/magic-rules/#R70127a
+    Transform(Objects),
     /// "The Aetherspark can't be attacked": creatures can't be declared attacking the
     /// planeswalker. [Rules](combat_docs#beattacked).
     BeAttacked(Objects),

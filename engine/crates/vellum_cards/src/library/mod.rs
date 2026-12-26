@@ -196,6 +196,7 @@ pub mod mutations_and_cycles;
 mod named_groups;
 pub mod names_and_origins;
 mod no_abilities;
+mod observed_transforms;
 pub mod odd_costs;
 mod once_names_and_searches;
 pub mod one_event;
@@ -620,6 +621,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tokens_of_choice::BY_CARD,
     tokens_pay::BY_CARD,
     transforming::BY_CARD,
+    observed_transforms::BY_CARD,
     triggers::BY_CARD,
     turn::BY_CARD,
     x_costs::BY_CARD,

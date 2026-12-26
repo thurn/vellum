@@ -101,6 +101,16 @@ static CLONE: CardDef = vellum_card::card(
         ))])],
 );
 
+/// "Enchanted creature can't transform."
+static CUFFS: CardDef = vellum_card::card(
+    "Test Cuffs",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(
+            &vellum_card::prelude::ATTACHED_CANT_TRANSFORM,
+        )])],
+);
+
 static CARDS: CardTable = CardTable::new(&[&LAND, &WOLF, &FREE, &MOONMIST, &CLONE]);
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -412,5 +422,113 @@ fn entry_and_transformation_each_fire_only_the_matching_pair() {
         }
         expected += gain;
         assert_eq!(life(&g), expected);
+    }
+}
+
+/// See CR 101.2: "the “can’t” effect takes precedence", over daybound too. The wolf that can't
+/// transform stays as it is while the other one turns, and turns as soon as nothing keeps it (see
+/// CR 702.145c: "This happens immediately").
+#[test]
+fn a_daybound_permanent_that_cant_transform_waits_until_it_can() {
+    static TABLE: CardTable = CardTable::new(&[&LAND, &WOLF, &CUFFS]);
+    let mut g = Game::with(
+        &TABLE,
+        &[(20, LAND.name), (4, WOLF.name), (2, CUFFS.name)],
+        Profile::EXACT,
+    );
+    g.s.set_day_night(&g.t, DayNight::Day);
+    let me = g.me;
+    let kept = g.give(me, WOLF.name, Zone::Battlefield);
+    let free = g.give(me, WOLF.name, Zone::Battlefield);
+    let cuffs = g.give(me, CUFFS.name, Zone::Battlefield);
+    g.s.board().attach(cuffs, kept);
+
+    let who = g.them;
+    until_turn_of(&mut g, who);
+    assert_eq!(g.s.day_night(), DayNight::Night);
+    assert_eq!(g.s.object(kept).face(), FaceIx::FRONT);
+    assert_eq!(g.s.object(free).face(), FaceIx::BACK);
+    resolve_all(&mut g);
+    assert_eq!(life(&g), 30);
+
+    g.s.board().attach(cuffs, free);
+    g.pass_both();
+    // The state-based actions before the next decision turn it over.
+    let _ = g.decide();
+    assert_eq!(g.s.object(kept).face(), FaceIx::BACK);
+}
+
+/// A permanent that says of itself that it can't transform ([`vellum_card::Governed::Transform`])
+/// keeps its face when an instruction names it, and "you may transform it" asks nothing (see
+/// CR 608.2d).
+#[test]
+fn a_permanent_that_cant_transform_is_not_asked_about() {
+    use vellum_card::effect::build::may;
+    use vellum_card::{Governed, Objects, RuleChange, When};
+    static STONE: CardDef = card_with_shape(
+        "Test Stone",
+        Shape::Transforming,
+        &[
+            Face::EMPTY
+                .named("Test Stone")
+                .types(Types::CREATURE)
+                .power_toughness(2, 2)
+                .abilities(&[Ability::rule_change(&RuleChange {
+                    players: Players::You,
+                    what: Governed::Transform(Objects::This),
+                    when: When::Never,
+                })])
+                .for_shape(Shape::Transforming, FaceIx::FRONT),
+            PLAIN.for_shape(Shape::Transforming, FaceIx::BACK),
+        ],
+    );
+    static CLAY: CardDef = card_with_shape(
+        "Test Clay",
+        Shape::Transforming,
+        &[
+            PLAIN
+                .named("Test Clay")
+                .for_shape(Shape::Transforming, FaceIx::FRONT),
+            PLAIN.for_shape(Shape::Transforming, FaceIx::BACK),
+        ],
+    );
+    const PLAIN: Face = Face::EMPTY
+        .named("Test Turned Clay")
+        .types(Types::CREATURE)
+        .power_toughness(2, 2);
+    static OFFER: CardDef = vellum_card::card(
+        "Test Offer",
+        &[Face::EMPTY
+            .cost(ManaCost::NONE)
+            .types(Types::INSTANT)
+            .abilities(&[Ability::spell()
+                .targeting(&[TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::Types(Types::CREATURE),
+                )])
+                .effect(&may(Players::You, &transform(target())))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &MOONMIST, &OFFER, &STONE, &CLAY]);
+    for (creature, turns) in [(&STONE, false), (&CLAY, true)] {
+        let mut g = Game::with(
+            &TABLE,
+            &[
+                (20, LAND.name),
+                (2, MOONMIST.name),
+                (2, OFFER.name),
+                (1, STONE.name),
+                (1, CLAY.name),
+            ],
+            Profile::EXACT,
+        );
+        let me = g.me;
+        let slot = g.give(me, creature.name, Zone::Battlefield);
+        cast_and_resolve(&mut g, me, &OFFER, Some(slot));
+        assert_eq!(g.current().kind == DecisionKind::YesNo, turns);
+        if turns {
+            continue;
+        }
+        cast_and_resolve(&mut g, me, &MOONMIST, Some(slot));
+        assert_eq!(g.s.object(slot).face(), FaceIx::FRONT);
     }
 }

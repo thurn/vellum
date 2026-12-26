@@ -770,8 +770,8 @@ impl Ctx {
             }
             TriggerEvent::IsDealtDamageAtLeast(n) => format!("is dealt {n} or more damage"),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
-            TriggerEvent::Transforms if matches!(trigger.subject, Subject::A(_)) => {
-                Self::transforms_verb(trigger)
+            TriggerEvent::Transforms if !matches!(trigger.subject, Subject::This) => {
+                self.transforms_verb(trigger)
             }
             TriggerEvent::Transforms | TriggerEvent::EntersOrTransformsInto => {
                 self.transforms_into(trigger.event)

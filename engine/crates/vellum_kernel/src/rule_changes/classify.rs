@@ -221,6 +221,9 @@ impl RuleKind {
             (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantCrew)
             }
+            (Governed::Transform(Objects::This | Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantTransform)
+            }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::UmbraArmor)
@@ -793,6 +796,7 @@ impl RuleKind {
                 | Governed::CantPhaseIn(_)
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)
+                | Governed::Transform(_)
                 | Governed::SpellXAtMost(_)
                 | Governed::CantTargetWhenCasting(_)
                 | Governed::UmbraArmor(_)

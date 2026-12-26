@@ -168,6 +168,7 @@ impl Ctx {
                 return format!("{} can't become suspected", self.objects(objects));
             }
             Governed::Crew(objects) => return self.cant_crew(objects),
+            Governed::Transform(objects) => return self.cant_transform(objects),
             // Umbra armor alone is the keyword, which `static_clauses` words with a condition.
             Governed::UmbraArmor(_) => return "umbra armor".to_owned(),
             // "Players can't untap more than one nonbasic land during their untap steps."

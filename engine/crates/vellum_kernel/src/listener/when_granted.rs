@@ -135,7 +135,7 @@ pub fn changes_player_rules(ability: &Ability) -> bool {
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with
 /// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
-/// sacrificed, becoming suspected or crewing, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
+/// sacrificed, becoming suspected, crewing or transforming, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
 /// permanent, read such a rule from the abilities the permanent has, granted ones among them (the rules'
 /// `object_rules`).
 fn rule_of_its_own(ability: &Ability) -> bool {
@@ -149,6 +149,7 @@ fn rule_of_its_own(ability: &Ability) -> bool {
                         | RuleKind::AttackersLimited
                         | RuleKind::CantBecomeSuspected
                         | RuleKind::CantCrew
+                        | RuleKind::CantTransform
                         | RuleKind::UmbraArmor
                 ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
             })
