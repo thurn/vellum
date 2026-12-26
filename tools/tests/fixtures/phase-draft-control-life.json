@@ -1,0 +1,672 @@
+{
+ "Blessed Wind": {
+  "name": "Blessed Wind",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 7
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target player's life total becomes 20.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SetLifeTotal",
+     "target": {
+      "type": "Player"
+     },
+     "amount": {
+      "type": "Fixed",
+      "value": 20
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Target player's life total becomes 20.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "93da4a35-d2d8-476c-ad03-318101c0118b",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PCY"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "This counts as gaining or losing life as appropriate."
+   }
+  ]
+ },
+ "Repay in Kind": {
+  "name": "Repay in Kind",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each player's life total becomes the lowest life total among all players.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SetLifeTotal",
+     "target": {
+      "type": "AllPlayers"
+     },
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "LifeTotal",
+       "player": {
+        "type": "AllPlayers",
+        "aggregate": "Min"
+       }
+      }
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Each player's life total becomes the lowest life total among all players.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "24b8177f-5697-4465-9305-cb84307972ae",
+  "metadata": {
+   "source_printing_ids": [
+    "6fde9404-b734-4f92-95eb-027443643d85",
+    "90d1db4c-1e79-410a-92ab-c9d58c5e58a6"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLST",
+   "ROE"
+  ],
+  "rulings": [
+   {
+    "date": "2010-06-15",
+    "text": "For a player\u2019s life total to become a certain number that\u2019s lower than their current life total, what actually happens is that the player loses the appropriate amount of life. For example, if the lowest life total in the game is 5 and another player has 12 life, Repay in Kind will cause that player to lose 7 life. Abilities that interact with life loss will interact with this effect accordingly."
+   },
+   {
+    "date": "2010-06-15",
+    "text": "In a Two-Headed Giant game, anything that cares about a player\u2019s life total checks the life total of that player\u2019s team. In addition, if an effect would cause the life total of each member of a team to become a certain number, that team chooses one of its members. On that team, only that player is affected, then the life total change is applied to the entire team. For example, if one team has 13 life and another team has 21 life, the team with the higher life total chooses one of its members and Repay in Kind causes that player to lose 8 life, thus causing that team\u2019s life total to also be 13."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Biorhythm": {
+  "name": "Biorhythm",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 6
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each player's life total becomes the number of creatures they control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SetLifeTotal",
+     "target": {
+      "type": "AllPlayers"
+     },
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "ObjectCount",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "ScopedPlayer",
+        "properties": []
+       }
+      }
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Each player's life total becomes the number of creatures they control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "447de961-106c-4189-83ce-ca63d487e1cd",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "banned",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "9ED",
+   "ONS",
+   "SLC"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If a player controls no creatures when this resolves, their life total will become zero and they will lose the game."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "This spell causes the player to lose or gain enough life to change to the new life total."
+   }
+  ],
+  "bracket_signals": {
+   "game_changer": true,
+   "mass_land_denial": false,
+   "extra_turn": false,
+   "efficient_tutor": false
+  }
+ },
+ "Aura Thief": {
+  "name": "Aura Thief",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Illusion"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature dies, you gain control of all enchantments. (You don't get to move Auras.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainControlAll",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Enchantment"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, you gain control of all enchantments.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "cf0936ea-2741-43a4-ad6a-a1258b54945b",
+  "metadata": {
+   "source_printing_ids": [
+    "0d8bdf32-a644-4931-8b5e-b379530e165b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLST",
+   "UDS"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Gaining control of an enchantment often isn\u2019t very interesting since it probably won\u2019t change what the enchantment is doing. It only matters if the enchantment does something specifically to \u201cyou\u201d or \u201can opponent\u201d or if the enchantment has an activated ability (which only the controller can use)."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Labyrinth of Skophos": {
+  "name": "Labyrinth of Skophos",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Add {C}.\n{4}, {T}: Remove target attacking or blocking creature from combat.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Colorless",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {C}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "RemoveFromCombat",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Attacking"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Blocking"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 4
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{4}, {T}: Remove target attacking or blocking creature from combat.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "9ec5a487-d8ed-459a-8f58-56f6e9a2dfe8",
+  "metadata": {
+   "source_printing_ids": [
+    "388169df-4cce-452d-9215-e3f814ff4fdf",
+    "44c49891-3972-4af8-a86a-f37320a280ae",
+    "ff0dd221-2660-43f6-8e28-8000e3fe72a4"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MKC",
+   "PRM",
+   "PTHB",
+   "THB"
+  ],
+  "rulings": [
+   {
+    "date": "2020-01-24",
+    "text": "A creature removed from combat by Labyrinth of Skophos remains tapped if it was tapped."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "If a blocking creature is removed from combat, the creature it blocked remains blocked. Unless that creature has trample, it won't deal combat damage."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "Once creatures attack or block, they remain attacking or blocking creatures through the end of combat step unless removed from combat (by Labyrinth of Skophos or a similar effect)."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Gustcloak Harrier": {
+  "name": "Gustcloak Harrier",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhenever this creature becomes blocked, you may untap it and remove it from combat.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "BecomesBlocked",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "RemoveFromCombat",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ becomes blocked, you may untap it and remove it from combat.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "7f34f6b4-18ef-40d7-a599-5c29ba468b89",
+  "metadata": {
+   "source_printing_ids": [
+    "46f9c5ab-f793-4cf2-b88a-5af38a7b4616"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDO",
+   "ONS",
+   "VMA"
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}

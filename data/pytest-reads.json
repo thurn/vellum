@@ -1751,6 +1751,10 @@
     ],
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_phase_draft_control_life.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-draft-control-life.json"
     ]
   }
 }
