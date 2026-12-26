@@ -572,6 +572,8 @@ fn eval_activation<L: Layout>(
     let words = || s.ability_words(t, slot, obj_ability);
     // The one color of a devotion term is a way of activating apart, each with its amount.
     let mut devotion = Vec::new();
+    // So is each set of colors of a term of different colors, a mana of each.
+    let mut different = Vec::new();
     for term in a.product() {
         if term.kinds == vellum_card::Kinds::DevotionColor {
             devotion = super::super::devotion::alternatives(s, t, slot, words())?;
@@ -593,6 +595,10 @@ fn eval_activation<L: Layout>(
         if amount == 0 {
             continue;
         }
+        if term.kinds == vellum_card::Kinds::DifferentColors {
+            different = sets_of_colors(amount);
+            continue;
+        }
         let kinds = match term.kinds {
             vellum_card::Kinds::CouldProduce(filter) => {
                 changes::could_produce(s, t, s.controller(slot), filter, &words())
@@ -606,7 +612,9 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::Chosen
             | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
             | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, &words),
-            vellum_card::Kinds::DevotionColor => unreachable!("read above"),
+            vellum_card::Kinds::DevotionColor | vellum_card::Kinds::DifferentColors => {
+                unreachable!("read above")
+            }
         };
         if kinds != 0 {
             *terms.get_mut(count).ok_or(Full::here())? = (kinds, amount, term.uniform);
@@ -614,7 +622,7 @@ fn eval_activation<L: Layout>(
         }
     }
     // An activation that makes no mana contributes no triggered additions (see CR 106.12a).
-    if count == 0 && devotion.is_empty() {
+    if count == 0 && devotion.is_empty() && different.is_empty() {
         return Ok(());
     }
     let player = s.controller(slot);
@@ -661,10 +669,13 @@ fn eval_activation<L: Layout>(
     } else {
         &no_changes
     };
-    for way in 0..devotion.len().max(1) {
-        let terms = devotion
-            .get(way)
-            .map_or(&terms[..count], std::slice::from_ref);
+    for way in 0..devotion.len().max(different.len()).max(1) {
+        let terms = match different.get(way) {
+            Some(colors) => colors.as_slice(),
+            None => devotion
+                .get(way)
+                .map_or(&terms[..count], std::slice::from_ref),
+        };
         let base = (changes.can_replace())
             .then(|| (terms.iter()).fold(0u64, |total, &(_, n, _)| total.saturating_add(n)));
         let replaced = base.map(|base| changes.products(base));
@@ -685,6 +696,19 @@ fn eval_activation<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The terms of each set of `n` different colors: one mana of each.
+fn sets_of_colors(n: u64) -> Vec<Vec<(u8, u64, bool)>> {
+    (1..=vellum_card::Colors::ALL.0)
+        .filter(|set| u64::from(set.count_ones()) == n)
+        .map(|set| {
+            (0..KINDS)
+                .filter(|k| set & (1 << k) != 0)
+                .map(|k| (1 << k, 1, false))
+                .collect()
+        })
+        .collect()
 }
 
 /// How much mana `act` of the permanent in `slot` makes as the board is now: what

@@ -141,6 +141,7 @@ mod defined_toughness;
 mod delayed;
 mod designations;
 mod destruction_replaced;
+mod different_colors;
 mod devoid;
 mod devotion_condition;
 mod devotion_haktos;

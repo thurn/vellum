@@ -57,6 +57,9 @@ pub const fn change_text(objects: Objects, words: crate::TextWords, duration: Du
 /// together, for the rest of the game, unless one side names no permanent
 /// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)): "if the entire
 /// exchange can't be completed, no part of the exchange occurs."
+///
+/// The same operand twice is one of two permanents, which exchange with each other: "exchange
+/// control of two target permanents".
 pub const fn exchange_control(first: Objects, second: Objects) -> Effect {
     Effect::ExchangeControl(first, second)
 }

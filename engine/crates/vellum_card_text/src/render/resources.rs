@@ -631,6 +631,9 @@ impl Ctx {
             crate::mana::Kinds::IfControlsColor(color) => {
                 return format!("{} if you control a permanent of that color", symbol(color));
             }
+            crate::mana::Kinds::DifferentColors => {
+                return format!("{} mana of different colors", count(self));
+            }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
             crate::mana::Kinds::DevotionColor => {
                 return "an amount of mana of that color equal to your devotion to that color"

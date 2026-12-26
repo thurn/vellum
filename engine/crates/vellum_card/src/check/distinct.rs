@@ -211,12 +211,11 @@ const fn together(spec: &TargetSpec) -> bool {
                 && spec.count > 1
                 && !spec.optional
         }
-        Some(Quality::Controller) => {
+        Some(Quality::Controller | Quality::PermanentType) => {
             matches!(spec.kind, TargetKind::Permanent) && spec.count > 1 && !spec.optional
         }
         Some(
             Quality::CardType
-            | Quality::PermanentType
             | Quality::BasicLandType
             | Quality::Color
             | Quality::Power

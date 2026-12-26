@@ -91,8 +91,19 @@ fn each_sharing_group<L: Layout>(
                 }
             }
         }
+        Quality::PermanentType => {
+            let shared = permanent_types_in_all(s, t, chosen);
+            for &(one, _) in vellum_card::Types::NAMED {
+                if !shared.contains(one) {
+                    continue;
+                }
+                let group = objects.filter(|slot| s.types(t, slot).contains(one));
+                if !group.is_empty() {
+                    found(group);
+                }
+            }
+        }
         Quality::CardType
-        | Quality::PermanentType
         | Quality::BasicLandType
         | Quality::Color
         | Quality::Power
@@ -101,11 +112,27 @@ fn each_sharing_group<L: Layout>(
         | Quality::ColorPair
         | Quality::ManaValue
         | Quality::ManaCost => {
-            unreachable!(
-                "the definition check accepts only CreatureType and Controller for sharing"
-            )
+            unreachable!("the definition check refuses this quality for sharing")
         }
     }
+}
+
+/// The permanent types every one of `targets` has, all six for none, read of a target that has
+/// left the battlefield as it last existed there (see CR 608.2b).
+fn permanent_types_in_all<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    targets: impl Iterator<Item = ObjectRef<L>>,
+) -> vellum_card::Types {
+    targets.fold(vellum_card::Types::PERMANENT, |shared, target| {
+        let types = if s.is_current(target) {
+            s.types(t, target.slot)
+        } else {
+            s.last_known(target)
+                .map_or(vellum_card::Types::NONE, |row| row.derived.types)
+        };
+        shared.intersection(types)
+    })
 }
 
 /// The controller of each of `targets`, read of a target that has left the battlefield as it
@@ -142,8 +169,10 @@ fn shares_all<L: Layout>(
                 .flatten()
                 .is_some_and(|first| controllers.iter().all(|&c| c == Some(first)))
         }
+        Quality::PermanentType => {
+            permanent_types_in_all(s, t, targets) != vellum_card::Types::NONE
+        }
         Quality::CardType
-        | Quality::PermanentType
         | Quality::BasicLandType
         | Quality::Color
         | Quality::Power
@@ -152,9 +181,7 @@ fn shares_all<L: Layout>(
         | Quality::ColorPair
         | Quality::ManaValue
         | Quality::ManaCost => {
-            unreachable!(
-                "the definition check accepts only CreatureType and Controller for sharing"
-            )
+            unreachable!("the definition check refuses this quality for sharing")
         }
     }
 }
@@ -388,8 +415,14 @@ pub(super) fn change<L: Layout>(
                     controllers.iter().all(|&c| c == Some(controller))
                 });
             }
+            Quality::PermanentType => {
+                let shared =
+                    permanent_types_in_all(s, t, others().filter_map(Target::as_object));
+                set.objects = set
+                    .objects
+                    .filter(|slot| s.types(t, slot).intersection(shared) != vellum_card::Types::NONE);
+            }
             Quality::CardType
-            | Quality::PermanentType
             | Quality::BasicLandType
             | Quality::Color
             | Quality::Power
@@ -398,9 +431,7 @@ pub(super) fn change<L: Layout>(
             | Quality::ColorPair
             | Quality::ManaValue
             | Quality::ManaCost => {
-                unreachable!(
-                    "the definition check accepts only CreatureType and Controller for sharing"
-                )
+                unreachable!("the definition check refuses this quality for sharing")
             }
         }
     }

@@ -2,7 +2,7 @@
 //! becomes a Human Faerie Detective".
 
 use super::super::Ctx;
-use super::super::words::{color_words, keywords, list, types, with_article};
+use super::super::words::{color_words, keywords, list, supertypes, types, with_article};
 use crate::characteristics::Types;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Effect, Objects};
@@ -96,6 +96,9 @@ impl Ctx {
         let mut sets_types = false;
         let mut gained = Vec::new();
         let mut all_types = false;
+        // "Becomes a legendary 0/0 Elemental creature with haste named Vitu-Ghazi".
+        let mut supertype = None;
+        let mut named = None;
         for &modification in modifications {
             match modification {
                 Modification::AddTypes(set) if creature.is_none() => creature = Some(set),
@@ -128,6 +131,8 @@ impl Ctx {
                     }
                 }
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
+                Modification::AddSupertypes(set) if supertype.is_none() => supertype = Some(set),
+                Modification::SetName(name) if named.is_none() => named = Some(name),
                 Modification::Grant(ix)
                     if (is_land || objects == Objects::This) && granted.is_none() =>
                 {
@@ -236,6 +241,11 @@ impl Ctx {
         let mut words: Vec<_> = (base.iter())
             .map(|(power, toughness)| format!("{power}/{toughness}"))
             .collect();
+        if let Some(set) = supertype {
+            for (at, word) in supertypes(set).into_iter().enumerate() {
+                words.insert(at, word.clone());
+            }
+        }
         words.extend(colors);
         words.extend(subtypes.into_iter().map(str::to_owned));
         words.extend(types(creature).iter().map(ToString::to_string));
@@ -250,6 +260,10 @@ impl Ctx {
         if !has.is_empty() {
             text.push_str(" with ");
             text.push_str(&list(&has, "and"));
+        }
+        if let Some(name) = named {
+            text.push_str(" named ");
+            text.push_str(name);
         }
         if added {
             text.push_str(" in addition to its other types");

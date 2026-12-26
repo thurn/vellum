@@ -353,6 +353,10 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
                 | vellum_card::Kinds::ColorsAmong(_)
                 | vellum_card::Kinds::DevotionColor => color,
+                // Its ability is planned, and asks color by color.
+                vellum_card::Kinds::DifferentColors => {
+                    unreachable!("a mana ability of different colors is never a plain tap")
+                }
                 vellum_card::Kinds::IfControlsColor(color) => {
                     let controller = s.controller(slot.ok_or(Full::here())?);
                     let words = vellum_card::Words::NONE;

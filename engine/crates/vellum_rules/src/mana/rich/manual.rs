@@ -258,8 +258,41 @@ pub(in crate::mana) fn manual_pay_extra<
     } else {
         None
     };
+    // A term of different colors is planned once for each set of them, so its player says them
+    // one at a time.
+    let colors = if s.abilities(t, slot).any(|(id, a)| {
+        id == ability
+            && (a.product().iter()).any(|term| term.kinds == vellum_card::Kinds::DifferentColors)
+    }) {
+        let (mut all, mut paying) = (Vec::new(), Vec::new());
+        for act in of_ability.clone().filter(|act| act.replacement.is_none()) {
+            all.push(made_by_own_terms(act));
+            if payment(s, act)?.0 {
+                paying.push(made_by_own_terms(act));
+            }
+        }
+        let sets = if paying.is_empty() { all } else { paying };
+        match sets.first() {
+            Some(first) => {
+                let mut chosen = 0u8;
+                for _ in 0..first.count_ones() {
+                    let offered = (sets.iter().filter(|&&set| set & chosen == chosen))
+                        .fold(0, |offered, set| offered | (set & !chosen));
+                    chosen |= super::super::devotion::ask(s, t, sink, player, slot, offered)?;
+                }
+                Some(chosen)
+            }
+            // A replacement changes what it makes, and is chosen below.
+            None => None,
+        }
+    } else {
+        None
+    };
     let mut activations = of_ability.filter(move |a| {
-        a.number == number && a.x == x && color.is_none_or(|color| a.terms[0].kinds == color)
+        a.number == number
+            && a.x == x
+            && color.is_none_or(|color| a.terms[0].kinds == color)
+            && colors.is_none_or(|colors| made_by_own_terms(a) == colors)
     });
     let first = activations.next().expect("an offered extra mana ability");
     let (act, (price_spend, made, restricted_made)) = if let Some((base, _)) = first.replacement {
@@ -417,4 +450,9 @@ fn removal_of<L: Layout>(
     (s.abilities(t, slot))
         .find(|&(id, _)| id == ability)
         .and_then(|(_, a)| crate::table::counted_removal(a))
+}
+
+/// The kinds that the terms of the tapped ability itself make in `act`.
+fn made_by_own_terms<M: vellum_kernel::UnsignedNumber>(act: &super::RichActivation<M>) -> u8 {
+    act.own_terms().iter().fold(0, |made, term| made | term.kinds)
 }

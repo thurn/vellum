@@ -336,6 +336,8 @@ fn product_terms<L: Layout>(
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
             }
             vellum_card::Kinds::DevotionColor => color,
+            // The reference has no way to keep two units from sharing a color.
+            vellum_card::Kinds::DifferentColors => return None,
         };
         if kinds != 0 && n != 0 {
             terms.push((kinds, n, term.uniform));

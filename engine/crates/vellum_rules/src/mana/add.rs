@@ -180,6 +180,9 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 color
             }
             vellum_card::Kinds::DevotionColor => chosen,
+            vellum_card::Kinds::DifferentColors => {
+                unreachable!("a mana ability of different colors asks as it makes its mana")
+            }
         };
         let amount = if term.kinds == vellum_card::Kinds::DevotionColor {
             vellum_card::Amount::Devotion {

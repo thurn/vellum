@@ -104,7 +104,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     }
                     Kinds::CouldProduce(_) => 0,
                     // Any color: this bounds what the permanent could produce.
-                    Kinds::DevotionColor => 0b1_1111,
+                    Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,
                 };
             }
         }
