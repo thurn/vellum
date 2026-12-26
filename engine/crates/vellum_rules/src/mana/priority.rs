@@ -374,6 +374,11 @@ fn list_instant_options<L: Layout>(
     // The loops are written out: through `filter`, whether the compiler inlined the iterator
     // changed with unrelated code, and cost the champion benchmark 0.3% of its instructions.
     let objects = unlocked(s, t, player, |slot, _| {
+        if !has_instant
+            && !super::sources::has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
+        {
+            return false;
+        }
         for (ability, a) in abilities(slot) {
             if offered(slot, ability, a) {
                 return true;

@@ -45,7 +45,7 @@ use super::super::outlet::{enough, kinds, outlet_candidates};
 use super::super::raised::outlet_has_price;
 use super::super::remembered::Paying;
 use super::super::sources::{
-    Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
+    Sources, abilities_if, allowed, can_tap, controlled, has_abilities_if, sacrifice_without_tap,
 };
 use super::{RichSupply, each_units_payment, pays_from_units};
 mod first;
@@ -154,7 +154,7 @@ pub(crate) fn outlets<L: Layout>(
                 .collect()
     };
     for (slot, d) in controlled(s, player) {
-        if exclude.contains(slot) {
+        if exclude.contains(slot) || !has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
             continue;
         }
         for (ability, a) in abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {

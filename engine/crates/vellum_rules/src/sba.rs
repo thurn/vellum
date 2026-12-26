@@ -23,7 +23,7 @@ use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
 use crate::state::{CounterKind, Derived, Object, Pending, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::Regeneration;
 
 /// Checks state-based actions and performs them, returning whether any were performed. A
@@ -68,11 +68,15 @@ fn check_with<L: Layout>(
     };
     let (mut graveyard, tokens, legendary) = doomed(s, t);
     // One table test skips these scans in games without these state-based actions.
-    let extra = if t.can_any([
-        Capability::AttachmentStateChecks,
-        Capability::Saga,
-        Capability::Deathtouch,
-    ]) {
+    let extra = if t.can_any(
+        const {
+            Capabilities::any_of([
+                Capability::AttachmentStateChecks,
+                Capability::Saga,
+                Capability::Deathtouch,
+            ])
+        },
+    ) {
         read_additional_actions(s, t, &mut graveyard)
     } else {
         Extra::default()

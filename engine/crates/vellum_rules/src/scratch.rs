@@ -7,7 +7,6 @@
 use crate::decision::{Outcome, StallReason};
 use crate::fixed::Full;
 use crate::layout::{Layout, Small};
-use crate::profile::Profile;
 #[cfg(debug_assertions)]
 use crate::reference::check_references;
 use crate::replacement::event::Sink;
@@ -17,12 +16,13 @@ use crate::table::GameTable;
 
 /// Per-thread working memory, never copied with the state: the event sink, the counts, and
 /// the spare state transactional replay runs bodies on (§7.3), allocated once so the hot
-/// path never allocates.
+/// path never allocates. Search makes a scratch for each short trial it plays, and most trials
+/// run no body on a copy, so the first run that does allocates the spare state.
 #[derive(Debug)]
 pub struct Scratch<L: Layout = Small> {
     pub counts: Counts,
     pub events: Sink<L>,
-    spare: Box<State<L>>,
+    spare: Option<Box<State<L>>>,
     /// The capacity that last stalled a game played with this scratch.
     stalled_by: Option<Full>,
     /// Whether debug builds check each state `next` returns and `apply` is handed
@@ -39,7 +39,7 @@ impl<L: Layout> Default for Scratch<L> {
         Self {
             counts: Counts::default(),
             events: Sink::default(),
-            spare: Box::new(State::empty(Profile::EXACT)),
+            spare: None,
             stalled_by: None,
             #[cfg(debug_assertions)]
             checked: true,
@@ -89,9 +89,26 @@ impl<L: Layout> Scratch<L> {
 
     /// The spare state, a copy of `s`, and the sink, for a run of a body on a copy.
     pub(crate) fn copy_to_spare(&mut self, s: &State<L>) -> (&mut State<L>, &mut Sink<L>) {
-        (*self.spare).clone_from(s);
         self.counts.copied();
-        (&mut self.spare, &mut self.events)
+        let spare = match &mut self.spare {
+            Some(spare) => {
+                (**spare).clone_from(s);
+                spare
+            }
+            empty @ None => empty.insert(Box::new(s.clone())),
+        };
+        (spare, &mut self.events)
+    }
+
+    /// Puts `s`, changed by a run that stopped at a question, back to the copy that
+    /// [`Scratch::copy_to_spare`] made of it, and returns what that returned: the copy is still
+    /// in the spare state, for the next run. Going back this way costs one copy of the state.
+    /// Exchanging the two and copying the state for the next run costs three times that.
+    pub(crate) fn copy_back(&mut self, s: &mut State<L>) -> (&mut State<L>, &mut Sink<L>) {
+        self.counts.copied();
+        let spare = self.spare.as_mut().expect("a run on a copy of the state");
+        s.clone_from(spare);
+        (spare, &mut self.events)
     }
 
     /// Moves the work the sink counted into the counts.

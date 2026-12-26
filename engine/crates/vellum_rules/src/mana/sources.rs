@@ -18,8 +18,8 @@ mod watched;
 
 pub(crate) use alternative::is_alternative;
 pub(in crate::mana) use alternative::{
-    abilities_if, alternative_ability, is_granted_alternative, may_sacrifice_for_mana,
-    sacrifice_alternative,
+    abilities_if, alternative_ability, has_abilities_if, is_granted_alternative,
+    may_be_sacrificed_for_mana, may_sacrifice_for_mana, sacrifice_alternative,
 };
 pub(crate) use changes::ByChanges;
 use changes::CHANGES;

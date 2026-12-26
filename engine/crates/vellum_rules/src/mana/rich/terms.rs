@@ -22,7 +22,7 @@ use super::super::changes::{self, MatchingChanges, Product};
 use super::super::firsts::{FirstPrices, FirstUse};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
-use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
+use super::super::sources::{allowed, can_tap, may_be_sacrificed_for_mana, may_sacrifice_for_mana};
 use super::super::toll::Toll;
 use super::super::{KINDS, max_extras};
 use super::super::{counted, reveal};
@@ -255,6 +255,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     if !can_tap
         && (d.controller != player
             || !t.can_either(Capability::SacrificeAlternative, Capability::PricedMana)
+            || !may_be_sacrificed_for_mana(s, t, slot)
             || may_sacrifice_for_mana(s, t, slot).next().is_none())
     {
         return Ok(false);

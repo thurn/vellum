@@ -6,7 +6,7 @@
 use crate::card::{AbilityKind, CostAction, ObjectAbility};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{AbilityMask as _, State};
 use crate::table::{Capability, FaceFacts, GameTable, is_consumed};
 use vellum_kernel::abilities::Abilities;
 
@@ -80,6 +80,9 @@ fn find_alternative<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, crate::card::ManaSet, bool)> {
+    if !may_be_sacrificed_for_mana(s, t, slot) {
+        return None;
+    }
     may_sacrifice_for_mana(s, t, slot)
         .find(|&(ability, a)| {
             is_consumed(a)
@@ -131,6 +134,31 @@ pub(in crate::mana) fn abilities_if<'s, L: Layout>(
     } else {
         s.granted_abilities(t, slot)
     }
+}
+
+/// Whether [`abilities_if`] lists any ability: a scan of many permanents skips the others after a
+/// test of the face's facts and one of what the permanent is granted, without building the list.
+#[inline]
+pub(in crate::mana) fn has_abilities_if<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: impl FnOnce(FaceFacts) -> bool,
+) -> bool {
+    face(s.definition(slot).facts(t))
+        || t.can(Capability::OtherFaceAbilities)
+        || (t.can(Capability::Grants) && !s.granted_to(slot).is_empty())
+}
+
+/// Whether the permanent in `slot` may have a mana ability that sacrifices it
+/// ([`may_sacrifice_for_mana`]).
+#[inline]
+pub(in crate::mana) fn may_be_sacrificed_for_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    has_abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap)
 }
 
 /// Whether `ability` of the permanent in `slot` is the mana ability [`sacrifice_alternative`]

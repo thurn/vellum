@@ -27,6 +27,19 @@ impl Capabilities {
         Capabilities(words)
     }
 
+    /// The set of each of `capabilities`, for a constant that [`crate::table::GameTable::can_any`]
+    /// tests.
+    #[must_use]
+    pub const fn any_of<const N: usize>(capabilities: [Capability; N]) -> Capabilities {
+        let mut set = Capabilities::NONE;
+        let mut index = 0;
+        while index < N {
+            set = set.union(Capabilities::of(capabilities[index]));
+            index += 1;
+        }
+        set
+    }
+
     /// The capabilities in either set.
     #[inline]
     #[must_use]
@@ -115,15 +128,12 @@ impl Capability {
 }
 
 impl crate::table::GameTable {
-    /// Whether a card of the game has any of these capabilities, in one AND.
+    /// Whether a card of the game has any of `capabilities`, in one AND for each word that names
+    /// one. Name the set in a constant, with [`Capabilities::any_of`]: built where it is tested,
+    /// a set of several was a loop the compiler called out of line.
     #[inline]
-    pub fn can_any<const N: usize>(&self, capabilities: [Capability; N]) -> bool {
-        let mask = capabilities
-            .into_iter()
-            .fold(Capabilities::NONE, |mask, capability| {
-                mask | capability.bit()
-            });
-        self.capabilities.intersects(mask)
+    pub fn can_any(&self, capabilities: Capabilities) -> bool {
+        self.capabilities.intersects(capabilities)
     }
 }
 

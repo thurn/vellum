@@ -14,7 +14,7 @@ use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::state::ZoneKey;
 use crate::state::{Permitted, RuleKind, Rules, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capabilities, Capability, GameTable};
 
 use super::super::costs::{From, Only, option_sets};
 use super::super::start;
@@ -723,12 +723,12 @@ fn permits_a_face<L: Layout>(s: &State<L>, t: &GameTable, p: &Permitted<L>) -> b
 
 /// The capabilities of a game whose players may cast cards from a graveyard, from the top of a
 /// library or from among the cards a permanent exiled at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
-const ELSEWHERE: [Capability; 4] = [
+const ELSEWHERE: Capabilities = Capabilities::any_of([
     Capability::CastsFromGraveyard,
     Capability::GraveyardCasts,
     Capability::LibraryTop,
     Capability::CastsExiled,
-];
+]);
 
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
 /// flashback cost, their own static ability, or a permanent's permission, the top card of
