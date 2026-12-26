@@ -172,6 +172,12 @@ was not found and fixed in the same session. Newest first.
   alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 
+- A spell could ask its caster to reveal a card that they had to exile for mana,
+  or one that lost the required subtype when they sacrificed a permanent for
+  mana. The mana planner now checks the cards left in hand for each cost
+  alternative after mana abilities resolve. Two Daring Buccaneer scenarios cover
+  exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
+
 - Eliminate the Competition, cast from the library with Falco Spara, offered an
   X that counted Falco itself, the only creature with the counter that the cast
 
@@ -9981,6 +9987,7 @@ was not found and fixed in the same session. Newest first.
   right while such an effect replaced every kind. The flag is now one for each
   kind. Guard: "Divine Visitation leaves a copied Equipment attached" in the
   same file.
+
 - Tapping Nyx Lotus by hand while paying a cost never asked for the color: the
   payment took the first one that paid. The same was true of "two mana of
   different colors" when it was written. A question asked inside a payment
