@@ -176,6 +176,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaOfOneColor { .. }
+        | Effect::AddManaTwoColors(_)
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)
@@ -409,6 +410,10 @@ pub(super) use super::look_places::dig;
 /// three kinds names as many kinds as cards, a found card that arrives some way attacks
 /// nothing, and only a search of a library finds these.
 #[allow(clippy::wildcard_enum_match_arm, reason = "only searches ask this")]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each search that can't be said"
+)]
 pub(super) const fn unsayable_search(effect: &Effect) -> bool {
     match effect {
         Effect::Search {
@@ -429,6 +434,12 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                     | (Filter::AnyOf([_, _, _]), Amount::Fixed(3))
             ) && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
         }
+        // "Exactly two cards".
+        Effect::Search {
+            count,
+            found: Found::DifferentNamesOpponentSplitToHand,
+            ..
+        } => !matches!(count, Amount::Fixed(2)),
         // "A card named [first] and/or a card named [second]", from the zones the searcher
         // chooses, both put onto the battlefield.
         Effect::SearchZones {
@@ -461,6 +472,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::MayEnterElseHand(_)
                 | Found::TappedWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
                 | Found::DifferentNamesRevealToHand

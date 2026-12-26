@@ -4,7 +4,7 @@ use vellum_card::words::Words;
 use vellum_card::{
     Ability, ActionSet, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect,
     Face, ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, Rider, RuleChange, Term,
-    ZoneSet,
+    TwoColorMana, ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -18,6 +18,21 @@ use super::{Kind, player_count};
 /// Change the recipient or the amount, keeping the kind of mana and any spending deadline.
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
+        Effect::AddManaTwoColors(mana) => {
+            let with = |changed| Effect::AddManaTwoColors(leak(changed));
+            let more = TwoColorMana {
+                second: mana.second + 1,
+                ..*mana
+            };
+            add(Kind::Amount, "one more of the other".to_owned(), with(more));
+            if mana.spent_only.is_some() {
+                let free = TwoColorMana {
+                    spent_only: None,
+                    ..*mana
+                };
+                add(Kind::ManaProduct, "unrestricted".to_owned(), with(free));
+            }
+        }
         Effect::AddManaOfKind {
             player,
             kind,

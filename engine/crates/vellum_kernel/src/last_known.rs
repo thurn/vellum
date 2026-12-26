@@ -360,8 +360,9 @@ impl<L: Layout> State<L> {
         self.save_last_known(permanent.into(), *self.derived(permanent.slot()))
     }
 
-    /// Keeps a row of the object in `slot`, on the battlefield or in another zone.
-    fn record_source(
+    /// Keeps a row of the object in `slot`, on the battlefield or in another zone: what a
+    /// source, or a card an ability's targets are compared with, was before it left.
+    pub fn record_source(
         &mut self,
         t: &GameTable,
         slot: L::Slot,

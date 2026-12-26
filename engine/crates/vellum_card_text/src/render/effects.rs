@@ -691,6 +691,7 @@ impl Ctx {
                 amount,
                 terms,
             } => self.add_mana_of_one_color(player, amount, terms),
+            Effect::AddManaTwoColors(mana) => self.add_two_colors(mana),
             Effect::AddManaInAnyCombination {
                 player,
                 amount,

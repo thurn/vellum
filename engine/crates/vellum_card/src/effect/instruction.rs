@@ -438,8 +438,7 @@ pub enum Effect {
         except: Option<ExceptIx>,
         arrival: &'static super::Arrival,
     },
-    /// "[Objects] become a copy of [of]" ([`super::build::become_copy`],
-    /// [`super::build::become_copy_except`]).
+    /// "[Objects] become a copy of [of]" (`build::become_copy`, `become_copy_except`).
     BecomeCopy {
         objects: Objects,
         of: Objects,
@@ -611,8 +610,7 @@ pub enum Effect {
         replacement: &'static crate::Replacement,
         duration: Duration,
     },
-    /// "The next time [player] would draw a card this turn, instead [effect]"
-    /// ([`super::build::replace_next_draw`]).
+    /// "The next time [player] would draw a card this turn, instead [effect]" (a draw shield).
     ReplaceNextDraw {
         player: Players,
         instead: &'static Effect,
@@ -792,6 +790,8 @@ pub enum Effect {
         amount: Amount,
         terms: super::OneColorTerms,
     },
+    /// Mana of two different colors chosen on resolution ([`super::TwoColorMana`]).
+    AddManaTwoColors(&'static super::TwoColorMana),
     /// Choose any number with total power at most the limit, then sacrifice the rest.
     KeepByPowerSacrificeRest {
         players: Players,

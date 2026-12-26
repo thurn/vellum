@@ -163,6 +163,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaInAnyCombinationOf(_)
         | Effect::AddManaOfOneColor { .. }
+        | Effect::AddManaTwoColors(_)
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
         | Effect::ModifyByChoice(_)

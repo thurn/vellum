@@ -58,6 +58,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AddManaInAnyCombination { player, .. }
         | Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf { player, .. })
         | Effect::AddManaOfOneColor { player, .. }
+        | Effect::AddManaTwoColors(&crate::TwoColorMana { player, .. })
         | Effect::AddProduct { player, .. }
         | Effect::PermitCast { player, .. }
         | Effect::PermitCastFreeFor { player, .. }

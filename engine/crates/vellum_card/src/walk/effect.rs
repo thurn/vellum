@@ -197,6 +197,7 @@ impl Effect {
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaInAnyCombinationOf(_)
                 | Effect::AddManaOfOneColor { .. }
+                | Effect::AddManaTwoColors(_)
                 | Effect::AddProduct { .. }
                 | Effect::NoteLifeTotal(_)
                 | Effect::ExchangeLife { .. }
@@ -418,6 +419,7 @@ impl Effect {
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
+            | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
             | Effect::ModifyByChoice(_)

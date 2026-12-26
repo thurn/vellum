@@ -207,7 +207,7 @@ impl Malformed {
                 "`Objects::Granter` works only in an ability the face grants (`.grants(...)`): an activated one whose effect does not also name `Objects::Paid`, or a \"whenever this creature attacks\" one, which names no `Objects::TriggeredOn`"
             }
             Malformed::TargetsTogether => {
-                "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents, and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`"
+                "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents or graveyard cards (`Quality::Controller` of permanents), and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`"
             }
             Malformed::BatchedTaps => {
                 "\"you tap one or more\" needs \"triggers only once each turn\""

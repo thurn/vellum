@@ -5,7 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_set, number, symbol};
 use crate::characteristics::Colors;
-use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players};
+use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players, TwoColorMana};
 use crate::filter::Filter;
 use crate::mana::{AlsoPays, ManaColor, ManaRestriction, ManaSet};
 
@@ -52,6 +52,19 @@ impl Ctx {
             clauses.push(super::abilities::firebending::kept_until(until));
         }
         if let Some(only) = terms.spent_only {
+            let before = clauses.join(". ");
+            clauses.push(self.spend_only_clause(only, &before));
+        }
+        clauses
+    }
+
+    /// "Add two mana of any one color and two mana of any other color."
+    pub(super) fn add_two_colors(&mut self, mana: &TwoColorMana) -> Vec<String> {
+        let (first, second) = (number(mana.first), number(mana.second));
+        let mut clauses = vec![self.clause(mana.player, ("add", "adds"), |_| {
+            format!("{first} mana of any one color and {second} mana of any other color")
+        })];
+        if let Some(only) = mana.spent_only {
             let before = clauses.join(". ");
             clauses.push(self.spend_only_clause(only, &before));
         }

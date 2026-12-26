@@ -76,6 +76,7 @@ impl Effect {
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaInAnyCombinationOf(_)
                 | Effect::AddManaOfOneColor { .. }
+                | Effect::AddManaTwoColors(_)
                 | Effect::AddProduct { .. }
         )
     }
@@ -284,6 +285,7 @@ impl Effect {
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
+            | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
@@ -598,6 +600,7 @@ impl Effect {
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaInAnyCombinationOf(_)
                 | Effect::AddManaOfOneColor { .. }
+                | Effect::AddManaTwoColors(_)
                 | Effect::AddProduct { .. }
         ) {
             changed |= Quantities::MANA;

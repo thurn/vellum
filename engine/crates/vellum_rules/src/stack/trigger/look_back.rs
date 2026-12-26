@@ -66,6 +66,10 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTappedSource,
         Capability::ExploresAfterLeaving,
     ]) {
+        if t.can(Capability::SharingTargets) {
+            let cards = leaving_graveyards.clone().map(|(slot, ..)| slot);
+            kept::keep_sharing_cards(s, t, cards)?;
+        }
         if t.can(Capability::LooksBackOnLeaving) {
             if t.listens_anywhere().hears(EventKind::BecomesUnattached) {
                 let left = leaving.clone().map(|(slot, _, _)| slot).collect();

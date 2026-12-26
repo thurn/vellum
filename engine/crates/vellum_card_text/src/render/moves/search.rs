@@ -87,6 +87,7 @@ impl Ctx {
             Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
+            | Found::DifferentNamesOpponentSplitToHand
             | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesExileOpponentShuffles { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
@@ -201,6 +202,7 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::KeepWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
                 | Found::DifferentNamesRevealToHand
@@ -241,7 +243,7 @@ impl Ctx {
                 Found::OntoBattlefieldAttachedToThis => {
                     let this = c.objects(Objects::This);
                     let put = c.verb("put", "puts");
-                    format!("{put} that card onto the battlefield attached to {this}")
+                    format!("{put} {it} onto the battlefield attached to {this}")
                 }
                 Found::Split { .. } | Found::SplitMany { .. } => {
                     let put = c.verb("put", "puts");

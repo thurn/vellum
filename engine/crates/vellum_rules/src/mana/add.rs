@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Amount, ChosenKind, ColorChooser, Colors, Duration, ManaRestriction, OneColorTerms, Players,
-    Prompt,
+    Prompt, TwoColorMana,
 };
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
@@ -461,6 +461,59 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             continue;
         };
         add_restricted(run, player, color, count, restriction, false)?;
+    }
+    Ok(Outcome::of_count(Bitboard::EMPTY, added))
+}
+
+/// [`Effect::AddManaTwoColors`](vellum_card::Effect::AddManaTwoColors): the player chooses a
+/// color, then another that is not the first, while the effect resolves (see
+/// [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
+/// these while applying the effect."
+#[cold]
+#[inline(never)]
+pub(crate) fn add_two_colors_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mana: TwoColorMana,
+) -> Result<Outcome<L>, Stop> {
+    let source = run.resolution().entry.object();
+    let about = source
+        .filter(|&object| run.state().is_current(object))
+        .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot));
+    let mut colors = Colors::ALL.0;
+    let mut picks = L::Queue::<(Seat, usize), 32>::default();
+    let mut added = L::Count::ZERO;
+    for player in run.in_turn_order(mana.player) {
+        for count in [mana.first, mana.second] {
+            let prompt = Prompt::new(Purpose::ManaColor).count(u16::from(count));
+            let (game, resolution) = run.resolving();
+            let chosen = choices::catalog_among(
+                game,
+                resolution,
+                player,
+                ChosenKind::Color,
+                prompt,
+                about,
+                |number| colors & (1 << number) != 0,
+            )?;
+            let ChosenValue::Color(color) = chosen else {
+                unreachable!("an answer among the five colors");
+            };
+            colors &= !color.0;
+            picks.push((player, color.0.trailing_zeros() as usize))?;
+        }
+        colors = Colors::ALL.0;
+    }
+    for (n, &(player, kind)) in picks.as_slice().iter().enumerate() {
+        let count = if n % 2 == 0 { mana.first } else { mana.second };
+        let count = L::Count::from(count);
+        let color = ManaColor::ALL[kind];
+        added = added.checked_add(count).ok_or(Full::here())?;
+        if let Some(restriction) = mana.spent_only {
+            add_restricted(run, player, color, count, restriction, false)?;
+        } else {
+            let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
+            add(run.game(), player, source, color, amount)?;
+        }
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }

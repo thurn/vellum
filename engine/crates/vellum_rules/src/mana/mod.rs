@@ -74,7 +74,7 @@ pub use add::add;
 pub(crate) use add::{
     add_in_any_combination_instruction, add_in_combination_of_instruction, add_instruction,
     add_kept_instruction, add_kept_restricted_instruction, add_of_kind_instruction,
-    add_of_one_color_instruction, add_product_instruction,
+    add_of_one_color_instruction, add_product_instruction, add_two_colors_instruction,
 };
 pub(crate) use changes::Product as ManaProduct;
 pub(crate) use graveyard::{begin as begin_in_graveyard, offered as offered_in_graveyard};

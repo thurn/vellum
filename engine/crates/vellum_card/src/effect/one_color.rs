@@ -30,6 +30,20 @@ pub struct OneColorTerms {
     pub kept: Option<Duration>,
 }
 
+/// "Add [first] mana of any one color and [second] mana of any other color"
+/// ([`crate::Effect::AddManaTwoColors`]): two colors, never the same one, chosen as the effect
+/// is applied (see CR 608.2d). Open the Omenpaths.
+#[derive(Clone, Copy, Debug)]
+pub struct TwoColorMana {
+    pub player: Players,
+    /// How much mana of the first color chosen.
+    pub first: u8,
+    /// How much mana of the other color.
+    pub second: u8,
+    /// What all of it may be spent on, if restricted (see CR 106.6).
+    pub spent_only: Option<&'static ManaRestriction>,
+}
+
 /// Who chooses the color, as the effect is applied (see CR 608.2d).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColorChooser {
@@ -47,6 +61,8 @@ impl crate::Effect {
     pub const fn restricted_mana(&self) -> Option<&'static ManaRestriction> {
         if let crate::Effect::AddManaOfOneColor { terms, .. } = self {
             terms.spent_only
+        } else if let crate::Effect::AddManaTwoColors(mana) = self {
+            mana.spent_only
         } else if let crate::Effect::AddManaOfKind { spent_only, .. } = self {
             *spent_only
         } else if let crate::Effect::AddManaKeptRestricted { spent_only, .. } = self {

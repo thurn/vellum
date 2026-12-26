@@ -7856,5 +7856,23 @@
     "card": "Destined // Lead",
     "scenario": "generated 23: cast back face with options 1 and on to the next upkeep from the graveyard with filter partners",
     "gap": "The harness declares no block for creatures that must block when the script has no block answer, because Vellum declares the only legal blocks without asking. The attacker goes unblocked in Forge."
+  },
+  {
+    "oracle": "forge",
+    "card": "Absorb Identity",
+    "scenario": "a Shapeshifter becomes a copy of the creature just returned",
+    "gap": "Forge leaves the Shapeshifter unchanged after the script accepts, while XMage makes it the copy. Forge's card asks a yes or no as it copies, and the harness's answer to that question has not been traced."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Burning-Rune Demon",
+    "scenario": "an opponent chooses which of the two cards goes to hand",
+    "gap": "XMage asks the opponent to choose the card with chooseTarget, and the exporter gives the choice as an ordinary pick, so XMage finds no target command for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Burning-Rune Demon",
+    "scenario": "cards of one name only are not found",
+    "gap": "XMage still asks the searcher for targets when no two cards have different names. Vellum asks nothing, so the exporter has no answer to the question."
   }
 ]
