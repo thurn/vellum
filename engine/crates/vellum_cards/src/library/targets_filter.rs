@@ -324,7 +324,7 @@ pub const COSTS_MORE_UNDER_A_MINIMUM: &[Scenario] =
         Scenario::new(
             "Lightning Bolt pays three mana to target Boreal Elemental under Trinisphere",
         )
-        .interaction(&[BOREAL, TRINISPHERE, names::LIGHTNING_BOLT])
+        .interaction(&[BOREAL, names::LIGHTNING_BOLT])
         .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
         .hand(P0, &[names::LIGHTNING_BOLT])
         .battlefield(P1, &[BOREAL, TRINISPHERE])
@@ -343,5 +343,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HOW_TO_START_A_RIOT, CREATURES_OF_A_TARGET_PLAYER),
     (ERTHA, ACTIVATED),
     (names::OUT_OF_AIR, COSTS_LESS_FOR_A_CREATURE_SPELL),
-    (BOREAL, COSTS_MORE_UNDER_A_MINIMUM),
+    (TRINISPHERE, COSTS_MORE_UNDER_A_MINIMUM),
 ];
