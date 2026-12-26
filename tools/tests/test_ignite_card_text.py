@@ -142,7 +142,13 @@ def test_card_text_narrow_and_full_runs_agree(
     # A changed face changes the renderer, so it is rendered again.
     binary.write_bytes(b"second build")
     rendered["Beta"]["faces"] = [{"name": "Beta", "text": "Draw a card."}]
-    rendered["Gamma // Delta"]["faces"][1]["text"] = "Vigilance."
+    rendered["Gamma // Delta"] = {
+        "name": "Gamma",
+        "faces": [
+            {"name": "Gamma", "text": "Flying."},
+            {"name": "Delta", "text": "Vigilance."},
+        ],
+    }
     outcomes = rust.card_text_run([beta, gamma])
     assert [r.outcome for r in outcomes] == ["pass", "fail"]
     assert "{+vigilance+}" in outcomes[1].message
