@@ -129,7 +129,8 @@ def distinct_triggers(parts: list[FaceDraft]) -> list[FaceDraft]:
 
 def disturbed_back(parts: list[FaceDraft]) -> list[FaceDraft]:
     """`parts` with the front face's disturb listed by the back face too, which is the face
-    cast with it: the definition check refuses a card that lists it on its front alone."""
+    cast with it: the definition check refuses a card that lists it on its front alone.
+    """
     disturb = [o for o in parts[0].build.casting if o.startswith(DISTURB)]
     if not disturb or len(parts) != 2 or parts[1].build.casting:
         return parts
