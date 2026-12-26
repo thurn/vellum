@@ -8589,5 +8589,29 @@
     "card": "Finale of Promise",
     "scenario": "the copies of two spells go on the stack in the order their player chooses",
     "gap": "Forge copies all of one spell and then all of the other and asks for no order, so the harness has no question for Vellum's \"copy-order\" answers (see CR 405.3)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Isareth the Awakener",
+    "scenario": "A copy of Isareth's attack trigger paid with one and then two returns both",
+    "gap": "The exporter's commands for the attack trigger that Strionic Resonator copies are left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Isareth the Awakener",
+    "scenario": "A copy of Isareth's attack trigger paid with two and then one returns both",
+    "gap": "The exporter's commands for the attack trigger that Strionic Resonator copies are left unused by XMage, which fails with actions still queued. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Isareth the Awakener",
+    "scenario": "Isareth returns nothing when the target is exiled before her trigger resolves",
+    "gap": "Vellum takes the only card in the graveyard as the reflexive trigger's target and the exporter queues it, but XMage leaves that target unused after Scavenging Ooze is activated. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vivien's Invocation",
+    "scenario": "Vivien's Invocation deals no damage when its controller takes nothing",
+    "gap": "XMage's class asks for the creature card with a choice of exactly one, so the exporter has no way to say that its controller takes none. Forge plays the scenario successfully."
   }
 ]

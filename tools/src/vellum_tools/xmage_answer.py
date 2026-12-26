@@ -72,6 +72,7 @@ from .xmage_gives_up import queue_exiles_own, queue_gives_up
 from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
 from .xmage_take import (
+    puts_one_looked_at,
     automatic_take,
     bottoms_second_pick,
     choice_command,
@@ -246,6 +247,10 @@ def queue_answer(
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
+        exporter, who, source or "", (kind, what), card
+    ):
+        return
     if kind == "Target" and source is not None:
         if retargets(exporter, action, p, source, who):
             return

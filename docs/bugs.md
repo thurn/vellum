@@ -28,6 +28,11 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+- "It deals damage equal to its power" read 0 for a creature that a reflexive
+  ability carried and that had left the battlefield, so bolting the creature in
+  response prevented all of its damage. Amounts had a last-known-information
+  case for the object triggered on but not for the carried one. Guard: a
+  scenario on Vivien's Invocation removes the creature before the damage.
 
 - Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
@@ -9952,6 +9957,7 @@ was not found and fixed in the same session. Newest first.
   draw. color is chosen. checks the draw. checks the draw.
   draw. color is chosen. checks the draw. color is chosen. draw. color is
   chosen. checks the draw. checks the draw.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

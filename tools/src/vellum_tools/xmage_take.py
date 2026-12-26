@@ -143,6 +143,33 @@ def conditionally_takes(exporter: Exporter, source: str) -> bool:
     )
 
 
+def puts_one_looked_at(
+    exporter: Exporter, who: str, source: str, pick: tuple[str, str], card: str | None
+) -> bool:
+    """Answers "you may put a creature card from among them onto the battlefield" for a class
+    that asks once which card with `Player.choose` (Vivien's Invocation), where Vellum asks
+    whether to and then which. `pick` is the decision's kind and answer."""
+    dig = exporter.cards.instruction(source, "Dig")
+    take = dig.get("take") if dig is not None else None
+    if not (
+        isinstance(take, dict)
+        and take.get("up_to")
+        and take.get("count") == 1
+        and xmage_classes.uses(source, "new TargetCard(Zone.LIBRARY, filter)")
+        and xmage_classes.uses(
+            source, "choose(Outcome.PutCreatureInPlay, cards, target,"
+        )
+    ):
+        return False
+    kind, what = pick
+    if kind == "YesNo":
+        if what == "No":
+            exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+    elif card is not None:
+        exporter.emit(f"setChoice({who}, {java_string(card)});")
+    return True
+
+
 def bottoms_second_pick(cards: Cards, source: str) -> bool:
     """Whether `source` looks at cards and picks one to put on the bottom of the library after
     another (`PutTo::LibraryBottom`), as Expressive Iteration does."""
