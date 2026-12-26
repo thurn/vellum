@@ -180,12 +180,11 @@ pub(super) fn under_piles(
     words: (&str, Option<(&str, f32)>),
     min_width: f32,
 ) -> Option<(Rect, f32)> {
-    let top = slots.split_gap?.foot + slots.metrics.asked_gap;
+    let mut top = slots.split_gap?.foot + slots.metrics.asked_gap;
     let left = slots.asked.x;
     let right = controls.dock_left - slots.metrics.gap;
-    // Leave the gap under the piles when placing the pill across it would cross the viewer's
-    // life orb; over_slot will then place the pill above the orb at full width instead of
-    // wrapping its subtitle into a narrow column.
+    // Move the pill below the viewer's life orb when the piles end above its bottom, so it
+    // stays clear of the orb instead of falling back to over_slot over the lower pile's label.
     if let Some((_, orb)) = slots
         .scene
         .and_then(crate::hud::placement_scene::PlacementScene::viewer_orb)
@@ -193,7 +192,7 @@ pub(super) fn under_piles(
         && left < orb.right()
         && orb.x < right
     {
-        return None;
+        top = orb.bottom() + slots.metrics.asked_gap;
     }
     let width = right - left;
     let placed = |scale: f32| {
