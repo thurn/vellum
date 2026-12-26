@@ -1,17 +1,17 @@
-//! A sweep past its repair deadline whose attempts never finish used to win every claim on its
-//! host, so every other sweep there went overdue behind it. It now goes first only while its
-//! attempts make progress.
+//! Due sweeps take turns, whatever their attempts gave, and a refused tree is not a turn.
 
 use super::{apply, publish};
 use crate::hub::{fleet, open_in_memory};
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, MachineId};
+use ignite_core::ids::{Commit, MachineId};
 use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::native::{Blocker, Coverage, REPAIR_AFTER_S, Request, Schedule, TURN_S};
+use ignite_core::tipround::native::{Blocker, Coverage, Request, Schedule, TURN_S};
 use rusqlite::Connection;
 
 const REPAIR: &str = "family-0";
+/// When the three other sweeps are due again.
+const LATER: f64 = 86_400.0;
 
 fn now(seconds: f64) -> Timestamp {
     Timestamp::EPOCH.plus_seconds(seconds)
@@ -78,12 +78,15 @@ fn report(job: &Coverage, passed: u32, total: u32) -> Request {
         missing_manifest: false,
         stopped: false,
         repaired: false,
+        cursor: None,
+        cpu_ms: 0,
+        cleared: Vec::new(),
+        finished: false,
     }
 }
 
 /// Every sweep takes a first turn. The three others pass and fall due again six hours later,
-/// while the first never reports, so at its repair deadline all four are due and it alone is
-/// past its deadline.
+/// while the first never reports, so a day later all four are due.
 fn lapse(conn: &mut Connection, machine: &MachineId) {
     let first: Vec<_> = (0..4)
         .map(|i| take(conn, machine, f64::from(i) * 60.))
@@ -95,12 +98,10 @@ fn lapse(conn: &mut Connection, machine: &MachineId) {
 }
 
 #[test]
-fn a_repair_sweep_that_never_finishes_takes_turns_with_the_other_due_sweeps() {
+fn a_sweep_that_never_finishes_takes_turns_with_the_other_due_sweeps() {
     let (mut conn, machine) = host();
     lapse(&mut conn, &machine);
-    // Its first attempt past the deadline still goes first: the attempt before it may have
-    // been cut short by the host going down.
-    let mut at = REPAIR_AFTER_S;
+    let mut at = LATER;
     let mut job = take(&mut conn, &machine, at);
     assert_eq!(job.schedule.family, REPAIR);
     for round in 0..3 {
@@ -121,70 +122,6 @@ fn a_repair_sweep_that_never_finishes_takes_turns_with_the_other_due_sweeps() {
         }
         assert_eq!(seen.len(), 4, "round {round} skipped a sweep");
     }
-}
-
-#[test]
-fn a_repair_sweep_keeps_its_place_while_each_attempt_passes_more_checks() {
-    let (mut conn, machine) = host();
-    lapse(&mut conn, &machine);
-    let mut at = REPAIR_AFTER_S;
-    let mut job = take(&mut conn, &machine, at);
-    for passed in 1..3 {
-        apply(&mut conn, &machine, &report(&job, passed, 3), now(at + 1.)).unwrap();
-        at += TURN_S;
-        job = take(&mut conn, &machine, at);
-        assert_eq!(job.schedule.family, REPAIR, "after {passed} passed");
-    }
-    // The same count again is no progress, so another due sweep has the next turn.
-    apply(&mut conn, &machine, &report(&job, 2, 3), now(at + 1.)).unwrap();
-    at += TURN_S;
-    assert_ne!(take(&mut conn, &machine, at).schedule.family, REPAIR);
-}
-
-/// A failed check is a verdict, so the attempt counts as progress, but another turn cannot make
-/// the check pass. The sweep used to win every claim until a fix reached master.
-#[test]
-fn a_repair_sweep_with_a_failing_check_takes_turns_with_the_other_due_sweeps() {
-    let (mut conn, machine) = host();
-    lapse(&mut conn, &machine);
-    let mut at = REPAIR_AFTER_S;
-    let mut job = take(&mut conn, &machine, at);
-    for round in 0..3 {
-        let mut seen = std::collections::BTreeSet::new();
-        for _ in 0..4 {
-            let mut ended = report(&job, 1, 3);
-            if job.schedule.family == REPAIR
-                && let Request::Report { failed, .. } = &mut ended
-            {
-                *failed = Some(CheckName::new(format!("{REPAIR}:broken")).unwrap());
-            }
-            apply(&mut conn, &machine, &ended, now(at + 1.)).unwrap();
-            at += TURN_S;
-            job = take(&mut conn, &machine, at);
-            assert!(
-                seen.insert(job.schedule.family.clone()),
-                "{} claimed twice in round {round}",
-                job.schedule.family
-            );
-        }
-        assert_eq!(seen.len(), 4, "round {round} skipped a sweep");
-    }
-}
-
-#[test]
-fn a_repair_sweep_that_finds_no_spare_tree_keeps_its_place() {
-    let (mut conn, machine) = host();
-    lapse(&mut conn, &machine);
-    let mut at = REPAIR_AFTER_S;
-    let mut job = take(&mut conn, &machine, at);
-    apply(&mut conn, &machine, &report(&job, 1, 3), now(at + 1.)).unwrap();
-    at += TURN_S;
-    job = take(&mut conn, &machine, at);
-    assert_eq!(job.schedule.family, REPAIR);
-    // The daemon found no spare tree, so it reports a stopped attempt with no listing.
-    apply(&mut conn, &machine, &denied(&job), now(at + 1.)).unwrap();
-    at += TURN_S;
-    assert_eq!(take(&mut conn, &machine, at).schedule.family, REPAIR);
 }
 
 /// Before its repair deadline a refused sweep used to go behind every other due sweep, so
@@ -210,63 +147,6 @@ fn a_refused_sweep_keeps_its_turn_while_the_others_ask_for_a_tree() {
     assert_eq!(again.schedule.family, first.schedule.family);
 }
 
-/// The repair sweep fails a check and the three others then have a turn each, so it is next.
-fn failed_and_next(conn: &mut Connection, machine: &MachineId) -> (f64, Coverage) {
-    lapse(conn, machine);
-    let mut at = REPAIR_AFTER_S;
-    for turn in 0..4 {
-        let job = take(conn, machine, at);
-        assert_eq!(job.schedule.family == REPAIR, turn == 0);
-        let mut ended = report(&job, 1, 3);
-        if turn == 0
-            && let Request::Report { failed, .. } = &mut ended
-        {
-            *failed = Some(CheckName::new(format!("{REPAIR}:broken")).unwrap());
-        }
-        apply(conn, machine, &ended, now(at + 1.)).unwrap();
-        at += TURN_S;
-    }
-    let job = take(conn, machine, at);
-    assert_eq!(job.schedule.family, REPAIR);
-    (at, job)
-}
-
-/// Being refused a tree used to count as a turn, so a sweep that takes ordinary turns went
-/// behind every other due sweep without having run.
-#[test]
-fn a_failing_repair_sweep_that_finds_no_spare_tree_keeps_its_turn() {
-    let (mut conn, machine) = host();
-    let (at, job) = failed_and_next(&mut conn, &machine);
-    apply(&mut conn, &machine, &denied(&job), now(at + 1.)).unwrap();
-    let again = take(&mut conn, &machine, at + 61.);
-    assert_eq!(again.schedule.family, REPAIR);
-    // A turn that ran does count.
-    apply(&mut conn, &machine, &report(&again, 1, 3), now(at + 62.)).unwrap();
-    assert_ne!(
-        take(&mut conn, &machine, at + TURN_S).schedule.family,
-        REPAIR
-    );
-}
-
-/// A long matrix needs several turns, so it cannot wait for a full pass to show its repair.
-#[test]
-fn a_repair_sweep_goes_first_again_once_its_failing_check_passes() {
-    let (mut conn, machine) = host();
-    let (at, job) = failed_and_next(&mut conn, &machine);
-    assert!(job.failing());
-    let mut ended = report(&job, 2, 3);
-    if let Request::Report {
-        stopped, repaired, ..
-    } = &mut ended
-    {
-        (*stopped, *repaired) = (true, true);
-    }
-    apply(&mut conn, &machine, &ended, now(at + 1.)).unwrap();
-    let next = take(&mut conn, &machine, at + TURN_S);
-    assert_eq!(next.schedule.family, REPAIR);
-    assert!(!next.failing());
-}
-
 fn denied(job: &Coverage) -> Request {
     let mut busy = report(job, 0, 0);
     if let Request::Report {
@@ -289,8 +169,8 @@ fn denied(job: &Coverage) -> Request {
 fn a_tree_denial_between_a_stuck_build_and_a_repair_preserves_the_pin_evidence() {
     use super::tests::{claim, setup};
     let (mut conn, machine, _) = setup();
-    let mut at = now(REPAIR_AFTER_S);
-    let mut job = take(&mut conn, &machine, REPAIR_AFTER_S);
+    let mut at = now(LATER);
+    let mut job = take(&mut conn, &machine, LATER);
     apply(&mut conn, &machine, &report(&job, 3, 5), at).unwrap();
     let measured = Some(at);
     for wait in [300., 600.] {

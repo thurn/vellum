@@ -496,9 +496,7 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     let before = page(&conn, "/tips");
     assert!(before.contains("waived · excluded from qualified throughput"));
     assert_harness_advisory(&conn, now);
-    assert!(
-        before.contains("24h Rolling Matrix Coverage</strong> · no scheduled matrices configured")
-    );
+    assert!(!before.contains("Daily sweeps"));
     candidate_round::publish_schedules(
         &conn,
         &policy,
@@ -507,8 +505,8 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     )
     .unwrap();
     let pending = page(&conn, "/tips");
-    assert!(pending.contains("24h Rolling Matrix Coverage</strong> · unmeasured"));
-    assert!(!pending.contains("Rolling Matrix Coverage</strong> · 100"));
+    assert!(pending.contains("Daily sweeps"));
+    assert!(pending.contains("matrix · macos · jarvis · no result yet"));
     let machine = MachineId::new("m-j").unwrap();
     let target = ignite_core::ids::Commit::new("aaaa777abcdef123456789012345678901234567").unwrap();
     for passed in [4, 3] {
@@ -542,6 +540,10 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
                 incomplete: (passed < 4).then(|| "<offline>".into()),
                 stopped: false,
                 repaired: false,
+                cursor: None,
+                cpu_ms: 0,
+                cleared: Vec::new(),
+                finished: false,
             },
             at,
         )
@@ -553,11 +555,9 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     for text in [
         "Candidate and master coverage",
         "6h Platform Smoke",
-        "24h Rolling Matrix Coverage",
-        r#"verified master <span class="c-mono" title="aaaa777abcdef123456789012345678901234567">aaaa777ab</span>"#,
-        "10 min ago",
-        "matrix · macos · jarvis",
-        "75.0%",
+        "Daily sweeps",
+        r#"checking <span class="c-mono" title="aaaa777abcdef123456789012345678901234567">aaaa777ab</span>"#,
+        "matrix · macos · jarvis · last result 10 min ago",
         "3/4 passed",
         "&lt;offline&gt;",
     ] {
@@ -568,13 +568,11 @@ fn native_coverage_separates_master_passes_from_partial_matrix_progress() {
     assert!(!page(&conn, "/tips").contains("Platform Smoke"));
 }
 
-/// Coverage whose host repair is overdue needs a person to fix the sweep, restore the host or
-/// record a waiver, so the home page shows it as a card that says why the latest attempt did
-/// not finish; coverage that is on schedule shows only on the tips page. The card asks to
-/// restore the host only when the host is offline: on Dec 18 it said so for three sweeps whose
-/// hosts were online and running them every 30 minutes.
+/// A scheduled sweep looks for bugs and nothing waits for it, so however late one is, the home page
+/// never asks a person about it. In December 2026 it told one to fix three sweeps or record a
+/// waiver. The tips page says what each sweep last did, and a host that is down has its own card.
 #[test]
-fn overdue_native_coverage_is_a_card_that_needs_a_person() {
+fn a_late_sweep_never_asks_a_person() {
     use ignite_core::ids::Commit;
     use ignite_core::tipround::{
         native::{Request as Sweep, Schedule},
@@ -582,9 +580,9 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
     };
     use ignite_store::hub::{candidate_round, tip_coverage::native};
     let now = Timestamp::parse(NOW).unwrap();
-    // The home page of a hub whose one schedule was published `ago` seconds before now, after
+    // The home and tips pages of a hub whose one schedule was published `ago` seconds before now, after
     // `prepare` has run against it.
-    let home_after = |ago: f64, prepare: &dyn Fn(&mut Connection)| {
+    let pages_after = |ago: f64, prepare: &dyn Fn(&mut Connection)| {
         let mut conn = seeded();
         let mut policy = Policy::default();
         policy.candidate.enabled = true;
@@ -600,10 +598,8 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
         candidate_round::publish_schedules(&conn, &policy, &[schedule], now.plus_seconds(-ago))
             .unwrap();
         prepare(&mut conn);
-        page(&conn, "/")
+        (page(&conn, "/"), page(&conn, "/tips"))
     };
-    let home = home_after(600.0, &|_| ());
-    assert!(!home.contains("a-smoke"), "{home}");
 
     // `jarvis` is online, and its latest attempt was killed by the hang limit.
     let hung = |conn: &mut Connection| {
@@ -642,29 +638,19 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
                 missing_manifest: false,
                 stopped: false,
                 repaired: false,
+                cursor: None,
+                cpu_ms: 0,
+                cleared: Vec::new(),
+                finished: false,
             },
             start.plus_seconds(900.0),
         )
         .unwrap();
     };
-    let home = home_after(3.0 * 86_400.0, &hung);
-    let attention = home.find("Needs a person").expect("an attention section");
-    let card = home
-        .find("a-smoke coverage on macos is")
-        .expect("an overdue card");
-    assert!(attention < card, "{home}");
-    for text in [
-        "on jarvis: the host is online, so fix the sweep or record an operator waiver.",
-        "The latest attempt did not finish: `a-smoke:frames` was killed: hung: ended at its \
-         hang limit after 900 s.",
-        "It got 15 minutes of native time in the last 24 hours.",
-    ] {
-        assert!(home.contains(text), "missing {text} in {home}");
-    }
-    assert!(!home.contains("restore the host"), "{home}");
-    assert!(!home.contains("Candidate and master coverage"));
+    let (home, tips) = pages_after(3.0 * 86_400.0, &hung);
+    assert!(!home.contains("a-smoke"), "{home}");
+    assert!(tips.contains("last result"), "{tips}");
 
-    // An offline host is the one case that asks for the host to be restored.
     let offline = |conn: &mut Connection| {
         conn.execute(
             "UPDATE machines SET last_seen = '2026-11-16T00:00:00.000Z' WHERE id = 'm-j'",
@@ -672,11 +658,9 @@ fn overdue_native_coverage_is_a_card_that_needs_a_person() {
         )
         .unwrap();
     };
-    let home = home_after(3.0 * 86_400.0, &offline);
-    assert!(
-        home.contains("on jarvis: restore the host or record an operator waiver."),
-        "{home}"
-    );
+    let (home, _) = pages_after(3.0 * 86_400.0, &offline);
+    assert!(!home.contains("a-smoke"), "{home}");
+    assert!(home.contains("jarvis has not reported for"), "{home}");
 }
 
 /// While a release train is configured, the legacy candidate fields stay empty, so the coverage
@@ -784,7 +768,7 @@ fn a_daily_sweep_that_draws_on_the_reserve_is_a_platform_smoke_not_a_matrix() {
     candidate_round::publish_schedules(&conn, &policy, &schedules, at).unwrap();
     let body = page(&conn, "/tips");
     assert!(body.contains("24h Platform Smoke</strong> · windows · macos · jarvis"));
-    assert!(body.contains("24h Rolling Matrix Coverage</strong> · unmeasured · 1 unmeasured"));
+    assert!(body.contains("matrix · macos · jarvis · no result yet"));
     assert!(!body.contains("Platform Smoke</strong> · matrix"));
 }
 

@@ -5,7 +5,6 @@
 
 use super::tests::{claim, now, report, schedule, setup};
 use super::*;
-use ignite_core::ids::CheckName;
 
 /// Publishes the `ios` sweep and a second sweep, `android`, on the same host, both due now.
 fn two_sweeps(conn: &Connection) {
@@ -49,24 +48,29 @@ fn a_new_pin_shares_the_hosts_recent_pin_and_moves_to_master_after_two_hours() {
 }
 
 #[test]
-fn a_sweep_whose_attempt_failed_pins_master_rather_than_the_shared_pin() {
+fn a_sweep_whose_build_failed_pins_master_rather_than_the_shared_pin() {
     let (mut conn, host, _) = setup();
     two_sweeps(&conn);
     let first = take(&mut conn, &host, "aaaa", 0.);
-    let mut failure = report(&first, 1);
-    if let Request::Report { failed, .. } = &mut failure {
-        let family = &first.schedule.family;
-        *failed = Some(CheckName::new(format!("{family}:b")).unwrap());
+    let mut failure = report(&first, 0);
+    if let Request::Report {
+        total,
+        incomplete,
+        blocked,
+        ..
+    } = &mut failure
+    {
+        *total = 0;
+        *incomplete = Some("the build of `app` failed".into());
+        *blocked = Some(Blocker::Build);
     }
     apply(&mut conn, &host, &failure, now(10.)).unwrap();
-    // The failure released the first pin, so the other sweep pins master.
     let second = take(&mut conn, &host, "bbbb", 60.);
-    assert_eq!(pin(&second), "bbbb");
+    assert_eq!(pin(&second), "aaaa");
 
-    // The failed sweep's retry is due after its wait. A repair needs the newest commit, so it
+    // The failed sweep's retry is due after its wait. A repaired build needs the newest commit, so it
     // pins master although the other sweep's pin is recent.
     let retry = take(&mut conn, &host, "cccc", 3600.);
     assert_eq!(retry.schedule, first.schedule);
-    assert!(retry.failure.is_some());
     assert_eq!(pin(&retry), "cccc");
 }

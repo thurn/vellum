@@ -133,6 +133,10 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
             missing_manifest: false,
             stopped: false,
             repaired: false,
+            cursor: None,
+            cpu_ms: 0,
+            cleared: Vec::new(),
+            finished: false,
         }),
     });
     assert_eq!(send(&mut db, "m-2", &done).status, 403);

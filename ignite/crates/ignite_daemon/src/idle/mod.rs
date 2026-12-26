@@ -66,12 +66,12 @@ pub(crate) const LANDING_HOLDER: &str = "idle work";
 /// holder. A landing or tip round can ask the owning verb to stop and release it.
 pub(crate) const AUDIT_HOLDER: &str = "idle audit";
 
-/// A native sweep a day overdue holds a spare landing tree under this holder. It is not
+/// A native sweep on the tip reserve holds a spare landing tree under this holder. It is not
 /// idle work, so a landing cannot stop it: on a busy host, landings that each stopped
 /// the sweep kept a long matrix from ever finishing.
 pub(crate) const REPAIR_HOLDER: &str = "overdue native sweep";
 
-/// A native sweep a day overdue that found no spare tree takes the last free one under this
+/// A native sweep on the tip reserve that found no spare tree takes the last free one under this
 /// holder, stopping an idle audit for it if need be. A landing or tip round can stop it as it
 /// stops an audit. On jarvis, with a tip round and a landing each in a tree and an idle job in
 /// the third, day-overdue `client-gate` and `client-frame-trend` sweeps found no spare tree and

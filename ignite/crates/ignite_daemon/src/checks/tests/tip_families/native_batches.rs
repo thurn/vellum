@@ -129,13 +129,15 @@ fn a_reserved_native_sweep_retries_the_pinned_target_after_preemption() {
     };
     let sweep = restart();
     let claim = claim_at(f.tip());
-    let early = native::apply(&mut hub, &ctx.machine, &claim, due).unwrap();
+    // Its pin lasts two hours, so it is set shortly before the sweep may use the reserve.
+    let start = due.plus_seconds(RESERVE_AFTER_S - 600.);
+    let early = native::apply(&mut hub, &ctx.machine, &claim, start).unwrap();
     assert!(!early.reserve);
     let report = sweep
         .report(ctx, &early.job.unwrap(), early.reserve)
         .unwrap();
     assert!(world.launcher.runs.lock().unwrap().is_empty());
-    native::apply(&mut hub, &ctx.machine, &report, due).unwrap();
+    native::apply(&mut hub, &ctx.machine, &report, start).unwrap();
 
     let mut now = due.plus_seconds(RESERVE_AFTER_S);
     let next = claim_at(Commit::new("abcdef0").unwrap());

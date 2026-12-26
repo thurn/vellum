@@ -460,7 +460,8 @@ fn format_machine_list(names: &[String]) -> String {
     }
 }
 
-/// Warnings that need a person, each with the tone it is shown in.
+/// Warnings that need a person, each with the tone it is shown in. A scheduled sweep is never one:
+/// nothing waits for it.
 fn warning_items(
     conn: &Connection,
     root: &str,
@@ -473,7 +474,6 @@ fn warning_items(
         .machine_warnings(now)
         .map(|line| (Tone::Amber, esc(&line)))
         .collect();
-    found.extend(native::overdue_items(conn, root, now)?);
     found.extend(machine_items(conn, settings, now)?);
     found.extend(regression_items(conn, &taking, settings, root, now)?);
     found.extend(held_items(conn, &taking, settings, root, now)?);

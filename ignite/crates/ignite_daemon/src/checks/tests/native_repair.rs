@@ -1,10 +1,10 @@
-//! A native sweep past its repair deadline holds a spare landing tree that no landing stops.
+//! A native sweep on the tip reserve holds a spare landing tree that no landing stops.
 
 use super::tip_families::native_fixture;
 use super::*;
 
 /// On jarvis, landings stopped a day-overdue frame-limits sweep each time they found no
-/// free tree, so it never finished. Past its repair deadline the sweep takes a spare tree
+/// free tree, so it never finished. On the reserve the sweep takes a spare tree
 /// that a landing cannot stop, and leaves the other tree for the landing.
 #[test]
 fn a_day_overdue_native_sweep_keeps_its_tree_through_a_landing() {
@@ -13,7 +13,7 @@ fn a_day_overdue_native_sweep_keeps_its_tree_through_a_landing() {
 
 /// On cygnus, with two landing trees, an idle audit held one, so a day-overdue sweep found
 /// no spare tree and took the last free one under the stoppable holder; the next landing
-/// stopped it 45 seconds into its build. Past its repair deadline the sweep stops the audit
+/// stopped it 45 seconds into its build. On the reserve the sweep stops the audit
 /// instead, takes the audit's tree under the repair holder, and a landing that arrives
 /// afterwards takes the other tree without stopping the sweep.
 #[test]
@@ -36,11 +36,11 @@ fn late_sweep(landing_trees: u32) -> Late {
     use crate::land::env::MachineTrees;
     use crate::main::NativeSweep;
     use ignite_core::fakes::FakeClock;
-    use ignite_core::tipround::native::{REPAIR_AFTER_S, Request};
+    use ignite_core::tipround::native::{RESERVE_AFTER_S, Request};
     use ignite_store::hub::tip_coverage::native;
 
     let (mut world, mut hub) = native_fixture();
-    let now = Timestamp::EPOCH.plus_seconds(REPAIR_AFTER_S);
+    let now = Timestamp::EPOCH.plus_seconds(RESERVE_AFTER_S);
     world.ctx.clock = Arc::new(FakeClock::new(now));
     let f = crate::trees::tests::Fixture::with_landing(0, landing_trees, 1);
     let mut source = FakeTrees::new(&world.dir, &[]);
@@ -73,7 +73,7 @@ fn late_sweep(landing_trees: u32) -> Late {
     }
 }
 
-/// A day-overdue sweep runs on a machine with two landing trees while a landing arrives. With
+/// A sweep on the tip reserve runs on a machine with two landing trees while a landing arrives. With
 /// `audit`, an idle audit holds one of the trees when the sweep starts.
 fn sweep_through_a_landing(audit: bool) {
     use crate::main::NativeSweep;
@@ -164,7 +164,7 @@ fn sweep_through_a_landing(audit: bool) {
 /// tree, and neither foreground lease moves. A landing that then finds no free tree stops the
 /// sweep and takes its tree, and the sweep reports that it was stopped.
 #[test]
-fn a_day_overdue_native_sweep_takes_an_idle_jobs_tree_behind_tip_and_landing() {
+fn a_sweep_on_the_reserve_takes_an_idle_jobs_tree_behind_tip_and_landing() {
     use crate::main::NativeSweep;
     use crate::steps::{Kind, Work};
     use ignite_core::ids::Handle;

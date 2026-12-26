@@ -248,7 +248,7 @@ inputs=["src"]
 }
 
 #[test]
-fn native_sweeps_reserve_one_core_but_cannot_certify_a_family_with_a_disabled_check() {
+fn native_sweeps_reserve_one_core_and_leave_out_a_disabled_check() {
     let mut history = FakeHistory::default();
     let state = |check, state| CheckStats {
         last_result: None,
@@ -295,8 +295,8 @@ inputs=["src"]
         .checks
         .run_native(&world.ctx, &tree(), "ios", true)
         .unwrap();
-    assert_eq!((report.0, report.1), (2, 3), "{report:?}");
-    assert!(report.3.is_some());
+    assert_eq!((report.0, report.1), (2, 2), "{report:?}");
+    assert!(report.3.is_none());
     let retry = world
         .checks
         .run_native(&world.ctx, &tree(), "ios", true)
@@ -556,7 +556,14 @@ fn a_scheduled_exploration_needs_a_verdict_on_every_check_and_files_each_fault()
         .unwrap();
     let mut job = Coverage::new(job, Timestamp::EPOCH);
     job.target = Some(Commit::new("abc1234").unwrap());
-    let report = || w.checks.native_report(&w.ctx, &tree(), &job, true).unwrap();
+    let report = || {
+        let mut report = w.checks.native_report(&w.ctx, &tree(), &job, true).unwrap();
+        // A verdict from the cache costs no CPU time.
+        if let Sweep::Report { cpu_ms, .. } = &mut report {
+            *cpu_ms = 0;
+        }
+        report
+    };
     assert!(matches!(
         report(),
         Sweep::Report {
@@ -701,7 +708,8 @@ fn native_regressions_report_each_key_and_diagnostic_only_for_the_assigned_commi
     native::apply(&mut hub, &w.ctx.machine, &interrupted, start).unwrap();
     assert!(native::repairs(&hub).unwrap().is_empty());
 
-    let retry = start.plus_seconds(300.);
+    // The attempt tried every check, so the next one is the next run.
+    let retry = native::active(&hub).unwrap()[0].next_try;
     let job = native::apply(&mut hub, &w.ctx.machine, &claim, retry)
         .unwrap()
         .job

@@ -440,6 +440,10 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
             missing_manifest: false,
             stopped: false,
             repaired: false,
+            cursor: None,
+            cpu_ms: 0,
+            cleared: Vec::new(),
+            finished: false,
         }),
         stopped: false,
     })

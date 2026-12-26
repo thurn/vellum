@@ -20,7 +20,6 @@ use crate::{Result, StoreError};
 
 pub mod nightly;
 mod progress;
-pub mod rescue;
 pub(super) use progress::graduates;
 #[cfg(test)]
 mod nightly_tests;
@@ -406,11 +405,7 @@ pub fn work(
                 reply.debt_cpu_s = budget.due.iter().map(|v| v.max(0.)).sum();
             }
             AuditRequest::Nightly { ticket } => {
-                // A rescue ticket names a host's overdue sweep instead of a night's allocation.
-                let claim = match rescue::of(&tx, ticket)? {
-                    Some(rescue) => rescue::claim(&tx, machine, ticket, &rescue, now)?,
-                    None => nightly::claim(&tx, machine, ticket, now)?,
-                };
+                let claim = nightly::claim(&tx, machine, ticket, now)?;
                 match claim {
                     nightly::Claim::Assigned(job) => reply.assigned = Some(*job),
                     nightly::Claim::Finished => {}

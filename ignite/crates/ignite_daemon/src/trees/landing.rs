@@ -491,7 +491,7 @@ impl Trees {
     /// to free the tree and exit. Retry normal admission so a command that outlived
     /// the verb still protects its checkout from a reset.
     ///
-    /// A native sweep past its repair deadline ([`crate::idle::REPAIR_HOLDER`]) may also
+    /// A native sweep on the tip reserve ([`crate::idle::REPAIR_HOLDER`]) may also
     /// stop one, though it leaves `keep_free` trees free. On cygnus, with two landing
     /// trees, an idle audit held one, so the day-overdue sweep found no spare tree, took
     /// the last one as stoppable work, and lost it to the next landing. It stops the audit

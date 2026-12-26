@@ -16,32 +16,19 @@ fn reject(message: &str) -> StoreError {
 
 /// A portable check never owes a separate native result. A nightly cloud
 /// assignment cannot excuse a missing candidate check either.
-fn owner(
-    conn: &Connection,
-    platform: Os,
-    scope: &str,
-    now: Timestamp,
-) -> Result<Option<(String, bool)>> {
+fn owner(conn: &Connection, platform: Os, scope: &str, now: Timestamp) -> Result<Option<String>> {
     let Some(policy) = candidate_round::policy(conn)?.filter(|p| p.candidate.enabled) else {
         return Ok(None);
     };
-    let (host, scheduled) = if policy
+    // Nothing waits for a scheduled sweep, so there is never one to waive.
+    if !policy
         .native
         .get(scope)
         .is_some_and(|list| list.contains(&platform))
     {
-        (
-            policy.candidate.canonical_hosts.get(&platform).cloned(),
-            false,
-        )
-    } else {
-        let host = super::native::active(conn)?
-            .into_iter()
-            .map(|c| c.schedule)
-            .find(|s| s.platform == platform && s.family == scope && !s.cloud)
-            .and_then(|s| s.host);
-        (host, true)
-    };
+        return Ok(None);
+    }
+    let host = policy.candidate.canonical_hosts.get(&platform).cloned();
     let Some(host) = host else {
         return Ok(None);
     };
@@ -54,7 +41,7 @@ fn owner(
                 && m.name.eq_ignore_ascii_case(&host)
                 && !fleet_settings::machine_online_and_active(m, &settings, &stuck, now)
         })
-        .then_some((host, scheduled)))
+        .then_some(host))
 }
 
 /// Expired grants remain in the audit history but cannot authorize new work.
@@ -82,7 +69,7 @@ pub fn available(conn: &Connection, now: Timestamp) -> Result<Vec<PlatformWaiver
     for grant in active(conn, now)? {
         if !grant.scheduled
             && owner(conn, grant.platform, &grant.scope, now)?
-                .is_some_and(|(host, scheduled)| !scheduled && host == grant.host)
+                .is_some_and(|host| host == grant.host)
         {
             grants.push(grant);
         }
@@ -122,14 +109,14 @@ pub fn change(
         .map(str::trim)
         .filter(|s| !s.is_empty() && s.len() <= 2048)
         .ok_or_else(|| reject("describe the missing proof in 1 to 2048 bytes"))?;
-    let (host, scheduled) = owner(&tx, update.platform, &update.scope, now)?
+    let host = owner(&tx, update.platform, &update.scope, now)?
         .ok_or_else(|| reject("this scope has no offline required host on that platform"))?;
     let mut grant = PlatformWaiver {
         id: 0,
         platform: update.platform,
         scope: update.scope.clone(),
         host,
-        scheduled,
+        scheduled: false,
         expires_at: now.plus_seconds(f64::from(hours) * 3600.0),
         missing_proof: reason.to_owned(),
         actor: actor.to_owned(),

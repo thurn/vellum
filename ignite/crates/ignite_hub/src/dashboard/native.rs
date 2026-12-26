@@ -1,6 +1,6 @@
 //! The candidate and the last verified master are separate from rolling coverage.
 use super::super::tips::short;
-use super::{Connection, ReadError, Timestamp, Tone, age, c, esc};
+use super::{Connection, ReadError, Timestamp, age, esc};
 use ignite_core::tipround::native::Coverage;
 use ignite_core::tipround::shared::Status;
 use ignite_store::hub::candidate_round;
@@ -43,99 +43,24 @@ pub(super) fn lines(
         lines.push(format!("Native waiver · {} · {} · expires in {remaining:.0} min · missing proof recorded by {}",
             esc(&grant.scope),grant.platform,esc(&grant.actor)));
     }
-    let mut passed = 0_u64;
-    let mut total = 0_u64;
-    let mut missing = 0;
-    for row in rows.iter().filter(|r| !r.rotation && !is_smoke(r)) {
-        if row.total == 0 {
-            missing += 1;
-        }
-        total += u64::from(row.total);
-        if row
-            .measured
-            .is_some_and(|at| now.seconds_since(at) <= 86400.0)
-        {
-            passed += u64::from(row.passed);
-        }
-    }
     smoke(&mut lines, rows, now);
     for row in rows.iter().filter(|r| r.rotation) {
         lines.push(format!("Nightly rotation · {}", badge(row, now)));
     }
-    if rows.is_empty() {
+    let mut daily = rows
+        .iter()
+        .filter(|r| !r.rotation && !is_smoke(r))
+        .peekable();
+    if daily.peek().is_none() {
         return Ok(lines);
     }
-    if total == 0 && missing == 0 {
-        lines.push(
-            "<strong>24h Rolling Matrix Coverage</strong> · no scheduled matrices configured"
-                .to_owned(),
-        );
-    } else {
-        let pct = if total == 0 {
-            "unmeasured".to_owned()
-        } else {
-            format!(
-                "{:.1}% · {passed}/{total}",
-                100.0 * passed as f64 / total as f64
-            )
-        };
-        let unknown = if missing > 0 {
-            format!(" · {missing} unmeasured families")
-        } else {
-            String::new()
-        };
-        lines.push(format!(
-            "<strong>24h Rolling Matrix Coverage</strong> · {pct}{unknown}"
-        ));
-        lines.extend(
-            rows.iter()
-                .filter(|r| !r.rotation && !is_smoke(r))
-                .map(|row| badge(row, now)),
-        );
-    }
+    lines.push(
+        "<strong>Daily sweeps</strong> · each looks for bugs until its CPU budget is spent, and \
+         nothing waits for one"
+            .to_owned(),
+    );
+    lines.extend(daily.map(|row| badge(row, now)));
     Ok(lines)
-}
-
-/// A card for each coverage schedule whose host repair is overdue, with why its latest attempt
-/// did not finish. Its platform stays unverified until the sweep passes or someone records an
-/// operator waiver. Only an offline host needs restoring; a sweep that cannot finish on an
-/// online host is a fault for its stall ticket. Coverage that is merely in progress or owed is
-/// status, shown only on the `tips` page.
-pub(super) fn overdue_items(
-    conn: &Connection,
-    root: &str,
-    now: Timestamp,
-) -> Result<Vec<(Tone, String)>, ReadError> {
-    let link = c::link(&format!("{root}tips#coverage"), "Tips", None, "");
-    let mut items = Vec::new();
-    for row in ignite_store::hub::tip_coverage::native::active(conn)?
-        .iter()
-        .filter(|row| row.repair(now))
-    {
-        let schedule = &row.schedule;
-        let online = match schedule.host.as_deref() {
-            Some(name) => ignite_store::hub::fleet_settings::host_active(conn, name, now)?,
-            None => false,
-        };
-        let host = schedule.host.as_deref().unwrap_or("no eligible host");
-        let action = if online {
-            "the host is online, so fix the sweep or record an operator waiver"
-        } else {
-            "restore the host or record an operator waiver"
-        };
-        items.push((
-            Tone::Red,
-            format!(
-                "{} coverage on {} is {} overdue on {}: {action}. {} ({link})",
-                esc(&schedule.family),
-                schedule.platform.as_str(),
-                esc(&age(now, Some(&row.due.to_string()))),
-                esc(host),
-                esc(&row.why_unfinished(now)),
-            ),
-        ));
-    }
-    Ok(items)
 }
 
 /// While a release train runs, the legacy candidate fields stay empty, so the section reports the
@@ -197,20 +122,16 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
     let family = &schedule.family;
     let platform = schedule.platform.as_str();
     let host = schedule.host.as_deref().unwrap_or("no eligible host");
-    let verified = match (&row.verified, row.passed_at) {
-        (Some(commit), Some(at)) => format!(
-            "verified master {} · {} ago",
-            commit_label(commit.as_str()),
-            age(now, Some(&at.to_string()))
-        ),
-        _ => "no verified master".to_owned(),
-    };
-    let status = if row.repair(now) {
-        " · host repair overdue, offline platforms require an operator waiver"
-    } else if row.reserve(now) && !row.schedule.cloud && row.schedule.host.is_some() {
-        " · one core reserved for the next attempt"
-    } else {
-        ""
+    let verified = row.last_result.map_or_else(
+        || "no result yet".to_owned(),
+        |at| format!("last result {} ago", age(now, Some(&at.to_string()))),
+    );
+    let status = match (&row.paused, row.budget_left_s()) {
+        (Some(ticket), _) => format!(" · paused until {} closes", esc(ticket.as_str())),
+        (None, Some(left)) if row.target.is_some() => {
+            format!(" · {:.0} CPU min left today", left / 60.0)
+        }
+        _ => String::new(),
     };
     let current = row.target.as_ref().map_or_else(String::new, |target| {
         format!(" · checking {}", commit_label(target.as_str()))
@@ -224,7 +145,7 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
         n => format!(" · {n} found a fault"),
     };
     format!(
-        "{} · {platform} · {} · {verified} · {}/{} passed{found}{current}{}{status}",
+        "{} · {platform} · {} · {verified} · {}/{} passed in the latest run{found}{current}{}{status}",
         esc(family),
         esc(host),
         row.passed,
@@ -242,12 +163,12 @@ fn commit_label(sha: &str) -> String {
 }
 
 /// A platform smoke runs more often than daily or draws on the tip reserve when due.
-/// Everything else daily is a matrix measured by its rolling coverage.
+/// Every other sweep is listed under "Daily sweeps".
 fn is_smoke(row: &Coverage) -> bool {
     row.schedule.hours < 24 || row.schedule.reserved
 }
 
-/// Keep failures and overdue hosts visible when several platforms run the same schedule.
+/// Keep failures and sweeps without a recent pass visible when several platforms run the same schedule.
 fn smoke(lines: &mut Vec<String>, rows: &[Coverage], now: Timestamp) {
     let mut by_hours = std::collections::BTreeMap::<u16, Vec<&Coverage>>::new();
     for row in rows.iter().filter(|r| is_smoke(r)) {

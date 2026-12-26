@@ -2142,7 +2142,7 @@ Rules for cores:
     builds give a core back for it. It gets one core that way and grows in its
     own class. While no landing holds a core, the first free one is left for a
     waiting landing.
-  - A scheduled platform sweep that is overdue (`Reserve::Sweep`) starts on one
+  - A scheduled sweep on the reserve (`Reserve::Sweep`) starts on one
     core of what the round leaves and grows into idle ones, which the round's
     next request takes back. Sweeps used to ask as the round's own commands did,
     for up to four cores. On December 23, 2026 cygnus's round for release train
@@ -2471,9 +2471,10 @@ The fields:
 - A family with `native_tier = "scheduled"` is left out of the gate and the
   candidate, and its canonical host verifies a pinned `master` every
   `schedule_hours` hours instead. Such a sweep normally runs as idle work, which
-  never starts while the machine is over 70% busy. Only after six hours overdue
-  does it borrow one core from the tip reserve and a tree that a landing can
-  reclaim. With `schedule_reserved = true` it borrows them as soon as it is due.
+  never starts while the machine is over 70% busy. Six hours after its start time
+  it borrows one core from the tip reserve and prefers a landing tree that
+  nothing stops. With `schedule_reserved = true` it does so as soon as it is
+  due.
   The Windows and Android sweeps use this because, as idle work on a fully
   loaded fleet, most of them had never verified a `master`. When one host gains
   several daily sweeps at once, the hub spreads their first deadlines evenly
@@ -2490,13 +2491,9 @@ The fields:
   turn may take a newer `master`. Until 2026-12-24 an ended command counted as
   stuck, and a `client-corpus` sweep on cygnus began again on a newer commit
   after a command exited with code 143.
-- A scheduled sweep of an exploration family needs a verdict on every check, not
-  a pass. A check that finds a fault files it in the family's findings ticket,
-  counts toward the sweep's coverage, and is not played again on the same
-  inputs, so the sweep keeps its `master` commit from turn to turn. Until
-  2026-12-24 a turn that ended after such a check dropped the commit. The 44
-  `client-corpus` checks take several turns, so one interface fault at a time
-  kept that sweep from ever finishing and it stood days overdue.
+- A failed check is a result like a pass, so it ends no sweep and holds none
+  back. A fault that an exploration check finds is filed in the family's
+  findings ticket and is not played again on the same inputs.
 - A check that a scheduled sweep fails goes to the open regression or release
   train repair that already owns it. Failures that no ticket owns share one
   `native-repair` ticket for each family, platform and `master`, whose gate
@@ -5954,7 +5951,7 @@ nightly matrices, fuzzing, generated exploration and audits keep their own
 schedules. While a train verifies on a machine, as its verifier or as a helper,
 the machine starts no idle prebuild, no other idle work, funded audits included,
 no historical culprit search (see [Finding the culprit](#finding-the-culprit))
-and no native sweep that is not overdue. Such work that was already running
+and no native sweep less than six hours past its start time. Such work that was already running
 stops when the train's round begins, and runs again later. A stopped search
 stays queued with the hub, and the probes it finished are answered from the
 results cache when it goes on. On December 24, 2026 searches built for 34
@@ -7108,70 +7105,53 @@ work.
     numbers.
   - A command stopped at its time limit keeps the results of the checks it
     finished. The others stay first in the saved batch.
-- A nightly JSONL family with a finite inventory can also declare
-  `native_tier = "scheduled"` and `schedule_hours = 24`. With family shares
-  enabled, the first eligible canonical verifier in platform order runs the full
-  `list` on a pinned `master` commit. After six hours overdue it can borrow one
-  core and a preemptible tree. An interruption keeps the pin until it has been
-  held for a whole `schedule_hours` interval, and at least a day, while `master`
-  moved on, unless the attempt was stuck (a build or its listing failed or hung,
-  or its checks were killed as hung or failed before any verdict, and it passed
-  no more checks), the family's `cpu_minutes` changed since the pin, or the
-  sweep is a day overdue and its last attempt used a whole 90-minute turn
-  without passing one more check. The next claim then pins the current `master`,
-  so a change to the family's listing reaches a sweep that could not finish, and
-  passes with unchanged inputs are reused from the cache. Only a nonempty
-  inventory with a pass for every check starts the next 24-hour interval.
+- Scheduled sweeps (`native_tier = "scheduled"` with `schedule_hours`) look for
+  bugs with a fixed amount of CPU time. They are not an audit that has to
+  finish, nothing waits for one, and a sweep is never late. The first eligible
+  canonical verifier in platform order runs each family.
+  - Each run spends the family's `cpu_minutes` on its check commands. The
+    command that crosses the budget finishes, and the sweep stops until its next
+    start time. A turn that gives no result is charged its whole length, so that
+    builds that keep being interrupted cannot use the day.
+  - The hub keeps the last check, in name order, that had a result. The next run
+    starts after it and wraps around, so the checks that have gone longest
+    without a result run first. A family larger than its budget takes more days
+    to go around. Nobody has to act on that, but making its checks faster or
+    fewer finds bugs sooner.
+  - Checks with an open repair run before the others when `master` has moved
+    since they failed, and the repair clears when its own check passes.
+  - A run also ends once it has tried every check.
+  - A sweep whose attempts give no result for three days, at least three times,
+    is paused with one P2 ticket to fix it, shrink it or delete it, and runs
+    again when that ticket closes. A sweep whose host is off or busy has made no
+    attempt, so it is not paused.
+  - In December 2026 a sweep counted as overdue until every check passed on one
+    commit. `client-interface-nightly` stood overdue with 56,284 of 56,288
+    checks passed, `client-corpus` took 474 minutes of one day for no result,
+    and the dashboard asked a person to repair both.
+- A sweep pins the current `master`, or the commit another sweep of its host
+  pinned in the last two hours, whose products are already built. It keeps the
+  pin through an interruption for two hours. It moves at once when a build, the
+  listing or a check command failed or hung without any new result, or when the
+  family's `cpu_minutes` changed. Passes with unchanged inputs are reused from
+  the cache.
 - An attempt that did not finish is retried after five minutes. Each stuck
-  attempt after the first in a row doubles that wait, up to four hours, so a
-  sweep that cannot finish on `master` costs a few of its hang limits a day
-  rather than one every 20 minutes. An attempt that passes more checks or
-  reaches a verdict resets the wait.
+  attempt after the first in a row doubles that wait, up to four hours.
 - A host runs one scheduled sweep at a time, and due sweeps take turns: the one
   whose last turn began longest ago goes next. After 30 minutes a running sweep
-  is stopped if another family is due, and later resumes on its pin and keeps
-  its deadline. On resume, a check that passed there with the same inputs is not
-  run again, unless an audit made it uncached or the family samples each commit.
-  A stop discards the command in flight, so a sweep whose last attempt passed no
-  more checks than before (`stalled`) gets a 90-minute turn instead. In December
-  2026, `client-windows-test` on cygnus compiled its Windows test binaries on
-  one reserved core for longer than a turn. Every 30-minute turn ended
-  mid-command with nothing stored, and the sweep stayed a day overdue. A build
-  or check command that is under way when a turn ends also finishes before the
-  sweep is stopped, up to 90 minutes after the turn began. The sweep yields when
-  its next command starts, so a matrix of short commands gives way within a few
-  minutes. A sweep less than six hours late runs as idle work and may wait long
-  for cores, so it is stopped as soon as a sweep past that limit is due. Before
-  this, the turn after one that passed a suite was 30 minutes again: it spent 23
-  of them on builds and discarded the start of the next suite.
-- A sweep a day overdue goes ahead of that order while its attempts make
-  progress, unless one of its checks failed and has not passed since. A failing
-  check needs a fix, and more turns cannot supply one. The next attempt runs
-  that check first, so a sweep whose repair is on its commit goes ahead again
-  after one turn. In December 2026 an `oracle-nightly` sweep on cygnus that
-  failed on every attempt took three turns in a row, while a
-  `client-windows-test` sweep that was three days overdue and had no failing
-  check waited over ten hours for one.
-- A sweep that finds no free tree keeps its place in that order, since it never
-  ran. Before this, a refusal counted as a turn. On cygnus in December 2026
-  every due sweep was refused a tree within ten minutes, and `oracle-nightly`,
-  two days overdue, then waited behind all of them. A refused sweep asks again
-  after a minute. If it is less than a day overdue and other sweeps are due, it
-  waits five minutes, so that they ask first.
-- A sweep that starts a turn a day overdue, or whose last attempt passed no more
-  checks than before, may use up to four cores for each build and command. Any
-  other sweep gets one. It takes what is idle in the tip reserve at once, and
-  waits for shared cores for the rest. In December 2026 a `client-windows-test`
-  turn on cygnus started in a tree without earlier builds. On one core it spent
-  87 minutes before its fourth suite ran a first test, and it was stopped three
+  is stopped if another family is due, and later resumes. A stop discards the
+  command in flight, so a build or check command that is under way when the turn
+  ends finishes first, up to 90 minutes after the turn began, and a one-check
+  sweep is not stopped. A sweep that runs as idle work gives way at once to one
+  on the reserve.
+- A sweep whose last attempt gave no new result (`stalled`) gets a 90-minute
+  turn and up to four cores for each build and command. Any other sweep gets one
+  core. In December 2026 a `client-windows-test` turn on cygnus spent 87 minutes
+  on one core before its fourth suite ran a first test, and was stopped three
   minutes later.
-- When a host's Linux sweep is a day overdue, no fleet Linux machine is active
-  and the cloud can take work, upkeep files a `machine:cloud` ticket for that
-  one family, if `[pool.cloud] skips` does not name it and `[pool.cloud] offers`
-  names every resource its checks hold. The session runs
-  `ignite audit --nightly <ticket>`, which leases the sweep for two hours at any
-  time of day, and its pass counts as the host's coverage. Upkeep closes the
-  ticket while it is unclaimed if the host comes back or the sweep passes.
+- A sweep that finds no free tree keeps its place in the order, since it never
+  ran. It asks again after a minute, or after five if other sweeps are due, so
+  that they ask first.
 - For a family with `schedule_commit = true`, the inventory consists of
   `<family>:<commit>`. The adapter must return a verdict for that commit even
   when idle sampling has already recorded the measurement.

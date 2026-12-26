@@ -148,38 +148,6 @@ pub fn claim_cloud(
     .job)
 }
 
-/// Leases an overdue host sweep of `family` on `platform` to a cloud session until `expires`,
-/// for a rescue ticket that the hub files while no fleet machine of the platform is active.
-/// Only a sweep that is overdue enough to need repair is offered, so the cloud never takes a
-/// host's sweep that its host can still run in time. The lease blocks the host's own claim
-/// until it ends or the session reports, and the host's report of an older attempt is refused.
-pub fn claim_rescue(
-    conn: &Connection,
-    family: &str,
-    platform: ignite_core::config::Os,
-    master: &ignite_core::ids::Commit,
-    expires: Timestamp,
-    now: Timestamp,
-) -> Result<Option<Coverage>> {
-    let owned = active(conn)?.into_iter().filter(|r| {
-        !r.schedule.cloud
-            && r.schedule.family == family
-            && r.schedule.platform == platform
-            && r.repair(now)
-    });
-    Ok(dispatch(
-        conn,
-        owned,
-        &Request::Claim {
-            master: master.clone(),
-            yielding: None,
-        },
-        now,
-        Some(expires),
-    )?
-    .job)
-}
-
 /// The nightly dispatcher checks the work token and the clean checkout
 /// before it commits the report with the rest of the job's evidence.
 pub fn report_cloud(conn: &Connection, request: &Request, now: Timestamp) -> Result<()> {
@@ -187,7 +155,7 @@ pub fn report_cloud(conn: &Connection, request: &Request, now: Timestamp) -> Res
 }
 
 /// Records a cloud session's report on the sweep it was leased, `schedule`, which is a cloud
-/// schedule for a nightly matrix and a host's schedule for a rescue. The report must still name
+/// schedule. The report must still name
 /// the lease's attempt and pin.
 pub fn report_lease(
     conn: &Connection,
@@ -312,7 +280,11 @@ fn accept(
         missing_manifest,
         blocked,
         stopped,
-        repaired,
+        cursor,
+        cpu_ms,
+        cleared,
+        finished,
+        ..
     } = request
     else {
         unreachable!("only reports reach acceptance");
@@ -336,13 +308,17 @@ fn accept(
         )?;
     }
     row.attempt = 0;
-    // An exploration check that found a fault has given its verdict, and the finding is filed on
-    // a ticket of its own. A pass was once required of every check, so one interface fault kept
-    // `client-corpus` overdue for days on cygnus in December 2026: each turn that ended after a
-    // failed check also dropped the pin, and the next turn began all 44 checks again.
+    // A failed check has its result as much as a passed one, and its failure gets a ticket of its
+    // own. A pass was once required of every check, so four failures among 56,288 checks of
+    // `client-interface-nightly` kept it overdue for days on cygnus in December 2026.
+    let failing = (failures.len() as u32).max(u32::from(failed.is_some()));
     let answered = passed.saturating_add(*found);
-    let complete =
-        !stopped && *total > 0 && answered == *total && failed.is_none() && incomplete.is_none();
+    let complete = !stopped
+        && *total > 0
+        && answered.saturating_add(failing) == *total
+        // A rotation is evidence of an exact list of passes, so a failure leaves it unfinished.
+        && (!row.rotation || (failed.is_none() && incomplete.is_none()));
+    let gave = complete || failed.is_some() || answered > row.answered();
     row.stalled = stalled(&row, request, complete);
     // A failed prerequisite can block the listing itself. Finding no tree says nothing
     // about whether the previous build would still fail on this pin.
@@ -353,13 +329,25 @@ fn accept(
     if *blocked == Some(Blocker::NoTree) {
         // It never ran, so it keeps the place its last real turn gave it. A refusal once counted
         // as a turn: on cygnus in December 2026 every due sweep was refused a tree within ten
-        // minutes, and `oracle-nightly`, two days overdue, then waited behind all of them. Later
-        // that month seven of nine turns of `client-interface-nightly` were refusals before it
-        // was a day overdue, so it became so with 85% of its checks passed.
+        // minutes, and `oracle-nightly` then waited behind all of them.
         row.claimed = row.turns.last().map(|turn| turn.start);
     } else {
+        let began = row.claimed.unwrap_or(now);
         row.end_turn(now);
+        row.count_attempt(gave, began, now);
+        // An attempt without a result used its turn on builds or on a command that did not end.
+        // Charging the turn stops it from spending the whole day the same way: `client-corpus`
+        // took 474 minutes of one day in December 2026 for no result.
+        let turn_ms = u64::try_from(now.millis() - began.millis()).unwrap_or(0);
+        row.spent_ms = row
+            .spent_ms
+            .saturating_add(if gave { *cpu_ms } else { turn_ms });
+        if cursor.is_some() {
+            row.cursor.clone_from(cursor);
+        }
     }
+    let done = complete
+        || (!row.rotation && ((*finished && !stopped) || row.budget_left_s() == Some(0.0)));
     // A report without a listing (no tree was free, or the manifest was unreadable) measured
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
     // the same pin. Keep the best count observed for this assignment and its time, never the
@@ -370,7 +358,47 @@ fn accept(
         row.found = *found;
         row.total = *total;
     }
-    if complete {
+    note_failure(&mut row, request, complete);
+    if complete || !failures.is_empty() || !cleared.is_empty() {
+        native_repairs::record(conn, &mut row, target, failures, cleared, complete)?;
+    }
+    if done {
+        if row.rotation {
+            super::rotation::completed(conn, &row, *total, now)?;
+        }
+        row.spent_ms = 0;
+        row.verified = Some(target.clone());
+        row.passed_at = Some(now);
+        row.due = next_due(&row, now);
+        row.next_try = row.due;
+        row.target = None;
+        row.started = None;
+    } else {
+        row.next_try = now.plus_seconds(retry_wait(&owned, &row, *blocked, now));
+        // An interruption resumes at the pinned commit. A rotation's failure needs another one.
+        if *missing_manifest || (row.rotation && failed.is_some()) {
+            row.target = None;
+            row.started = None;
+        }
+    }
+    save(conn, &row)
+}
+
+/// Records which check of the sweep last failed, and why an attempt that gave nothing did not finish.
+fn note_failure(row: &mut Coverage, request: &Request, complete: bool) {
+    let Request::Report {
+        passed,
+        found,
+        failed,
+        incomplete,
+        stopped,
+        repaired,
+        ..
+    } = request
+    else {
+        return;
+    };
+    if complete && failed.is_none() {
         row.failure = None;
     } else if let Some(check) = failed {
         row.failure = Some(check.to_string());
@@ -382,45 +410,17 @@ fn accept(
         // waiting for ordinary turns after its repair, too few to finish a long matrix.
         row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
     }
-    if complete {
+    if complete || passed.saturating_add(*found) > 0 || failed.is_some() {
         row.unfinished = None;
-    } else if let Some(check) = failed {
-        row.unfinished = Some(format!("`{check}` failed"));
     } else if !stopped && let Some(reason) = incomplete {
         row.unfinished = Some(reason.chars().take(512).collect());
     }
-    if complete || !failures.is_empty() {
-        native_repairs::record(conn, &mut row, target, failures, complete)?;
-    }
-    if complete {
-        if row.rotation {
-            super::rotation::completed(conn, &row, *total, now)?;
-        }
-        row.verified = Some(target.clone());
-        row.passed_at = Some(now);
-        row.due = next_due(&row, now);
-        row.next_try = row.due;
-        row.target = None;
-        row.started = None;
-    } else {
-        row.next_try = now.plus_seconds(retry_wait(&owned, &row, *blocked, now));
-        // A confirmed failure needs another master before a repair
-        // can pass. An interruption resumes at the pinned commit.
-        if failed.is_some() || *missing_manifest {
-            row.target = None;
-            row.started = None;
-        }
-    }
-    save(conn, &row)
 }
 
-/// Seconds until the unfinished sweep `row` is offered again. A sweep past its repair deadline
-/// may take any tree that another may, so no other sweep waits while it asks again. One that is
-/// less late may be refused a tree that another due sweep of `owned` could take, so the others
-/// ask before it does.
+/// Seconds until the unfinished sweep `row` is offered again. A sweep refused a tree may keep
+/// one from another due sweep of `owned` that could take it, so the others ask before it does.
 fn retry_wait(owned: &[Coverage], row: &Coverage, blocked: Option<Blocker>, now: Timestamp) -> f64 {
     let contested = blocked == Some(Blocker::NoTree)
-        && !row.repair(now)
         && owned
             .iter()
             .any(|other| other.due <= now && !other.schedule.same_sweep(&row.schedule));
@@ -432,11 +432,8 @@ fn retry_wait(owned: &[Coverage], row: &Coverage, blocked: Option<Blocker>, now:
 }
 
 /// Whether the reported attempt made no progress. A verdict or more passed checks on this
-/// assignment is progress, and a repair sweep that reports neither loses its place ahead of the
-/// host's other due sweeps. A stopped report without a listing found no spare tree: the sweep
-/// was kept from running, so its standing stays. In December 2026 a day-overdue sweep on one
-/// host that had passed 32 of 44 checks found no tree once, and four other sweeps went ahead of
-/// it while tip verification held master back on it.
+/// assignment is progress. A stopped report without a listing found no spare tree: the sweep
+/// was kept from running, so its standing stays.
 fn stalled(row: &Coverage, request: &Request, complete: bool) -> bool {
     let Request::Report {
         passed,
@@ -471,16 +468,11 @@ fn claim(
         .iter()
         .filter(|r| r.due <= now && r.next_try <= now)
         .filter(|r| yielding != Some(r.schedule.family.as_str()))
-        // A sweep past its repair deadline goes first while its attempts
-        // make progress: tip verification holds master back until it
-        // passes. One whose attempts never finish, or that has a failing
-        // check, takes ordinary turns, so it cannot starve the host's
-        // other sweeps. Due sweeps take turns: the one whose last turn began longest ago goes first, and one never
-        // claimed before any other. An interrupted matrix keeps its early
-        // deadline and its pin, but a later deadline still gets the next
-        // turn. Among equals, prefer the earlier deadline, then the one
-        // eligible longest.
-        .min_by_key(|r| (!r.urgent(now), r.claimed, r.due, r.next_try))
+        .filter(|r| r.paused.is_none())
+        // Due sweeps take turns: the one whose last turn began longest ago goes first, and one
+        // never claimed before any other. Among equals, prefer the earlier due time, then the
+        // one eligible longest.
+        .min_by_key(|r| (r.claimed, r.due, r.next_try))
         .cloned()
     {
         reply.reserve = row.reserve(now);
@@ -531,6 +523,7 @@ fn claim(
             row.selected = selected;
         } else {
             save(conn, &row)?;
+            row.retry = native_repairs::to_retry(conn, &row)?;
         }
         reply.job = Some(row);
     }
@@ -553,8 +546,7 @@ const SHARED_PIN_S: f64 = 4.0 * ignite_core::tipround::native::TURN_S;
 /// that took those trees next built back to `staging`. A pin set within two hours was `master`
 /// then, so a sweep verifies a commit no older than a resumed sweep already does.
 ///
-/// A sweep whose last attempt found a failure, or whose pin went stale, needs `master` itself:
-/// a repair can pass only on a later commit, and a stale pin moves to take master's changes. A
+/// A sweep whose pin went stale needs `master` itself, to take master's changes. A
 /// rotation pins a promoted prefix of its own, and a pin this sweep has already verified would
 /// verify nothing new.
 fn shared_pin(
@@ -562,7 +554,7 @@ fn shared_pin(
     owned: &[Coverage],
     now: Timestamp,
 ) -> Option<ignite_core::ids::Commit> {
-    if row.rotation || row.failure.is_some() || row.stuck {
+    if row.rotation || row.stuck {
         return None;
     }
     owned
@@ -578,58 +570,57 @@ fn shared_pin(
         .map(|(_, pin)| pin.clone())
 }
 
-/// Whether the claim moves an interrupted host sweep from its pin to `master`. A pin keeps the
-/// listing and inputs of its commit, and an interruption otherwise keeps the pin until a full
-/// pass, so a change on master that would let the sweep finish could never reach it. The pin
-/// moves, when `master` has moved on, in four cases:
-/// - A build, the listing or a listed suite ended without progress (`stuck`). A tree denial, stop or
-///   lost lease alone cannot show that the pin is stuck. In December 2026 jarvis retried
-///   a `client-interface-frame-limits` pin for days after master had cut the check from
-///   35 CPU-minutes of silent output to a three-minute sample. The check on the old pin
-///   reached the 900-second hang limit every time. Later that month cygnus's `oracle-nightly`
-///   listing hung on a pin for a day after master had split the listing into pages.
-/// - The family's CPU share on master differs from its share when the sweep was pinned
-///   (`pinned_share`), so master declares the family differently. On cygnus in December 2026 a
-///   `client-interface-nightly` pin kept its listing of 283,712 checks after master cut the
-///   listing to a daily slice. A row pinned before the share was recorded counts as changed.
-/// - It is past its repair deadline and its latest attempt used the longest turn a sweep gets
-///   without passing one more check ([`wasted_turn`]).
-/// - It has held the pin for a whole schedule interval, and at least the day after which an
-///   overdue sweep needs repair. A shorter wait, such as a reserved retry after a landing took
-///   its tree while the sweep progressed, keeps the pin.
-///
-/// The new pin loses no progress that still counts: a check that passed with the same inputs is
-/// reused from the cache. A nightly rotation pins a promoted prefix rather than `master`, so only
-/// the day bound applies to it.
+/// Whether the claim moves an interrupted host sweep from its pin to `master`, when `master` has
+/// moved on. A pin is worth keeping only so that a sweep resumed soon after a stop finds its
+/// products built, so it lasts [`SHARED_PIN_S`]. It loses nothing by moving: the sweep keeps its
+/// place in the inventory, and a check that passed with the same inputs is reused from the cache.
+/// The pin moves at once after an attempt that was `stuck` on it, or when master declares another
+/// CPU share for the family, because the pin then keeps out a change that may let the sweep run.
+/// A nightly rotation pins a promoted prefix, so only the day bound applies to it.
 fn stale_pin(row: &Coverage, master: &ignite_core::ids::Commit, now: Timestamp) -> bool {
+    let bound = if row.rotation { 86_400.0 } else { SHARED_PIN_S };
     !row.schedule.cloud
         && row.target.as_ref().is_some_and(|pin| pin != master)
-        && ((!row.rotation
-            && (row.stuck
-                || row.pinned_share != row.schedule.cpu_minutes
-                || wasted_turn(row, now)))
-            || row.started.is_some_and(|at| {
-                let interval = f64::from(row.schedule.hours) * 3600.;
-                now.seconds_since(at) >= interval.max(ignite_core::tipround::native::REPAIR_AFTER_S)
-            }))
+        && ((!row.rotation && (row.stuck || row.pinned_share != row.schedule.cpu_minutes))
+            || row.started.is_some_and(|at| now.seconds_since(at) >= bound))
 }
 
-/// Whether a sweep past its repair deadline reported that its latest attempt made no progress in
-/// a turn of [`STALLED_TURN_S`], the longest there is. Another such turn on the same pin may
-/// end the same way, and the pin keeps out any fix that has reached master since. A shorter
-/// attempt, such as one that found no tree or lost it to a landing, says nothing about the pin.
-/// On cygnus in December 2026 two turns of a `client-windows-test` sweep ran out in the suite
-/// `vellum_client`, on a pin older than the fix for two tests of that suite that master had.
-///
-/// [`STALLED_TURN_S`]: ignite_core::tipround::native::STALLED_TURN_S
-fn wasted_turn(row: &Coverage, now: Timestamp) -> bool {
-    row.repair(now)
-        && row.stalled
-        // An attempt without a report has no turn on record, so the last one is older.
-        && row.attempt == 0
-        && row.turns.last().is_some_and(|turn| {
-            turn.end.seconds_since(turn.start) >= ignite_core::tipround::native::STALLED_TURN_S
-        })
+/// Pauses the sweep of `family` on `platform` until `ticket` closes.
+pub fn pause(
+    conn: &Connection,
+    family: &str,
+    platform: ignite_core::config::Os,
+    ticket: &ignite_core::ids::TicketId,
+) -> Result<()> {
+    for mut row in active(conn)? {
+        if row.schedule.family == family && row.schedule.platform == platform {
+            row.paused = Some(ticket.clone());
+            save(conn, &row)?;
+        }
+    }
+    Ok(())
+}
+
+/// Runs each paused sweep again once its ticket has closed. It starts a new count of attempts
+/// without a result, on the current `master`.
+pub fn resume(conn: &Connection, now: Timestamp) -> Result<()> {
+    for mut row in active(conn)? {
+        let Some(ticket) = &row.paused else { continue };
+        let closed = crate::hub::tickets::load(conn, ticket.as_str())?
+            .is_none_or(|ticket| ticket.status == ignite_core::protocol::tickets::Status::Closed);
+        if closed {
+            row.paused = None;
+            row.fruitless = 0;
+            row.fruitless_since = None;
+            row.spent_ms = 0;
+            row.target = None;
+            row.started = None;
+            row.due = now;
+            row.next_try = now;
+            save(conn, &row)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

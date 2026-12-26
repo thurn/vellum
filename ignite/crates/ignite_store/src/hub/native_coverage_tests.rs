@@ -38,6 +38,10 @@ pub(super) fn report(job: &Coverage, passed: u32) -> Request {
         missing_manifest: false,
         stopped: false,
         repaired: false,
+        cursor: None,
+        cpu_ms: 0,
+        cleared: Vec::new(),
+        finished: false,
     }
 }
 pub(super) fn setup() -> (Connection, MachineId, MachineId) {
@@ -157,30 +161,6 @@ fn equally_due_sweeps_take_turns_when_leases_expire_without_reports() {
     apply(&mut conn, &host, &report(&retry, 2), now(3602.0)).unwrap();
 }
 
-/// After a host was off for a day, a family past its repair deadline, which holds master
-/// back, waited behind due families that had had their turn longer ago. It now goes first.
-#[test]
-fn a_sweep_past_its_repair_deadline_is_claimed_before_older_turns() {
-    use ignite_core::tipround::native::REPAIR_AFTER_S;
-
-    let (mut conn, host, _) = setup();
-    publish_families(&conn, 2);
-    let take = |conn: &mut Connection, seconds| {
-        apply(conn, &host, &claim("aaaa"), now(seconds))
-            .unwrap()
-            .job
-            .unwrap()
-    };
-    let passed = take(&mut conn, 0.0);
-    let lapsed = take(&mut conn, 60.0);
-    apply(&mut conn, &host, &report(&passed, 2), now(100.0)).unwrap();
-    // The passed family is due again six hours later, so at the lapsed family's repair
-    // deadline both are due, and the passed family's last turn began first.
-    let next = take(&mut conn, REPAIR_AFTER_S);
-    assert_eq!(next.schedule, lapsed.schedule);
-    assert_eq!(next.target, lapsed.target);
-}
-
 /// A large matrix due first and interrupted on its pin used to win every claim against
 /// daily sweeps due later. Due sweeps now take turns, oldest turn first, and the matrix
 /// keeps its pin and its deadline while it waits.
@@ -227,7 +207,7 @@ fn an_interrupted_early_matrix_takes_turns_with_later_daily_deadlines() {
     let mut order = Vec::new();
     let mut running = matrix.clone();
     for turn in 0..3 {
-        let at = 3600. + f64::from(turn) * 1800.;
+        let at = 3000. + f64::from(turn) * 1800.;
         let next = take(&mut conn, &yielding(&running.schedule.family), at);
         interrupt(&mut conn, &running, at + 1.);
         order.push(next.schedule.family.clone());
@@ -276,10 +256,11 @@ fn a_retry_keeps_its_master_and_rejects_old_or_foreign_reports() {
         .job
         .unwrap();
     assert_eq!(first.target, retry.target);
+    // A pin lasts two hours, so that a sweep resumed soon after a stop finds its products built.
     let next = apply(&mut conn, &host, &claim("cccc"), now(21600.0)).unwrap();
     assert!(next.reserve);
     let next = next.job.unwrap();
-    assert_eq!(retry.target, next.target);
+    assert_eq!(next.target.as_ref().unwrap().as_str(), "cccc");
     assert!(apply(&mut conn, &host, &report(&retry, 2), now(21601.0)).is_err());
     apply(&mut conn, &host, &report(&next, 2), now(21602.0)).unwrap();
     assert!(
@@ -292,7 +273,7 @@ fn a_retry_keeps_its_master_and_rejects_old_or_foreign_reports() {
         .unwrap()
         .job
         .unwrap();
-    assert_eq!(later.verified, first.target);
+    assert_eq!(later.verified, next.target);
     assert_eq!(later.target.unwrap().as_str(), "dddd");
 }
 #[test]
@@ -374,7 +355,6 @@ fn an_older_dashboard_snapshot_and_a_rolled_back_policy_have_no_sweeps() {
         .unwrap();
     assert!(apply(&mut conn, &host, &report(&first, 2), now(2.0)).is_err());
     assert!(apply(&mut conn, &host, &report(&retry, 3), now(3.0)).is_err());
-    assert!(active(&conn).unwrap()[0].repair(now(86401.0)));
 }
 
 #[test]
@@ -406,7 +386,7 @@ fn a_missing_declaration_waits_for_the_next_master_and_never_certifies_the_old_o
 }
 
 #[test]
-fn only_a_complete_daily_inventory_resets_the_deadline() {
+fn an_interrupted_sweep_without_a_budget_runs_until_every_check_has_a_result() {
     let (mut conn, host, _) = setup();
     let daily = Schedule {
         hours: 24,
@@ -430,37 +410,186 @@ fn only_a_complete_daily_inventory_resets_the_deadline() {
     apply(&mut conn, &host, &report(&partial, 1), now(21902.)).unwrap();
     let stopped = start(&mut conn, "bbbb", 22202.);
     assert_eq!(stopped.target, first.target);
-    let mut interrupted = report(&stopped, 2);
-    if let Request::Report { incomplete, .. } = &mut interrupted {
+    let mut interrupted = report(&stopped, 1);
+    if let Request::Report {
+        incomplete,
+        stopped,
+        finished,
+        ..
+    } = &mut interrupted
+    {
         *incomplete = Some("stopped before the sweep finished".into());
+        // An attempt that was stopped has not tried every check, whatever it says.
+        (*stopped, *finished) = (true, true);
     }
     apply(&mut conn, &host, &interrupted, now(22203.)).unwrap();
     let retry = start(&mut conn, "bbbb", 22503.);
     assert_eq!(retry.target, first.target);
-    let mut failure = report(&retry, 1);
-    if let Request::Report { failed, .. } = &mut failure {
-        *failed = Some(ignite_core::ids::CheckName::new("ios:b").unwrap());
+    apply(&mut conn, &host, &report(&retry, 2), now(22504.)).unwrap();
+    let row = active(&conn).unwrap().pop().unwrap();
+    assert_eq!(row.verified, retry.target);
+    assert_eq!(row.due, now(86400.));
+}
+
+fn budgeted(minutes: f64) -> Schedule {
+    Schedule {
+        hours: 24,
+        cpu_minutes: Some(minutes.try_into().unwrap()),
+        ..schedule()
     }
-    apply(&mut conn, &host, &failure, now(22504.)).unwrap();
-    let repaired = start(&mut conn, "cccc", 22804.);
-    assert_eq!(repaired.target.as_ref().unwrap().as_str(), "cccc");
-    assert_eq!(repaired.failure.as_deref(), Some("ios:b"));
-    assert_eq!(repaired.due, now(0.));
-    assert!(repaired.verified.is_none());
-    assert_eq!((repaired.passed, repaired.total), (0, 0));
-    let mut interrupted = report(&repaired, 1);
-    if let Request::Report { incomplete, .. } = &mut interrupted {
+}
+
+/// `ran` checks passed of 1,000, ending at the check `cursor`, for `cpu_s` seconds.
+fn partial(job: &Coverage, ran: u32, cursor: &str, cpu_s: u64) -> Request {
+    let mut ended = report(job, ran);
+    if let Request::Report {
+        total,
+        cursor: at,
+        cpu_ms,
+        ..
+    } = &mut ended
+    {
+        *total = 1000;
+        *at = Some(CheckName::new(cursor).unwrap());
+        *cpu_ms = cpu_s * 1000;
+    }
+    ended
+}
+
+/// A matrix larger than its day's budget used to stay overdue until it had passed in full. Now
+/// it stops for the day when the budget is spent and goes on from the same check.
+#[test]
+fn a_sweep_stops_when_its_budget_is_spent_and_carries_on_the_next_day() {
+    let (mut conn, host, _) = setup();
+    publish(&conn, &[budgeted(30.)], now(0.)).unwrap();
+    let take = |conn: &mut Connection, master, at| {
+        apply(conn, &host, &claim(master), now(at)).unwrap().job
+    };
+    let first = take(&mut conn, "aaaa", 0.).unwrap();
+    assert_eq!(first.budget_left_s(), Some(1800.));
+    apply(
+        &mut conn,
+        &host,
+        &partial(&first, 300, "ios:c", 1200),
+        now(1300.),
+    )
+    .unwrap();
+    let second = take(&mut conn, "aaaa", 1700.).unwrap();
+    assert_eq!(second.budget_left_s(), Some(600.));
+    assert_eq!(second.cursor.as_ref().unwrap().as_str(), "ios:c");
+    apply(
+        &mut conn,
+        &host,
+        &partial(&second, 450, "ios:e", 700),
+        now(2500.),
+    )
+    .unwrap();
+
+    assert!(take(&mut conn, "bbbb", 86_399.).is_none());
+    let next = take(&mut conn, "bbbb", 86_400.).unwrap();
+    assert_eq!(next.target.as_ref().unwrap().as_str(), "bbbb");
+    assert_eq!(next.cursor.as_ref().unwrap().as_str(), "ios:e");
+    assert_eq!(next.budget_left_s(), Some(1800.));
+    assert!(!next.silent(now(86_400. * 9.)));
+}
+
+/// On cygnus in December 2026 `client-corpus` spent 474 minutes of one day on builds and commands
+/// that never gave a result.
+#[test]
+fn a_turn_without_a_result_is_charged_to_the_budget() {
+    let (mut conn, host, _) = setup();
+    publish(&conn, &[budgeted(30.)], now(0.)).unwrap();
+    let job = apply(&mut conn, &host, &claim("aaaa"), now(0.)).unwrap();
+    let mut nothing = report(&job.job.unwrap(), 0);
+    if let Request::Report { incomplete, .. } = &mut nothing {
         *incomplete = Some("native sweep stopped".into());
     }
-    apply(&mut conn, &host, &interrupted, now(22805.)).unwrap();
-    let repaired = start(&mut conn, "dddd", 23105.);
-    assert_eq!(repaired.failure.as_deref(), Some("ios:b"));
-    assert_eq!(repaired.target.as_ref().unwrap().as_str(), "cccc");
-    apply(&mut conn, &host, &report(&repaired, 2), now(23106.)).unwrap();
+    apply(&mut conn, &host, &nothing, now(1800.)).unwrap();
     let row = active(&conn).unwrap().pop().unwrap();
-    assert_eq!(row.verified, repaired.target);
-    assert_eq!(row.due, now(86400.));
-    assert!(row.failure.is_none());
+    assert_eq!((row.due, row.fruitless), (now(86_400.), 1));
+}
+
+/// A failed check is a result. The sweep ends its day, the failure keeps its repair, and the next
+/// run on another commit tries that check first and clears the repair once it passes.
+#[test]
+fn a_failure_ends_no_sweep_and_its_repair_clears_when_that_check_passes() {
+    use ignite_core::tipround::native::Failure;
+    let (mut conn, host, _) = setup();
+    let first = apply(&mut conn, &host, &claim("aaaa"), now(0.))
+        .unwrap()
+        .job
+        .unwrap();
+    let broken = CheckName::new("ios:b").unwrap();
+    let mut failure = report(&first, 1);
+    if let Request::Report {
+        failed, failures, ..
+    } = &mut failure
+    {
+        *failed = Some(broken.clone());
+        failures.push(Failure {
+            key: serde_json::from_value(serde_json::json!({
+                "check": "ios:b", "hash": "a".repeat(64),
+            }))
+            .unwrap(),
+            output: "broken".into(),
+        });
+    }
+    apply(&mut conn, &host, &failure, now(10.)).unwrap();
+    let row = active(&conn).unwrap().pop().unwrap();
+    assert!(row.failing() && row.due > now(10.));
+
+    let again = apply(&mut conn, &host, &claim("aaaa"), now(21_610.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert!(
+        again.retry.is_empty(),
+        "it can only fail again on this commit"
+    );
+    apply(&mut conn, &host, &report(&again, 2), now(21_620.)).unwrap();
+    let next = apply(&mut conn, &host, &claim("bbbb"), now(43_220.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(next.retry, std::slice::from_ref(&broken));
+    assert!(repairs(&conn).unwrap()[0].passed.is_none());
+    let mut passed = report(&next, 1);
+    if let Request::Report { cleared, .. } = &mut passed {
+        cleared.push(broken);
+    }
+    apply(&mut conn, &host, &passed, now(43_230.)).unwrap();
+    assert_eq!(repairs(&conn).unwrap()[0].passed, next.target);
+}
+
+/// A check that hangs every time has no verdict, and a sweep that has tried all of its checks
+/// would only run it again.
+#[test]
+fn a_sweep_that_tried_every_check_is_done_for_the_day() {
+    let (mut conn, host, _) = setup();
+    let job = apply(&mut conn, &host, &claim("aaaa"), now(0.)).unwrap();
+    let mut hung = report(&job.job.unwrap(), 1);
+    if let Request::Report {
+        incomplete,
+        finished,
+        ..
+    } = &mut hung
+    {
+        *incomplete = Some("`ios:b` was killed: hung".into());
+        *finished = true;
+    }
+    apply(&mut conn, &host, &hung, now(900.)).unwrap();
+    let row = active(&conn).unwrap().pop().unwrap();
+    assert_eq!(row.due, now(900. + 21_600.));
+}
+
+#[test]
+fn a_paused_sweep_runs_again_once_its_ticket_is_gone() {
+    let (mut conn, host, _) = setup();
+    pause(&conn, "ios", Os::Macos, &"W1234".parse().unwrap()).unwrap();
+    let job = |conn: &mut Connection, at| apply(conn, &host, &claim("aaaa"), now(at)).unwrap().job;
+    assert!(job(&mut conn, 10.).is_none());
+    resume(&conn, now(20.)).unwrap();
+    assert!(job(&mut conn, 20.).is_some());
 }
 
 /// `client-corpus` stayed days overdue on cygnus in December 2026. Its 44 checks take several

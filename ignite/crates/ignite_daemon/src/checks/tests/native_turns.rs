@@ -9,7 +9,7 @@ use crate::main::NativeSweep;
 use ignite_core::fakes::FakeClock;
 use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::tipround::native::{
-    Coverage, REPAIR_AFTER_S, REPAIR_CORES, RESERVE_AFTER_S, Request, Schedule, TURN_S,
+    Coverage, RESERVE_AFTER_S, Request, STALLED_CORES, Schedule, TURN_S,
 };
 use ignite_core::tipround::shared::Policy;
 use ignite_store::hub::{candidate_round, fleet, open_in_memory, tip_coverage::native};
@@ -55,6 +55,20 @@ fn counts(report: &Request) -> (u32, u32, bool) {
         panic!("expected a report, not {report:?}");
     };
     (*passed, *total, failed.is_none() && incomplete.is_none())
+}
+
+/// The fake launcher leaves a check without a verdict in place of a stop before it ran.
+fn stopped_if_incomplete(mut report: Request) -> Request {
+    if let Request::Report {
+        incomplete: Some(_),
+        stopped,
+        finished,
+        ..
+    } = &mut report
+    {
+        (*stopped, *finished) = (true, false);
+    }
+    report
 }
 
 /// An audit made `matrix:a` uncached. `matrix:b` is left unanswered on the first two turns, as
@@ -146,10 +160,8 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     };
     let sweep = |job: &Coverage, seconds: f64| {
         let ctx = at(seconds);
-        world
-            .checks
-            .native_report(&ctx, &tree(), job, true)
-            .unwrap()
+        let report = world.checks.native_report(&ctx, &tree(), job, true);
+        stopped_if_incomplete(report.unwrap())
     };
 
     // The matrix's first turn passes `a` and `c` and leaves `b` unanswered.
@@ -179,14 +191,13 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     assert!(yields(turn - 420.).is_none());
     let yielded = yields(turn).unwrap();
     assert!(matches!(&yielded, Request::Claim { yielding: Some(f), .. } if f == "matrix"));
-    // A day overdue, a one-check sweep runs to its end: its turn would cost a corpus run
-    // everything it had done. A matrix still yields, as it resumes from its passes.
+    // A one-check sweep runs to its end: its turn would cost a corpus run everything it had done. A matrix still yields, as it resumes from its passes.
     let single = Coverage {
         total: 1,
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single, None, true)
+        NativeSweep::yielding(&at(turn), &single, None, true)
             .unwrap()
             .is_none()
     );
@@ -195,7 +206,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix, None, true)
+        NativeSweep::yielding(&at(turn), &matrix, None, true)
             .unwrap()
             .is_some()
     );
@@ -270,6 +281,103 @@ fn a_check_that_failed_before_runs_first_and_reports_its_repair() {
     assert_eq!(first.args[1], "matrix:c");
 }
 
+/// The command that spends the budget finishes, no other starts, and the next run goes on from
+/// there. `client-corpus` ran for 474 minutes of one day in December 2026 on a budget of 30.
+#[test]
+fn a_sweep_stops_once_a_command_has_spent_its_budget() {
+    let manifest = r#"
+[family.matrix]
+kind="regression"
+adapter="jsonl"
+platforms=["macos"]
+native_tier="scheduled"
+native_per_check=true
+list="lister matrix"
+run="runner {checks}"
+inputs=["src"]
+"#;
+    let mut world = world(manifest, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = ["a", "b", "c"]
+        .map(|check| format!("{{\"check\":\"matrix:{check}\"}}\n"))
+        .concat();
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    let mut job = Coverage::new(
+        Schedule {
+            cpu_minutes: Some(1.0.try_into().unwrap()),
+            ..schedule("matrix")
+        },
+        Timestamp::EPOCH,
+    );
+    job.target = Some(Commit::new("abc1234").unwrap());
+    job.cursor = Some("matrix:a".parse().unwrap());
+    world
+        .launcher
+        .runner_usage
+        .lock()
+        .unwrap()
+        .push_back(Usage {
+            cpu_s: 61.0,
+            ..Usage::default()
+        });
+    let ctx = at(&world, RESERVE_AFTER_S);
+    let report = world.checks.native_report(&ctx, &tree(), &job, true);
+    let Request::Report {
+        passed,
+        total,
+        incomplete,
+        cursor,
+        cpu_ms,
+        finished,
+        ..
+    } = report.unwrap()
+    else {
+        panic!("expected a report");
+    };
+    assert_eq!(world.launcher.commands("runner"), [["runner", "matrix:b"]]);
+    assert_eq!((passed, total, cpu_ms), (1, 3, 61_000));
+    assert_eq!(cursor, Some("matrix:b".parse().unwrap()));
+    assert_eq!((incomplete, finished), (None, false));
+}
+
+/// A sweep goes on from the check after its last result and wraps around, after the checks with
+/// an open repair.
+#[test]
+fn a_sweep_starts_after_its_last_result_and_tries_open_repairs_first() {
+    let world = turns_world();
+    let sweep = |cursor: Option<&str>, retry: &[&str]| {
+        let mut job = Coverage::new(schedule("matrix"), Timestamp::EPOCH);
+        job.target = Some(Commit::new("abc1234").unwrap());
+        job.cursor = cursor.map(|c| c.parse().unwrap());
+        job.retry = retry.iter().map(|c| c.parse().unwrap()).collect();
+        world.launcher.runs.lock().unwrap().clear();
+        let ctx = at(&world, RESERVE_AFTER_S);
+        let report = world.checks.native_report(&ctx, &tree(), &job, true);
+        let Request::Report {
+            cursor,
+            finished,
+            cleared,
+            ..
+        } = report.unwrap()
+        else {
+            panic!("expected a report");
+        };
+        let runs = world.launcher.runs.lock().unwrap();
+        let asked: Vec<String> = runs
+            .iter()
+            .filter(|spec| spec.args[0] == "runner")
+            .flat_map(|spec| spec.args[1..].to_vec())
+            .collect();
+        let cleared: Vec<String> = cleared.iter().map(ToString::to_string).collect();
+        (asked, cursor.map(|c| c.to_string()), finished, cleared)
+    };
+    let (asked, cursor, finished, cleared) = sweep(Some("matrix:a"), &["matrix:c", "matrix:gone"]);
+    assert_eq!(asked, ["matrix:c", "matrix:b", "matrix:a"]);
+    // It went all the way around, back to where it started.
+    assert_eq!((cursor.as_deref(), finished), (Some("matrix:a"), true));
+    assert_eq!(cleared, ["matrix:c", "matrix:gone"]);
+}
+
 #[test]
 fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
     use crate::land::env::MachineTrees;
@@ -302,11 +410,11 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
     };
     let landing = f.trees.lease_landing("land", &f.tip()).unwrap().unwrap();
     let mut lost = None;
-    for (minute, family) in ["daily", "matrix", "daily", "matrix"]
+    for (turn, family) in ["daily", "matrix", "daily", "matrix"]
         .into_iter()
         .enumerate()
     {
-        let ctx = at(&world, REPAIR_AFTER_S + minute as f64 * 60.);
+        let ctx = at(&world, RESERVE_AFTER_S + turn as f64 * 300.);
         let now = ctx.clock.now();
         let reply = native::apply(&mut hub, &ctx.machine, &claim, now).unwrap();
         assert!(reply.reserve);
@@ -314,13 +422,13 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
         assert_eq!(job.schedule.family, family);
         assert_eq!(job.due, Timestamp::EPOCH);
         assert_eq!(job.verified, None);
-        if minute == 2 {
+        if turn == 2 {
             assert!(native::apply(&mut hub, &ctx.machine, lost.as_ref().unwrap(), now).is_err());
             f.trees
                 .release_landing(&landing.tree, Some(&f.tip()))
                 .unwrap();
         }
-        let id = format!("N-{}", minute + 1);
+        let id = format!("N-{}", turn + 1);
         f.record_handle(&id, "running");
         let work =
             crate::steps::global().begin(Kind::Verb(NativeSweep::NAME.into()), Work::default());
@@ -330,7 +438,7 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
             sweep.report(&ctx, &job, true).unwrap()
         };
         work.finish();
-        if minute < 2 {
+        if turn < 2 {
             assert_eq!(counts(&report), (0, 0, false));
             assert!(world.launcher.runs.lock().unwrap().is_empty());
             assert_eq!(
@@ -347,7 +455,7 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
         assert_eq!(row.verified, Some(f.tip()));
     }
     for command in world.launcher.runs.lock().unwrap().iter() {
-        assert!((1..=REPAIR_CORES).contains(&command.cores));
+        assert!((1..=STALLED_CORES).contains(&command.cores));
         assert_eq!(command.reserve, Some(Reserve::Sweep));
     }
 }
@@ -375,7 +483,7 @@ inputs = ["src"]
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.gate.zero_extra_builds = true;
     let mut hub = hub(&world);
-    let ctx = at(&world, REPAIR_AFTER_S);
+    let ctx = at(&world, RESERVE_AFTER_S);
     let now = ctx.clock.now();
     let claim = |master| Request::Claim {
         master,
@@ -460,7 +568,7 @@ inputs = ["src"]
 fn a_failed_listing_moves_the_sweep_to_master() {
     let world = turns_world();
     let mut hub = hub(&world);
-    let ctx = at(&world, REPAIR_AFTER_S);
+    let ctx = at(&world, RESERVE_AFTER_S);
     let now = ctx.clock.now();
     let claim = |hub: &mut rusqlite::Connection, master: &str, at| {
         let master = Commit::new(master).unwrap();
@@ -486,11 +594,11 @@ fn a_failed_listing_moves_the_sweep_to_master() {
     assert_eq!(retry.target, Commit::new("def5678").ok());
 }
 
-/// On cygnus in December 2026, a `client-windows-test` sweep that was a day overdue ran every
-/// build and command on one core, and its 90-minute turn ended just after the fourth suite had
-/// compiled. Past its repair deadline, a sweep now gets more cores for both.
+/// On cygnus in December 2026, a `client-windows-test` sweep ran every build and command on one
+/// core, and its 90-minute turn ended just after the fourth suite had compiled. After an attempt
+/// without progress, a sweep now gets more cores for both.
 #[test]
-fn a_sweep_past_its_repair_deadline_runs_and_builds_on_more_cores() {
+fn a_stalled_sweep_runs_and_builds_on_more_cores() {
     let manifest = r#"
 [product.binary]
 build = "make binary"
@@ -506,13 +614,14 @@ list = "lister matrix"
 run = "runner {checks}"
 inputs = ["src"]
 "#;
-    let cores = |seconds: f64| {
+    let cores = |stalled: bool| {
         let mut world = world(manifest, &[], FakeHistory::default());
         *world.launcher.listing.lock().unwrap() = r#"{"check":"matrix:a"}"#.into();
         world.ctx.config.candidate.enabled = true;
         world.ctx.config.gate.zero_extra_builds = true;
-        let ctx = at(&world, seconds);
+        let ctx = at(&world, RESERVE_AFTER_S);
         let mut job = Coverage::new(schedule("matrix"), Timestamp::EPOCH);
+        job.stalled = stalled;
         job.target = Some(Commit::new("abc1234").unwrap());
         let steps = crate::steps::Steps::new(ctx.clock.clone());
         let kind = crate::steps::Kind::Verb(NativeSweep::NAME.into());
@@ -528,8 +637,8 @@ inputs = ["src"]
         let build = world.builds.requests_for().pop().unwrap().1.sweep();
         (of("lister"), of("runner"), build)
     };
-    assert_eq!(cores(REPAIR_AFTER_S - 1.), (1, 1, Some(1)));
-    assert_eq!(cores(REPAIR_AFTER_S), (1, REPAIR_CORES, Some(REPAIR_CORES)));
+    assert_eq!(cores(false), (1, 1, Some(1)));
+    assert_eq!(cores(true), (1, STALLED_CORES, Some(STALLED_CORES)));
 }
 
 /// On cygnus in December 2026 a sweep that was not overdue ran as idle work inside the loop

@@ -1,5 +1,7 @@
-//! Scheduled smoke tests and full matrices verify an immutable master.
-//! Their completion is independent of candidate admission and promotion.
+//! Scheduled sweeps look for bugs with a fixed amount of CPU time a day. They are not an audit
+//! that has to finish: a sweep runs the checks that have gone longest without a result, stops
+//! when its day's budget is spent, and carries on from there the next day. Nothing waits for one,
+//! so a sweep is never late, and no candidate or promotion depends on it.
 
 use crate::config::Os;
 use crate::ids::{CheckName, Commit};
@@ -7,7 +9,6 @@ use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 pub const RESERVE_AFTER_S: f64 = 6.0 * 3600.0;
-pub const REPAIR_AFTER_S: f64 = 24.0 * 3600.0;
 /// How long one family's sweep may hold a host's native verb while another family is due.
 /// A daemon lease lasts as long: a sweep past its turn asks for the next family, and a
 /// stopped matrix resumes on its pin from the checks that already passed there.
@@ -20,14 +21,16 @@ pub const TURN_S: f64 = 1800.0;
 /// stored, so the sweep stayed stalled and a day overdue. A turn this long lets a command that
 /// starts within its first 50 minutes run to its hang limit and store its verdicts.
 pub const STALLED_TURN_S: f64 = 3.0 * TURN_S;
-/// The most cores each command and build of a sweep may use when it is past its repair deadline
-/// or its latest attempt made no progress ([`Coverage::cores`]). On cygnus in December 2026 a `client-windows-test` sweep in a tree
-/// without earlier builds needed 87 minutes on one core before the fourth of its five suites
-/// ran its first test, so not even a [`STALLED_TURN_S`] turn finished that suite.
-pub const REPAIR_CORES: u32 = 4;
-/// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
-/// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
-pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
+/// The most cores each command and build of a sweep may use when its latest attempt made no
+/// progress ([`Coverage::cores`]). On cygnus in December 2026 a `client-windows-test` sweep in a
+/// tree without earlier builds needed 87 minutes on one core before the fourth of its five suites
+/// ran its first test.
+pub const STALLED_CORES: u32 = 4;
+/// How long a sweep may keep running without one result before it is paused with a ticket, and
+/// the fewest attempts that must have ended so ([`Coverage::fruitless`]). A sweep that never gets
+/// a turn, because its host is off or busy, has made no attempt and is never paused.
+pub const PAUSE_AFTER_S: f64 = 3.0 * 86_400.0;
+pub const PAUSE_ATTEMPTS: u32 = 3;
 /// A busy tree can be free when the daemon next asks for a native sweep.
 pub const POLL_S: u64 = 60;
 /// How long an attempt that did not finish waits before the sweep is offered again.
@@ -123,6 +126,29 @@ pub struct Coverage {
     /// failed. `None` once a sweep passes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unfinished: Option<String>,
+    /// The last check, in name order, that had a result. The next run starts after it and wraps
+    /// around, so the checks that have gone longest without a result run first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<CheckName>,
+    /// Milliseconds of the current run's budget already spent ([`Coverage::budget_left_s`]).
+    #[serde(default)]
+    pub spent_ms: u64,
+    /// Checks with an open repair that failed on an earlier commit. The hub fills it in the
+    /// assignment only, and the sweep runs them first, so a repair is confirmed at once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub retry: Vec<CheckName>,
+    /// When an attempt last gave a result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_result: Option<Timestamp>,
+    /// When the attempts that gave no result began, and how many there have been in a row.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fruitless_since: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "super::budget::is_zero")]
+    pub fruitless: u32,
+    /// The ticket to fix, shrink or delete a sweep that gave no result for [`PAUSE_AFTER_S`].
+    /// The sweep does not run until that ticket closes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused: Option<crate::ids::TicketId>,
     /// The turns of the last day, oldest first, so a starved sweep can say how little time
     /// it got.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -153,6 +179,13 @@ impl Coverage {
             total: 0,
             failure: None,
             unfinished: None,
+            cursor: None,
+            spent_ms: 0,
+            retry: Vec::new(),
+            last_result: None,
+            fruitless_since: None,
+            fruitless: 0,
+            paused: None,
             turns: Vec::new(),
         }
     }
@@ -183,8 +216,29 @@ impl Coverage {
     pub fn answered(&self) -> u32 {
         self.passed.saturating_add(self.found)
     }
-    pub fn overdue(&self, now: Timestamp) -> f64 {
-        now.seconds_since(self.due).max(0.0)
+    /// Seconds of its budget the current run has left, or `None` for a family that declares no
+    /// `cpu_minutes`, whose run ends when every check has a result.
+    pub fn budget_left_s(&self) -> Option<f64> {
+        let budget = f64::from(self.schedule.cpu_minutes?) * 60.0;
+        Some((budget - self.spent_ms as f64 / 1000.0).max(0.0))
+    }
+    /// Counts an attempt that began at `began` and gave a result, or did not, at `now`.
+    pub fn count_attempt(&mut self, answered: bool, began: Timestamp, now: Timestamp) {
+        if answered {
+            self.last_result = Some(now);
+            self.fruitless_since = None;
+            self.fruitless = 0;
+        } else {
+            self.fruitless_since.get_or_insert(began);
+            self.fruitless = self.fruitless.saturating_add(1);
+        }
+    }
+    /// Whether the sweep has kept running for [`PAUSE_AFTER_S`] without one result.
+    pub fn silent(&self, now: Timestamp) -> bool {
+        self.fruitless >= PAUSE_ATTEMPTS
+            && self
+                .fruitless_since
+                .is_some_and(|since| now.seconds_since(since) >= PAUSE_AFTER_S)
     }
     /// Whether the next attempt runs from the tip reserve on a tree a landing can reclaim,
     /// rather than as idle work, which never starts while the machine is busy.
@@ -192,35 +246,14 @@ impl Coverage {
         if self.schedule.reserved {
             now >= self.due
         } else {
-            self.overdue(now) >= RESERVE_AFTER_S
+            now.seconds_since(self.due) >= RESERVE_AFTER_S
         }
     }
-    pub fn repair(&self, now: Timestamp) -> bool {
-        self.overdue(now) >= REPAIR_AFTER_S
-    }
-    /// The most cores each command and build of an attempt that starts `now` on the tip reserve
-    /// may use: one, or [`REPAIR_CORES`] past the repair deadline or after an attempt that made no
-    /// progress. A command that does not finish on one core in the longest turn does not finish in
-    /// the next one either. On cygnus in December 2026 a `client-windows-test` sweep that had
-    /// passed three suites was still compiling the fourth on one core at the end of two
-    /// [`STALLED_TURN_S`] turns, and was a day overdue before it could use more.
-    pub fn cores(&self, now: Timestamp) -> u32 {
-        if self.stalled || self.repair(now) {
-            REPAIR_CORES
-        } else {
-            1
-        }
-    }
-    /// Whether the sweep goes ahead of the host's other due sweeps: it is past its repair
-    /// deadline, its latest attempt made progress and no check of it is known to fail. A repair
-    /// sweep that keeps failing to finish takes ordinary turns, so it cannot make every other
-    /// sweep on its host overdue. So does one with a failing check, which needs a fix rather
-    /// than turns: on cygnus in December 2026 an `oracle-nightly` sweep that failed on every
-    /// attempt took three turns in a row, while a `client-windows-test` sweep that was three
-    /// days overdue and had no failing check waited over ten hours for one. The failure lasts
-    /// until its check passes on a later commit, which the next attempt tries first.
-    pub fn urgent(&self, now: Timestamp) -> bool {
-        self.repair(now) && !self.stalled && !self.failing()
+    /// The most cores each command and build of an attempt on the tip reserve may use: one, or
+    /// [`STALLED_CORES`] after an attempt that made no progress. A command that does not finish
+    /// on one core in the longest turn does not finish in the next one either.
+    pub fn cores(&self) -> u32 {
+        if self.stalled { STALLED_CORES } else { 1 }
     }
     /// Whether `failure` names a check of this family, which failed and has not passed since,
     /// rather than why an attempt ended without a verdict.
@@ -357,6 +390,18 @@ pub enum Request {
         /// no longer fails. An older daemon leaves it out.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         repaired: bool,
+        /// The last check with a result, counted from [`Coverage::cursor`] without a gap.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cursor: Option<CheckName>,
+        /// CPU milliseconds the check commands used.
+        #[serde(default)]
+        cpu_ms: u64,
+        /// The checks of [`Coverage::retry`] that passed or that the family no longer lists.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        cleared: Vec<CheckName>,
+        /// The run tried every check, though some gave no verdict. It would only repeat them.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        finished: bool,
     },
 }
 
@@ -474,26 +519,40 @@ mod tests {
     }
 
     /// A sweep that had passed three suites compiled the fourth on one core until its longest turn
-    /// ended, twice, and got more cores only once it was a day overdue.
+    /// ended, twice.
     #[test]
-    fn a_stalled_sweep_gets_more_cores_before_it_is_a_day_overdue() {
-        let schedule = Schedule {
+    fn a_stalled_sweep_gets_more_cores() {
+        let mut sweep = Coverage::new(matrix(None), Timestamp::EPOCH);
+        assert_eq!(sweep.cores(), 1);
+        sweep.stalled = true;
+        assert_eq!(sweep.cores(), STALLED_CORES);
+    }
+
+    #[test]
+    fn only_a_sweep_that_keeps_running_for_days_without_a_result_is_silent() {
+        let at = |days: f64| Timestamp::EPOCH.plus_seconds(days * 86_400.0);
+        let mut sweep = Coverage::new(matrix(None), at(0.0));
+        // Its host was off, so it never ran.
+        assert!(!sweep.silent(at(30.0)));
+        for day in 0..3 {
+            sweep.count_attempt(false, at(f64::from(day)), at(f64::from(day) + 0.1));
+        }
+        assert!(!sweep.silent(at(2.9)));
+        assert!(sweep.silent(at(3.0)));
+        sweep.count_attempt(true, at(3.0), at(3.1));
+        assert!(!sweep.silent(at(9.0)));
+    }
+
+    fn matrix(cpu_minutes: Option<crate::manifest::CpuMinutes>) -> Schedule {
+        Schedule {
             family: "matrix".into(),
             platform: Os::Linux,
             host: Some("host".into()),
             hours: 24,
             cloud: false,
             reserved: true,
-            cpu_minutes: None,
-        };
-        let mut sweep = Coverage::new(schedule, Timestamp::EPOCH);
-        let at = |seconds: f64| Timestamp::EPOCH.plus_seconds(seconds);
-        assert_eq!(sweep.cores(at(TURN_S)), 1);
-        sweep.stalled = true;
-        assert_eq!(sweep.cores(at(TURN_S)), REPAIR_CORES);
-        sweep.stalled = false;
-        assert_eq!(sweep.cores(at(REPAIR_AFTER_S - 1.0)), 1);
-        assert_eq!(sweep.cores(at(REPAIR_AFTER_S)), REPAIR_CORES);
+            cpu_minutes,
+        }
     }
 
     /// A sweep that passed three of five suites was stopped seven minutes into the fourth, and

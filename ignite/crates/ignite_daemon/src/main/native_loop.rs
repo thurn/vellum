@@ -1,12 +1,11 @@
-//! Scheduled platform checks run on a pinned master. An overdue sweep runs as an
-//! internal verb so a landing or tip round can stop it and reclaim the last tree.
-//! A sweep past its repair deadline holds a spare tree that nothing stops, or else the last
-//! tree ahead of idle work, and a one-check sweep that late keeps it past its turn.
-//! A sweep that is not overdue runs as idle work, in the same internal verb, and stops as soon
-//! as an overdue one is due. While a release train verifies on the machine, only overdue sweeps
-//! start, and the tip loop stops a sweep that runs as idle work.
+//! Scheduled sweeps run on a pinned master as an internal verb, so that a landing or tip round
+//! can stop one and reclaim the last tree. A sweep less than six hours past its start time runs
+//! as idle work and gives way to one that has waited longer, which runs on the tip reserve and
+//! prefers a spare tree that nothing stops. While a release train verifies on the machine, only
+//! sweeps on the tip reserve start. Each sweep ends when its day's budget is spent
+//! (`ignite_core::tipround::native`).
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
-use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, OVERDUE_HOLDER, REPAIR_HOLDER, ServerJobs};
+use crate::idle::{LANDING_HOLDER, OVERDUE_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
 use crate::server::{Verb, error_reply};
 use crate::tip::TipRoundVerb;
@@ -170,13 +169,10 @@ impl NativeSweep {
     }
 
     /// The claim that asks for another due family once `running` has had its turn. A sweep
-    /// still inside its turn, or one started before turns were recorded, keeps running. So
-    /// does a one-check sweep past its repair deadline: a stop loses the check that was
-    /// running, and on jarvis a one-check corpus run longer than a turn was stopped every
-    /// time. A larger or not yet listed sweep still yields, since a stopped matrix resumes
-    /// from the checks that passed on its pin: on cygnus, day-overdue `client-corpus` and
-    /// `client-interface-nightly` sweeps that ran to their end for hours kept every other
-    /// family there, such as `client-windows-build`, from a turn for over a day.
+    /// still inside its turn, or one started before turns were recorded, keeps running. So does a
+    /// one-check sweep: a stop loses the check that was running, and on jarvis a one-check corpus
+    /// run longer than a turn was stopped every time. A larger or not yet listed sweep yields,
+    /// since it resumes from its last result.
     /// A sweep whose last attempt made no progress has a longer turn
     /// ([`native::STALLED_TURN_S`]), so a command longer than an ordinary turn can finish.
     /// `step` is when the sweep's current build or command began: one that was under way when
@@ -190,7 +186,7 @@ impl NativeSweep {
         reserve: bool,
     ) -> Result<Option<native::Request>> {
         let now = ctx.clock.now();
-        let keeps = !running.yields(now, step) || (running.repair(now) && running.total == 1);
+        let keeps = !running.yields(now, step) || running.total == 1;
         if keeps && reserve {
             return Ok(None);
         }
@@ -237,19 +233,12 @@ impl NativeSweep {
             job.schedule.family
         ));
         let lease = if reserve && tracked {
-            // A sweep past its repair deadline first takes a spare tree that no landing
-            // may stop, stopping an idle audit for it if need be. Without one it takes the
-            // last free tree, which a landing can take back, again stopping an idle audit
-            // for it: a sweep that waited for a spare tree behind a tip round, a landing
-            // and an idle job never ran. A sweep not yet that late takes the last free tree
-            // only when no idle job holds it.
-            if job.repair(ctx.clock.now()) {
-                match self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1) {
-                    Ok(None) => self.trees.lease_landing(OVERDUE_HOLDER, target),
-                    leased => leased,
-                }
-            } else {
-                self.trees.lease_landing(AUDIT_HOLDER, target)
+            // First a spare tree that no landing may stop, stopping an idle audit for it if need
+            // be. Without one, the last free tree, which a landing can take back: a sweep that
+            // waited for a spare tree behind a tip round, a landing and an idle job never ran.
+            match self.trees.lease_landing_keeping(REPAIR_HOLDER, target, 1) {
+                Ok(None) => self.trees.lease_landing(OVERDUE_HOLDER, target),
+                leased => leased,
             }
         } else {
             self.trees.lease_landing_keeping(LANDING_HOLDER, target, 1)
@@ -283,6 +272,10 @@ impl NativeSweep {
                 failures: Vec::new(),
                 missing_manifest: false,
                 repaired: false,
+                cursor: None,
+                cpu_ms: 0,
+                cleared: Vec::new(),
+                finished: false,
             }),
         }
     }

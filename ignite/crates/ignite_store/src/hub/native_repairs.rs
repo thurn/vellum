@@ -59,11 +59,30 @@ pub fn hasten(conn: &Connection, family: &str, platform: Os, now: Timestamp) -> 
     Ok(true)
 }
 
+/// The checks of `row`'s sweep whose repair is open and which failed on another commit than its
+/// pin. On the same commit they would only fail again.
+pub(super) fn to_retry(
+    conn: &Connection,
+    row: &Coverage,
+) -> Result<Vec<ignite_core::ids::CheckName>> {
+    Ok(repairs(conn)?
+        .into_iter()
+        .filter(|repair| {
+            repair.platform == row.schedule.platform
+                && repair.passed.is_none()
+                && repair.failure.key.check.family() == row.schedule.family
+                && row.target.as_ref() != Some(&repair.target)
+        })
+        .map(|repair| repair.failure.key.check)
+        .collect())
+}
+
 pub(super) fn record(
     conn: &Connection,
     row: &mut Coverage,
     target: &Commit,
     failures: &[Failure],
+    cleared: &[ignite_core::ids::CheckName],
     complete: bool,
 ) -> Result<()> {
     let mut pending = repairs(conn)?;
@@ -74,19 +93,23 @@ pub(super) fn record(
     } else {
         Vec::new()
     };
-    if complete {
+    if complete && row.rotation || !cleared.is_empty() {
         let mut changed = false;
         for repair in &mut pending {
             let check = &repair.failure.key.check;
             if repair.platform == platform
                 && check.family() == row.schedule.family
-                && (!row.rotation || selected.contains(check))
+                && if row.rotation {
+                    selected.contains(check)
+                } else {
+                    cleared.contains(check)
+                }
             {
                 repair.passed = Some(target.clone());
                 changed = true;
             }
         }
-        if !changed {
+        if !changed && failures.is_empty() {
             return Ok(());
         }
     }

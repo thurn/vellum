@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 
+use ignite_core::config::Os;
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{CheckState, ResultKey};
 use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields};
@@ -22,7 +23,6 @@ use rusqlite::{Connection, Transaction, params};
 use serde_json::json;
 
 use super::freeze_holds::{HOLD_TRAIN, TrainMark};
-use super::native_rescue::CLOUD_OS;
 use super::regressions::passed_on_newer_landing;
 use super::train_repairs::{NEEDS_FLEET, apply, close, same_check};
 use crate::routes::dispatch::SAVED_BRANCH;
@@ -144,7 +144,7 @@ fn hand_to_staging(
     // staging, but it cannot run another platform's check.
     if unsettled
         .iter()
-        .all(|key| key.platform.is_none_or(|platform| platform == CLOUD_OS))
+        .all(|key| key.platform.is_none_or(|platform| platform == Os::Linux))
     {
         remove_labels.push(NEEDS_FLEET.to_owned());
     }

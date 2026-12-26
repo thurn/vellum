@@ -613,10 +613,8 @@ pub(super) fn settle_matrix(
         {
             return Ok(());
         }
-        // An interrupted cloud run (stopped at the 2-hour limit or abandoned when the host
-        // returned) never produced a verdict on the pin. Mark it `stopped: true` so the sweep
-        // keeps its `stalled` state, its urgent priority on a returning host, and its pin
-        // instead of dropping behind other due sweeps and triggering `wasted_turn`.
+        // An interrupted cloud run never produced a verdict on the pin. Mark it `stopped: true`
+        // so that the sweep keeps its `stalled` state and its pin.
         None => Request::Report {
             family: held.schedule.family.clone(),
             platform: held.schedule.platform,
@@ -632,6 +630,10 @@ pub(super) fn settle_matrix(
             missing_manifest: false,
             stopped: true,
             repaired: false,
+            cursor: None,
+            cpu_ms: 0,
+            cleared: Vec::new(),
+            finished: false,
         },
     };
     native_coverage::report_lease(conn, &held.schedule, &report, now)

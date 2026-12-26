@@ -1,5 +1,6 @@
-//! A native sweep counts every listed check. An off switch leaves a gap.
-use crate::checks::{CheckRun, Checks, Failure, Keyed, RunOptions, adapters};
+//! Runs a scheduled sweep: the checks with an open repair first, then the others from where the
+//! last run stopped, until the day's budget is spent or every check has a result.
+use crate::checks::{CheckRun, Checks, Failure, Keyed, Prepared, RunOptions, adapters};
 use crate::server::Context;
 use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::manifest::{Family, Kind};
@@ -9,10 +10,13 @@ use ignite_core::protocol::{
 };
 use ignite_core::tipround::native;
 use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 #[derive(Default)]
+#[allow(clippy::struct_excessive_bools)] // Each is one independent fact of the report.
 struct Sweep {
     passed: u32,
     /// Exploration checks that found a fault.
@@ -28,6 +32,107 @@ struct Sweep {
     ended_outside: bool,
     /// The check that failed in an earlier attempt passed in this one.
     repaired: bool,
+    /// The last check with a result, counted from the job's position without a gap.
+    cursor: Option<CheckName>,
+    cpu_ms: u64,
+    /// The job's `retry` checks that passed or are no longer listed.
+    cleared: Vec<CheckName>,
+    /// Every check was tried.
+    finished: bool,
+}
+
+/// Where a sweep starts and how much it may spend.
+#[derive(Default)]
+struct Plan<'a> {
+    selected: Option<&'a Vec<CheckName>>,
+    /// The check that failed in an earlier attempt.
+    failing: Option<&'a str>,
+    retry: &'a [CheckName],
+    cursor: Option<&'a CheckName>,
+    budget_s: Option<f64>,
+}
+
+impl<'a> Plan<'a> {
+    fn of(job: &'a native::Coverage) -> Self {
+        // A rotation runs an exact selection, whose evidence is a pass of every check in it.
+        let rolling = !job.rotation;
+        Self {
+            selected: job.rotation.then_some(&job.selected),
+            failing: job.failure.as_deref().filter(|_| job.failing()),
+            retry: &job.retry,
+            cursor: job.cursor.as_ref().filter(|_| rolling),
+            budget_s: job.budget_left_s().filter(|_| rolling),
+        }
+    }
+
+    /// Whether `check` runs before the rolling order because it failed before.
+    fn first(&self, check: &CheckName) -> bool {
+        Some(check.as_str()) == self.failing || self.retry.contains(check)
+    }
+
+    /// The checks after the position in name order, then the ones up to it.
+    fn wrapped(&self, check: &CheckName) -> bool {
+        self.cursor.is_some_and(|cursor| check <= cursor)
+    }
+}
+
+impl Plan<'_> {
+    /// Drops the checks that are off, puts the rest in the order the sweep runs them, and returns
+    /// how many the sweep answers for and their rolling order, which leaves out `first`.
+    fn order(
+        &self,
+        prepared: &mut [Prepared],
+        states: &HashMap<CheckName, CheckState>,
+        run: &mut CheckRun,
+    ) -> (usize, Vec<CheckName>) {
+        let count = |prepared: &[Prepared]| -> usize {
+            prepared
+                .iter()
+                .map(|p| p.keyed.len() + p.broken.len())
+                .sum()
+        };
+        let listed = count(prepared);
+        for p in prepared.iter_mut() {
+            p.keep(|check| states.get(check) != Some(&CheckState::Off), run);
+            p.keyed.sort_by(|a, b| {
+                let order = |k: &Keyed| {
+                    let check = &k.listed.check;
+                    (!self.first(check), self.wrapped(check))
+                };
+                (order(a), &a.listed.check).cmp(&(order(b), &b.listed.check))
+            });
+        }
+        // A rotation is evidence about its whole selection, so a check that is off leaves a gap in
+        // it. Any other sweep has nothing to say about one.
+        let total = if self.selected.is_some() {
+            listed
+        } else {
+            count(prepared)
+        };
+        let mut rolling: Vec<CheckName> = prepared
+            .iter()
+            .flat_map(|p| p.keyed.iter().map(|k| k.listed.check.clone()))
+            .collect();
+        rolling.sort_by(|a, b| (self.wrapped(a), a).cmp(&(self.wrapped(b), b)));
+        (total, rolling)
+    }
+}
+
+/// The last of `checks`, which are in rolling order, before the first without an outcome. A
+/// check that hung or gave no verdict counts, so that it cannot keep the sweep in one place. In an
+/// `interrupted` attempt it does not, because the interruption may be why it has no verdict.
+fn position(checks: &[CheckName], run: &CheckRun, interrupted: bool) -> Option<CheckName> {
+    let ran: std::collections::HashSet<&CheckName> = run
+        .outcomes
+        .iter()
+        .filter(|(_, outcome)| !interrupted || *outcome != Outcome::Incomplete)
+        .map(|(check, _)| check)
+        .collect();
+    checks
+        .iter()
+        .take_while(|check| ran.contains(check))
+        .last()
+        .cloned()
 }
 
 impl Checks {
@@ -57,9 +162,8 @@ impl Checks {
                 ctx,
                 tree,
                 &job.schedule.family,
-                reserve.then(|| job.cores(ctx.clock.now())),
-                job.rotation.then_some(&job.selected),
-                job.failure.as_deref().filter(|_| job.failing()),
+                reserve.then(|| job.cores()),
+                &Plan::of(job),
             )
         } else {
             Err(wrong())
@@ -82,6 +186,10 @@ impl Checks {
             blocked,
             ended_outside,
             repaired,
+            cursor,
+            cpu_ms,
+            cleared,
+            finished,
         } = result.unwrap_or_else(|error| Sweep {
             incomplete: Some(error.to_string()),
             ..Sweep::default()
@@ -114,6 +222,10 @@ impl Checks {
             missing_manifest,
             stopped,
             repaired,
+            cursor,
+            cpu_ms,
+            cleared,
+            finished,
         })
     }
 
@@ -144,22 +256,22 @@ impl Checks {
         family: &str,
         reserve: bool,
     ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
-        let sweep = self.run_selection(ctx, tree, family, reserve.then_some(1), None, None)?;
+        let sweep =
+            self.run_selection(ctx, tree, family, reserve.then_some(1), &Plan::default())?;
         Ok((sweep.passed, sweep.total, sweep.failed, sweep.incomplete))
     }
 
     /// `reserve` is the most cores of the tip reserve each command and build may use, or `None`
-    /// for a sweep that runs as idle work. `failing` is the check that failed in an earlier
-    /// attempt. It runs first, so a repair shows at once and not hours into a long matrix.
+    /// for a sweep that runs as idle work.
     fn run_selection(
         &self,
         ctx: &Context,
         tree: &TreeId,
         family: &str,
         reserve: Option<u32>,
-        selected: Option<&Vec<CheckName>>,
-        failing: Option<&str>,
+        plan: &Plan<'_>,
     ) -> Result<Sweep> {
+        let selected = plan.selected;
         let reading = crate::steps::during(format!("reading the checks of {family}"));
         let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
         let declaration = checks
@@ -191,6 +303,8 @@ impl Checks {
                 cores,
             });
         }
+        let meter = Arc::new(Meter::new(ctx.launcher.clone(), plan.budget_s));
+        ctx.launcher = meter.clone();
         let states = checks.check_states(family)?;
         let options = RunOptions {
             verb: "native".into(),
@@ -220,24 +334,16 @@ impl Checks {
                 p.keep(|check| names.contains(check), &mut run);
             }
         }
-        let total: usize = prepared
-            .iter()
-            .map(|p| p.keyed.len() + p.broken.len())
-            .sum();
-        for p in &mut prepared {
-            p.keep(
-                |check| states.get(check) != Some(&CheckState::Off),
-                &mut run,
-            );
-            p.keyed
-                .sort_by_key(|k| Some(k.listed.check.as_str()) != failing);
-        }
+        let (total, rolling) = plan.order(&mut prepared, &states, &mut run);
         // A sweep can run for hours. The runner stores each bounded batch's results before the
         // next command starts (see `split::native_batches`), so a stop or a daemon restart
         // loses at most the batch in flight, and a later attempt at the same commit reuses the
         // stored passes.
         drop(reading);
-        checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, None, &reusable);
+        // Listing is not charged, so that a long one cannot leave nothing for the checks.
+        meter.start();
+        let spent = Some(&meter.over);
+        checks.run_prepared_keeping(&ctx, &open, prepared, &options, &mut run, spent, &reusable);
         let mut sweep = Sweep::from_run(
             &run,
             family,
@@ -245,15 +351,50 @@ impl Checks {
             total,
             selected.as_ref().map(std::collections::HashSet::len),
         );
-        sweep.repaired = run
-            .passed_keys
-            .iter()
-            .any(|key| Some(key.check.as_str()) == failing);
+        sweep.conclude(&run, family, plan, &rolling, &meter);
         Ok(sweep)
     }
 }
 
 impl Sweep {
+    /// Records where the sweep got to, what it spent and which repairs it confirmed.
+    fn conclude(
+        &mut self,
+        run: &CheckRun,
+        family: &str,
+        plan: &Plan<'_>,
+        rolling: &[CheckName],
+        meter: &Meter,
+    ) {
+        self.repaired = run
+            .passed_keys
+            .iter()
+            .any(|key| Some(key.check.as_str()) == plan.failing);
+        // A failed build leaves every check it needs without a verdict, and none was tried.
+        if !self.blocked {
+            let interrupted = run.ended_outside || crate::steps::stop_requested();
+            self.cursor = position(rolling, run, interrupted);
+            self.finished =
+                !interrupted && !rolling.is_empty() && self.cursor.as_ref() == rolling.last();
+        }
+        self.cpu_ms = meter.spent_ms.load(Ordering::Relaxed);
+        let listed = run.authoritative_listings.get(family);
+        self.cleared = plan
+            .retry
+            .iter()
+            .filter(|check| {
+                run.passed_keys.iter().any(|key| key.check == **check)
+                    || listed.is_some_and(|names| !names.contains(*check))
+            })
+            .cloned()
+            .collect();
+        // Spending the budget is how a sweep normally ends, so nothing is wrong with one that
+        // left checks for the next day. A build or a listing that failed still is.
+        if meter.over.load(Ordering::Relaxed) && !self.blocked {
+            self.incomplete = None;
+        }
+    }
+
     fn from_run(
         run: &CheckRun,
         family: &str,
@@ -307,6 +448,10 @@ impl Sweep {
             findings,
             ended_outside: run.ended_outside,
             repaired: false,
+            cursor: None,
+            cpu_ms: 0,
+            cleared: Vec::new(),
+            finished: false,
             blocked: !run.build_failures.is_empty()
                 || !run.listing_build_failures.is_empty()
                 || run.incomplete_families.iter().any(|(f, _)| f == family),
@@ -407,6 +552,60 @@ fn diagnostic(failure: &Failure) -> String {
         .or_else(|| failure.message.as_deref().and_then(output_tail))
         .or_else(|| failure.at.as_deref().and_then(output_tail))
         .unwrap_or_default()
+}
+
+/// Adds up the CPU time of a sweep's check commands and raises `over` once the budget is spent.
+/// The command that crosses the budget finishes, and no other starts.
+struct Meter {
+    launcher: Arc<dyn Launcher>,
+    budget_s: Option<f64>,
+    /// CPU milliseconds since [`Meter::start`].
+    spent_ms: AtomicU64,
+    started: AtomicBool,
+    over: AtomicBool,
+}
+
+impl Meter {
+    fn new(launcher: Arc<dyn Launcher>, budget_s: Option<f64>) -> Self {
+        Self {
+            launcher,
+            budget_s,
+            spent_ms: AtomicU64::new(0),
+            started: AtomicBool::new(false),
+            over: AtomicBool::new(false),
+        }
+    }
+
+    fn start(&self) {
+        self.started.store(true, Ordering::Relaxed);
+    }
+
+    fn spent_s(&self) -> f64 {
+        self.spent_ms.load(Ordering::Relaxed) as f64 / 1000.0
+    }
+
+    fn charge(&self, ran: RunResult) -> RunResult {
+        if self.started.load(Ordering::Relaxed) {
+            let ms = (ran.usage.cpu_s.max(0.0) * 1000.0) as u64;
+            self.spent_ms.fetch_add(ms, Ordering::Relaxed);
+            if self.budget_s.is_some_and(|budget| self.spent_s() >= budget) {
+                self.over.store(true, Ordering::Relaxed);
+            }
+        }
+        ran
+    }
+}
+
+impl Launcher for Meter {
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.charge(self.launcher.run(spec))
+    }
+    fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
+        self.charge(self.launcher.run_with_output(spec, output))
+    }
+    fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
+        self.charge(self.launcher.run_until(spec, cancelled))
+    }
 }
 
 /// A late platform check gets up to `cores` of the cores kept for tip rounds, one while a round

@@ -4055,5 +4055,10 @@
     "label": "Landings wait less for a protected landing and stop queueing with a pass that is already lost. The landings of one ticket are protected for 30 minutes in all, where each had 45 minutes of its own, and a landing waits 30 minutes in all for protected ones. A landing whose checks are too long for a turn leaves the queue for the `staging` lease as soon as the tip moves, and one that waited for a protected landing while the tip moved begins its next pass at once. Baseline: in the 2 hours to 2:30 PM Pacific on December 25, 2026, `land:protected-landing` cost 152.0 minutes over 8 waits (45.4 at most) and `land:landing-turn` 112.1 minutes over 21. Judge it by those two waits per day and by the passes of each landing.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Scheduled native sweeps stop when their family's `cpu_minutes` are spent, carry on from the same check the next day, and count a failed check as a result. A sweep used to run until every check passed on one commit, and a late one got extra turns, cores, cloud sessions and a P0 justiciar ticket. On December 25, 2026 the last 24 hours showed that `client-corpus` ran for 474 minutes for none of its 44 results against a budget of 30 CPU minutes, and `oracle-nightly` for 309 against 120. Judge it by the native time of the scheduled families and by `justiciar` tickets titled `Restore ... coverage`, of which there should be none.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

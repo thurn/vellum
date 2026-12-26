@@ -29,7 +29,19 @@ fn setup() -> Connection {
     conn
 }
 
+/// Makes the sweep due at `minute`, since a run in which every check had a result ends until its
+/// next start time.
+fn due_now(conn: &Connection, minute: u32) {
+    let at = at(minute).to_string();
+    conn.execute(
+        "UPDATE native_coverage SET snapshot=json_set(snapshot,'$.due',?1,'$.next_try',?1)",
+        [at],
+    )
+    .unwrap();
+}
+
 fn report(conn: &mut Connection, master: &str, minute: u32, outcome: Option<bool>) -> Request {
+    due_now(conn, minute);
     let job = apply(
         conn,
         &"m-1".parse().unwrap(),
@@ -66,6 +78,14 @@ fn report(conn: &mut Connection, master: &str, minute: u32, outcome: Option<bool
         missing_manifest: false,
         stopped: false,
         repaired: false,
+        cursor: None,
+        cpu_ms: 0,
+        cleared: if outcome == Some(true) {
+            job.retry
+        } else {
+            Vec::new()
+        },
+        finished: false,
     }
 }
 
@@ -326,6 +346,10 @@ fn sweep(conn: &mut Connection, master: &str, minute: u32, names: &[String]) -> 
         missing_manifest: false,
         stopped: false,
         repaired: false,
+        cursor: None,
+        cpu_ms: 0,
+        cleared: Vec::new(),
+        finished: false,
     }
 }
 

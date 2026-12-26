@@ -139,24 +139,12 @@ fn an_online_host_or_a_scheduled_family_cannot_excuse_a_candidate_contract() {
         cpu_minutes: None,
     };
     publish_schedules(&conn, &config, &[schedule], now).unwrap();
-    let scheduled = waiver::change(
-        &mut conn,
-        &Change {
-            scope: "nightly".into(),
-            ..change.clone()
-        },
-        "operator",
-        now,
-    )
-    .unwrap()
-    .unwrap();
-    assert!(scheduled.scheduled);
-    assert!(waiver::available(&conn, now).unwrap().is_empty());
-    assert!(
-        crate::hub::tip_coverage::native::active(&conn).unwrap()[0]
-            .verified
-            .is_none()
-    );
+    // Nothing waits for a scheduled sweep, so it has no missing proof to waive.
+    let nightly = Change {
+        scope: "nightly".into(),
+        ..change.clone()
+    };
+    assert!(waiver::change(&mut conn, &nightly, "operator", now).is_err());
     let grant = waiver::change(&mut conn, &change, "operator", now)
         .unwrap()
         .unwrap();
