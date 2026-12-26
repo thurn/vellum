@@ -311,6 +311,8 @@ pub enum Malformed {
     /// So this is [`Condition::Is`], [`Condition::EnteredThisTurn`] or [`Condition::Token`]
     /// of a target, the ability's source, what that is attached to or what it triggered on,
     /// once moved, and the controller, the owner or a number of any of those but a target.
+    /// It is also a condition on a status that only a permanent has, tapped or attacking, asked
+    /// of [`Objects::Those`] that have left the battlefield.
     LastKnown,
     /// The power, toughness or counters of [`Objects::Those`] right after an instruction that
     /// sacrificed them. They are then cards in a graveyard, which have none of what the

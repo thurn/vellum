@@ -71,11 +71,13 @@ mod spell_costs;
 mod suspend;
 mod target_amounts;
 mod targets_filter;
+mod those;
 mod trigger;
 use everywhere::admits_everywhere;
 pub use malformed::Malformed;
-use movement::{Moved, Those, moved_by};
+use movement::{Moved, moved_by};
 use rooms::check_rooms;
+use those::Those;
 
 type Checked = Result<(), Malformed>;
 
