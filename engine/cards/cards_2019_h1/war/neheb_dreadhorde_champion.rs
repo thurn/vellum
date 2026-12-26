@@ -13,25 +13,26 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NehebDreadhordeChampion
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::triggered(
-        &Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER,
-    )
-    .effect(&sequence(&[
-        discard_up_to(you(), u8::MAX),
-        if_then(
-            if_you_do(),
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER).effect(
             &sequence(&[
-                Effect::Draw {
-                    player: you(),
-                    count: Amount::ThatMany,
-                },
-                Effect::AddManaKept {
-                    player: Players::You,
-                    color: ManaColor::Red,
-                    amount: Amount::ThatMany,
-                    until: Duration::EndOfTurn,
-                },
+                discard_up_to(you(), u8::MAX),
+                if_then(
+                    if_you_do(),
+                    &sequence(&[
+                        Effect::Draw {
+                            player: you(),
+                            count: Amount::ThatMany,
+                        },
+                        Effect::AddManaKept {
+                            player: Players::You,
+                            color: ManaColor::Red,
+                            amount: Amount::ThatMany,
+                            until: Duration::EndOfTurn,
+                        },
+                    ]),
+                ),
             ]),
         ),
-    ]))])
+    ])
     .card();
