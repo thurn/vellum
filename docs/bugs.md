@@ -74,14 +74,19 @@ was not found and fixed in the same session. Newest first.
   payment could not ask which creatures to tap. Both the offer and the choice
   of how much life to pay now count that mana only after the player activates
   the ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
+- Previewing a Room unlock panicked when its cost needed mana from tapping two
+  creatures with Supportive Parents. The offer counted the mana, but the payment
+  could not ask which creatures to tap. Both the offer and the choice of how
+  much life to pay now count that mana only after the player activates the
+  ability at priority. The Porcelain Gallery test in `taps_beside_mana.rs`
   checks the offer before activation and unlocks the door afterward.
 
 - A player controlling another player's turn lost sight of a card the other
-  player manifested. After the move to the battlefield, `manifest_together`
-  hid the face from everyone except the player who manifested it and anyone
-  who already knew it. It now also keeps the face visible to the player who
-  controls that turn. The shared-library test in `entering_visibility.rs`
-  checks both players' knowledge against a fresh layer calculation.
+  player manifested. After the move to the battlefield, `manifest_together` hid
+  the face from everyone except the player who manifested it and anyone who
+  already knew it. It now also keeps the face visible to the player who controls
+  that turn. The shared-library test in `entering_visibility.rs` checks both
+  players' knowledge against a fresh layer calculation.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
