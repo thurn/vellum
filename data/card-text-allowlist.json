@@ -3907,16 +3907,6 @@
     ],
     "order": "look, reveal, add, reveal -> look, reveal, add"
   },
-  "Rhuk, Hexgold Nabber": {
-    "reason": "wording",
-    "note": "\"Another equipped creature you control\" is \"an equipped creature you control other than Rhuk\", and the two events trigger one ability.",
-    "missing": [
-      "other"
-    ],
-    "extra": [
-      "another"
-    ]
-  },
   "Expedition Lookout": {
     "reason": "wording",
     "note": "Each of the two static rule changes renders its own identical opponent-graveyard condition instead of factoring the shared condition out once at the end.",

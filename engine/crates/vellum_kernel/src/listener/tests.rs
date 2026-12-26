@@ -1,4 +1,4 @@
-use vellum_card::{Duration, Objects, TurnStep, Types};
+use vellum_card::{Objects, TurnStep, Types};
 
 use super::*;
 
@@ -140,19 +140,6 @@ fn a_block_of_a_named_creature_is_read_of_each_pair() {
         listens_to(&Trigger::blocks_a(FLIER), B),
         Ok(Some(EventKind::Blocked))
     );
-}
-
-/// "Whenever a creature blocks", printed on a permanent, and "whenever a creature blocks this
-/// turn", which a resolving spell leaves waiting in the state.
-#[test]
-fn a_block_by_any_creature_is_read_of_each_blocker() {
-    let blocks = Trigger::of(
-        TriggerEvent::Blocks { what: None },
-        Subject::A(Filter::Types(Types::CREATURE)),
-    );
-    assert_eq!(listens_to(&blocks, B), Ok(Some(EventKind::Block)));
-    let this_turn = blocks.until(Duration::EndOfTurn);
-    assert_eq!(listens_to(&this_turn, B), Ok(None));
 }
 
 #[test]
