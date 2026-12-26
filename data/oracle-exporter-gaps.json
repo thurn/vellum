@@ -6629,5 +6629,23 @@
     "card": "Siege Striker",
     "scenario": "generated 36: attack a player with less life and on to the next upkeep",
     "gap": "XMage's attack trigger is optional and asks whether to use it before asking which creatures to tap. Vellum asks only which creatures to tap, where choosing none declines, so the script has no answer to the first question and XMage taps nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Runaway Steam-Kin",
+    "scenario": "generated 4: cast a matching spell on the battlefield",
+    "gap": "The generated cast pays with Runaway Steam-Kin's counter-removing mana ability, so its trigger sees no counters. The exporter does not script that source, the oracle's own payment uses lands, and Steam-Kin keeps three counters and does not trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Runaway Steam-Kin",
+    "scenario": "generated 4: cast a matching spell on the battlefield",
+    "gap": "The generated cast pays with Runaway Steam-Kin's counter-removing mana ability, so its trigger sees no counters. The exporter does not script that source, the oracle's own payment uses lands, and Steam-Kin keeps three counters and does not trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Underrealm Lich",
+    "scenario": "generated 5: draw outside the draw step on the battlefield",
+    "gap": "XMage asks which of the three cards to take as a target, and the exporter scripts Vellum's choice as a card choice, so the harness reports a missing target definition."
   }
 ]

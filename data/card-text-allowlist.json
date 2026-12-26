@@ -6495,5 +6495,89 @@
     "extra": [
       "many"
     ]
+  },
+  "Chamber Sentry": {
+    "reason": "wording",
+    "note": "Sunburst is the keyword for this ability: a creature with it enters with a +1/+1 counter for each color of mana spent to cast it.",
+    "missing": [
+      "+1/+1",
+      "cast",
+      "color",
+      "counter",
+      "enter",
+      "mana",
+      "spent"
+    ],
+    "extra": [
+      "sunburst"
+    ]
+  },
+  "Experimental Frenzy": {
+    "reason": "wording",
+    "note": "Playing lands and casting spells from the library are printed as two permissions, and no card in hand can be played is the same restriction as no lands or spells from hand.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Gruesome Menagerie": {
+    "reason": "wording",
+    "note": "One choice takes a creature card of each of the three mana values from your graveyard, and returns those chosen.",
+    "missing": [
+      "same"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "owner"
+    ]
+  },
+  "Hatchery Spider": {
+    "reason": "wording",
+    "note": "A mana value of X or less is printed as less than or equal to the number that X stands for.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Thief of Sanity": {
+    "reason": "wording",
+    "note": "The looker chooses one of the top three cards, exiles it face down, and the two left on top go to the graveyard, which are the rest of the three.",
+    "missing": [
+      "1",
+      "rest"
+    ],
+    "extra": [
+      "2",
+      "3",
+      "owner"
+    ]
+  },
+  "Trostani Discordant": {
+    "reason": "wording",
+    "note": "Each creature going to its owner is the same as each player gaining control of all creatures they own.",
+    "missing": [
+      "own",
+      "player",
+      "trostani"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Etrata, the Silencer": {
+    "reason": "wording",
+    "note": "The count is read of the exiled cards that the damaged player owns, with that player in the place of \"you\", and three or more makes that player lose.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "among",
+      "greatest",
+      "you"
+    ],
+    "order": "deal, exile, lose, shuffle -> deal, exile, exile, lose, shuffle"
   }
 }
