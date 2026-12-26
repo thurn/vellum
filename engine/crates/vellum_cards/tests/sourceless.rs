@@ -66,12 +66,14 @@ static INSTANT: CardDef = vellum_card::definition::card(
         .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
 );
 
-/// A zero-mana artifact, for an emblem that watches artifacts enter.
+/// A zero-mana artifact with a tap ability, for emblems that watch artifacts enter or become
+/// tapped.
 static ARTIFACT: CardDef = vellum_card::definition::card(
     "Sourceless Test Artifact",
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
-        .types(Types::ARTIFACT)],
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(vellum_card::Cost::TAP).effect(&gain_life(you(), 1))])],
 );
 
 /// A test game with the helper cards plus `extra`, started at P0's precombat main phase.
@@ -573,10 +575,23 @@ fn every_emblem_ability_resolves() {
 
         // Cast a spell to exercise cast triggers.
         harness.cast_and_resolve(Seat::P0, INSTANT.name, None);
-        // And an artifact, which enters.
+        // And an artifact, which enters and taps.
         harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
+        let artifact = harness
+            .state
+            .permanents()
+            .slots()
+            .filter(|slot| {
+                harness.state.controller(slot) == Seat::P0
+                    && harness.state.definition_name(&harness.table, slot) == ARTIFACT.name
+            })
+            .sole()
+            .expect("P0 controls the cast artifact");
+        harness.activate_and_resolve(artifact, 0, ARTIFACT.name);
         // And a land, which enters.
         harness.play_land_and_resolve();
+        // And a creature, which enters.
+        harness.cast_and_resolve(Seat::P0, CREATURE.name, None);
         // And each activated ability of the emblem, which the artifact may pay for.
         let source = (harness.state.emblem_object(Seat::P0, 0)).expect("P0 has the emblem");
         for i in 0..emblem.front().abilities.len() {
