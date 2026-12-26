@@ -203,12 +203,14 @@ was not found and fixed in the same session. Newest first.
   every other zone's list does. Guard: its `itself` argument, which each caller
   must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/processing.rs`.
+
 - Nahiri's Lithoforming could stop offering identical land tokens after the
   first was picked in a Large game. The sacrifice picker removed the entire
   stack of tokens from its choices. It now splits one token off each time.
   Guard: the Forest Dryad scenario in `library/land_entry_and_sacrifice.rs`.
-- Myriad Construct could sacrifice itself after another player gained control
-  of it in response to its trigger. The definition tried to make the current
+
+- Myriad Construct could sacrifice itself after another player gained control of
+  it in response to its trigger. The definition tried to make the current
   controller sacrifice it. The trigger now sacrifices it only if the trigger's
   controller still controls it (CR 701.21a). Guard: the Aladdin scenario in
   `library/land_entry_and_sacrifice.rs` also checks that the trigger still makes
