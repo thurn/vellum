@@ -4678,6 +4678,35 @@ def test_an_unanswered_scry_at_the_end_is_unsupported() -> None:
     xmage_guards.refuse_unanswered_scry([position(purpose="priority")])
 
 
+def counted(card: str) -> card_facts.Json:
+    assertion = {"assert": "Count", "card": card}
+    return {"action": "Assert", "assertion": assertion}
+
+
+RANDOM_THEN_CHOSEN = "Target opponent discards a card at random, then discards a card."
+
+
+@pytest.mark.parametrize(
+    ("text", "later", "choice"),
+    [
+        (RANDOM_THEN_CHOSEN, [counted("Forest")], '"vellum:or-another:Island"'),
+        ("Target opponent discards a card.", [], '"Island"'),
+        (RANDOM_THEN_CHOSEN, [{"action": "Cast"}], '"Island"'),
+        (RANDOM_THEN_CHOSEN, [counted("Island")], '"Island"'),
+    ],
+)
+def test_a_pick_a_random_discard_may_have_taken_accepts_another(
+    text: str, later: list[card_facts.Json], choice: str
+) -> None:
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[{"action": "Answer"}, *later],
+        faces=SimpleNamespace(oracle={"Stupor": text}),
+    )
+    given = xmage_optional.discard_or_another(cast(Any, exporter), "Stupor", "Island")
+    assert given == choice
+
+
 @pytest.mark.parametrize(("forced", "found"), [([], False), (["discard"], True)])
 def test_a_discard_that_may_empty_the_hand_is_answered_optionally(
     forced: list[str], found: bool

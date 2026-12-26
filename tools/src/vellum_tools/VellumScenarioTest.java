@@ -118,6 +118,7 @@ import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
 import mage.target.TargetPermanent;
+import mage.target.common.TargetDiscard;
 import mage.target.common.TargetPermanentOrPlayer;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
@@ -162,6 +163,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String RESOLVE = "vellum:resolve";
     private static final String STACK = "vellum:stack:";
     private static final String OPTIONAL = "vellum:optional:";
+    /** A discard of the named card, or of another where a random discard already took it. */
+    private static final String OR_ANOTHER = "vellum:or-another:";
     private static final String MANA_COLOR = "vellum:manaColor:";
     private static final String DUNGEON_ROOM = "vellum:dungeonRoom:";
     private static final String DOOR = "vellum:door:";
@@ -480,6 +483,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     target.add(cards.iterator().next(), game);
                     return true;
                 }
+            }
+            if (target instanceof TargetDiscard && queuedStartsWith(OR_ANOTHER)) {
+                String named = getChoices().get(0).substring(OR_ANOTHER.length());
+                getChoices().set(0, selectable(named, outcome, target, source, game, null) ? named
+                        : target.possibleTargets(getId(), source, game).stream()
+                                .map(id -> game.getObject(id).getName()).sorted().findFirst().orElse(named));
             }
             // An optional choice left for a later question is no answer to this one.
             // Nor is a later question's answer, as a payment's no, where this one has no more

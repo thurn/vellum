@@ -38,6 +38,7 @@ from . import (
 )
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
+    discard_or_another,
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
@@ -372,7 +373,6 @@ def queue_answer(
             exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
     resolving = source or ""
-    purpose = action.get("purpose", p.purpose)
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
         return
     if xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
@@ -687,7 +687,6 @@ def queue_answer(
         command = "addTarget" if targets else "setChoice"
         exporter.emit(f"{command}({who}, {java_string(p.object_name(card))});")
     elif (kind in CHOICE_KINDS or bending) and card is not None:
-        purpose = action.get("purpose", p.purpose)
         # A card searched for is in a library, so it goes by its own name even when a
         # face-down permanent is the same card.
         name = java_string(card if purpose in SEARCH_PURPOSES else p.object_name(card))
@@ -707,6 +706,8 @@ def queue_answer(
         elif purpose in ("discard", "sacrifice"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"
+            if purpose == "discard":
+                name = discard_or_another(exporter, resolving, p.object_name(card))
             if card == resolving and xmage_guards.copies_itself_then_sacrifices(
                 exporter.cards, resolving
             ):
@@ -727,7 +728,6 @@ def queue_answer(
     elif bending and what == "Done":
         xmage_waterbend.stop(exporter, who, p)
     elif kind == "ChooseUpTo" and what == "Done":
-        purpose = action.get("purpose", p.purpose)
         if decline(exporter, who, source, kind, purpose) == "setChoice":
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))
     elif kind == "CastOffer" and what == "Pass":

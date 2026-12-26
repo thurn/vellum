@@ -3,6 +3,7 @@ do, or a yes or no before a pick."""
 
 from __future__ import annotations
 
+import re
 from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
@@ -43,6 +44,24 @@ def forced_to_discard_next(exporter: Exporter) -> bool:
             break
         i += 1
     return False
+
+
+def discard_or_another(exporter: Exporter, card: str, name: str) -> str:
+    """The Java choice that discards `name` to `card`, or another card where XMage's player no
+    longer holds it: after "discards a card at random, then discards a card", each engine's
+    random discard may have taken what the other's player then picks. Only where nothing but
+    assertions follow, none counting `name`, so that no play or comparison depends on which
+    card went. The final snapshot counts the cards a random discard could have taken without
+    naming them."""
+    text = exporter.faces.oracle.get(card, "").lower()
+    depends = any(
+        a["action"] != "Assert"
+        or (a["assertion"]["assert"], a["assertion"].get("card")) == ("Count", name)
+        for a in exporter.actions[exporter.index + 1 :]
+    )
+    if depends or not re.search(r"\bat random, then discards a card\b", text):
+        return java_string(name)
+    return java_string(f"vellum:or-another:{name}")
 
 
 def optional_answer(exporter: Exporter, who: str, p: Position, choice: str) -> str:
