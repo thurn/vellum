@@ -621,4 +621,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
     /// game's act triggers.
     WatchesManaActivations = 281,
+    /// A card asks how much damage it dealt this turn to anything
+    /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), so all damage dealt is added up for its
+    /// source ([`crate::State::note_damage_by`]).
+    DamageBySource = 282,
 }

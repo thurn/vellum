@@ -41,7 +41,7 @@ impl<L: Layout> Store<L> for Effects<L> {
 
     /// Sources chosen for prevention shields, and the objects a rule change for another is
     /// about ([`Payload::RuleWith`]), and the sources of this turn's damage
-    /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`]). Such an entry distinguishes the object it names from an
+    /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`], [`Payload::DamageBy`]). Such an entry distinguishes the object it names from an
     /// otherwise interchangeable object, even when both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
@@ -52,8 +52,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                     trigger.source
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
-                } else if let Payload::DamageSource(source) | Payload::DamageToPlayer(source, _) =
-                    entry.payload
+                } else if let Payload::DamageSource(source)
+                | Payload::DamageToPlayer(source, _)
+                | Payload::DamageBy(source, _) = entry.payload
                 {
                     Some(source)
                 } else {
@@ -109,6 +110,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 }
                 Payload::DamageToPlayer(_, amount) => {
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
+                }
+                Payload::DamageBy(_, amount) => {
+                    fits_number::<M::Count>("damage dealt this turn", amount.to_i64())?;
                 }
                 Payload::Move(_)
                 | Payload::Rule(_)
@@ -209,8 +213,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                 }
                 Affects::Game => {
                     check(
-                        matches!(e.payload, Payload::Mana(_)),
-                        "a game-wide effect that is no mana change",
+                        matches!(e.payload, Payload::Mana(_) | Payload::DamageBy(..)),
+                        "a game-wide effect that is no mana change or note of damage",
                         None,
                     )?;
                     None
@@ -329,7 +333,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             let e = sources.find(|e| {
                 matches!(
                     e.payload,
-                    Payload::DamageSource(_) | Payload::DamageToPlayer(..)
+                    Payload::DamageSource(_) | Payload::DamageToPlayer(..) | Payload::DamageBy(..)
                 )
             })?;
             Some(format!(

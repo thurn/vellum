@@ -106,6 +106,7 @@ impl Ctx {
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)

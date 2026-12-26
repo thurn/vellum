@@ -6,7 +6,8 @@
 use vellum_card::{Amount, Objects, Recipients};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, parts};
+use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, note_player, parts};
+use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -106,7 +107,7 @@ fn deal<L: Layout>(
     mut damaged: Bitboard<L::Slot>,
     preventable: bool,
 ) -> Result<Outcome<L>, Full> {
-    let (mut dealt, mut to_players) = (0_u32, false);
+    let (mut dealt, mut to_players) = (0_u32, PlayerSet::NOBODY);
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
     for &(to, amount) in hits.as_slice().iter().flatten() {
@@ -119,15 +120,16 @@ fn deal<L: Layout>(
         };
         excess.note(lethal, damage, dealt_to)?;
         note_hit::<L>(&mut damaged, damage, dealt_to);
+        note_player::<L>(&mut to_players, damage, dealt_to);
         let damage = u32::try_from(damage.to_u64()).map_err(|_| Full::here())?;
-        to_players |= damage > 0 && matches!(dealt_to, Recipient::Player(_));
         dealt = dealt.checked_add(damage).ok_or(Full::here())?;
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
-    run.dealt_to_player(to_players);
+    run.dealt_to_player(!to_players.is_empty());
     Ok(Outcome {
-        did: to_players,
+        did: !to_players.is_empty(),
+        players: to_players,
         ..Outcome::of(damaged, dealt)?
     })
 }

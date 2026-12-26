@@ -58,8 +58,7 @@ pub(super) fn note_dealt_damage<L: Layout>(
 }
 
 /// Adds `amount` to the damage `source` has dealt `player` this turn
-/// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]). Each token of a stack is a source
-/// of its own, and `amount` is what all of them dealt, so each dealt its share.
+/// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]).
 #[cold]
 #[inline(never)]
 fn note_dealer<L: Layout>(
@@ -68,16 +67,45 @@ fn note_dealer<L: Layout>(
     player: Seat,
     amount: L::Count,
 ) -> Result<(), Full> {
+    let each = each_source_dealt(s, source, amount)?;
+    if each.is_zero() {
+        return Ok(());
+    }
+    s.note_damage_to_player(source, player, each)
+}
+
+/// Adds `amount` to the damage `source` has dealt this turn, to a player or a permanent
+/// ([`vellum_card::Amount::DamageBySourceThisTurn`]). Only damage left after prevention reaches
+/// this point (see [CR 615.6]): "If damage that would be dealt is prevented, it never happens."
+///
+/// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
+#[cold]
+#[inline(never)]
+pub(super) fn note_dealt<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let each = each_source_dealt(s, source, amount)?;
+    if each.is_zero() {
+        return Ok(());
+    }
+    s.note_damage_by(source, each)
+}
+
+/// What each token of the stack `source` dealt of the `amount` that all of them dealt: each is a
+/// source of its own. Any other source dealt all of it.
+fn each_source_dealt<L: Layout>(
+    s: &State<L>,
+    source: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<L::Count, Full> {
     let tokens = if s.is_current(source) && s.object(source.slot).on_battlefield() {
         s.multiplicity(source.slot).max(1)
     } else {
         1
     };
-    let each = L::Count::try_from_u64(amount.to_u64() / tokens).ok_or(Full::here())?;
-    if each.is_zero() {
-        return Ok(());
-    }
-    s.note_damage_to_player(source, player, each)
+    L::Count::try_from_u64(amount.to_u64() / tokens).ok_or(Full::here())
 }
 
 /// Notes what a card of the game asks of the damage a permanent was dealt this turn: that it was,

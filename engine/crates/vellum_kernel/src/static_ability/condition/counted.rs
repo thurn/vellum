@@ -262,6 +262,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
@@ -341,6 +342,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
         | Players::DealtCombatDamageByThisThisTurn

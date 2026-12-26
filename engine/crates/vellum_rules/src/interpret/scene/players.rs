@@ -255,7 +255,7 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 who
             }
-            Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
+            Players::SubgameNonwinners | Players::DamagedThisWay => self.registers.outcome.players,
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
             // The card table allows it of the ability's source alone.

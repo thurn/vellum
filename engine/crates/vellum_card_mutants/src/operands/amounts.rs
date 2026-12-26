@@ -742,6 +742,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::DestroyedThisWay
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::CrewersThisTurn

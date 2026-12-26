@@ -91,6 +91,7 @@ impl Ctx {
                     | Players::Unable
                     | Players::OpponentsUnable
                     | Players::SacrificedThisWay
+                    | Players::DamagedThisWay
                     | Players::Unpaid
                     | Players::DidntDiscard(_)
                     | Players::DealtCombatDamageByThisThisTurn
@@ -290,6 +291,7 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::TimesMutated(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)

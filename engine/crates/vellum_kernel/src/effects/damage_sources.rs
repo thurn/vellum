@@ -2,7 +2,10 @@
 //! "a creature that dealt damage this turn". And how much a source has dealt a player: "if it has
 //! dealt 10 or more damage to that player this turn", one entry on the player who was dealt it
 //! with the payload [`Payload::DamageToPlayer`], written only in a game with
-//! [`crate::Capability::DamageToPlayersBySource`].
+//! [`crate::Capability::DamageToPlayersBySource`]. And how much a source has dealt in all, to
+//! permanents too: "if it has dealt 3 or more damage this turn", one entry on the game with the
+//! payload [`Payload::DamageBy`], written only in a game with
+//! [`crate::Capability::DamageBySource`].
 //!
 //! Each source is one entry on the player who controlled the source, with the payload
 //! [`Payload::DamageSource`]. It names the source as it was when it dealt the damage, so it
@@ -90,18 +93,55 @@ impl<L: Layout> State<L> {
             })
             .unwrap_or(L::Count::ZERO)
     }
+
+    /// Adds `amount` to the damage that `source` has dealt this turn, whatever was dealt it.
+    /// [`Full`] if the Effects store has no room for a first entry, or the sum is past what `L`
+    /// counts.
+    pub fn note_damage_by(&mut self, source: ObjectRef<L>, amount: L::Count) -> Result<(), Full> {
+        for e in self.effects.entries.as_mut_slice() {
+            if let Payload::DamageBy(dealer, dealt) = &mut e.payload
+                && *dealer == source
+            {
+                *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
+                return Ok(());
+            }
+        }
+        self.start_effect(
+            self.card(source.slot),
+            Continuous::DamageBy(source, amount),
+            Duration::Indefinite,
+        )
+    }
+
+    /// How much damage `source` has dealt this turn, to all recipients
+    /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), also once it has left. With none noted,
+    /// one AND.
+    #[inline]
+    pub fn damage_dealt_by(&self, source: ObjectRef<L>) -> L::Count {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .find_map(|e| {
+                if let Payload::DamageBy(dealer, dealt) = e.payload
+                    && dealer == source
+                {
+                    Some(dealt)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
 }
 
 impl<L: Layout> Effects<L> {
     /// Ends the notes of what dealt damage, as the next turn begins. With none, one AND. They are
-    /// on players and change no layer, so the state has nothing to settle.
+    /// on players or the game and change no layer, so the state has nothing to settle.
     #[inline]
     pub(crate) fn forget_damage_sources(&mut self) {
         if self.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
             self.end(|e| {
                 !matches!(
                     e.payload,
-                    Payload::DamageSource(_) | Payload::DamageToPlayer(..)
+                    Payload::DamageSource(_) | Payload::DamageToPlayer(..) | Payload::DamageBy(..)
                 )
             });
         }
@@ -127,6 +167,10 @@ impl<L: Layout> Effects<L> {
             {
                 // What is noted is what each token of the stack dealt.
                 entry.payload = Payload::DamageToPlayer(to, dealt);
+            } else if let Payload::DamageBy(source, dealt) = entry.payload
+                && source == from
+            {
+                entry.payload = Payload::DamageBy(to, dealt);
             } else {
                 continue;
             }

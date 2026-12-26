@@ -502,6 +502,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_)) => {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
+        Node::Amount(Amount::DamageBySourceThisTurn(_)) => Capability::DamageBySource.bit(),
         Node::Amount(Amount::AttacksThisTurn(_))
         | Node::Players(Players::AttackedByThisTurn(_)) => Capability::RemembersAttacks.bit(),
         // Combat damage to a player is noted only in a game that counts it.

@@ -189,6 +189,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object has dealt the player this much damage this turn
     /// ([`State::note_damage_to_player`]).
     DamageToPlayer(Seat, ObjectRef<L>, L::Count),
+    /// Changes nothing: notes that the object has dealt this much damage this turn, to all
+    /// recipients ([`State::note_damage_by`]).
+    DamageBy(ObjectRef<L>, L::Count),
     /// Replaces the player's next draw ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
@@ -354,6 +357,9 @@ pub enum Payload<L: Layout = Small> {
     /// The object has dealt the affected player this much damage this turn
     /// ([`Continuous::DamageToPlayer`]). It may have left since.
     DamageToPlayer(ObjectRef<L>, L::Count),
+    /// The object has dealt this much damage this turn to all recipients
+    /// ([`Continuous::DamageBy`]). It may have left since.
+    DamageBy(ObjectRef<L>, L::Count),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),
     /// The copiable values of the permanent chosen as the affected one entered
@@ -708,6 +714,7 @@ impl<L: Layout> State<L> {
                 | Continuous::KeepObjectTapped(..)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
+                | Continuous::DamageBy(..)
                 | Continuous::CardAbility(..)
                 | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}

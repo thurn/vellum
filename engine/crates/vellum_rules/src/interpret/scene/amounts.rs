@@ -5,7 +5,7 @@
 
 use super::rounding;
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
+use vellum_card::{Amount, Colors, CostAction, Objects, Players};
 use vellum_kernel::Number;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -293,6 +293,7 @@ impl<L: Layout> Scene<'_, L> {
             // Remembered by the spell as it became cast (`casting::steps::counts`).
             Amount::AsCast(amount) => self.amount_as_cast(amount),
             Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),
+            Amount::DamageBySourceThisTurn(_) => self.dealt_by_this_in_all(),
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             // A permanent's enters trigger kept the number as it triggered (`trigger::entered`).
@@ -677,16 +678,6 @@ impl<L: Layout> Scene<'_, L> {
         self.paid_object()
             .and_then(|object| self.s.last_known(object))
             .map_or(0, read)
-    }
-
-    /// The counters of this kind on the players named by the amount (see CR 122.1).
-    #[cold]
-    #[inline(never)]
-    fn player_counter_total(&self, players: Players, kind: CounterKind) -> i64 {
-        self.players(players)
-            .in_seat_order()
-            .map(|player| self.s.player_counters_of(player, kind).to_i64())
-            .sum()
     }
 
     /// The value of an [`Amount::If`]: its `then` while its condition holds, else its

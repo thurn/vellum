@@ -340,6 +340,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some(player) = source_of {
         dealer::record(game, source, player)?;
     }
+    if game.table.can(Capability::DamageBySource) {
+        records::note_dealt(game.state, source, amount)?;
+    }
     game.settle(e)?;
     if let Some(had) = loyalty {
         loyalty_lost::announce(game.state, game.table, &[had])?;
@@ -688,11 +691,11 @@ pub(crate) fn instruction<L: Layout>(
     };
     let (mut damaged, mut dealt) = (Bitboard::EMPTY, 0_u32);
     let mut gain = OneGain::new(run.game());
-    let mut to_players = false;
+    let mut to_players = PlayerSet::NOBODY;
     if let Some(players) = players {
         for player in run.state().players_in_turn_order(players) {
             let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
-            to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
+            note_player::<L>(&mut to_players, damage, to);
             note_hit::<L>(&mut damaged, damage, to);
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
@@ -709,6 +712,7 @@ pub(crate) fn instruction<L: Layout>(
             let lethal = gain.lethal(&excess, game, source, to);
             let (damage, to) = gain.deal(game, source, to, amount)?;
             excess.note(lethal, damage, to)?;
+            note_player::<L>(&mut to_players, damage, to);
             note_hit::<L>(&mut damaged, damage, to);
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
@@ -719,9 +723,10 @@ pub(crate) fn instruction<L: Layout>(
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
     // permanent.
-    run.dealt_to_player(to_players);
+    run.dealt_to_player(!to_players.is_empty());
     Ok(Outcome {
-        did: to_players,
+        did: !to_players.is_empty(),
+        players: to_players,
         ..Outcome::of(damaged, dealt)?
     })
 }
@@ -734,6 +739,17 @@ fn note_hit<L: Layout>(damaged: &mut Bitboard<L::Slot>, damage: L::Count, to: Re
         && !damage.is_zero()
     {
         damaged.insert(permanent.slot);
+    }
+}
+
+/// Adds what was dealt `damage` to the players an instruction dealt damage to
+/// ([`vellum_card::Players::DamagedThisWay`]), if it is one and was dealt some.
+#[inline]
+pub(crate) fn note_player<L: Layout>(players: &mut PlayerSet, damage: L::Count, to: Recipient<L>) {
+    if let Recipient::Player(player) = to
+        && !damage.is_zero()
+    {
+        players.insert(player);
     }
 }
 
@@ -806,7 +822,7 @@ fn divided<L: Layout>(
     let mut dealt = 0_u32;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
-    let mut to_players = false;
+    let mut to_players = PlayerSet::NOBODY;
     for &(target, share) in allocated.as_slice() {
         let to = if let Some(player) = target.as_player() {
             Recipient::Player(player)
@@ -817,7 +833,7 @@ fn divided<L: Layout>(
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);
         let (damage, to) = gain.deal(game, source, to, share)?;
-        to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
+        note_player::<L>(&mut to_players, damage, to);
         excess.note(lethal, damage, to)?;
         note_hit::<L>(&mut damaged, damage, to);
         dealt = dealt
@@ -826,6 +842,9 @@ fn divided<L: Layout>(
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
-    run.dealt_to_player(to_players);
-    Outcome::of(damaged, dealt)
+    run.dealt_to_player(!to_players.is_empty());
+    Ok(Outcome {
+        players: to_players,
+        ..Outcome::of(damaged, dealt)?
+    })
 }

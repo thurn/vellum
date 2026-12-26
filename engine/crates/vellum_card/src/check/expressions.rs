@@ -21,6 +21,7 @@ impl Scope<'_> {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::GiftRecipient
@@ -156,6 +157,7 @@ impl Scope<'_> {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
@@ -533,6 +535,7 @@ impl Scope<'_> {
             }
             Amount::BasePower(objects @ Objects::Each)
             | Amount::TimesMutated(objects @ Objects::This)
+            | Amount::DamageBySourceThisTurn(objects @ Objects::This)
             | Amount::TotalToxic(objects @ Objects::All { .. }) => self.objects(objects),
             Amount::TotalToxic(_) => Err(Malformed::NotYet(
                 "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",
@@ -543,6 +546,9 @@ impl Scope<'_> {
             // Only the source of an ability keeps its last-known information for it.
             Amount::DamageTakenThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageTakenThisTurn of anything but Objects::This",
+            )),
+            Amount::DamageBySourceThisTurn(_) => Err(Malformed::NotYet(
+                "Amount::DamageBySourceThisTurn of anything but Objects::This",
             )),
             // The layers read it of each permanent an ability affects.
             Amount::AttacksThisTurn(Objects::Those)
