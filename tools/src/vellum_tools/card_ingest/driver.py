@@ -116,7 +116,7 @@ class Step(Protocol):
 # The steps of the landing rule, in its order.
 STEPS: tuple[Step, ...] = (
     build.STEP,
-    render.STEP,
+    render.Render(scenario=build.COMMAND_RUN),
     agree.STEP,
     unmutated.STEP,
     generated.STEP,
@@ -132,6 +132,10 @@ STOPPING: frozenset[str] = frozenset({"build", "render"})
 # the slowest and come last, and a rejected card cannot land, so running them over
 # it would only add buckets to the report at most of the run's cost.
 CLEAN_ONLY: frozenset[str] = frozenset({"ui", "fuzz"})
+
+# The steps that run the `vellum_scenario` binary that `build` compiles (`build.COMMAND_RUN`).
+# A resumed run that reuses `build`'s result builds it before the first of these that runs.
+RUNS_BUILT: frozenset[str] = frozenset({"render", "agree", "unmutated", "generated"})
 
 
 def verify(
@@ -169,6 +173,9 @@ def verify(
         progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(given)} cards")
         try:
             with Timer(report, step.name):
+                if not cli_built and given and step.name in RUNS_BUILT:
+                    build.ensure(report, len(given))
+                    cli_built = True
                 step.run(given, report, measure)
         except InfrastructureError as error:
             report.fail_infrastructure(error)

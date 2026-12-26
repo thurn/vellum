@@ -22,7 +22,7 @@ from vellum_tools.card_ingest import (
     register,
 )
 from vellum_tools.card_ingest.report import Report, summary_path
-from vellum_tools.card_ingest.steps import ui
+from vellum_tools.card_ingest.steps import build, ui
 from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
 from vellum_tools.client import corpus
 
@@ -293,6 +293,34 @@ def test_reuse_ends_at_the_first_changed_input(
         assert calls == expected
     args.measure = False
     assert decisions(run(args, sources))["reused"] == {}
+
+
+def test_scenario_steps_run_the_binary_the_build_compiled(
+    args: argparse.Namespace, sources: card.Sources, commands: Commands
+) -> None:
+    def ran() -> list[str]:
+        """The builds and `vellum_scenario` runs, in order."""
+        found: list[str] = []
+        for argv in commands.ran:
+            assert argv[:2] != ["cargo", "run"]
+            if argv == build.COMMAND:
+                found.append("build")
+            elif argv[0] == build.COMMAND_RUN[0]:
+                found.append(argv[1])
+        return found
+
+    args.measure = True
+    first = comparable(run(args, sources))
+    assert ran()[-3:] == ["build", "render", "generated"]
+    # A resumed run has the build's saved result but maybe not its binary.
+    commands.ran.clear()
+    (cache() / "render.json").unlink()
+    assert comparable(run(args, sources)) == first
+    assert ran() == ["build", "render", "generated"]
+    commands.ran.clear()
+    (cache() / "oracles.json").unlink()
+    assert comparable(run(args, sources)) == first
+    assert ran() == []
 
 
 @pytest.mark.parametrize(

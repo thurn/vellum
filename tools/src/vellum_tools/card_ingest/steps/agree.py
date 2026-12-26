@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store
 from ..report import InfrastructureError
+from . import build
 
 if TYPE_CHECKING:
     from ..driver import Card
@@ -33,20 +34,7 @@ CONTEXTUAL: dict[str, str] = {}
 
 
 def command(pairs: Path) -> list[str]:
-    return [
-        "cargo",
-        "run",
-        "--quiet",
-        "-p",
-        "vellum_cards",
-        "--features",
-        "scenarios",
-        "--bin",
-        "vellum_scenario",
-        "--",
-        "same",
-        str(pairs),
-    ]
+    return [*build.COMMAND_RUN, "same", str(pairs)]
 
 
 def pairs(cards: list[Card]) -> list[Json]:

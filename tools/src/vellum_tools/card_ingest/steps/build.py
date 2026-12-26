@@ -9,6 +9,9 @@ built again. The build runs with `--keep-going`, so one round reports the errors
 crate that can build independently. Each retry removes the drafts with attributable errors.
 If no draft explains the failure, the step stops with `build:unattributed` because later steps
 cannot run.
+The later steps that need `vellum_scenario` run the binary built here (`COMMAND_RUN`). A
+`cargo run` of their own would select other packages, so other features, and compile every
+card crate and the engine again.
 A build script that panics because the printings of a token differ names the token's constant
 (`printed::token::SPIRIT_TOKEN`) and no file. Those cards whose file uses that constant are
 rejected as `build:token-printings`, so the cards that do not use it are still built.
@@ -260,6 +263,16 @@ def diagnostics(
             }
         )
     return named
+
+
+def ensure(report: Report, count: int) -> None:
+    """Brings `COMMAND_RUN`'s binary up to date for a run that reused this step's result:
+    the checkpoint keeps the result, not the binary. Cargo compiles nothing when it is
+    current."""
+    result = compile_cards(report, count)
+    if result.returncode != 0:
+        error = card_check.first_error(result.stdout + result.stderr)
+        raise InfrastructureError(Build.name, "build:unattributed", error)
 
 
 class Build:
