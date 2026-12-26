@@ -1,7 +1,5 @@
 //! The operands of an instruction: the expressions it holds, whichever entry it is.
-//!
-//! Every check of an expression, such as whether it names a missing target, reads
-//! the operands listed here once for each instruction.
+//! Every check of an expression, such as whether it names a missing target, reads these.
 
 use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
