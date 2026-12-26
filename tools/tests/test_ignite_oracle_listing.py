@@ -556,7 +556,8 @@ def test_gate_listing_bounds_dump_and_matches_full_filtering(
     )
     args_log.unlink()
     # A new build: the full listings above saved the whole dump of the last one.
-    fake.write([*changed_pool, {"card": "Unrelated", "name": "also never dumped"}])
+    extra: dict[str, object] = {"card": "Unrelated", "name": "also never dumped"}
+    fake.write([*changed_pool, extra])
     fallback = adapter.list_checks("oracle", fake.repo, "gate")
     fb_args = json.loads(args_log.read_text().splitlines()[-1])
     assert "--cards" not in fb_args
