@@ -631,9 +631,11 @@ impl<L: Layout> State<L> {
         self.last_known = kept;
     }
 
-    /// A phased-in object uses its current characteristics. If it phases out again, a new
-    /// snapshot must reflect what it was at the second phase-out.
-    pub(crate) fn forget_phased_in_sources(&mut self, slots: Bitboard<L::Slot>) {
+    /// Drops the rows of those of `slots` whose object is still the one the row is of: a
+    /// phased-in object, or a permanent that an effect meant to move and did not. Its current
+    /// characteristics are read, and if it leaves or phases out later, a new row must reflect
+    /// what it is then.
+    pub fn forget_current_sources(&mut self, slots: Bitboard<L::Slot>) {
         if self.last_known.is_empty() {
             return;
         }

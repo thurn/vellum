@@ -32,20 +32,30 @@ pub(in crate::casting) fn reveal_activation_source<L: Layout>(
     s.reveal(sink, player, slot);
 }
 
-/// Whether doing `action` to an ability's source takes it off the battlefield, so that the
-/// ability pays it after its mana ([`super::pay`] says why): sacrificing it, or exiling or
-/// returning a permanent. An ability that works in a graveyard exiles its card there, which is no mana
-/// source, before its mana. A mana ability that exiles its card from a hand is paid by the mana
+/// Whether doing `action` to an ability's source takes it off the battlefield, or out of another
+/// zone while some mana of the game is restricted, so that the ability pays it after its mana
+/// ([`super::pay`] says why): sacrificing it, or exiling or returning a permanent. An ability that
+/// works in a graveyard or a hand exiles or discards its card there, which is no mana source,
+/// before its mana. A restriction still has to judge that card as the source of the ability
+/// ("activate abilities of creature sources"), and once the card has moved it is another object
+/// (see [CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+/// memory of, or relation to, its previous existence." So there the mana is paid first, as the
+/// mana abilities are activated first (see [CR 601.2g]): "the player then has a chance to
+/// activate mana abilities". A mana ability that exiles its card from a hand is paid by the mana
 /// solver (`mana::hand`), and these steps never see it.
-pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
+pub(super) fn removes<L: Layout>(s: &State<L>, t: &GameTable, action: CostAction) -> bool {
+    let restricted = || t.can(Capability::RemembersMana);
     match action {
         CostAction::Sacrifice => true,
         CostAction::Exile | CostAction::ReturnToHand => {
-            top(s).object().is_some_and(|o| s.permanent(o).is_some())
+            restricted() || top(s).object().is_some_and(|o| s.permanent(o).is_some())
         }
+        CostAction::Discard => restricted(),
         CostAction::Tap
         | CostAction::Untap
-        | CostAction::Discard
         | CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
@@ -74,7 +84,7 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
         .parts();
     for part in parts {
         if let CostPart::This(action) = *part
-            && removes(s, action)
+            && removes(s, t, action)
         {
             pay_with_source(s, t, sink, action)?;
         }
