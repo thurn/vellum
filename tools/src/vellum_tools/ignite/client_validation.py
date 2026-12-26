@@ -13,11 +13,15 @@ from . import Listed, Result, recording_references
 from .rust import asked
 
 FAMILY = "client-validation"
+# `client data`, which the tuning check runs, opens only the tuning files, profiles and effects
+# of `data/client`. It reads none of the family's `digest_inputs` (ignite/checks/client.toml),
+# so its digest of them never changes and Ignite leaves them out of its input hash.
+TUNING_DIGEST = "reads-no-corpus-file"
 
 
 def checks() -> list[Listed]:
     return [
-        Listed(f"{FAMILY}:tuning"),
+        Listed(f"{FAMILY}:tuning", digest=TUNING_DIGEST),
         Listed(f"{FAMILY}:corpus", pack.CORPUS_INPUTS),
     ]
 
