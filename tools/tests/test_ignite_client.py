@@ -26,7 +26,7 @@ from vellum_tools.ignite import rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 from vellum_tools.ignite import recording_references
 
-from .test_ignite_inputs import read_by
+from .test_ignite_inputs import client_packages, read_by
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
@@ -803,6 +803,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     tmp_path: Path,
 ) -> None:
     """Model Ignite's input hash with the inputs from both listings and the shared build."""
+    client_packages()
     config = manifest()
     family = config["family"]["client-validation"]
     product = config["product"]["client-headless"]

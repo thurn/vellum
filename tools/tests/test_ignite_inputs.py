@@ -14,6 +14,7 @@ and following them everywhere would make nearly every family read all of `tools/
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import re
 import subprocess
@@ -358,12 +359,10 @@ def test_the_closure_follows_imports_at_load_and_skips_those_in_functions(
     assert closure("pkg.a", files, lambda m: m == "pkg.a") == at_load | {"pkg.c"}
 
 
-def read_by(path: str, inputs: list[str]) -> bool:
-    """Whether a check with `inputs` hashes `path`, resolving each `crate-lib:` pattern to
-    the package and its runtime dependencies, without their tests, benches and examples."""
-    globs = [p for p in inputs if not p.startswith("crate-lib:")]
-    if any(pattern(glob).fullmatch(path) for glob in globs):
-        return True
+@functools.cache
+def client_packages() -> dict[str, Any]:
+    """The client workspace's own packages and those it takes from this repository. A test
+    that replaces `subprocess.run` calls this first."""
     meta = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--locked"],
         cwd=REPO / "client",
@@ -371,7 +370,16 @@ def read_by(path: str, inputs: list[str]) -> bool:
         text=True,
         check=True,
     ).stdout
-    packages = {p["name"]: p for p in json.loads(meta)["packages"] if not p["source"]}
+    return {p["name"]: p for p in json.loads(meta)["packages"] if not p["source"]}
+
+
+def read_by(path: str, inputs: list[str]) -> bool:
+    """Whether a check with `inputs` hashes `path`, resolving each `crate-lib:` pattern to
+    the package and its runtime dependencies, without their tests, benches and examples."""
+    globs = [p for p in inputs if not p.startswith("crate-lib:")]
+    if any(pattern(glob).fullmatch(path) for glob in globs):
+        return True
+    packages = client_packages()
     stack = [p.removeprefix("crate-lib:") for p in inputs if p not in globs]
     seen: set[str] = set()
     while stack:
