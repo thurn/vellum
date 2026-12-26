@@ -24,6 +24,47 @@ impl Ctx {
             .or_else(|| self.copy_of_card_just_exiled(effects))
             .or_else(|| self.same_is_true(effects))
             .or_else(|| self.taken_then_the_rest(effects))
+            .or_else(|| self.sacrifice_for_top_cards(effects))
+    }
+
+    /// "For each player, choose target permanent that player controls. Those players sacrifice
+    /// those permanents. Each player who sacrificed a permanent this way reveals the top card of
+    /// their library, then puts it onto the battlefield if it's a permanent card."
+    fn sacrifice_for_top_cards(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Sacrifice(named @ Objects::Target(n)),
+            Effect::Reveal(Objects::LibraryTop {
+                players: who @ Players::SacrificedThisWay,
+                count: Amount::Fixed(1),
+            }),
+            Effect::PutOntoBattlefield(onto),
+        ] = effects
+        else {
+            return None;
+        };
+        let spec = *self.targets.get(n.index()).filter(|spec| spec.one_each())?;
+        let Objects::Matching(Objects::Those, filter) = onto.objects else {
+            return None;
+        };
+        if **onto != crate::effect::build::onto_battlefield(onto.objects) {
+            return None;
+        }
+        let lead = self.per_lead(*named);
+        let chosen = self.target_phrase(spec);
+        let things = self
+            .noun(spec.filter, Kind::Permanent)
+            .plural(Kind::Permanent);
+        let who = self.player(**who);
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        Some(vec![
+            format!("{lead}choose {chosen}"),
+            format!("those players sacrifice those {things}"),
+            format!(
+                "{who} reveals the top card of their library, then puts it onto the battlefield \
+                 if it's {card}"
+            ),
+        ])
     }
 
     /// "Up to two target players each manifest two cards from their hands. For each card manifested

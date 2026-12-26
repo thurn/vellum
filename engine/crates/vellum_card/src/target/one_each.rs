@@ -1,0 +1,32 @@
+//! "For each player, choose target permanent that player controls": the grouping of
+//! [`TargetSpec::for_each_player`] with one target required of each player's.
+
+use super::{PerPlayer, TargetSpec};
+
+impl TargetSpec {
+    /// Choose exactly one legal permanent controlled by each player: "for each player, choose
+    /// target permanent that player controls". The one player who puts the ability on the stack
+    /// chooses them all, their own among them, and an ability that finds no target for some
+    /// player can't be put there ([CR 603.3d]): "If a choice is required when the triggered
+    /// ability goes on the stack but no legal choices can be made for it, ... the ability is
+    /// simply removed from the stack." `count` is 1 and stands for one each: the number of
+    /// targets is the number of players. Vaevictis Asmadi, the Dire.
+    ///
+    /// [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
+    #[must_use]
+    pub const fn one_for_each_player(self) -> TargetSpec {
+        TargetSpec {
+            count: 1,
+            optional: false,
+            minimum: 0,
+            per: PerPlayer::All,
+            ..self
+        }
+    }
+
+    /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]),
+    /// where the optional form takes one of each at most.
+    pub const fn one_each(&self) -> bool {
+        self.count == 1 && !self.optional && !matches!(self.per, PerPlayer::No)
+    }
+}

@@ -279,6 +279,11 @@ pub(super) fn enough_candidates<L: Layout>(
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
         return restricted::most(s, spec, set) >= spec.required_at(x);
     }
+    // "For each player, choose target permanent that player controls": each must control one.
+    if spec.one_each() {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        return restricted::most(s, spec, set) >= u64::from(restricted::fixed(s, spec, you, 0));
+    }
     let TargetSet {
         objects,
         players,

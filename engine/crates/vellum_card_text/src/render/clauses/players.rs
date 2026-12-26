@@ -115,6 +115,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

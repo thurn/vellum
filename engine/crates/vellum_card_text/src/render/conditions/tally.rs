@@ -200,6 +200,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
@@ -459,6 +460,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

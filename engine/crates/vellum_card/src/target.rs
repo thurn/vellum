@@ -1,5 +1,7 @@
 //! Targets: what one instance of the word "target" may choose.
 
+mod one_each;
+
 use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingKinds};
 use crate::effect::{Amount, Players, Quality};
@@ -283,7 +285,7 @@ pub struct TargetSpec {
     pub same_owner: bool,
     /// "For each opponent/player, up to one target ... that player controls": one target at
     /// most for each of them ([`TargetSpec::for_each_opponent`],
-    /// [`TargetSpec::for_each_player`]).
+    /// [`TargetSpec::for_each_player`]), or exactly one ([`TargetSpec::one_for_each_player`]).
     pub per: PerPlayer,
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).
@@ -578,7 +580,7 @@ impl TargetSpec {
     /// Whether it may choose more than one, which Oracle text says in the plural ("target
     /// creatures", "them").
     pub const fn several(self) -> bool {
-        self.count > 1 || self.up_to_x || self.exactly_x || self.up_to_carried
+        self.count > 1 || self.up_to_x || self.exactly_x || self.up_to_carried || self.one_each()
     }
 
     /// A variable number of targets, from `minimum` to `maximum`, inclusive.

@@ -17,10 +17,10 @@
 
 use super::costs::cast_payable;
 use super::steps::{target_spec, top};
-use super::targets::{Itself, paid, target_options, target_trigger};
+use super::targets::{Itself, paid, restricted, target_options, target_trigger};
 use crate::decision::Decision;
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Queue, UnsignedNumber as _};
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{AbilityTarget, CastKind, CastStep, Casting, StackEntry, State, Target};
 use crate::table::{Capability, GameTable};
@@ -121,10 +121,20 @@ fn choices_left<L: Layout>(
         } else if spec.optional || !paid::applies(s, t, spec, || Itself::top(entry)) {
             0
         } else {
-            spec.count
+            restricted::fixed(s, spec, entry.controller(), entry.x.to_u8_saturating())
         };
-        if needed > 0 && target_options(s, t, &ahead).count(s) < u64::from(needed) {
-            return false;
+        if needed > 0 {
+            let options = target_options(s, t, &ahead);
+            // One target of each player's: the player who left takes one of those still needed
+            // with them, however many permanents the others control.
+            let most = if spec.one_each() {
+                restricted::most(s, spec, options)
+            } else {
+                options.count(s)
+            };
+            if most < u64::from(needed) {
+                return false;
+            }
         }
         ahead.spec = ahead.spec.next();
         ahead.step = CastStep::TargetCount;

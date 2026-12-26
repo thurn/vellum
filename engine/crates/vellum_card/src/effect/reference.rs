@@ -457,6 +457,15 @@ pub enum Players {
     /// did not pay it, because they declined or could not. Nobody before one. Osseous
     /// Sticktwister.
     Unpaid,
+    /// "Each player who sacrificed a permanent this way": the players who actually sacrificed at
+    /// least one permanent in the preceding instruction ([CR 701.21a]): "To sacrifice a permanent,
+    /// its controller moves it from the battlefield directly to its owner's graveyard." Each is the
+    /// player who controlled the permanent as it was sacrificed, not its owner, and a token counts.
+    /// The controller of a permanent that was an illegal target, or that can't be sacrificed, is
+    /// none of them. Vaevictis Asmadi, the Dire.
+    ///
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    SacrificedThisWay,
     /// The players to whom the ability's source dealt combat damage this turn, only as whose
     /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
     /// damage by this creature this turn" (Steel Hellkite). A source that has left the
@@ -680,6 +689,7 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
@@ -709,6 +719,7 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou

@@ -66,7 +66,10 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .filter(|&p| p != player)
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
-        Players::SubgameNonwinners | Players::Unable | Players::Unpaid => SIMPLE
+        Players::SubgameNonwinners
+        | Players::Unable
+        | Players::SacrificedThisWay
+        | Players::Unpaid => SIMPLE
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
@@ -278,6 +281,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::OpponentsUnable
+        | Players::SacrificedThisWay
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

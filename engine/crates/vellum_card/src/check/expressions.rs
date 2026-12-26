@@ -20,6 +20,7 @@ impl Scope<'_> {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable
+            | Players::SacrificedThisWay
             | Players::Unpaid
             | Players::GiftRecipient
             | Players::Chosen

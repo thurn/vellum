@@ -344,6 +344,26 @@ pub(super) fn narrow<L: Layout>(
     }
 }
 
+/// How many targets `spec`, which requires a fixed number of them, takes with `x` announced for
+/// `you` to choose: one for each player its "for each" names, where it says so
+/// ([`TargetSpec::one_each`]). See CR 601.2c: "The player announces their choice of an
+/// appropriate object or player for each target the spell requires."
+pub(in crate::casting) fn fixed<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    you: Seat,
+    x: u8,
+) -> u8 {
+    if !spec.one_each() {
+        return spec.most(x, 0);
+    }
+    let players = match spec.per {
+        PerPlayer::Opponent => s.opponents_of(you),
+        PerPlayer::All | PerPlayer::No => s.players(),
+    };
+    u8::try_from(players.count()).unwrap_or(u8::MAX)
+}
+
 /// Leaves in `set` the cards of a graveyard that holds at least `count` of them, or whose
 /// owner is one of `or`.
 fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: PlayerSet) {

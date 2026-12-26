@@ -495,6 +495,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::OpponentsUnable
+        | Players::SacrificedThisWay
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

@@ -5,8 +5,8 @@
 use vellum_engine::TurnStep;
 use vellum_engine::decision::DecisionKind;
 use vellum_engine::state::{CounterKind, Zone};
-use vellum_scenario::{P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -32,6 +32,14 @@ const TOME: &str = names::JAYEMDAE_TOME;
 const RING: &str = names::MILLIKIN;
 const MOX: &str = names::MOX_OPAL;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
+const VAEVICTIS: &str = names::VAEVICTIS_ASMADI_THE_DIRE;
+const TREASON: &str = names::ACT_OF_TREASON;
+const ALEXIOS: &str = names::ALEXIOS_DEIMOS_OF_KOSMOS;
+const WARDEN: &str = names::SOUL_WARDEN;
+const GIANT: &str = names::HILL_GIANT;
+/// "Create two 1/1 white Soldier creature tokens."
+const ALARM: &str = names::RAISE_THE_ALARM;
+const SOLDIER: &str = "Soldier Token";
 
 /// Sorceress's Schemes returns an exiled card with flashback, or an instant in the graveyard,
 /// and its {R} then pays for the Lightning Bolt it returned.
@@ -183,6 +191,175 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// From the main phase of the first turn to its beginning of combat, before attackers.
+const TO_COMBAT: Action = advance_to(1, TurnStep::BeginningOfCombat);
+
+/// Vaevictis Asmadi, the Dire's controller targets exactly one permanent of each player, their
+/// own among them, and only a player who sacrificed theirs reveals the top card of their library.
+pub const VAEVICTIS_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Vaevictis sacrifices one permanent of each player for their top card")
+        .interaction(&[GIANT, BOLT])
+        .battlefield(P0, &[VAEVICTIS, FOREST])
+        .battlefield(P1, &[BEAR, ISLAND])
+        .library(P0, &[GIANT])
+        .library(P1, &[BOLT])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.targets(FOREST),
+            ME.targets(BEAR),
+            Resolve,
+            ME.has(Zone::Graveyard, FOREST, 1),
+            ME.controls(GIANT, 1),
+            THEM.has(Zone::Graveyard, BEAR, 1),
+            THEM.controls(ISLAND, 1),
+            // A card that is no permanent card stays on top.
+            THEM.library_top(&[BOLT]),
+        ]),
+    // "If any player controls no permanents, Vaevictis's ability won't have sufficient legal
+    // targets, so it's removed from the stack without any effect."
+    Scenario::new("Vaevictis's trigger is removed while a player controls no permanent")
+        .interaction(&[GIANT])
+        .battlefield(P0, &[VAEVICTIS, FOREST])
+        .library(P0, &[GIANT])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            stack(0),
+            ME.controls(FOREST, 1),
+            ME.library_top(&[GIANT]),
+        ]),
+    Scenario::new("Vaevictis takes one permanent of each of three players")
+        .seats(3)
+        .interaction(&[GIANT])
+        .battlefield(P0, &[VAEVICTIS, FOREST])
+        .battlefield(P1, &[BEAR])
+        .battlefield(P2, &[FOREST, GIANT])
+        .library(P0, &[ISLAND])
+        .library(P1, &[MOUNTAIN])
+        .library(P2, &[SWAMP])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+            ME.targets(FOREST),
+            ME.targets(BEAR),
+            ME.targets(GIANT),
+            Resolve,
+            ME.controls(ISLAND, 1),
+            THEM.controls(BEAR, 0),
+            THEM.controls(MOUNTAIN, 1),
+            Player(P2).controls(GIANT, 0),
+            Player(P2).controls(FOREST, 1),
+            Player(P2).controls(SWAMP, 1),
+        ]),
+    Scenario::new("Vaevictis's controller gets a card for a token they sacrificed")
+        .interaction(&[GIANT, ALARM])
+        .battlefield(P0, &[VAEVICTIS, PLAINS, PLAINS])
+        .battlefield(P1, &[FOREST])
+        .hand(P0, &[ALARM])
+        .library(P0, &[GIANT])
+        .library(P1, &[SWAMP])
+        .actions(&[
+            ME.casts(ALARM),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.targets(SOLDIER),
+            Resolve,
+            ME.controls(SOLDIER, 1),
+            ME.controls(GIANT, 1),
+            THEM.controls(SWAMP, 1),
+        ]),
+    // The creature is no longer controlled by the player it was chosen for (see CR 608.2b), so nobody
+    // sacrifices it, and that player reveals nothing.
+    Scenario::new("Vaevictis leaves alone a target that has moved to another player")
+        .interaction(&[GIANT, DOMINATE])
+        .battlefield(P0, &[VAEVICTIS, BEAR])
+        .battlefield(P1, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, FOREST])
+        .hand(P1, &[DOMINATE])
+        .library(P0, &[GIANT])
+        .library(P1, &[SWAMP])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.done_attacking(),
+            ME.targets(BEAR),
+            ME.targets(FOREST),
+            THEM.casts(DOMINATE),
+            THEM.x(2),
+            // Nobody can answer the trigger then, so it resolves too.
+            Resolve,
+            THEM.controls(BEAR, 1),
+            ME.library_top(&[GIANT]),
+            THEM.has(Zone::Graveyard, FOREST, 1),
+            THEM.controls(SWAMP, 1),
+        ]),
+    // The player who sacrificed it is its controller, though it goes to its owner's graveyard.
+    Scenario::new("Vaevictis's controller sacrifices a creature they gained control of")
+        .interaction(&[GIANT, TREASON])
+        .battlefield(P0, &[VAEVICTIS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[TREASON])
+        .battlefield(P1, &[BEAR, FOREST])
+        .library(P0, &[GIANT])
+        .library(P1, &[SWAMP])
+        .actions(&[
+            ME.casts(TREASON),
+            ME.targets(BEAR),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.done_attacking(),
+            ME.targets(BEAR),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEAR, 1),
+            ME.controls(GIANT, 1),
+            THEM.controls(SWAMP, 1),
+        ]),
+    Scenario::new("Vaevictis gives nothing for a permanent that can't be sacrificed")
+        .interaction(&[GIANT, ALEXIOS])
+        .battlefield(P0, &[VAEVICTIS, FOREST])
+        .battlefield(P1, &[ALEXIOS])
+        .library(P0, &[GIANT])
+        .library(P1, &[SWAMP])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.targets(FOREST),
+            Resolve,
+            ME.controls(GIANT, 1),
+            THEM.controls(ALEXIOS, 1),
+            THEM.library_top(&[SWAMP]),
+        ]),
+    // Each player acts at once (see CR 101.4), so the opponent's Soul Warden enters together with
+    // the active player's creature and sees it.
+    Scenario::new("Vaevictis puts every player's card onto the battlefield at once")
+        .interaction(&[WARDEN])
+        .battlefield(P0, &[VAEVICTIS, FOREST])
+        .battlefield(P1, &[ISLAND])
+        .library(P0, &[BEAR])
+        .library(P1, &[WARDEN])
+        .actions(&[
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(VAEVICTIS),
+            ME.targets(FOREST),
+            Resolve,
+            ME.controls(BEAR, 1),
+            THEM.controls(WARDEN, 1),
+            Resolve,
+            THEM.life(21),
+        ]),
+];
+
 /// Delivery Moogle searches the graveyard alone, or both zones at once.
 pub const MOOGLE_SCENARIOS: &[Scenario] = &[
     Scenario::new("Delivery Moogle finds Millikin in the graveyard")
@@ -244,6 +421,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SACRIFICE, SACRIFICE_SCENARIOS),
     (FORAYER, FORAYER_SCENARIOS),
     (OMEGA, OMEGA_SCENARIOS),
+    (VAEVICTIS, VAEVICTIS_SCENARIOS),
     (MOOGLE, MOOGLE_SCENARIOS),
     (MEMORIES, MEMORIES_SCENARIOS),
 ];

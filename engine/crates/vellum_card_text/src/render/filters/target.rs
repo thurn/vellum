@@ -114,6 +114,9 @@ impl Ctx {
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
         let named = self.whose_targets(spec, named, of_the_dead);
+        if spec.one_each() {
+            return format!("target {named} that player controls");
+        }
         if spec.per != PerPlayer::No {
             return format!("up to one target {named} that player controls");
         }
