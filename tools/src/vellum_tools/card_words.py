@@ -444,6 +444,14 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # card" keeps its words.
     (r"\b(?:elves|elf creatures)\b", "elf"),
     (r"\b(cleric|soldier) creatures\b", r"\1"),
+    # "Mana of the same color" is any one of the five colors, which the renderer lists.
+    (
+        r"\bat least three white mana was spent to cast (?:~|it) ?, at least three blue mana"
+        r" was spent to cast (?:~|it) ?, at least three black mana was spent to cast (?:~|it)"
+        r" ?, at least three red mana was spent to cast (?:~|it) ?, or at least three green"
+        r" mana was spent to cast (~|it)",
+        r"at least three mana of the same color was spent to cast \1",
+    ),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".

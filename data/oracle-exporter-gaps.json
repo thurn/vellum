@@ -7511,5 +7511,11 @@
     "card": "Aphemia, the Cacophony",
     "scenario": "generated 16: cast from hand with filter partners",
     "gap": "The scenario exiles an enchantment card from the graveyard as the end step ability resolves, and XMage, driven by the exported script, leaves it there. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garenbrig Paladin",
+    "scenario": "generated 42: attack into a creature that can't block it on the battlefield",
+    "gap": "The generated position places Garenbrig Paladin with the +1/+1 counter it enters with. XMage's setup puts it onto the battlefield with no mana spent, so its adamant condition fails, it has no counter and it deals 4 damage instead of 5."
   }
 ]

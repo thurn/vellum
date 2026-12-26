@@ -835,3 +835,13 @@ def test_an_equipped_creature_is_not_an_enchanted_permanent_elsewhere() -> None:
     oracle = "equipped creature has flying ."
     rendered = "enchanted permanent has flying ."
     assert not card_words.difference(compared(oracle, rendered)).same
+
+
+def test_mana_of_the_same_color_is_any_of_the_five() -> None:
+    listed = ", ".join(
+        f"at least three {color} mana was spent to cast it"
+        for color in ("white", "blue", "black", "red")
+    )
+    rendered = f"if {listed}, or at least three green mana was spent to cast it, draw a card."
+    printed = "if at least three mana of the same color was spent to cast it, draw a card."
+    assert card_words.spoken(rendered) == card_words.spoken(printed)

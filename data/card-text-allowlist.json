@@ -8456,5 +8456,16 @@
       "least",
       "time"
     ]
+  },
+  "Cauldron's Gift": {
+    "reason": "wording",
+    "note": "The card is chosen from your own graveyard, so returning it under its owner's control with a counter is returning it to the battlefield as printed.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }
