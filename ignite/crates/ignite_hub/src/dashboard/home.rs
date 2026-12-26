@@ -26,6 +26,7 @@ use super::data::{Card, Forecasts, HomeCard, ReadError, home_data, mark_ready};
 use super::edit;
 use super::quota;
 use super::references::{display_id, ticket_url};
+use super::work_kind::marked_id;
 use crate::upkeep::filing::HUB_LABEL;
 use crate::upkeep::justiciar;
 
@@ -266,7 +267,12 @@ fn page(
                 &format!(
                     "<div class=\"c-card-top\">{}<span class=\"c-card-time\">{}</span></div>\
                      <h3 class=\"c-card-title\">{}</h3><div class=\"c-card-foot\">{foot}</div>",
-                    c::mono(&display_id(&card.id)),
+                    marked_id(
+                        &display_id(&card.id),
+                        &card.ticket_type,
+                        &card.title,
+                        &ticket.labels
+                    ),
                     card_time(card),
                     esc(&card.title)
                 ),

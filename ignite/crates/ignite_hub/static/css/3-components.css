@@ -112,6 +112,18 @@
   color: var(--ink-3);
 }
 
+.c-card-id {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The emoji for a ticket's kind of work, a little smaller than the ID it precedes. */
+.c-work-kind {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
 .c-card-title {
   margin: 0;
   font-size: var(--text-lg);

@@ -7451,6 +7451,12 @@ epic labelled `tier:opus` runs on Opus. The hub resolves both before it offers
 the ticket and sends them with the ticket's details. The ticket page shows the
 effective values in its Tier and Effort rows and marks inherited ones, and the
 session page names the inherited tier.
+A `work:<kind>` label only changes how a ticket looks: it picks the emoji before
+the ticket's ID on the home page. Without one the hub works the kind out from
+the ticket's other labels, its type and the first word of its title. The kinds
+are `justiciar`, `incident`, `scheduled`, `epic`, `train`, `regression`,
+`flaky`, `quality`, `investigation`, `machine`, `workflow`, `report`, `review`,
+`verify`, `process`, `docs`, `upkeep`, `bug` and `feature`.
 [Machine and provider pins](#machine-and-provider-pins) constrain where the
 ticket runs. `ignite ticket batch` creates or changes many tickets in one
 request that succeeds or fails as a whole.

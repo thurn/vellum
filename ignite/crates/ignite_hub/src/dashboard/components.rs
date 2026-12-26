@@ -40,7 +40,7 @@ fn escape_with(value: &str, quote: bool) -> String {
 }
 
 /// ` name="value"` for each attribute that has a value.
-fn attrs(values: &[(&str, Option<&str>)]) -> String {
+pub(super) fn attrs(values: &[(&str, Option<&str>)]) -> String {
     values
         .iter()
         .filter_map(|(name, value)| value.map(|value| format!(" {name}=\"{}\"", esc(value))))

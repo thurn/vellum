@@ -186,6 +186,11 @@ fn the_home_page_shows_justiciar_tickets_under_incidents() {
     .body;
     assert!(body.contains("Filed automatically"), "{body}");
     assert!(body.contains(">Incidents"), "{body}");
+    // Each card's ID follows the emoji for its kind of work.
+    for (emoji, id) in [("⚖️", "Tj1"), ("⏪", "Tr1"), ("⚒️", "Tt1")] {
+        let marked = format!("{emoji}</span><span class=\"c-mono\">{id}<");
+        assert!(body.contains(&marked), "{marked} in {body}");
+    }
     assert!(body.contains(">Regressions"), "{body}");
     assert!(!body.contains("Slow CI failures"), "{body}");
     // The plain ticket is under Tickets, and the two filed ones are not.

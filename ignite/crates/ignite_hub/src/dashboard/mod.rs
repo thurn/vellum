@@ -43,3 +43,4 @@ mod fleet_actions;
 mod fleet_cloud;
 mod fleet_providers;
 mod quota;
+mod work_kind;

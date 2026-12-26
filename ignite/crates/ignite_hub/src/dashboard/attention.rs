@@ -13,6 +13,7 @@ use super::common::{SITE_ICONS, brand};
 use super::components::{self as c, Feed, PageOptions, Tone, esc};
 use super::data::ReadError;
 use super::references::{display_id, ticket_url};
+use super::work_kind::marked_id;
 use crate::upkeep::silent;
 
 /// Workers whose command ran, or who stayed silent, longer than this are marked.
@@ -115,7 +116,7 @@ pub fn seconds_since(now: Timestamp, iso: Option<&str>) -> Option<f64> {
 /// that the recovery holds.
 fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError> {
     let mut person = conn.prepare(
-        "SELECT id, title, notes FROM tickets INDEXED BY tickets_live
+        "SELECT id, title, notes, type FROM tickets INDEXED BY tickets_live
          WHERE status != 'closed' AND EXISTS
            (SELECT 1 FROM json_each(tickets.labels) WHERE value = 'needs:person')
          ORDER BY id",
@@ -126,6 +127,7 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
                 row.get::<_, String>(0)?,
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
+                row.get::<_, String>(3)?,
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -142,14 +144,14 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
                         WHERE t.status = 'pending_approval')",
     )?;
     let mut candidates = Vec::new();
-    for (id, title, notes) in waiting {
+    for (id, title, notes, kind) in waiting {
         if parked.query_row([&id], |row| row.get::<_, bool>(0))? {
             continue;
         }
         match tickets::load(conn, &id)? {
             Some(ticket) if silent::recovery_recorded(&ticket) => {}
-            Some(ticket) => candidates.push((Some(ticket), id, title, notes)),
-            None => candidates.push((None, id, title, notes)),
+            Some(ticket) => candidates.push((Some(ticket), id, title, notes, kind)),
+            None => candidates.push((None, id, title, notes, kind)),
         }
     }
     // One pass for every candidate, reading only their edges and ancestors.
@@ -159,7 +161,7 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
         .collect();
     let mut blockers = tickets::dependency_blockers(conn, &loaded)?.into_iter();
     let mut ready = Vec::new();
-    for (ticket, id, title, notes) in candidates {
+    for (ticket, id, title, notes, kind) in candidates {
         let blocked = ticket.is_some()
             && blockers
                 .next()
@@ -167,12 +169,16 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
                 .iter()
                 .any(|blocker| blocker.rule == 2 || blocker.rule == 3);
         if !blocked {
-            ready.push((id, title, notes));
+            let heading = ticket.map_or_else(
+                || c::mono(&display_id(&id)),
+                |ticket| marked_id(&display_id(&id), &kind, &title, &ticket.labels),
+            );
+            ready.push((id, heading, title, notes));
         }
     }
     Ok(ready
         .into_iter()
-        .map(|(id, title, notes)| {
+        .map(|(id, heading, title, notes)| {
             let notes = notes.trim();
             let foot = if notes.is_empty() {
                 String::new()
@@ -182,8 +188,7 @@ fn person_cards(conn: &Connection, root: &str) -> Result<Vec<String>, ReadError>
             c::card(
                 &ticket_url(root, &id),
                 &format!(
-                    "<div class=\"c-card-top\">{}{}</div><h3 class=\"c-card-title\">{}</h3>{foot}",
-                    c::mono(&display_id(&id)),
+                    "<div class=\"c-card-top\">{heading}{}</div><h3 class=\"c-card-title\">{}</h3>{foot}",
                     c::dot(Tone::Red, "", None),
                     esc(&title)
                 ),
