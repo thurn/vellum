@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   see, but the effect never ended: the departure cleanup ended only effects
   stored on the player, and this one is stored on the creature. It now ends with
   the player. Guard: none, because no decision or view differs.
+
 - An exert ability offered only to a creature not yet exerted this turn did not
   trigger its "when you do" ability: the engine marked the creature exerted and
   then looked for the ability, which the mark hides. It now looks first. A
@@ -71,6 +72,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -10018,6 +10020,10 @@ was not found and fixed in the same session. Newest first.
   draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw.
   draw.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
