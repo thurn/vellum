@@ -7,6 +7,7 @@ mod put_into;
 mod turned_up;
 
 use super::Ctx;
+use super::conditions::adamant_color;
 use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
@@ -523,6 +524,11 @@ impl Ctx {
                 let test = self.condition(condition);
                 let first = first.replacen(&self.this, "it", 1);
                 Some(format!("if {test}, {first}"))
+            }
+            (Rewrite::EntersWithCounters(..), crate::Condition::SpentMana(cost))
+                if adamant_color(cost).is_some() =>
+            {
+                Some(format!("if {}, {first}", self.condition(condition)))
             }
             (Rewrite::EntersWithCounters(..), _) => {
                 Some(format!("{first} if {}", self.condition(condition)))
