@@ -8054,5 +8054,83 @@
       "otherwise"
     ],
     "order": "create, create, fight -> create, fight, create"
+  },
+  "Anticognition": {
+    "reason": "wording",
+    "note": "The renderer puts the eight-card branch first and words the other branch \"otherwise\"; exactly one of the two is done, on the same spell.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Confounding Conundrum": {
+    "reason": "wording",
+    "note": "\"Two or more lands entered under that player's control this turn\" holds exactly when that player had another land enter besides the triggering one.",
+    "missing": [
+      "another",
+      "had"
+    ],
+    "extra": [
+      "2",
+      "entered",
+      "least"
+    ]
+  },
+  "Drana, the Last Bloodchief": {
+    "reason": "wording",
+    "note": "The card is in your own graveyard, so returning it under its owner's control is you returning it, and the renderer words the Vampire type as a clause of the return.",
+    "missing": [
+      "battlefield",
+      "you"
+    ],
+    "extra": [
+      "become",
+      "control",
+      "owner"
+    ]
+  },
+  "Kazandu Stomper": {
+    "reason": "wording",
+    "note": "The renderer says the lands are chosen and then returned; the same player picks up to two of their lands as the ability resolves.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Nissa's Zendikon": {
+    "reason": "wording",
+    "note": "\"In addition to its other types\" is how the renderer says the land is still a land.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Skyclave Shade": {
+    "reason": "wording",
+    "note": "The ability is marked as one that functions in the graveyard, which the renderer words as \"during\" your turn instead of naming the graveyard twice.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "during"
+    ]
+  },
+  "Spikefield Hazard // Spikefield Cave": {
+    "reason": "wording",
+    "note": "\"It\" is the permanent the damage was dealt to: a player or a permanent dealt no damage is not exiled.",
+    "missing": [
+      "dealt",
+      "permanent"
+    ],
+    "extra": []
   }
 }

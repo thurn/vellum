@@ -69,6 +69,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
+    # One opponent controls none exactly when the fewest any of them controls is zero.
+    (
+        r"\bthe least the number of ([^,.]+?) you control among each opponent is equal to"
+        r" 0\b",
+        r"an opponent controls no \1",
+    ),
     # One opponent has less life than you exactly when the least life total among them is less
     # than yours.
     (

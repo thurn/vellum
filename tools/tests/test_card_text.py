@@ -540,6 +540,11 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "draw a card if you discarded a card this turn.",
         ),
         (
+            "draw a card if an opponent controls no basic lands .",
+            "draw a card if the least the number of basic lands you control among each "
+            "opponent is equal to 0 .",
+        ),
+        (
             "if you have more life than an opponent , ~ gains flying .",
             "if your life total is greater than the least your life total among each "
             "opponent , ~ gains flying .",

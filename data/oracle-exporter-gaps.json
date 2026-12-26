@@ -7301,5 +7301,23 @@
     "card": "Kess, Dissident Mage",
     "scenario": "A spell with buyback that Kess let be cast returns to hand",
     "gap": "Buyback and Kess both say where the resolved spell goes instead of the graveyard, and its controller chooses which applies (CR 616.1). Vellum applies buyback without asking, so the script has no answer, and Forge's AI takes the exile."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tazeem Raptor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks which land to return through a choice of up to one land, after its own yes-or-no, and the exporter queues no answer to that choice, so it fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tazeem Raptor",
+    "scenario": "Tazeem Raptor returns a land to its owner's hand",
+    "gap": "XMage asks which land to return through a choice of up to one land, after its own yes-or-no, and the exporter queues no answer to that choice, so it fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Omnath, Locus of Creation",
+    "scenario": "A countered Omnath trigger is not counted as a resolution",
+    "gap": "The script casts Stifle at the first time XMage's test player can, not in response to the second landfall trigger as Vellum does, so XMage's life total differs (20 where 24 is expected). Forge plays the scenario."
   }
 ]
