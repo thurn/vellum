@@ -249,6 +249,7 @@ pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod retarget;
 mod returned_as_creatures;
+mod returned_transformed;
 mod reveal_or_pay;
 mod revealed_copies;
 pub mod ring_triggers;
@@ -476,6 +477,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,
     returned_as_creatures::BY_CARD,
+    returned_transformed::BY_CARD,
     reveal_or_pay::BY_CARD,
     extended_instructions::BY_CARD,
     copies_of_graveyard_cards::BY_CARD,

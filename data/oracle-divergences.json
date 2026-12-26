@@ -9843,5 +9843,33 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Journey to Eternity",
+    "scenario": [
+      "the creature returns when only Journey to Eternity is exiled in ",
+      "response"
+    ],
+    "reason": [
+      "The effect returns the card from any public zone other than the ",
+      "battlefield. It never compares the card with the one that the Aura ",
+      "became in the graveyard, so it also returns the card from exile."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/j/JourneyToEternity.java",
+      "#JourneyToEternityReturnTransformedSourceEffect"
+    ],
+    "cr": [
+      "CR 400.7f (https://yawgatog.com/resources/magic-rules/#R4007f): ",
+      "\"Abilities that trigger when an enchanted permanent leaves the ",
+      "battlefield can find the new object that each Aura enchanting that ",
+      "permanent became in its owner's graveyard if it was put into that ",
+      "graveyard at the same time the enchanted permanent left the ",
+      "battlefield. It can also find the new object that each Aura enchanting ",
+      "it became in its owner's graveyard as a result of being put there as a ",
+      "state-based action for not being attached to a permanent. (See rule ",
+      "704.5m.)\""
+    ]
   }
 ]
