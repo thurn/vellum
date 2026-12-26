@@ -341,6 +341,14 @@ impl Trigger {
     pub const DISCARDED: Trigger =
         Trigger::of(TriggerEvent::Discards, Subject::This).whose(Players::You);
 
+    /// "When a spell or ability an opponent controls causes you to discard this card"
+    /// ([`TriggerEvent::DiscardedByOpponent`]): an opponent of the discarder controls the spell or
+    /// ability that is resolving, whoever chose the card. The cost of casting a spell or activating
+    /// an ability and the cleanup step's discard have no such cause. The ability works where
+    /// [`Trigger::DISCARDED`]'s does. Orvar, the All-Form.
+    pub const DISCARDED_BY_OPPONENT: Trigger =
+        Trigger::of(TriggerEvent::DiscardedByOpponent, Subject::This).whose(Players::You);
+
     /// Excludes the first card the player actually draws in each of their own draw steps.
     /// This modifier applies to a trigger built with [`Trigger::draws`].
     #[must_use]

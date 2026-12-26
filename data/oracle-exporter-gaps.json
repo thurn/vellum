@@ -7694,5 +7694,11 @@
     "card": "Hypothesizzle",
     "scenario": "generated 29: choose from hand with only P1 holding permanent cards from hand",
     "gap": "XMage asks yes or no whether to discard and only then which card. Vellum asks one choice of up to one nonland card, so the exported script stops with its later commands unplayed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Old-Growth Troll",
+    "scenario": "generated 10: destroy a creature on the battlefield",
+    "gap": "The exporter gives XMage no answer for which of two Forests the returned Aura enchants, so XMage picks another one than Vellum."
   }
 ]

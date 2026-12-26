@@ -18,8 +18,11 @@ impl Trigger {
     }
 
     /// "Whenever a mana ability of [subject] resolves" ([`TriggerEvent::ManaAbilityResolves`]).
-    /// "The amount of mana this creature produced" is [`crate::Amount::Carried`] in its effect.
-    /// Tyvar the Bellicose.
+    /// An ability that makes no mana still resolves. The trigger is no mana ability itself, because
+    /// it adds none (see CR 605.1b), so it uses the stack. The object is the permanent and the
+    /// amount how much mana its ability produced, "the amount of mana this creature produced"
+    /// ([`crate::Amount::Carried`]), after any effect that multiplies it, and without what the
+    /// mana abilities of other permanents added. Tyvar the Bellicose.
     pub const fn mana_ability_resolves(subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::ManaAbilityResolves, subject)
     }

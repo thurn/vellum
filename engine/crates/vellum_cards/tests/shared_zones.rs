@@ -322,6 +322,8 @@ const DECK: &[(u8, &str)] = &[
     (1, names::MEGRIM),
     (1, names::CHART_A_COURSE),
     (1, names::DANDAN),
+    (1, names::MIND_ROT),
+    (1, names::ORVAR_THE_ALL_FORM),
 ];
 
 /// A shared game in `active`'s first main phase, and a way to put its cards where a test wants
@@ -506,6 +508,39 @@ fn a_discard_by_seat_one_triggers_whenever_an_opponent_discards() {
     live.act(Resolve).unwrap();
     live.act(THEM.life(18)).unwrap();
     live.act(ME.life(20)).unwrap();
+}
+
+/// Seat zero's Mind Rot has seat one discard Orvar, the All-Form and another card, with `others` on
+/// the battlefield, and seat one's ability copies their one Island.
+fn an_opponent_discards_orvar(others: &[&'static str], goes_to: Zone) {
+    let mut p = Position::new(Seat::P0);
+    for card in others {
+        p.put(Seat::P0, card, Zone::Battlefield);
+    }
+    p.lands(Seat::P0, names::SWAMP, 3);
+    p.lands(Seat::P1, names::ISLAND, 1);
+    p.put(Seat::P0, names::MIND_ROT, Zone::Hand);
+    let orvar = p.put(Seat::P1, names::ORVAR_THE_ALL_FORM, Zone::Hand);
+    p.put(Seat::P1, names::DANDAN, Zone::Hand);
+    let mut live = p.live();
+    live.act(ME.casts(names::MIND_ROT)).unwrap();
+    live.act(ME.targets_player(THEM)).unwrap();
+    live.act(Resolve).unwrap();
+    live.act(THEM.picks(names::ORVAR_THE_ALL_FORM)).unwrap();
+    live.act(THEM.targets(names::ISLAND)).unwrap();
+    assert_eq!(live.state().object(orvar).zone(), goes_to);
+    live.act(Resolve).unwrap();
+    live.act(THEM.controls(names::ISLAND, 2)).unwrap();
+}
+
+#[test]
+fn a_discard_an_opponent_causes_triggers_for_its_discarder_alone() {
+    an_opponent_discards_orvar(&[], Zone::Graveyard);
+}
+
+#[test]
+fn a_discard_an_opponent_causes_triggers_where_the_card_is_exiled_instead() {
+    an_opponent_discards_orvar(&[names::REST_IN_PEACE], Zone::Exile);
 }
 
 #[test]

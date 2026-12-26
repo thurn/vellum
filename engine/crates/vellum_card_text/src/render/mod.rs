@@ -51,6 +51,7 @@ mod combat_triggers;
 mod combined;
 mod conditions;
 mod copies;
+mod copies_of_targets;
 mod costs;
 mod counter_triggers;
 pub use costs::{
@@ -439,9 +440,27 @@ fn enchanted_type(filter: crate::Filter) -> Option<Types> {
     })
 }
 
-/// What an Aura calls what it enchants: the card type `filter`, its enchant ability, asks for, or
-/// "permanent".
+/// The basic land type `filter`, an Aura's enchant ability, asks for: "Forest" of "Enchant Forest you
+/// control".
+fn enchanted_basic(filter: crate::Filter) -> Option<&'static str> {
+    if let crate::Filter::SubtypeWord(word) = filter {
+        let name = word.read(&Words::NONE).name();
+        ["Plains", "Island", "Swamp", "Mountain", "Forest"]
+            .into_iter()
+            .find(|&basic| basic == name)
+    } else if let crate::Filter::All(parts) = filter {
+        parts.iter().find_map(|&part| enchanted_basic(part))
+    } else {
+        None
+    }
+}
+
+/// What an Aura calls what it enchants: the basic land type or the card type that `filter`, its
+/// enchant ability, asks for, or "permanent".
 fn enchanted_noun(filter: crate::Filter) -> &'static str {
+    if let Some(basic) = enchanted_basic(filter) {
+        return basic;
+    }
     match enchanted_type(filter) {
         Some(Types::CREATURE) => "creature",
         Some(Types::LAND) => "land",

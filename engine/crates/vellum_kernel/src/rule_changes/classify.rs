@@ -10,7 +10,8 @@ use vellum_card::{
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x,
     of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
-    of_combat, of_cost, of_library_casts, of_permanents, of_targeting,
+    of_combat, of_cost, of_library_casts, of_library_casts_or_the_chosen_type, of_permanents,
+    of_targeting,
 };
 
 impl RuleKind {
@@ -634,8 +635,16 @@ impl RuleKind {
                 for_players(RuleKind::PlayLandsFrom)
             }
             (
-                Governed::CastFromLibraryTop { spells, .. }
-                | Governed::CastFromLibraryTopOnceEachTurn { spells },
+                Governed::CastFromLibraryTop { spells, .. },
+                When::AsUsual,
+            ) => {
+                if !of_library_casts_or_the_chosen_type(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::CastFromLibraryTop)
+            }
+            (
+                Governed::CastFromLibraryTopOnceEachTurn { spells },
                 When::AsUsual,
             ) => {
                 if !of_library_casts(spells) {

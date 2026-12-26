@@ -13,7 +13,8 @@ impl Ctx {
     /// "Return it to the battlefield. It's an Aura enchantment with enchant creature you control
     /// and "...," and it loses all other abilities": a card that died and enters as an Aura
     /// ([`crate::enters_as_aura`]). Its controller chooses what it enchants, so it enters under
-    /// that player's control, which the text leaves out.
+    /// that player's control, which the text leaves out. A card that keeps its own abilities says
+    /// nothing of them, as Old-Growth Troll does.
     pub(super) fn returns_as_aura(&mut self, onto: &PutOnto) -> Option<String> {
         let PutOnto {
             objects: Objects::TriggeredOnIn(Zone::Graveyard),
@@ -26,13 +27,18 @@ impl Ctx {
                 changed @ [
                     Modification::SetTypes(Types::ENCHANTMENT),
                     Modification::SetSubtypeWord(_),
-                    Modification::LoseAllAbilities,
-                    Modification::Grant(enchant),
-                    Modification::Grant(other),
+                    rest @ ..,
                 ],
             ..
         } = *onto
         else {
+            return None;
+        };
+        let (loses, granted) = match rest {
+            [Modification::LoseAllAbilities, granted @ ..] => (true, granted),
+            granted => (false, granted),
+        };
+        let [Modification::Grant(enchant), Modification::Grant(other)] = granted else {
             return None;
         };
         if !crate::enters_as_aura(changed) {
@@ -44,13 +50,16 @@ impl Ctx {
         // The other ability is one of an Aura: "enchanted creature gains indestructible".
         let noun = super::enchanted_noun(filter);
         let attached = std::mem::replace(&mut self.attached, Attached::Aura { noun, card: false });
-        // A comma stands in place of the quoted sentence's period, inside the quotation.
-        let granted = self.granted(*other).replace(".\"", ",\"");
+        let granted = self.granted(*other);
         self.attached = attached;
-        Some(format!(
-            "return it to the battlefield. It's an Aura enchantment with {enchant} and {granted} \
-             and it loses all other abilities"
-        ))
+        let returned = "return it to the battlefield. It's an Aura enchantment with";
+        Some(if loses {
+            // A comma stands in place of the quoted sentence's period, inside the quotation.
+            let granted = granted.replace(".\"", ",\"");
+            format!("{returned} {enchant} and {granted} and it loses all other abilities")
+        } else {
+            format!("{returned} {enchant} and {granted}")
+        })
     }
 
     /// "Return any number of Aura cards from your graveyard to the battlefield attached to

@@ -213,7 +213,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Miracle => Event::PutIntoGraveyard { from: Some(vellum_card::Zone::Hand) },
         // Cycling discards the card: any discard, cycling or not. Discarding is also something
         // else that a player does to one or more of what is theirs, as untapping is.
-        Event::Casts | Event::Cycles | Event::UntapsInUntapStep => Event::Discards,
+        Event::Casts
+        | Event::Cycles
+        | Event::UntapsInUntapStep
+        // Whoever or whatever caused the discard.
+        | Event::DiscardedByOpponent => Event::Discards,
         // Damage to players alone.
         Event::CombatDamageBatchOrBattle => Event::CombatDamageBatch,
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,

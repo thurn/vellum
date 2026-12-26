@@ -224,6 +224,7 @@ impl Ctx {
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
             .or_else(|| self.any_number_returned_attached(effects))
+            .or_else(|| self.copy_one_of_the_targets(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))
             .or_else(|| self.two_tokens(effects))

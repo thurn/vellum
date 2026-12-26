@@ -16,6 +16,7 @@ use vellum_kernel::event::MatchedEvent;
 use super::event::{Reason, ReplacementKind, Sink};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::stack::trigger;
 use crate::state::{State, Zone};
@@ -92,6 +93,39 @@ pub(super) fn trigger<L: Layout>(
                 multiplicity,
             };
             trigger::match_built(s, t, &discarded)?;
+        }
+    }
+    Ok(())
+}
+
+/// Matches the abilities that trigger as a spell or ability an opponent controls causes its
+/// controller to discard a card ([`vellum_card::TriggerEvent::DiscardedByOpponent`]), for each card
+/// of `moves`, given as its slot and where it was. `by` controls that spell or ability. The
+/// discarder is the card's owner, or in a game whose players share a graveyard its entry of
+/// `putters`, since a card there has no owner.
+#[cold]
+#[inline(never)]
+pub(super) fn by_opponent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    by: Seat,
+    moves: impl Iterator<Item = (L::Slot, Zone)>,
+    putters: Option<&[(L::Slot, Seat)]>,
+) -> Result<(), Full> {
+    for (slot, from) in moves {
+        // One exiled instead still has its owner, and is in no graveyard to have been put into.
+        let put_by = putters.and_then(|putters| putters.iter().find(|&&(put, _)| put == slot));
+        let discarder = put_by.map_or_else(|| s.object(slot).owner(), |&(_, by)| Some(by));
+        if let Some(discarder) = discarder
+            && from == Zone::Hand
+            && s.opponents_of(discarder).contains(by)
+        {
+            let object = s.object_ref(slot);
+            trigger::match_built(
+                s,
+                t,
+                &MatchedEvent::DiscardedByOpponent { object, discarder },
+            )?;
         }
     }
     Ok(())

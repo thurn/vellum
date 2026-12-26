@@ -93,11 +93,11 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, count))
         }
+        MatchedEvent::DiscardedByOpponent { object, discarder } => (whose(discarder)
+            && subject.matches(object, words))
+        .then(|| info(Some(object), discarder, L::Count::ZERO)),
         // The plotted card, whose ability its owner controls (see CR 113.8).
         MatchedEvent::BecomesPlotted { card } => {
-            let ClassifiedTrigger::BecomesPlotted = classified else {
-                return Ok(None);
-            };
             (subject.matches(card, words)).then(|| info(Some(card), you, L::Count::ZERO))
         }
         MatchedEvent::Enters {

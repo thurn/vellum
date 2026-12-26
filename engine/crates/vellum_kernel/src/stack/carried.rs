@@ -3,6 +3,8 @@
 //! put on" ability triggered on.
 //! Implements: none. Stores the objects that triggered abilities carry.
 
+mod spell_targets;
+
 use std::hash::{Hash, Hasher};
 use std::num::NonZeroU16;
 

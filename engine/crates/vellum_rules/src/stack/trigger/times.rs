@@ -68,6 +68,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
         | MatchedEvent::BecomesPlotted { .. }
+        | MatchedEvent::DiscardedByOpponent { .. }
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::PhasesIn { .. }
         | MatchedEvent::DesignationTaken { .. }
@@ -756,6 +757,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
         | MatchedEvent::BecomesPlotted { .. }
+        | MatchedEvent::DiscardedByOpponent { .. }
         | MatchedEvent::FinalSagaChapter { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }

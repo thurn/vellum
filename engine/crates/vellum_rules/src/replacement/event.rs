@@ -807,6 +807,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
                 .map(|&(slot, from, to, _, n)| (slot, from, to, n));
             discarded::trigger(s, t, replaced)?;
         }
+        if let Some(by) = sink.discard_by
+            && t.listens_anywhere().hears(EventKind::DiscardedByOpponent)
+        {
+            let putters = putters.as_ref().map(Queue::as_slice);
+            let left_hand = moves.iter().map(|&(slot, from, ..)| (slot, from));
+            discarded::by_opponent(s, t, by, left_hand, putters)?;
+        }
     }
     if t.can(Capability::BatchedZoneTriggers) {
         moved_triggers::match_moved(
