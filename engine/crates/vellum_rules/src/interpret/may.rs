@@ -468,6 +468,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageSplit { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
+        | Effect::DealDamageToThemselves(_)
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }

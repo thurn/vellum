@@ -80,6 +80,29 @@ impl Trigger {
                 Some(other) => other.records_defending_player(),
             }
     }
+
+    /// Whether it triggers on its creature dealing combat damage to a player, or to a player,
+    /// planeswalker or battle, so that its ability may say "defending player": the player that
+    /// creature is attacking as it deals the damage ([CR 508.5]), who may not be the player dealt
+    /// it. An ability that says so carries that player in place of the player dealt the damage, so
+    /// it can't also name [`Players::ThatPlayer`]. Storm the Citadel.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    pub const fn finds_defending_player(&self) -> bool {
+        matches!(
+            self.event,
+            TriggerEvent::DealsDamage {
+                dealing: super::Dealing::Combat,
+                to: super::DealtTo::Player
+                    | super::DealtTo::PlayerOrPlaneswalker
+                    | super::DealtTo::PlayerOrBattle,
+                ..
+            }
+        ) && matches!(self.subject, Subject::This)
+            && !self.batched
+            && !self.delayed
+            && self.alternative.is_none()
+    }
     /// "Whenever this blocks."
     pub const BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks { what: None }, Subject::This);
     /// "Whenever this creature becomes blocked."

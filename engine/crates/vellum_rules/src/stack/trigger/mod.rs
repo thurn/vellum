@@ -422,7 +422,7 @@ pub(super) fn match_kind<L: Layout>(
 ) -> Result<(), Full> {
     visit_kind_for(s, t, e.kind(), Some(e), |s, trigger, of, words| {
         if let TriggerEvent::PlayerAttacks(declared) = trigger.event
-            && declared.per_player()
+            && declared.per_defender()
             && let &MatchedEvent::Attack { player, attackers } = e
         {
             return attack::fire_each_defender(

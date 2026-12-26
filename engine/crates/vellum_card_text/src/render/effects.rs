@@ -185,6 +185,7 @@ impl Ctx {
                     self.recipients(*to)
                 )]
             }
+            Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
             Effect::Fight(first, second) => {
                 // A target "choose" named is "that creature"; "may have" precedes the verb.
                 let named = matches!(second, Objects::Target(n) if self.mentioned.get(n.index()) == Some(&true));
@@ -260,8 +261,7 @@ impl Ctx {
                 self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
             }
-            // "Each player sacrifices two creatures of their choice", and "you sacrifice two
-            // lands", where the choice is plainly the reader's own.
+            // "Each player sacrifices two creatures of their choice", but "you sacrifice two lands".
             Effect::SacrificeChosen {
                 player,
                 filter,

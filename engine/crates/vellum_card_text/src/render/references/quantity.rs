@@ -138,6 +138,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::ColorSpent(..)

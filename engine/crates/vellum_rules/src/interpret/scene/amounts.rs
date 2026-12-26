@@ -246,6 +246,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             Amount::ThatMany => self.registers.outcome.number.to_i64(),
             Amount::CountersPaid => self.registers.counters_paid.to_i64(),
+            Amount::DestroyedThisWay => self.registers.destroyed_count,
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
             Amount::Carried if let Some(n) = self.registers.saved_count => Number::to_i64(n),
             // CR 608.2h: settled once, as the effect that made the delayed ability was

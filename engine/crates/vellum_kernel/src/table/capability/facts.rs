@@ -90,6 +90,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capability::RemembersModes.bit();
     }
     found |= Capabilities::when(ability.names_attacked(), Capability::NamesAttacked);
+    found |= Capabilities::when(
+        ability.names_defender_of_damage(),
+        Capability::NamesDefenderOfDamage,
+    );
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
@@ -437,6 +441,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Paid(_) | Objects::Sacrificed)
         | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell)
+        | Node::Amount(Amount::DestroyedThisWay)
         | Node::Condition(Condition::ExiledMatching(_)) => Capability::ReadsDestroyed.bit(),
         Node::Objects(
             Objects::Tapped

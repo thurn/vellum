@@ -130,6 +130,29 @@ pub(super) fn source_side<L: Layout>(
     }
 }
 
+/// `info` with the player that `source` attacks in place of the player it dealt combat damage to, for
+/// an ability that says "defending player" ([`vellum_card::Ability::names_defender_of_damage`]):
+/// damage may have been dealt to another player's planeswalker instead (see [CR 508.5]): "the
+/// defending player it's referring to is the player that creature is attacking, the controller of the
+/// planeswalker that creature is attacking". The creature is still in combat as the ability
+/// triggers, and the player stays the one recorded once it is not. One that attacks nobody, as a
+/// blocking creature, has no defending player, so nothing the ability names exists and it is not
+/// put on the stack.
+///
+/// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+#[cold]
+#[inline(never)]
+pub(super) fn with_defender<L: Layout>(
+    s: &State<L>,
+    source: ObjectRef<L>,
+    info: TriggerInfo<L>,
+) -> Option<TriggerInfo<L>> {
+    let defender = s
+        .defending_player(source.slot)
+        .filter(|_| s.is_current(source))?;
+    Some(TriggerInfo::new(info.object, defender, info.amount))
+}
+
 /// Whether the `amount` dealt to the permanent `object` is its toughness, "damage equal to that
 /// creature's toughness" ([`vellum_card::Trigger::deals_damage_equal_to_toughness`]). It is
 /// matched as the damage is dealt, before a source with wither or infect puts its counters

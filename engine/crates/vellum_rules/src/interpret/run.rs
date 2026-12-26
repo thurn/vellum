@@ -779,7 +779,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     pub(crate) fn keep_destroyed(
         &mut self,
         destroyed: Bitboard<L::Slot>,
-        refs: &[crate::state::ObjectRef<L>],
+        refs: &[(crate::state::ObjectRef<L>, u64)],
     ) {
         self.registers
             .keep_destroyed(self.game.state, destroyed, refs);

@@ -3152,6 +3152,12 @@ recordings do not show them.
   you answer a prompt, and for the rest of a turn in which you chose an opponent
   yourself. An arrow to a card of an opponent not shown ends at their badge, and
   a badge is a player target.
+- **Ordering the copies of several spells.** When one effect copies several
+  spells, the player who makes the copies picks which spell to copy next in the
+  ordinary pick prompt, "Choose which to copy next.", and then chooses that
+  copy's targets. Each copy goes on the stack over the one before, so the last
+  one made resolves first. The question ends once one spell is left to copy. The
+  recordings show copies of only one spell at a time.
 - **Party and coven.** Party and coven are text only, and no player picks the
   members of a party. Coven's ability word is rendered as Landfall's is. No
   recording shows coven. Arena picks no party members either. It puts a gold

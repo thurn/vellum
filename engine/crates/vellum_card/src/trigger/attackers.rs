@@ -93,6 +93,21 @@ impl Declared {
         Self(self.0 | Self::YOUR_PLANESWALKERS)
     }
 
+    /// "Attacks a planeswalker you control with one or more creatures" (see [CR 508.3b]): as
+    /// [`Declared::at_your_planeswalkers`], but it triggers once for each of those planeswalkers that
+    /// is attacked, however many creatures attack it. Oath of Kaya.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_each_of_your_planeswalkers(self) -> Self {
+        Self(self.0 | Self::YOUR_PLANESWALKERS | Self::PLANESWALKER)
+    }
+
+    /// Whether the declaration is counted separately for each player or planeswalker attacked.
+    pub const fn per_defender(self) -> bool {
+        self.per_player() || self.per_planeswalker()
+    }
+
     /// Whether only the creatures that attack planeswalkers of the ability's controller are
     /// counted.
     pub const fn is_at_your_planeswalkers(self) -> bool {
@@ -180,6 +195,14 @@ impl Trigger {
     /// ([`Declared::at_your_planeswalkers`]).
     pub const fn attacks_your_planeswalkers(whose: Players) -> Trigger {
         Trigger::attack_with(whose, Filter::Any, Declared::ANY.at_your_planeswalkers())
+    }
+
+    /// "Whenever [whose] attacks a planeswalker you control with one or more creatures", once for each
+    /// such planeswalker ([`Declared::at_each_of_your_planeswalkers`]). The attacking player is
+    /// [`Players::ThatPlayer`].
+    pub const fn attacks_each_of_your_planeswalkers(whose: Players) -> Trigger {
+        let declared = Declared::ANY.at_each_of_your_planeswalkers();
+        Trigger::attack_with(whose, Filter::Any, declared)
     }
 
     /// "Whenever [subject] attacks alone", a creature of an attack by [whose]

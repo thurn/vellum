@@ -594,6 +594,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Times(..)

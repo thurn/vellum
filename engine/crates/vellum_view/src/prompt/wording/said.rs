@@ -417,6 +417,7 @@ impl Holes<'_> {
             Purpose::LegendRule => Said::picks(Msg::prompt_legend_rule_title()),
             Purpose::EnterOrder => Said::picks(Msg::prompt_enter_order_title()),
             Purpose::PileOrder => Said::picks(Msg::prompt_pile_order_title()),
+            Purpose::CopyOrder => Said::picks(Msg::prompt_copy_order_title()),
             Purpose::Replace => Said::picks(Msg::prompt_replace_title()).declining(),
             // A look at a graveyard that may return one card the filter describes to its
             // hand.

@@ -40,6 +40,16 @@ static THREE: Trigger = Trigger::attack_with(Players::You, creature(), Declared:
 static TWO_ANY: Trigger =
     Trigger::attack_with(Players::EachPlayer, creature(), Declared::at_least(2));
 static AT_PLANESWALKERS: Trigger = Trigger::attacks_your_planeswalkers(Players::EachOpponent);
+static AT_EACH_PLANESWALKER: Trigger =
+    Trigger::attacks_each_of_your_planeswalkers(Players::EachOpponent);
+static OATH: CardDef = card(
+    "Test Oath",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&AT_EACH_PLANESWALKER).effect(&GAIN)],
+        ..Face::EMPTY
+    }],
+);
 static COMPANION: CardDef = card(
     "Test Companion",
     &[Face {
@@ -90,5 +100,10 @@ fn an_opponent_attacks_planeswalkers_of_yours() {
     assert_eq!(
         render(&COMPANION),
         "Whenever an opponent attacks one or more planeswalkers you control, you gain 1 life."
+    );
+    assert_eq!(
+        render(&OATH),
+        "Whenever an opponent attacks a planeswalker you control with one or more creatures, you \
+         gain 1 life."
     );
 }

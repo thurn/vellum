@@ -52,6 +52,7 @@ mod phrasing;
 mod protection;
 mod quantifiers;
 mod references;
+mod removals;
 mod repeats;
 mod replaced_sentence;
 mod resolution_if;

@@ -21,6 +21,7 @@ mod copies;
 mod defined_power;
 mod departed_types;
 mod derive;
+mod each_planeswalker;
 mod entry_choices;
 mod equipment;
 mod face_down;

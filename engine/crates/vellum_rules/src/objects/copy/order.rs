@@ -1,0 +1,127 @@
+//! The order in which the copies of several spells, made together, go on the stack: "copy each of
+//! those spells twice".
+//!
+//! Implements: none. The parent module declares the copying of spells (see CR 405.3).
+
+use vellum_card::ModePicks;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
+
+use super::{Copies, TARGETED_BATCH_CAP};
+use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Purpose, Stop};
+use crate::fixed::Full;
+use crate::interpret::{Run, choices};
+use crate::layout::Layout;
+use crate::query::Copiable;
+use crate::state::{Shares, StackEntry};
+
+/// A spell on the stack that is copied, as it was before any of the copies was made.
+pub(super) struct Original<L: Layout> {
+    entry: StackEntry<L>,
+    what: Copiable<L>,
+    modes: ModePicks,
+    shares: Shares<L>,
+    /// How many of its copies are still to make.
+    left: u64,
+}
+
+impl<L: Layout> Original<L> {
+    pub(super) fn new(
+        entry: StackEntry<L>,
+        what: Copiable<L>,
+        modes: ModePicks,
+        shares: Shares<L>,
+    ) -> Self {
+        Original {
+            entry,
+            what,
+            modes,
+            shares,
+            left: 0,
+        }
+    }
+
+    fn slot(&self) -> Option<L::Slot> {
+        self.entry.spell().map(|spell| spell.slot)
+    }
+}
+
+/// Makes the copies of each of `originals`, which `copies` counts for each, in an order that their
+/// controller chooses (see [CR 405.3]): "If an effect puts two or more objects on the stack at the
+/// same time, those controlled by the active player are put on lowest, followed by each other
+/// player's objects in APNAP order (see rule 101.4). If a player controls more than one of these
+/// objects, that player chooses their relative order on the stack." The player says which spell to
+/// copy next, and chooses that copy's targets, while two or more have copies left to make, so the
+/// copies of one may go between those of another. Each goes over the copies before it.
+///
+/// Past [`TARGETED_BATCH_CAP`] copies of each, all of one spell's go on the stack together: a player
+/// asked for each would never finish.
+///
+/// [CR 405.3]: https://yawgatog.com/resources/magic-rules/#R4053
+#[cold]
+#[inline(never)]
+pub(super) fn make<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    copies: &Copies<L>,
+    mut originals: Vec<Original<L>>,
+    made: &mut Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    let total = copies.count.to_u64();
+    if total == 0 || originals.is_empty() {
+        return Ok(());
+    }
+    for original in &mut originals {
+        original.left = total;
+    }
+    let apart = total <= TARGETED_BATCH_CAP;
+    while !originals.is_empty() {
+        let place = if originals.len() == 1 {
+            0
+        } else {
+            let mut candidates = Bitboard::EMPTY;
+            for slot in originals.iter().filter_map(Original::slot) {
+                candidates.insert(slot);
+            }
+            let (game, resolution) = run.resolving();
+            let prompt = Prompt::new(Purpose::CopyOrder).most(1);
+            let next = choices::pick(game, resolution, copies.controller, candidates, prompt)?;
+            (originals.iter())
+                .position(|original| original.slot() == Some(next))
+                .expect("one of the spells left to copy")
+        };
+        let number = if apart && originals.len() > 1 {
+            1
+        } else {
+            originals[place].left
+        };
+        let original = &mut originals[place];
+        let count = L::Count::try_from_u64(number).ok_or_else(Full::here)?;
+        copies.of_count(count).make(
+            run,
+            &original.entry,
+            original.what,
+            original.modes,
+            &original.shares,
+            made,
+        )?;
+        original.left -= number;
+        if original.left == 0 {
+            originals.remove(place);
+        }
+    }
+    Ok(())
+}
+
+impl<L: Layout> Copies<L> {
+    /// The same copies, but `count` of each.
+    fn of_count(&self, count: L::Count) -> Self {
+        Copies {
+            count,
+            controller: self.controller,
+            addition: self.addition,
+            loyalty: self.loyalty,
+            words: self.words,
+            new_targets: self.new_targets,
+        }
+    }
+}

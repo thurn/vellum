@@ -352,7 +352,8 @@ impl Effect {
             | Effect::AddRandomMissingCounter { objects, .. }
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
-            | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
+            | Effect::DoubleCounters { objects, .. }
+            | Effect::DealDamageToThemselves(objects) => Operands::of_objects(objects),
             // "For as long as that Aura is attached to it" names the attachment too.
             Effect::Modify {
                 objects, duration, ..
@@ -394,9 +395,8 @@ impl Effect {
                 parts,
                 ..Operands::of_objects(from)
             },
-            // The permanents are those the same player controls or those of a kind that asks only
-            // what they are, which the definition check requires and the damage rules read, so no
-            // filter of theirs is listed.
+            // The permanents are the same player's, or of a kind that asks only what they are, as
+            // the definition check requires, so no filter of theirs is listed.
             Effect::ReplaceDamage { matching, .. } => match &matching.to {
                 Some(
                     Recipients::Players(players)

@@ -66,6 +66,13 @@ impl Ctx {
             Amount::Plus(n, Amount::ThatMany) => {
                 format!("that many {plural} plus {}", super::super::words::number(n))
             }
+            Amount::Times(n, Amount::DestroyedThisWay) => {
+                let kind = self.destroyed_kind();
+                format!(
+                    "{} for each {kind} destroyed this way",
+                    counted(n, singular, plural)
+                )
+            }
             Amount::ThoseOf(players) => {
                 let who = match players {
                     Players::ThatPlayer => "they".to_owned(),
@@ -350,6 +357,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => {

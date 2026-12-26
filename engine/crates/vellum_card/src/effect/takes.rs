@@ -108,6 +108,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::DealDamageToThemselves(_)
             | Effect::Regenerate(_)
             | Effect::Tap(_)
             | Effect::Untap(_)

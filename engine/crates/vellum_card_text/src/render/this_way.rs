@@ -183,6 +183,16 @@ impl Ctx {
         Some(format!("for each {who}, you create {tokens}"))
     }
 
+    /// What the instruction before destroyed, one of them: "planeswalker", as "for each planeswalker
+    /// destroyed this way" says ([`Amount::DestroyedThisWay`]).
+    pub(super) fn destroyed_kind(&self) -> String {
+        let target = (self.destroyed_target.as_deref())
+            .and_then(|target| target.split_once(' '))
+            .map(|(_, noun)| noun.to_owned());
+        (target.or_else(|| self.destroyed_this_way.clone()))
+            .unwrap_or_else(|| "permanent".to_owned())
+    }
+
     /// Records the kind of permanent a destruction of every one of them names.
     pub(super) fn note_destroyed(&mut self, objects: Objects) {
         self.lost_this_way = false;

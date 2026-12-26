@@ -746,4 +746,7 @@ purposes! {
     ///
     /// [CR 702.136a]: https://yawgatog.com/resources/magic-rules/#R702136a
     Riot = "riot" => YesNo,
+    /// Of several spells copied at the same time, the one whose copy goes on the stack next, under
+    /// the copies made after it (see CR 405.3). Asked while two or more are left to copy.
+    CopyOrder = "copy-order" => Pick,
 }

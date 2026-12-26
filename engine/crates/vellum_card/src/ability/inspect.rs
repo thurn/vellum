@@ -116,6 +116,20 @@ impl Ability {
         }))
     }
 
+    /// Whether the ability says "defending player" ([`Players::DefendingPlayer`](crate::Players)) of
+    /// a creature that dealt combat damage
+    /// ([`Trigger::finds_defending_player`](crate::Trigger::finds_defending_player)).
+    pub fn names_defender_of_damage(&self) -> bool {
+        if !(self.trigger()).is_some_and(crate::Trigger::finds_defending_player) {
+            return false;
+        }
+        let mut named = false;
+        self.walk(&mut |node| {
+            named |= matches!(node, crate::Node::Players(crate::Players::DefendingPlayer));
+        });
+        named
+    }
+
     /// Whether the effect creates a token copy of the object this ability triggered on
     /// ([`Objects::TriggeredOn`]).
     pub fn copies_triggered_on(&self) -> bool {

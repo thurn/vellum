@@ -686,17 +686,20 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         }
         _ => return Vec::new(),
     };
+    let changed = |name: String, other: Declared| {
+        let event = event(other);
+        let changed = Trigger { event, ..*trigger };
+        let field = "trigger attackers declared";
+        (field, Kind::TriggerEvent, name, changed)
+    };
     // "One or more creatures attack you" is no count either: any player's attack, instead.
     if declared == Declared::ANY.at_you() || declared.is_at_your_planeswalkers() {
-        return vec![(
-            "trigger attackers declared",
-            Kind::TriggerEvent,
-            "attack anyone".to_owned(),
-            Trigger {
-                event: event(Declared::ANY),
-                ..*trigger
-            },
-        )];
+        let mut near = vec![changed("attack anyone".to_owned(), Declared::ANY)];
+        if declared.per_planeswalker() {
+            let once = Declared::ANY.at_your_planeswalkers();
+            near.push(changed("once for all planeswalkers".to_owned(), once));
+        }
+        return near;
     }
     let n = declared.number();
     let build = |n: u8, exact: bool| {
@@ -716,17 +719,7 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
     }
     counts
         .into_iter()
-        .map(|other| {
-            (
-                "trigger attackers declared",
-                Kind::TriggerEvent,
-                format!("{other:?}"),
-                Trigger {
-                    event: event(other),
-                    ..*trigger
-                },
-            )
-        })
+        .map(|other| changed(format!("{other:?}"), other))
         .collect()
 }
 

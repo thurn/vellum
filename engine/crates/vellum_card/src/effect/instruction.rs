@@ -373,16 +373,16 @@ pub enum Effect {
         to: &'static Recipients,
         amount: Amount,
     },
-    /// A permanent deals damage to another permanent, with excess dealt to its controller
-    /// instead (see CR 120.4a). Both objects must still be legal as damage is dealt.
+    /// "Each [permanent] deals damage to itself equal to its power" (`build::damage_to_themselves`).
+    DealDamageToThemselves(Objects),
+    /// [`Effect::DealDamageFrom`] with excess dealt to the recipient's controller (see CR 120.4a).
     DealDamageFromExcess {
         from: Objects,
         to: &'static Recipients,
         amount: Amount,
     },
-    /// The source is [`Objects::This`] or one permanent. Deal all parts simultaneously,
-    /// adding amounts for shared recipients (see CR 120.2b,
-    /// CR 608.2h). [`Players::ThatPlayer`] is the player receiving that part.
+    /// The source is [`Objects::This`] or one permanent. Deal all parts simultaneously, adding amounts
+    /// for shared recipients (see CR 120.2b, CR 608.2h). [`Players::ThatPlayer`] receives that part.
     DealDamageSplit {
         from: Objects,
         parts: &'static [(Recipients, Amount)],

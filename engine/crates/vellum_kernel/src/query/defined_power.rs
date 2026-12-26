@@ -400,6 +400,7 @@ impl<L: Layout> State<L> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Power(_)

@@ -672,6 +672,7 @@ impl Scope<'_> {
             | Effect::DealDamageSplit { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::ChangeMana { .. }

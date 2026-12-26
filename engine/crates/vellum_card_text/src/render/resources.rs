@@ -170,6 +170,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
@@ -259,6 +260,7 @@ impl Ctx {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::DestroyedThisWay
             | Amount::ThoseOf(_)
             | Amount::Count(_)
             | Amount::Times(..)
@@ -403,6 +405,7 @@ impl Ctx {
                         | Amount::CountersPaid
                         | Amount::TotalPowerPaid
                         | Amount::KeptOnTop
+                        | Amount::DestroyedThisWay
                         | Amount::Carried
                         | Amount::ThoseOf(_)
                         | Amount::Count(_)
@@ -732,6 +735,7 @@ impl Ctx {
                 | Amount::CountersPaid
                 | Amount::TotalPowerPaid
                 | Amount::KeptOnTop
+                | Amount::DestroyedThisWay
                 | Amount::Carried
                 | Amount::ThoseOf(_)
                 | Amount::Count(_)

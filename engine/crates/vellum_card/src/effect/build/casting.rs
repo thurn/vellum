@@ -341,6 +341,28 @@ pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Ef
     }
 }
 
+/// [`may_cast_up_to_free`] on `terms`: "You may cast up to one target instant card and/or up to one
+/// target sorcery card from your graveyard ... without paying their mana costs. If a spell cast this
+/// way would be put into your graveyard, exile it instead." `cards` are the targets of both kinds,
+/// `Objects::And(&target(), &nth_target(1))`, in which a card that is both targets is offered once.
+/// Finale of Promise.
+pub const fn may_cast_up_to_on(
+    player: Players,
+    cards: Objects,
+    terms: &'static CastTerms,
+    max: u8,
+) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max: CastBudget {
+            spells: max,
+            total_mana_value: None,
+        },
+    }
+}
+
 /// [`may_cast_up_to_free`] on `terms`, limited also by what the spells' mana values add up to:
 /// "[player] may cast up to [max] spells with total mana value [total] or less from among
 /// [cards] without paying their mana costs". Invoke Calamity.
