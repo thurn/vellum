@@ -8,8 +8,8 @@ use vellum_card::{
     Types,
 };
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{Action, P0, P1, Pick};
-use vellum_scenario_types::ME;
+use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_scenario_types::{ME, PlayerSetup};
 
 use super::descend_before_end_step;
 use crate::derive::play::Stimulus;
@@ -326,13 +326,14 @@ fn equipment_triggers(
         if trigger_has_targets {
             with_targets(def, place, &mut leaves, face.abilities);
         }
-        leaves.permanent(P0, props::GREEN_CREATURE.card);
+        let bearer = unshared_creature(&leaves.start);
+        leaves.permanent(P0, bearer);
         leaves
             .stimuli
             .push(Stimulus::Try(Action::activate(P0, source, equip_ix)));
-        leaves.aim(P0, props::GREEN_CREATURE.card);
+        leaves.aim(P0, bearer);
         leaves.cast(def, P0, props::SORCERY.card);
-        leaves.aim(P0, props::GREEN_CREATURE.card);
+        leaves.aim(P0, bearer);
         leaves.stimuli.push(Stimulus::Keep);
         out.push(leaves);
 
@@ -340,14 +341,28 @@ fn equipment_triggers(
         if trigger_has_targets {
             with_targets(def, place, &mut dies, face.abilities);
         }
-        dies.permanent(P0, props::GREEN_CREATURE.card);
+        let bearer = unshared_creature(&dies.start);
+        dies.permanent(P0, bearer);
         dies.stimuli
             .push(Stimulus::Try(Action::activate(P0, source, equip_ix)));
-        dies.aim(P0, props::GREEN_CREATURE.card);
+        dies.aim(P0, bearer);
         dies.cast(def, P0, names::GET_LOST);
-        dies.aim(P0, props::GREEN_CREATURE.card);
+        dies.aim(P0, bearer);
         dies.stimuli.push(Stimulus::Keep);
         out.push(dies);
+    }
+}
+
+/// The creature to equip before it leaves. A target partner can already be a
+/// [`props::GREEN_CREATURE`], and a spell aimed by name at one of two like creatures takes
+/// whichever has the lower slot, which need not be the equipped one.
+fn unshared_creature(start: &Scenario) -> &'static str {
+    let bear = props::GREEN_CREATURE.card;
+    let holds_bear = |p: &PlayerSetup| p.permanents.iter().any(|x| x.card == bear);
+    if start.setup.players.iter().any(holds_bear) {
+        props::GREEN_WHITE_CREATURE.card
+    } else {
+        bear
     }
 }
 
