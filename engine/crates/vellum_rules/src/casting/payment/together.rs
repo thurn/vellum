@@ -158,6 +158,14 @@ pub(super) fn unless_sacrifices<L: Layout>(
     filter: Filter,
     n: u8,
 ) -> Result<bool, Stop> {
+    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        run.state(),
+        run.scene().t,
+        player,
+        run.you(),
+    ) {
+        return Ok(false);
+    }
     let Some(chosen) = choose_unless_sacrifices(run, player, filter, n, Bitboard::EMPTY)? else {
         return Ok(false);
     };

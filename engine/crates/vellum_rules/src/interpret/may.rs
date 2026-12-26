@@ -102,10 +102,37 @@ pub(super) fn instruction<L: Layout>(
             }
         }
         // So is a run that begins with one: "you may search your library for a Plains card ....
-        // If you search your library this way, shuffle."
-        Effect::Search { filter, .. }
-        | Effect::SearchZones { filter, .. }
-        | Effect::Sequence(&[Effect::Search { filter, .. }, ..]) => {
+        // If you search your library this way, shuffle." When a rule stops the controller from
+        // searching their own library, they can't choose to search (see CR 608.2d, see CR 101.2).
+        Effect::Search {
+            player: searchers,
+            filter,
+            ..
+        }
+        | Effect::Sequence(
+            &[
+                Effect::Search {
+                    player: searchers,
+                    filter,
+                    ..
+                },
+                ..,
+            ],
+        ) => {
+            if player == run.you()
+                && run.one(searchers) == Some(player)
+                && crate::continuous::rule_change::cant_search_own_library(
+                    run.state(),
+                    run.scene().t,
+                    player,
+                )
+            {
+                return run.carry_out_or_nothing(None);
+            }
+            described = filter;
+            (MAY_SEARCH, Bitboard::EMPTY)
+        }
+        Effect::SearchZones { filter, .. } => {
             described = filter;
             (MAY_SEARCH, Bitboard::EMPTY)
         }

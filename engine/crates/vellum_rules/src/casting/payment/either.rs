@@ -38,6 +38,9 @@ fn choose_either<L: Layout>(
     chosen: Bitboard<L::Slot>,
     prompt: Prompt,
 ) -> Result<Option<L::Slot>, Stop> {
+    if rule_change::cant_cause_discard_or_sacrifice(run.state(), run.scene().t, player, run.you()) {
+        return Ok(None);
+    }
     let (game, resolution) = run.resolving();
     let hand = game
         .state

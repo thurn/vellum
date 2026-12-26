@@ -701,6 +701,10 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::CantSearchLibraryByOpponents
+        | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantBeTargetedByOpponents(_)
+        | Governed::IgnoreOpponentHexproof
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }

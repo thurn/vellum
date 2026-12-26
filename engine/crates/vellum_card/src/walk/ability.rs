@@ -692,6 +692,7 @@ impl crate::RuleChange {
                 }
             }
             Governed::PlayerProtection(protection) => protection.walk(visit),
+            Governed::CantBeTargetedByOpponents(objects) => objects.walk(visit),
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::Any,
                 ..
@@ -705,6 +706,9 @@ impl crate::RuleChange {
             | Governed::ExtraDevotion(_)
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
+            | Governed::CantSearchLibraryByOpponents
+            | Governed::CantCauseDiscardOrSacrifice
+            | Governed::IgnoreOpponentHexproof
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
             | Governed::PayLifeToCastOrActivate

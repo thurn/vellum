@@ -538,9 +538,18 @@ impl RuleKind {
             (Governed::Player(_), When::AsUsual) if matches!(rule.players, Players::Enchanted) => {
                 Ok(RuleKind::Player)
             }
-            (Governed::IgnoreHexproof(_) | Governed::TriggerWard(_), _) => {
-                of_targeting(rule.what, rule.when).and_then(for_controller)
-            }
+            (
+                Governed::CantSearchLibraryByOpponents | Governed::CantCauseDiscardOrSacrifice,
+                _,
+            ) => super::targeting::of_opponent_restriction(rule.what, rule.when)
+                .and_then(for_players),
+            (
+                Governed::IgnoreHexproof(_)
+                | Governed::TriggerWard(_)
+                | Governed::CantBeTargetedByOpponents(_)
+                | Governed::IgnoreOpponentHexproof,
+                _,
+            ) => of_targeting(rule.what, rule.when).and_then(for_controller),
             (
                 Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
@@ -593,6 +602,9 @@ impl RuleKind {
                 for_players(RuleKind::ExtraLandPlays)
             }
             (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
+            (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
+                for_players(RuleKind::CantCastFromZone)
+            }
             (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
                 for_players(RuleKind::PlayLandsFrom)
             }

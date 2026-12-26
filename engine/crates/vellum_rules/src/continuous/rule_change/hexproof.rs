@@ -29,8 +29,27 @@ pub(crate) fn ignores_hexproof<L: Layout>(
     slot: L::Slot,
     you: Seat,
 ) -> bool {
-    !t.rules_of(RuleKind::IgnoresHexproof).is_empty()
-        && said_of(s, t, RuleKind::IgnoresHexproof, slot, Some(you))
+    ignores_opponent_hexproof(s, t, you)
+        || (!t.rules_of(RuleKind::IgnoresHexproof).is_empty()
+            && said_of(s, t, RuleKind::IgnoresHexproof, slot, Some(you)))
+}
+
+/// Whether `you` may target opponents and permanents opponents control with hexproof as though
+/// they didn't have hexproof (see [CR 702.11], see [CR 609.4]). Covers both player hexproof
+/// (including hexproof from a color) and permanent hexproof, without bypassing shroud or
+/// protection. One test while no card of the game says it.
+///
+/// [CR 702.11]: https://yawgatog.com/resources/magic-rules/#R70211
+#[inline]
+pub(crate) fn ignores_opponent_hexproof<L: Layout>(s: &State<L>, t: &GameTable, you: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::IgnoresOpponentHexproof);
+    !of_kind.is_empty() && has_opponent_hexproof_bypass(s, of_kind, you)
+}
+
+#[cold]
+#[inline(never)]
+fn has_opponent_hexproof_bypass<L: Layout>(s: &State<L>, of_kind: super::Rules, you: Seat) -> bool {
+    !s.rules_for(you).common(of_kind).is_empty()
 }
 
 /// Whether the ward abilities of the permanent in `slot` don't trigger, whoever controls the

@@ -51,7 +51,12 @@ fn carry_out<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
 ) -> Result<Outcome<L>, Full> {
-    let slots = rule_change::sacrificable(run.state(), run.scene().t, permanents.slots());
+    let state = run.state();
+    let table = run.scene().t;
+    let you = run.you();
+    let slots = rule_change::sacrificable(state, table, permanents.slots()).filter(|slot| {
+        !rule_change::cant_cause_discard_or_sacrifice(state, table, state.controller(slot), you)
+    });
     if slots.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -99,6 +104,9 @@ pub(crate) fn instruction<L: Layout>(
 /// its own controller's.
 fn granters<L: Layout>(run: &Run<'_, '_, L>, player: Seat) -> Bitboard<L::Slot> {
     let state = run.state();
+    if rule_change::cant_cause_discard_or_sacrifice(state, run.scene().t, player, run.you()) {
+        return Bitboard::EMPTY;
+    }
     let named = run.permanents(Objects::Granter).slots();
     let theirs = named.filter(|slot| state.controller(slot) == player);
     rule_change::sacrificable(state, run.scene().t, theirs)
@@ -188,6 +196,9 @@ pub(crate) fn candidates<L: Layout>(
     other: bool,
 ) -> Bitboard<L::Slot> {
     let state = run.state();
+    if rule_change::cant_cause_discard_or_sacrifice(state, run.scene().t, player, run.you()) {
+        return Bitboard::EMPTY;
+    }
     let theirs = state
         .in_zone(Zone::Battlefield)
         .filter(|slot| state.controller(slot) == player);
@@ -353,6 +364,14 @@ pub(crate) fn keep_instruction<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     let mut to_sacrifice = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
+        if rule_change::cant_cause_discard_or_sacrifice(
+            run.state(),
+            run.scene().t,
+            player,
+            run.you(),
+        ) {
+            continue;
+        }
         let ours = run
             .state()
             .in_zone(Zone::Battlefield)

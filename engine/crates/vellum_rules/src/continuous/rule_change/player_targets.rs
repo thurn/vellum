@@ -92,9 +92,10 @@ fn blocks<L: Layout>(
     // "This permanent or player can't be the target of spells or abilities."
     changes.intersects(PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::SHROUD))
         || (s.opponents_of(player).contains(you)
-            && (changes
-                .intersects(PlayerRules::HEXPROOF.union(PlayerRules::PROTECTION_FROM_OPPONENTS))
-                || (!changes.hexproof_colors().is_empty()
-                    && changes.hexproof_colors().intersects(colors()))))
+            && (changes.intersects(PlayerRules::PROTECTION_FROM_OPPONENTS)
+                || ((changes.intersects(PlayerRules::HEXPROOF)
+                    || (!changes.hexproof_colors().is_empty()
+                        && changes.hexproof_colors().intersects(colors())))
+                    && !super::ignores_opponent_hexproof(s, t, you))))
         || (quality && player_protection_giver(s, t, player, threat).is_some())
 }

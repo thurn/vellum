@@ -44,6 +44,7 @@ mod locks;
 mod makers;
 mod more_blocks;
 mod named;
+mod opponent_rules;
 mod permanent_rules;
 mod player;
 mod player_targets;
@@ -68,8 +69,8 @@ pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
 pub(crate) use graveyard_targets::targetable_in_graveyards;
-pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
+pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof};
 pub(crate) use legends::exempt_legends;
 pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
@@ -79,6 +80,9 @@ pub(crate) use makers::{
     unused_library_makers, unused_this_turn,
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
+pub(crate) use opponent_rules::{
+    cant_cause_discard_or_sacrifice, cant_search_own_library, without_opponent_untargetable,
+};
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, entering_cant_get_counters, loyalty_again,
     permanent_cant_get_counters, too_new_to_tap,
@@ -286,6 +290,10 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::CantSearchLibraryByOpponents
+        | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantBeTargetedByOpponents(_)
+        | Governed::IgnoreOpponentHexproof
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::TakeStep(_)

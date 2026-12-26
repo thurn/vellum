@@ -458,6 +458,14 @@ fn choose_unless_discards<L: Layout>(
     filter: crate::filter::Filter,
     chosen: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Stop> {
+    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        run.state(),
+        run.scene().t,
+        player,
+        run.you(),
+    ) {
+        return Ok(None);
+    }
     let instead_of = discards_of(run, effect, player)?;
     let (game, resolution) = run.resolving();
     let hand = game
@@ -491,6 +499,14 @@ fn unless_discards_at_random<L: Layout>(
     players: Players,
     n: u8,
 ) -> Result<bool, Stop> {
+    if crate::continuous::rule_change::cant_cause_discard_or_sacrifice(
+        run.state(),
+        run.scene().t,
+        player,
+        run.you(),
+    ) {
+        return Ok(false);
+    }
     let (game, resolution) = run.resolving();
     let hand = game
         .state

@@ -132,6 +132,36 @@ pub(super) fn skipped_steps(step: vellum_card::TurnStep) -> Neighbours<Governed>
     .collect()
 }
 
+pub(super) fn maximum_hand_size(size: vellum_card::HandSize) -> Neighbours<Governed> {
+    match size {
+        vellum_card::HandSize::Plus(n) => crate::costs::signed(n)
+            .map(|n| {
+                (
+                    format!("adjust hand size by {n}"),
+                    Governed::MaximumHandSize(vellum_card::HandSize::Plus(n)),
+                )
+            })
+            .collect(),
+        vellum_card::HandSize::Set(n) => crate::costs::unsigned(n)
+            .map(|n| {
+                (
+                    format!("set hand size to {n}"),
+                    Governed::MaximumHandSize(vellum_card::HandSize::Set(n)),
+                )
+            })
+            .collect(),
+        vellum_card::HandSize::SevenMinus(amount) => crate::operands::amounts(*amount)
+            .into_iter()
+            .map(|(name, amount)| {
+                (
+                    format!("seven minus {name}"),
+                    Governed::MaximumHandSize(vellum_card::HandSize::SevenMinus(leak(amount))),
+                )
+            })
+            .collect(),
+    }
+}
+
 /// Neighbours of a permanent's mana-changing ability ([`ManaChange`]).
 pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, String, Ability)> {
     let mut out = Vec::new();

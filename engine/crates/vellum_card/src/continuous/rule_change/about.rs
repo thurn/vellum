@@ -151,6 +151,7 @@ impl Governed {
             | Governed::ManaAbilitiesCostLife { of: objects, .. }
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
+            | Governed::CantBeTargetedByOpponents(objects)
             | Governed::OfPermanents {
                 permanents: objects,
                 ..
@@ -167,6 +168,9 @@ impl Governed {
             | Governed::CounterAny
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
+            | Governed::CantSearchLibraryByOpponents
+            | Governed::CantCauseDiscardOrSacrifice
+            | Governed::IgnoreOpponentHexproof
             | Governed::PreventDamage { .. }
             | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }

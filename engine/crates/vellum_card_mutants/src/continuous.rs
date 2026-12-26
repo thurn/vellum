@@ -603,6 +603,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(o) => objects_of(o, G::IgnoreHexproof),
+        G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
         G::TriggerWard(o) => objects_of(o, G::TriggerWard),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
@@ -727,6 +728,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::GetCounters(_)
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
+        | G::CantSearchLibraryByOpponents
+        | G::CantCauseDiscardOrSacrifice
+        | G::IgnoreOpponentHexproof
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamageBy {
             combat_only,
@@ -772,33 +776,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::PlayerProtection(from) => protections::of_player(from),
         G::LoyaltyCosts(added) => small::loyalty_costs(added),
         G::ExtraDevotion(added) => small::extra_devotion(added),
-        G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
-            .map(|n| {
-                (
-                    format!("adjust hand size by {n}"),
-                    G::MaximumHandSize(vellum_card::HandSize::Plus(n)),
-                )
-            })
-            .collect(),
-        G::MaximumHandSize(vellum_card::HandSize::Set(n)) => costs::unsigned(n)
-            .map(|n| {
-                (
-                    format!("set hand size to {n}"),
-                    G::MaximumHandSize(vellum_card::HandSize::Set(n)),
-                )
-            })
-            .collect(),
-        G::MaximumHandSize(vellum_card::HandSize::SevenMinus(amount)) => {
-            super::operands::amounts(*amount)
-                .into_iter()
-                .map(|(name, amount)| {
-                    (
-                        format!("seven minus {name}"),
-                        G::MaximumHandSize(vellum_card::HandSize::SevenMinus(leak(amount))),
-                    )
-                })
-                .collect()
-        }
+        G::MaximumHandSize(size) => small::maximum_hand_size(size),
         G::SpendAsAnyColor(f) => filters_of(f, G::SpendAsAnyColor),
         G::DyingCausesNoTriggers(f) => filters_of(f, G::DyingCausesNoTriggers),
         G::EnteringCausesNoTriggers(f) => filters_of(f, G::EnteringCausesNoTriggers),

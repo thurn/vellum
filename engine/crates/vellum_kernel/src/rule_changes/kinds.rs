@@ -53,6 +53,9 @@ impl RuleKind {
                 | RuleKind::CantGetCounters
                 | RuleKind::CantTargetGraveyardCards
                 | RuleKind::VentureCap
+                | RuleKind::CantSearchLibraryByOpponents
+                | RuleKind::CantCauseDiscardOrSacrifice
+                | RuleKind::IgnoresOpponentHexproof
         )
     }
 
@@ -188,6 +191,7 @@ impl RuleKind {
                 | RuleKind::AttacksHostsController
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
+                | RuleKind::CantBeTargetedByOpponents
         )
     }
 }

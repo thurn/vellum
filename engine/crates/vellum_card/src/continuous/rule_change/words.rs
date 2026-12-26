@@ -131,6 +131,10 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::CantSearchLibraryByOpponents
+        | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantBeTargetedByOpponents(_)
+        | Governed::IgnoreOpponentHexproof
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }
@@ -691,6 +695,21 @@ impl RuleChange {
             }
             (Governed::TargetGraveyardCards, _) => {
                 "unable to target cards in graveyards".to_owned()
+            }
+            (Governed::CantSearchLibraryByOpponents, _) => {
+                "unable to have their spells and abilities cause them to search their library"
+                    .to_owned()
+            }
+            (Governed::CantCauseDiscardOrSacrifice, _) => {
+                "protected from opponents' spells and abilities causing discard or sacrifice"
+                    .to_owned()
+            }
+            (Governed::CantBeTargetedByOpponents(_), _) => {
+                "with objects opponents' spells and abilities can't target".to_owned()
+            }
+            (Governed::IgnoreOpponentHexproof, _) => {
+                "able to target opponents and their permanents as though they didn't have hexproof"
+                    .to_owned()
             }
             (Governed::TriggersAgain { .. }, _) => {
                 "with triggered abilities that trigger an additional time".to_owned()

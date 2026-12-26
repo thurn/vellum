@@ -224,6 +224,10 @@ impl Ctx {
                 return self.in_others_steps(rule.what);
             }
             Governed::TargetGraveyardCards => return steps::no_graveyard_targets(rule.players),
+            Governed::CantSearchLibraryByOpponents
+            | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantBeTargetedByOpponents(_)
+            | Governed::IgnoreOpponentHexproof => return steps::opponent_rule(self, rule.what),
             Governed::TriggersAgain {
                 sources,
                 cause,
@@ -430,29 +434,8 @@ impl Ctx {
                      in it, exile that many cards from the top of {whose} library instead"
                 );
             }
-            // "You may play lands from your graveyard." A library's lands are played from its
-            // top: "You may play lands from the top of your library."
             Governed::PlayLandsFrom(zone) | Governed::PlayMatchingLandsFrom { zone, .. } => {
-                let lands = self.played_lands(rule.what);
-                let place = match zone {
-                    crate::Zone::Exile => "exile".to_owned(),
-                    crate::Zone::Library => {
-                        format!("the top of {} library", self.possessive(rule.players))
-                    }
-                    crate::Zone::Hand
-                    | crate::Zone::Battlefield
-                    | crate::Zone::Graveyard
-                    | crate::Zone::Stack
-                    | crate::Zone::Nowhere
-                    | crate::Zone::Merged
-                    | crate::Zone::Outside
-                    | crate::Zone::Command => format!(
-                        "{} {}",
-                        self.possessive(rule.players),
-                        super::filters::zone_name(zone)
-                    ),
-                };
-                return format!("{who} may play {lands} from {place}");
+                return steps::play_lands_from(self, &who, rule, zone);
             }
             // "You may cast creature spells from the top of your library."
             Governed::CastFromLibraryTop { spells, pay_life } => {
@@ -681,6 +664,10 @@ impl Ctx {
             | Governed::CounterAny
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
+            | Governed::CantSearchLibraryByOpponents
+            | Governed::CantCauseDiscardOrSacrifice
+            | Governed::CantBeTargetedByOpponents(_)
+            | Governed::IgnoreOpponentHexproof
             | Governed::PreventDamage { .. }
             | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }

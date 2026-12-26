@@ -520,6 +520,19 @@ pub enum RuleKind {
     /// A player's devotion to each color and each combination of colors is increased by a number
     /// (see CR 700.5). Asked inside devotion calculations only.
     ExtraDevotion,
+    /// Spells and abilities controlled by affected players can't cause their controller to search
+    /// their library (see CR 701.23, see CR 101.2). Asked inside library search.
+    CantSearchLibraryByOpponents,
+    /// Spells and abilities controlled by an opponent of an affected player can't cause that
+    /// player to discard cards or sacrifice permanents (see CR 701.9, see CR 701.21, see CR 101.2).
+    CantCauseDiscardOrSacrifice,
+    /// Matching battlefield permanents and graveyard cards can't be the targets of spells or
+    /// abilities controlled by opponents of the maker's controller (see CR 115.1, see CR 101.2).
+    CantBeTargetedByOpponents,
+    /// Opponents and permanents opponents control with hexproof can be targeted by spells and
+    /// abilities controlled by the affected player as though they didn't have hexproof
+    /// (see CR 702.11).
+    IgnoresOpponentHexproof,
 }
 
 impl RuleKind {
@@ -527,5 +540,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ExtraDevotion as usize + 1;
+    pub(super) const COUNT: usize = Self::IgnoresOpponentHexproof as usize + 1;
 }

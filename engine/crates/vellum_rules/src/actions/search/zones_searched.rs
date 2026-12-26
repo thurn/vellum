@@ -58,6 +58,13 @@ pub(crate) fn zones_instruction<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
+    let cant_search_library = searcher == owner
+        && searcher == run.you()
+        && crate::continuous::rule_change::cant_search_own_library(
+            run.state(),
+            run.scene().t,
+            searcher,
+        );
     let zones = if either {
         zones_to_search(run, searcher, zones)?
     } else {
@@ -65,6 +72,9 @@ pub(crate) fn zones_instruction<L: Layout>(
     };
     let mut looked_through = Bitboard::EMPTY;
     for &zone in zones {
+        if cant_search_library && zone == Zone::Library {
+            continue;
+        }
         looked_through |= run.state().zone(ZoneKey::Of(owner, zone));
     }
     let candidates = run
@@ -118,7 +128,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         })?
     };
     let (game, resolution) = run.resolving();
-    if zones.contains(&Zone::Library) {
+    if !cant_search_library && zones.contains(&Zone::Library) {
         searched(game, searcher, owner)?;
     }
     match found {

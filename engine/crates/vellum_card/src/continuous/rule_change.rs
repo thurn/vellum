@@ -24,6 +24,7 @@ mod exiled;
 mod hand_size;
 mod named;
 mod of_permanents;
+pub mod opponent_docs;
 mod player_words;
 mod record;
 mod shared;
@@ -830,31 +831,28 @@ pub enum Governed {
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     CantTargetWhenCasting(Filter),
-    /// Phasing in, of these permanents. With [`When::Never`], for "you", "It can't phase in for as
-    /// long as you control The Phasing of Zhalfir.": one that phased out stays phased out through
-    /// its controller's untap step ([CR 502.1]): "all phased-out permanents that the active player
-    /// controlled when they phased out phase in." Only a resolving effect starts it, on each
-    /// permanent it targeted or acted on, before or after it phases that permanent out. What is
-    /// attached to such a permanent waits with it.
+    /// "It can't phase in for as long as you control this." ([CR 502.1]).
     ///
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
     CantPhaseIn(Objects),
-    /// "You have protection from [quality]" ([CR 702.16a]), of these players, for a quality that
-    /// [`PlayerRules`] has no bit for. They can't be targeted by spells with the quality or by
-    /// abilities from sources with it, can't be enchanted by Auras with it, and damage from sources
-    /// with it is prevented. A static ability alone says it, and reads "the chosen card type" off
-    /// its own permanent. Serra's Emissary says it.
+    /// "You have protection from [quality]" ([CR 702.16a]), for a quality [`PlayerRules`] lacks.
     ///
     /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
     PlayerProtection(super::Protection),
     /// "Planeswalkers' loyalty abilities you activate cost an additional [+N] to activate."
-    /// ([CR 606.4]): "This cost may be modified by other effects." The number joins the loyalty
-    /// symbol's into one cost ([CR 606.5]), so with 1, [−3] becomes [−2] and [0] becomes [+1].
-    /// Made with [`crate::When::AsUsual`]. Carth the Lion says it.
+    /// ([CR 606.4], [CR 606.5]).
     ///
     /// [CR 606.4]: https://yawgatog.com/resources/magic-rules/#R6064
     /// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
     LoyaltyCosts(i8),
     /// "Your devotion to each color and each combination of colors is increased by N" (see CR 700.5).
     ExtraDevotion(u32),
+    /// Spells and abilities opponents control can't cause their controller to search their library ([rules](opponent_docs#cantsearchlibrarybyopponents)).
+    CantSearchLibraryByOpponents,
+    /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).
+    CantCauseDiscardOrSacrifice,
+    /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).
+    CantBeTargetedByOpponents(Objects),
+    /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).
+    IgnoreOpponentHexproof,
 }

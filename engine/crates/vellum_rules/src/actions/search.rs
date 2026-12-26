@@ -79,6 +79,15 @@ fn library_picks<L: Layout>(
     described: &Described<L>,
     purpose: Purpose,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    // See CR 101.2: spells and abilities opponents control can't cause their controller to
+    // search their library. The search is skipped without triggering "searches their library"
+    // abilities; subsequent non-search instructions (such as shuffling) still resolve.
+    if player == owner
+        && player == resolution.controller()
+        && crate::continuous::rule_change::cant_search_own_library(game.state, game.table, player)
+    {
+        return Ok(Bitboard::EMPTY);
+    }
     let min = if filter == Filter::Any { n } else { 0 };
     let prompt = Prompt::new(purpose).most(u16::try_from(n).unwrap_or(u16::MAX));
     // The prompt names what the search finds, as the card says it.

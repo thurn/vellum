@@ -178,6 +178,7 @@ pub mod odd_costs;
 mod once_names_and_searches;
 pub mod one_event;
 pub mod one_object;
+pub mod opponent_rules;
 pub mod own_costs;
 pub mod owners_emblems_and_relics;
 mod pack_tactics;
@@ -276,6 +277,7 @@ mod zones_colors_and_counters;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_costs::BY_CARD,
+    opponent_rules::BY_CARD,
     once_names_and_searches::BY_CARD,
     again::BY_CARD,
     actions::airbend::BY_CARD,

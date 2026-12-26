@@ -7355,5 +7355,28 @@
       "or both effects are from characteristic-defining abilities. Otherwise, ",
       "the effect is considered to be independent of the other effect.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tomik, Distinguished Advokist",
+    "scenario": "Tomik stops opponents from targeting land cards in graveyards",
+    "reason": [
+      "TargetCardInYourGraveyard.canTarget does not fire ",
+      "GameEvent.EventType.TARGET, so XMage reports Regrowth as castable even ",
+      "when Tomik prohibits opponents from targeting land cards in graveyards"
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/common/TargetCardInYourGraveyard.java",
+      "#canTarget"
+    ],
+    "cr": [
+      "CR 115.1 (https://yawgatog.com/resources/magic-rules/#R1151): \"Some ",
+      "spells and abilities require their controller to choose one or more ",
+      "targets for them. The targets are object(s) and/or player(s) the spell ",
+      "or ability will affect. These targets are declared as part of the ",
+      "process of putting the spell or ability on the stack. The targets ",
+      "can't be changed except by another spell or ability that explicitly ",
+      "says it can do so.\""
+    ]
   }
 ]

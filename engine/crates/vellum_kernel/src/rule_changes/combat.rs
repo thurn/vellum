@@ -189,6 +189,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::CantSearchLibraryByOpponents
+        | Governed::CantCauseDiscardOrSacrifice
+        | Governed::CantBeTargetedByOpponents(_)
+        | Governed::IgnoreOpponentHexproof
         | Governed::PreventDamage { .. }
         | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }

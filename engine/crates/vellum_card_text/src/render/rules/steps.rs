@@ -70,3 +70,111 @@ pub(super) fn no_graveyard_targets(players: Players) -> String {
     };
     format!("cards in graveyards can't be the targets of spells or abilities{whose}")
 }
+
+/// Renders opponent-controlled rule restrictions and hexproof bypasses.
+pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
+    match what {
+        Governed::CantSearchLibraryByOpponents => {
+            "spells and abilities your opponents control can't cause their controller to search \
+             their library"
+                .to_owned()
+        }
+        Governed::CantCauseDiscardOrSacrifice => {
+            "spells and abilities your opponents control can't cause you to discard cards or \
+             sacrifice permanents"
+                .to_owned()
+        }
+        Governed::IgnoreOpponentHexproof => {
+            "your opponents and permanents your opponents control with hexproof can be the \
+             targets of spells and abilities you control as though they didn't have hexproof"
+                .to_owned()
+        }
+        Governed::CantBeTargetedByOpponents(objects) => {
+            format!(
+                "{} can't be the targets of spells or abilities your opponents control",
+                targeted_zones(ctx, objects)
+            )
+        }
+        _ => unreachable!("an opponent rule change"),
+    }
+}
+
+fn targeted_zones(ctx: &mut Ctx, objects: crate::effect::Objects) -> String {
+    match objects {
+        crate::effect::Objects::And(one, other) => {
+            format!(
+                "{} and {}",
+                targeted_zones(ctx, *one),
+                targeted_zones(ctx, *other)
+            )
+        }
+        crate::effect::Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter,
+        } => format!(
+            "{} on the battlefield",
+            ctx.group(crate::effect::Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            })
+        ),
+        crate::effect::Objects::All {
+            zone: crate::Zone::Graveyard,
+            filter: crate::filter::Filter::Types(crate::characteristics::Types::LAND),
+        } => "land cards in graveyards".to_owned(),
+        crate::effect::Objects::All {
+            zone: crate::Zone::Graveyard,
+            filter,
+        } => format!(
+            "{} in graveyards",
+            ctx.group(crate::effect::Objects::All {
+                zone: crate::Zone::Graveyard,
+                filter,
+            })
+        ),
+        other => ctx.objects(other),
+    }
+}
+
+/// "Your opponents can't play land cards from graveyards." / "You may play lands from your
+/// graveyard."
+pub(super) fn play_lands_from(
+    ctx: &mut Ctx,
+    who: &str,
+    rule: &crate::continuous::RuleChange,
+    zone: crate::Zone,
+) -> String {
+    if rule.when == crate::When::Never {
+        let who = match rule.players {
+            Players::EachOpponent => "your opponents",
+            Players::EachPlayer => "players",
+            _ => "you",
+        };
+        let where_ = match zone {
+            crate::Zone::Graveyard => "graveyards",
+            crate::Zone::Exile => "exile",
+            _ => "that zone",
+        };
+        return format!("{who} can't play land cards from {where_}");
+    }
+    let lands = ctx.played_lands(rule.what);
+    let place = match zone {
+        crate::Zone::Exile => "exile".to_owned(),
+        crate::Zone::Library => {
+            format!("the top of {} library", ctx.possessive(rule.players))
+        }
+        crate::Zone::Hand
+        | crate::Zone::Battlefield
+        | crate::Zone::Graveyard
+        | crate::Zone::Stack
+        | crate::Zone::Nowhere
+        | crate::Zone::Merged
+        | crate::Zone::Outside
+        | crate::Zone::Command => format!(
+            "{} {}",
+            ctx.possessive(rule.players),
+            super::super::filters::zone_name(zone)
+        ),
+    };
+    format!("{who} may play {lands} from {place}")
+}

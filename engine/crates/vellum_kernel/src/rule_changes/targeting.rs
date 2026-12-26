@@ -7,11 +7,32 @@ use vellum_card::{Governed, Objects, When, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
-/// The kind of `what`, a change to the hexproof or the ward abilities of permanents: "Creatures
-/// your opponents control can be the targets of spells and abilities as though they didn't have
-/// hexproof." and "Ward abilities of those creatures don't trigger." Each is of the permanents a
-/// filter accepts on the battlefield, read for the controller of the one that says it.
+/// The kind of `what`, a change to opponent search or discard/sacrifice restrictions.
+pub(super) fn of_opponent_restriction(what: Governed, when: When) -> Result<RuleKind, Unchecked> {
+    match (what, when) {
+        (Governed::CantSearchLibraryByOpponents, When::Never) => {
+            Ok(RuleKind::CantSearchLibraryByOpponents)
+        }
+        (Governed::CantCauseDiscardOrSacrifice, When::Never) => {
+            Ok(RuleKind::CantCauseDiscardOrSacrifice)
+        }
+        _ => Err(Unchecked::Rule),
+    }
+}
+
+/// The kind of `what`, a change to the hexproof, ward, or opponent-targeting rules of permanents
+/// and graveyard cards.
 pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unchecked> {
+    if let (Governed::IgnoreOpponentHexproof, When::AsUsual) = (what, when) {
+        return Ok(RuleKind::IgnoresOpponentHexproof);
+    }
+    if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
+        return if of_battlefield_or_graveyard(objects) {
+            Ok(RuleKind::CantBeTargetedByOpponents)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
     let (kind, filter) = if let (
         Governed::IgnoreHexproof(Objects::All {
             zone: Zone::Battlefield,
@@ -37,5 +58,19 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
         Ok(kind)
     } else {
         Err(Unchecked::Filter)
+    }
+}
+
+fn of_battlefield_or_graveyard(objects: Objects) -> bool {
+    if let Objects::All {
+        zone: Zone::Battlefield | Zone::Graveyard,
+        filter,
+    } = objects
+    {
+        of_a_permanent(filter)
+    } else if let Objects::And(one, other) = objects {
+        of_battlefield_or_graveyard(*one) && of_battlefield_or_graveyard(*other)
+    } else {
+        false
     }
 }

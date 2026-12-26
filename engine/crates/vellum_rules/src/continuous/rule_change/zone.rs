@@ -68,7 +68,8 @@ fn play_from_zone(t: &GameTable, rules: Rules, from: Zone) -> bool {
 }
 
 /// Whether `player` can't play the land in `slot` from `from`, the zone it is in: because no card
-/// may be played from there ([`prohibits_play_from_zone`]), or because it can't enter the
+/// may be played from there ([`prohibits_play_from_zone`]), because land cards can't be played
+/// from there ([`Governed::PlayLandsFrom`] with `When::Never`), or because it can't enter the
 /// battlefield from there ([`prohibits_enter_from_zone`]).
 #[inline]
 pub(crate) fn prohibits_land_from_zone<L: Layout>(
@@ -78,8 +79,29 @@ pub(crate) fn prohibits_land_from_zone<L: Layout>(
     from: Zone,
     player: Seat,
 ) -> bool {
-    prohibits_play_from_zone(s, t, player, from)
+    prohibits_play_land_from_zone(s, t, player, from)
         || prohibits_enter_from_zone(s, t, slot, from, Some(player))
+}
+
+#[inline]
+fn prohibits_play_land_from_zone<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    from: Zone,
+) -> bool {
+    let kind = t.rules_of(RuleKind::CantCastFromZone);
+    !kind.is_empty() && play_land_from_zone(t, s.rules_for(player).common(kind), from)
+}
+
+#[cold]
+#[inline(never)]
+fn play_land_from_zone(t: &GameTable, rules: Rules, from: Zone) -> bool {
+    rules.iter().any(|id| {
+        let rule = t.rule(id);
+        stops_playing(rule, from)
+            || matches!(rule.what, Governed::PlayLandsFrom(zone) if zone == from)
+    })
 }
 
 /// Whether a prohibition applies to the card before it moves (see CR 101.2):

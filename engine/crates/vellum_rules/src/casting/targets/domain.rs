@@ -91,7 +91,9 @@ fn domain_of_kind<L: Layout>(
             s.in_zone(Zone::Battlefield) | targetable_in_graveyards(s, t, you)
         }
         TargetKind::SpellPermanentOrGraveyardCard => {
-            s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield) | s.in_zone(Zone::Graveyard)
+            s.in_zone(Zone::Stack)
+                | s.in_zone(Zone::Battlefield)
+                | targetable_in_graveyards(s, t, you)
         }
         // The cards an ability of the source exiled, though it has left since (see CR 607.2a).
         TargetKind::ExiledCard if spec.with_this => {
@@ -141,6 +143,7 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
+    within = crate::continuous::rule_change::without_opponent_untargetable(s, t, within, you);
     if s.may_protect()
         || t.can_any([
             Capability::Shroud,
