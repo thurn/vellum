@@ -204,6 +204,23 @@ fn a_lasting_replacement_gives_counters_to_enter_with() {
     assert!(matches!(checked(NOT_CAST), Err(Malformed::NotYet(_))));
 }
 
+/// "Until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead": an
+/// exile, and no other zone, which could compete with it.
+#[test]
+fn a_lasting_replacement_exiles_what_would_enter() {
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    const EXILED: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &Replacement::enters_not_cast(&CREATURE, Zone::Exile),
+        Duration::EndOfTurn,
+    ))];
+    const BURIED: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &Replacement::enters_not_cast(&CREATURE, Zone::Graveyard),
+        Duration::EndOfTurn,
+    ))];
+    assert_eq!(checked(EXILED), Ok(()));
+    assert!(matches!(checked(BURIED), Err(Malformed::NotYet(_))));
+}
+
 /// "If a creature an opponent controls would die this turn, exile it instead" is about permanents,
 /// which alone have a controller: a filter that forgets to say so would exile a countered spell.
 #[test]

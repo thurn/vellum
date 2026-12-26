@@ -573,8 +573,8 @@ impl Ctx {
             let clause = self.replaced_number(replacement.replaces, count);
             return format!("{prefix}{clause}");
         }
-        if let Replaced::Enters { objects, .. } = replacement.replaces {
-            return self.lasting_enter(*objects, replacement.rewrite, duration, &prefix);
+        if let Replaced::Enters { objects, not_cast } = replacement.replaces {
+            return self.lasting_enter(*objects, not_cast, replacement.rewrite, duration, &prefix);
         }
         if let (Replaced::DamageTo(players), Rewrite::DamageLifeFloor(n)) =
             (replacement.replaces, replacement.rewrite)

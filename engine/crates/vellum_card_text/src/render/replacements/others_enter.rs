@@ -14,16 +14,22 @@ use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
 impl Ctx {
-    /// Entry changes that last beyond the spell or ability that creates them.
+    /// Entry changes that last beyond the spell or ability that creates them: "until end of turn, if
+    /// a nontoken creature would enter and it wasn't cast, exile it instead".
     pub(in crate::render) fn lasting_enter(
         &mut self,
         objects: Filter,
+        not_cast: bool,
         rewrite: Rewrite,
         duration: Duration,
         prefix: &str,
     ) -> String {
         if let Rewrite::EntersWithCounters(kind, n) = rewrite {
             let clause = self.each_enters_with_counters(objects, kind, *n);
+            return format!("{prefix}{clause}");
+        }
+        if let Rewrite::ToZone(instead) = rewrite {
+            let clause = self.replaced_enter(objects, not_cast, instead);
             return format!("{prefix}{clause}");
         }
         if rewrite != Rewrite::EntersTapped {

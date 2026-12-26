@@ -1,16 +1,19 @@
 //! Replacements of a zone change, of counters being put, of token creation or of life lost to
 //! damage that a resolved spell or ability started, for as long as it said: "if a card would be put
-//! into your graveyard from anywhere this turn, exile it instead."
+//! into your graveyard from anywhere this turn, exile it instead", or "until end of turn, if a
+//! nontoken creature would enter and it wasn't cast, exile it instead."
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
 //! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens. Another kind
 //! is about the next objects to enter, and the event that has them ends it ([`enters_with`],
 //! [`super::entering::named_copies`]).
 
-use vellum_card::{Ability, Amount, Duration, Replaced, Replacement, Rewrite, Words};
+use vellum_card::{Ability, Amount, Duration, Filter, Replaced, Replacement, Rewrite, Words};
 use vellum_kernel::query::Copiable;
 
+use super::Move;
 use super::damage::ability_of;
+use super::entering::{entering_player, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers};
 use crate::filter::Evaluate;
@@ -94,37 +97,99 @@ pub(crate) fn each_lasting<L: Layout>(
     }
 }
 
-/// Where a lasting replacement in force puts the object in `slot`, which would be put into `to`,
-/// if one applies. Every one the definition check accepts exiles instead of a graveyard, so
-/// where several apply they are one result and nothing is asked. With none in force, one AND.
+/// Whether a lasting replacement in force is of such a move as `proposal`: [`destination`] asks
+/// whether its filter accepts the object. With none in force, one AND.
+#[inline]
+pub(super) fn may_redirect<L: Layout>(s: &State<L>, t: &GameTable, proposal: &Move<L>) -> bool {
+    s.has_lasting_replacements() && redirects(s, t, proposal)
+}
+
+/// [`may_redirect`] in a game where a lasting replacement is in force.
+#[cold]
+#[inline(never)]
+fn redirects<L: Layout>(s: &State<L>, t: &GameTable, proposal: &Move<L>) -> bool {
+    s.lasting_replacements()
+        .any(|at| redirected(t, &at, proposal).is_some())
+}
+
+/// The objects whose move, made as `proposal` is, `at` replaces, and the zone each goes to
+/// instead: "if a card would be put into your graveyard from anywhere this turn, exile it instead",
+/// or "until end of turn, if a nontoken creature would enter and it wasn't cast, exile it instead".
+fn redirected<L: Layout>(
+    t: &GameTable,
+    at: &LastingReplacementAt<L>,
+    proposal: &Move<L>,
+) -> Option<(&'static Filter, Zone)> {
+    let replacement = replacement_of(t, at)?;
+    let Rewrite::ToZone(instead) = replacement.rewrite else {
+        return None;
+    };
+    if let Replaced::Enters { objects, not_cast } = replacement.replaces {
+        let applies = proposal.to == Zone::Battlefield && !(not_cast && proposal.cast);
+        return applies.then_some((objects, instead));
+    }
+    let Replaced::PutInto(objects, zone) = replacement.replaces else {
+        return None;
+    };
+    (zone == proposal.to).then_some((objects, instead))
+}
+
+/// Where a lasting replacement in force puts the object of `proposal`, if one applies. Every one
+/// the definition check accepts exiles, so where several apply they are one result and nothing is
+/// asked. With none in force, one AND.
+///
+/// An object that would enter is read as it would exist on the battlefield (see CR 614.12), a copy
+/// of `copied` if it chose something to copy, as [`super::entering::entering_destinations`] reads
+/// it for a static ability.
 #[inline]
 pub(super) fn destination<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    slot: L::Slot,
-    to: Zone,
-) -> Option<Zone> {
+    sink: &Sink<L>,
+    proposal: &Move<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<Zone>, Full> {
     if s.has_lasting_replacements() {
-        found(s, t, slot, to)
+        found(s, t, sink, proposal, copied)
     } else {
-        None
+        Ok(None)
     }
 }
 
 /// [`destination`] in a game where such a replacement is in force.
 #[cold]
 #[inline(never)]
-fn found<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, to: Zone) -> Option<Zone> {
-    s.lasting_replacements().find_map(|at| {
-        let replacement = replacement_of(t, &at)?;
-        let (Replaced::PutInto(objects, zone), Rewrite::ToZone(instead)) =
-            (replacement.replaces, replacement.rewrite)
-        else {
-            return None;
+fn found<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    proposal: &Move<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<Zone>, Full> {
+    let slot = proposal.slot;
+    for at in s.lasting_replacements() {
+        let Some((objects, instead)) = redirected(t, &at, proposal) else {
+            continue;
         };
         let words = Words::of_color_changes(at.effect.colors);
-        (zone == to && objects.matches(s, t, slot, at.player, &words)).then_some(instead)
-    })
+        let applies = if proposal.to == Zone::Battlefield {
+            let as_it_enters = Entry {
+                controller: Some(entering_player(s, slot, proposal.entry.controller)),
+                ..proposal.entry
+            };
+            // A meld card enters as the combined back face that the meld instruction gave it.
+            let copied = copied.or_else(|| selected_copy(sink, slot));
+            layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+                objects.matches(as_it_would_exist, t, slot, at.player, &words)
+            })?
+        } else {
+            objects.matches(s, t, slot, at.player, &words)
+        };
+        if applies {
+            return Ok(Some(instead));
+        }
+    }
+    Ok(None)
 }
 
 /// Applies lasting effects to the entry tap state and counters of the object in `slot`.

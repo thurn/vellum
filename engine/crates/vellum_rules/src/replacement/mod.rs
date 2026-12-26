@@ -158,7 +158,7 @@ pub(crate) fn moving<L: Layout>(
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
         || own_move::may_replace(s, t, &proposal)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
-        || lasting::destination(s, t, proposal.slot, proposal.to).is_some()
+        || lasting::may_redirect(s, t, &proposal)
     {
         return moving_with_replacements(s, t, sink, proposal, statics);
     }
@@ -342,7 +342,7 @@ fn moving_with_replacements<L: Layout>(
         if finality::exiles(s, t, slot, proposal.from, to) {
             add(Source::Finality, Zone::Exile.into())?;
         }
-        if let Some(instead) = lasting::destination(s, t, slot, to) {
+        if let Some(instead) = lasting::destination(s, t, sink, &proposal, copied.map(|c| c.0))? {
             add(Source::Lasting, instead.into())?;
         }
         let commander = declined != Some(to) && crate::zones::command::replaces(s, slot, to);
