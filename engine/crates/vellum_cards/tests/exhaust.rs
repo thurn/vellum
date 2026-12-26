@@ -12,6 +12,7 @@
 //! says which games.
 
 use std::panic::catch_unwind;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use vellum_cards::decks::pool_deck;
 use vellum_cards::{CARDS, names, props};
@@ -392,4 +393,27 @@ fn a_counterexample_replays_inside_a_subgame() {
     )
     .expect("the counterexample should replay");
     assert!(replayed_violation, "{found}");
+}
+
+/// Seventeen creatures with lifelink that die together need more rows of last-known information
+/// than [`Small`] holds, so the move stops before any of them has left. The search must go on in
+/// [`Large`], and not report the state the move stopped in as a broken invariant.
+#[test]
+fn a_move_that_runs_out_of_room_is_searched_in_the_large_layout() {
+    static WIDENED: AtomicBool = AtomicBool::new(false);
+    fn large(t: &GameTable, s: &State<Large>) -> Result<(), String> {
+        WIDENED.store(true, Ordering::Relaxed);
+        invariants(t, s)
+    }
+    let board = [["Healer's Hawk"; 17].as_slice(), &[names::SWAMP; 4]].concat();
+    let scenario = Scenario::new("seventeen creatures with lifelink are destroyed together")
+        .hand(P0, &[names::DAMNATION])
+        .battlefield(P0, board.leak());
+    if let Err(found) = exhaust(&CARDS, &scenario, BOUNDS, invariants, large) {
+        panic!("{found}");
+    }
+    assert!(
+        WIDENED.load(Ordering::Relaxed),
+        "the small layout had room for the move"
+    );
 }
