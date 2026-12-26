@@ -433,6 +433,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamageSplit { .. }
+        | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }

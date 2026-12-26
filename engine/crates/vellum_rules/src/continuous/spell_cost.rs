@@ -107,6 +107,9 @@ pub(crate) struct SpellCosts<L: Layout> {
     overflow: bool,
 }
 
+mod granted;
+use granted::granted_taxes;
+
 impl<L: Layout> SpellCosts<L> {
     /// Scans the battlefield once for active [`RuleKind::SpellCost`] rules affecting `player`.
     #[cold]
@@ -123,6 +126,21 @@ impl<L: Layout> SpellCosts<L> {
                 started,
                 overflow: false,
             };
+        }
+        if t.can(Capability::GrantsRule) {
+            for tax in granted_taxes(s, t, player) {
+                if len == active.len() {
+                    return SpellCosts {
+                        any,
+                        active,
+                        len: 0,
+                        started,
+                        overflow: true,
+                    };
+                }
+                active[len] = Some(tax);
+                len += 1;
+            }
         }
         let mut spells_cast = None;
         let (merges, lost) = (t.can(Capability::Merges), s.any_abilities_lost());
@@ -688,6 +706,9 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     }
     if matching.is_empty() {
         return Ok(changes.apply(cost));
+    }
+    if t.can(Capability::GrantsRule) {
+        granted::apply(s, t, player, spell, face, spelled, x, &mut changes);
     }
     let merges = t.can(Capability::Merges);
     let lost = s.any_abilities_lost();

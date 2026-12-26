@@ -573,6 +573,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 );
             }
         }
+        Effect::DealDamageFromExcess {from,to,amount} => add(Kind::Amount, "no excess".to_owned(), Effect::DealDamageFrom {from,to,amount}),
         Effect::DealDamageFrom {from,to,amount} => damage::from_objects(from,to,amount,&mut add),
         Effect::DealDamageSplit { from, parts } => damage::split(from, parts, &mut add),
         Effect::ReplaceDamage { matching, rewrite, duration } => damage::lasting(matching, rewrite, duration, &mut add),

@@ -36,6 +36,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
         AbilityKind::Static if ability.rule().is_some() => {
             rule_of_its_own(ability)
+                || taxes_targeting(ability)
                 || changes_player_rules(ability)
                 || super::classify::triggers_again(ability)
         }
@@ -151,4 +152,26 @@ fn rule_of_its_own(ability: &Ability) -> bool {
             })
     });
     of_this && ability.layer().is_none() && ability.replacement().is_none()
+}
+
+/// A granted tax on a spell targeting this permanent. Each instance applies once,
+/// regardless of how many times the spell targets the permanent (see CR 601.2f).
+fn taxes_targeting(ability: &Ability) -> bool {
+    ability.condition().is_none()
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
+        && ability.rule().is_some_and(|rule| {
+            matches!(
+                rule.what,
+                Governed::SpellCosts {
+                    spells: Filter::Targets {
+                        what: &Recipients::Permanents(Objects::This),
+                        only: false
+                    },
+                    change: vellum_card::SpellCost::More(_),
+                    nth: None
+                }
+            ) && rule.when == When::AsUsual
+                && rule.players == Players::EachOpponent
+        })
 }

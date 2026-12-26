@@ -388,6 +388,7 @@ impl Effect {
             | Effect::ExchangeLife { .. }
             | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::Unattach(_)

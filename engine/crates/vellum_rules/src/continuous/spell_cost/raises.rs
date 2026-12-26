@@ -147,6 +147,13 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 add(spells, spell, player, change)?;
             }
         }
+        if t.can(Capability::GrantsRule) {
+            for (id, slot) in super::granted_taxes(s, t, player) {
+                if let Governed::SpellCosts { spells, change, .. } = t.rule(id).what {
+                    add(spells, slot, s.derived(slot).controller, change)?;
+                }
+            }
+        }
         let cost_rules = t.rules_of(RuleKind::SpellCost);
         let lost = s.any_abilities_lost();
         for (slot, d) in s.permanents_with_derived() {

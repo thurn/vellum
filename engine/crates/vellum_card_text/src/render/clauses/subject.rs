@@ -174,6 +174,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::BecomeCopy { .. }

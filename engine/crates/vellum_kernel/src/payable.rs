@@ -65,6 +65,10 @@ enum CostContext {
 #[allow(clippy::too_many_lines, reason = "one pattern per kind of cost part")]
 fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen { zone: Zone::Hand, measure: Measure::ExactlyX, .. },
+        ) => context == CostContext::Activation || *part == CostPart::discard_x(),
         CostPart::Life(_)
         // "Pay X life", with the X announced for the ability, or for the spell whose additional
         // cost it is (see CR 107.3a). No casting option asks for it ([`check`]).
@@ -169,15 +173,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | Chosen {
                 zone: Zone::Battlefield,
                 measure: Measure::TotalManaValueX,
-                ..
-            },
-        )
-        // "Discard X cards", with the X announced for the ability (see CR 107.3a).
-        | CostPart::Chosen(
-            CostAction::Discard,
-            Chosen {
-                zone: Zone::Hand,
-                measure: Measure::ExactlyX,
                 ..
             },
         )
@@ -633,13 +628,8 @@ fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
     names_only(a, action) && references == counts_paid(a)
 }
 
-/// Whether every reference of the spell ability `a` of `face` to what a cost took names what the
-/// spell's additional cost chose ([`CostPart::Choose`]), sacrificed ("sacrifice an artifact or
-/// creature"), discarded ("discard a card") or exiled from its caster's graveyard ("exile a creature
-/// card from your graveyard"), its one part paid with an object. The casting steps
-/// record that object on the spell's stack entry (see CR 608.2k). A discarded or exiled card is a new
-/// object once it has moved (see CR 400.7), so the effect reads what it was as it left, which
-/// `State::record_departing_sources` keeps.
+/// A spell keeps one object chosen, tapped, sacrificed, discarded or exiled for its cost
+/// (see CR 608.2k). For an object that moved, the effect can read its last-known information.
 fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
     // What an optional additional cost chose is kept too: "you may reveal a Dragon card from your
     // hand or choose a Dragon you control".
@@ -653,7 +643,7 @@ fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
         (Some(CostPart::Choose(_)), None) => CostAction::Choose,
         (
             Some(CostPart::Chosen(
-                action @ (CostAction::Sacrifice | CostAction::Discard),
+                action @ (CostAction::Sacrifice | CostAction::Discard | CostAction::Tap),
                 Chosen {
                     measure: Measure::Count(1),
                     ..
@@ -760,6 +750,15 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             .find(|part| !supports(part, CostContext::Spell))
         {
             return Err(Unpayable::Part(*part));
+        }
+        // Keep the hand available for the announced discard cost.
+        let discard = CostPart::discard_x();
+        if face.casting.iter().any(|o| o.parts().contains(&discard))
+            || (face.additional_cost.contains(&discard)
+                && (face.additional_cost.len() != 1
+                    || face.casting.iter().any(|o| !o.parts().is_empty())))
+        {
+            return Err(Unpayable::Part(discard));
         }
         let additional = face.additional_cost.iter();
         let with_options = (face.casting.iter())

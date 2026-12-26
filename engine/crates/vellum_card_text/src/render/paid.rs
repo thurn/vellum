@@ -332,6 +332,11 @@ impl super::Ctx {
                     .fold(noun.as_str(), |noun, said| {
                         noun.strip_prefix(said).unwrap_or(noun)
                     });
+                if action == CostAction::Tap
+                    && self.ability.is_some_and(|a| a.kind() == AbilityKind::Spell)
+                {
+                    return format!("the {noun} tapped to pay this spell's additional cost");
+                }
                 format!("{verb} {noun}")
             }
             _ => base.to_owned(),

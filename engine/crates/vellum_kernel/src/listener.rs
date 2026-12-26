@@ -312,8 +312,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
-        ClassifiedTrigger::Mutated
-        | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
+        ClassifiedTrigger::Mutated => (About::Either, true),
+        ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
     };
     if !AWAY.union(ZoneSet::BATTLEFIELD).includes(zones) {
         return Err(Unmatched::Zone);

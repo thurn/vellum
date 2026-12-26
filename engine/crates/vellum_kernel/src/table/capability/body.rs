@@ -177,6 +177,23 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
         Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
+    ) || matches!(
+        instruction,
+        Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                ..
+            }) | Recipients::Both(
+                _,
+                Objects::All {
+                    zone: vellum_card::Zone::Battlefield,
+                    ..
+                }
+            ),
+            side: vellum_card::PreventSide::By | vellum_card::PreventSide::ToAndBy,
+            combat_only: false,
+            ..
+        }
     );
     let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
     let gives_suspend = matches!(

@@ -50,10 +50,13 @@ pub(super) fn applies<L: Layout>(
                 s.permanent(r).is_some() && filter.matches(s, t, r.slot, you, &words)
             };
             let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
-            (shield.shield.scope).matches(to, accepts(p.source), p.combat)
-                && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
-                    covers_source(s, t, p.source, (shield.source, at), from, you, &words)
-                })
+            (shield.shield.scope).matches(
+                to,
+                dealt_by(s, t, p.source, filter, you, &words),
+                p.combat,
+            ) && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
+                covers_source(s, t, p.source, (shield.source, at), from, you, &words)
+            })
         }
         ShieldFilter::Sources(at) => {
             let (Some(you), Some(from)) = (

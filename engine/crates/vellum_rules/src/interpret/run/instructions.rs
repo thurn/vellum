@@ -1,10 +1,6 @@
-//! The table of the instructions: [`Run::instruction`] names each entry's arm, which is in
-//! its library function's module and named `instruction` (the crate's contract,
-//! "Modules"). The instructions that hold others ([`Effect::Sequence`], [`Effect::If`] and
-//! the like) carry those out through [`Run::carry_out`].
-//!
-//! An instruction acts on all named objects together when its primitive supports that. Otherwise it
-//! visits permanents in the order they entered. [`at_once`] keeps the events in one group.
+//! [`Run::instruction`] dispatches each effect. Nested instructions use [`Run::carry_out`].
+//! Instructions act on named objects together or visit them in entry order, with
+//! [`at_once`] keeping the events in one group.
 //!
 //! Implements: CR 608.2f
 
@@ -406,7 +402,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 damage::split::unpreventable(self, to, amount)?
             }
             Effect::DealDamageExcess { to, amount } => {
-                damage::split::excess_to_controller(self, to, amount)?
+                damage::split::excess_to_controller(self, Objects::This, to, amount)?
+            }
+            Effect::DealDamageFromExcess { from, to, amount } => {
+                damage::split::excess_to_controller(self, from, *to, amount)?
             }
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
@@ -808,6 +807,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageSplit { .. }
+            | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::GainLife { .. }

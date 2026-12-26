@@ -429,9 +429,9 @@ impl Scope<'_> {
             }
             Effect::PutOntoAttached { .. } => Err(Malformed::PutOntoAttached),
             Effect::Dig { .. } => super::movement::dig(effect),
-            Effect::DealDamageExcess { .. } | Effect::DealDamageUnpreventable { .. } => {
-                super::prevention::damage(effect)
-            }
+            Effect::DealDamageFromExcess { .. }
+            | Effect::DealDamageExcess { .. }
+            | Effect::DealDamageUnpreventable { .. } => super::prevention::damage(effect),
             Effect::Fateseal {
                 count: Amount::Fixed(1),
                 ..

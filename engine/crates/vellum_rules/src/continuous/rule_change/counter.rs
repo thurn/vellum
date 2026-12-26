@@ -19,7 +19,23 @@ pub(super) fn protects_spell<L: Layout>(
     controller: Seat,
     of_kind: Rules,
 ) -> bool {
-    let active = s.rules_for(controller).common(of_kind);
+    // A spell can change controllers. "Spells you cast" still refers to the caster
+    // (see CR 112.2), while "spells you control" follows the new controller.
+    let caster = s.spell_taken_from(spell.slot()).unwrap_or(controller);
+    let active = s
+        .rules_for(controller)
+        .union(s.rules_for(caster))
+        .common(of_kind);
+    let affected = |rule: &RuleChange| {
+        if let Governed::Counter(Objects::All { filter, .. }) = rule.what
+            && (filter == Filter::WasCast
+                || matches!(filter, Filter::All(parts) if parts.contains(&Filter::WasCast)))
+        {
+            caster
+        } else {
+            controller
+        }
+    };
     if active.is_empty() {
         return false;
     }
@@ -35,13 +51,13 @@ pub(super) fn protects_spell<L: Layout>(
     };
     s.effects().iter().any(|effect| {
         matches!(effect.payload, Payload::Rule(id)
-            if active.contains(id) && effect.affected == Affects::Player(controller)
-                && matches(t.rule(id), controller, &Words::NONE))
+            if active.contains(id) && effect.affected == Affects::Player(affected(t.rule(id)))
+                && matches(t.rule(id), affected(t.rule(id)), &Words::NONE))
     }) || s.permanents_with_derived().any(|(slot, derived)| {
         let made = player_rules_of(s, t, slot).common(active);
         made.iter().any(|id| {
             let rule = t.rule(id);
-            if !filter::is_for(&rule.players, controller, derived.controller)
+            if !filter::is_for(&rule.players, affected(rule), derived.controller)
                 || !matches(rule, derived.controller, &s.words_of(slot))
             {
                 return false;
@@ -109,8 +125,8 @@ fn matches_spell<L: Layout>(
             cmp: Comparison::AtMost,
             value: StatValue::Number(_),
         } => filter.matches(s, t, spell.slot(), you, words),
-        Filter::Keywords(_)
-        | Filter::Whose(_)
+        Filter::Keywords(_) | Filter::WasCast => filter.matches(s, t, spell.slot(), you, words),
+        Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Tapped
@@ -119,7 +135,6 @@ fn matches_spell<L: Layout>(
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
-        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

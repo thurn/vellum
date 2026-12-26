@@ -134,6 +134,13 @@ impl Ctx {
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
+            Effect::DealDamageFromExcess { from, to, amount } => {
+                let mut clauses = self.effect_clauses(&Effect::DealDamageFrom { from, to, amount });
+                clauses.push(
+                    "excess damage is dealt to that creature's controller instead".to_owned(),
+                );
+                clauses
+            }
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
                 // "Whenever enchanted creature is dealt damage, it deals that much damage":

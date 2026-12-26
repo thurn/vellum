@@ -1,8 +1,7 @@
 //! Damage proposed before it is dealt, and the replacement and prevention effects that
 //! modify it ([CR 616.1]): protection, prevention shields from the Effects store, the
 //! prevention effect of shield counters ([CR 122.1c]), static abilities that prevent all
-//! damage to players, and static abilities that multiply damage, add to it or raise it to a
-//! minimum ([`modifiers`]).
+//! damage to players, and effects that change damage amounts ([`modifiers`]).
 //!
 //! Implements: CR 122.1c, CR 614.9, CR 615.6, CR 615.9, CR 615.12, CR 702.16e, CR 702.16j
 //!
@@ -765,6 +764,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
         | Effect::Attach { .. }
