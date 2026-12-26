@@ -24,6 +24,7 @@ import pytest
 
 SCRIPT: Path = Path(__file__).resolve().parents[1] / "cloud" / "setup_codex.sh"
 ALSA_VERSION: str = "1.2.11-1"
+UDEV_VERSION: str = "255.4-1ubuntu8.19"
 
 RUNS_AS_ROOT: bool = hasattr(os, "geteuid") and os.geteuid() == 0
 
@@ -116,6 +117,12 @@ if [ -n "$FAKE_APT_NO_INDEX" ] && [ ! -f "$lists/fixture-packages" ]; then
 fi
 case "$2" in
   libasound2-dev={ALSA_VERSION}) cp "$FAKE_DEB_SOURCE" libasound2-dev_{ALSA_VERSION}_amd64.deb ;;
+  libudev-dev:amd64={UDEV_VERSION})
+    if [ -n "$FAKE_NO_UDEV_DEV" ]; then
+      echo "E: no such version $2" >&2
+      exit 100
+    fi
+    cp "$FAKE_UDEV_DEB_SOURCE" libudev-dev_{UDEV_VERSION}_amd64.deb ;;
   zstd) cp "$FAKE_ZSTD_DEB_SOURCE" zstd_1.5.5_amd64.deb ;;
   valgrind) cp "$FAKE_VALGRIND_DEB_SOURCE" valgrind_1:3.24.0-3_amd64.deb ;;
   *) echo "E: no such version $2" >&2; exit 100 ;;
@@ -125,6 +132,8 @@ esac
 FAKE_DPKG_QUERY = f"""#!/bin/sh
 case "$*" in
   *libasound2t64*) [ -n "$FAKE_NO_ALSA_RUNTIME" ] && exit 1; printf '%s' {ALSA_VERSION} ;;
+  '-L libudev1:amd64') printf '%s\\n' "$FAKE_UDEV_RUNTIME" ;;
+  '-W -f=${{Version}} libudev1:amd64') printf '%s' {UDEV_VERSION} ;;
   *) exit 1 ;;
 esac
 """
@@ -145,6 +154,17 @@ includedir=/usr/include
 Name: alsa
 Description: Advanced Linux Sound Architecture (ALSA) - Library
 Version: 1.2.11
+"""
+
+UDEV_PC = """prefix=/usr
+exec_prefix=/usr
+libdir=/usr/lib/x86_64-linux-gnu
+includedir=/usr/include
+Name: libudev
+Description: Library to access udev device information
+Version: 255
+Libs: -L${libdir} -ludev
+Cflags: -I${includedir}
 """
 
 
@@ -217,6 +237,10 @@ class Fixture:
         executable(self.shims / "cc", "#!/bin/sh\n")
         executable(self.shims / "pkg-config", FAKE_PKG_CONFIG)
         executable(self.shims / "apt-get", FAKE_APT_GET)
+        executable(
+            self.shims / "dpkg",
+            '#!/bin/sh\n[ "$1" = --print-architecture ] && echo amd64\n',
+        )
         executable(self.shims / "dpkg-query", FAKE_DPKG_QUERY)
         executable(self.shims / "dpkg-deb", FAKE_DPKG_DEB)
 
@@ -235,6 +259,22 @@ class Fixture:
             link.linkname = "libasound.so.2.0.0"
             archive.addfile(link)
         self.deb: Path = deb
+        self.udev_runtime: Path = self.root / "image/lib/x86_64-linux-gnu/libudev.so.1"
+        self.udev_runtime.parent.mkdir(parents=True)
+        self.udev_runtime.touch()
+        self.udev_deb: Path = self.root / "libudev-dev.deb"
+        with tarfile.open(self.udev_deb, "w") as archive:
+            for name, data in {
+                "usr/include/libudev.h": b"int fixture_udev_version(void);\n",
+                "usr/lib/x86_64-linux-gnu/pkgconfig/libudev.pc": UDEV_PC.encode(),
+            }.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+            link = tarfile.TarInfo("usr/lib/x86_64-linux-gnu/libudev.so")
+            link.type = tarfile.SYMTYPE
+            link.linkname = "libudev.so.1"
+            archive.addfile(link)
         zstd_deb = self.root / "zstd.deb"
         with tarfile.open(zstd_deb, "w") as archive:
             data = b'#!/bin/sh\nexec gzip -d "$@"\n'
@@ -317,6 +357,8 @@ class Fixture:
             "CODEX_MIRROR": self.mirror.as_uri(),
             "CODEX_CHECKSUMS": str(self.checksums),
             "FAKE_DEB_SOURCE": str(self.deb),
+            "FAKE_UDEV_DEB_SOURCE": str(self.udev_deb),
+            "FAKE_UDEV_RUNTIME": str(self.udev_runtime),
             "FAKE_ZSTD_DEB_SOURCE": str(self.zstd_deb),
             "FAKE_VALGRIND_DEB_SOURCE": str(self.valgrind_deb),
             "FAKE_SYSTEM_PKGCONFIG": str(self.system_pc),
@@ -837,6 +879,83 @@ def test_missing_alsa_runtime_is_named(fixture: Fixture) -> None:
     result = fixture.run(FAKE_NO_ALSA_RUNTIME="1")
     assert result.returncode != 0
     assert "missing package libasound2" in result.stderr
+
+
+def test_worker_links_libudev_from_the_matching_development_package(
+    fixture: Fixture,
+) -> None:
+    if sys.platform != "linux":
+        pytest.skip("links an ELF shared library")
+    cc = shutil.which("cc")
+    pkg_config = shutil.which("pkg-config")
+    if cc is None or pkg_config is None:
+        pytest.skip("linking the fixture requires cc and pkg-config")
+    runtime_source = fixture.root / "runtime.c"
+    runtime_source.write_text("int fixture_udev_version(void) { return 255; }\n")
+    subprocess.run(
+        [
+            cc,
+            "-shared",
+            "-fPIC",
+            "-Wl,-soname,libudev.so.1",
+            str(runtime_source),
+            "-o",
+            str(fixture.udev_runtime),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    pkg_config_shim = fixture.shims / "pkg-config"
+    pkg_config_shim.unlink()
+    pkg_config_shim.symlink_to(pkg_config)
+    env = {"PKG_CONFIG_LIBDIR": str(fixture.system_pc)}
+    setup = fixture.run(**env)
+    assert setup.returncode == 0, setup.stdout + setup.stderr
+
+    probe = fixture.root / "probe.c"
+    probe.write_text(
+        "#include <libudev.h>\n"
+        "int main(void) { return fixture_udev_version() == 255 ? 0 : 1; }\n"
+    )
+    # Use the host compiler's assembler and linker after resolving flags in the worker.
+    # The fixture's image library is outside the host loader's search path.
+    worker = subprocess.run(
+        [
+            "bash",
+            "-ec",
+            'source "$1"; flags=$(pkg-config --cflags --libs libudev); '
+            'PATH="$6" "$2" "$3" $flags -o "$4"; LD_LIBRARY_PATH="$5" "$4"',
+            "worker",
+            str(fixture.state / "env.sh"),
+            cc,
+            str(probe),
+            str(fixture.root / "probe"),
+            str(fixture.udev_runtime.parent),
+            os.environ["PATH"],
+        ],
+        env=fixture.env(**env),
+        capture_output=True,
+        text=True,
+    )
+    assert worker.returncode == 0, worker.stdout + worker.stderr
+
+
+def test_reuses_libudev_metadata_already_in_the_image(fixture: Fixture) -> None:
+    (fixture.system_pc / "libudev.pc").write_text(UDEV_PC)
+    setup = fixture.run(FAKE_NO_UDEV_DEV="1")
+    assert setup.returncode == 0, setup.stdout + setup.stderr
+    assert not (fixture.state / "pkgconfig/libudev.pc").exists()
+
+
+def test_unavailable_matching_libudev_package_is_named(fixture: Fixture) -> None:
+    setup = fixture.run(FAKE_NO_UDEV_DEV="1")
+    assert setup.returncode != 0
+    assert (
+        f"refreshing signed APT metadata for libudev-dev:amd64={UDEV_VERSION}"
+        in setup.stdout
+    )
+    assert f"apt-get download libudev-dev:amd64={UDEV_VERSION} failed" in setup.stderr
 
 
 def test_changed_download_is_refused(fixture: Fixture) -> None:

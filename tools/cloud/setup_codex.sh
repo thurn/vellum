@@ -11,7 +11,8 @@
 #                     the release `ignite`, in the layout of Ignite's executable store, so that
 #                     `ignite start` can tell which commit it was built from and rebuild it when
 #                     it is behind (ignite/crates/ignite_daemon/src/cloud_version.rs)
-#   alsa/, pkgconfig/ the image's ALSA development files, extracted without root
+#   alsa/, libudev/, pkgconfig/
+#                     development files for the image's runtime libraries, extracted without root
 #   cache/, uv-cache/, uv-tools/
 #                     `VELLUM_CACHE` (including the built oracles) and uv's caches
 #   session/, tmp/    Ignite's private claim state and temporary files for the worker
@@ -48,6 +49,7 @@ export UV_TOOL_DIR=${UV_TOOL_DIR:-$STATE/uv-tools}
 export TMPDIR=$STATE/tmp
 BIN=$STATE/bin
 ALSA=$STATE/alsa
+UDEV=$STATE/libudev
 VALGRIND=$STATE/valgrind
 PKGCONFIG=$STATE/pkgconfig
 WORK=$STATE/work
@@ -603,6 +605,54 @@ install_alsa() {
   rm -rf "$WORK/alsa-debs"
 }
 
+# Match the native libudev1 package so libudev-sys can link against the image's runtime.
+install_libudev() {
+  if PKG_CONFIG_PATH= pkg-config --exists libudev; then
+    rm -f "$PKGCONFIG/libudev.pc"
+    return 0
+  fi
+  need apt-get dpkg dpkg-deb dpkg-query
+  local arch runtime version lib libdir deb source
+  arch=$(dpkg --print-architecture) || die "cannot determine the native libudev architecture"
+  runtime=libudev1:$arch
+  version=$(dpkg-query -W -f='${Version}' "$runtime" 2> /dev/null) && [ -n "$version" ] \
+    || die "missing package $runtime in the image"
+  lib=$(dpkg-query -L "$runtime" | awk '/\/libudev\.so\.1$/ { print }') \
+    && [ -f "$lib" ] || die "$runtime $version has no usable libudev.so.1"
+  libdir=$UDEV/usr/lib/$(basename "$(dirname "$lib")")
+  if [ "$(cat "$UDEV/version" 2> /dev/null)" = "$version" ] \
+    && [ -f "$UDEV/usr/include/libudev.h" ] \
+    && [ "$(readlink "$libdir/libudev.so")" = "$lib" ] \
+    && PKG_CONFIG_PATH="$PKGCONFIG" pkg-config --exists libudev; then
+    return 0
+  fi
+
+  local package=libudev-dev:$arch=$version
+  log "$package"
+  rm -rf "$WORK/libudev-debs" "$UDEV"
+  rm -f "$PKGCONFIG/libudev.pc"
+  mkdir -p "$WORK/libudev-debs" "$UDEV" "$PKGCONFIG"
+  download_deb "$WORK/libudev-debs" "$package" "$WORK/apt-libudev.log" \
+    || die "apt-get download $package failed"
+  local debs=("$WORK"/libudev-debs/libudev-dev_*.deb)
+  deb=${debs[0]}
+  [ -f "$deb" ] || die "apt-get download left no $package package"
+  dpkg-deb -x "$deb" "$UDEV" || die "cannot extract $deb into $UDEV"
+  source=$libdir/pkgconfig/libudev.pc
+  [ -f "$source" ] && [ -f "$UDEV/usr/include/libudev.h" ] && [ -L "$libdir/libudev.so" ] \
+    || die "$package lacks libudev.pc, libudev.h or the development library link"
+  ln -sf "$lib" "$libdir/libudev.so"
+  sed -e "s|^prefix=.*|prefix=$UDEV/usr|" \
+    -e "s|^exec_prefix=.*|exec_prefix=$UDEV/usr|" \
+    -e "s|^libdir=.*|libdir=$libdir|" \
+    -e "s|^includedir=.*|includedir=$UDEV/usr/include|" "$source" > "$PKGCONFIG/libudev.pc.new"
+  mv "$PKGCONFIG/libudev.pc.new" "$PKGCONFIG/libudev.pc"
+  PKG_CONFIG_PATH="$PKGCONFIG" pkg-config --exists libudev \
+    || die "pkg-config does not resolve $package from $PKGCONFIG"
+  printf '%s\n' "$version" > "$UDEV/version"
+  rm -rf "$WORK/libudev-debs"
+}
+
 # Without root, `valgrind` cannot be installed system-wide, so download it from the image's signed
 # APT sources, extract it into `$VALGRIND`, record its package version for the count preflight,
 # and wrap it with `VALGRIND_LIB` so Callgrind finds its tools.
@@ -910,8 +960,10 @@ export PATH="$BIN:$PATH"
 # Only Debian-family images have `apt-get`; the image's other packages are its own concern.
 if command -v apt-get > /dev/null 2>&1; then
   install_alsa
+  install_libudev
   install_valgrind
 fi
+export PKG_CONFIG_PATH="$PKGCONFIG${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 ensure_zstd
 if [ -f "$REPO/tools/src/vellum_tools/oracle_pack.py" ]; then
   need python3
