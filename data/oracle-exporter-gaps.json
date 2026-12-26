@@ -8473,5 +8473,11 @@
     "card": "Firemind Vessel",
     "scenario": "generated 2: cast Wetland Sambar paying beside Island",
     "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to Forge, which taps the Island as well as the Vessel and floats a mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani's Last Stand",
+    "scenario": "two creatures dying at once give one Avatar",
+    "gap": "Vellum asks the second death trigger's \"may sacrifice\" after the enchantment has already been sacrificed, and XMage asks nothing, so the script's second yes is left unused."
   }
 ]

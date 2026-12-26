@@ -1,7 +1,7 @@
 //! A source that an instruction of its own ability means to move, and does not.
 
 use vellum_cards::{CARDS, names};
-use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario, TurnStep, Zone};
+use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario, THEM, TurnStep, Zone};
 use vellum_scenario::run;
 
 /// Darksteel Forge keeps Nevinyrral's Disk from destroying itself. Voltaic Key untaps the Disk
@@ -38,6 +38,51 @@ fn a_disk_that_survives_itself_keeps_no_last_known_information() {
                     ME.activates(names::NEVINYRRALS_DISK, 1),
                     Resolve,
                     ME.has(Zone::Battlefield, names::NEVINYRRALS_DISK, 1),
+                ]
+            },
+        );
+    if let Err(failure) = run(&CARDS, &scenario) {
+        panic!("{}: {failure}", scenario.name);
+    }
+}
+
+/// Ajani's Last Stand's controller can't sacrifice it once an opponent has taken it in response
+/// to its death trigger (CR 701.21a), so they get no Avatar. This is not one of the card's own
+/// scenarios because XMage and Forge both let them sacrifice it.
+#[test]
+fn a_stand_an_opponent_has_taken_is_not_sacrificed() {
+    let scenario = Scenario::new("Word of Seizing answers Ajani's Last Stand's death trigger")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::AJANIS_LAST_STAND,
+                names::GRIZZLY_BEARS,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .battlefield(P1, &[names::MOUNTAIN; 5])
+        .hand(P1, &[names::WORD_OF_SEIZING])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(
+            const {
+                &[
+                    ME.casts(names::LIGHTNING_BOLT),
+                    ME.targets(names::GRIZZLY_BEARS),
+                    Resolve,
+                    ME.passes(),
+                    THEM.casts(names::WORD_OF_SEIZING),
+                    THEM.targets(names::AJANIS_LAST_STAND),
+                    Resolve,
+                    THEM.controls(names::AJANIS_LAST_STAND, 1),
+                    Resolve,
+                    ME.yes(),
+                    // Nothing was sacrificed, and Word of Seizing has worn off.
+                    ME.has(Zone::Graveyard, names::AJANIS_LAST_STAND, 0),
+                    ME.controls(names::AJANIS_LAST_STAND, 1),
+                    ME.controls("Avatar Token", 0),
                 ]
             },
         );
