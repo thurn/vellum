@@ -314,10 +314,9 @@ fn reveal_decision<L: Layout>(
         out.push(Opt::Object(p))
     })?;
     let prompt = Prompt::new(Purpose::RevealForMana).most(1);
-    Ok(Some(
-        Decision::options(player, DecisionKind::ChooseUpTo, options, prompt)
-            .about(Bitboard::single(slot)),
-    ))
+    // The offered cards identify the hand to show, as they do for amplify.
+    let decision = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt);
+    Ok(Some(decision))
 }
 
 /// What the land in `slot`, being played by `player` with face `face`, asks to reveal before it
