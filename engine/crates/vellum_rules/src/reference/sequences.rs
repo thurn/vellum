@@ -80,7 +80,9 @@ impl Activation {
         let mut makes = vec![(Vec::new(), Vec::new())];
         let mut push_terms = |terms: &[(u8, u8, bool)], to_restricted: bool| {
             for &(kinds, amount, uniform) in terms {
-                let choices: Vec<u8> = if uniform {
+                // One unit can keep all its possible kinds, even beside a sacrifice
+                // that makes more mana. Only two or more units need to agree on a kind.
+                let choices: Vec<u8> = if uniform && amount > 1 {
                     (0..6)
                         .map(|k| 1u8 << k)
                         .filter(|k| kinds & k != 0)

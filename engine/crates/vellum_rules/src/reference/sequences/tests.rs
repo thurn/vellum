@@ -79,3 +79,20 @@ fn a_term_chooses_its_kinds_as_it_says() {
     assert_eq!(sequences_pay(&[], &together, mana("{W}{U}")), Some(false));
     assert_eq!(sequences_pay(&[], &together, mana("{U}{U}")), Some(true));
 }
+
+/// Each source can tap for one mana of any color or tap and sacrifice itself for {G}{G}.
+/// Listing the five colors separately would exhaust the reference's starting pools.
+#[test]
+fn one_mana_of_any_color_remains_one_choice_beside_a_sacrifice() {
+    let tap = Activation::of(ManaCost::NONE, &[(ManaSet::any_color(1).colors, 1, true)]);
+    let sacrifice = Activation::of(ManaCost::NONE, &[(1 << ManaColor::Green.index(), 2, false)]);
+    let board = vec![vec![tap, sacrifice]; 6];
+    assert_eq!(
+        sequences_pay(&[], &board, mana("{W}{U}{B}{R}{G}{G}{G}")),
+        Some(true)
+    );
+    assert_eq!(
+        sequences_pay(&[], &board, mana("{W}{W}{W}{W}{W}{W}{G}")),
+        Some(false)
+    );
+}

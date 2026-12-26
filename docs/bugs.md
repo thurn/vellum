@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The payment reference gave no answer for four creatures that could tap for
+  one mana of any color or sacrifice themselves for mana. It listed five
+  separate choices for each tap and exceeded its limit on starting pools.
+  It now keeps the possible colors together for a single unit of mana.
+  `one_mana_of_any_color_remains_one_choice_beside_a_sacrifice` checks a
+  payable cost and an unpayable one on the same six creatures.
+
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded
