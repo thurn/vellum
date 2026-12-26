@@ -442,6 +442,21 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"add mana of any one color, the number of different \1 among \2",
     ),
     (r"\bcast the exiled card\b", "cast it"),
+    # A permanent other than the source is "another" one (Blizzard Strix).
+    (r"\btarget (permanent|creature) other than ~", r"another target \1"),
+    # A creature you had enter is one that entered under your control, whether or not it is
+    # still there (Zhalfirin Decoy).
+    (
+        r"\byou had (an?|another) (creature|artifact|land) enter the battlefield under your"
+        r" control\b",
+        r"\1 \2 entered the battlefield under your control",
+    ),
+    # Losing life equal to a count is losing 1 life for each one counted (Rotwidow Pack). Only
+    # where the count ends the sentence: an X that other instructions share stays as written.
+    (
+        r"\b(loses?) life equal to the number of (\w+?)s you control(?= ?\.)",
+        r"\1 1 life for each \2 you control",
+    ),
     # "No other creatures of yours" is "you don't control another".
     (r"\byou control no other (\w+?)s\b", r"you not control another \1"),
     # After a search by another player, your own instruction may say "you" again.

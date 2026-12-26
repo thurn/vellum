@@ -6,7 +6,7 @@ use crate::characteristics::Supertypes;
 use crate::effect::{
     Amount, Choose, Comparison, Condition, Effect, Objects, Players, PutTo, Taken,
 };
-use crate::filter::Filter;
+use crate::filter::{Filter, Stat, StatValue};
 
 impl Ctx {
     /// "If A, x. If B, y.", where the card nests the two ([`independent_conditions`]).
@@ -76,6 +76,24 @@ pub(super) fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
                 | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
         )
     }
+}
+
+/// "Target creature you control gets +2/+2 until end of turn if its power is 2": an exact
+/// power asked of the creature the instruction changes is said after it, as "its".
+pub(super) fn exact_power_of_changed(condition: Condition, then: &Effect) -> Option<String> {
+    let Condition::Is(
+        asked @ Objects::Target(_),
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: Comparison::Equal,
+            value: StatValue::Number(n),
+        },
+    ) = condition
+    else {
+        return None;
+    };
+    matches!(then, Effect::Modify { objects, .. } if *objects == asked)
+        .then(|| format!("its power is {n}"))
 }
 
 /// Whether Oracle text says `condition` after the payment that `then` starts with: "you may pay

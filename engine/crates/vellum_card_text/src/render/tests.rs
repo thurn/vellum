@@ -13,6 +13,7 @@ mod block_keywords;
 mod blocked_by;
 mod casting_options;
 mod casts;
+mod changed_creatures;
 mod combined;
 mod commander;
 mod countdowns;

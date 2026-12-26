@@ -13,7 +13,7 @@ use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Taken};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
-use conditionals::{trails, trails_payment};
+use conditionals::{exact_power_of_changed, trails, trails_payment};
 
 mod any_number;
 mod before_return;
@@ -116,7 +116,10 @@ impl Ctx {
                 ))
             );
         let greatest = greatest_power_of_all(condition);
-        let trailing = greatest || trails(condition, otherwise);
+        let of_changed = (otherwise.is_none())
+            .then(|| exact_power_of_changed(condition, then))
+            .flatten();
+        let trailing = greatest || of_changed.is_some() || trails(condition, otherwise);
         let after_payment = otherwise.is_none() && trails_payment(condition, then);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
         // a check of the city's blessing after another instruction starts its own sentence
@@ -139,7 +142,9 @@ impl Ctx {
         let condition = match &named_target {
             _ if greatest => "no other creature has greater power".to_owned(),
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
-            None => total.unwrap_or_else(|| self.condition_after(condition, previous)),
+            None => of_changed
+                .or(total)
+                .unwrap_or_else(|| self.condition_after(condition, previous)),
         };
         self.state_you |= state_you;
         let saved_it = self.this_is_it;

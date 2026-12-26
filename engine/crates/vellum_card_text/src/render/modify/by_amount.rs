@@ -7,7 +7,7 @@ use super::super::filters::zone_name;
 use super::super::references::mentions_owner;
 use super::super::words::{number, plural};
 use crate::continuous::PtSigns;
-use crate::effect::{Amount, Objects, Quality};
+use crate::effect::{Amount, Objects, Players, Quality, Span, Tally};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -117,6 +117,12 @@ impl Ctx {
         if let (Amount::AttacksThisTurn(objects), Amount::Fixed(0)) = (power, toughness) {
             let who = self.objects(objects);
             return format!("+1/+0 for each time {who} has attacked this turn");
+        }
+        // "+1/+0 for each card you've drawn this turn".
+        if let (Amount::Tally(Players::You, Tally::CardsDrawn, Span::ThisTurn), Amount::Fixed(0)) =
+            (power, toughness)
+        {
+            return "+1/+0 for each card you've drawn this turn".to_owned();
         }
         if let Some(one_sided) = self.one_side_by(power, toughness) {
             return one_sided;

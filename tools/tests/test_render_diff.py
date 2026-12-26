@@ -537,3 +537,52 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "Exile target permanent other than ~.",
+            "Exile another target permanent.",
+        ),
+        (
+            "Activate only if you had a creature enter the battlefield under your control "
+            "this turn.",
+            "Activate only if a creature entered the battlefield under your control this turn.",
+        ),
+        (
+            "Each opponent loses 1 life for each Spider you control.",
+            "Each opponent loses life equal to the number of Spiders you control.",
+        ),
+    ],
+)
+def test_equivalent_clauses_read_alike(oracle: str, rendered: str) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "Exile target permanent other than enchanted creature.",
+            "Exile another target permanent.",
+        ),
+        (
+            "Activate only if you had a creature enter the battlefield under your control.",
+            "Activate only if a creature entered the battlefield under an opponent's control.",
+        ),
+        (
+            "Each opponent loses 2 life for each Spider you control.",
+            "Each opponent loses life equal to the number of Spiders you control.",
+        ),
+        (
+            "Each opponent loses X life and you gain X life, where X is the number of "
+            "Shrines you control.",
+            "Each opponent loses life equal to the number of Shrines you control and you "
+            "gain 1 life for each Shrine you control.",
+        ),
+    ],
+)
+def test_near_miss_clauses_stay_apart(oracle: str, rendered: str) -> None:
+    assert card_words.spoken(oracle) != card_words.spoken(rendered)
