@@ -87,6 +87,9 @@ pub(crate) struct Registers<L: Layout> {
     /// How many counters the last payment of any number of them paid
     /// ([`vellum_card::Amount::CountersPaid`]).
     pub(crate) counters_paid: L::Count,
+    /// The X its payer chose for the last payment of a cost with {X} in it, which
+    /// [`vellum_card::Amount::X`] reads from then on. None until such a payment.
+    pub(crate) paid_x: Option<L::Count>,
     /// How many cards the last instruction to surveil left on top of a library
     /// ([`vellum_card::Amount::KeptOnTop`]).
     pub(crate) kept_on_top: L::Count,
@@ -126,6 +129,7 @@ impl<L: Layout> Default for Registers<L> {
             discarded: Vec::new(),
             exiled: Vec::new(),
             counters_paid: L::Count::from(0_u8),
+            paid_x: None,
             kept_on_top: L::Count::from(0_u8),
             picked: Vec::new(),
             roll_again: false,

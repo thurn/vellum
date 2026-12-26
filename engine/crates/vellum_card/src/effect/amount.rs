@@ -40,10 +40,14 @@ pub enum Amount {
     /// A number printed on the card: "two cards", "3 life".
     Fixed(u8),
     /// X ([CR 107.3]): "Many objects use the letter X as a placeholder for a number that needs to
-    /// be determined." The value announced for the spell or ability ([CR 107.3a]).
+    /// be determined." The value announced for the spell or ability ([CR 107.3a]). After an
+    /// [`crate::Effect::MayPay`] of a cost with {X} in it, the value the player chose as they paid
+    /// ([CR 107.3f]), however many instructions have followed the payment: "If you do, you gain X
+    /// life and draw X cards" draws X cards whatever the life gained became.
     ///
     /// [CR 107.3]: https://yawgatog.com/resources/magic-rules/#R1073
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 107.3f]: https://yawgatog.com/resources/magic-rules/#R1073f
     X,
     /// "That many", "that much": how many or how much the instruction before did (the
     /// [module](crate::effect) says which instruction that is): the cards it drew or

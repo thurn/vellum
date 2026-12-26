@@ -6,8 +6,7 @@
 //! ability's own card in exile ([`Duration::UntilThisCardCastFromExile`]).
 
 use crate::ability::AbilityKind;
-use crate::continuous::Governed;
-use crate::continuous::{Duration, Modification};
+use crate::continuous::{Duration, Governed, Modification, When};
 use crate::effect::{Effect, Objects, Players};
 
 use super::{Checked, Malformed, Scope};
@@ -122,7 +121,8 @@ impl Scope<'_> {
     /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
-    /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player, and
+    /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
+    /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and
     /// [`Duration::ControllersNextCombat`] for "attacks if able".
     #[allow(
         clippy::wildcard_enum_match_arm,
@@ -143,6 +143,10 @@ impl Scope<'_> {
             // Its waiting part is only read of a requirement on creatures the effect names.
             Some(Duration::ControllersNextCombat) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::MustAttack(Objects::Target(_) | Objects::Those))) => {
                 Err(Malformed::ControllersNextCombat)
+            }
+            // Its waiting part is only read of a ban on casting that a resolved effect makes.
+            Some(Duration::DuringTheirNextTurn) if !matches!(effect, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::CastSpells(_)) && matches!(rule.when, When::Never)) => {
+                Err(Malformed::DuringTheirNextTurn)
             }
             Some(Duration::EndOfTheirNextTurn) => match effect {
                 Effect::PermitCast {

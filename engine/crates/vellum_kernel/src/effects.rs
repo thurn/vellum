@@ -536,10 +536,18 @@ impl<L: Layout> Effects<L> {
 }
 
 impl<L: Layout> ContinuousEffect<L> {
-    /// The player it changes a rule for and the rule, if that is what it does: what the
-    /// store's index of the players' rules holds of it.
+    /// The player it changes a rule for now and the rule, if that is what it does: what the
+    /// store's index of the players' rules holds of it. None while it waits for that player's
+    /// turn to begin ([`Duration::awaits_turn`]).
     #[inline]
     fn player_rule(&self) -> Option<(Seat, RuleId)> {
+        self.stated_player_rule()
+            .filter(|_| !self.duration.awaits_turn())
+    }
+
+    /// [`ContinuousEffect::player_rule`], also while it waits for that player's turn to begin.
+    #[inline]
+    fn stated_player_rule(&self) -> Option<(Seat, RuleId)> {
         match (self.affected, self.payload) {
             (Affects::Player(player), Payload::Rule(rule) | Payload::RuleBy(rule, _)) => {
                 Some((player, rule))
@@ -652,14 +660,16 @@ impl<L: Layout> State<L> {
             }
             match effect {
                 Continuous::Rule(Subject::Player(player), rule)
-                | Continuous::RuleBy(Subject::Player(player), rule, _) => {
+                | Continuous::RuleBy(Subject::Player(player), rule, _)
+                    if !duration.awaits_turn() =>
+                {
                     let rules = &mut self.effects.rules[player.index()];
                     *rules = rules.with(rule);
                 }
                 Continuous::Copy(object, values) => self.take_copied_values(object, values)?,
                 Continuous::Mana(_)
-                | Continuous::Rule(Subject::Object(_), _)
-                | Continuous::RuleBy(Subject::Object(_), ..)
+                | Continuous::Rule(..)
+                | Continuous::RuleBy(..)
                 | Continuous::RuleWith(..)
                 | Continuous::Layer(..)
                 | Continuous::Regeneration(_)

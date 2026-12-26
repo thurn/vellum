@@ -118,6 +118,7 @@ impl Ctx {
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
             Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
             Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
+            Duration::DuringTheirNextTurn => "during that player's next turn, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -436,6 +437,9 @@ impl Ctx {
         };
         if matches!(rule.what, Governed::Player(_)) && duration == Duration::Indefinite {
             format!("{clause} for the rest of the game")
+        } else if duration == Duration::DuringTheirNextTurn {
+            // "Each opponent can't cast instant or sorcery spells during that player's next turn."
+            format!("{clause}{}", duration_suffix(duration, &self.this))
         } else {
             format!("{prefix}{clause}")
         }
@@ -560,7 +564,8 @@ impl Ctx {
             ),
             Duration::UntilYourNextTurn
             | Duration::UntilYourNextEndStep
-            | Duration::UntilNextEndStep => {
+            | Duration::UntilNextEndStep
+            | Duration::DuringTheirNextTurn => {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), what, suffix)
             }

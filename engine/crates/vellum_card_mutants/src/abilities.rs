@@ -643,6 +643,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         Duration::EndOfTurn | Duration::Indefinite => Duration::UntilYourNextTurn,
         Duration::EndOfYourNextTurn
         | Duration::EndOfTheirNextTurn
+        | Duration::DuringTheirNextTurn
         | Duration::WhileControlled
         | Duration::WhileAttached
         | Duration::EndOfCombat

@@ -170,6 +170,9 @@ impl Malformed {
             Malformed::TheirNextTurn => {
                 "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }
+            Malformed::DuringTheirNextTurn => {
+                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `Governed::CastSpells` and `When::Never`: nothing else waits for a player's next turn to begin"
+            }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target, whose numbers are kept, or of `Objects::Those`, whose controller is kept, or read a number of what was sacrificed of `Objects::Sacrificed`"
             }

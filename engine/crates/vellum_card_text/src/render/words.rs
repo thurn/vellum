@@ -585,6 +585,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::EndOfTheirNextTurn => {
             " until the end of their next turn".to_owned()
         }
+        crate::continuous::Duration::DuringTheirNextTurn => {
+            " during that player's next turn".to_owned()
+        }
         crate::continuous::Duration::WhileControlled => {
             " until you lose control of the spell or the permanent it becomes".to_owned()
         }

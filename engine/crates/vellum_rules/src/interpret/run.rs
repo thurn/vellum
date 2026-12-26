@@ -33,6 +33,7 @@ mod discarded;
 mod each_object;
 mod exiled;
 mod instructions;
+mod paid;
 mod power_before;
 mod rolls;
 mod stayed;
@@ -769,12 +770,6 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             kept.push(s.object_ref(slot));
             kept
         });
-    }
-
-    /// Keeps how many counters a payment of any number of them paid, for the rest of the effect
-    /// ([`vellum_card::Amount::CountersPaid`]).
-    pub(crate) fn keep_counters_paid(&mut self, paid: L::Count) {
-        self.registers.counters_paid = paid;
     }
 
     /// Keeps how many cards a surveil left on top of a library, for the rest of the effect

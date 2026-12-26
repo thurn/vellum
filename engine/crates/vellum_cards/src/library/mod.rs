@@ -322,6 +322,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::PERMISSIONS,
     casting::COLORLESS_AS_COLOR,
     casting::PLAYS,
+    casting::DURING_NEXT_TURN,
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
     choices::BY_CARD,

@@ -7,7 +7,7 @@
 use crate::bitboard::Bitboard;
 use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
-use crate::ids::{CardId, SlotId};
+use crate::ids::{CardId, Seat, SlotId};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Number, Queue, Table};
 use crate::memos::LinkKind;
@@ -273,7 +273,7 @@ impl<L: Layout> Store<L> for Effects<L> {
         };
         let rule_change = || {
             self.entries.iter().find_map(|e| {
-                let (player, rule) = e.player_rule()?;
+                let (player, rule) = e.stated_player_rule()?;
                 let lasting = match e.duration.seated() {
                     Some((SeatBoundKind::NextTurn, theirs)) if theirs == player => {
                         "until their next turn".to_owned()
@@ -380,6 +380,22 @@ impl<L: Layout> Relayout for Effects<L> {
     }
 }
 
+impl<L: Layout> Effects<L> {
+    /// [`State::begin_awaited_turn`], out of line.
+    #[cold]
+    #[inline(never)]
+    fn begin_awaited_turn(&mut self, player: Seat) {
+        for entry in self.entries.as_mut_slice() {
+            if entry.duration == Duration::during_next_turn(player) {
+                entry.duration = Duration::EndOfTurn;
+                if let Some((whose, rule)) = entry.player_rule() {
+                    self.rules[whose.index()] = self.rules[whose.index()].with(rule);
+                }
+            }
+        }
+    }
+}
+
 impl<L: Layout> State<L> {
     /// Makes every continuous effect that lasts for `from` last for `to` instead, as the
     /// rules call it when a duration's waiting part is over: "until the end of your next
@@ -392,6 +408,16 @@ impl<L: Layout> State<L> {
             if entry.duration == from {
                 entry.duration = to;
             }
+        }
+    }
+
+    /// Has every rule change that waited for `player`'s next turn apply until that turn ends, as
+    /// it begins ([`Duration::during_next_turn`], and see CR 611.2a). A turn that is skipped never
+    /// begins. With no effect that changes a rule live, one AND.
+    #[inline]
+    pub fn begin_awaited_turn(&mut self, player: Seat) {
+        if self.effects.kinds.0 & Kinds::RULE != 0 {
+            self.effects.begin_awaited_turn(player);
         }
     }
 

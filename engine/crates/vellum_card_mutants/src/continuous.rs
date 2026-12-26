@@ -234,6 +234,7 @@ pub(super) fn modify_neighbours(
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep
         | Duration::EndOfTheirNextTurn
+        | Duration::DuringTheirNextTurn
         | Duration::Indefinite
         | Duration::WhileControlled
         | Duration::WhileAttached => &[],

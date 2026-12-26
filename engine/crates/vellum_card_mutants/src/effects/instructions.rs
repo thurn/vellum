@@ -695,6 +695,15 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                     },
                 );
             }
+            // The turn it is created in, in place of each player's next one.
+            if duration == vellum_card::Duration::DuringTheirNextTurn {
+                let duration = vellum_card::Duration::EndOfTurn;
+                add(
+                    Kind::ModifyDuration,
+                    format!("lasting {duration:?}"),
+                    Effect::ChangeRule { rule, duration },
+                );
+            }
         }
         Effect::Transform(o) => {
             faces::turned(effect, &mut add);

@@ -506,7 +506,11 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(you),
         // Only a permission to cast says "their", which knows who "they" are
         // (`casting::start::permit_instruction`).
-        vellum_card::Duration::EndOfTheirNextTurn => crate::interpret::no_primitive(&duration),
+        // A rule change for each player's own next turn names that player as it starts
+        // (`rule_instruction::during_next_turns`).
+        vellum_card::Duration::EndOfTheirNextTurn | vellum_card::Duration::DuringTheirNextTurn => {
+            crate::interpret::no_primitive(&duration)
+        }
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         // "Until you lose control of the spell or the permanent it becomes" (see CR 702.62a):
         // the state-based checks end it once someone else controls the object.

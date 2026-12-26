@@ -24,16 +24,21 @@ pub enum SeatBoundKind {
     /// turn begins it becomes "until end of turn" (`State::shorten`), and so ends in that
     /// turn's cleanup step.
     EndOfNextTurn,
+    /// "During that player's next turn", before that turn has begun: the effect changes nothing
+    /// yet. As that player's next turn begins it becomes "until end of turn"
+    /// (`State::begin_awaited_turn`), and so ends in that turn's cleanup step.
+    DuringNextTurn,
 }
 
 impl SeatBoundKind {
     /// Every kind, in order.
-    const ALL: [SeatBoundKind; 5] = [
+    const ALL: [SeatBoundKind; 6] = [
         SeatBoundKind::NextTurn,
         SeatBoundKind::NextEndStep,
         SeatBoundKind::YouControlSource,
         SeatBoundKind::YouControlSourceTapped,
         SeatBoundKind::EndOfNextTurn,
+        SeatBoundKind::DuringNextTurn,
     ];
 }
 
@@ -77,6 +82,12 @@ pub enum SeatBound {
     EndOfNextTurnP3,
     EndOfNextTurnP4,
     EndOfNextTurnP5,
+    DuringNextTurnP0,
+    DuringNextTurnP1,
+    DuringNextTurnP2,
+    DuringNextTurnP3,
+    DuringNextTurnP4,
+    DuringNextTurnP5,
 }
 
 impl SeatBound {
@@ -112,6 +123,12 @@ impl SeatBound {
         SeatBound::EndOfNextTurnP3,
         SeatBound::EndOfNextTurnP4,
         SeatBound::EndOfNextTurnP5,
+        SeatBound::DuringNextTurnP0,
+        SeatBound::DuringNextTurnP1,
+        SeatBound::DuringNextTurnP2,
+        SeatBound::DuringNextTurnP3,
+        SeatBound::DuringNextTurnP4,
+        SeatBound::DuringNextTurnP5,
     ];
 
     /// The duration of `kind` that names `seat`.

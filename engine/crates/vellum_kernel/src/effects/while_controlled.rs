@@ -390,7 +390,8 @@ impl<L: Layout> State<L> {
                     }
                     SeatBoundKind::NextTurn
                     | SeatBoundKind::NextEndStep
-                    | SeatBoundKind::EndOfNextTurn => false,
+                    | SeatBoundKind::EndOfNextTurn
+                    | SeatBoundKind::DuringNextTurn => false,
                 },
                 Some(_) => false,
             };

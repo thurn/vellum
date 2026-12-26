@@ -198,6 +198,13 @@ impl<L: Layout> Scene<'_, L> {
         Ok(who)
     }
 
+    /// The value of X: the one a player chose as this resolution had them pay a cost with {X} in
+    /// it (see CR 107.3f), else the one announced.
+    #[inline]
+    pub(in crate::interpret) fn x_value(&self) -> L::Count {
+        self.registers.paid_x.unwrap_or(self.x)
+    }
+
     /// The value of `amount` before it is used, which may be below zero.
     #[allow(clippy::too_many_lines)]
     pub(crate) fn value(&self, amount: Amount) -> Result<i64, Full> {
@@ -205,7 +212,8 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Fixed(n) => i64::from(n),
             // The spell keeps the total power of what it sacrificed as its X
             // (`casting::parts::object_picks`).
-            Amount::X | Amount::TotalPowerPaid => vellum_kernel::Number::to_i64(self.x),
+            Amount::TotalPowerPaid => vellum_kernel::Number::to_i64(self.x),
+            Amount::X => vellum_kernel::Number::to_i64(self.x_value()),
             // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
             Amount::ChosenNumber => {
                 let chosen = match self.registers.chosen {

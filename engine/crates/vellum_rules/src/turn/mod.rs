@@ -144,6 +144,8 @@ fn take_turn<L: Layout>(
     // this one, and ends there.
     if !s.effects().is_empty() {
         s.shorten(Duration::end_of_your_next_turn(active), Duration::EndOfTurn);
+        // See CR 611.2a: a rule change for "that player's next turn" applies from here.
+        s.begin_awaited_turn(active);
     }
     layers::refresh(s, t, sink)?;
     // See CR 800.4c: a control-changing effect that ended may leave a permanent to a player

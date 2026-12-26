@@ -339,7 +339,7 @@ impl<L: Layout> Scene<'_, L> {
                 slot,
                 self.you(),
                 words,
-                vellum_kernel::UnsignedNumber::to_u32_saturating(self.x),
+                vellum_kernel::UnsignedNumber::to_u32_saturating(self.x_value()),
             ),
         }
     }

@@ -379,7 +379,7 @@ fn may_pay_with_cards<L: Layout>(
 /// is still paying (see [CR 118.5]): "Some costs are represented by {0}, or are reduced to {0}.
 /// The action necessary for a player to pay such a cost is the player's acknowledgment that
 /// they are paying it." The outcome's count is X, which the next instruction reads as
-/// [`vellum_card::Amount::ThatMany`].
+/// [`vellum_card::Amount::ThatMany`] and the rest of the effect as [`vellum_card::Amount::X`].
 ///
 /// [CR 107.3f]: https://yawgatog.com/resources/magic-rules/#R1073f
 /// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
@@ -431,6 +431,7 @@ fn may_pay_x<L: Layout>(
             player,
             item: resolution.entry.clone(),
         });
+    run.keep_paid_x(x);
     Ok(Outcome {
         did: true,
         ..Outcome::of_count(none, x)

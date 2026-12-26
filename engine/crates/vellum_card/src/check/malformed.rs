@@ -300,6 +300,9 @@ pub enum Malformed {
     /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
     /// to be.
     TheirNextTurn,
+    /// [`crate::Duration::DuringTheirNextTurn`] on an instruction other than an
+    /// [`crate::Effect::ChangeRule`] that says players can't cast spells.
+    DuringTheirNextTurn,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses

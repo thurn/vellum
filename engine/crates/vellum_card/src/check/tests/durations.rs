@@ -3,7 +3,9 @@
 
 use super::*;
 use crate::counter::CounterKind;
-use crate::effect::build::{modify, onto_battlefield, put_onto_attached, replace_until};
+use crate::effect::build::{
+    change_rule, modify, onto_battlefield, put_onto_attached, replace_until,
+};
 use crate::prelude::{cards_in, choose_any_number};
 use crate::{Modification, Replaced, Replacement, Rewrite, Subject};
 
@@ -225,4 +227,40 @@ fn a_replacement_of_the_next_entry_gives_fixed_counters_this_turn() {
     assert_eq!(checked(TWO), Ok(()));
     assert!(matches!(checked(X), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(ALWAYS), Err(Malformed::NotYet(_))));
+}
+
+/// "During that player's next turn" is said only of a ban on casting, which alone waits for a
+/// turn to begin.
+#[test]
+fn only_a_casting_ban_waits_for_a_players_next_turn() {
+    const fn next_turn(rule: &'static RuleChange) -> Effect {
+        change_rule(rule, Duration::DuringTheirNextTurn)
+    }
+    const fn casting(when: When) -> RuleChange {
+        RuleChange {
+            players: Players::EachOpponent,
+            what: Governed::CastSpells(Filter::Any),
+            when,
+        }
+    }
+    const NO_ATTACKS: RuleChange = RuleChange {
+        players: Players::EachOpponent,
+        what: Governed::Attack(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Any,
+        }),
+        when: When::Never,
+    };
+    const BAN: &[Ability] = &[Ability::spell().effect(&next_turn(&casting(When::Never)))];
+    const FLASH: &[Ability] = &[Ability::spell().effect(&next_turn(&casting(When::AsInstant)))];
+    const ATTACKS: &[Ability] = &[Ability::spell().effect(&next_turn(&NO_ATTACKS))];
+    const LARGER: &[Ability] = &[Ability::spell().effect(&modify(
+        Objects::This,
+        &[Modification::ModifyPt(1, 1)],
+        Duration::DuringTheirNextTurn,
+    ))];
+    assert_eq!(checked(BAN), Ok(()));
+    for refused in [FLASH, ATTACKS, LARGER] {
+        assert_eq!(checked(refused), Err(Malformed::DuringTheirNextTurn));
+    }
 }

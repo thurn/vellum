@@ -435,7 +435,8 @@ pub const fn may_pay_any_life(player: Players) -> Effect {
 /// sacrificed, all or none. Only a player able to pay is asked. A payment sets
 /// [`crate::Condition::Did`], so follow it with [`super::if_then`] on [`super::if_you_do`] for
 /// "if you do", or [`super::reflexive`] on it for "when you do". An {X} is chosen as it is
-/// paid (see CR 107.3f), then read as [`Amount::ThatMany`].
+/// paid (see CR 107.3f), then read as [`Amount::X`] by the rest of the effect, or as
+/// [`Amount::ThatMany`] by the next instruction. A reflexive ability must carry it.
 pub const fn may_pay(player: Players, cost: crate::ManaCost) -> Effect {
     Effect::MayPay {
         player,

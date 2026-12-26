@@ -209,6 +209,39 @@ fn two_rule_changes_on_a_player_end_apart() {
     assert_eq!(s.check_stores(&t), Ok(()));
 }
 
+/// "During that player's next turn": kept from the start, and in force from that player's turn
+/// beginning until its cleanup step, in either layout.
+#[test]
+fn a_rule_change_for_a_next_turn_waits_for_it() {
+    let t = fixtures::table();
+    let rule = t.rule_id(&FLASH).unwrap();
+    let (next, to) = (
+        Duration::during_next_turn(Seat::P1),
+        Subject::Player(Seat::P1),
+    );
+    let mut s: State<Small> = State::empty(Profile::EXACT);
+    s.flags.derived_dirty = false;
+    s.start_effect(CardIx::FIRST, Continuous::Rule(to, rule), next)
+        .unwrap();
+    assert_eq!(
+        s.stores_lingering(&t).as_deref(),
+        Some("player 1 casting sorceries as though they had flash during player 1's next turn")
+    );
+    // The end of this turn and another player's turn change nothing.
+    s.expire(Duration::EndOfTurn);
+    s.begin_awaited_turn(Seat::P0);
+    assert_eq!(s.effects()[0].duration, next);
+    assert!(!s.rule_applies(&t, rule, to));
+    assert_eq!(s.check_stores(&t), Ok(()));
+    let mut s = s.widen().relayout::<Small>();
+    s.begin_awaited_turn(Seat::P1);
+    assert!(s.rule_applies(&t, rule, to));
+    assert_eq!(s.check_stores(&t), Ok(()));
+    s.expire(Duration::EndOfTurn);
+    assert!(!s.rule_applies(&t, rule, to));
+    assert!(s.effects().is_empty());
+}
+
 #[test]
 fn a_rule_change_on_an_object_ends_with_the_object() {
     let mut s: State<Small> = State::empty(Profile::EXACT);

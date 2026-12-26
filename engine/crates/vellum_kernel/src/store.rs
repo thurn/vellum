@@ -135,6 +135,21 @@ impl Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::EndOfNextTurn, seat))
     }
 
+    /// "During that player's next turn", of the player in `seat`, before that turn begins.
+    #[inline]
+    #[must_use]
+    pub const fn during_next_turn(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::DuringNextTurn, seat))
+    }
+
+    /// Whether an effect of this duration waits for a turn to begin and changes nothing yet
+    /// ([`Duration::during_next_turn`]).
+    #[inline]
+    #[must_use]
+    pub const fn awaits_turn(self) -> bool {
+        matches!(self, Duration::Seated(bound) if matches!(bound.kind(), SeatBoundKind::DuringNextTurn))
+    }
+
     /// The kind and the player of a duration that names one.
     #[inline]
     #[must_use]
@@ -221,6 +236,7 @@ impl Duration {
                     SeatBoundKind::EndOfNextTurn => {
                         format!("until the end of player {p}'s next turn")
                     }
+                    SeatBoundKind::DuringNextTurn => format!("during player {p}'s next turn"),
                     SeatBoundKind::YouControlSource => {
                         format!("while player {p} controls its source")
                     }
