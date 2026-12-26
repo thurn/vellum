@@ -7110,5 +7110,39 @@
       "less",
       "value"
     ]
+  },
+  "Chandra's Spitfire": {
+    "reason": "wording",
+    "note": "The definition watches every source for noncombat damage to an opponent, which is the same event as an opponent being dealt noncombat damage.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "deal",
+      "permanent"
+    ],
+    "order": " -> deal"
+  },
+  "Marauding Raptor": {
+    "reason": "wording",
+    "note": "The renderer names the damaged creature \"that creature\" and asks whether a permanent dealt damage this way is a Dinosaur.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Wildfire Elemental": {
+    "reason": "wording",
+    "note": "The definition watches every source for noncombat damage to an opponent, which is the same event as an opponent being dealt noncombat damage.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "deal",
+      "permanent"
+    ],
+    "order": " -> deal"
   }
 }

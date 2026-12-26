@@ -6863,5 +6863,35 @@
     "card": "Arni Brokenbrow",
     "scenario": "generated 23: attack, then boast with ability 0 on the battlefield with a 2/1 of mana value 1",
     "gap": "XMage names the activated ability by its ability word, Boast, so the exporter's activate command does not find it. Forge is left to play this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Loaming Shaman",
+    "scenario": "generated 3: cast from hand",
+    "gap": "XMage asks for the graveyard cards as a target choice even when none are chosen. The exporter gives no answer that skips that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yarok's Fenlurker",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent to target the card to exile even when they hold one card. Vellum exiles it without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shifting Ceratops",
+    "scenario": "generated 2: activate ability 2 on the battlefield",
+    "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shifting Ceratops",
+    "scenario": "generated 3: activate ability 2 on the battlefield",
+    "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Shifting Ceratops",
+    "scenario": "generated 4: activate ability 2 on the battlefield",
+    "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
   }
 ]
