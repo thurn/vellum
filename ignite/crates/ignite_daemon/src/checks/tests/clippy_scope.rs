@@ -111,7 +111,11 @@ fn trees(world: &World, changed: &[&str]) -> FakeTrees {
 }
 
 fn clippy_world() -> World {
-    let world = world(CLIPPY_MANIFEST, &[], FakeHistory::default());
+    lint_world(CLIPPY_MANIFEST)
+}
+
+fn lint_world(manifest: &str) -> World {
+    let world = world(manifest, &[], FakeHistory::default());
     write_workspace(&world, "pub fn leaf() -> i32 { 1 }\n", 'a');
     *world.launcher.listing.lock().unwrap() = "\
         {\"check\": \"clippy:leaf\", \"package\": \"leaf\"}\n\
@@ -557,5 +561,122 @@ fn a_pass_builds_no_package_for_a_dependency_its_build_leaves_out() {
         failed,
         ["clippy:unit"],
         "it compiles the source that landed"
+    );
+}
+
+/// Use the real build manager so that we count commands, including their package
+/// arguments, even when several requests use the same completed build.
+fn overlapping_replays(reuse: bool) -> Vec<String> {
+    use crate::build::{BuildManager, BuildSettings};
+
+    let manifest = CLIPPY_MANIFEST.replace(
+        "[product.clippy]",
+        &format!("[product.clippy]\ndir = \"rust\"\nreuse_packages = {reuse}"),
+    );
+    let mut world = lint_world(&manifest);
+    let settings = &world.checks.settings;
+    world.ctx.builds = Arc::new(BuildManager::new(
+        BuildSettings {
+            manifest: settings.manifest.clone().into(),
+            checks: world.ctx.config.repository.checks.clone(),
+            records: world.dir.join("build-records"),
+            cores: 1,
+            class: Class::Land,
+            ignite: settings.ignite_exe.clone(),
+            shims: settings.shims.clone(),
+        },
+        world.launcher.clone(),
+        world.git.clone(),
+        Arc::new(trees(&world, &[])),
+    ));
+    // The scripted Cargo tree reports the same features for every selection.
+    *world.launcher.nextest_run.lock().unwrap() = "dep v1|\nleaf v1|\nother v1|\n".to_owned();
+    let gate = ChecksGate {
+        checks: daemon(&world, memory(), trees(&world, &[])),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    // Ask for fresh diagnostics even when a previous pass would supply a verdict.
+    let mut options = gate_options("replay");
+    options.rerun = true;
+    let replay = |packages: &[&str], warning: bool| {
+        // Give the check and its confirmation the same diagnostic on this pass.
+        let result = if warning { "fail" } else { "pass" };
+        world.launcher.script("clippy:leaf", &[Some(result); 2]);
+        let checks: Vec<_> = packages
+            .iter()
+            .map(|p| name(&format!("clippy:{p}")))
+            .collect();
+        let verdicts =
+            gate.run_checks_and_families(&world.ctx, &tree, &checks, &[], None, &options);
+        assert_eq!(verdicts.len(), checks.len(), "{verdicts:?}");
+        for check in checks {
+            let expected = if warning && check == name("clippy:leaf") {
+                Outcome::Fail
+            } else {
+                Outcome::Pass
+            };
+            assert!(
+                verdicts
+                    .iter()
+                    .any(|v| v.check == check && v.outcome == expected),
+                "{check} expected {expected:?} in {verdicts:?}"
+            );
+        }
+    };
+    replay(&["dep", "leaf"], false);
+    fs::create_dir_all(world.dir.join("rust/target")).unwrap();
+    fs::write(world.dir.join("rust/target/output"), "built").unwrap();
+
+    let edit = |package: &str, version: char| {
+        let dir = format!("rust/{package}");
+        let source = format!("{dir}/src/lib.rs");
+        fs::write(
+            world.dir.join(&source),
+            format!("pub fn {package}_{version}() {{}}"),
+        )
+        .unwrap();
+        for path in [source.as_str(), &dir, "rust"] {
+            world
+                .git
+                .set_object(path, Oid::new(version.to_string().repeat(40)).unwrap());
+        }
+    };
+    // A change to dep expires the pair's build, but leaves leaf current.
+    edit("dep", 'b');
+    let all = ["dep", "leaf", "other"];
+    replay(&all, true);
+
+    // The dependency and its caller both need to be built again.
+    edit("leaf", 'c');
+    replay(&all, false);
+    world
+        .git
+        .set_object("data/embedded.txt", Oid::new("d".repeat(40)).unwrap());
+    replay(&all, false);
+
+    // Cargo already reported workspace features for all three together.
+    // Building dep alone now would enable a different feature on leaf.
+    edit("dep", 'e');
+    *world.launcher.nextest_run.lock().unwrap() = "dep v1|\nleaf v1|extra\n".to_owned();
+    replay(&all, false);
+    world
+        .launcher
+        .commands("clippy")
+        .iter()
+        .map(|args| args.join(" "))
+        .collect()
+}
+
+#[test]
+fn overlapping_clippy_builds_keep_diagnostics_and_rebuild_changed_inputs() {
+    let pair = "clippy build -p dep -p leaf";
+    let all = "clippy build -p dep -p leaf -p other";
+    assert_eq!(overlapping_replays(false), [pair, all, all, all, all]);
+    assert_eq!(
+        overlapping_replays(true),
+        [pair, "clippy build -p dep -p other", pair, all, all]
     );
 }

@@ -100,7 +100,7 @@ impl BuildManager {
         match self.differing_features(&plan) {
             Ok(differing) if differing.is_empty() => {
                 // Both a whole build and compatible held package selections can
-                // already have compiled all or part of the requested test binaries.
+                // already have compiled all or part of the requested packages.
                 if !plan.request.packages.is_empty() {
                     if self.whole_current(tree, product) {
                         return BuildResult::Current;

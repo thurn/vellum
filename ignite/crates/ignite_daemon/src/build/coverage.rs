@@ -1,5 +1,5 @@
-//! A larger Cargo test build, or several compatible builds on the same tree,
-//! can supply the binaries for a later subset or overlapping selection.
+//! Compatible Cargo builds on the same tree can supply the outputs for a
+//! later subset or overlapping selection.
 //! A build also records each package's inputs, so a tip advance that changes one
 //! package need not expire the other packages that command built.
 
@@ -36,7 +36,7 @@ impl Inputs {
                 .build
                 .split_whitespace()
                 .any(|word| word == PACKAGES)
-            && test_build(&product.build))
+            && (product.reuse_packages || test_build(&product.build)))
         .then_some(Self {
             graph,
             tracked,
@@ -168,7 +168,7 @@ impl State {
 
 impl BuildManager {
     /// Record only the targets of the command that succeeded, including when it
-    /// combined several callers. Every stamped binary uses workspace features.
+    /// combined several callers. Every stamped package uses workspace features.
     pub(super) fn package_build(&self, plan: &Plan) -> Option<PackageBuild> {
         let inputs = plan.coverage.as_ref()?;
         if !plan.request.packages.is_empty() && !self.equivalent_features(plan) {
@@ -213,16 +213,14 @@ impl BuildManager {
     }
 
     /// Which packages of `plan` are already built and current under held
-    /// compatible Cargo test builds on the same tree, with identical Cargo
+    /// compatible Cargo builds on the same tree, with identical Cargo
     /// feature resolution and intact outputs.
     pub(super) fn covered_packages(&self, plan: &Plan, requested: &[String]) -> BTreeSet<String> {
         let packages = &plan.request.packages;
         if plan.measurement.is_some()
             || packages.is_empty()
             || requested.iter().any(|p| packages.binary_search(p).is_err())
-            || !plan.product.inputs.contains(&InputPattern::CrateClosure)
-            || plan.product.outputs.is_empty()
-            || !test_build(&plan.product.build)
+            || plan.coverage.is_none()
         {
             return BTreeSet::new();
         }
@@ -308,7 +306,7 @@ impl BuildManager {
         covered
     }
 
-    /// Reduce a partially covered Cargo test build to only its uncovered
+    /// Reduce a partially covered Cargo build to only its uncovered
     /// packages when Cargo resolves the exact same workspace features for them.
     pub(super) fn narrow_plan(&self, plan: &Plan, covered: &BTreeSet<String>) -> Option<Plan> {
         if covered.is_empty() || covered.len() >= plan.request.packages.len() {

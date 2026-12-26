@@ -41,7 +41,7 @@ pub(super) fn product_hash(
     cargo_ids: &[(String, ignite_core::ids::Oid)],
 ) -> InputHash {
     let mut command = vec![args.join(" ")];
-    if args.first().is_some_and(|arg| arg == "cargo") {
+    if product.reuse_packages || args.first().is_some_and(|arg| arg == "cargo") {
         let dir = product.dir.as_deref().unwrap_or_default();
         let settings: Vec<_> = cargo_ids
             .iter()

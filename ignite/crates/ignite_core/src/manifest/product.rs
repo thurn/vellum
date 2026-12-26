@@ -34,6 +34,10 @@ pub struct Product {
     /// replaced by a successful test build can supply a snapshot of the named product.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub test_programs: BTreeMap<String, String>,
+    /// The command wraps Cargo with its default features and keeps each selected
+    /// package's outputs independently. A later build may omit current packages.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reuse_packages: bool,
     /// A product with only path inputs that still writes compiled build outputs.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub compiles: bool,

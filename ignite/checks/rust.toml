@@ -477,6 +477,9 @@ outputs = ["target", "engine/target/debug"]
 # every unit's result is kept and the `clippy` family's run replays them (rust.py, `CLIPPY`).
 # The `client-clippy` product builds in the same directory and reuses these units.
 [product.clippy]
+# The wrapper checks all targets with Cargo's default features. The runner
+# requests diagnostics for every selected package, including ones already built.
+reuse_packages = true
 compiles = true
 dir = "engine"
 build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.rust clippy build {packages}"

@@ -302,17 +302,10 @@ fn split_graph() -> CrateGraph {
 
 fn tests_in(dir: &str, exclude: &[&str]) -> Product {
     Product {
-        build: "cargo test --no-run {packages}".to_owned(),
         dir: Some(dir.to_owned()),
-        inputs: vec![InputPattern::CrateClosure],
-        outputs: vec!["target".to_owned()],
-        used_outputs: Vec::new(),
-        cold_gb: None,
-        programs: Vec::new(),
-        test_programs: std::collections::BTreeMap::new(),
         compiles: true,
-        grows: false,
         exclude: names(exclude),
+        ..product("cargo test --no-run {packages}", &["crate-closure"])
     }
 }
 

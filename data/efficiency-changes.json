@@ -4335,5 +4335,10 @@
     "label": "A `tier:light` or `tier:sonnet` ticket that leaves the kernel alone no longer runs `just count-gate`, and `set-epic` no longer asks it to. Those tickets ran it more than other tickets did (2.1 agent-hours in the week to December 26, 2026), and no change of theirs that reported a count broke the 1% limit by itself. The daily `counts` run judges what has landed.",
     "metric": "repeated-command agent-hours a week for run just count-gate in tier:sonnet",
     "expect": "down"
+  },
+  {
+    "label": "A repeated landing builds Clippy only for packages whose inputs changed or whose previous build did not cover the requested features.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
