@@ -13,7 +13,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MnemonicBetrayal
     .abilities(&[
         Ability::spell().effect(&sequence(&[
-            exile(cards_in(Zone::Graveyard, &Players::EachOpponent, Filter::Any)),
+            exile(cards_in(
+                Zone::Graveyard,
+                &Players::EachOpponent,
+                Filter::Any,
+            )),
             permit_cast(
                 you(),
                 those(),
@@ -32,19 +36,20 @@ pub static CARD: CardDef = Printed::MnemonicBetrayal
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "every card left in exile goes back at the next end step",
-    )
-    .battlefield(P0, &[Card::Island, Card::Island, Card::Swamp])
-    .hand(P0, &[Card::MnemonicBetrayal])
-    .graveyard(P1, &[Prop::Instant, Prop::Flier])
-    .actions(&[
-        ME.casts(Card::MnemonicBetrayal),
-        Resolve,
-        THEM.has_cards(Zone::Exile, 2),
-        ME.has(Zone::Exile, Card::MnemonicBetrayal, 1),
-        advance_to(2, TurnStep::Upkeep),
-        THEM.has(Zone::Graveyard, Prop::Instant, 1),
-        THEM.has(Zone::Graveyard, Prop::Flier, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("every card left in exile goes back at the next end step")
+                .battlefield(P0, &[Card::Island, Card::Island, Card::Swamp])
+                .hand(P0, &[Card::MnemonicBetrayal])
+                .graveyard(P1, &[Prop::Instant, Prop::Flier])
+                .actions(&[
+                    ME.casts(Card::MnemonicBetrayal),
+                    Resolve,
+                    THEM.has_cards(Zone::Exile, 2),
+                    ME.has(Zone::Exile, Card::MnemonicBetrayal, 1),
+                    advance_to(2, TurnStep::Upkeep),
+                    THEM.has(Zone::Graveyard, Prop::Instant, 1),
+                    THEM.has(Zone::Graveyard, Prop::Flier, 1),
+                ]),
+        ];
 }

@@ -17,18 +17,20 @@ const INSTANT_OR_SORCERY_CARDS: Amount = Amount::Sum(
         zone: Zone::Exile,
         filter: Filter::All(&[Filter::Owned(&Players::You), instant_or_sorcery()]),
     }),
-    &Amount::Count(&cards_in(Zone::Graveyard, &Players::You, instant_or_sorcery())),
+    &Amount::Count(&cards_in(
+        Zone::Graveyard,
+        &Players::You,
+        instant_or_sorcery(),
+    )),
 );
 pub static EMBLEM: CardDef = card(
     "Ral, Izzet Viceroy Emblem",
-    &[
-        Face::EMPTY.abilities(&[Ability::triggered(&Trigger::casts(
-            Players::You,
-            instant_or_sorcery(),
-        ))
-        .target(&TargetSpec::any_target())
-        .effect(&sequence(&[deal_damage_to_any_target(4), draw(you(), 2)]))]),
-    ],
+    &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::casts(
+        Players::You,
+        instant_or_sorcery(),
+    ))
+    .target(&TargetSpec::any_target())
+    .effect(&sequence(&[deal_damage_to_any_target(4), draw(you(), 2)]))])],
 );
 pub static CARD: CardDef = Printed::RalIzzetViceroy
     .abilities(&[

@@ -28,9 +28,8 @@ pub static CARD: CardDef = card_with_shape(
     Card::DiscoveryDispersal,
     PrintedShape::Discovery,
     &[
-        Printed::Discovery.abilities(&[
-            Ability::spell().effect(&sequence(&[surveil(you(), 2), draw(you(), 1)])),
-        ]),
+        Printed::Discovery
+            .abilities(&[Ability::spell().effect(&sequence(&[surveil(you(), 2), draw(you(), 1)]))]),
         Printed::Dispersal.abilities(&[Ability::spell().effect(&sequence(&[
             for_each_player(
                 Players::EachOpponent,
