@@ -65,6 +65,12 @@ pub trait Yields {
 
     /// Waits until the command holds again what it gave up. `false` when it is not to run.
     fn wait_for_turn(&self) -> bool;
+
+    /// The arguments to start the command with, when they changed since it asked for cores.
+    /// Asked once, when the command has its cores and what it gave up.
+    fn arguments(&self) -> Option<Vec<String>> {
+        None
+    }
 }
 
 pub trait Launcher: Send + Sync {

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ignite_core::protocol::Class;
-use ignite_core::traits::{Builds, CommandSpec, Launcher, Reserve, RunResult};
+use ignite_core::traits::{Builds, CommandSpec, Launcher, Reserve, RunResult, Yields};
 
 use super::*;
 use crate::build::{BuildManager, BuildSettings};
@@ -36,6 +36,8 @@ pub(super) struct DisjointLauncher {
     fail_test: Mutex<Option<String>>,
     pub(super) solo_feature: Mutex<BTreeMap<String, String>>,
     suffix: Mutex<String>,
+    /// What happens while the next build waits for cores.
+    while_queued: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl DisjointLauncher {
@@ -48,6 +50,29 @@ impl DisjointLauncher {
 }
 
 impl Launcher for DisjointLauncher {
+    fn run_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        output: &dyn Fn(&Path),
+    ) -> RunResult {
+        let queued = self.while_queued.lock().unwrap().take();
+        if let Some(queued) = queued {
+            held.give_up();
+            queued();
+            // A command that waited for its turn holds its outputs again.
+            assert!(held.take_back() || held.wait_for_turn());
+        }
+        let args = held.arguments().unwrap_or_else(|| spec.args.clone());
+        self.run_with_output(
+            &CommandSpec {
+                args,
+                ..spec.clone()
+            },
+            output,
+        )
+    }
+
     fn run(&self, spec: &CommandSpec) -> RunResult {
         let args = &spec.args;
         if args.starts_with(&["cargo".to_owned(), "tree".to_owned()]) {
@@ -78,7 +103,10 @@ impl Launcher for DisjointLauncher {
         if matches!(args.get(1).map(String::as_str), Some("build" | "test")) {
             for pair in args.windows(2).filter(|pair| pair[0] == "--bin") {
                 let exe = format!("{}{}", pair[1], std::env::consts::EXE_SUFFIX);
-                let source = fs::read(self.dir.join("game/cards/src/lib.rs")).unwrap();
+                let mut source = fs::read(self.dir.join("game/cards/src/lib.rs")).unwrap();
+                if let Some(at) = args.iter().position(|arg| arg == "--features") {
+                    source.extend(args[at + 1].bytes());
+                }
                 replace_program(&self.dir.join("target").join(exe), source);
             }
             self.builds.lock().unwrap().push(args.clone());
@@ -311,6 +339,7 @@ pub(super) fn workspace_with_packages(
         fail_test: Mutex::default(),
         solo_feature: Mutex::default(),
         suffix: Mutex::new("1".into()),
+        while_queued: Mutex::default(),
     });
     let builds = Arc::new(BuildManager::new(
         BuildSettings {

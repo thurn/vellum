@@ -10,6 +10,7 @@ use ignite_core::ids::InputHash;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::BuildResult;
 
+use super::pending::Waiting;
 use super::store::Change;
 use super::{BuildManager, Plan, Request, State, lock, outputs_overlap};
 use crate::steps::leave::Kept;
@@ -37,6 +38,9 @@ pub(super) struct Flight {
     /// The build waits for commands that read its outputs, or for cores (`queued`), so it
     /// reserves none of its outputs. It changes only under the manager's state lock.
     aside: AtomicBool,
+    /// The program this build makes, when it can also make the programs that later requests ask
+    /// for while it waits for cores.
+    pub(super) program: Option<Waiting>,
 }
 
 /// What a build that stands aside finds when it asks for its outputs again.
@@ -79,6 +83,7 @@ impl Flight {
             waiters: AtomicU32::new(0),
             abandoned: AtomicBool::new(false),
             aside: AtomicBool::new(false),
+            program: None,
         }
     }
 

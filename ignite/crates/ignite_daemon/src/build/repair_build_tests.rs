@@ -7,7 +7,7 @@ use crate::supervise::ResultFile;
 
 /// What Cargo printed when the test target `session` failed to link in a landing tree whose
 /// incremental build was damaged, shortened.
-const LINK_FAILURE: &str = "\
+pub(super) const LINK_FAILURE: &str = "\
 error: linking with `cc` failed: exit status: 1
   = note: Undefined symbols for architecture arm64:
             \"__RINvNtCs8Mbv00yxnRz_4core3ptr9drop_glue…7session.llvm.6201283016186011144\", referenced from:

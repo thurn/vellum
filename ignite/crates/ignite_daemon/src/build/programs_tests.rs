@@ -290,7 +290,7 @@ fn only_a_successful_build_that_replaces_the_selected_program_can_supply_it() {
     }
 }
 
-fn staged_pair(name: &str, other: &str) -> Fixture {
+pub(super) fn staged_pair(name: &str, other: &str) -> Fixture {
     let f = fixture(name, false);
     fs::create_dir_all(f.dir.join("checks")).unwrap();
     fs::write(
@@ -332,7 +332,7 @@ fn stage_pair(f: &Fixture) -> ignite_core::traits::PendingGuard {
     f.manager.stage_pending(&tree(), &requests)
 }
 
-const OTHER: &str = "cargo build --profile test -p b --lib --bin other";
+pub(super) const OTHER: &str = "cargo build --profile test -p b --lib --bin other";
 
 #[test]
 fn a_program_only_adds_a_pending_target_with_matching_inputs_and_flags() {

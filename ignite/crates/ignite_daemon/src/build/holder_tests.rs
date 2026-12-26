@@ -80,9 +80,13 @@ fn a_build_waiting_for_another_sessions_test_does_not_name_it() {
 }
 
 impl TestLauncher {
-    /// Waits as the supervised launcher does while `cores_busy` is set. The error is the
-    /// result of a command that is not to run.
-    pub(crate) fn wait_for_cores(&self, held: &dyn Yields) -> std::result::Result<(), RunResult> {
+    /// Waits as the supervised launcher does while `cores_busy` is set, and returns the command
+    /// to start. The error is the result of a command that is not to run.
+    pub(crate) fn wait_for_cores(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+    ) -> std::result::Result<CommandSpec, RunResult> {
         while self.with(|s| s.cores_busy) {
             held.give_up();
             self.with(|s| s.queued += 1);
@@ -104,8 +108,91 @@ impl TestLauncher {
                 });
             }
         }
-        Ok(())
+        let args = held.arguments().unwrap_or_else(|| spec.args.clone());
+        Ok(CommandSpec {
+            args,
+            ..spec.clone()
+        })
     }
+}
+
+/// `programs` waits for cores when `other` is asked for. Returns the fixture, their results and
+/// the commands, once `meanwhile` has run and the cores have come.
+fn late_sibling(
+    name: &str,
+    meanwhile: impl FnOnce(&Fixture),
+) -> (Fixture, [BuildResult; 2], Vec<Vec<String>>) {
+    let f = programs_tests::staged_pair(name, programs_tests::OTHER);
+    f.launcher.with(|s| s.cores_busy = true);
+    let ask = |product| {
+        let manager = Arc::clone(&f.manager);
+        thread::spawn(move || manager.ensure(&tree(), product, &[]))
+    };
+    let first = ask("programs");
+    f.launcher.wait_for(|s| s.queued == 1);
+    meanwhile(&f);
+    let second = ask("other");
+    until_waiting(&f.manager, (0, 1));
+    f.launcher.with(|s| {
+        s.cores_busy = false;
+        s.granted = 1;
+    });
+    let results = [first.join().unwrap(), second.join().unwrap()];
+    let builds = f.launcher.builds();
+    (f, results, builds)
+}
+
+fn makes(build: &[String], bin: &str) -> bool {
+    build.windows(2).any(|pair| pair == ["--bin", bin])
+}
+
+/// The sibling's sources are newer than those the waiting build was asked for, so one command
+/// cannot answer both.
+#[test]
+fn a_sibling_asked_for_after_an_edit_is_built_from_the_new_inputs() {
+    let (f, _, builds) = late_sibling("late-edited", |f| f.git.set_object("b", oid('2')));
+    assert_eq!(builds.len(), 2);
+    assert!(makes(&builds[0], "tool") && !makes(&builds[0], "other"));
+    assert!(makes(&builds[1], "other") && !makes(&builds[1], "tool"));
+    assert!(f.manager.current(&tree(), "other", &[]));
+    assert!(!f.manager.current(&tree(), "programs", &[]));
+}
+
+/// A failure of the command that took the sibling in says nothing about either program alone.
+#[test]
+fn a_failed_build_that_took_a_sibling_in_leaves_each_to_build_alone() {
+    let (f, results, builds) = late_sibling("late-failed", |f| {
+        f.launcher
+            .with(|s| s.fail_with.push_back("compile error".into()));
+    });
+    let both: Vec<_> = builds
+        .iter()
+        .map(|build| (makes(build, "tool"), makes(build, "other")))
+        .collect();
+    assert_eq!(both, [(true, true), (true, false), (false, true)]);
+    for result in results {
+        assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    }
+    assert!(f.manager.current(&tree(), "programs", &[]));
+    assert!(f.manager.current(&tree(), "other", &[]));
+}
+
+/// A repair of a damaged directory runs the command again, and must make the sibling too
+/// before its program is published.
+#[test]
+fn a_repaired_build_makes_the_sibling_it_took_in_again() {
+    let (f, results, builds) = late_sibling("late-damaged", |f| {
+        f.launcher.with(|s| {
+            s.fail_with
+                .push_back(crate::build::tests::repair::LINK_FAILURE.into());
+        });
+    });
+    assert_eq!(builds.len(), 2);
+    assert_eq!(builds[0], builds[1]);
+    assert!(makes(&builds[1], "tool") && makes(&builds[1], "other"));
+    assert!(matches!(results[0], BuildResult::Built { .. }));
+    assert_eq!(results[1], BuildResult::Current);
+    assert!(f.manager.current(&tree(), "other", &[]));
 }
 
 /// A fixture whose `tests` and `fixed` share only the directory `units`, and whose builds wait

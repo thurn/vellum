@@ -4440,5 +4440,10 @@
     "label": "`ignite test` of a bare glob such as `*name*` no longer builds a package the branch changes when that package can hold no match and mentions no piece of the name. A two-package fixture whose changed library package says nothing of the name builds one package, down from two, and runs the same test.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "When a check asks for one engine program while the build of the other waits for cores, that build makes both with one Cargo command instead of a second build going first.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

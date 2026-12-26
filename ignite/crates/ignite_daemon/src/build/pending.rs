@@ -1,7 +1,12 @@
 //! Combine program targets or package subsets already waiting on an overlapping writer. There is no
 //! delay to gather requests. The owner pays once and the other callers find their
 //! exact stamps after publication. A failed union cannot blame any one package.
+//!
+//! A program's build looks for such requests again when its cores come ([`Late`]). It chose its
+//! targets before it waited for them, which can take minutes, so a request for a sibling program
+//! that came meanwhile used to start a second Cargo command for the same libraries.
 
+use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::File;
 use std::path::PathBuf;
@@ -34,6 +39,55 @@ pub(super) struct Waiting {
     retry: bool,
 }
 
+impl Waiting {
+    fn new(plan: &Plan, retry: bool) -> Self {
+        Self {
+            plan: plan.clone(),
+            work: work(),
+            activity: steps::current(),
+            retry,
+        }
+    }
+
+    /// Whether one Cargo command can answer this request and one for `plan` that `owner` makes.
+    fn combines(&self, plan: &Plan, retry: bool, owner: &Work) -> bool {
+        self.retry == retry
+            && self.work == *owner
+            && self.plan.reserve == plan.reserve
+            && self.plan.sweep_cores == plan.sweep_cores
+            && if plan.request.packages.is_empty() {
+                program_pair(plan, &self.plan)
+            } else {
+                compatible(plan, &self.plan)
+            }
+    }
+
+    /// Whether the build of this program will also make `plan`'s, which the calling thread asks
+    /// for, if it has not started yet.
+    pub(super) fn takes_in(&self, plan: &Plan, retry: bool) -> bool {
+        eligible(plan) && self.combines(plan, retry, &work())
+    }
+}
+
+/// Where a program's build puts the requests it finds when its cores come.
+pub(super) struct Late<'a> {
+    pub(super) group: &'a RefCell<Option<Group>>,
+    pub(super) retry: bool,
+}
+
+impl Late<'_> {
+    /// Looks for requests to take in, and returns the arguments that build them too.
+    pub(super) fn collect(&self, manager: &BuildManager, plan: &Plan) -> Option<Vec<String>> {
+        *self.group.borrow_mut() = manager.collect_pending(plan, self.retry);
+        self.combined().map(|plan| plan.args)
+    }
+
+    /// The plan of the command that ran, when it took in other requests.
+    pub(super) fn combined(&self) -> Option<Plan> {
+        Some(self.group.borrow().as_ref()?.combined.clone())
+    }
+}
+
 fn eligible(plan: &Plan) -> bool {
     plan.measurement.is_none()
         && (!plan.request.packages.is_empty() || programs::binary(plan).is_some())
@@ -57,14 +111,16 @@ impl Pending {
             return None;
         }
         self.requests.retain(|entry| entry.strong_count() != 0);
-        let waiting = Arc::new(Waiting {
-            plan: plan.clone(),
-            work: work(),
-            activity: steps::current(),
-            retry,
-        });
+        let waiting = Arc::new(Waiting::new(plan, retry));
         self.requests.push(Arc::downgrade(&waiting));
         Some(waiting)
+    }
+
+    /// What lets requests for sibling programs wait for the build of `plan`. `None` for a
+    /// program that has to build alone, and for a build of anything else.
+    pub(super) fn program(&self, plan: &Plan, retry: bool) -> Option<Waiting> {
+        (eligible(plan) && programs::binary(plan).is_some() && !self.solo.contains(&plan.request))
+            .then(|| Waiting::new(plan, retry))
     }
 
     fn candidates(
@@ -79,22 +135,14 @@ impl Pending {
             .iter()
             .filter_map(Weak::upgrade)
             .filter(|other| {
-                other.retry == retry
+                other.combines(plan, retry, &owner)
                     && !self.solo.contains(&other.plan.request)
                     && held.get(&other.plan.request) != Some(&other.plan.hash)
                     && (retry
                         || failed
                             .get(&other.plan.request)
                             .is_none_or(|(hash, _)| *hash != other.plan.hash))
-                    && other.work == owner
                     && !other.activity.as_ref().is_some_and(|a| a.cancelled())
-                    && other.plan.reserve == plan.reserve
-                    && other.plan.sweep_cores == plan.sweep_cores
-                    && if plan.request.packages.is_empty() {
-                        program_pair(plan, &other.plan)
-                    } else {
-                        compatible(plan, &other.plan)
-                    }
             })
             .map(|other| other.plan.clone())
             .collect()
@@ -301,17 +349,23 @@ impl BuildManager {
 
 pub(super) fn run_group(
     plan: &Plan,
-    group: Option<&mut Group>,
+    group: &RefCell<Option<Group>>,
     mut run: impl FnMut(&Plan) -> (BuildResult, bool),
     stopped: &dyn Fn() -> bool,
 ) -> (BuildResult, bool) {
-    let Some(group) = group else {
-        return run(plan);
-    };
-    let (combined, _) = run(&group.combined);
-    let BuildResult::Failed { usage, .. } = combined else {
-        group.succeeded = true;
-        return (combined, false);
+    let planned = group.borrow().as_ref().map(|group| group.combined.clone());
+    let (combined, remember) = run(planned.as_ref().unwrap_or(plan));
+    // The command may have taken in requests just before it started.
+    let usage = {
+        let mut group = group.borrow_mut();
+        let Some(group) = group.as_mut() else {
+            return (combined, remember);
+        };
+        let BuildResult::Failed { usage, .. } = &combined else {
+            group.succeeded = true;
+            return (combined, false);
+        };
+        *usage
     };
     if stopped() {
         return (combined, false);

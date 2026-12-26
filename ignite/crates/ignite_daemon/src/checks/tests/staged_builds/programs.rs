@@ -253,3 +253,101 @@ programs = ["target/dump"]"#;
     assert!(ask(&["dump"]).is_empty());
     assert_eq!(ask(&["player", "dump"]), ["player"]);
 }
+
+/// Runs `work` on a thread of its own, and returns once it waits for the running build or has
+/// started one itself.
+fn overlap(
+    builds: &Arc<BuildManager>,
+    compiler: &Arc<DisjointLauncher>,
+    work: impl FnOnce(&BuildManager) + Send + 'static,
+) -> Box<dyn FnOnce() + Send> {
+    let (builds, compiler) = (Arc::clone(builds), Arc::clone(compiler));
+    Box::new(move || {
+        let manager = Arc::clone(&builds);
+        let asking = std::thread::spawn(move || work(&manager));
+        while builds.waiting() == (0, 0)
+            && compiler.builds.lock().unwrap().is_empty()
+            && !asking.is_finished()
+        {
+            std::thread::yield_now();
+        }
+    })
+}
+
+/// What a command that needs `bin` would run.
+fn runs(world: &World, bin: &str) -> String {
+    let _check = programs::enter(vec![programs::hold(&world.dir, bin).unwrap().unwrap()]);
+    let (_, paths) = programs::variable().unwrap();
+    let snapshot = std::env::split_paths(&paths).next().unwrap();
+    let exe = format!("{bin}{}", std::env::consts::EXE_SUFFIX);
+    fs::read_to_string(snapshot.join("target").join(exe)).unwrap()
+}
+
+/// The `--bin` targets of each Cargo build since the last call.
+fn built(compiler: &DisjointLauncher) -> Vec<Vec<String>> {
+    std::mem::take(&mut *compiler.builds.lock().unwrap())
+        .iter()
+        .map(|args| {
+            let bins = args.windows(2).filter(|pair| pair[0] == "--bin");
+            bins.map(|pair| pair[1].clone()).collect()
+        })
+        .collect()
+}
+
+/// One family's program waits for cores when others ask for its sibling and for the program
+/// itself. Each used to compile: the sibling's build went first with a Cargo command of its own.
+#[test]
+fn a_program_asked_for_while_its_sibling_waits_for_cores_is_built_with_it() {
+    let (world, _, _, builds, compiler) = workspace(&manifest());
+    let tree = TreeId::new("tree-01").unwrap();
+    let ask = |queued: Box<dyn FnOnce() + Send>, first: &str| {
+        *compiler.while_queued.lock().unwrap() = Some(queued);
+        builds.ensure(&tree, first, &[]);
+        // Joins the sibling's request, whichever build answered it.
+        for bin in ["player", "dump", "player"] {
+            builds.ensure(&tree, bin, &[]);
+        }
+        built(&compiler)
+    };
+    let request = |bin: &'static str| {
+        let tree = tree.clone();
+        overlap(&builds, &compiler, move |builds| {
+            builds.ensure(&tree, bin, &[]);
+        })
+    };
+
+    assert_eq!(ask(request("dump"), "player"), [["player", "dump"]]);
+    assert_eq!(runs(&world, "player"), CARDS_V1);
+    assert_eq!(runs(&world, "dump"), CARDS_V1);
+
+    // An edit makes both old. They are built together from the new source.
+    let cards = "game/cards/src/lib.rs";
+    change_file(&world, cards, "game/cards", CARDS_CODE, 'c');
+    assert_eq!(ask(request("player"), "dump"), [["dump", "player"]]);
+    assert_eq!(runs(&world, "player"), CARDS_CODE);
+    assert_eq!(runs(&world, "dump"), CARDS_CODE);
+}
+
+/// A program of the same sources with other features cannot share the command or the binary, as
+/// for a client built with and without its window. Each is still built only once.
+#[test]
+fn programs_with_other_features_are_built_apart_and_once() {
+    let text = manifest();
+    let dump = "--lib --bin dump";
+    assert!(text.contains(dump));
+    let text = text.replace(dump, "--features window --lib --bin dump");
+    let (world, _, _, builds, compiler) = workspace(&text);
+    let tree = TreeId::new("tree-01").unwrap();
+    let other = tree.clone();
+    *compiler.while_queued.lock().unwrap() = Some(overlap(&builds, &compiler, move |builds| {
+        builds.ensure(&other, "dump", &[]);
+    }));
+    for bin in ["player", "dump", "player", "dump"] {
+        builds.ensure(&tree, bin, &[]);
+    }
+    let mut calls = built(&compiler);
+    calls.sort();
+    assert_eq!(calls, [["dump"], ["player"]]);
+    assert_eq!(runs(&world, "player"), CARDS_V1);
+    assert_eq!(runs(&world, "dump"), format!("{CARDS_V1}window"));
+}

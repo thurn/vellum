@@ -1,5 +1,6 @@
 //! Join a running build or reserve its outputs before asking for space and running it.
 
+use std::cell::RefCell;
 use std::path::{Component, Path};
 use std::sync::{Arc, PoisonError};
 
@@ -7,6 +8,7 @@ use ignite_core::traits::BuildResult;
 
 use super::flight::{FlightGuard, STOP_RECHECK, is_prebuild};
 use super::growth::FlightKey;
+use super::pending::Late;
 use super::{BuildManager, Flight, Plan, Request, State, Usage, lock, programs};
 use crate::steps::waited::{BuildWait, waiting_with_progress};
 use crate::steps::{Activity, Kind, Waiting};
@@ -31,12 +33,23 @@ impl State {
     /// A build that waits for readers lets a build go first that can start now. One of its own
     /// product waits, so that the two can still become one command, and so does a build that
     /// is only `guessing` at what the tree will need.
-    fn output_blocker(&self, plan: &Plan, guessing: bool) -> Option<(&FlightKey, &Arc<Flight>)> {
+    ///
+    /// A sibling program also waits for a build that has yet to start, which then makes both.
+    fn output_blocker(
+        &self,
+        plan: &Plan,
+        guessing: bool,
+        retry: bool,
+    ) -> Option<(&FlightKey, &Arc<Flight>)> {
         let outputs = &plan.product.outputs;
         let goes_first = |held: &Request, flight: &Flight| {
             flight.stands_aside()
                 && !guessing
                 && held.product != plan.request.product
+                && !flight
+                    .program
+                    .as_ref()
+                    .is_some_and(|program| program.takes_in(plan, retry))
                 && self.outputs_free(&plan.path, outputs)
         };
         self.flights.iter().find(|((held, _), flight)| {
@@ -206,7 +219,7 @@ impl BuildManager {
                 return result.unwrap_or_else(|| self.stopped_waiting(plan, Some(&blocker)));
             }
             let guessing = activity.as_deref().is_some_and(is_prebuild);
-            let blocker = state.output_blocker(plan, guessing);
+            let blocker = state.output_blocker(plan, guessing, retry_failure);
             // Foreground builds still take priority over speculative work.
             if !guessing {
                 state.stop_guesses(plan, compiled, blocker.map(|busy| busy.0));
@@ -252,11 +265,9 @@ impl BuildManager {
         drop(queued);
         drop(waiting);
         let owner = activity.as_deref().map(describe_owner);
-        let flight = Arc::new(Flight::new(
-            plan.product.outputs.clone(),
-            owner,
-            activity.as_ref(),
-        ));
+        let mut flight = Flight::new(plan.product.outputs.clone(), owner, activity.as_ref());
+        flight.program = state.pending.program(plan, retry_failure);
+        let flight = Arc::new(flight);
         state.flights.insert(flight_key, Arc::clone(&flight));
         state.started += 1;
         drop(state);
@@ -335,7 +346,11 @@ impl BuildManager {
             guard.finish_measurement(&result);
             return result;
         }
-        let mut group = self.collect_pending(plan, retry_failure);
+        let group = RefCell::new(self.collect_pending(plan, retry_failure));
+        let late = guard.flight.program.is_some().then_some(Late {
+            group: &group,
+            retry: retry_failure,
+        });
         let mut package_build = None;
         let (result, remember) = if cancelled() {
             (self.stopped_waiting(plan, None), false)
@@ -343,9 +358,10 @@ impl BuildManager {
             let key = (plan.request.clone(), plan.hash.clone());
             self.measuring(&key, || {
                 let needs_slot = prepared.is_some();
-                // The members of a combined build would start their own if this one stood aside.
-                let alone = group.is_none();
                 let run = |plan: &Plan| {
+                    // The members of a combined build would start their own if this one stood
+                    // aside.
+                    let alone = group.borrow().is_none();
                     if needs_slot && prepared.is_none() {
                         return (
                             self.failure(&plan.request.product, "the repair lost its build slot"),
@@ -357,7 +373,14 @@ impl BuildManager {
                     let programs = self.test_programs(plan);
                     let outcome = {
                         let outputs = alone.then_some(&mut writer);
-                        self.run(plan, &guard, &mut prepared, outputs, cancelled)
+                        self.run(
+                            plan,
+                            &guard,
+                            &mut prepared,
+                            outputs,
+                            late.as_ref().filter(|_| alone),
+                            cancelled,
+                        )
                     };
                     if matches!(outcome.0, BuildResult::Built { .. }) {
                         self.publish_test_programs(programs);
@@ -365,9 +388,10 @@ impl BuildManager {
                     }
                     outcome
                 };
-                super::pending::run_group(plan, group.as_mut(), run, cancelled)
+                super::pending::run_group(plan, &group, run, cancelled)
             })
         };
+        let group = group.into_inner();
         if matches!(result, BuildResult::Built { .. }) {
             if let Some(group) = &group {
                 group.publish_programs(self);

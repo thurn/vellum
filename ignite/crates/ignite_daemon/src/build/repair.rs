@@ -32,6 +32,7 @@ use ignite_core::protocol::Usage;
 use ignite_core::traits::{BuildResult, RunResult};
 
 use super::output_locks::OutputLocks;
+use super::pending::Late;
 use super::queued::Queued;
 use super::rejoin::BuildKey;
 use super::room::PreparedBuild;
@@ -703,6 +704,7 @@ impl BuildManager {
         flight: &super::flight::FlightGuard<'_>,
         prepared: &mut Option<PreparedBuild>,
         outputs: Option<&mut Option<OutputLocks>>,
+        late: Option<&Late<'_>>,
         cancelled: &dyn Fn() -> bool,
     ) -> (BuildResult, bool) {
         let targets: Vec<PathBuf> = plan
@@ -714,9 +716,9 @@ impl BuildManager {
         for target in &targets {
             clear_if_suspect(target);
         }
-        let queued = outputs
-            .filter(|outputs| outputs.is_some())
-            .map(|outputs| Queued::new(self, plan, flight, &mut *prepared, outputs, cancelled));
+        let queued = outputs.filter(|outputs| outputs.is_some()).map(|outputs| {
+            Queued::new(self, plan, flight, &mut *prepared, outputs, late, cancelled)
+        });
         let (first, units_file) = match self.run_once(plan, flight.progress(), queued.as_ref()) {
             Ok(ran) => ran,
             Err(failed) => return (failed, false),
@@ -749,7 +751,10 @@ impl BuildManager {
         if cancelled() {
             return (self.stopped_waiting(plan, None), false);
         }
-        let (second, units_file) = match self.run_once(plan, flight.progress(), None) {
+        // Every program the first command was to make is published if this one succeeds.
+        let combined = late.and_then(Late::combined);
+        let again = combined.as_ref().unwrap_or(plan);
+        let (second, units_file) = match self.run_once(again, flight.progress(), None) {
             Ok(ran) => ran,
             Err(failed) => return (failed, false),
         };

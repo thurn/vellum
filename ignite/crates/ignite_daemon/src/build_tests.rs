@@ -114,8 +114,8 @@ impl Launcher for TestLauncher {
         held: &dyn Yields,
         output: &dyn Fn(&Path),
     ) -> RunResult {
-        self.wait_for_cores(held)
-            .map_or_else(|stopped| stopped, |()| self.run_with_output(spec, output))
+        self.wait_for_cores(spec, held)
+            .map_or_else(|stopped| stopped, |s| self.run_with_output(&s, output))
     }
 
     fn run(&self, spec: &CommandSpec) -> RunResult {

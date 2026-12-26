@@ -17,6 +17,7 @@ use ignite_core::traits::{BuildResult, Yields};
 
 use super::flight::{FlightGuard, Turn};
 use super::output_locks::OutputLocks;
+use super::pending::Late;
 use super::room::PreparedBuild;
 use super::{BuildManager, NOT_STARTED, Plan, lock, programs, repair};
 
@@ -28,6 +29,7 @@ pub(super) struct Queued<'a, 'g> {
     prepared: RefCell<&'a mut Option<PreparedBuild>>,
     /// `None` while the build stands aside.
     outputs: RefCell<&'a mut Option<OutputLocks>>,
+    late: Option<&'a Late<'a>>,
     stopped: &'a dyn Fn() -> bool,
     /// Why the build cannot have its outputs back.
     failed: RefCell<Option<BuildResult>>,
@@ -40,6 +42,7 @@ impl<'a, 'g> Queued<'a, 'g> {
         guard: &'a FlightGuard<'g>,
         prepared: &'a mut Option<PreparedBuild>,
         outputs: &'a mut Option<OutputLocks>,
+        late: Option<&'a Late<'a>>,
         stopped: &'a dyn Fn() -> bool,
     ) -> Self {
         Self {
@@ -48,6 +51,7 @@ impl<'a, 'g> Queued<'a, 'g> {
             guard,
             prepared: RefCell::new(prepared),
             outputs: RefCell::new(outputs),
+            late,
             stopped,
             failed: RefCell::new(None),
         }
@@ -124,6 +128,10 @@ impl Yields for Queued<'_, '_> {
         self.reserve_again()
             .map_err(|failed| *self.failed.borrow_mut() = Some(failed))
             .is_ok()
+    }
+
+    fn arguments(&self) -> Option<Vec<String>> {
+        self.late?.collect(self.manager, self.plan)
     }
 }
 

@@ -177,10 +177,17 @@ impl SupervisedLauncher {
         let granted =
             self.grant_yielding(spec, shrinks, cores_file.as_ref(), since, cancelled, held);
         // The grant is released when its guard is dropped, however the caller ends.
-        let Some((held, class, run)) = granted else {
+        let Some((granted, class, run)) = granted else {
             let _ = fs::remove_dir_all(&dir);
             return Launch::Cancelled;
         };
+        // A build can take in requests that came while it waited.
+        let changed = held.and_then(Yields::arguments).map(|args| CommandSpec {
+            args,
+            ..spec.clone()
+        });
+        let spec = changed.as_ref().unwrap_or(spec);
+        let held = granted;
         let grant = held.grant();
         // The scheduler reads the CPU the command uses, from the group its supervisor records
         // once it starts, so cores the command leaves idle can go to waiting requests.
