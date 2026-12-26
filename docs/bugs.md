@@ -45,6 +45,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+
 - A trigger on an activated ability of a permanent (Immolation Shaman) missed an
   ability whose cost sacrificed its own source, such as Evolving Wilds', and
   would have fired on a land channeled from a hand. Nothing kept the source's
@@ -9625,8 +9626,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen.
-  checks the draw.
+  color is chosen. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
