@@ -30,6 +30,7 @@ pub mod scenarios {
     const RAIN: &str = Card::MoltenRain;
     const CITADEL: &str = Card::DarksteelCitadel;
     const DESERT: &str = Card::Wasteland;
+    const REKNIT: &str = Card::Reknit;
 
     const fn raining(name: &'static str) -> Scenario {
         Scenario::new(name)
@@ -65,6 +66,31 @@ pub mod scenarios {
                 ME.targets(Card::Plains),
                 Resolve,
                 THEM.has(Zone::Graveyard, Card::Plains, 1),
+                THEM.life(20),
+            ]),
+        Scenario::new("A basic land regenerates and its controller takes no damage")
+            .interaction(&[REKNIT])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Forest,
+                ],
+            )
+            .battlefield(P1, &[Card::Plains])
+            .hand(P0, &[REKNIT, RAIN])
+            .actions(&[
+                ME.casts(REKNIT),
+                ME.targets(Card::Plains),
+                Resolve,
+                ME.casts(RAIN),
+                ME.targets(Card::Plains),
+                Resolve,
+                THEM.controls(Card::Plains, 1),
+                THEM.tapped(Card::Plains, 1),
                 THEM.life(20),
             ]),
     ];

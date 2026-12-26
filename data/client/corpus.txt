@@ -6254,6 +6254,7 @@ mogg-flunkies/keeps-attacking-after-its-companion-leaves
 mogg-flunkies/silent-arbiter-prevents-mogg-flunkies-from-attacking
 mogg-flunkies/silent-arbiter-prevents-mogg-flunkies-from-blocking
 mogg-flunkies/two-mogg-flunkies-can-attack-together
+molten-rain/a-basic-land-regenerates-and-its-controller-takes-no-damage
 molten-rain/a-destroyed-basic-lands-controller-takes-no-damage
 molten-rain/a-destroyed-nonbasic-lands-controller-takes-2-damage
 molten-rain/an-indestructible-nonbasic-land-stays-and-its-controller-takes-2-damage
