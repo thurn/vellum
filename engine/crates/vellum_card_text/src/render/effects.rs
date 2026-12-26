@@ -252,6 +252,10 @@ impl Ctx {
                 filter,
             })) => vec![self.each_sacrifices_others(filter)],
             Effect::Sacrifice(objects) => {
+                let objects = match objects {
+                    Objects::Matching(Objects::This, Filter::Whose(Players::You)) => Objects::This,
+                    objects => objects,
+                };
                 self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
             }
@@ -427,11 +431,7 @@ impl Ctx {
                 library,
                 count,
             } => self.fateseal(player, library, count),
-            Effect::LookAt { player, cards } => {
-                vec![self.clause(player, ("look", "looks"), |c| {
-                    format!("at {}", c.objects(cards))
-                })]
-            }
+            Effect::LookAt { player, cards } => vec![self.look_at_clause(player, cards)],
             // "Target opponent reveals their hand", as Fertile Imagination says.
             Effect::Reveal(Objects::InZoneOf {
                 zone: crate::ids::Zone::Hand,

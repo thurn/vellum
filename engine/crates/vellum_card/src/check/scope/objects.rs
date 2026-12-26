@@ -31,11 +31,13 @@ impl Scope<'_> {
                     Err(Malformed::Granter)
                 }
             }
+            Objects::LookedAt if !self.moved.has_looked() => Err(Malformed::LookedAt),
             Objects::This
             | Objects::ThisIn(_)
             | Objects::AttachedTo
             | Objects::Those
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources

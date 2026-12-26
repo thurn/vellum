@@ -378,6 +378,12 @@ pub(crate) fn enters_with_additional<L: Layout>(
     Ok(Outcome::acted_on(run.state(), affected))
 }
 
+/// The number of colors actually spent to cast the spell in this slot (see CR 702.44a):
+/// "for each color of mana spent to cast it." Zero if it was not cast.
+pub(super) fn cast_colors<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
+    u8::try_from(s.colors_spent_on(slot).count_ones()).expect("a mana color mask is one byte")
+}
+
 /// Sunburst's counters for the object in `slot` entering with `face` (see CR 702.44a): +1/+1
 /// counters if its face is a creature's, and charge counters otherwise, one for each color of
 /// mana spent on the spell still in that slot. `None` with no color spent.
@@ -393,6 +399,6 @@ pub(super) fn sunburst<L: Layout>(
     } else {
         CounterKind::Charge
     };
-    let colors = u8::try_from(s.colors_spent(slot).count_ones()).ok()?;
+    let colors = cast_colors(s, slot);
     (colors > 0).then(|| (kind, colors.into()))
 }

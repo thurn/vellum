@@ -64,6 +64,7 @@ fn static_target<L: Layout>(
         | Objects::Those
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources

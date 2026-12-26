@@ -11,12 +11,13 @@ impl Scope<'_> {
     /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
     /// the resolving spell or ability, until an end that no object bounds. More tokens may be
     /// created under your control, as "twice that many of those tokens are created instead" says.
-    /// Three other kinds are carried out, of objects the filter tells apart by what they are: an
+    /// Other kinds act on objects the filter tells apart by what they are: an
     /// exile instead of a graveyard, more counters on permanents, as "if you would put one or more
     /// +1/+1 counters on a creature you control, put that many plus one" says, and a fixed number of
     /// counters that permanents enter with ("each creature you control enters with an additional
-    /// +1/+1 counter on it"). The first may also be of permanents that an opponent controls
-    /// ([`about_a_permanent`]). A multiplier of counters is refused: a game asks the order of
+    /// +1/+1 counter on it"), or a permanent entering tapped. The exile replacement may also
+    /// apply to permanents that an opponent controls ([`about_a_permanent`]). A multiplier of
+    /// counters is refused: a game asks the order of
     /// replacements (see CR 616.1) only when a static ability among its cards can need it, which one
     /// of these would not say.
     pub(super) const fn lasting_replacement(
@@ -59,11 +60,13 @@ impl Scope<'_> {
                         objects,
                         not_cast: false,
                     },
-                rewrite: crate::Rewrite::EntersWithCounters(_, crate::Amount::Fixed(1..)),
+                rewrite:
+                    crate::Rewrite::EntersWithCounters(_, crate::Amount::Fixed(1..))
+                    | crate::Rewrite::EntersTapped,
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters, counters to enter with or more tokens",
+                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped or more tokens",
                 ));
             }
         };

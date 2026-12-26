@@ -8,6 +8,22 @@ use vellum_scenario::Live;
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario, THEM, advance_to};
 
 #[test]
+fn lithoforming_picks_individual_tokens_from_a_stack() {
+    let (_, scenarios) = vellum_cards::library::by_card()
+        .find(|(card, _)| *card == names::NAHIRIS_LITHOFORMING)
+        .expect("Lithoforming has public scenarios");
+    let scenario = scenarios
+        .iter()
+        .find(|scenario| {
+            scenario.name == "Lithoforming can sacrifice two of three identical land tokens"
+        })
+        .expect("Lithoforming has a scenario with identical land tokens");
+    let stacked = vellum_scenario::plays_alike_with_batches(&CARDS, scenario)
+        .expect("both individual token picks must be available");
+    assert!(stacked, "the scenario must exercise a token stack");
+}
+
+#[test]
 fn yavimaya_adds_forest_only_on_the_battlefield() {
     let scenario = Scenario::new("Yavimaya and Plains in several zones")
         .battlefield(P0, &[names::YAVIMAYA_CRADLE_OF_GROWTH, names::PLAINS])

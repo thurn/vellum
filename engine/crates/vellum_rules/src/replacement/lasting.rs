@@ -106,8 +106,8 @@ fn found<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, to: Zone) -> Opt
     })
 }
 
-/// `entry` with the counters that the lasting replacements about objects that enter give the object
-/// in `slot`. Each filter is asked of the object as it would exist on the battlefield under
+/// Applies lasting effects to the entry tap state and counters of the object in `slot`.
+/// Each filter is asked of the object as it would exist on the battlefield under
 /// `controller` (see CR 614.12). Counters put on a permanent later are none of their concern.
 ///
 /// "Until your next turn, ... each creature you control enters with an additional +1/+1 counter on
@@ -136,16 +136,29 @@ pub(super) fn enters_with<L: Layout>(
                     objects,
                     not_cast: false,
                 }),
-            rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
+            rewrite,
         }) = replacement_of(t, &at)
         else {
+            continue;
+        };
+        // See CR 614.1c: “Effects that read … ‘As [this permanent] enters . . . ,’ …
+        // are replacement effects.” A spell's lasting effect can have a permanent enter tapped.
+        let counters = if let Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) = rewrite {
+            Some((kind, n))
+        } else if rewrite == Rewrite::EntersTapped {
+            None
+        } else {
             continue;
         };
         let words = Words::of_color_changes(at.effect.colors);
         if layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
             objects.matches(as_it_would_exist, t, slot, at.player, &words)
         })? {
-            entry.enters_with(kind, n.into())?;
+            if let Some((kind, n)) = counters {
+                entry.enters_with(kind, n.into())?;
+            } else {
+                entry.tapped = true;
+            }
             if matches!(replaces, Replaced::NextEnter(_)) {
                 sink.entered_once.push((slot, at.source, at.timestamp));
             }

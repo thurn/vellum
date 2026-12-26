@@ -276,6 +276,8 @@ struct Ctx {
     /// Whether the text just named the one card revealed from the top of a library, so "those"
     /// is "that card": "You lose life equal to that card's mana value."
     revealed_card: bool,
+    /// Whose library the cards in the last look came from, when the look named a library.
+    looked_library: Option<Players>,
     /// Whether the text has amassed, so "those" whose power is read is "the amassed Army's".
     amassed: bool,
     /// Whether the instruction before was a search that exiled the one card it found, so
@@ -564,6 +566,7 @@ impl Ctx {
             carried_cast_spell: false,
             those_named: None,
             revealed_card: false,
+            looked_library: None,
             nested: 0,
             endless: false,
             amassed: false,

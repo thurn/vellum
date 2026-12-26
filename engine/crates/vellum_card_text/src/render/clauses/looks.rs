@@ -4,6 +4,22 @@ use super::super::Ctx;
 use crate::effect::{Amount, Condition, Effect, LibraryPosition, Objects, Players};
 
 impl Ctx {
+    pub(in crate::render) fn look_at_clause(&mut self, player: Players, cards: Objects) -> String {
+        self.looked_library = match cards {
+            Objects::LibraryTop { players, .. }
+            | Objects::LibraryBottom { players, .. }
+            | Objects::InZoneOf {
+                zone: crate::ids::Zone::Library,
+                players,
+                ..
+            } => Some(*players),
+            _ => None,
+        };
+        self.clause(player, ("look", "looks"), |ctx| {
+            format!("at {}", ctx.objects(cards))
+        })
+    }
+
     /// "Any number of target opponents each discard a card. For each of those opponents who
     /// didn't discard a card with mana value 4 or greater, draw a card."
     pub(super) fn draw_for_each_who_did_not_discard(

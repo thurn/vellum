@@ -15,7 +15,7 @@ use super::play::Stimulus;
 use super::witness::Witness;
 use crate::{names, props, scenario_names};
 
-use funds::{colorless_symbols, more_lands};
+use funds::{colorless_symbols, starting_lands};
 
 pub(super) mod apart;
 mod funds;
@@ -315,14 +315,10 @@ fn with_witness_library(
 /// what `witness` adds.
 pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witness>) -> Scenario {
     let card = def.name;
-    let lands = if let Place::Mana(_, land) = place {
-        vec![land]
-    } else {
-        let mut lands = without(LANDS, card);
-        lands.extend(more_lands(def, place));
-        lands
-    };
-    let mut battlefield: Vec<Permanent> = lands.into_iter().map(Permanent::new).collect();
+    let mut battlefield: Vec<Permanent> = starting_lands(def, place)
+        .into_iter()
+        .map(Permanent::new)
+        .collect();
     let mut hand = without(HAND, card);
     let mut opponent_hand = without(OPPONENT_HAND, card);
     let mut opponent_added: &[Permanent] = &[];
@@ -352,7 +348,6 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         Place::Graveyard => graveyard.insert(0, card),
         Place::Exile => {}
     }
-    let before = battlefield.len();
     if !matches!(place, Place::Mana(..)) {
         battlefield.extend(std::iter::repeat_n(
             Permanent::new(names::STRIP_MINE),
@@ -394,8 +389,9 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         (TURN, P0, TurnStep::PrecombatMain)
     };
     let witness_cards = witness.iter().flat_map(|w| w.cards());
-    let cost_partners = battlefield[before..].iter().map(|p| p.card);
-    let interactions = interaction_cards(witness_cards.chain(cost_partners));
+    let resources = battlefield.iter().map(|p| p.card);
+    let interactions =
+        interaction_cards(witness_cards.chain(resources).filter(|&name| name != card));
     let mut scenario = Scenario::new(PREFIX)
         .at(at.0, at.1, at.2)
         .interaction(leak(interactions));

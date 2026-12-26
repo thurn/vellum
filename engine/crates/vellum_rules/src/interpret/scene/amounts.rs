@@ -359,6 +359,11 @@ impl<L: Layout> Scene<'_, L> {
             // number, is kept as its X (`casting::parts::object_picks`).
             Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
             Amount::Count(Objects::Convoked) => self.convokers(),
+            Amount::Count(Objects::Sacrificed) => {
+                self.registers.sacrificed.as_ref().map_or(0, |kept| {
+                    i64::try_from(kept.count).expect("count_objects caps at i64::MAX")
+                })
+            }
             Amount::Count(objects) => self.s.count_objects(self.objects(*objects)).to_i64(),
             Amount::Times(n, amount) => self
                 .value(*amount)?

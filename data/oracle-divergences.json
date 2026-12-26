@@ -9123,5 +9123,27 @@
       "itself a spell, even though it has no spell card associated with it. A ",
       "copy of an ability is itself an ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Myriad Construct",
+    "scenario": [
+      "Myriad Construct still makes tokens after its controller loses it"
+    ],
+    "reason": [
+      "The sacrifice instruction names the Construct without restricting it ",
+      "to permanents controlled by the trigger's controller. SacrificeAll ",
+      "checks control only if the instruction specifies a controller, so the ",
+      "trigger sacrifices the Construct after Aladdin has taken control of it."
+    ],
+    "code": "forge-gui/res/cardsfolder/m/myriad_construct.txt#TrigSac",
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
   }
 ]

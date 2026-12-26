@@ -53,7 +53,6 @@ from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
     life_in_resolution,
-    puts_hand_card_by_choice,
     puts_hand_card_without_asking,
     settled_first_cost as settled_first_cost,
     first_repeat,
@@ -87,6 +86,7 @@ from .xmage_take import (
     keep_by_power,
     take,
     hidden_picks_as_one_choice,
+    queue_hidden_pick,
     looks_else,
     taking_card,
 )
@@ -351,19 +351,9 @@ def queue_answer(
                 f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
             )
         return
-    if (
-        kind == "ChooseUpTo"
-        and action.get("purpose", p.purpose) not in SEARCH_PURPOSES
-        and exporter.cards.hidden_pick(source)
+    if kind == "ChooseUpTo" and queue_hidden_pick(
+        exporter, who, action, p, card, source
     ):
-        # XMage asks each player whether to put a card, then which, from the hand.
-        if card is None:
-            exporter.emit(f"setChoice({who}, false);")
-        else:
-            exporter.emit(f"setChoice({who}, true);")
-            hand_put = puts_hand_card_by_choice(exporter.cards, source)
-            cmd = "setChoice" if hand_put else "addTarget"
-            exporter.emit(f"{cmd}({who}, {java_string(p.object_name(card))});")
         return
     resolving = source or ""
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):

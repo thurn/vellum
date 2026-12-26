@@ -158,6 +158,7 @@ pub mod keywords;
 mod keywords_that_give_keywords;
 pub mod kicked_spells;
 pub mod land_copies;
+mod land_entry_and_sacrifice;
 pub mod lasting_counters;
 pub mod lasting_replacements;
 pub mod layer_amounts;
@@ -398,6 +399,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copied_from_exile::BY_CARD,
     copies::BY_CARD,
     land_copies::BY_CARD,
+    land_entry_and_sacrifice::BY_CARD,
     cost_took::BY_CARD,
     costs::BY_CARD,
     costs_that_read_payment::BY_CARD,

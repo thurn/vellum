@@ -285,17 +285,7 @@ impl Scope<'_> {
                 optional,
                 among,
                 ..
-            } if !*optional
-                || !matches!(
-                    among,
-                    Objects::InZoneOf {
-                        zone: Zone::Hand | Zone::Library,
-                        ..
-                    }
-                ) =>
-            {
-                Err(Malformed::Chosen)
-            }
+            } if !*optional || !super::movement::hidden_choice(*among) => Err(Malformed::Chosen),
             // Several objects, picked one at a time: the run of picks the interpreter asks.
             Effect::ChooseCards { prompt, .. }
                 if !matches!(prompt.purpose.shape(), Shape::Pick) =>

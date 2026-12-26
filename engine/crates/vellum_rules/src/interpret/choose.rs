@@ -128,6 +128,11 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         Objects::InZoneOf { filter, .. }
         | Objects::Matching(_, filter)
         | Objects::WasAttachedToThis(&filter) => filter,
+        Objects::And(Objects::InZoneOf { filter, .. }, Objects::InZoneOf { filter: other, .. })
+            if filter == other =>
+        {
+            *filter
+        }
         // "Choose a white Dragon."
         Objects::All { filter, .. } if purpose == Purpose::ChooseOfColor => filter,
         Objects::This
@@ -136,6 +141,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::Those
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources

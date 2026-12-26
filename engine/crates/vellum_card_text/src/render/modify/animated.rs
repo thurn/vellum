@@ -88,7 +88,7 @@ impl Ctx {
         let mut subtypes = Vec::new();
         let mut replaces = false;
         let mut sets_types = false;
-        let mut gained = None;
+        let mut gained = Vec::new();
         let mut all_types = false;
         for &modification in modifications {
             match modification {
@@ -114,7 +114,13 @@ impl Ctx {
                 Modification::AddSubtypeWord(word) => {
                     subtypes.push(word.read(&self.words).name());
                 }
-                Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
+                Modification::AddKeywords(set) => {
+                    for keyword in keywords(set) {
+                        if !gained.contains(&keyword) {
+                            gained.push(keyword);
+                        }
+                    }
+                }
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
                 Modification::Grant(ix)
                     if (is_land || objects == Objects::This) && granted.is_none() =>
@@ -130,7 +136,6 @@ impl Ctx {
                 | Modification::SetTypes(_)
                 | Modification::SetSubtypeWord(_)
                 | Modification::SetLandTypeWords(_)
-                | Modification::AddKeywords(_)
                 | Modification::Grant(_)
                 | Modification::DefinePt { .. }
                 | Modification::ModifyPt(..)
@@ -178,7 +183,7 @@ impl Ctx {
         if base.is_none() && !sized {
             return None;
         }
-        let plain = gained.is_none() && granted.is_none() || sized;
+        let plain = gained.is_empty() && granted.is_none() || sized;
         // "This land becomes a 3/3 creature with vigilance and all creature types."
         let only_has = colors.is_none() && all_types;
         // "Target artifact you control becomes a 5/5 creature in addition to its other types."
@@ -189,7 +194,7 @@ impl Ctx {
             && colors.is_none()
             && !all_types
             && base.is_some()
-            && gained.is_none()
+            && gained.is_empty()
             && granted.is_none()
             && matches!(objects, Objects::Target(_));
         if !creature.contains(Types::CREATURE)
@@ -207,7 +212,7 @@ impl Ctx {
         if replaces
             && let Some((power, toughness)) = base
             && creature == Types::CREATURE
-            && gained.is_none()
+            && gained.is_empty()
             && granted.is_none()
             && !all_types
             && self.targets_a_creature(objects)
@@ -229,7 +234,7 @@ impl Ctx {
         words.extend(subtypes.into_iter().map(str::to_owned));
         words.extend(types(creature).iter().map(ToString::to_string));
         let mut text = format!("{who} becomes {}", with_article(&words.join(" ")));
-        let mut has = gained.map(keywords).unwrap_or_default();
+        let mut has = gained;
         if all_types {
             has.push("all creature types".into());
         }

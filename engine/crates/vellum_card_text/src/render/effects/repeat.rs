@@ -45,6 +45,17 @@ impl Ctx {
     /// "... You may repeat this process any number of times", or "... If [condition], repeat
     /// this process": the body's clauses, then the one that says when it is done again.
     pub(super) fn repeat(&mut self, player: Players, body: &Effect, stop: Stop) -> Vec<String> {
+        if let Stop::Times(times) = stop
+            && let Effect::ChangeRule {
+                rule,
+                duration: crate::Duration::EndOfTurn,
+            } = body
+            && matches!(rule.what, crate::Governed::ExtraLandPlays(1))
+        {
+            let who = self.player(rule.players);
+            let count = self.amount(*times);
+            return vec![format!("{who} may play {count} additional lands this turn")];
+        }
         let mut clauses = self.effect(body);
         // "Repeat this process once", or "then repeat this process X more times": the passes
         // after the first, of the count of them all.

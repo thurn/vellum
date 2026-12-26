@@ -1,7 +1,22 @@
 //! What may be asked of [`Objects::Those`] after they have moved.
 
 use super::*;
-use crate::effect::build::{destroy, return_to_hand, sacrifice, sequence, those};
+use crate::effect::LibraryPosition;
+use crate::effect::build::{
+    destroy, look_at, put_into_library, return_to_hand, sacrifice, sequence, those, top_of_library,
+};
+
+#[test]
+fn looked_at_cards_need_a_preceding_look() {
+    const BOTTOM: Effect = put_into_library(Objects::LookedAt, LibraryPosition::BottomRandom);
+    const WITHOUT_LOOK: &[Ability] = &[Ability::spell().effect(&BOTTOM)];
+    const WITH_LOOK: &[Ability] = &[Ability::spell().effect(&sequence(&[
+        look_at(you(), top_of_library(&Players::You, 1)),
+        BOTTOM,
+    ]))];
+    assert_eq!(checked(WITHOUT_LOOK), Err(Malformed::LookedAt));
+    assert_eq!(checked(WITH_LOOK), Ok(()));
+}
 
 /// A card in a hand or a graveyard is never tapped or attacking, so asking it of what has left
 /// the battlefield is always false (CR 400.7).

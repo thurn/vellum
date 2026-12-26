@@ -2,19 +2,30 @@
 //! can be paid.
 
 use vellum_card::{
-    Ability, Amount, CardDef, CastingOption, Condition, Face, FaceIx, ManaColor, ManaCost, Node,
-    Zone,
+    Ability, Amount, Behavior, CardDef, CastingOption, Condition, Effect, Face, FaceIx, Filter,
+    ManaColor, ManaCost, Node, Types, Zone,
 };
 
 use super::{LANDS, Place, without};
 use crate::names;
+
+/// The lands offered in a generated opening before the scenario adds other permanents.
+pub(super) fn starting_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
+    if let Place::Mana(_, land) = place {
+        return vec![land];
+    }
+    let mut lands = without(LANDS, def.name);
+    lands.extend(more_lands(def, place));
+    distinguish_sacrificable_lands(def, &mut lands);
+    lands
+}
 
 /// Supplement the base lands for the card's colored costs: a Mountain for each {R} and a Forest
 /// for each {G}, and the Plains, Islands or Swamps that a cost needs beyond those in [`LANDS`],
 /// as Doomsday's {B}{B}{B} needs a third Swamp. Battlefield openings also need to pay the
 /// visible face's activation costs. Each {S} takes a snow-covered land, and so does a card that asks
 /// of the snow mana spent.
-pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
+fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
     let abilities = match place {
         Place::Battlefield(face) => def.face(face).abilities,
         _ => &[],
@@ -104,6 +115,68 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
         total.saturating_sub(LANDS.len() + lands.len()),
     ));
     without(&lands, def.name)
+}
+
+/// Give scripts distinct names for the lands a spell can sacrifice after paying its X.
+/// A tapped land and an untapped one of the same name can lead to different positions.
+fn distinguish_sacrificable_lands(def: &CardDef, lands: &mut [&'static str]) {
+    let sacrifices = def
+        .faces
+        .iter()
+        .filter_map(Face::spell_ability)
+        .any(|ability| {
+            matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::SacrificeChosen {
+                        filter: Filter::Types(types),
+                        count: Amount::X,
+                        ..
+                    } if *types == Types::LAND
+                )
+            }))
+        });
+    if !sacrifices {
+        return;
+    }
+    let variants = [
+        [
+            names::PLAINS,
+            names::SNOW_COVERED_PLAINS,
+            names::SAVANNAH,
+            names::SCRUBLAND,
+        ],
+        [
+            names::ISLAND,
+            names::SNOW_COVERED_ISLAND,
+            names::TUNDRA,
+            names::UNDERGROUND_SEA,
+        ],
+        [
+            names::SWAMP,
+            names::SNOW_COVERED_SWAMP,
+            names::BAYOU,
+            names::OVERGROWN_TOMB,
+        ],
+        [
+            names::MOUNTAIN,
+            names::SNOW_COVERED_MOUNTAIN,
+            names::PLATEAU,
+            names::BADLANDS,
+        ],
+        [
+            names::FOREST,
+            names::SNOW_COVERED_FOREST,
+            names::TAIGA,
+            names::STOMPING_GROUND,
+        ],
+    ];
+    for [basic, second, third, fourth] in variants {
+        let copies = lands.iter_mut().filter(|land| **land == basic).skip(1);
+        for (land, variant) in copies.zip([second, third, fourth]) {
+            *land = variant;
+        }
+    }
 }
 
 /// A snow-covered land of each color, for a card that asks whether snow mana of a spell's own color was

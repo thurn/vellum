@@ -317,6 +317,8 @@ pub enum Malformed {
     /// It is also a condition on a status that only a permanent has, tapped or attacking, asked
     /// of [`Objects::Those`] that have left the battlefield.
     LastKnown,
+    /// A reference to the cards looked at without a preceding look in the effect.
+    LookedAt,
     /// The power, toughness or counters of [`Objects::Those`] right after an instruction that
     /// sacrificed them. They are then cards in a graveyard, which have none of what the
     /// permanents had. [`Objects::Sacrificed`] keeps the numbers from before the sacrifice

@@ -32,6 +32,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Those
         | Objects::Each
         | Objects::LastOfThose
+        | Objects::LookedAt
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources

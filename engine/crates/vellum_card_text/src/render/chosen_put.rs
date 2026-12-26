@@ -5,7 +5,9 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
 use crate::Zone;
-use crate::effect::{Attacking, Defenders, Effect, Objects, Players, PutOnto};
+use crate::effect::{
+    Amount, Attacking, Comparison, Condition, Defenders, Effect, Objects, Players, PutOnto,
+};
 
 impl Ctx {
     /// "Put a creature card from among them onto the battlefield with three +1/+1 counters on
@@ -21,6 +23,7 @@ impl Ctx {
         if let Some(clause) = self
             .put_from_hand_or_graveyard(choose, next)
             .or_else(|| self.return_from_graveyard(choose, next))
+            .or_else(|| self.put_from_look_with_counters(choose, next))
         {
             return Some(clause);
         }
@@ -128,6 +131,59 @@ impl Ctx {
         Some(clause)
     }
 
+    /// An optional pick from the look. Its mana value in the library determines
+    /// whether it enters with additional counters.
+    fn put_from_look_with_counters(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among: Objects::Matching(Objects::LookedAt, filter),
+                optional: true,
+                ..
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under: Some(Players::You) | None,
+                tapped: false,
+                linked: false,
+                attacking: None,
+                counters:
+                    [
+                        (
+                            kind,
+                            Amount::If {
+                                condition:
+                                    Condition::Compare(
+                                        Amount::ManaValue(Objects::Those),
+                                        Comparison::AtMost,
+                                        Amount::Fixed(limit),
+                                    ),
+                                then: Amount::Fixed(count),
+                                otherwise: Amount::Fixed(0),
+                            },
+                        ),
+                    ],
+                changed: &[],
+                attacking_if: None,
+                counters_if: None,
+            }),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        let card = Kind::Card(None);
+        let noun = self.noun(filter, card).indefinite(card);
+        let counters = self.count_of(
+            Amount::Fixed(*count),
+            &format!("additional {} counter", kind.name()),
+            &format!("additional {} counters", kind.name()),
+        );
+        self.plural = false;
+        Some(format!(
+            "you may put {noun} from among them onto the battlefield. If that card has mana value {limit} or less, it enters with {counters} on it"
+        ))
+    }
+
     /// "Return a land card from your graveyard to the battlefield tapped" (Blossoming
     /// Tortoise): a card chosen as the ability resolves, not a target, that is only moved.
     fn return_from_graveyard(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
@@ -224,7 +280,11 @@ impl Ctx {
         Some(self.clause(Players::You, ("put", "puts"), |c| {
             let kind = Kind::Card(None);
             let noun = c.noun(filter, kind).indefinite(kind);
-            format!("{noun} from your hand or graveyard onto the battlefield{tapped}{counters}")
+            if counters.is_empty() {
+                format!("{noun} from your hand or graveyard onto the battlefield{tapped}")
+            } else {
+                format!("{noun} onto the battlefield{tapped} from your hand or graveyard{counters}")
+            }
         }))
     }
 }

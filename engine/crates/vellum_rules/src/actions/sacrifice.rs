@@ -70,6 +70,12 @@ fn carry_out<L: Layout>(
     sacrifice_all(run.game(), permanents)?;
     let outcome = run.left_the_battlefield(found);
     if let Some(mut sacrificed) = sacrificed {
+        // See CR 701.21a: "To sacrifice a permanent, its controller moves it from
+        // the battlefield directly to its owner's graveyard." Count permanents that
+        // left, even when several cards make up a single permanent.
+        let state = run.state();
+        let stayed = slots & state.in_zone(Zone::Battlefield);
+        sacrificed.count = sacrificed.count.saturating_sub(state.count_objects(stayed));
         sacrificed.objects = outcome.objects;
         run.keep_sacrificed(sacrificed);
     }
@@ -255,7 +261,7 @@ pub(crate) fn chosen_instruction<L: Layout>(
         if count == 0 {
             continue;
         }
-        let candidates = candidates(run, player, filter, other);
+        let mut candidates = candidates(run, player, filter, other);
         if candidates.is_empty() {
             unable.insert(player);
             continue;
@@ -275,9 +281,16 @@ pub(crate) fn chosen_instruction<L: Layout>(
             let prompt = Prompt::new(Purpose::Sacrifice).most(left);
             // The question names what is sacrificed: "Sacrifice an artifact or creature."
             let slot = resolution.described_by(filter, |resolution| {
-                choices::pick(game, resolution, player, candidates & !theirs, prompt)
+                choices::pick(game, resolution, player, candidates, prompt)
             })?;
-            theirs.insert(slot);
+            // See CR 701.21a: "To sacrifice a permanent, its controller moves it from
+            // the battlefield directly to its owner's graveyard." Each pick names one
+            // permanent. The other tokens in its stack remain eligible.
+            let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+            if picked == slot {
+                candidates.remove(slot);
+            }
+            theirs.insert(picked);
         }
         chosen |= theirs;
     }

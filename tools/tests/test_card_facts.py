@@ -15,7 +15,7 @@ from vellum_tools.trigger_facts import (
 from vellum_tools.xmage_java import trigger_order_choice
 from vellum_tools.xmage_payment import cast_answers
 from vellum_tools import xmage_classes, xmage_costs
-from vellum_tools.xmage_take import choose_as_targets
+from vellum_tools.xmage_take import choose_as_targets, hidden_pick_directly
 
 TAP: Json = {"action": "Tap", "of": "This"}
 SACRIFICE: Json = {"action": "Sacrifice", "of": "This"}
@@ -368,6 +368,14 @@ def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
     assert not choose.hidden_pick("Gadget")
     hidden = gadget(ability(0, "Spell", does("Choose", optional=True, hidden=True)))
     assert hidden.hidden_pick("Gadget")
+    assert not hidden_pick_directly(hidden, "Gadget")
+    for objects in ("LookedAt", "HandOrGraveyard"):
+        direct = gadget(
+            ability(
+                0, "Spell", does("Choose", optional=True, hidden=True, objects=objects)
+            )
+        )
+        assert hidden_pick_directly(direct, "Gadget")
     reveal = gadget(ability(0, "Triggered", does("Dig", count=4, take="MayReveal")))
     assert reveal.may_choose("Gadget") == (True, "addTarget")
     assert reveal.takes("Gadget") is None

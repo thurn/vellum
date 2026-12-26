@@ -55,6 +55,19 @@ pub(crate) fn objects_name(objects: &Objects) -> String {
         Objects::Matching(&Objects::CounteredSources, _) => "CounteredSources".to_owned(),
         Objects::Matching(&Objects::Tapped, _) => "Tapped".to_owned(),
         Objects::Matching(&Objects::Milled, _) => "Milled".to_owned(),
+        Objects::Matching(&Objects::LookedAt, _) => "LookedAt".to_owned(),
+        Objects::And(
+            Objects::InZoneOf {
+                zone: vellum_card::Zone::Hand,
+                players: vellum_card::Players::You,
+                ..
+            },
+            Objects::InZoneOf {
+                zone: vellum_card::Zone::Graveyard,
+                players: vellum_card::Players::You,
+                ..
+            },
+        ) => "HandOrGraveyard".to_owned(),
         Objects::All { zone, .. } => format!("All {}", variant(&zone)),
         _ => variant(objects),
     }

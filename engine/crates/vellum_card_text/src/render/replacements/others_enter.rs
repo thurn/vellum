@@ -7,13 +7,37 @@ use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::replacement_destination;
 use crate::ability::Ability;
-use crate::continuous::{Replaced, Rewrite};
+use crate::continuous::{Duration, Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
 impl Ctx {
+    /// Entry changes that last beyond the spell or ability that creates them.
+    pub(in crate::render) fn lasting_enter(
+        &mut self,
+        objects: Filter,
+        rewrite: Rewrite,
+        duration: Duration,
+        prefix: &str,
+    ) -> String {
+        if let Rewrite::EntersWithCounters(kind, n) = rewrite {
+            let clause = self.each_enters_with_counters(objects, kind, *n);
+            return format!("{prefix}{clause}");
+        }
+        if rewrite != Rewrite::EntersTapped {
+            return String::new();
+        }
+        let kind = Kind::Permanent;
+        let permanents = self.noun(objects, kind).every(kind, true);
+        if duration == Duration::EndOfTurn {
+            format!("{permanents} enter tapped this turn")
+        } else {
+            format!("{prefix}{permanents} enter tapped")
+        }
+    }
+
     /// "Each other Vehicle and creature you control enters with an additional +1/+1 counter on
     /// it if its mana value is 4 or less. Otherwise, it enters with three additional +1/+1
     /// counters on it": two replacements whose filters differ only in which side of one mana

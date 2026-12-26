@@ -2,19 +2,43 @@
 
 use crate::PerPlayer;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Effect, Found, Objects, PutTo, Quality, Revealed};
+use crate::effect::{Amount, Effect, Found, Objects, Players, PutTo, Quality, Revealed};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{ByType, PutOnto, TargetKind, TargetSpec, TransformedAttached};
 
 use super::{Checked, Malformed};
 
+/// An optional private pick from a hand, library, or the caster's hand and graveyard.
+pub(super) const fn hidden_choice(objects: Objects) -> bool {
+    matches!(
+        objects,
+        Objects::InZoneOf {
+            zone: Zone::Hand | Zone::Library,
+            ..
+        } | Objects::LookedAt
+            | Objects::Matching(Objects::LookedAt, _)
+            | Objects::And(
+                Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: Players::You,
+                    ..
+                },
+                Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: Players::You,
+                    ..
+                },
+            )
+    )
+}
+
 /// The objects an instruction sets out to move from where they are, if it names them: a new object
 /// once it has ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)): "An object that
 /// moves from one zone to another becomes a new object with no memory of, or relation to, its
 /// previous existence."
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line per instruction that moves nothing.
-pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
+const fn moved_by(effect: &Effect) -> Option<&Objects> {
     match effect {
         Effect::Counter(objects)
         | Effect::OnStack(crate::StackEffect::CounterThenMayCopy { spell: objects, .. })
@@ -230,19 +254,21 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
 /// The objects named one at a time that the instructions before the one being read may have
 /// moved: a target by its place, the ability's source, what that is attached to, what the
 /// ability triggered on and what a delayed ability carries. A set named by what is in it ([`Objects::All`] and the like) is
-/// read anew each time, and [`Objects::Those`] follows what moved.
+/// read anew each time, and [`Objects::Those`] follows what moved. This also records whether
+/// an earlier instruction may have filled the group that [`Objects::LookedAt`] reads.
 #[derive(Clone, Copy)]
-pub(super) struct Moved(u32);
+pub(super) struct Moved(u64);
 
 impl Moved {
     pub(super) const NONE: Moved = Moved(0);
-    const THIS: u32 = 1 << 31;
-    const ATTACHED_TO: u32 = 1 << 30;
-    const TRIGGERED_ON: u32 = 1 << 29;
-    const CARRIED: u32 = 1 << 28;
+    const LOOKED: Moved = Moved(1 << 32);
+    const THIS: u64 = 1 << 31;
+    const ATTACHED_TO: u64 = 1 << 30;
+    const TRIGGERED_ON: u64 = 1 << 29;
+    const CARRIED: u64 = 1 << 28;
 
     /// The bit of `objects`, if it is such a name. A target past the bits is not followed.
-    const fn bit(objects: &Objects) -> u32 {
+    const fn bit(objects: &Objects) -> u64 {
         match objects {
             Objects::Target(target) if target.index() < 28 => 1 << target.index(),
             Objects::This | Objects::ThisIn(_) => Moved::THIS,
@@ -256,6 +282,7 @@ impl Moved {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Granter
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
@@ -299,6 +326,7 @@ impl Moved {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -343,8 +371,23 @@ impl Moved {
         Moved(self.0 | other.0)
     }
 
+    /// The references available after a single instruction and which of them it moved.
+    pub(super) const fn after(self, effect: &Effect) -> Moved {
+        if matches!(effect, Effect::LookAt { .. }) {
+            return self.or(Moved::LOOKED);
+        }
+        match moved_by(effect) {
+            Some(objects) => self.with(objects),
+            None => self,
+        }
+    }
+
     pub(super) const fn has(self, objects: &Objects) -> bool {
         self.0 & Moved::bit(objects) != 0
+    }
+
+    pub(super) const fn has_looked(self) -> bool {
+        self.0 & Moved::LOOKED.0 != 0
     }
 }
 
@@ -370,6 +413,7 @@ impl super::Scope<'_> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -730,6 +774,7 @@ pub(super) const fn attaches_each(put: &PutOnto, ability: &crate::Ability) -> bo
                 | Objects::Each
                 | Objects::Those
                 | Objects::LastOfThose
+                | Objects::LookedAt
         )
     };
     named && put.attacking.is_none() && put.attacking_if.is_none()

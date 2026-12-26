@@ -44,6 +44,9 @@ pub enum Objects {
     /// card. Put that card into your hand". Nothing after any other instruction, and nothing
     /// when no revealed card matched.
     LastOfThose,
+    /// "The cards looked at" and "the rest": cards from the last look in this resolution
+    /// that are still the same objects in a library (see CR 400.7 and CR 701.20d).
+    LookedAt,
     /// "The sacrificed creature": what the last instruction of this effect to sacrifice anything
     /// sacrificed, however many instructions have followed it, as Venom, Lethal Protector's
     /// "draw X cards, then you may put a permanent card with mana value X or less from your
@@ -363,6 +366,7 @@ impl Objects {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -641,6 +645,7 @@ impl Objects {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources

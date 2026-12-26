@@ -142,6 +142,12 @@ impl Ctx {
         {
             return Self::draw_for_exiled(from);
         }
+        if let Amount::Count(Objects::Sacrificed) = count
+            && let Some(kind) = self.sacrificed.take()
+        {
+            let draw = self.clause(player, ("draw", "draws"), |_| "a card".to_owned());
+            return format!("for each {kind} sacrificed this way, {draw}");
+        }
         let additional = self
             .trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));

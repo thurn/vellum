@@ -569,11 +569,8 @@ impl Ctx {
             let clause = self.replaced_number(replacement.replaces, count);
             return format!("{prefix}{clause}");
         }
-        if let (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) =
-            (replacement.replaces, replacement.rewrite)
-        {
-            let clause = self.each_enters_with_counters(*objects, kind, *n);
-            return format!("{prefix}{clause}");
+        if let Replaced::Enters { objects, .. } = replacement.replaces {
+            return self.lasting_enter(*objects, replacement.rewrite, duration, &prefix);
         }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =
             (replacement.replaces, replacement.rewrite)

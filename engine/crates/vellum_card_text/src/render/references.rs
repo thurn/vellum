@@ -87,6 +87,7 @@ impl Ctx {
             }
             .to_owned(),
             Objects::LastOfThose => "that card".to_owned(),
+            Objects::LookedAt => "the rest".to_owned(),
             Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
@@ -297,6 +298,7 @@ impl Ctx {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -376,6 +378,7 @@ impl Ctx {
             | Objects::Discarded
             | Objects::ExiledThisWay
             | Objects::PutIntoGraveyardThisWay
+            | Objects::LookedAt
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)

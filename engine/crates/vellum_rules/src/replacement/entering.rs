@@ -242,6 +242,11 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
+            // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
+            // "for each color of mana spent to cast it"). The ability specifies the counter kind.
+            Rewrite::EntersWithCounters(kind, Amount::ColorsSpent) => {
+                entry.enters_with(kind, others::cast_colors(s, slot).into())?;
+            }
             // "Two +1/+1 counters on it for each time it was kicked": what the spell still in
             // this slot remembers of its kicker payments (see CR 702.33d).
             Rewrite::EntersWithCounters(
@@ -270,7 +275,6 @@ pub(super) fn entering<L: Layout>(
                 // comparing players' counts. A product can also count pairs of mana spent.
                 | Amount::Most(..)
                 | Amount::Times(..)
-                | Amount::ColorsSpent
                 | Amount::DividedBy { .. }
                 | Amount::Distinct(..)
                 | Amount::Count(

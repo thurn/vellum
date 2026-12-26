@@ -8,8 +8,9 @@ import re
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
-from .card_facts import Cards, Json, Unsupported
+from .card_facts import SEARCH_PURPOSES, Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
+from .xmage_costs import puts_hand_card_by_choice
 from .xmage_guards import is_random
 from .payment_trace import TAPPED_AS_COST
 from .xmage_java import java_string, permanent_target
@@ -26,6 +27,55 @@ def taking_card(cards: Cards, resolving: str) -> str | None:
     if not cards.abilities(resolving) and len(cards.grants) == 1:
         names.append(cards.grants[0][0])
     return next((name for name in names if cards.takes(name)), None)
+
+
+def hidden_pick_directly(cards: Cards, source: str | None) -> bool:
+    """Whether XMage asks for one optional choice with no confirmation first."""
+    if source is None:
+        return False
+    return any(
+        i["kind"] == "Choose"
+        and i.get("optional")
+        and i.get("hidden")
+        and i.get("objects") in ("LookedAt", "HandOrGraveyard")
+        for i in cards.instructions(source)
+    )
+
+
+def queue_hidden_pick(
+    exporter: Exporter,
+    who: str,
+    action: Json,
+    position: Position,
+    card: str | None,
+    source: str | None,
+) -> bool:
+    """Answer one optional pick from hidden cards, if this is how XMage asks for it."""
+    purpose = action.get("purpose", position.purpose)
+    if purpose == "look" and hidden_pick_directly(exporter.cards, source):
+        if card is None:
+            exporter.emit(
+                f"setOptionalChoice({who}, {exporter.at(position)}, TestPlayer.CHOICE_SKIP);"
+            )
+        else:
+            exporter.emit(
+                f"setChoice({who}, {java_string(position.object_name(card))});"
+            )
+        return True
+    if purpose in SEARCH_PURPOSES or not exporter.cards.hidden_pick(source):
+        return False
+    # XMage asks whether to put a card from the hand before asking which one.
+    if card is None:
+        exporter.emit(f"setChoice({who}, false);")
+    else:
+        exporter.emit(f"setChoice({who}, true);")
+        cmd = (
+            "setChoice"
+            if puts_hand_card_by_choice(exporter.cards, source)
+            else "addTarget"
+        )
+        exporter.emit(f"{cmd}({who}, {java_string(position.object_name(card))});")
+    return True
 
 
 def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:

@@ -509,7 +509,11 @@ impl Ctx {
         // "For each of those cards [in your hand], ... put the card on top of your library."
         let each_yours =
             objects == Objects::Each && self.each.as_ref().is_some_and(|each| each.yours);
-        let library = if self.own_graveyard_target(objects)
+        let library = if objects == Objects::LookedAt
+            && let Some(players) = self.looked_library
+        {
+            format!("{} library", self.possessive(players))
+        } else if self.own_graveyard_target(objects)
             || self.put_into_your_graveyard(objects)
             || each_yours
         {

@@ -8,7 +8,7 @@ mod permitted;
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
     Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, admits_everywhere, both,
-    flanking, moved_by, trigger, valid_rule,
+    flanking, trigger, valid_rule,
 };
 use crate::{Players, StatValue};
 
@@ -207,6 +207,7 @@ impl Scope<'_> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -423,10 +424,7 @@ impl Scope<'_> {
             // answer is what any one of them may have moved.
             Branches::Table(zero_or_less, rows) => self.table(zero_or_less, rows),
             Branches::Flips(outcomes) => self.flips(outcomes),
-            Branches::Single => Ok(match moved_by(effect) {
-                Some(objects) => self.moved.with(objects),
-                None => self.moved,
-            }),
+            Branches::Single => Ok(self.moved.after(effect)),
         }
     }
 

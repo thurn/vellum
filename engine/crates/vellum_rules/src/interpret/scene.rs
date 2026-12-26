@@ -342,6 +342,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -500,6 +501,12 @@ impl<L: Layout> Scene<'_, L> {
                 .each
                 .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::LastOfThose => self.registers.outcome.last.into_iter().collect(),
+            // See CR 701.20d: "If cards in a player's library are shuffled or otherwise
+            // reordered, any revealed cards that are reordered stop being revealed and
+            // become new objects." Read only the objects still in a library.
+            Objects::LookedAt => {
+                self.still_there(&self.registers.looked) & self.s.in_zone(Zone::Library)
+            }
             Objects::ExceptThose(objects) => {
                 self.objects(*objects) & !self.registers.outcome.objects
             }

@@ -77,7 +77,7 @@ mod those;
 mod trigger;
 use everywhere::admits_everywhere;
 pub use malformed::Malformed;
-use movement::{Moved, moved_by};
+use movement::Moved;
 use rooms::check_rooms;
 use those::Those;
 

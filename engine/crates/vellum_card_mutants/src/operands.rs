@@ -648,7 +648,8 @@ fn references(which: Objects) -> Neighbours<Objects> {
         | Objects::Discarded
         | Objects::ExiledThisWay
         | Objects::PutIntoGraveyardThisWay
-        | Objects::LastOfThose => {
+        | Objects::LastOfThose
+        | Objects::LookedAt => {
             vec![named(Objects::Those)]
         }
         // If the ability carries its own source, naming the source changes

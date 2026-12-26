@@ -92,6 +92,7 @@ impl Ctx {
             | Objects::AttachedTo
             | Objects::Each
             | Objects::LastOfThose
+            | Objects::LookedAt
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Sacrificed
