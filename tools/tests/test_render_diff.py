@@ -533,6 +533,10 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "becomes a creature in addition to its other types, and becomes a Plant Boar "
             "in addition to its other types.",
         ),
+        (
+            "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.",
+            "Each player loses half their life, rounded up, then discards half the cards in their hand, rounded up, then sacrifices half the creatures they control of their choice, rounded up.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:
@@ -581,6 +585,14 @@ def test_equivalent_clauses_read_alike(oracle: str, rendered: str) -> None:
             "Shrines you control.",
             "Each opponent loses life equal to the number of Shrines you control and you "
             "gain 1 life for each Shrine you control.",
+        ),
+        (
+            "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.",
+            "Each player loses half their life, rounded up, then discards half the cards in their hand, rounded down, then sacrifices half the creatures they control of their choice, rounded up.",
+        ),
+        (
+            "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.",
+            "Each player loses half their life, rounded up, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice, rounded up.",
         ),
     ],
 )

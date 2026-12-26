@@ -304,6 +304,8 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// Whether the last mill was another player's, so that a graveyard it filled is "their".
+    milled_theirs: bool,
     /// Whether the trigger's condition says that this card is in your graveyard.
     said_buried: bool,
     /// Whether the card revealed before is the top card of your own library, which is put into
@@ -576,6 +578,7 @@ impl Ctx {
             put_from_hand: None,
             put_from_your_hand: false,
             done_this_way: None,
+            milled_theirs: false,
             said_buried: false,
             revealed_yours: false,
             sacrificers: None,
@@ -646,6 +649,7 @@ impl Ctx {
         self.exiled_one = false;
         self.linked_this_way = false;
         self.done_this_way = None;
+        self.milled_theirs = false;
         self.said_buried = false;
         self.revealed_yours = false;
         self.sacrificers = None;

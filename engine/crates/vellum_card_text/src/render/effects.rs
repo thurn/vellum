@@ -532,7 +532,7 @@ impl Ctx {
                         )
                     });
                 let clause = self.cards(player, ("mill", "mills"), count);
-                self.done_this_way = Some("milled");
+                self.note_milled(player);
                 self.lost_this_way = false;
                 self.destroyed_this_way = None;
                 vec![clause]

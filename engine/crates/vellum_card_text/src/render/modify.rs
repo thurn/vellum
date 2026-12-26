@@ -229,10 +229,10 @@ impl Ctx {
                 said = at + count;
                 continue;
             }
-            if let Some((types, count)) = &joined {
-                if at == 0 {
+            if let Some((types, start, count)) = &joined {
+                if at == *start {
                     predicates.push(types.clone());
-                    said = *count;
+                    said = start + count;
                     continue;
                 }
                 if let Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_)) = modification {
