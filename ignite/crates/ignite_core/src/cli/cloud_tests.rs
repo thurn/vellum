@@ -227,6 +227,19 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
         codex_fallback.contains("prepare_checkout"),
         "{codex_fallback}"
     );
+    // A refused optional update neither ends the work nor is sent some other way.
+    for rule in [
+        "approval for an optional update",
+        "never retry that send or use another channel",
+        "on your own ticket if that is permitted",
+        "continue the independent work and checks",
+        "cannot be finished or delivered without the refused step",
+        "`ignite release -m <note>`",
+    ] {
+        for prompt in [&codex, &codex_env, &codex_fallback] {
+            assert!(prompt.contains(rule), "{rule}: {prompt}");
+        }
+    }
     assert!(codex_wake_text("T.1").contains("keep waiting on it in this turn"));
     assert!(
         prompt.contains(

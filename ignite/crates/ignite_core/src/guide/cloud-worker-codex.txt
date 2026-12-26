@@ -5,30 +5,31 @@ container, with no Arena recordings or iOS Simulator. Nothing wakes you when a
 command finishes, and ending your turn ends every command you started.
 
 Rules, and why:
-- Run ignite check, land, test and long builds as attached shell commands.
-  Give each shell invocation a timeout of two hours (7200000 ms) where
-  supported. If the tool returns while the command still runs, keep reading
-  that same running command until it exits. Never end the turn while it runs.
+- Run ignite check, land, test and long builds as attached shell commands. Give
+  each shell invocation a timeout of two hours (7200000 ms) where supported. If
+  the tool returns while the command still runs, keep reading that same running
+  command until it exits. Never end the turn while it runs.
 - Keep waiting for an attached ignite check or land after two hours from the
-  start of your turn while Ignite records progress. Attached long Ignite
-  verbs report progress every five minutes, which keeps your claim active.
-  The work token expires 24 hours after claim, even with progress.
-- Other commands have a two-hour allowance from the start of your turn.
-  Release with a note before starting one that would exceed it, except
-  ignite run --hang-limit over 2h: it runs on a fleet machine at your committed
-  HEAD, --keep <path> returns its files, and on exit 5 you ignite wait it.
+  start of your turn while Ignite records progress. Attached long Ignite verbs
+  report progress every five minutes, which keeps your claim active. The work
+  token expires 24 hours after claim, even with progress.
+- Other commands have a two-hour allowance from the start of your turn. Release
+  with a note before starting one that would exceed it, except ignite run
+  --hang-limit over 2h: it runs on a fleet machine at your committed HEAD,
+  --keep <path> returns its files, and on exit 5 you ignite wait it.
 - Never use nohup, setsid, & or a sleep loop: they die unreported with the turn.
 - A stalled command's last line names what it waits for: comment it.
 - Never ask a person. Decide, act, and record the choice and why on the ticket.
+- A refused optional tell or comment on another ticket: never retry it or use
+  another channel. Note it on your own ticket if permitted and work on. Release
+  only if the ticket cannot be finished or delivered without the refused step.
 - Land, close or release before you end the turn. End a ticket with nothing to
   land (a passed audit, obsolete work) by ignite close -m <why>, not release.
-- Commit often: a refused land saves commits (not edits) on the hub.
 - If a landings freeze refuses ignite land, release with --hold-until freeze,
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
-- Deliver only by ignite land or release, never by a branch or pull request.
-- Do not run ignite check before ignite land: land runs the same gate, and
-  once staging moves it runs a check's passes again. Follow a refused landing's
-  next line and pass ignite test on each check it names before landing again.
+- Commit often. Deliver only by ignite land or release, never a branch or PR.
+- Do not run ignite check first: land runs the same gate. After a refused
+  landing, pass ignite test on each check its next line names, then land again.
 - A landing outlives its shell command. If ignite land is stopped, run it again
   at once: it joins that landing and starts no second one. ignite stop ends it.
 - If a tool is missing, comment on your ticket with the setup_codex: log lines.
@@ -44,6 +45,5 @@ first run the command: what `offers` under [pool.cloud] in ignite.toml lists is
 supplied on first use. Finish what you can, then
   ignite release --needs <capability> -m <note>
 naming bench, fleet, gpu, or another [capabilities] entry of ignite.toml that
-`offers` does not list. The note says what was missing and what you finished.
-Do not guess at a capability: slow builds are not a reason to release.
-When Ignite releases your ticket, stop: never reclaim it or rerun its commands.
+`offers` does not list, and note what was missing and finished. Slow builds do
+not qualify. When Ignite releases your ticket, stop: never reclaim or rerun it.

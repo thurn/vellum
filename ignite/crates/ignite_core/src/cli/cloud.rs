@@ -316,7 +316,13 @@ const CODEX_OPENING: &str = "Run `ignite guide cloud-worker` after claiming. Run
                              waiting in this turn, and reading the same running command again \
                              if the shell tool returns before it exits. Never end the turn while \
                              one runs, and never detach one: ending the turn ends it. Land or \
-                             release the ticket through Ignite before ending the turn.";
+                             release the ticket through Ignite before ending the turn. If \
+                             approval for an optional update, such as a note to another ticket, \
+                             is refused, respect the refusal: never retry that send or use \
+                             another channel. Record the remaining coordination on your own \
+                             ticket if that is permitted, and continue the independent work and \
+                             checks. Release the ticket only if it cannot be finished or \
+                             delivered without the refused step, with `ignite release -m <note>`.";
 
 /// The ticket prompt of a native Codex Cloud thread. The worker sources the environment its
 /// published setup wrote before exchanging the code, and runs long commands attached to its
