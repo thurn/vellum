@@ -36,29 +36,30 @@ pub mod scenarios {
     const TAKER: &str = Card::HostageTaker;
     const BEARS: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the taken creature may be cast with mana of any type",
-    )
-    .hand(P0, &[TAKER])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Island,
-            Card::Island,
-            Card::Swamp,
-            Card::Swamp,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .battlefield(P1, &[BEARS])
-    .actions(&[
-        ME.casts(TAKER),
-        Resolve,
-        Resolve,
-        ME.casts(BEARS),
-        Resolve,
-        ME.controls(BEARS, 1),
-        THEM.controls(BEARS, 0),
-    ])];
+            Scenario::new("the taken creature may be cast with mana of any type")
+                .hand(P0, &[TAKER])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .battlefield(P1, &[BEARS])
+                .actions(&[
+                    ME.casts(TAKER),
+                    Resolve,
+                    Resolve,
+                    ME.casts(BEARS),
+                    Resolve,
+                    ME.controls(BEARS, 1),
+                    THEM.controls(BEARS, 0),
+                ]),
+        ];
 }

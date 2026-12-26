@@ -12,22 +12,21 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SirenStormtamer
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{U}"),
-        &[CostPart::SACRIFICE],
-    ))
-    .target(&TargetSpec::one(
-        TargetKind::SpellOrAbility,
-        Filter::Targets {
-            what: &Recipients::Both(
-                Players::You,
-                Objects::All {
-                    zone: Zone::Battlefield,
-                    filter: Filter::All(&[creature(), yours()]),
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{U}"), &[CostPart::SACRIFICE]))
+            .target(&TargetSpec::one(
+                TargetKind::SpellOrAbility,
+                Filter::Targets {
+                    what: &Recipients::Both(
+                        Players::You,
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            filter: Filter::All(&[creature(), yours()]),
+                        },
+                    ),
+                    only: false,
                 },
-            ),
-            only: false,
-        },
-    ))
-    .effect(&counter(target()))])
+            ))
+            .effect(&counter(target())),
+    ])
     .card();
