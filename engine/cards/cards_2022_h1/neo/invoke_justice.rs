@@ -34,26 +34,27 @@ pub mod scenarios {
 
     const JUSTICE: &str = Card::InvokeJustice;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The returned creature may take all four counters",
-    )
-    .hand(P0, &[JUSTICE])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-        ],
-    )
-    .graveyard(P0, &[Prop::GreenCreature])
-    .actions(&[
-        ME.casts(JUSTICE),
-        ME.targets_player(ME),
-        Resolve,
-        ME.controls(Prop::GreenCreature, 1),
-        ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 4),
-    ])];
+            Scenario::new("The returned creature may take all four counters")
+                .hand(P0, &[JUSTICE])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .graveyard(P0, &[Prop::GreenCreature])
+                .actions(&[
+                    ME.casts(JUSTICE),
+                    ME.targets_player(ME),
+                    Resolve,
+                    ME.controls(Prop::GreenCreature, 1),
+                    ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 4),
+                ]),
+        ];
 }

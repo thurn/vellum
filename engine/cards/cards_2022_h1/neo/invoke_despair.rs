@@ -16,10 +16,10 @@ pub static CARD: CardDef = Printed::InvokeDespair
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             sacrifice_chosen(target_player(), creature(), 1),
-    if_then(Condition::Not(&Condition::Did), &PENALTY),
+            if_then(Condition::Not(&Condition::Did), &PENALTY),
             sacrifice_chosen(target_player(), Filter::Types(Types::ENCHANTMENT), 1),
-    if_then(Condition::Not(&Condition::Did), &PENALTY),
+            if_then(Condition::Not(&Condition::Did), &PENALTY),
             sacrifice_chosen(target_player(), Filter::Types(Types::PLANESWALKER), 1),
-    if_then(Condition::Not(&Condition::Did), &PENALTY),
+            if_then(Condition::Not(&Condition::Did), &PENALTY),
         ]))])
     .card();
