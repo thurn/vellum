@@ -1,0 +1,116 @@
+//! Which targets can stand beside each other as [`super::completion`] tries a choice of all of a
+//! spell's targets: what [`super::restricted`], [`super::different`] and [`super::together`] ask
+//! of the targets already announced, asked here of targets that are only tried.
+//!
+//! Implements: none. Applies the parent module's restrictions to a trial choice of targets.
+
+use vellum_card::{PerPlayer, Quality, SpecIx, TargetSpec};
+
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{State, Target};
+use crate::table::GameTable;
+
+use super::{TargetSet, different, restricted, together};
+
+/// What the restrictions read of a target. Two targets with the same key are restricted alike.
+#[derive(PartialEq, Eq)]
+pub(super) struct Key<L: Layout> {
+    owner: Option<Seat>,
+    controller: Option<Seat>,
+    host: Option<L::Slot>,
+    /// The target itself, where a permanent attached to it may be a target too.
+    itself: Option<L::Slot>,
+}
+
+impl<L: Layout> Key<L> {
+    pub(super) fn of(s: &State<L>, target: Target<L>, hosts: bool) -> Self {
+        let object = target.as_object().map(|object| object.slot);
+        Self {
+            owner: owner(s, target),
+            controller: controller(s, target),
+            host: object.and_then(|slot| s.object(slot).attached_to()),
+            itself: object.filter(|_| hosts),
+        }
+    }
+}
+
+/// The player `target` is, or who owns it.
+fn owner<L: Layout>(s: &State<L>, target: Target<L>) -> Option<Seat> {
+    (target.as_player()).or_else(|| s.object(target.as_object()?.slot).owner())
+}
+
+/// The player `target` is, or who controls it.
+fn controller<L: Layout>(s: &State<L>, target: Target<L>) -> Option<Seat> {
+    (target.as_player()).or_else(|| Some(s.controller(target.as_object()?.slot)))
+}
+
+/// Whether [`stands`] can refuse a target of `spec`.
+pub(super) fn restricts(spec: &TargetSpec) -> bool {
+    restricted::restricts(spec) || by_controller(spec.sharing) || by_controller(spec.different)
+}
+
+fn by_controller(quality: Option<Quality>) -> bool {
+    quality == Some(Quality::Controller)
+}
+
+/// Whether `spec` takes at most one target of each player's.
+pub(super) fn one_each(spec: &TargetSpec) -> bool {
+    spec.per != PerPlayer::No || by_controller(spec.different)
+}
+
+/// Whether `target` can be chosen for `spec`, the spec at `ix` of an ability or mode whose first
+/// spec is at `start`, beside the targets `chosen` for it and for the specs before it.
+pub(super) fn stands<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    (ix, start): (SpecIx, usize),
+    target: Target<L>,
+    chosen: &[Target<L>],
+) -> bool {
+    let own = || chosen.iter().filter(|other| other.spec() == ix);
+    let of = |of: u8| {
+        (chosen.iter().copied()).find(|other| other.spec().index() == start + usize::from(of))
+    };
+    let controller_of = |target| controller(s, target);
+    (!spec.same_owner || own().all(|&other| owner(s, other) == owner(s, target)))
+        && (!one_each(spec) || own().all(|&other| controller_of(other) != controller_of(target)))
+        && (!by_controller(spec.sharing)
+            || own().all(|&other| controller_of(other) == controller_of(target)))
+        && spec
+            .owned_by_target
+            .is_none_or(|n| of(n).is_some_and(|other| other.as_player() == owner(s, target)))
+        && spec.attached_to_target.is_none_or(|n| {
+            let host = of(n).and_then(Target::as_object).map(|host| host.slot);
+            let attached = |slot| s.object(slot).attached_to();
+            host.is_some() && target.as_object().and_then(|object| attached(object.slot)) == host
+        })
+        && spec
+            .controlled_by_target
+            .and_then(of)
+            .is_none_or(|other| controller_of(other) == controller_of(target))
+}
+
+/// The most targets of `spec` that can be chosen together from `set`, with `x` announced.
+#[cold]
+#[inline(never)]
+pub(super) fn most<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spec: &TargetSpec,
+    x: u64,
+    set: TargetSet<L>,
+) -> u64 {
+    let mut most = set.count(s);
+    if let Some(quality) = spec.different {
+        most = most.min(different::most(s, t, set, quality));
+    }
+    if let Some(quality) = spec.sharing {
+        most = most.min(together::most_sharing(s, t, quality, set.objects));
+    }
+    if let Some((stat, amount)) = spec.total {
+        let limit = together::limit(x, None, amount);
+        most = most.min(together::most_within(s, t, limit, stat, set.objects));
+    }
+    most
+}

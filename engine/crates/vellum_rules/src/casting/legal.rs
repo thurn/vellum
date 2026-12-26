@@ -358,8 +358,13 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         now.lacks_target_life(s, t, slot, face, costs, life)
             .then_some(Refusal::Cost)
     };
-    let cost_refusal = |x, base: ManaCost<u64>| {
-        let cost = now.apply_spell_cost(s, t, slot, face, costs, x, base);
+    // `less` generic mana is taken off together with what the rules change of the cost.
+    let lowered_refusal = |x, base: ManaCost<u64>, less: u64| {
+        let cost = if less == 0 {
+            now.apply_spell_cost(s, t, slot, face, costs, x, base)
+        } else {
+            now.reduce_spell_cost(s, t, slot, face, costs, x, base, less)
+        };
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
@@ -375,6 +380,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
         refusal
     };
+    let cost_refusal = |x, base| lowered_refusal(x, base, 0);
     let base = |x| {
         let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
         super::cost_choice::least_spell_cost(
@@ -389,12 +395,15 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         )
     };
     // The same with what the targets being tried add to the cost.
-    let raised_refusal = |x, raise: Raise| {
+    let raised_base_refusal = |x, base: &dyn Fn() -> ManaCost<u64>, raise: Raise| {
+        // The base cost may be a choice of costs, some of which take life too.
         now.target_life.set(raise.life);
-        let refusal = cost_refusal(x, target_costs::raised(base(x), raise.mana));
+        let base = target_costs::raised(base(), raise.mana.max(0));
+        let refusal = lowered_refusal(x, base, raise.mana.min(0).unsigned_abs());
         now.target_life.set(0);
         refusal
     };
+    let raised_refusal = |x, raise| raised_base_refusal(x, &|| base(x), raise);
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
     // So is a spell whose caster may give up any number of objects for a lower cost.
@@ -422,22 +431,18 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             Itself::casting(slot, face_index, costs).costing_more(increase),
             modal,
             |picks| {
-                let with_modes = super::costs::add_mode_costs(base(0), modal, picks);
-                cost_refusal(0, with_modes).or_else(|| {
-                    let pays = |raise: Raise| {
-                        now.target_life.set(raise.life);
-                        let refusal = cost_refusal(0, target_costs::raised(with_modes, raise.mana));
-                        now.target_life.set(0);
-                        refusal.is_none()
-                    };
-                    (TARGETS && target_costs::priced(t))
-                        .then(|| {
-                            payment::modes_refused(
-                                s, t, now, slot, face_index, face, costs, increase, picks, pays,
-                            )
-                        })
-                        .flatten()
-                })
+                let with_modes = || super::costs::add_mode_costs(base(0), modal, picks);
+                let unpriced = cost_refusal(0, with_modes());
+                if !(TARGETS && target_costs::priced(t))
+                    || unpriced.is_some() && !target_costs::may_lower(t)
+                {
+                    return unpriced;
+                }
+                let pays = |raise| raised_base_refusal(0, &with_modes, raise).is_none();
+                payment::modes_refused(
+                    s, t, now, slot, face_index, face, costs, increase, picks, pays,
+                )
+                .map(|refusal| unpriced.unwrap_or(refusal))
             },
         );
     }
@@ -460,42 +465,62 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let may_fall = TARGETS
         && target_costs::priced(t)
         && target_costs::may_fall(t, face.spell_ability_with(costs));
-    if !may_fall
-        && let Some(refusal) = {
-            let x = u64::from(least.unwrap_or(0));
-            cost_refusal(x, base(x))
-        }
-        && !least.is_some_and(|least| {
+    let unpriced_refusal = || {
+        let x = u64::from(least.unwrap_or(0));
+        let refusal = cost_refusal(x, base(x))?;
+        let higher = least.is_some_and(|least| {
             higher_x_is_payable(s, t, now, face, least, |x| {
                 within_max(x) && cost_refusal(x, base(x)).is_none()
             })
-        })
-    {
+        });
+        if higher {
+            return None;
+        }
         // Some mana may pay only for the spell kicked.
-        return if t.can(Capability::Replicate) && t.can(Capability::RemembersMana) {
+        if t.can(Capability::Replicate) && t.can(Capability::RemembersMana) {
             kicked::refusal(
                 s, t, now, slot, face_index, face, costs, from, increase, refusal,
             )
         } else {
             Some(refusal)
-        };
+        }
+    };
+    if !may_fall && let Some(refusal) = unpriced_refusal() {
+        return Some(refusal);
     }
     if !TARGETS {
         return None;
     }
     let ability = face.spell_ability_with(costs);
     let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
-    (!targetable(s, t, ability, player, itself, 0, None)
+    if !targetable(s, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
             && super::modal::entwine_refused(s, t, face, costs, player, itself))
-        || (target_costs::priced(t)
-            && !target_costs::some_payable(s, t, ability, face, player, itself, 0, &mut |raise| {
-                let x = u64::from(least.unwrap_or(0));
-                Ok(raised_refusal(x, raise).is_none())
+    {
+        return Some(Refusal::Target);
+    }
+    if !target_costs::priced(t) {
+        return None;
+    }
+    let payable_at = |x| {
+        target_costs::some_payable(s, t, ability, face, player, itself, x, &mut |raise| {
+            // The cost without a target was checked above, where no target lowers it.
+            Ok(!may_fall && raise == Raise::NONE || raised_refusal(x, raise).is_none())
+        })
+        .unwrap_or(true)
+    };
+    if payable_at(u64::from(least.unwrap_or(0)))
+        || may_fall
+            && least.is_some_and(|least| {
+                higher_x_is_payable(s, t, now, face, least, |x| within_max(x) && payable_at(x))
             })
-            .unwrap_or(true)))
-    .then_some(Refusal::Target)
+    {
+        return None;
+    }
+    // Where no target lowers the cost enough, the reason is what the spell costs without them.
+    let unpriced = if may_fall { unpriced_refusal() } else { None };
+    Some(unpriced.unwrap_or(Refusal::Target))
 }
 
 /// Appends the spells `player` can cast now, by card, face and casting options.

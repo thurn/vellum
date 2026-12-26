@@ -36,7 +36,7 @@ use chosen::{accepts_with_chosen, reads_chosen};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
-pub(crate) use raises::{Raise, TargetPrices, targets_only_raise};
+pub(crate) use raises::{Raise, TargetPrices, lowers_per_target, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`

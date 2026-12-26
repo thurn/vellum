@@ -19,6 +19,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 mod amounts;
+mod beside;
 mod carried;
 mod change;
 mod compared;

@@ -13,6 +13,18 @@ was not found and fixed in the same session. Newest first.
   `one_mana_of_any_color_remains_one_choice_beside_a_sacrifice` checks a payable
   cost and an unpayable one on the same six creatures.
 
+- With Hinata, Dawn-Crowned ("Spells you cast cost {1} less to cast for each
+  target"), Wrap in Flames was not offered with two lands, though two targets
+  make it cost {1}{R}. The price was checked with only the targets a spell must
+  have, and with the fewest modes it may choose, so a lower price for optional
+  targets or another mode was never found. The search for payable targets now
+  tries those too wherever a target may lower the cost, and the numbers of
+  targets and the modes offered are only those that leave the spell payable. A
+  reduction for a target was also taken off before other cards' increases, so
+  one that exceeded the spell's own generic mana was lost; it now comes after
+  them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
+  `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
+  class.
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded

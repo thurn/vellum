@@ -198,9 +198,9 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         })
     }
 
-    /// The least [`TargetPrices::raise`] can be once more targets are chosen after `targets`:
-    /// what is still open counts only where it lowers the cost.
-    pub(crate) fn least(&self, targets: &[Target<L>]) -> Raise {
+    /// The least [`TargetPrices::raise`] can be once up to `more` further targets are chosen after
+    /// `targets`: what is still open counts only where it lowers the cost.
+    pub(crate) fn least(&self, targets: &[Target<L>], more: u32) -> Raise {
         self.sum(|rule| {
             let applies = self.verdict(rule, |what, only| {
                 if only {
@@ -211,20 +211,22 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     self.matches(rule, targets, what, false).then_some(true)
                 }
             });
-            if rule.each_target && applies == Some(true) {
-                // More targets may be chosen, which only lowers a reduction further.
-                let more = if rule.by.mana < 0 {
-                    u32::try_from(crate::state::TARGETS).unwrap_or(u32::MAX)
+            let by = if rule.each_target {
+                let now = super::changes::different_targets(targets);
+                // More targets only lower a reduction further.
+                rule.by.times(if rule.by.mana < 0 {
+                    now.saturating_add(more)
                 } else {
-                    super::changes::different_targets(targets)
-                };
-                return rule.by.times(more);
-            }
+                    now
+                })
+            } else {
+                rule.by
+            };
             match applies {
-                Some(true) => rule.by,
+                Some(true) => by,
                 Some(false) => Raise::NONE,
                 None => Raise {
-                    mana: rule.by.mana.min(0),
+                    mana: by.mana.min(0),
                     life: 0,
                 },
             }
@@ -300,6 +302,22 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
                     | SpellCost::Life(_)
                     | SpellCost::MorePerTarget(_)
             )
+    })
+}
+
+/// Whether some rule in the game takes an amount off a spell's cost for each of its targets, so
+/// that a larger number of them may cost less.
+#[cold]
+#[inline(never)]
+pub(crate) fn lowers_per_target(t: &GameTable) -> bool {
+    t.rules_of(RuleKind::SpellCost).iter().any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::SpellCosts {
+                change: SpellCost::LessPerTarget(_),
+                ..
+            }
+        )
     })
 }
 

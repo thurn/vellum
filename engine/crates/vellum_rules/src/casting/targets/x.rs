@@ -11,7 +11,7 @@
 
 use crate::card::{Ability, Castings, Face, TargetSpec, Words};
 use crate::continuous::rule_change::{self, CastProbe, SpellCosts};
-use crate::continuous::spell_cost::Raise;
+use crate::continuous::spell_cost::{Raise, lowers_per_target};
 use crate::decision::Refusal;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -124,6 +124,13 @@ impl<'a, L: Layout> XTargets<'a, L> {
                         starts.push(n + 1);
                     }
                 }
+            }
+        }
+        // Each X target may take more off the cost than a greater X adds to it.
+        if self.priced && lowers_per_target(self.t) {
+            for spec in self.ability.targets().iter().filter(|spec| spec.exactly_x) {
+                let set = domain(self.s, self.t, spec, self.player, self.itself, self.source);
+                starts.extend(least + 1..=set.count(self.s).min(u8::MAX.into()));
             }
         }
         if self.t.rules_can_change_x_options()

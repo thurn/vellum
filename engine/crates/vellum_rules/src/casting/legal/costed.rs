@@ -27,8 +27,13 @@ pub(super) fn costed_refusal<L: Layout, const TARGETS: bool>(
     modal: &vellum_card::Modal,
     mut check: impl FnMut(vellum_card::ModePicks) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
-    use super::super::modal::{can_finish, legal_modes, mode_bounds};
-    let (min, _) = mode_bounds(s, t, modal, now.player, itself);
+    use super::super::modal::{can_finish, legal_modes, mode_bounds, most_tried};
+    let (min, max) = mode_bounds(s, t, modal, now.player, itself);
+    let max = if TARGETS {
+        most_tried(t, min, max)
+    } else {
+        min
+    };
     let legal = if TARGETS {
         legal_modes(s, t, modal, now.player, itself, 0, None)
     } else {
@@ -39,7 +44,7 @@ pub(super) fn costed_refusal<L: Layout, const TARGETS: bool>(
         modal,
         vellum_card::ModePicks::default(),
         legal,
-        min,
+        (min, max),
         &mut |picks| match check(picks) {
             None => Ok(true),
             Some(why) => {
@@ -79,5 +84,5 @@ pub(super) fn modes_targetable<L: Layout>(
         legal &= !s.modes_chosen_of(source, index.into(), modal.choose.this_turn);
     }
     let none = vellum_card::ModePicks::default();
-    can_finish(modal, none, legal, min, &mut |_| Ok(true)).unwrap_or(false)
+    can_finish(modal, none, legal, (min, min), &mut |_| Ok(true)).unwrap_or(false)
 }

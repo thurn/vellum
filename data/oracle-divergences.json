@@ -6382,5 +6382,39 @@
       "player can't pay a cost without having the necessary resources to pay ",
       "it fully.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hinata, Dawn-Crowned",
+    "scenario": "one land casts Overwhelming Surge with both of its modes",
+    "reason": [
+      "While it lists the spells that can be cast, XMage counts only the ",
+      "targets of the first mode, since getTargets() reads the active mode, ",
+      "and takes the largest number of any one instance of the word target. ",
+      "So it takes off {1} for a spell whose two modes have a target each, ",
+      "and does not let its controller cast it with the mana that both modes ",
+      "would leave to pay."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/h/HinataDawnCrowned.java",
+      "#HinataDawnCrownedEffectUtility.getTargetCount"
+    ],
+    "cr": [
+      "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The ",
+      "player determines the total cost of the spell. Usually this is just ",
+      "the mana cost. Some spells have additional or alternative costs. Some ",
+      "effects may increase or reduce the cost to pay, or may provide other ",
+      "alternative costs. Costs may include paying mana, tapping permanents, ",
+      "sacrificing permanents, discarding cards, and so on. The total cost is ",
+      "the mana cost or alternative cost (as determined in rule 601.2b), plus ",
+      "all additional costs and cost increases, and minus all cost ",
+      "reductions. If multiple cost reductions apply, the player may apply ",
+      "them in any order. If the mana component of the total cost is reduced ",
+      "to nothing by cost reduction effects, it is considered to be {0}. It ",
+      "can't be reduced to less than {0}. Once the total cost is determined, ",
+      "any effects that directly affect the total cost are applied. Then the ",
+      "resulting total cost becomes 'locked in.' If effects would change the ",
+      "total cost after this time, they have no effect.\""
+    ]
   }
 ]

@@ -155,9 +155,8 @@ fn candidates<L: Layout>(
         trial.remember(object.slot, Memo::Spliced(card))?;
         let trial_entry = top(&trial);
         let cost = total_cost(&trial, t, trial_entry, c)?;
-        if Payability::of(&trial, t, trial_entry).covers(&trial, t, c, trial_entry, cost)?
-            && target_costs::leaves_targets(&trial, t, c, trial_entry)?
-        {
+        let payability = Payability::of(&trial, t, trial_entry);
+        if target_costs::covers(&trial, t, c, trial_entry, &payability, cost)? {
             found.insert(slot);
         }
     }

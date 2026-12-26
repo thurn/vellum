@@ -41,6 +41,11 @@ fn increase(face: &Face) -> Option<&'static ManaCost> {
     })
 }
 
+/// Whether `face` has a strive ability.
+pub(super) fn strives(face: &Face) -> bool {
+    increase(face).is_some()
+}
+
 /// `cost` with the increase of `face`'s strive ability for each of the spell's `targets`
 /// beyond the first, colored symbols and all, as [`super::costs::add_mode_costs`] adds a
 /// mode's cost.

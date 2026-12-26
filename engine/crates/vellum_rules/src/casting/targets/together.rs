@@ -41,11 +41,21 @@ pub(super) fn enough_share<L: Layout>(
     objects: Bitboard<L::Slot>,
     need: u64,
 ) -> bool {
-    let mut enough = false;
+    most_sharing(s, t, quality, objects) >= need
+}
+
+/// The most of `objects` that share `quality`.
+pub(super) fn most_sharing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    quality: Quality,
+    objects: Bitboard<L::Slot>,
+) -> u64 {
+    let mut most = 0;
     each_sharing_group(s, t, quality, objects, std::iter::empty(), |group| {
-        enough |= s.count_objects(group) >= need;
+        most = most.max(s.count_objects(group));
     });
-    enough
+    most
 }
 
 /// Calls `found` with the members of `objects` that share `quality` with every one of `chosen`,
@@ -198,19 +208,25 @@ fn one_in_all(t: &GameTable, types: &[GameSubtypes]) -> bool {
             .any(|(n, _)| types.iter().all(|types| types.has_creature_type(n)))
 }
 
-/// The limit on the total of `spec`'s targets, for the spell or ability `entry`: a fixed
-/// number, the X announced, or the number a triggered ability carries, which the load check
+/// The limit on the total of a spec's targets, for a spell or ability with `x` announced: a fixed
+/// number, that X, or the number `carried` by a triggered ability, which the load check
 /// takes and no other (`vellum_card`'s `Malformed::TargetsTogether`).
-fn limit<L: Layout>(entry: &StackEntry<L>, amount: &Amount) -> i64 {
-    let count = |n: L::Count| i64::try_from(n.to_u64()).unwrap_or(i64::MAX);
+pub(super) fn limit(x: u64, carried: Option<u64>, amount: &Amount) -> i64 {
+    let count = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
     if let Amount::Fixed(n) = *amount {
         i64::from(n)
     } else if matches!(amount, Amount::X) {
-        count(entry.x)
+        count(x)
     } else {
         debug_assert!(matches!(amount, Amount::Carried));
-        entry.info().map_or(0, |info| count(info.amount))
+        carried.map_or(0, count)
     }
+}
+
+/// [`limit`] for the spell or ability `entry`.
+fn limit_of<L: Layout>(entry: &StackEntry<L>, amount: &Amount) -> i64 {
+    let carried = entry.info().map(|info| info.amount.to_u64());
+    limit(entry.x.to_u64(), carried, amount)
 }
 
 /// What is left of the limit once the targets chosen for `c.spec` are counted.
@@ -223,7 +239,7 @@ fn room<L: Layout>(
 ) -> i64 {
     chosen
         .filter_map(|target| s.current(target.as_object()?))
-        .fold(limit(entry, amount), |room, object| {
+        .fold(limit_of(entry, amount), |room, object| {
             room.saturating_sub(s.filter_stat(t, object.reference().slot, stat))
         })
 }
@@ -258,12 +274,22 @@ pub(in crate::casting) fn most<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-    total: (Stat, &Amount),
+    (stat, amount): (Stat, &Amount),
     objects: Bitboard<L::Slot>,
 ) -> u64 {
-    let mut room = room(s, t, entry, total, std::iter::empty());
+    most_within(s, t, limit_of(entry, amount), stat, objects)
+}
+
+/// How many of `objects`, from the smallest, have numbers that add up to no more than `room`.
+pub(super) fn most_within<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    mut room: i64,
+    stat: Stat,
+    objects: Bitboard<L::Slot>,
+) -> u64 {
     let mut most = 0;
-    for number in numbers(s, t, objects, total.0, usize::from(u8::MAX)) {
+    for number in numbers(s, t, objects, stat, usize::from(u8::MAX)) {
         room = room.saturating_sub(number);
         if room < 0 {
             break;

@@ -233,14 +233,14 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     };
     // Why the cost with this X can't be paid, with what the targets being tried add to it.
     let refusal_at = |x: u64, raise: Raise| {
-        let at = (x, target_costs::raised(base(x), raise.mana));
+        let at = (x, target_costs::raised(base(x), raise.mana.max(0)));
+        let less = raise.mana.min(0).unsigned_abs();
+        let tries = |by: u64, kept| tries(at, by.saturating_add(less), kept);
         now.target_life.set(raise.life);
         let refusal = match reduces {
-            Reduction::Object(chosen) => {
-                reduced::refusal(s, t, player, slot, chosen, |by, kept| tries(at, by, kept))
-            }
+            Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
             Reduction::AnyNumber(gives) => {
-                reduced::giving_refusal(s, t, player, slot, gives, |by, kept| tries(at, by, kept))
+                reduced::giving_refusal(s, t, player, slot, gives, tries)
             }
         };
         now.target_life.set(0);

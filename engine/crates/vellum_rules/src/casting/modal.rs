@@ -318,7 +318,7 @@ pub(super) fn payable_modes(
     modal: &Modal,
     picks: ModePicks,
     legal: u8,
-    min: u8,
+    bounds: (u8, u8),
     mut pays: impl FnMut(ModePicks) -> Result<bool, Full>,
 ) -> Result<u8, Full> {
     let available = unpicked(modal, picks, legal);
@@ -332,7 +332,7 @@ pub(super) fn payable_modes(
             modal,
             next,
             unpicked(modal, next, available),
-            min,
+            bounds,
             &mut pays,
         )? {
             offered |= 1 << index;
@@ -360,21 +360,36 @@ fn unpicked(modal: &Modal, picks: ModePicks, legal: u8) -> u8 {
     }
 }
 
+/// The most modes [`can_finish`] tries for a spell that chooses from `min` to `max`: `min`, unless
+/// some target may lower its cost, when a mode more may make it payable.
+pub(super) fn most_tried(t: &GameTable, min: u8, max: u8) -> u8 {
+    if target_costs::may_lower(t) { max } else { min }
+}
+
+/// Whether `pays` accepts `picks` with modes of `legal` after them, at least `min` in all and no
+/// more than `max` once `min` are chosen.
 pub(super) fn can_finish(
     modal: &Modal,
     picks: ModePicks,
     mut legal: u8,
-    min: u8,
+    (min, max): (u8, u8),
     pays: &mut impl FnMut(ModePicks) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if picks.len() >= min {
-        return pays(picks);
+        if pays(picks)? {
+            return Ok(true);
+        }
+        if picks.len() >= max {
+            return Ok(false);
+        }
+        legal = modal.within_budget(picks, legal);
     }
     while legal != 0 {
         let index = u8::try_from(legal.trailing_zeros()).expect("the index of a bit in a byte");
         let next = legal & !(1 << index);
         let remaining = if modal.repeat { legal } else { next };
-        if can_finish(modal, picks.with(ModeIx::new(index)), remaining, min, pays)? {
+        let picked = picks.with(ModeIx::new(index));
+        if can_finish(modal, picked, remaining, (min, max), pays)? {
             return Ok(true);
         }
         legal = next;
@@ -402,8 +417,8 @@ fn payable_on_stack<L: Layout>(
     modal: &Modal,
     picks: ModePicks,
     legal: u8,
-    min: u8,
-) -> Result<(u8, u8), Full> {
+    bounds: (u8, u8),
+) -> Result<Payable, Full> {
     use vellum_kernel::UnsignedNumber as _;
     let StackItem::Spell {
         object,
@@ -441,34 +456,47 @@ fn payable_on_stack<L: Layout>(
         let symbols = fit_cost::<L>(cost)?;
         let cost = as_mana_pays(s, t, object, c, symbols)?;
         payability.trying(symbols);
-        Ok(payability.covers(s, t, c, entry, cost)?
-            && (!target_costs::priced(t)
-                || target_costs::modes_payable(
-                    s,
-                    t,
-                    modal,
-                    picks,
-                    face,
-                    c.player,
-                    Itself::top(entry),
-                    x,
-                    &mut |raise| {
-                        let c = &Casting {
-                            target_life: raise.life,
-                            ..*c
-                        };
-                        let cost = target_costs::raised(cost, raise.mana);
-                        payability.covers(s, t, c, entry, cost)
-                    },
-                )?))
+        if !target_costs::priced(t) {
+            return payability.covers(s, t, c, entry, cost);
+        }
+        target_costs::modes_payable(
+            s,
+            t,
+            modal,
+            picks,
+            face,
+            c.player,
+            Itself::top(entry),
+            x,
+            &mut |raise| {
+                let c = &Casting {
+                    target_life: raise.life,
+                    ..*c
+                };
+                let cost = target_costs::raised(cost, raise.mana);
+                payability.covers(s, t, c, entry, cost)
+            },
+        )
     };
-    let offered = payable_modes(modal, picks, legal, min, &mut pays)?;
+    let modes = payable_modes(modal, picks, legal, bounds, &mut pays)?;
     let most = if modal.escalates() {
-        most_escalated(modal, picks, offered, &mut pays)?
+        most_escalated(modal, picks, modes, bounds, &mut pays)?
     } else {
         u8::MAX
     };
-    Ok((offered, most))
+    // Where no target lowers the cost, the modes picked were payable when they were offered.
+    let done = picks.len() < bounds.0 || bounds.0 >= bounds.1 || pays(picks)?;
+    Ok(Payable { modes, most, done })
+}
+
+/// What the caster of a modal spell can pay for once some modes are picked.
+struct Payable {
+    /// The modes that may be picked next, a bit for each.
+    modes: u8,
+    /// The most modes in all.
+    most: u8,
+    /// Whether the spell may be cast with the modes picked and no other.
+    done: bool,
 }
 
 /// The most modes that can be chosen with `picks` among them and the rest among `offered`, as
@@ -481,8 +509,19 @@ fn most_escalated(
     modal: &Modal,
     picks: ModePicks,
     offered: u8,
+    (min, max): (u8, u8),
     pays: &mut impl FnMut(ModePicks) -> Result<bool, Full>,
 ) -> Result<u8, Full> {
+    if max > min {
+        // Another mode's target may lower the cost by more than escalate raises it.
+        for n in (picks.len() + 1..=max).rev() {
+            let left = unpicked(modal, picks, offered);
+            if can_finish(modal, picks, left, (n, n), pays)? {
+                return Ok(n);
+            }
+        }
+        return Ok(picks.len());
+    }
     let mut picks = picks;
     let mut left = unpicked(modal, picks, offered);
     while left != 0 {
@@ -511,7 +550,7 @@ pub(super) fn decision<L: Layout>(
     let itself = Itself::top(entry);
     let (min_choose, max_choose) = mode_bounds(s, t, modal, c.player, itself);
     let mut list = L::Queue::default();
-    let done = picks.len() >= min_choose && picks.len() < max_choose;
+    let mut done = picks.len() >= min_choose && picks.len() < max_choose;
     // A spree spell, or one that chooses "one or both" or "one or more", offers "Done" first
     // once it has its fewest modes, so a policy that takes the first answer casts it with its
     // first legal mode only. A spell that may choose more on a condition offers it last, and so
@@ -519,9 +558,6 @@ pub(super) fn decision<L: Layout>(
     // with a budget of pawprints, which would otherwise be cast with no mode.
     let done_first = modal.spree
         || (modal.choose.is_range() && modal.choose.up_to.is_none() && modal.choose.budget == 0);
-    if done && done_first {
-        list.push(Opt::Pass)?;
-    }
     let legal = legal_modes(
         s,
         t,
@@ -532,18 +568,27 @@ pub(super) fn decision<L: Layout>(
         entry.source(),
     ) & !chosen_before(s, entry, modal);
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
+    let bounds = (min_choose, most_tried(t, min_choose, max_choose));
     let (legal, affordable) = if costed {
-        payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
+        let payable = payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?;
+        done &= payable.done || payable.modes == 0;
+        (payable.modes, payable.most)
     } else if target_costs::priced(t) && entry.spell().is_some() {
         // Each mode offered leaves targets the caster can pay for.
-        let offered = payable_modes(modal, picks, legal, min_choose, |picks| {
-            target_costs::leaves_priced_targets(s, t, c, entry, Some(picks))
-        })?;
+        let pays = |picks| target_costs::leaves_priced_targets(s, t, c, entry, Some(picks));
+        let offered = payable_modes(modal, picks, legal, bounds, pays)?;
+        // More modes may lower the cost where these alone can't be paid for.
+        if done && offered != 0 && target_costs::may_lower(t) {
+            done = pays(picks)?;
+        }
         (offered, u8::MAX)
     } else {
         (unpicked(modal, picks, legal), u8::MAX)
     };
     let max_choose = max_choose.min(affordable);
+    if done && done_first {
+        list.push(Opt::Pass)?;
+    }
     for (index, _) in (0u8..).zip(modal.modes) {
         if legal & (1 << index) != 0 {
             list.push(Opt::Number(L::Count::from(index)))?;
@@ -625,7 +670,8 @@ fn pick<L: Layout>(
             entry.source(),
         ) & !chosen_before(s, entry, modal);
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
-            payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?.0
+            let bounds = (min_choose, most_tried(t, min_choose, max_choose));
+            payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?.modes
         } else {
             unpicked(modal, picks, legal)
         };

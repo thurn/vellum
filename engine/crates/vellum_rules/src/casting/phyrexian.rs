@@ -167,9 +167,7 @@ fn options<L: Layout>(
         };
         super::costs::lock_reduction(s, t, &mut chosen)?;
         let cost = total_cost(s, t, entry, &chosen)?;
-        if payability.covers(s, t, &chosen, entry, cost)?
-            && target_costs::leaves_targets(s, t, &chosen, entry)?
-        {
+        if target_costs::covers(s, t, &chosen, entry, &payability, cost)? {
             out.push(Opt::Number(L::Count::from(life)))?;
         }
     }

@@ -57,6 +57,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, total_cost};
 use super::steps::top;
+use super::targets::costs as target_costs;
 
 /// The step after Phyrexian payment (or after X if there are no Phyrexian symbols): choosing
 /// how many times to pay replicate or multikicker, where the spell has such an option in a
@@ -299,7 +300,7 @@ fn max_replicates<L: Layout>(
             ..*c
         };
         let payable = match total_cost(s, t, entry, &chosen) {
-            Ok(cost) => payability.covers(s, t, &chosen, entry, cost)?,
+            Ok(cost) => target_costs::covers(s, t, &chosen, entry, &payability, cost)?,
             Err(full) if size_of::<L::Count>() == 1 => {
                 if trial_pays_in_large(s, t, &chosen)? {
                     return Err(full);
@@ -376,7 +377,14 @@ fn trial_pays_in_large<L: Layout>(
     };
     let entry = top(&wide);
     let cost = total_cost(&wide, t, entry, &chosen)?;
-    Payability::of(&wide, t, entry).covers(&wide, t, &chosen, entry, cost)
+    target_costs::covers(
+        &wide,
+        t,
+        &chosen,
+        entry,
+        &Payability::of(&wide, t, entry),
+        cost,
+    )
 }
 
 /// The question of [`CastStep::Replicate`]: how many times to pay the replicate or
@@ -433,7 +441,15 @@ fn must_kick<L: Layout>(
         ..*c
     };
     let cost = total_cost(s, t, entry, &unkicked)?;
-    Ok(!Payability::of(s, t, entry).covers(s, t, &unkicked, entry, cost)?)
+    let payability = Payability::of(s, t, entry);
+    Ok(!target_costs::covers(
+        s,
+        t,
+        &unkicked,
+        entry,
+        &payability,
+        cost,
+    )?)
 }
 
 /// Whether `of` is replicate's own cast trigger ([`vellum_card::Ability::replicate`]).

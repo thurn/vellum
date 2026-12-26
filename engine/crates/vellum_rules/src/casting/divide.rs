@@ -24,6 +24,7 @@ use crate::state::{CastStep, Casting, Shares, StackEntry, State, Target, TargetP
 use crate::table::{Capability, GameTable};
 
 use super::steps::{advance, finish_announcing, top};
+use super::targets::costs as target_costs;
 
 /// The division, if any, announced for `spec` on `entry`: the prompt purpose and the total.
 fn division<L: Layout>(
@@ -43,6 +44,11 @@ fn division<L: Layout>(
         };
         (effect, spec)
     };
+    divided_by(effect, local)
+}
+
+/// The division `effect` makes among the targets of its spec at `local`, if any.
+fn divided_by(effect: &Effect, local: SpecIx) -> Option<(Purpose, DividedTotal)> {
     let found = Cell::new(None);
     let _ = effect.any(&|instruction| {
         let hit = if let Effect::DealDamage {
@@ -70,6 +76,26 @@ fn division<L: Layout>(
         }
     });
     found.get()
+}
+
+/// The most targets the spec at `local` can have where `effect`, of the spell in `spell` that
+/// `player` would cast, divides an amount among them that it counts itself, since each receives at
+/// least one (see CR 601.2d). None where it divides no such amount.
+#[cold]
+#[inline(never)]
+pub(super) fn most_shares<L: Layout>(
+    state: &State<L>,
+    table: &GameTable,
+    effect: &Effect,
+    local: SpecIx,
+    spell: L::Slot,
+    player: Seat,
+) -> Result<Option<u8>, Full> {
+    let Some((_, DividedTotal::Of(amount))) = divided_by(effect, local) else {
+        return Ok(None);
+    };
+    let total = interpret::amount_for(state, table, spell, player, *amount)?;
+    Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
 /// The total divided, as the announcement reads it (see CR 601.2d).
@@ -189,17 +215,20 @@ pub(super) fn target_count_decision<L: Layout>(
     } else {
         spec.minimum
     };
-    // A strive spell offers only the numbers of targets whose total cost is payable.
-    if t.can(Capability::SelfCostReduction) && most > min {
-        most = super::strive::payable_most(s, t, entry, c, min, most)?;
-    }
-    // So does any spell where its targets change its cost.
-    if super::targets::costs::priced(t) && most > min {
-        most = super::targets::costs::payable_most(s, t, c, entry, min, most)?;
-    }
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
-    for n in min..=most {
-        list.push(Opt::Number(L::Count::from(n)))?;
+    if most > min && target_costs::priced(t) && entry.spell().is_some() {
+        // Only the numbers of targets whose total cost is payable, as the targets change it.
+        for n in target_costs::payable_counts(s, t, c, entry, min, most)? {
+            list.push(Opt::Number(L::Count::from(n)))?;
+        }
+    } else {
+        // So does a strive spell, whose own cost rises with them.
+        if t.can(Capability::SelfCostReduction) && most > min {
+            most = super::strive::payable_most(s, t, entry, c, min, most)?;
+        }
+        for n in min..=most {
+            list.push(Opt::Number(L::Count::from(n)))?;
+        }
     }
     let count = Prompt::new(Purpose::Target)
         .most(u16::from(up_to))

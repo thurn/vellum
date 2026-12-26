@@ -4,7 +4,9 @@
 //! determined after the targets are announced (see [CR 601.2f]), and the caster must pay it
 //! (see [CR 601.2h]): "The player pays the total cost." An announcement that leaves it
 //! unpayable would be an illegal action (see CR 601.2), so such a target is not offered, and
-//! a spell with no target that leaves it payable is not offered at all.
+//! a spell with no target that leaves it payable is not offered at all. Where a target may lower
+//! the cost, as "Spells you cast cost {1} less to cast for each target" does, a spell is offered
+//! if some modes, with the targets it may leave out among them, leave it payable.
 //!
 //! Implements: none. Offers only the targets whose cost the caster can pay.
 //!
@@ -20,13 +22,13 @@ use crate::layout::{Layout, Queue as _};
 use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Modal, ModePicks};
+use vellum_card::{Behavior, Effect, Modal, ModePicks};
 use vellum_kernel::UnsignedNumber;
 use vellum_kernel::layout::PaymentCost;
 
-use super::super::costs::{Payability, total_cost};
+use super::super::costs::{Payability, total_cost_with};
 use super::super::steps::top;
-use super::super::{cost_choice, modal, reduced, splice};
+use super::super::{cost_choice, divide, modal, reduced, splice, strive};
 use super::completion::{Completions, Need};
 use super::{Itself, TargetSet, paid, printed_on};
 
@@ -37,13 +39,39 @@ pub(in crate::casting) fn priced(t: &GameTable) -> bool {
     t.can(Capability::PricesByTargets)
 }
 
-/// Whether a spell with `ability`, which requires a target, may cost less for some targets than
+/// Whether some target may lower what a spell costs.
+#[inline]
+pub(in crate::casting) fn may_lower(t: &GameTable) -> bool {
+    priced(t) && !targets_only_raise(t)
+}
+
+/// Whether a spell with `ability`, which can have a target, may cost less for some targets than
 /// for others, so that its cost before any is chosen doesn't say whether it can be cast.
 #[inline]
 pub(in crate::casting) fn may_fall(t: &GameTable, ability: Option<&Ability>) -> bool {
-    priced(t)
-        && !targets_only_raise(t)
-        && ability.is_some_and(|a| a.targets().iter().any(|spec| spec.required() > 0))
+    may_lower(t)
+        && ability.is_some_and(|ability| match ability.targets_or_modes() {
+            Ok(specs) => !specs.is_empty(),
+            Err(modal) => modal.modes.iter().any(|mode| !mode.targets.is_empty()),
+        })
+}
+
+/// Whether the caster can pay `cost`, the total cost of `entry` on top of the stack with none of
+/// its targets chosen yet, as some legal targets would change it.
+#[inline]
+pub(in crate::casting) fn covers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    payability: &Payability<L>,
+    cost: PaymentCost<L>,
+) -> Result<bool, Full> {
+    if priced(t) && entry.spell().is_some() {
+        leaves_priced_targets(s, t, c, entry, None)
+    } else {
+        payability.covers(s, t, c, entry, cost)
+    }
 }
 
 /// Removes from `set` the targets the spell on top of the stack, being cast, could not pay
@@ -89,7 +117,13 @@ pub(super) fn affordable<L: Layout>(
     }
     let mut chosen = entry.targets.as_slice().to_vec();
     let now = prices.raise(&chosen);
-    let check = RaiseCheck::of(s, t, c, entry)?;
+    // The targets still to choose of this spec, this one among them.
+    let (left, current) = if let CastStep::Target { left } = c.step {
+        (left, Current::Exactly(left.saturating_sub(1)))
+    } else {
+        (0, Current::AfterOne)
+    };
+    let check = RaiseCheck::of(s, t, c, entry, left)?;
     let mut payable = |raise: Raise| -> Result<bool, Full> {
         let delta = raise.mana - now.mana;
         if delta <= 0 && raise.life <= now.life && only_raise {
@@ -111,7 +145,7 @@ pub(super) fn affordable<L: Layout>(
         }
         return Ok(());
     }
-    let needs = remaining_needs(s, t, c, entry);
+    let needs = remaining_needs(s, t, c, entry, face, current)?;
     let words = s.entry_words(entry);
     let source = entry.source();
     let mut completions = Completions::of(
@@ -206,32 +240,26 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     payable: &mut dyn FnMut(Raise) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let Some(ability) = ability else {
-        return Ok(true);
+        return payable(Raise::NONE);
     };
-    let specs = match ability.targets_or_modes() {
-        Ok(specs) => specs,
+    let mut needs = Needs::of(s, t, face, (you, itself, x));
+    match ability.targets_or_modes() {
+        Ok(specs) => needs.add(specs, effect_of(ability))?,
         Err(modal) => return modal_payable(s, t, modal, face, you, itself, x, payable),
-    };
-    let mut needs = Vec::new();
-    for (i, spec) in specs.iter().enumerate() {
-        let required = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
-        if required > 0 {
-            needs.push(Need {
-                ix: SpecIx::new(u8::try_from(i).expect("target spec index fits u8")),
-                spec,
-                group_start: 0,
-                left: required,
-            });
-        }
     }
-    if needs.is_empty() {
-        // The cost of a spell that may need a target was not checked before this
-        // ([`may_fall`]), and it turned out to need none.
-        return if specs.iter().any(|spec| spec.required() > 0) {
-            payable(Raise::NONE)
-        } else {
-            Ok(true)
-        };
+    needs_payable(needs, face, payable)
+}
+
+/// Whether some legal choice of the targets `needs` leaves the cost payable.
+fn needs_payable<L: Layout>(
+    needs: Needs<'_, L>,
+    face: &Face,
+    payable: &mut dyn FnMut(Raise) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    let (s, t) = (needs.s, needs.t);
+    let (you, itself, x) = needs.chooser;
+    if needs.found.is_empty() {
+        return payable(Raise::NONE);
     }
     let prices = TargetPrices::of(
         s,
@@ -247,7 +275,15 @@ pub(in crate::casting) fn some_payable<L: Layout>(
         return payable(Raise::NONE);
     }
     let words = printed_on(s, itself, None);
-    Completions::of(s, t, prices, needs, (you, itself, x, None, words), payable).any()
+    Completions::of(
+        s,
+        t,
+        prices,
+        needs.found,
+        (you, itself, x, None, words),
+        payable,
+    )
+    .any()
 }
 
 /// [`some_payable`] for a modal spell whose modes are not chosen yet: whether some modes it may
@@ -267,15 +303,21 @@ fn modal_payable<L: Layout>(
     payable: &mut dyn FnMut(Raise) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let entwined = (itself.cast).is_some_and(|(_, costs)| modal::entwines(face, costs));
-    let min = if entwined {
-        modal::every_mode(modal)
+    let (min, max) = if entwined {
+        let every = modal::every_mode(modal);
+        (every, every)
     } else {
-        modal::mode_bounds(s, t, modal, you, itself).0
+        modal::mode_bounds(s, t, modal, you, itself)
     };
+    let max = modal::most_tried(t, min, max);
     let legal = modal::legal_modes(s, t, modal, you, itself, x, None);
-    modal::can_finish(modal, ModePicks::default(), legal, min, &mut |picks| {
-        modes_payable(s, t, modal, picks, face, you, itself, x, payable)
-    })
+    modal::can_finish(
+        modal,
+        ModePicks::default(),
+        legal,
+        (min, max),
+        &mut |picks| modes_payable(s, t, modal, picks, face, you, itself, x, payable),
+    )
 }
 
 /// [`some_payable`] for a modal spell with the modes `picks`.
@@ -293,39 +335,11 @@ pub(in crate::casting) fn modes_payable<L: Layout>(
     x: u64,
     payable: &mut dyn FnMut(Raise) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
-    let mut needs = Vec::new();
-    let mut start = 0;
+    let mut needs = Needs::of(s, t, face, (you, itself, x));
     for mode in modal.chosen(picks) {
-        for (i, spec) in mode.targets.iter().enumerate() {
-            let left = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
-            if left > 0 {
-                needs.push(Need {
-                    ix: SpecIx::new(u8::try_from(start + i).expect("target spec index fits u8")),
-                    spec,
-                    group_start: start,
-                    left,
-                });
-            }
-        }
-        start += mode.targets.len();
+        needs.add(mode.targets, Some(mode.effect))?;
     }
-    if needs.is_empty() {
-        return Ok(true);
-    }
-    let prices = TargetPrices::of(
-        s,
-        t,
-        you,
-        (itself.spell, itself.increased),
-        face,
-        itself.costs(),
-        x,
-    )?;
-    if prices.is_empty() {
-        return payable(Raise::NONE);
-    }
-    let words = printed_on(s, itself, None);
-    Completions::of(s, t, prices, needs, (you, itself, x, None, words), payable).any()
+    needs_payable(needs, face, payable)
 }
 
 /// [`some_payable`] for the spell `entry`, on top of the stack with no target chosen yet: of the
@@ -344,37 +358,15 @@ pub(in crate::casting) fn entry_payable<L: Layout>(
     let picks = s.entry_modes(entry);
     match ability.and_then(Ability::modes) {
         Some(modal) if !picks.is_empty() => {
-            // A spell that costs nothing more for its targets still has to be paid for.
-            Ok(payable(Raise::NONE)?
-                && modes_payable(s, t, modal, picks, face, you, itself, x, payable)?)
+            modes_payable(s, t, modal, picks, face, you, itself, x, payable)
         }
-        Some(_) => Ok(
-            payable(Raise::NONE)? && some_payable(s, t, ability, face, you, itself, x, payable)?
-        ),
-        None if ability.is_some_and(|a| a.targets().iter().any(|spec| spec.required() > 0)) => {
-            some_payable(s, t, ability, face, you, itself, x, payable)
-        }
-        None => payable(Raise::NONE),
+        Some(_) | None => some_payable(s, t, ability, face, you, itself, x, payable),
     }
 }
 
 /// Whether some legal targets of the spell `entry`, on top of the stack with none chosen yet,
-/// leave its cost payable with what the casting `c` has chosen. True, after one test, in a game
-/// with no rule that prices a spell by its targets.
-#[inline]
-pub(in crate::casting) fn leaves_targets<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    c: &Casting<L>,
-    entry: &StackEntry<L>,
-) -> Result<bool, Full> {
-    if !priced(t) || entry.spell().is_none() {
-        return Ok(true);
-    }
-    leaves_priced_targets(s, t, c, entry, None)
-}
-
-/// [`leaves_targets`] in a game with such a rule, of the modes `picks` where they are given.
+/// leave its cost payable with what the casting `c` has chosen: of the modes `picks` where they
+/// are given.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -390,7 +382,7 @@ pub(in crate::casting) fn leaves_priced_targets<L: Layout>(
 ) -> Result<bool, Full> {
     let face = t.def(entry.card()).face(entry.face());
     let x = entry.x.to_u64();
-    let check = RaiseCheck::of(s, t, c, entry)?;
+    let check = RaiseCheck::of(s, t, c, entry, 0)?;
     let modal = entry.ability_in(t).and_then(Ability::modes);
     // The spell's own targets and those of the cards spliced onto it are chosen together.
     if let Some(spell) = entry.spell()
@@ -401,10 +393,7 @@ pub(in crate::casting) fn leaves_priced_targets<L: Layout>(
             spec: SpecIx::default(),
             ..*c
         };
-        let least = super::super::steps::target_spec(s, t, entry, first.spec)
-            .map_or(0, |spec| paid::required(s, t, spec, Itself::top(entry), x));
-        let least = u8::try_from(least).unwrap_or(u8::MAX);
-        return completes_with(s, t, &first, entry, least);
+        return completes_with(s, t, &first, entry, Current::Whole);
     }
     if let (Some(picks), Some(modal)) = (picks, modal) {
         let itself = Itself::top(entry);
@@ -452,6 +441,8 @@ struct RaiseCheck<'a, L: Layout> {
     c: Casting<L>,
     entry: &'a StackEntry<L>,
     payability: Payability<L>,
+    /// How many targets its own increase for each target counts beside those chosen.
+    more: u8,
     /// The total cost without the raise, or `None` while a choice of costs is still to be made
     /// after the targets, as each alternative has its own.
     cost: Option<PaymentCost<L>>,
@@ -463,11 +454,12 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
         t: &'a GameTable,
         c: &Casting<L>,
         entry: &'a StackEntry<L>,
+        more: u8,
     ) -> Result<Self, Full> {
         let cost = if cost_choice::pending(s, t, c) {
             None
         } else {
-            Some(total_cost(s, t, entry, c)?)
+            Some(total_cost_with(s, t, entry, c, more)?)
         };
         Ok(RaiseCheck {
             s,
@@ -475,6 +467,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
             c: *c,
             entry,
             payability: Payability::of(s, t, entry),
+            more,
             cost,
         })
     }
@@ -502,7 +495,7 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
                 continue;
             }
             c.choose_cost(index);
-            let total = raised(total_cost(s, t, entry, &c)?, raise.mana);
+            let total = raised(total_cost_with(s, t, entry, &c, self.more)?, raise.mana);
             if self.payability.covers(s, t, &c, entry, total)? {
                 return Ok(true);
             }
@@ -511,99 +504,188 @@ impl<'a, L: Layout> RaiseCheck<'a, L> {
     }
 }
 
-/// The required target specs that remain after choosing one more target for `c.spec`.
+/// How many targets of the spec being announced are still to be chosen.
+#[derive(Clone, Copy)]
+enum Current {
+    /// Exactly this many: their number is announced.
+    Exactly(u8),
+    /// Those left once one is chosen, whose number is still to be announced.
+    AfterOne,
+    /// All of them, whose number is still to be announced.
+    Whole,
+}
+
+/// The targets that the spell `entry` may still have, from its `spec`th target on.
 fn remaining_needs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
     entry: &StackEntry<L>,
-) -> Vec<Need> {
-    let mut needs = Vec::new();
-    let left_after_this = if let CastStep::Target { left } = c.step {
-        left.saturating_sub(1)
-    } else {
-        0
-    };
+    face: &Face,
+    current: Current,
+) -> Result<Vec<Need>, Full> {
     let Some(ability) = entry.ability_in(t) else {
-        return needs;
+        return Ok(Vec::new());
     };
-    let itself = Itself::top(entry);
-    let mut push_group = |specs: &'static [TargetSpec], start: usize| {
-        for (offset, spec) in specs.iter().enumerate() {
-            let abs = start + offset;
-            if abs < c.spec.index() {
-                continue;
-            }
-            let left = if abs == c.spec.index() {
-                left_after_this
-            } else {
-                u8::try_from(paid::required(s, t, spec, itself, entry.x.to_u64()))
-                    .unwrap_or(u8::MAX)
-            };
-            if left > 0 {
-                needs.push(Need {
-                    ix: SpecIx::new(u8::try_from(abs).expect("target spec index fits u8")),
-                    spec,
-                    group_start: start,
-                    left,
-                });
-            }
-        }
-    };
-    let mut start = 0;
+    let mut needs = Needs::of(s, t, face, (c.player, Itself::top(entry), entry.x.to_u64()));
+    needs.from = Some((c.spec, current));
     match ability.targets_or_modes() {
-        Ok(specs) => {
-            push_group(specs, 0);
-            start = specs.len();
-        }
+        Ok(specs) => needs.add(specs, effect_of(ability))?,
         Err(modal) => {
             for mode in modal.chosen(s.entry_modes(entry)) {
-                push_group(mode.targets, start);
-                start += mode.targets.len();
+                needs.add(mode.targets, Some(mode.effect))?;
             }
         }
     }
     // The targets of the cards spliced onto it follow its own (see CR 702.47d).
     if t.can(Capability::Splice) {
         for specs in splice::spliced_targets(s, t, entry) {
-            push_group(specs, start);
-            start += specs.len();
+            needs.add(specs, None)?;
         }
     }
-    needs
+    Ok(needs.found)
 }
 
-/// The most targets, from `least` to `most`, the spell on top of the stack may announce for its
-/// `spec`th target: the largest number for which some targets, with those it needs besides, leave
+/// The effect of `ability` that its targets are for, where it is data.
+fn effect_of(ability: &Ability) -> Option<&'static Effect> {
+    if let Behavior::Data(effect) = ability.body() {
+        Some(effect)
+    } else {
+        None
+    }
+}
+
+/// The targets a spell needs and may have, collected from one group of specs after another.
+struct Needs<'a, L: Layout> {
+    s: &'a State<L>,
+    t: &'a GameTable,
+    /// Who chooses them, for what, with which X.
+    chooser: (Seat, Itself<L>, u64),
+    /// Whether to count the targets it may leave out: only where one may lower the cost.
+    optional: bool,
+    /// Whether the spell costs more for each target beyond the first ([`strive`]). Its cost is
+    /// then checked for one target, since each of the others adds colored mana, which no price
+    /// for a target takes away.
+    strives: bool,
+    /// The spec being announced, and what is left of it. Those before it are passed over.
+    from: Option<(SpecIx, Current)>,
+    start: usize,
+    found: Vec<Need>,
+}
+
+impl<'a, L: Layout> Needs<'a, L> {
+    fn of(s: &'a State<L>, t: &'a GameTable, face: &Face, chooser: (Seat, Itself<L>, u64)) -> Self {
+        Self {
+            s,
+            t,
+            chooser,
+            optional: !targets_only_raise(t),
+            strives: t.can(Capability::SelfCostReduction) && strive::strives(face),
+            from: None,
+            start: 0,
+            found: Vec::new(),
+        }
+    }
+
+    /// Adds the targets of `specs`, those of one ability or mode with this `effect`.
+    fn add(&mut self, specs: &'static [TargetSpec], effect: Option<&Effect>) -> Result<(), Full> {
+        let start = self.start;
+        self.start += specs.len();
+        for (local, spec) in specs.iter().enumerate() {
+            let [local, ix] = [local, start + local]
+                .map(|n| SpecIx::new(u8::try_from(n).expect("target spec index fits u8")));
+            let current = match self.from {
+                Some((from, _)) if ix.index() < from.index() => continue,
+                Some((from, current)) if ix == from => current,
+                Some(_) | None => Current::Whole,
+            };
+            let (left, more) = match current {
+                Current::Exactly(left) => (left, 0),
+                Current::Whole => self.whole(spec, effect, local)?,
+                Current::AfterOne => match self.whole(spec, effect, local)? {
+                    (0, more) => (0, more.saturating_sub(1)),
+                    (left, more) => (left - 1, more),
+                },
+            };
+            if left > 0 || more > 0 {
+                self.found.push(Need {
+                    ix,
+                    spec,
+                    group_start: start,
+                    left,
+                    more,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// How many targets `spec` needs, and how many it may have besides.
+    fn whole(
+        &self,
+        spec: &TargetSpec,
+        effect: Option<&Effect>,
+        local: SpecIx,
+    ) -> Result<(u8, u8), Full> {
+        let (s, t) = (self.s, self.t);
+        let (you, itself, x) = self.chooser;
+        let left = u8::try_from(paid::required(s, t, spec, itself, x)).unwrap_or(u8::MAX);
+        if !self.optional || !spec.optional || !paid::applies(s, t, spec, || itself) {
+            return Ok((left, 0));
+        }
+        let mut most = spec.most(u8::try_from(x).unwrap_or(u8::MAX), 0);
+        if self.strives {
+            most = most.min(1);
+        }
+        if t.can(Capability::DividesDamage)
+            && let (Some(effect), Some(spell)) = (effect, itself.spell)
+            && let Some(shares) = divide::most_shares(s, t, effect, local, spell, you)?
+        {
+            most = most.min(shares);
+        }
+        Ok((left, most.saturating_sub(left)))
+    }
+}
+
+/// The numbers of targets, from `least` to `most`, the spell on top of the stack may announce for
+/// its `spec`th target: those for which some targets, with those it needs besides, leave
 /// its cost payable. One number is checked for all of them together, as two creatures may each
-/// cost life that its caster has only once. The least is always offered.
+/// cost life that its caster has only once. Where no target lowers the cost, the least is always
+/// one of them.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the cost of the face the spell is cast with"
-)]
-pub(in crate::casting) fn payable_most<L: Layout>(
+pub(in crate::casting) fn payable_counts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
     entry: &StackEntry<L>,
     least: u8,
     most: u8,
-) -> Result<u8, Full> {
-    if entry.spell().is_none() {
-        return Ok(most);
+) -> Result<Vec<u8>, Full> {
+    if targets_only_raise(t) {
+        for n in (least + 1..=most).rev() {
+            if completes_with(s, t, c, entry, Current::Exactly(n))? {
+                return Ok((least..=n).collect());
+            }
+        }
+        return Ok(vec![least]);
     }
-    for n in (least + 1..=most).rev() {
-        if completes_with(s, t, c, entry, n)? {
-            return Ok(n);
+    let mut counts = Vec::new();
+    for n in least..=most {
+        if completes_with(s, t, c, entry, Current::Exactly(n))? {
+            counts.push(n);
         }
     }
-    Ok(least)
+    if counts.is_empty() {
+        // The steps before this one leave some number payable. The question needs an answer
+        // even where one of them is wrong.
+        counts.push(least);
+    }
+    Ok(counts)
 }
 
-/// Whether `n` targets for the `spec`th target of the spell `entry`, with every target it needs
-/// after them, can be chosen so that its cost is payable.
+/// Whether the targets of the spell `entry` from its `spec`th on, with as many for that one as
+/// `current` says, can be chosen so that its cost is payable.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the cost of the face the spell is cast with"
@@ -613,7 +695,7 @@ fn completes_with<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
     entry: &StackEntry<L>,
-    n: u8,
+    current: Current,
 ) -> Result<bool, Full> {
     let face = t.def(entry.card()).face(entry.face());
     let (itself, x) = (Itself::top(entry), entry.x.to_u64());
@@ -628,15 +710,13 @@ fn completes_with<L: Layout>(
     )?;
     let mut chosen = entry.targets.as_slice().to_vec();
     let now = prices.raise(&chosen);
-    let check = RaiseCheck::of(s, t, c, entry)?;
-    // The step of a casting with one more to choose, which leaves `n` after it.
-    let probe = Casting {
-        step: CastStep::Target {
-            left: n.saturating_add(1),
-        },
-        ..*c
+    let more = if let Current::Exactly(n) = current {
+        n
+    } else {
+        0
     };
-    let needs = remaining_needs(s, t, &probe, entry);
+    let check = RaiseCheck::of(s, t, c, entry, more)?;
+    let needs = remaining_needs(s, t, c, entry, face, current)?;
     let chooser = (c.player, itself, x, entry.source(), s.entry_words(entry));
     let mut payable = |raise: Raise| {
         check.covers(Raise {

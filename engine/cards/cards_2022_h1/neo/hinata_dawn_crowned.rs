@@ -30,5 +30,42 @@ pub static CARD: CardDef = Printed::HinataDawnCrowned
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HINATA: &str = Card::HinataDawnCrowned;
+    const WRAP: &str = Card::WrapInFlames;
+    const SURGE: &str = Card::OverwhelmingSurge;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // {3}{R} less {1} for each target: one target would cost {2}{R}.
+        Scenario::new("two lands cast Wrap in Flames on two or three creatures, not on fewer")
+            .interaction(&[WRAP])
+            .battlefield(P0, &[HINATA, Card::Mountain, Card::Mountain])
+            .battlefield(P1, &[Prop::Vanilla, Prop::Flier])
+            .hand(P0, &[WRAP])
+            .actions(&[
+                ME.casts(WRAP),
+                ME.deciding(DecisionKind::TargetCount, 2),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 2 }),
+                ME.targets(Prop::Vanilla),
+                ME.targets(Prop::Flier),
+                ME.tapped(Card::Mountain, 2),
+                Resolve,
+                ME.has(Zone::Graveyard, WRAP, 1),
+            ]),
+        // {2}{R} less {1} for the target of each mode: one mode alone would cost {1}{R}.
+        Scenario::new("one land casts Overwhelming Surge with both of its modes")
+            .interaction(&[SURGE])
+            .battlefield(P0, &[HINATA, Card::Mountain])
+            .battlefield(P1, &[Prop::Flier, Prop::Artifact])
+            .hand(P0, &[SURGE])
+            .actions(&[
+                ME.casts(SURGE),
+                ME.deciding(DecisionKind::Mode, 2),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                ME.targets(Prop::Flier),
+                ME.tapped(Card::Mountain, 1),
+                Resolve,
+                THEM.controls(Prop::Flier, 0),
+                THEM.controls(Prop::Artifact, 0),
+            ]),
+    ];
 }

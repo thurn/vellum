@@ -6,7 +6,8 @@
 //! that must cost alike and leave alike what later specs can choose: targets that every rule
 //! answers for in the same way are one group ([`Group`]), a spec's targets are chosen as a set
 //! and never in two orders, and a choice that no further target could make payable is left at
-//! once.
+//! once. Where more targets may cost less, a spec that lets its number vary is tried with every
+//! number of them.
 //!
 //! Implements: none. Searches the choices the parent module's rules allow.
 
@@ -18,20 +19,29 @@ use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Target};
 use crate::table::GameTable;
 
+use super::beside::{self, Key};
 use super::{Itself, TargetSet, candidates_through};
 
-/// One required target spec that still needs `left` targets chosen, together with the index
-/// where its ability or chosen mode begins so `distinct` excludes only earlier targets of the
-/// same group.
+/// One target spec that still needs `left` targets chosen and may have `more` besides, together
+/// with the index where its ability or chosen mode begins so `distinct` excludes only earlier
+/// targets of the same group.
 #[derive(Clone, Copy)]
 pub(super) struct Need {
     pub(super) ix: SpecIx,
     pub(super) spec: &'static TargetSpec,
     pub(super) group_start: usize,
     pub(super) left: u8,
+    /// How many targets beyond those `left` may be chosen too. It is above zero only where more
+    /// targets may cost less, since otherwise the fewest are the cheapest.
+    pub(super) more: u8,
 }
 
 impl Need {
+    /// The most targets that can still be chosen for it.
+    fn most(&self) -> u64 {
+        u64::from(self.left) + u64::from(self.more)
+    }
+
     /// Whether what the spec at `at` chose can't be chosen for this one: the same spec, or an
     /// earlier one of the same ability or mode where this is "another target".
     fn avoids(&self, at: usize) -> bool {
@@ -43,9 +53,11 @@ impl Need {
 /// What decides how a target changes the cost, and which specs it leaves a target fewer: the
 /// answers the priced rules get for it, and whether each need could choose it.
 #[derive(PartialEq, Eq)]
-struct Class {
+struct Class<L: Layout> {
     answers: Vec<bool>,
     fits: Vec<bool>,
+    /// Whose it is, where a need restricts its targets by the others chosen.
+    key: Option<Key<L>>,
 }
 
 /// A target some need can choose.
@@ -90,12 +102,17 @@ pub(super) type Chooser<L> = (Seat, Itself<L>, u64, Option<ObjectRef<L>>, Words)
 
 /// The search for a payable choice of every target the `needs` ask for.
 pub(super) struct Completions<'a, 'p, L: Layout> {
+    s: &'a State<L>,
     prices: TargetPrices<'a, L>,
     needs: Vec<Need>,
+    /// Whether a need restricts its targets by the others chosen ([`beside`]).
+    restricted: bool,
+    /// Whether one takes only permanents attached to another target.
+    hosts: bool,
     sets: Vec<TargetSet<L>>,
     /// The members of each of `sets`.
     candidates: Vec<Vec<Candidate<L>>>,
-    classes: Vec<Class>,
+    classes: Vec<Class<L>>,
     /// Whether the cost is payable with a raise, asked by the caller's own check.
     payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
     /// What `payable` said of each raise it was asked.
@@ -108,10 +125,10 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn of(
-        s: &State<L>,
+        s: &'a State<L>,
         t: &GameTable,
         prices: TargetPrices<'a, L>,
-        needs: Vec<Need>,
+        mut needs: Vec<Need>,
         (you, itself, x, source, words): Chooser<L>,
         payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
     ) -> Self {
@@ -119,8 +136,20 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             .iter()
             .map(|need| candidates_through(s, t, need.spec, you, itself, x, source, words))
             .collect();
+        for (need, &set) in needs.iter_mut().zip(&sets) {
+            if need.more > 0 {
+                let most = beside::most(s, t, need.spec, x, set);
+                let more = most.saturating_sub(need.left.into());
+                need.more = need.more.min(u8::try_from(more).unwrap_or(u8::MAX));
+            }
+        }
+        let restricted = needs.iter().any(|need| beside::restricts(need.spec));
+        let hosts = (needs.iter()).any(|need| need.spec.attached_to_target.is_some());
         let mut search = Self {
+            s,
             prices,
+            restricted,
+            hosts,
             needs,
             sets,
             candidates: Vec::new(),
@@ -183,6 +212,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         let class = Class {
             answers: self.prices.answers(target),
             fits: self.sets.iter().map(|set| set.holds(target)).collect(),
+            key: self.restricted.then(|| Key::of(self.s, target, self.hosts)),
         };
         self.classes
             .iter()
@@ -202,18 +232,39 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         Ok(pays)
     }
 
+    /// The least the spell can cost more once `more` further targets of the need at `at`, and
+    /// those of the needs after it, may follow `chosen`.
+    fn least(&self, at: usize, more: u64, chosen: &[Target<L>]) -> Raise {
+        let later = self.needs[at + 1..].iter().map(Need::most).sum::<u64>();
+        let more = u32::try_from(more.saturating_add(later)).unwrap_or(u32::MAX);
+        self.prices.least(chosen, more)
+    }
+
+    /// Whether the need at `at` can have `target` beside those of `chosen` that restrict it.
+    fn stands_beside(&self, at: usize, target: Target<L>, chosen: &[Target<L>]) -> bool {
+        let need = &self.needs[at];
+        !self.restricted
+            || beside::stands(
+                self.s,
+                need.spec,
+                (need.ix, need.group_start),
+                target,
+                chosen,
+            )
+    }
+
     /// Whether the needs from the one at `at` can be filled after `chosen`.
     fn fill(&mut self, at: usize, chosen: &mut Vec<Target<L>>) -> Result<bool, Full> {
         let Some(&need) = self.needs.get(at) else {
             return self.pays(self.prices.raise(chosen));
         };
-        if !self.pays(self.prices.least(chosen))? {
+        if !self.pays(self.least(at, need.most(), chosen))? {
             return Ok(false);
         }
         let mut groups = self.groups(at, chosen);
         // The cheapest first, so that a payable choice is found soon.
         vellum_kernel::sorting::by_key(&mut groups, |group| group.raise);
-        self.choose(at, &groups, need.left.into(), 0, chosen)
+        self.choose(at, &groups, (need.left.into(), need.more.into()), 0, chosen)
     }
 
     /// The targets the need at `at` can choose after `chosen`.
@@ -229,7 +280,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             let before = chosen_for(target, chosen);
             let taken = before.iter().filter(|&&spec| need.avoids(spec)).count();
             let copies = copies.saturating_sub(u64::try_from(taken).unwrap_or(u64::MAX));
-            if copies == 0 {
+            if copies == 0 || !self.stands_beside(at, target, chosen) {
                 continue;
             }
             let known = groups
@@ -241,7 +292,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
                 continue;
             }
             chosen.push(target);
-            let raise = self.prices.least(chosen);
+            let raise = self.least(at, 0, chosen);
             chosen.pop();
             groups.push(Group {
                 class,
@@ -251,18 +302,23 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
                 raise,
             });
         }
+        if beside::one_each(need.spec) {
+            for group in &mut groups {
+                group.size = group.size.min(1);
+            }
+        }
         groups
     }
 
-    /// Whether the need at `at` can choose `left` more targets from `groups`, and the needs
-    /// after it theirs. How many of a group are chosen matters only to a later need that must
+    /// Whether the need at `at` can choose `left` more targets from `groups`, and up to `more`
+    /// beyond them, and the needs after it theirs. How many of a group are chosen matters only to a later need that must
     /// avoid them. Where there is none, one is chosen of each group used, and `spare` counts the
     /// others of those groups, which fill the rest.
     fn choose(
         &mut self,
         at: usize,
         groups: &[Group<L>],
-        left: u64,
+        (left, more): (u64, u64),
         spare: u64,
         chosen: &mut Vec<Target<L>>,
     ) -> Result<bool, Full> {
@@ -271,14 +327,19 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         }
         let spec = self.needs[at].ix.index();
         // A cost for each target depends on every one chosen too.
-        let counted = self.prices.counts_targets()
+        let counted = self.needs[at].more > 0
+            || self.prices.counts_targets()
             || self.needs[at + 1..].iter().any(|need| need.avoids(spec));
         for (i, group) in groups.iter().enumerate() {
             let sizes = groups[i..].iter().map(|group| group.size);
-            if left == 0 || sizes.fold(spare, u64::saturating_add) < left {
+            if left + more == 0 || sizes.fold(spare, u64::saturating_add) < left {
                 return Ok(false);
             }
-            let most = group.size.min(left);
+            // One of the same need may have come from a group before this.
+            if !self.stands_beside(at, group.members[0].0, chosen) {
+                continue;
+            }
+            let most = group.size.min(left + more);
             for count in (1..=if counted { most } else { 1 }).rev() {
                 let before = chosen.len();
                 // A second target of the group tells "targets only" that there are several.
@@ -288,8 +349,12 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
                 } else {
                     spare.saturating_add(group.size - 1)
                 };
-                let found = self.pays(self.prices.least(chosen))?
-                    && self.choose(at, &groups[i + 1..], left - count, spare, chosen)?;
+                let after = (
+                    left.saturating_sub(count),
+                    more - count.saturating_sub(left),
+                );
+                let found = self.pays(self.least(at, after.0 + after.1, chosen))?
+                    && self.choose(at, &groups[i + 1..], after, spare, chosen)?;
                 chosen.truncate(before);
                 if found {
                     return Ok(true);
