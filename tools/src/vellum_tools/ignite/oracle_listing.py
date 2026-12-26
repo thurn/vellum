@@ -6,8 +6,9 @@ exporters build from the line. Exporting the whole pool took most of a listing a
 every card, while a landing changes the lines of only the cards it touches. So each line's
 digest is kept in a SQLite file, `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, under two keys:
 
-- `entry_hash`, a hash of the line's bytes and of the scenario's place among its card's
-  scenarios in the dump, which the XMage method's name carries (`xmage_export.export_all`);
+- `entry_hash`, a hash of the line's bytes, of the scenario's place among its card's
+  scenarios in the dump, which the XMage method's name carries (`xmage_export.export_all`),
+  and of the card store's records for the cards the line names (`Records`);
 - `exporter_key`, a hash of everything else an export reads: the source of the modules that
   build exports (the Python modules in the family's `digest_inputs`, and `oracle_exports`),
   the data files they read (`EXPORT_DATA`) and both engines' pinned commits, which decide
@@ -15,6 +16,9 @@ digest is kept in a SQLite file, `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, 
   build none of it, and each check's digest covers its engine's own (`oracle.side`). With them
   in the key, an edit to a harness exported every scenario again, and dumped them all again
   though the binary had not changed.
+
+The card store is not hashed whole: it changes whenever any card is added or refreshed, and
+with it in `exporter_key` every such change exported every scenario again.
 
 A line whose keys hit gives its digest without being exported. A line that misses keeps its
 parsed scenario until selection or export. Export workers process batches of misses, and the
@@ -45,7 +49,7 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import cast
 
-from .. import oracle_exports, oracles
+from .. import card_store, oracle_exports, oracles, scenario_names
 
 # The lines exported together. Each export loads the faces of the cards its scenarios name
 # from the card store, so a batch shares that cost.
@@ -61,9 +65,10 @@ PAGE_BYTES = 64 << 20
 KEEP_DAYS = 14
 
 # The data files the exporters read beside the scenario's line: each card's faces and Oracle
-# text (`card_store.STORE`), and the tables `catalogs` and `set_groups` load.
+# text (`card_store.STORE`), and the tables `catalogs` and `set_groups` load. The store is read
+# by name, so `Records` hashes its records for each line instead.
+STORE = "data/card-store.tsv"
 EXPORT_DATA: tuple[str, ...] = (
-    "data/card-store.tsv",
     "data/catalogs.json",
     "data/set-groups.json",
 )
@@ -102,20 +107,58 @@ def exporter_key(repo: Path, pins: Sequence[str]) -> str:
     return digest.hexdigest()
 
 
-def page_key(binary: Path, generated: int, exporter: str) -> str:
+def page_key(binary: Path, generated: int, exporter: str, repo: Path) -> str:
     """The binary embeds the card table, rules, scenarios and default first seed. Hash
-    its contents across rebuilds, along with the dump arguments and listing format."""
+    its contents across rebuilds, along with the dump arguments and listing format. A saved
+    page holds export digests, so any change to the card store dumps the pages again, and
+    `Records` then decides which of their lines to export."""
     with binary.open("rb") as file:
         digest = hashlib.file_digest(file, "sha256")
-    digest.update(f"pages-v1:{generated}:{PAGE_CARDS}:{exporter}".encode())
+    digest.update(f"pages-v2:{generated}:{PAGE_CARDS}:{exporter}".encode())
+    if (store := repo / STORE).is_file():
+        with store.open("rb") as file:
+            digest.update(hashlib.file_digest(file, "sha256").digest())
     return digest.hexdigest()
+
+
+class Records:
+    """A hash of what the exporters can read of the card store for one line: for each card
+    the line names (`scenario_names.named_cards`), its record, the records of the tokens it
+    makes and of the other cards it melds with, or for a name that is no card, the tokens of
+    that name. Each name is read once a listing."""
+
+    def __init__(self, store: card_store.Store | None) -> None:
+        self.store = store
+        self.names: dict[str, bytes] = {}
+
+    def digest(self, entry: dict[str, object]) -> bytes:
+        if self.store is None:
+            return b""
+        return b"".join(map(self._name, scenario_names.named_cards([entry])))
+
+    def _name(self, name: str) -> bytes:
+        if (found := self.names.get(name)) is None:
+            store = cast(card_store.Store, self.store)
+            record = store.card(name)
+            if record is None:
+                read: list[object] = [*store.tokens(name)]
+            else:
+                meld = cast(dict[str, str], record.get("meld", {}))
+                partners = [store.card(n) for n in meld.values()]
+                read = [record, *store.made_by(record), *partners]
+            text = json.dumps([name, read], sort_keys=True)
+            found = self.names[name] = hashlib.sha256(text.encode()).digest()
+        return found
 
 
 class Cache:
     """The rows of `exports.sqlite`: each line's digest by its two keys, and the day a listing
     last used it."""
 
-    def __init__(self, db: sqlite3.Connection, key: str) -> None:
+    def __init__(
+        self, db: sqlite3.Connection, key: str, records: Records | None = None
+    ) -> None:
+        self.records = records or Records(None)
         self.db = db
         self.key = key
         self.today = int(time.time()) // 86400
@@ -125,7 +168,8 @@ class Cache:
 
     @staticmethod
     @contextmanager
-    def open(file: Path, key: str) -> Iterator[Cache]:
+    def open(file: Path, key: str, repo: Path | None = None) -> Iterator[Cache]:
+        """`repo` is the tree whose card store the lines are exported with."""
         file.parent.mkdir(parents=True, exist_ok=True)
         # Listings in several trees share the file; a writer waits for another's batch.
         db = sqlite3.connect(file, timeout=600)
@@ -141,10 +185,16 @@ class Cache:
                 "payload BLOB NOT NULL, PRIMARY KEY (dump, start))"
             )
             db.commit()
-            cache = Cache(db, key)
+            path = None if repo is None else repo / STORE
+            store = (
+                card_store.Store(path) if path is not None and path.is_file() else None
+            )
+            cache = Cache(db, key, Records(store))
             try:
                 yield cache
             finally:
+                if store is not None:
+                    store.close()
                 pool = cache.pool
                 if pool is not None:
                     pool.shutdown()
@@ -253,7 +303,8 @@ def read(
         card = str(entry["card"])
         counters[card] = counters.get(card, 0) + 1
         index = counters[card]
-        entry_hash = hashlib.sha256(b"%d\n" % index + line).hexdigest()
+        records = cache.records.digest(entry)
+        entry_hash = hashlib.sha256(b"%d\n" % index + records + line).hexdigest()
         unread.append(Listed(keep(entry), entry_hash, index, pending=entry))
         if len(unread) >= BATCH:
             yield from look_up()

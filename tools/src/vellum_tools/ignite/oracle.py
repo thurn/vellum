@@ -545,12 +545,12 @@ def list_checks(
                 return []
             generated = oracles.GENERATED if GENERATED in cards else 0
     key = oracle_listing.exporter_key(repo, [o.commit for o in oracles.ORACLES])
-    with oracle_listing.Cache.open(oracle_listing.path(), key) as cache:
+    with oracle_listing.Cache.open(oracle_listing.path(), key, repo) as cache:
         if not groups and stage in {"author", "nightly", "legacy"}:
             # Every scenario, a page of cards at a time: in one dump, minutes pass before the
             # first line, and a landing in a container of four cores was ended as hung.
             picked = oracle_listing.nightly(
-                oracle_listing.page_key(binary(repo), generated, key),
+                oracle_listing.page_key(binary(repo), generated, key, repo),
                 lambda start: dump_lines(repo, generated, page=start),
                 cache,
                 kept,

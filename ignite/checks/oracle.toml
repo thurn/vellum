@@ -26,10 +26,12 @@
 # (`without_engine_checks` in engine/crates/vellum_scenario/src/run.rs).
 #
 # The listing streams `vellum_scenario dump`, one scenario per line, and keeps each line's export
-# digest in `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, keyed by a hash of the line and by a
-# hash of the exporter: the modules that build exports, the data files they read and both
-# engines' pins (`tools/src/vellum_tools/ignite/oracle_listing.py`). A relisting exports only
-# the lines that changed, and an edit to an exporter module exports them all again. An edit to
+# digest in `$VELLUM_CACHE/oracles/ignite/exports.sqlite`, keyed by a hash of the line and of
+# the card store's records for the cards it names, and by a hash of the exporter: the modules
+# that build exports, the other data files they read and both engines' pins
+# (`tools/src/vellum_tools/ignite/oracle_listing.py`). A relisting exports only the lines that
+# changed or name a changed card, and an edit to an exporter module exports them all again. An
+# edit to
 # a Java harness exports nothing again: on December 26, 2026, a cloud container on 2 cores
 # took 1,416 s wall and 2,719 CPU-seconds to list 44,783 scenarios with nothing saved, 1,101 s
 # and 2,126 CPU-seconds with every export saved and the binary's pages dropped, and 3 s with

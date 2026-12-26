@@ -16,7 +16,7 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import oracle_exports
+from vellum_tools import card_store, oracle_exports
 from vellum_tools.ignite import oracle as adapter
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "scenarios-xmage.json"
@@ -188,6 +188,60 @@ def test_a_listing_passes_on_the_progress_of_the_dump_and_nothing_else_it_says(
     said = capsys.readouterr().err
     assert "vellum_scenario: chose witnesses for 500 of 900 cards\n" in said
     assert "panicked" not in said
+
+
+def write_store(repo: Path, cards: dict[str, str], melds: str = "") -> None:
+    """A card store of `cards`, each with its Oracle text, the card `melds` names melding
+    into "Brisela"."""
+    card_store.write(
+        repo / "data" / "card-store.tsv",
+        [
+            card_store.line(
+                "card",
+                name,
+                {
+                    "name": name,
+                    "scryfall_id": name,
+                    "faces": [{"name": name, "oracle_text": text}],
+                    **({"meld": {"into": "Brisela"}} if name == melds else {}),
+                },
+            )
+            for name, text in cards.items()
+        ],
+    )
+
+
+def test_a_card_store_change_reexports_only_the_scenarios_naming_the_card(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def scenario(card: str, *hand: str) -> dict[str, object]:
+        players = [{"hand": [card, *hand]}]
+        return {"card": card, "name": "casts", "setup": {"players": players}}
+
+    pool = [scenario("Bruna"), scenario("Opt"), scenario("Shock", "Opt")]
+    fake = Fake(tmp_path, monkeypatch, pool)
+    cards = {"Brisela": "Flying", "Bruna": "Vigilance", "Opt": "Scry 1.", "Shock": "2."}
+    write_store(fake.repo, cards, "Bruna")
+    assert len(fake.listed()) == 3
+
+    # Another card joins the store: nothing names it, so nothing exports.
+    cards["Unrelated"] = "Draw a card."
+    write_store(fake.repo, cards, "Bruna")
+    assert fake.listed() == []
+
+    # The other card of an interaction changes, and then a meld partner.
+    cards["Opt"] = "Scry 2."
+    write_store(fake.repo, cards, "Bruna")
+    assert fake.listed() == ["Opt / casts", "Shock / casts"]
+    cards["Brisela"] = "Flying, first strike"
+    write_store(fake.repo, cards, "Bruna")
+    assert fake.listed() == ["Bruna / casts"]
+
+    # A clean listing gives the same checks and digests.
+    incremental = fake.found
+    monkeypatch.setattr(adapter.oracle_listing, "path", lambda: tmp_path / "clean")
+    assert len(fake.listed()) == 3
+    assert fake.found == incremental
 
 
 def test_a_changed_line_reexports_only_its_scenario(
@@ -667,7 +721,7 @@ def test_nightly_streaming_skips_cached_middle_page_and_matches_single_page(
         fake.repo, [o.commit for o in adapter.oracles.ORACLES]
     )
     page_k = adapter.oracle_listing.page_key(
-        adapter.binary(fake.repo), adapter.oracles.GENERATED, key
+        adapter.binary(fake.repo), adapter.oracles.GENERATED, key, fake.repo
     )
     with adapter.oracle_listing.Cache.open(single_db, key) as cache:
         expected = adapter.oracle_listing.nightly(

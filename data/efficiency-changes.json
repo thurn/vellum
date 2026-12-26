@@ -4240,5 +4240,10 @@
     "label": "A cold `client-completion` listing (`vellum --completion-list`) read every message twice, once with a byte scan that found where it ended and once with serde to see whether it decides. serde now does both in one pass. On a pack of 19,609 listed rows in a 2-core cloud container it fell from 69-73 to 44 CPU-seconds and from 35-37 to 22 s wall, with byte-identical output.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A whole `oracle` listing hashed all of the card store into every saved export's key, so adding or refreshing one card exported every scenario again (44,783 on December 26, 2026). Each export is now keyed by the store records of the cards its scenario names, so it exports only the scenarios that changed or name a changed card.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
