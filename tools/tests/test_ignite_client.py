@@ -807,12 +807,12 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
     tuning_file: str = "data/client/card.json"
     tree: dict[str, str] = {}
     for path in [
-            *corpus_only,
-            tuning_file,
-            "data/client/profiles/desktop.json",
-            "data/client/effects/palette.json",
-            "client/crates/kit_base/src/data/tuning.rs",
-            "Cargo.lock",
+        *corpus_only,
+        tuning_file,
+        "data/client/profiles/desktop.json",
+        "data/client/effects/palette.json",
+        "client/crates/kit_base/src/data/tuning.rs",
+        "Cargo.lock",
     ]:
         tree[path] = "good"
     commands: list[list[str]] = []
