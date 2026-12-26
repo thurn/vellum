@@ -816,6 +816,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .collect(),
         what @ (G::MustBlock(_)
         | G::MustBeBlocked(_)
+        | G::RequireBlock { .. }
         | G::BeBlocked(_)
         | G::BlockedBy { .. }
         | G::BlocksOnly { .. }

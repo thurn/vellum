@@ -583,4 +583,6 @@ with_first_capabilities! {
     /// (see [CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129)), so whoever plays it as a
     /// land chooses the face.
     TwoLandFaces = 270,
+    /// A card names creatures blocked earlier this combat, even after the block ends.
+    ReadsEarlierBlocks = 271,
 }

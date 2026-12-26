@@ -177,6 +177,8 @@ pub enum Objects {
     /// that zone ... the effect uses the object's last known information." Only those still on
     /// the battlefield are named. Nothing while this object has not left it.
     WasAttachedToThis(&'static Filter),
+    /// The creatures these blockers blocked this combat, even if the block has ended.
+    BlockedEarlierBy(&'static Objects),
     /// Objects in the set except those the preceding instruction acted on.
     ///
     /// In an amount of a static ability, "those" is each permanent the ability affects: "gets +X/+0,
@@ -347,6 +349,7 @@ impl Objects {
             Objects::Paid(_) => true,
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
+            | Objects::BlockedEarlierBy(objects)
             | Objects::ExceptThoseOf(objects, _)
             | Objects::Matching(objects, _) => objects.names_paid(),
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
@@ -649,6 +652,7 @@ impl Objects {
             | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..) => true,
             Objects::Matching(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()

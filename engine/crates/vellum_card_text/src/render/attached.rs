@@ -11,6 +11,35 @@ use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// Equipment can give a bonus and impose a blocking requirement in one sentence.
+    pub(super) fn attached_requirement(
+        &mut self,
+        abilities: &[crate::Ability],
+    ) -> Option<(String, usize)> {
+        let [bonus, requirement, ..] = abilities else {
+            return None;
+        };
+        let layer = bonus.layer()?;
+        let Governed::RequireBlock {
+            attackers: Objects::AttachedTo,
+            blockers,
+        } = requirement.rule()?.what
+        else {
+            return None;
+        };
+        if layer.affected != Objects::AttachedTo
+            || layer.condition.is_some()
+            || requirement.condition().is_some()
+            || !matches!(layer.modifications, [Modification::ModifyPt(..)])
+        {
+            return None;
+        }
+        let first = self.layered(layer);
+        let blocker = self.one_of(*blockers);
+        let sentence = format!("{first} and must be blocked by {blocker} if able");
+        Some((super::abilities::sentences(&[sentence]), 2))
+    }
+
     /// What an Aura says of the creature it is attached to under a condition and "otherwise", and
     /// how many of `abilities` that text says.
     pub(super) fn attached_otherwise(

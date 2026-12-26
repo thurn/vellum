@@ -16,6 +16,39 @@ use crate::state::State;
 use super::{Kinds, Link, Memo};
 
 impl<L: Layout> State<L> {
+    /// Keep the pairs as declared, after banding. See CR 509.1h: "An attacking creature with
+    /// one or more creatures declared as blockers for it becomes a blocked creature". Removing
+    /// it from combat ends its role (see CR 506.4), but does not undo that event.
+    #[cold]
+    pub fn remember_block_pairs(&mut self) -> Result<(), Full> {
+        for i in 0..self.battlefield.len() {
+            let blocker = self.battlefield.as_slice()[i];
+            let attackers = self.object(blocker).blocked_attackers();
+            for attacker in attackers.iter() {
+                let link = Link::to(self.object_ref(blocker));
+                self.remember(attacker, Memo::BlockedEarlierBy(link))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The same attacking objects still on the battlefield. The link names the original
+    /// blocker even after it leaves (see CR 608.2h: "the effect uses the object's last
+    /// known information").
+    #[cold]
+    pub fn blocked_earlier_by(&self, blocker: ObjectRef<L>) -> crate::bitboard::Bitboard<L::Slot> {
+        let memo = Memo::BlockedEarlierBy(Link::to(blocker));
+        self.memos.remembering(Kinds::CONVOKED, memo)
+    }
+
+    #[cold]
+    pub(crate) fn forget_block_pairs(&mut self) {
+        let done = self
+            .memos
+            .end(|e| !matches!(e.memo, Memo::BlockedEarlierBy(_)));
+        self.settle_ended(done);
+    }
+
     /// Whether the permanent in `slot` is on `side` of a block with the one in `other`, as their
     /// roles in combat are now (see [CR 509.1g]): a blocking creature "remains a blocking creature
     /// until it's removed from combat or the combat phase ends, whichever comes first."

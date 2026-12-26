@@ -212,6 +212,10 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             }
             out
         }
+        G::RequireBlock { attackers, .. } => vec![(
+            "any blocker suffices".to_owned(),
+            G::MustBeBlocked(attackers),
+        )],
         G::MustBeBlocked(o) => {
             let mut out = vec![("must block".to_owned(), G::MustBlock(o))];
             if is_static {

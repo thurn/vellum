@@ -394,7 +394,7 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::PlayFromExile)
             }
-            (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
+            (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
             (Governed::BlockAdditional(Objects::This, 1..), When::AsUsual) => {
@@ -567,6 +567,7 @@ impl RuleKind {
             (
                 Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
+                | Governed::RequireBlock { .. }
                 | Governed::BeBlocked(_)
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }

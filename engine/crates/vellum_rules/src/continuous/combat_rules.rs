@@ -299,6 +299,45 @@ pub(crate) fn blocks_only_allows<L: Layout>(
         })
 }
 
+/// Each requirement on this attacker names a set of possible blockers. See CR 509.1c:
+/// "The defending player checks each creature they control to see whether it's affected
+/// by any requirements". The declaration decides which of these creatures can actually block.
+#[cold]
+pub(crate) fn required_blockers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    defender: Seat,
+    rules: Rules,
+) -> Vec<crate::bitboard::Bitboard<L::Slot>> {
+    let mut sets = Vec::new();
+    for id in rules.common(t.rules_of(RuleKind::RequireBlock)).iter() {
+        let Governed::RequireBlock {
+            attackers,
+            blockers: &Objects::All { filter, .. },
+        } = t.rule(id).what
+        else {
+            unreachable!("only a battlefield filter is registered");
+        };
+        let mut add = |maker| {
+            let candidates = s.permanents().slots().filter(|slot| {
+                s.controller(slot) == defender
+                    && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
+                    && filter.matches(s, t, slot, s.controller(maker), &s.words_of(maker))
+            });
+            if !candidates.is_empty() {
+                sets.push(candidates);
+            }
+        };
+        if attackers == Objects::AttachedTo {
+            attached_makers(s, t, attacker, id).for_each(add);
+        } else {
+            add(attacker);
+        }
+    }
+    sets
+}
+
 /// The Auras and Equipment attached to the creature in `slot` that make the rule `id` about it
 /// now: each still has the static ability, whose condition holds.
 fn attached_makers<'a, L: Layout>(

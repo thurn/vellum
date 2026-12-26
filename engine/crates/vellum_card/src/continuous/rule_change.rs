@@ -397,6 +397,11 @@ pub enum Governed {
     /// "[Objects] must be blocked if able": one requirement for each of these attackers,
     /// obeyed when one or more creatures block it. [Rules](combat_docs#mustbeblocked).
     MustBeBlocked(Objects),
+    /// For each attacker, at least one able creature in the named set must block it.
+    RequireBlock {
+        attackers: Objects,
+        blockers: &'static Objects,
+    },
     /// These attackers can be blocked only as `by` allows: by the creatures a filter accepts
     /// or refuses, by enough or few enough creatures, or by no creature with greater power.
     /// [Rules](combat_docs#blockedby).

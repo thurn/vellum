@@ -25,6 +25,7 @@ pub(super) struct RefAttacker<L: Layout> {
     pub(super) slot: L::Slot,
     mb: usize,
     mbb: usize,
+    groups: Vec<(crate::bitboard::Bitboard<L::Slot>, bool)>,
     minimum: usize,
     maximum: usize,
     already: usize,
@@ -94,6 +95,12 @@ impl<L: Layout> BlockEnv<L> {
                 slot,
                 mb: rules.common(must_block).iter().count(),
                 mbb: rules.common(must_be_blocked).iter().count(),
+                groups: crate::continuous::combat_rules::required_blockers(
+                    s, t, slot, defender, rules,
+                )
+                .into_iter()
+                .map(|set| (set, set.any(|b| s.object(b).blocks(slot))))
+                .collect(),
                 minimum: usize::from(least).max(menace),
                 maximum: usize::from(most),
                 already,
@@ -292,6 +299,18 @@ impl<L: Layout> BlockEnv<L> {
             obeyed += atk.mb * count;
             if count >= 1 {
                 obeyed += atk.mbb;
+                // Each set counts once, irrespective of how many of its members block.
+                for &(set, already) in &atk.groups {
+                    if already
+                        || self
+                            .blockers
+                            .iter()
+                            .zip(current)
+                            .any(|(b, mask)| set.contains(b.slot) && mask & (1 << a_idx) != 0)
+                    {
+                        obeyed += 1;
+                    }
+                }
             }
         }
         if !required {

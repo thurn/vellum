@@ -1,0 +1,88 @@
+//! Which sets of permanents a static ability can affect as the layers apply.
+//!
+//! Implements: none. Checks which objects the layers can find.
+
+use vellum_card::{Filter, Objects, Zone};
+
+use super::{Settled, read_by_the_layers, read_when};
+
+/// Whether the layers find the permanents a static ability affects
+/// ([`super::Unapplied::Affected`]): the permanent it is on, the one that permanent is attached to,
+/// the permanents a filter of what the layers read accepts, and those but the permanent with
+/// the ability ([`Objects::Other`]).
+pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
+    match affected {
+        // Soulbond's "each of those creatures": the permanent and the one it is paired with.
+        Objects::This | Objects::AttachedTo | Objects::Pair | Objects::ChosenPermanent => true,
+        // Everywhere: every permanent the filter accepts. The objects off the battlefield
+        // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
+        // It reads no keyword there that an effect gives, so layer 6 asks for none.
+        Objects::Everywhere(filter) if settled == Settled::BeforeAbilities => {
+            read_by_the_layers(filter)
+        }
+        Objects::Everywhere(filter) => read_when(filter, settled),
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } => read_beside_this(filter, settled),
+        Objects::Other(&objects) => {
+            matches!(objects, Objects::All { .. }) && found_by_the_layers(objects, settled)
+        }
+        Objects::Target(_)
+        | Objects::Those
+        | Objects::Each
+        | Objects::LastOfThose
+        | Objects::Sacrificed
+        | Objects::DestroyedBySpell
+        | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
+        | Objects::Discarded
+        | Objects::ExiledThisWay
+        | Objects::PutIntoGraveyardThisWay
+        | Objects::TriggeredOn
+        | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
+        | Objects::ThisIn(_)
+        | Objects::Granter
+        | Objects::Carried
+        | Objects::CarriedYouControl
+        | Objects::ExiledWithThis
+        | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
+        | Objects::Matching(..)
+        | Objects::And(..)
+        | Objects::ExceptThose(_)
+        | Objects::BlockedEarlierBy(_)
+        | Objects::ExceptThoseOf(..)
+        | Objects::PutOntoBattlefieldWithThis
+        | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
+        | Objects::RevealedBy(_)
+        | Objects::DrawnThisTurn(_)
+        | Objects::InZoneOf { .. }
+        | Objects::CardsIn { .. }
+        | Objects::All { .. }
+        | Objects::Paid(_) => false,
+    }
+}
+
+/// Whether the layers find the permanents `filter` accepts for a static ability, which may also
+/// name the permanent it is on. "Yuna and enchantment creatures you control" is that permanent
+/// and a group, and "Skeletons you control and other Zombies you control" is two groups, the
+/// second without it. Each is one set, which has a permanent of both groups once
+/// (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)): the effect "applies
+/// at any given moment to whatever its text indicates."
+fn read_beside_this(filter: Filter, settled: Settled) -> bool {
+    if let Filter::OneOf(Objects::This) = filter {
+        true
+    } else if let Filter::Not(filter) = filter {
+        read_beside_this(*filter, settled)
+    } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters
+            .iter()
+            .all(|&filter| read_beside_this(filter, settled))
+    } else {
+        read_when(filter, settled)
+    }
+}

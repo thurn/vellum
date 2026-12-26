@@ -702,6 +702,10 @@ impl crate::RuleChange {
                     filter.walk(visit);
                 }
             }
+            Governed::RequireBlock { attackers, blockers } => {
+                attackers.walk(visit);
+                blockers.walk(visit);
+            }
             Governed::BlocksIfAble {
                 blockers,
                 attackers,

@@ -39,7 +39,11 @@ impl<S: SlotId> SingleAttacker<S> {
         };
         // A requirement to block, or to block one attacker, sets one blocker apart from the
         // others, which this count of interchangeable blockers can't say.
-        if board.has_alone_rule || !board.pairs.is_empty() || !board.any.is_empty() {
+        if board.has_alone_rule
+            || !board.pairs.is_empty()
+            || !board.groups.is_empty()
+            || !board.any.is_empty()
+        {
             return None;
         }
         let defending = s.defending_players();

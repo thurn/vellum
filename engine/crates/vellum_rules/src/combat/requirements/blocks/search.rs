@@ -84,6 +84,7 @@ pub(super) fn best_block<L: Layout>(
     t: &GameTable,
     extra_block: Option<BlockPair<L::Slot>>,
     goal: Option<u8>,
+    required_pairs: &[BlockPair<L::Slot>],
 ) -> Option<u8> {
     let limit = board.limit;
     let defending = s.defending_players();
@@ -117,7 +118,7 @@ pub(super) fn best_block<L: Layout>(
     // The requirements of `slot` to block each tracked attacker.
     let pairs_of = |slot: L::Slot| -> Vec<u16> {
         let mut counts = vec![0u16; board.tracked.len()];
-        for &(blocker, attacker) in &board.pairs {
+        for &(blocker, attacker) in required_pairs {
             if blocker == slot
                 && let Some(i) = board.tracked.iter().position(|&(atk, _)| atk == attacker)
             {
@@ -146,7 +147,7 @@ pub(super) fn best_block<L: Layout>(
                 already_alone = alone;
             }
             has_any_alone |= alone;
-            let pairs = if board.pairs.is_empty() {
+            let pairs = if required_pairs.is_empty() {
                 Vec::new()
             } else {
                 pairs_of(slot)
@@ -231,7 +232,7 @@ pub(super) fn best_block<L: Layout>(
         }
         let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
         has_any_alone |= alone;
-        let pairs = if board.pairs.is_empty() {
+        let pairs = if required_pairs.is_empty() {
             vec![0; board.tracked.len()]
         } else {
             pairs_of(slot)

@@ -179,6 +179,11 @@ impl Ctx {
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Convoked => "each creature that convoked it".to_owned(),
+            Objects::BlockedEarlierBy(&blockers) => {
+                let who = self.objects(blockers);
+                let who = if who == "it" { "that creature" } else { &who };
+                format!("creatures that were blocked by {who} this combat")
+            }
             Objects::WasAttachedToThis(&filter) => {
                 let noun = self
                     .noun(filter, Kind::Permanent)
@@ -311,6 +316,7 @@ impl Ctx {
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -369,6 +375,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::And(..)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..) => true,
             Objects::LibraryTop { count, .. } | Objects::LibraryBottom { count, .. } => {
                 *count != Amount::Fixed(1)

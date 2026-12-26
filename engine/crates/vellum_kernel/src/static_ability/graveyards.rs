@@ -74,6 +74,7 @@ impl GraveyardScope {
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked

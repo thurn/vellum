@@ -322,6 +322,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
+        | Governed::RequireBlock { .. }
         | Governed::BeBlocked(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)

@@ -138,6 +138,7 @@ impl<L: Layout> State<L> {
     /// ([`State::remember_cost_attacked`]): a player, or a planeswalker that is still the
     /// same object on the battlefield. `None` if it remembers nothing, or a planeswalker that
     /// has left (see CR 508.4a).
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     #[inline]
     pub fn cost_attacked(&self, card: L::Slot) -> Option<AttackTarget<L>> {
         self.memos
@@ -199,6 +200,7 @@ impl<L: Layout> State<L> {
                 | Memo::SoleTarget(_)
                 | Memo::EmblemOf(_)
                 | Memo::WasBlocking(_)
+                | Memo::BlockedEarlierBy(_)
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisCombat
                 | Memo::BlockedThisTurn

@@ -101,6 +101,9 @@ fn block_declaration_rules<L: Layout>(
     if !t.tallies().met().is_empty() {
         note_block_kinds(s, t)?;
     }
+    if t.can(Capability::ReadsEarlierBlocks) {
+        s.remember_block_pairs()?;
+    }
     if t.can(Capability::ReadsBlockedThisTurn) || t.can(Capability::CombatDeclarations) {
         note_blockers(s, t)?;
     }

@@ -67,6 +67,9 @@ pub(super) fn combat_words(what: Governed) -> String {
             "with creatures that all creatures able to block must block".to_owned()
         }
         Governed::MustBeBlocked(_) => "with creatures that must be blocked if able".to_owned(),
+        Governed::RequireBlock { .. } => {
+            "with creatures that must be blocked by a matching creature if able".to_owned()
+        }
         Governed::BeBlocked(_) => "with creatures that can't be blocked".to_owned(),
         Governed::BlockedBy { by, .. } => blocked_by_words(by),
         Governed::BlocksOnly { .. } => {
@@ -655,6 +658,7 @@ impl RuleChange {
             (
                 what @ (Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
+                | Governed::RequireBlock { .. }
                 | Governed::BeBlocked(_)
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }

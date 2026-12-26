@@ -2,11 +2,12 @@
 //! the objects they name.
 
 mod filters;
+mod objects;
 mod permitted;
 
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
-    Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, Zone, admits_everywhere, both,
+    Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, admits_everywhere, both,
     flanking, moved_by, trigger, valid_rule,
 };
 use crate::{Players, StatValue};
@@ -227,6 +228,7 @@ impl Scope<'_> {
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -435,159 +437,6 @@ impl Scope<'_> {
             Some(targets[target.index()].kind)
         } else {
             None
-        }
-    }
-
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per reference.
-    pub(super) const fn objects(self, objects: &Objects) -> Checked {
-        match objects {
-            Objects::This
-            | Objects::ThisIn(_)
-            | Objects::AttachedTo
-            | Objects::ChosenPermanent
-            | Objects::Pair
-            | Objects::ExiledWithThis
-            | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked
-            | Objects::WasAttachedToThis(_)
-                if self.casting() =>
-            {
-                Err(Malformed::CastCondition)
-            }
-            // An activated ability keeps one object as it is activated: what gave it, or what
-            // its cost took. A granted attack or damage trigger keeps what gave it (see CR 201.5a).
-            Objects::Granter => {
-                if (matches!(self.ability.kind(), crate::AbilityKind::Activated)
-                    && !self.ability.names_paid())
-                    || self.keeps_granter()
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::Granter)
-                }
-            }
-            Objects::This
-            | Objects::ThisIn(_)
-            | Objects::AttachedTo
-            | Objects::Those
-            | Objects::LastOfThose
-            | Objects::Sacrificed
-            | Objects::DestroyedBySpell
-            | Objects::CounteredSources
-            | Objects::Tapped
-            | Objects::Milled
-            | Objects::Discarded
-            | Objects::ExiledThisWay
-            | Objects::PutIntoGraveyardThisWay
-            | Objects::Paid(_)
-            | Objects::ExiledWithThis
-            | Objects::ChosenPermanent
-            | Objects::Pair
-            | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked
-            | Objects::WasAttachedToThis(_) => Ok(()),
-            Objects::And(one, other) => both(self.objects(one), self.objects(other)),
-            Objects::Each if self.for_an_object => Ok(()),
-            Objects::Each => Err(Malformed::Each),
-            // The creature that attacks or deals damage is "this creature" there, and the object the trigger
-            // keeps is its granter.
-            // Only a spell cast "that targets only" one permanent has one to name.
-            Objects::TriggeringSpellTarget => match self.ability.trigger() {
-                Some(trigger) if trigger.names_one_target() => Ok(()),
-                _ => Err(Malformed::TriggeredOn),
-            },
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.keeps_granter() => {
-                Err(Malformed::TriggeredOn)
-            }
-            // "Whenever you discard one or more cards, ... one of them": every card discarded. A
-            // group of cards leaves no room for a player, so only your own discards name them.
-            Objects::TriggeredOn
-                if matches!(self.ability.trigger(), Some(trigger)
-                    if trigger.batched
-                        && matches!(trigger.event, crate::TriggerEvent::Discards)
-                        && matches!(trigger.whose, crate::Players::You)) =>
-            {
-                Ok(())
-            }
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {
-                Some(trigger)
-                    if trigger.batched
-                        && matches!(
-                            trigger.event,
-                            crate::TriggerEvent::Discards
-                                | crate::TriggerEvent::BecomesTapped
-                                | crate::TriggerEvent::Taps
-                                | crate::TriggerEvent::DealtExcessNoncombatDamage
-                                | crate::TriggerEvent::UntapsInUntapStep
-                                | crate::TriggerEvent::DiesTotalingPower
-                        )
-                        // It is about every permanent dealt the damage.
-                        || trigger.event.damages_one_or_more()
-                        // It is about all the players who lost life.
-                        || matches!(trigger.event, crate::TriggerEvent::LosesExactLife(_)) =>
-                {
-                    Err(Malformed::TriggeredOn)
-                }
-                Some(_) => Ok(()),
-                // "And that land gains indestructible": what would have been destroyed.
-                None if self.ability.replaces_destroyed() => Ok(()),
-                // "That shares a card type with the cycled card": the card whose cycling
-                // ability caused the draw.
-                None if matches!(objects, Objects::TriggeredOn)
-                    && matches!(
-                        self.ability.replacement(),
-                        Some(crate::Replacement {
-                            replaces: crate::Replaced::Draw(
-                                _,
-                                crate::Draws::FromCyclingOtherNonland
-                            ),
-                            ..
-                        })
-                    ) =>
-                {
-                    Ok(())
-                }
-                None => Err(Malformed::TriggeredOn),
-            },
-            Objects::Carried | Objects::CarriedYouControl => {
-                trigger::carried(self.ability, objects)
-            }
-            Objects::Target(target) => match self.target(*target) {
-                None | Some(TargetKind::Player) => Err(Malformed::Target),
-                Some(_) => Ok(()),
-            },
-            Objects::All { filter, .. } => self.set_filter(filter),
-            Objects::InZoneOf {
-                zone,
-                players,
-                filter,
-            } => match zone {
-                Zone::Battlefield | Zone::Library | Zone::Hand | Zone::Graveyard => {
-                    both(self.players(players), self.sourced_filter(filter))
-                }
-                Zone::Exile
-                | Zone::Stack
-                | Zone::Nowhere
-                | Zone::Merged
-                | Zone::Outside
-                | Zone::Ante
-                | Zone::Command => Err(Malformed::ZoneOf),
-            },
-            Objects::CardsIn { players, .. }
-            | Objects::DrawnThisTurn(players)
-            | Objects::RevealedBy(players) => self.players(players),
-            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
-                both(self.players(players), self.amount(count))
-            }
-            Objects::Everywhere(_) => Err(Malformed::Everywhere),
-            Objects::Other(objects) | Objects::ExceptThose(objects) => self.objects(objects),
-            Objects::ExceptThoseOf(objects, players) => match self.objects(objects) {
-                Ok(()) => self.players(players),
-                refused => refused,
-            },
-            Objects::Matching(objects, filter) => {
-                both(self.objects(objects), self.set_filter(filter))
-            }
         }
     }
 

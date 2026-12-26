@@ -365,6 +365,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::BlockedEarlierBy(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
@@ -551,6 +552,26 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Convoked => (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| {
                 linked::convoked(s, self.t, s0, self.you())
             }),
+            Objects::BlockedEarlierBy(&blockers) => {
+                // The legal target identities were fixed before the first instruction.
+                // CR 608.2h: "the effect uses the object's last known information".
+                let mut attackers = Bitboard::EMPTY;
+                if let Objects::Target(spec) = blockers {
+                    for (_, target) in self.targets(spec) {
+                        if let Some(blocker) = target.as_object() {
+                            attackers |= s.blocked_earlier_by(blocker);
+                        }
+                    }
+                } else {
+                    attackers = self.objects(blockers).fold(attackers, |set, blocker| {
+                        set | s.blocked_earlier_by(s.object_ref(blocker))
+                    });
+                }
+                self.passing(
+                    attackers & s.permanents().slots(),
+                    Filter::Types(Types::CREATURE),
+                )
+            }
             Objects::WasAttachedToThis(&filter) => {
                 let named = (self.subject.of.source)
                     .map_or(Bitboard::EMPTY, |s0| s.linked(LinkKind::WasAttachedTo, s0));

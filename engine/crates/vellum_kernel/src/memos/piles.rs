@@ -96,6 +96,7 @@ impl<L: Layout> State<L> {
                 | Memo::SoleTarget(_)
                 | Memo::EmblemOf(_)
                 | Memo::WasBlocking(_)
+                | Memo::BlockedEarlierBy(_)
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisCombat
                 | Memo::BlockedThisTurn
