@@ -307,6 +307,7 @@ mod named_activation_locks;
 mod named_entering;
 mod namesakes;
 mod next_enter;
+mod next_resolve;
 mod next_time;
 mod ninjutsu;
 mod no_mana_cost;

@@ -162,6 +162,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::Tap(objects),
             );
         }
+        KeywordEffect::NextResolveToHand {
+            player,
+            spells,
+            from,
+        } => next_resolve(player, spells, from, add),
         KeywordEffect::ReturnFaceDown(objects) => {
             add(
                 Kind::Keyword,
@@ -296,6 +301,39 @@ fn investigate(
             add(Kind::Amount, format!("investigate {count} times"), effect);
         }
     }
+}
+
+/// The neighbours of the replacement of where a player's next spell goes: other players, other
+/// spells, and spells cast from another zone.
+fn next_resolve(
+    player: Players,
+    spells: Filter,
+    from: Zone,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let to_hand = |player, spells, from| {
+        Effect::Keyword(leak(KeywordEffect::NextResolveToHand {
+            player,
+            spells,
+            from,
+        }))
+    };
+    for (name, player) in players(player) {
+        add(Kind::EffectPlayers, name, to_hand(player, spells, from));
+    }
+    for (name, spells) in filters_in(spells, Scope::for_zone(Zone::Stack)) {
+        add(Kind::EffectObjects, name, to_hand(player, spells, from));
+    }
+    let (name, elsewhere) = if from == Zone::Hand {
+        ("cast from a graveyard", Zone::Graveyard)
+    } else {
+        ("cast from a hand", Zone::Hand)
+    };
+    add(
+        Kind::EffectObjects,
+        name.to_owned(),
+        to_hand(player, spells, elsewhere),
+    );
 }
 
 /// Beholding's neighbours are none at all and one of another quality.

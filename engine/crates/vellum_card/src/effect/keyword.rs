@@ -5,12 +5,14 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 mod created;
+mod next_resolve;
+mod placed_counter;
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
-use crate::counter::CounterKind;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
@@ -323,6 +325,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     NextSpellCostsLess(Players, u8),
+    /// "The next time [player] casts [a spell] from [zone] this turn, put that card into [their]
+    /// hand instead of into [their] graveyard as it resolves" (see CR 614.1a). It waits for a
+    /// spell that `spells` accepts, cast from `from`, and every one that waits for that spell ends
+    /// with its cast. A copy of a spell is not cast. Soulfire Grand Master.
+    NextResolveToHand {
+        player: Players,
+        spells: Filter,
+        from: Zone,
+    },
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -426,6 +437,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -436,6 +448,10 @@ impl KeywordEffect {
     }
 
     /// The expressions it holds ([`Effect::operands`]).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each keyword instruction"
+    )]
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             KeywordEffect::Ante(ante) => ante.operands(),
@@ -525,6 +541,11 @@ impl KeywordEffect {
                 filter: Some(filter),
                 ..Operands::NONE
             },
+            KeywordEffect::NextResolveToHand { player, spells, .. } => Operands {
+                players: Some(player),
+                filter: Some(spells),
+                ..Operands::NONE
+            },
             KeywordEffect::Behold { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
@@ -575,6 +596,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -625,6 +647,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -718,6 +741,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.
@@ -778,6 +802,9 @@ impl KeywordEffect {
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::NextResolveToHand { spells, from, .. } => {
+                next_resolve::check(spells, *from)
+            }
             KeywordEffect::ChooseRandomNumber { min, max } => {
                 if *min <= *max {
                     Ok(())
@@ -792,57 +819,6 @@ impl KeywordEffect {
                     Err(crate::Malformed::Rules)
                 }
             }
-        }
-    }
-
-    /// The kind of counter it places on an object or player, if any.
-    pub const fn placed_counter(&self) -> Option<CounterKind> {
-        match self {
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
-            KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }
 }

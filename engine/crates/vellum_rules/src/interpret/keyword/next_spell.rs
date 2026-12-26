@@ -10,6 +10,7 @@
 //! ([`NEXT_SPELL_COSTS_LESS`]) is in force in the same way while its total cost is determined, and
 //! two of them both reduce it. One for the next spell of some kind, by an amount read as the effect
 //! began ([`SpellCost::NextLessBy`]), waits for a spell its filter accepts ([`end_reductions`]).
+//! One that says where the spell goes as it resolves is [`next_resolve`]'s.
 //!
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
@@ -28,7 +29,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::{Continuous, Duration, RuleId, State, Subject};
+use crate::replacement::lasting::next_resolve;
+use crate::state::{Continuous, Duration, RuleId, State, Subject, Zone};
 use crate::table::GameTable;
 
 /// The game's number for [`CANT_BE_COUNTERED`], if a card of it protects a spell.
@@ -93,7 +95,7 @@ fn mark<L: Layout>(
     Ok(run.outcome())
 }
 
-/// Ends the marks on `player`, who is casting `spell`, as it becomes cast (see CR 601.2i),
+/// Ends the marks on `player`, who is casting `spell` from the zone `from`, as it becomes cast (see CR 601.2i),
 /// whether or not the spell used them. The protection moves onto the spell and ends with it. A
 /// keyword or a reduction was read as the spell was paid for (see CR 601.2f). Several marks of one kind all end with this spell
 /// (see CR 611.2f): [`State::take_rule_from`] ends every holder of the rule.
@@ -104,7 +106,9 @@ pub(crate) fn protect<L: Layout>(
     t: &GameTable,
     player: Seat,
     spell: Spell<L>,
+    from: Zone,
 ) -> Result<(), Full> {
+    next_resolve::cast(s, t, player, spell, from)?;
     for rule in NEXT_SPELL_HAS.iter().chain(&NEXT_SPELL_COSTS_LESS) {
         if let Some(rule) = t.rule_id(rule) {
             s.take_rule_from(player, rule);

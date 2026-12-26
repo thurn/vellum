@@ -1,0 +1,58 @@
+//! The kind of counter a [`KeywordEffect`] places.
+
+use super::KeywordEffect;
+use crate::counter::CounterKind;
+
+impl KeywordEffect {
+    /// The kind of counter it places on an object or player, if any.
+    pub const fn placed_counter(&self) -> Option<CounterKind> {
+        match self {
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
+            KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
+            KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::Learn(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::CreateAttached { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
+        }
+    }
+}

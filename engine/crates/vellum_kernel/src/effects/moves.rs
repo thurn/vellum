@@ -46,6 +46,10 @@ pub enum MoveReplacement {
     /// hand at the next end step (`vellum_card`'s `StackEffect::ExileAndReturnAtEndStep`). The
     /// rules read it as the spell resolves, as they do [`MoveReplacement::PlotAsResolves`].
     ExileAndReturnAtEndStep,
+    /// An effect has the spell put into its owner's hand as it resolves (`vellum_card`'s
+    /// `KeywordEffect::NextResolveToHand`). The rules read it as the spell resolves, as they do
+    /// [`MoveReplacement::PlotAsResolves`].
+    HandAsResolves,
 }
 
 impl<L: Layout> State<L> {
@@ -80,6 +84,13 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn returns_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
         self.marked_by(spell, MoveReplacement::ExileAndReturnAtEndStep)
+    }
+
+    /// The card whose effect has `spell` put into its owner's hand as it resolves
+    /// ([`MoveReplacement::HandAsResolves`]), the first of several, or none.
+    #[inline]
+    pub fn to_hand_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        self.marked_by(spell, MoveReplacement::HandAsResolves)
     }
 
     /// The source of the first effect that puts `replacement` on `spell`.

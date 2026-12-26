@@ -119,29 +119,49 @@ impl Ability {
         found.get()
     }
 
-    /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among those
-    /// in this ability, those of its modes included, in pre-order.
+    /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among the
+    /// instructions in this ability that start a lasting replacement, those of its modes included,
+    /// in pre-order.
     pub fn lasting_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
+        self.lasting_part(&|instruction| {
+            matches!(instruction, Effect::ReplaceUntil { replacement, .. }
+                if core::ptr::eq(*replacement, target))
+        })
+    }
+
+    /// The replacement of the [`Effect::ReplaceUntil`] at `part`
+    /// ([`Ability::lasting_replacement_part`]), or none if the instruction there is a
+    /// [`crate::KeywordEffect::NextResolveToHand`].
+    pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
+        if let Effect::ReplaceUntil { replacement, .. } = self.lasting_at(part)? {
+            Some(replacement)
+        } else {
+            None
+        }
+    }
+
+    /// The place of the first instruction that `is` accepts among those that start a lasting
+    /// replacement. Both kinds are counted together, so one number names one instruction.
+    pub(super) fn lasting_part(&self, is: &dyn Fn(&Effect) -> bool) -> Option<u8> {
         let seen = std::cell::Cell::new(0u8);
         self.any_instruction(&|instruction| {
-            let Effect::ReplaceUntil { replacement, .. } = *instruction else {
+            if !starts_a_lasting_replacement(instruction) {
                 return false;
-            };
-            let found = core::ptr::eq(replacement, target);
+            }
+            let found = is(instruction);
             seen.set(seen.get().saturating_add(u8::from(!found)));
             found
         })
         .then(|| seen.get())
     }
 
-    /// The replacement of the [`Effect::ReplaceUntil`] at `part`
-    /// ([`Ability::lasting_replacement_part`]).
-    pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
+    /// The instruction at `part` ([`Ability::lasting_part`]).
+    pub(super) fn lasting_at(&self, part: u8) -> Option<Effect> {
         let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
         self.any_instruction(&|instruction| {
-            if let Effect::ReplaceUntil { replacement, .. } = *instruction {
+            if starts_a_lasting_replacement(instruction) {
                 if seen.get() == part {
-                    found.set(Some(replacement));
+                    found.set(Some(*instruction));
                     return true;
                 }
                 seen.set(seen.get().saturating_add(1));
@@ -182,4 +202,13 @@ impl Ability {
         });
         found.get()
     }
+}
+
+/// Whether carrying out the instruction starts an entry of the store of lasting replacements.
+const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::ReplaceUntil { .. }
+            | Effect::Keyword(crate::KeywordEffect::NextResolveToHand { .. })
+    )
 }

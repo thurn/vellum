@@ -2,14 +2,16 @@
 //!
 //! Implements: none. Finds the replacements that its parent module applies to a move.
 
-use super::{Destination, may_replace, replacements};
+use super::{Destination, Move, effect_destination, lasting, may_replace, own_move, replacements};
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::filter::{Evaluate, source_as_x};
+use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::ReplacementKind;
+use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Filter;
+use vellum_kernel::reference::Spell;
 
 /// The static abilities of permanents that replace the object in `slot` being put into `to`,
 /// each with the zone it goes to instead, in the order of the battlefield: "If a card or token
@@ -126,4 +128,33 @@ pub(crate) fn replaces_graveyard_from_stack<L: Layout>(
     static_destinations(s, t, slot, Zone::Stack, Zone::Graveyard)
         .next()
         .is_some()
+}
+
+/// Whether a replacement effect would put `spell` elsewhere than into its owner's graveyard as it
+/// resolves: one of a permanent, of the card itself, of an effect on the spell or of a lasting
+/// effect. Those that the rules read only as a spell resolves
+/// ([`crate::state::MoveReplacement::Rebound`] and the like) are left out.
+#[cold]
+#[inline(never)]
+pub(crate) fn redirects_resolved_spell<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    spell: Spell<L>,
+) -> Result<bool, Full> {
+    let to = Zone::Graveyard;
+    let proposal = Move {
+        slot: spell.slot(),
+        from: Zone::Stack,
+        to,
+        entry: Entry::default(),
+        cast: true,
+        shuffle: false,
+        bottom: false,
+    };
+    Ok(replaces_graveyard_from_stack(s, t, spell.slot())
+        || own_move::may_replace(s, t, &proposal)
+        || (s.move_replacements(spell.into()))
+            .any(|r| effect_destination::<L::Slot>(r, to).is_some())
+        || lasting::destination(s, t, sink, &proposal, None)?.is_some())
 }

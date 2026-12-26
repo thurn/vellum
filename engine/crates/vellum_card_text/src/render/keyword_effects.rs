@@ -2,6 +2,8 @@
 //! text where cards print it.
 
 use super::Ctx;
+use super::filters::Kind;
+use super::words::with_article;
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
 use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
@@ -34,6 +36,28 @@ impl Ctx {
             "casts"
         };
         format!("the next spell {who} {casts} this turn")
+    }
+
+    /// "The next time you cast an instant or sorcery spell from your hand this turn, put that card
+    /// into your hand instead of into your graveyard as it resolves".
+    fn next_resolve_to_hand(&mut self, player: Players, spells: Filter, from: Zone) -> String {
+        let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+        let spell = with_article(&spell);
+        let (who, whose) = (self.player(player), self.possessive(player));
+        let casts = if player == Players::You {
+            "cast"
+        } else {
+            "casts"
+        };
+        let from = if from == Zone::Exile {
+            "exile".to_owned()
+        } else {
+            format!("{whose} {}", super::filters::zone_name(from))
+        };
+        format!(
+            "the next time {who} {casts} {spell} from {from} this turn, put that card into \
+             {whose} hand instead of into {whose} graveyard as it resolves"
+        )
     }
 
     /// "[Objects] becomes [state]", as renown and saddle word it.
@@ -242,6 +266,11 @@ impl Ctx {
                     self.next_spell(player)
                 )]
             }
+            KeywordEffect::NextResolveToHand {
+                player,
+                spells,
+                from,
+            } => vec![self.next_resolve_to_hand(player, spells, from)],
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
