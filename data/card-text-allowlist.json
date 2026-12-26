@@ -8969,16 +8969,6 @@
       "become"
     ]
   },
-  "Rhonas the Indomitable": {
-    "reason": "wording",
-    "note": "A creature with power 4 or greater other than Rhonas is another creature with that power.",
-    "missing": [
-      "another"
-    ],
-    "extra": [
-      "other"
-    ]
-  },
   "Rags // Riches": {
     "reason": "wording",
     "note": "\"You gain control of those creatures\" and the renderer's \"gain control of it\" give the spell's controller control of every creature the opponents chose.",
@@ -9162,5 +9152,25 @@
       "{e}",
       "{e}"
     ]
+  },
+  "Hydroid Krasis": {
+    "reason": "wording",
+    "note": "The renderer says \"rounded down\" after each half X, where the card says \"round down each time\" once. Both halves round down.",
+    "missing": [
+      "round",
+      "time"
+    ],
+    "extra": [
+      "rounded"
+    ]
+  },
+  "Kaya's Wrath": {
+    "reason": "wording",
+    "note": "\"The number of them you controlled\" counts the creatures that the sentence before destroyed, which are the creatures you controlled that were destroyed this way.",
+    "missing": [
+      "destroyed",
+      "were"
+    ],
+    "extra": []
   }
 }

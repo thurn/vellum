@@ -799,6 +799,12 @@ def test_a_choice_an_exile_or_a_lone_attack_said_two_ways_is_phrasing(
     assert card_words.difference(compared(oracle, rendered)).same
 
 
+def test_a_permanent_other_than_the_card_is_another_one() -> None:
+    oracle = "When ~ enters, if you control another creature, draw a card."
+    rendered = "When ~ enters, if you control a creature other than ~, draw a card."
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
 def test_attacking_as_the_only_creature_of_yours_is_not_attacking_alone() -> None:
     oracle = "~ can't be blocked as long as it is attacking alone ."
     rendered = (

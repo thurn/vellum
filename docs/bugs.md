@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
+  Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
+  ability was never read from its spell. Guard: a scenario on Hydroid Krasis
+  casts it with a nonzero X.
+
 - When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
   kept a snapshot of the land as if it had left the battlefield. The destroy
   instruction can record the Aura's host before it knows if the host will leave.

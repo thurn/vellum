@@ -480,6 +480,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # "No other creatures of yours" is "you don't control another".
     (r"\byou control no other (\w+?)s\b", r"you not control another \1"),
+    # "A creature other than ~" is "another creature" of an ability on ~.
+    (r"\b(controls?) an? ([^,.]+?) other than ~", r"\1 another \2"),
     # After a search by another player, your own instruction may say "you" again.
     (r"(\bthen shuffle ?\. )you create\b", r"\1create"),
     (r"\byou draw a card and you lose\b", "you draw a card and lose"),

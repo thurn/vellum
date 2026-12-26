@@ -392,7 +392,12 @@ pub(super) fn fires<L: Layout>(
                 {
                     of.controller = of.controller.with_cast_costs(paid);
                 }
-                let amount = if let Some(spent) = entered::cast_amount(s, t, of, spell) {
+                let own_x = (of.source == Some(spell))
+                    .then(|| entered::own_spell_x(s, t, of, spell))
+                    .flatten();
+                let amount = if let Some(x) = own_x {
+                    x
+                } else if let Some(spent) = entered::cast_amount(s, t, of, spell) {
                     spent
                 } else if t.can_either(Capability::SpellsCast, Capability::Replicate) {
                     crate::casting::cast_amount(s, t, of, spell, replicates)?
