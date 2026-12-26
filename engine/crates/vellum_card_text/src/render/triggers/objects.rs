@@ -1,6 +1,7 @@
 //! What an instruction calls the object its trigger was about, where Oracle text says "it".
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::ability::Behavior;
 use crate::effect::{Effect, Objects, Players};
 use crate::trigger::{DealtTo, Subject, Trigger, TriggerEvent};
@@ -86,6 +87,26 @@ impl Ctx {
                     && effect.any(&|one| matches!(one, Effect::Choose { prompt, .. }
                         if prompt.places[0] == crate::Place::Exile)))
         })
+    }
+}
+
+impl Ctx {
+    /// "Whenever a creature is exiled from the battlefield", of each permanent apart
+    /// ([`Trigger::exiled_from_battlefield`]).
+    pub(super) fn each_exiled_text(&mut self, trigger: &Trigger) -> String {
+        let kind = Kind::Permanent;
+        let one = match trigger.subject {
+            Subject::A(filter) => self.noun(filter, kind).indefinite(kind),
+            Subject::Another(filter) => {
+                format!("another {}", self.noun(filter, kind).singular(kind))
+            }
+            Subject::This
+            | Subject::ThisOr(_)
+            | Subject::AttachedTo
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers => self.this.clone(),
+        };
+        format!("whenever {one} is exiled from the battlefield")
     }
 }
 

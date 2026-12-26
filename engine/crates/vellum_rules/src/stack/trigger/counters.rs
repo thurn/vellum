@@ -213,12 +213,12 @@ pub(crate) fn match_batched_counters<L: Layout>(
                     });
                 }
                 if let Some(info) = all {
+                    let caused = super::times::Caused::Otherwise;
                     if on_any {
-                        let caused = super::times::Caused::Otherwise;
                         zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                     } else {
                         let about = (&trigger.subject, object);
-                        zone_batch::queue_for_each_permanent(s, t, of, info, words, about)?;
+                        zone_batch::queue_for_each_permanent(s, t, of, info, words, about, caused)?;
                     }
                 }
             }

@@ -145,6 +145,35 @@ fn cards_put_into_exile_together_are_carried() {
     assert!(checked(&FROM_HAND).is_err());
 }
 
+/// "Whenever a creature is exiled from the battlefield" is about each permanent, and names no
+/// batch. A card that leaves another zone is matched only as one of "one or more".
+#[test]
+fn a_permanent_exiled_alone_is_from_the_battlefield() {
+    const EACH: Trigger = Trigger::exiled_from_battlefield(Subject::A(Filter::Any));
+    static EACH_DRAWS: [Ability; 1] = [Ability::triggered(&EACH).effect(&draw(you(), 1))];
+    static OTHER_DRAWS: [Ability; 1] =
+        [
+            Ability::triggered(&Trigger::exiled_from_battlefield(Subject::Another(
+                Filter::Any,
+            )))
+            .effect(&draw(you(), 1)),
+        ];
+    static EACH_CARRIES: [Ability; 1] =
+        [Ability::triggered(&EACH).effect(&create_copy(you(), Objects::Carried))];
+    static FROM_GRAVEYARD: [Ability; 1] = [Ability::triggered(&Trigger::of(
+        TriggerEvent::PermanentOrCardPutIntoExile {
+            from: ZoneSet::GRAVEYARD,
+        },
+        Subject::A(Filter::Any),
+    ))
+    .effect(&draw(you(), 1))];
+
+    assert_eq!(checked(&EACH_DRAWS), Ok(()));
+    assert_eq!(checked(&OTHER_DRAWS), Ok(()));
+    assert!(checked(&EACH_CARRIES).is_err());
+    assert!(checked(&FROM_GRAVEYARD).is_err());
+}
+
 #[test]
 fn copies_outside_entry_cannot_use_an_as_it_enters_exception() {
     use crate::{

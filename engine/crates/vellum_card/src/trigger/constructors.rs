@@ -329,6 +329,19 @@ impl Trigger {
         .batched()
     }
 
+    /// "Whenever [a permanent] is exiled from the battlefield"
+    /// ([`TriggerEvent::PermanentOrCardPutIntoExile`]): once for each permanent of `subject` that is
+    /// exiled, however many are exiled together, tokens included. `subject` is [`Subject::A`] or
+    /// [`Subject::Another`]. Soulherder.
+    pub const fn exiled_from_battlefield(subject: Subject) -> Trigger {
+        Trigger::of(
+            TriggerEvent::PermanentOrCardPutIntoExile {
+                from: ZoneSet::BATTLEFIELD,
+            },
+            subject,
+        )
+    }
+
     /// "When this is exiled from the battlefield while you're activating a craft ability"
     /// ([`TriggerEvent::ExiledToCraft`]).
     pub const EXILED_TO_CRAFT: Trigger = Trigger::of(TriggerEvent::ExiledToCraft, Subject::This);

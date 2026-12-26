@@ -35,6 +35,23 @@ fn a_creature_that_entered_is_it_when_attached_to() {
     );
 }
 
+/// Soulherder's ability is about each creature exiled, and not "one or more" of them.
+#[test]
+fn a_permanent_exiled_apart_is_exiled_from_the_battlefield() {
+    static EACH: Trigger = Trigger::exiled_from_battlefield(Subject::A(creature()));
+    static OTHER: Trigger =
+        Trigger::exiled_from_battlefield(Subject::Another(creature_you_control()));
+    static DRAWS: Effect = draw(you(), 1);
+    assert_eq!(
+        render_ability(&Ability::triggered(&EACH).effect(&DRAWS)),
+        "Whenever a creature is exiled from the battlefield, draw a card."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&OTHER).effect(&DRAWS)),
+        "Whenever another creature you control is exiled from the battlefield, draw a card."
+    );
+}
+
 /// Impostor Syndrome copies "it", the creature that dealt the damage.
 #[test]
 fn the_source_of_a_players_damage_is_it_when_copied() {

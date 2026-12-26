@@ -274,10 +274,10 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     Ok(times != 0)
 }
 
-/// [`queue_batched_zone_trigger`] for a "one or more" ability about each permanent apart, which
-/// the event of `about`, its subject and the permanent, made trigger: each token of a stack is a permanent of its own, so the ability triggers
+/// [`queue_batched_zone_trigger`] for an ability about each permanent apart, which `caused`, the
+/// event of `about` (its subject and the permanent), made trigger: each token of a stack is a permanent of its own, so the ability triggers
 /// for each of them. One that triggers or acts only so often each turn does so once for each of
-/// its source permanents.
+/// its source permanents. Returns whether it triggered.
 pub(super) fn queue_for_each_permanent<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -285,13 +285,14 @@ pub(super) fn queue_for_each_permanent<L: Layout>(
     info: TriggerInfo<L>,
     words: Option<Words>,
     about: (&Subject, ObjectRef<L>),
-) -> Result<(), Full> {
-    let times = times_now(s, t, of, info, words, Caused::Otherwise)?;
+    caused: Caused<L>,
+) -> Result<bool, Full> {
+    let times = times_now(s, t, of, info, words, caused)?;
     if times != 0 {
         let apart = (ability(t, &of).limit() == Limit::None).then_some(about);
         queue_for_each_source(s, t, of, info, words, times, apart)?;
     }
-    Ok(())
+    Ok(times != 0)
 }
 
 /// How many times the "one or more" ability `of`, whose event has happened and which `caused`

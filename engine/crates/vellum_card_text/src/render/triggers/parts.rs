@@ -479,6 +479,9 @@ impl Ctx {
         if matches!(trigger.subject, Subject::This) {
             return self.exile_trigger_text(trigger, from);
         }
+        if !trigger.batched {
+            return self.each_exiled_text(trigger);
+        }
         let mut said = Vec::new();
         if from.contains(Zone::Battlefield) {
             said.extend(self.batched_subject(trigger, Kind::Permanent));

@@ -1,5 +1,5 @@
-//! Matches "whenever one or more cards are put into exile from [zones]" against the
-//! cards of one event, before they move.
+//! Matches "whenever one or more cards are put into exile from [zones]" and "whenever a creature
+//! is exiled from the battlefield" against the objects of one event, before they move.
 //!
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
@@ -23,6 +23,10 @@ use crate::table::{Capability, GameTable};
 /// triggers only once each time its trigger event occurs." A token is no card (see CR 111.6), but
 /// a merged permanent that is one may have a card under it. Exiling a token triggers only
 /// [`TriggerEvent::PermanentOrCardPutIntoExile`], which is said of permanents too.
+///
+/// An ability that does not say "one or more" ([`vellum_card::Trigger::exiled_from_battlefield`])
+/// triggers for each permanent of the batch apart, each token of a stack included, as the same
+/// rule goes on: "However, it can trigger repeatedly if one event contains multiple occurrences."
 ///
 /// `exiled` gives each object of the batch that goes to exile and the zone it leaves. "Your
 /// library" and "your graveyard" are the zones of the cards' owner, whoever exiles them
@@ -80,7 +84,7 @@ pub(super) fn match_batched_exiles<L: Layout>(
             let names_batch = super::ability(t, &of).names_exiled_batch();
             // Of all it is about, any permanent may be what an effect asks of the cause.
             let mut caused = Caused::Otherwise;
-            if t.can(Capability::LeavingCausesAgain) {
+            if trigger.batched && t.can(Capability::LeavingCausesAgain) {
                 let left = (exiled.clone())
                     .filter(|&(slot, from)| from == Zone::Battlefield && matching(s, slot, from));
                 let left = left.map(|(slot, _)| (slot, Zone::Exile));
@@ -92,6 +96,17 @@ pub(super) fn match_batched_exiles<L: Layout>(
                 }
                 let object = s.object_ref(slot);
                 let mut info = TriggerInfo::new(Some(object), s.controller(slot), L::Count::ZERO);
+                if !trigger.batched {
+                    let caused = Caused::leaving(trigger, object, Zone::Exile);
+                    let about = (&trigger.subject, object);
+                    let triggered = super::zone_batch::queue_for_each_permanent(
+                        s, t, of, info, words, about, caused,
+                    )?;
+                    if triggered && let Some(permanent) = s.permanent(object) {
+                        s.record_last_known(permanent)?;
+                    }
+                    continue;
+                }
                 if names_batch {
                     let mut cards = Bitboard::EMPTY;
                     for (slot, from) in exiled.clone() {

@@ -273,8 +273,8 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
 
 /// Whether a trigger on cards put into exile is one `vellum_rules`' look-back matcher reads: about
 /// the cards of one event together, as they leave a library, a graveyard or the battlefield, about
-/// the cards of one event from any zone, or
-/// about the permanent itself as it leaves the battlefield. Only a library or a graveyard is "yours". True of every other trigger.
+/// the cards of one event from any zone, about each permanent apart as it leaves the battlefield, or
+/// about the permanent itself as it does. Only a library or a graveyard is "yours". True of every other trigger.
 const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     const LOOKED_BACK: ZoneSet = ZoneSet::BATTLEFIELD
         .union(ZoneSet::GRAVEYARD)
@@ -285,7 +285,8 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
         // Or about this permanent alone as it leaves the battlefield, "when this is put into
         // exile from the battlefield" (Urza's Sylex).
         (trigger.batched
-            || matches!(trigger.subject, Subject::This) && ZoneSet::BATTLEFIELD.includes(from))
+            || matches!(trigger.subject, Subject::This) && ZoneSet::BATTLEFIELD.includes(from)
+            || is_each_exiled(trigger))
             && !from.is_empty()
             && (LOOKED_BACK.includes(from) || from.is_all_but_exile())
             && (matches!(trigger.whose, crate::Players::EachPlayer)
@@ -293,6 +294,16 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     } else {
         true
     }
+}
+
+/// Whether it is "whenever a creature is exiled from the battlefield", about each permanent apart
+/// ([`crate::Trigger::exiled_from_battlefield`]).
+const fn is_each_exiled(trigger: &crate::Trigger) -> bool {
+    !trigger.batched
+        && !trigger.delayed
+        && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+        && matches!(trigger.event, TriggerEvent::PermanentOrCardPutIntoExile { from }
+            if ZoneSet::BATTLEFIELD.includes(from))
 }
 
 /// "If it entered from your graveyard or you cast it from your graveyard" is about the permanent

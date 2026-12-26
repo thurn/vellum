@@ -348,7 +348,8 @@ pub enum TriggerEvent {
     /// [`TriggerEvent::PutIntoExile`], but a token among them triggers it too, since a creature is
     /// a creature whether or not a card represents it ([CR 111.1]): "Some effects put tokens onto
     /// the battlefield. A token is a marker used to represent any permanent that isn't
-    /// represented by a card." Kaya, Spirits' Justice.
+    /// represented by a card." Kaya, Spirits' Justice. From the battlefield alone it may be about each
+    /// permanent apart ([`Trigger::exiled_from_battlefield`]).
     ///
     /// The effect of either event can name the cards of that batch, in exile, as
     /// [`Objects::Carried`], and no token is among those.
