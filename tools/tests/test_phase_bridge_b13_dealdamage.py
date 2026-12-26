@@ -76,5 +76,12 @@ def test_the_event_target_is_the_damaged_creature() -> None:
     )
 
 
-def test_a_condition_on_what_the_destroyed_target_was_is_rejected() -> None:
-    assert rejection("Molten Rain") == "effect:DealDamage.target@WasThatKind"
+def test_what_the_destroyed_target_was_is_read_before_it_is_destroyed() -> None:
+    nonbasic = (
+        "Condition::Is(target(), Filter::All(&[Filter::Types(Types::LAND), "
+        "Filter::Not(&Filter::Supertypes(Supertypes::BASIC))]))"
+    )
+    assert draft("Molten Rain").effects == (
+        f"if_else({nonbasic}, &sequence(&[destroy(target()), "
+        "deal_damage_to(controller_of(target()), 2)]), &destroy(target()))",
+    )

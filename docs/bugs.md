@@ -9119,3 +9119,14 @@ was not found and fixed in the same session. Newest first.
   token and with a creature that its controller does not own. No lint can find
   the class, because whether a name that finds nothing should look back depends
   on the card's words.
+
+- "Destroy target land. If that land was nonbasic, ..." (Molten Rain) and "If
+  that permanent's mana value was 3 or less, proliferate" (Carnivorous Canopy)
+  did nothing more when the target was indestructible or regenerated. The Phase
+  translator wrote `Condition::Is(those(), ..)`, and `those()` names only what
+  the destroy moved. Carnivorous Canopy now reads the target's mana value, and
+  `b15_destroyed_kind` in the translator reads any other test before the
+  destroy. Guard: `tested_object` in `bridge/b7_conditions_objects.py` refuses
+  to draft the `those()` form after a destroy, and both cards have an
+  indestructible-target scenario. A hand-written card can still make the
+  mistake, because `those()` is right for "destroyed this way".

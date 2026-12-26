@@ -29,14 +29,14 @@ from .b1_damage_trigger import TO_A_CREATURE
 SAYS: dict[str, re.Pattern[str]] = {
     "Controller": re.compile(r"\bto you\b(?! or\b| and (?:each|all)\b)"),
     "ParentTargetController": re.compile(
-        r"\bto (?:its|that [^.,]{0,40}?['\u2019]s) controller\b"
+        r"\bto (?:its|(?:that|the) [^.,]{0,40}?['\u2019]s) controller\b"
         r"(?! or\b| and (?:each|all)\b)"
     ),
     "SelfRef": re.compile(r"\bdamage to itself\b"),
 }
 
-# "If that land was nonbasic, ... deals 2 damage to the land's controller": the condition is
-# about the target of an earlier destroy, which stays put when it is indestructible.
+# "If that land was nonbasic, ...": a condition on the target as it was. Only the one after a
+# destroy is read (`b15_destroyed_kind`).
 THAT_WAS: re.Pattern[str] = re.compile(r"\bif that \w+ was\b", re.I)
 
 
@@ -52,7 +52,7 @@ def untargeted(older: Reader) -> Reader:
             or scope.all_players
         ):
             return older(code, build)
-        if THAT_WAS.search(build.description):
+        if THAT_WAS.search(build.description) and build.chain[-1:] != ["Destroy"]:
             label = "effect:DealDamage.target@WasThatKind"
             raise Unsupported(f"{label}: a condition on the target as it was", label)
         if SAYS[kind].search(build.description) is None:
