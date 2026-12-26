@@ -377,6 +377,45 @@ fn an_adventure_card_carries_both_faces_for_either_lookup_with_its_active_box() 
     assert!(!island.is_adventure_active());
 }
 
+/// Replay checks see the right card name even if the renderer uses its hand picture on the
+/// stack. Check which rules box the board and full-size faces emphasize for each player.
+#[test]
+fn an_adventure_dims_only_the_uncast_half_on_the_stack() {
+    use game_table::faces::{AdventureBox, Faces};
+    use kit_ui::input::FaceSize;
+    use vellum_protocol::protocol::{Side, ZoneName};
+
+    let name = "Bonecrusher Giant";
+    let mut list = FaceList::from_records(&card_records_among([name], TokenMakers::NONE));
+    let mut builder = ViewBuilder::new();
+    for side in [Side::YOU, Side::OPPONENT] {
+        builder.card(ZoneName::Stack, side, name);
+        builder.card(ZoneName::Stack, side, "Stomp");
+        builder.card(ZoneName::Battlefield, side, name);
+    }
+    builder.card(ZoneName::Hand, Side::YOU, name);
+    builder.card(ZoneName::Exile, Side::YOU, name);
+    let view = builder.build();
+    let words = game_table::words::english();
+    assert!(list.sync_view(&view, &words));
+    assert!(!list.sync_view(&view, &words));
+    let mut faces = Faces::new(list);
+    for object in &view.objects {
+        let id = faces.list().find_object(object).unwrap();
+        faces.arrived(id, FaceSize::Board, id.0);
+        let printed = object.printed_name().unwrap();
+        let (face, layer) = faces.listed_board_of(object, printed);
+        let expected = match (object.zone, printed) {
+            (ZoneName::Stack, "Stomp") => AdventureBox::Adventure,
+            (ZoneName::Stack, _) => AdventureBox::PermanentSpell,
+            _ => AdventureBox::Permanent,
+        };
+        assert_eq!(layer, Some(id.0));
+        assert_eq!(faces.list().find_in(object.zone, printed), Some(id));
+        assert_eq!(face.unwrap().adventure_box(), Some(expected));
+    }
+}
+
 /// The host downloads the scans of these faces first, so a card in the graveyard, or one the
 /// viewer cannot see, is not among them.
 #[test]

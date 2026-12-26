@@ -16,8 +16,10 @@ use super::{FaceList, ListedFace, PrintedText, printed_text};
 /// Which box of an Adventure card's combined frame a [`ListedFace`] represents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AdventureBox {
-    /// The main permanent face (in hand, on the battlefield, in exile, or cast as the permanent).
+    /// The whole card outside the stack.
     Permanent,
+    /// The permanent spell on the stack, with its Adventure box dimmed.
+    PermanentSpell,
     /// The Adventure spell face (cast as an Adventure on the stack, or chosen in a cast prompt).
     Adventure,
 }
@@ -98,6 +100,26 @@ pub(super) fn entry_adventure(
 }
 
 impl FaceList {
+    /// Arena dims the Adventure box only while the permanent is a spell (`iRr-GeSF0lI` 52:46).
+    /// Keep the ordinary face for other copies in hand and for the permanent once it resolves.
+    pub(super) fn add_permanent_spell(&mut self, base: FaceId) -> Option<FaceId> {
+        let face = self.get(base)?;
+        if face.adventure_box() != Some(AdventureBox::Permanent) || !face.is_adventure_card() {
+            return None;
+        }
+        let mut spell = face.clone();
+        spell.adventure.as_mut()?.active = AdventureBox::PermanentSpell;
+        let id = self.next_id()?;
+        self.faces.push(spell);
+        self.permanent_spells.insert(base, id);
+        Some(id)
+    }
+
+    /// The stack picture of a card cast as its permanent, or its ordinary picture.
+    pub(super) fn stack_face(&self, base: FaceId) -> FaceId {
+        self.permanent_spells.get(&base).copied().unwrap_or(base)
+    }
+
     /// Lists both faces of an `adventure` card as combined frames sharing the permanent's scan,
     /// one with [`AdventureBox::Permanent`] active and one with [`AdventureBox::Adventure`] active.
     pub(super) fn add_adventure_entry(&mut self, asked: &str, entry: &CardEntry, token: bool) {

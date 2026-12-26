@@ -209,16 +209,19 @@ impl MatchFace {
         self
     }
 
-    /// Attaches an Adventure half to this face. The scan is the same for both boxes, but the
-    /// permanent's is dimmed while the other is active, so both cache keys name that picture.
+    /// Each spell dims a different half of the same scan. Keep all three pictures distinct
+    /// in the cache, including when the English scan stands in for a localized one.
     #[must_use]
     pub fn with_adventure(mut self, adventure: Option<AdventureFace>) -> Self {
         self.adventure = adventure;
-        if self.is_adventure_active() {
-            self.key.push_str("-inset");
-            if let Some(fallback) = &mut self.fallback {
-                fallback.key.push_str("-inset");
-            }
+        let suffix = match self.adventure_box() {
+            Some(AdventureBox::Adventure) => "-inset",
+            Some(AdventureBox::PermanentSpell) => "-permanent-spell",
+            _ => return self,
+        };
+        self.key.push_str(suffix);
+        if let Some(fallback) = &mut self.fallback {
+            fallback.key.push_str(suffix);
         }
         self
     }
@@ -240,7 +243,7 @@ impl MatchFace {
                 ];
                 format!("-face-down-{:08x}", fnv(&words.join("\n")))
             } else {
-                format!("-half-{:08x}", fnv(&self.name))
+                format!("-half-rules-{:08x}", fnv(&self.name))
             };
             self.key.push_str(&suffix);
             if let Some(fallback) = &mut self.fallback {
@@ -305,8 +308,10 @@ pub struct RoomHalf {
 /// Which box of an Adventure card's combined frame is active.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AdventureBox {
-    /// The main permanent face.
+    /// The whole card outside the stack.
     Permanent,
+    /// The permanent spell on the stack.
+    PermanentSpell,
     /// The Adventure spell face.
     Adventure,
 }

@@ -64,7 +64,7 @@ impl Faces {
             || shown.type_line.is_some()
             || shown.copy_name.is_some()
             || shows_unsolved(shown)
-            || (shown.zone == ZoneName::Stack && (shown.text.is_some() || stack_x.is_some()))
+            || shown.zone == ZoneName::Stack
         {
             let changed = self.listed_board_at(self.list.find_object_with_x(shown, stack_x));
             if changed.1.is_some() {
@@ -505,6 +505,11 @@ impl FaceList {
         let Some(base) = self.find_printed_object(object) else {
             return false;
         };
+        // Register the stack picture before applying any changes to its text or cost.
+        let spell = (object.zone == ZoneName::Stack)
+            .then(|| self.add_permanent_spell(base))
+            .flatten();
+        let base = spell.unwrap_or(base);
         let printed_cost = self
             .faces
             .get(usize::from(base.0))
@@ -518,9 +523,9 @@ impl FaceList {
             && object.cost.is_none()
             && declared_x.is_none()
         {
-            return false;
+            return spell.is_some();
         }
-        self.add_text_face(base, Changed::object_with_x(object, declared_x))
+        self.add_text_face(base, Changed::object_with_x(object, declared_x)) || spell.is_some()
     }
 
     /// Zero-allocation lookup of a previously registered text-changed face.

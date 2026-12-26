@@ -61,6 +61,78 @@ fn a_cast_inset_dims_the_permanents_half_of_the_scan() {
     assert_eq!(at(&pixels, (0.5, 0.3)), RED);
 }
 
+/// The replay tree lists the same name for a permanent spell and the card in hand. Only
+/// the pixels tell whether each player can see which half was cast, with or without a scan.
+#[test]
+fn adventure_spells_keep_both_boxes_and_dim_opposite_sides_at_both_sizes() {
+    let picture = |active| {
+        MatchFace::from_image(
+            "",
+            "Brazen Borrower".to_owned(),
+            vec!["U".to_owned()],
+            FaceText {
+                type_line: "Creature — Faerie Rogue".to_owned(),
+                ..FaceText::default()
+            },
+            None,
+            None,
+        )
+        .with_fallback("english")
+        .with_adventure(Some(AdventureFace {
+            name: "Petty Theft".to_owned(),
+            colors: vec!["U".to_owned()],
+            text: FaceText {
+                type_line: "Instant — Adventure".to_owned(),
+                rules: Some(
+                    "Return target nonland permanent an opponent controls to its owner's hand."
+                        .to_owned(),
+                ),
+                ..FaceText::default()
+            },
+            active,
+        }))
+    };
+    let hand = picture(AdventureBox::Permanent);
+    let permanent = picture(AdventureBox::PermanentSpell);
+    let adventure = picture(AdventureBox::Adventure);
+    for other in [&hand, &adventure] {
+        assert_ne!(permanent.key, other.key);
+        assert_ne!(permanent.fallback, other.fallback);
+    }
+    for size in [FaceSize::Board, FaceSize::Full] {
+        let (width, height) = dimensions(size);
+        let scan = RED.repeat((width * height) as usize);
+        assert_eq!(inset_over(scan.clone(), &hand, size), scan);
+        for scanned in [false, true] {
+            let render = |card| {
+                if scanned {
+                    inset_over(scan.clone(), card, size)
+                } else {
+                    frame(card, size)
+                }
+            };
+            let main = render(&permanent);
+            let inset = render(&adventure);
+            // Sample a strip through the middle of each rules box, away from the frame.
+            let brightness = |pixels: &[u8], x: u32| {
+                let y = height * 4 / 5;
+                let start = ((y * width + x) * 4) as usize;
+                pixels[start..start + (width / 8 * 4) as usize]
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|rgba| u32::from(rgba[0]))
+                    .sum::<u32>()
+                    / (width / 8)
+            };
+            let left = width / 4;
+            let right = width * 3 / 4;
+            assert!(brightness(&main, left) + 30 < brightness(&inset, left));
+            assert!(brightness(&inset, right) + 30 < brightness(&main, right));
+        }
+    }
+}
+
 /// A face-down card is Vellum's frame around the middle of the card back, and the faces of a card
 /// with ward and one without are pictures of their own.
 #[test]

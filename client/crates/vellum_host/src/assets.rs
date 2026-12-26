@@ -93,6 +93,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 text: face_text(&adventure.text),
                 active: match adventure.active {
                     ListedAdventureBox::Permanent => AdventureBox::Permanent,
+                    ListedAdventureBox::PermanentSpell => AdventureBox::PermanentSpell,
                     ListedAdventureBox::Adventure => AdventureBox::Adventure,
                 },
             });

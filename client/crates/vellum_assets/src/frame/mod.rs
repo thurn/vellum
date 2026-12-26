@@ -57,7 +57,7 @@ pub use stats::stats_over;
 pub use type_line::{title_over, type_line_over};
 
 use crate::encode::dimensions;
-use crate::faces::{MatchFace, RoomFace};
+use crate::faces::{AdventureBox, MatchFace, RoomFace};
 use adventure::draw_adventure_rules;
 use layout::{Box2, Geometry, LOYALTY_SHIELD, TextStyle, Typesetter, Variant};
 use paint::{Canvas, Rgb, color, hsl, linear, mix, radial, stops, vertical};
@@ -317,10 +317,17 @@ fn with_typesetter<T>(draw: impl FnOnce(&mut Typesetter) -> T) -> T {
     })
 }
 
-/// How `face` is laid out at `size`. The phone stack uses board textures. Its modal and X spells
-/// still need the rules box while a scan is missing, and a face-down spell has no scan to show.
+/// Phones use board textures on the stack. Spells with a choice, an X or two halves need
+/// their rules boxes even without a scan. A chooser half or face-down card also needs its text.
 fn geometry(face: &MatchFace, size: FaceSize) -> Geometry {
-    if face.mode.is_some() || face.declared_x.is_some() || face.is_face_down() {
+    if face.mode.is_some()
+        || face.declared_x.is_some()
+        || face.half
+        || matches!(
+            face.adventure_box(),
+            Some(AdventureBox::Adventure | AdventureBox::PermanentSpell)
+        )
+    {
         Geometry::with_variant(size, Variant::Full)
     } else {
         Geometry::new(size)

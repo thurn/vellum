@@ -11,7 +11,7 @@ use kit_base::atlas::FaceSize;
 use super::frame;
 use super::{geometry, layout::Geometry};
 use crate::encode::dimensions;
-use crate::faces::MatchFace;
+use crate::faces::{AdventureBox, MatchFace};
 
 /// Where a scan shows its art, as shares of the card's width (left, right) and height (top,
 /// bottom). These are the modern frame's, measured on Dirgur Island Dragon (TDM).
@@ -21,26 +21,30 @@ const SCAN_ART: [f32; 4] = [0.078, 0.922, 0.114, 0.556];
 /// colored stones in the middle, in the shape of the frame's art box.
 const BACK_ART: [f32; 4] = [0.118, 0.882, 0.3, 0.7];
 
-/// Where a scan prints the permanent's rules beside its Adventure's or Omen's, in the same shares.
+/// Where a scan prints the two rules boxes, in the same shares.
+const SCAN_ADVENTURE: [f32; 4] = [0.07, 0.5, 0.628, 0.912];
 const SCAN_PERMANENT: [f32; 4] = [0.5, 0.93, 0.628, 0.912];
 
-/// How much of the scan's light is left in the permanent's half while the other is on the stack.
+/// How much of the scan's light is left in the inactive half on the stack.
 const DIMMED: f32 = 0.55;
 
 /// `pixels`, a decoded scan of `face` at `size`: replaced by Vellum's frame around the scan's art
-/// when the face is one half of its card or a face-down card (`MatchFace::half`), and with the permanent's half dimmed
-/// when the face is the whole card cast as its Adventure or Omen. `pixels` unchanged otherwise.
+/// for a single half or a face-down card. On the stack, dim the inactive rules box.
 #[must_use]
 pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
     let (width, height) = dimensions(size);
     let (width, height) = (width as usize, height as usize);
-    if !(face.half || face.is_adventure_active()) || pixels.len() != width * height * 4 {
+    if pixels.len() != width * height * 4 {
         return pixels;
     }
-    let Geometry { card, art, .. } = geometry(face, size);
     let whole = |at: f32, limit: usize| (at.round().max(0.0) as usize).min(limit);
     if !face.half {
-        let [left, right, top, bottom] = SCAN_PERMANENT;
+        let [left, right, top, bottom] = match face.adventure_box() {
+            Some(AdventureBox::Adventure) => SCAN_PERMANENT,
+            Some(AdventureBox::PermanentSpell) => SCAN_ADVENTURE,
+            _ => return pixels,
+        };
+        let card = geometry(face, size).card;
         let columns =
             whole(card.x + left * card.width, width)..whole(card.x + right * card.width, width);
         for y in
@@ -55,6 +59,7 @@ pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
         }
         return pixels;
     }
+    let Geometry { card, art, .. } = geometry(face, size);
     let mut drawn = frame(face, size);
     let [left, right, top, bottom] = if face.is_face_down() {
         BACK_ART

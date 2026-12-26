@@ -48,15 +48,6 @@ pub(super) fn draw_adventure_rules(
     let adv_palette = palette(frame_key(&adventure.colors, &adventure.text.type_line));
 
     draw_permanent_half(canvas, text, perm_box, perm_palette, printed, foot, em);
-    if adv_active {
-        // Dim the inactive permanent half when the Adventure spell is active.
-        canvas.fill_box(
-            perm_box,
-            0.0,
-            Shader::SolidColor(color([0x14, 0x12, 0x10], 0.22)),
-        );
-    }
-
     draw_adventure_half(
         canvas,
         text,
@@ -66,6 +57,20 @@ pub(super) fn draw_adventure_rules(
         adv_active,
         em,
     );
+
+    // Only spells dim a box. In hand both halves are available to read.
+    let inactive = match adventure.active {
+        AdventureBox::Adventure => Some(perm_box),
+        AdventureBox::PermanentSpell => Some(adv_box),
+        AdventureBox::Permanent => None,
+    };
+    if let Some(area) = inactive {
+        canvas.fill_box(
+            area,
+            0.0,
+            Shader::SolidColor(color([0x14, 0x12, 0x10], 0.45)),
+        );
+    }
 
     // Crisp divider between the Adventure box and the permanent's rules box.
     let divider_w = 0.08 * em;

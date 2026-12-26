@@ -129,7 +129,7 @@ impl FaceList {
     pub fn find_in(&self, zone: ZoneName, name: &str) -> Option<FaceId> {
         let face = self.find(name)?;
         Some(if zone == ZoneName::Stack {
-            face
+            self.stack_face(face)
         } else {
             self.whole_room(face)
         })
