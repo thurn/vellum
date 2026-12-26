@@ -75,6 +75,35 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Reveal cards from the top of your library until you reveal a creature card. [Something about
+    /// that card]. Put the revealed cards on the bottom of your library in a random order."
+    pub(super) fn revealed_until_then_bottomed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::RevealUntil {
+                player: Players::You,
+                then: None,
+                ..
+            },
+            about,
+            Effect::PutIntoLibrary {
+                objects: Objects::RevealedBy(Players::You),
+                position: LibraryPosition::BottomRandom,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(reveal);
+        clauses.extend(self.effect(about));
+        clauses.push(
+            "put the revealed cards on the bottom of your library in a random order".to_owned(),
+        );
+        Some(clauses)
+    }
+
     /// The clauses of a sequence that reveals the top card of your library, puts it into your
     /// hand, and then has one player or another lose life equal to its mana value, or `None` for
     /// any other sequence.

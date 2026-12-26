@@ -910,3 +910,15 @@ def test_an_exile_trigger_and_the_life_of_the_damage_dealt_are_phrasing() -> Non
     assert card_words.spoken(
         "you gain life equal to the damage dealt this way."
     ) == card_words.spoken("you gain that much life.")
+
+
+def test_you_may_reveal_up_to_some_cards_is_revealing_up_to_them() -> None:
+    assert card_words.spoken(
+        "you may reveal up to two creature cards from among them and put them into your hand."
+    ) == card_words.spoken(
+        "reveal up to two creature cards from among them and put them into your hand."
+    )
+    # An offer with no number of cards to choose keeps its words.
+    assert card_words.spoken("you may reveal a card.") != card_words.spoken(
+        "reveal a card."
+    )

@@ -54,7 +54,8 @@ pub(super) fn add<L: Layout>(
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
 /// as that spell"), or the number of the card name just chosen, whose spells it stops
 /// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
-/// ([`Governed::MoreSpellsThisTurn`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
+/// ([`Governed::MoreSpellsThisTurn`]), or the number that the creatures it stops from blocking are
+/// compared with ("with power less than or equal to that number"). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
 /// effect requires information from the game (such as the number of creatures on the battlefield),
 /// the answer is determined only once, when the effect is applied."
@@ -84,6 +85,10 @@ pub(in super::super) fn amount<L: Layout>(
         && filter.is_mana_value_of_that_spell()
     {
         Amount::ManaValue(Objects::TriggeredOn)
+    } else if let Some(amount) =
+        (rule.what.started_group()).and_then(|filter| filter.reads_amount())
+    {
+        *amount
     } else {
         return Ok(None);
     };

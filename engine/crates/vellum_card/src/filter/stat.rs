@@ -97,7 +97,9 @@ pub enum StatValue {
     /// artifact", Mockingbird's "with mana value less than or equal to the amount of mana spent
     /// to cast this creature", and a prohibition on casting spells with mana value greater
     /// than the number of lands the caster controls. Only a cast trigger's subject, an effect
-    /// the interpreter reads, a casting prohibition and a spell cost evaluate it, and a target for
+    /// the interpreter reads, a casting prohibition and a spell cost evaluate it, a rule that a
+    /// resolving effect starts about the creatures that can't block, which keeps the number it had
+    /// as the effect began ("with power less than or equal to that number"), and a target for
     /// three amounts: the mana spent to cast its source, the counters on its source ("with mana
     /// value equal to the number of coin counters on this artifact") and the mana value of what
     /// its ability triggered on ("with lesser mana value").

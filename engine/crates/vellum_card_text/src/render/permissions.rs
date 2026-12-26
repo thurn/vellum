@@ -373,11 +373,11 @@ impl Ctx {
             return vec![format!("{attackers} {verb} {who} this turn if able")];
         }
         if duration == Duration::EndOfTurn
-            && let Some(clause) = self
-                .block_ban_this_turn(rule)
-                .or_else(|| self.rule_this_turn(rule))
+            && let Some(clauses) = (self.counted_block_ban(rule))
+                .or_else(|| self.block_ban_this_turn(rule).map(|clause| vec![clause]))
+                .or_else(|| self.rule_this_turn(rule).map(|clause| vec![clause]))
         {
-            return vec![clause];
+            return clauses;
         }
         // "This creature can attack this turn as though it didn't have defender."
         if let (Governed::AttackDespiteDefender(objects), Duration::EndOfTurn) =

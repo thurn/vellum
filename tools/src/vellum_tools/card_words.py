@@ -71,6 +71,9 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bit's your main phase as you cast ~",
         "you cast ~ during your main phase",
     ),
+    # A look that lets its player take up to some number of cards lets them take none, which the
+    # renderer leaves "you may" out of.
+    (r"\byou may (reveal up to \w+ [^.]*? from among)\b", r"\1"),
     # An Aura that gives an enchanted Equipment an ability, as the Runes do: the renderer names
     # what that ability is attached to from the Aura's side.
     (

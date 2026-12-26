@@ -106,9 +106,10 @@ fn started<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, rules: Rules, 
         if s.started_rules_for(you).common(rules).is_empty() {
             continue;
         }
-        for (id, _) in s.started_rules_each(you, rules) {
+        for (id, by) in s.started_rules_each(you, rules) {
+            // An amount that the filter compares with is `by`, as it was when the effect began.
             if (t.rule(id).what.started_group())
-                .is_some_and(|filter| filter.matches(s, t, slot, you, &Words::NONE))
+                .is_some_and(|filter| filter.matches_x(s, t, slot, you, &Words::NONE, by))
             {
                 count += 1;
                 if up == Up::ToOne {

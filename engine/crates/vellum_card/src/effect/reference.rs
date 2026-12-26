@@ -217,7 +217,8 @@ pub enum Objects {
     ///
     /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
     DrawnThisTurn(&'static Players),
-    /// The cards these players revealed in this resolution, by [`crate::Effect::Reveal`]
+    /// The cards these players revealed in this resolution, by [`crate::Effect::Reveal`] or by a
+    /// [`crate::Effect::RevealUntil`] that leaves them in the library: "the revealed cards"
     /// ([CR 701.20a]): "To reveal a card, show that card to all players for a brief time." Of
     /// the top card of each of several libraries, each player revealed their own. Parker Luck's
     /// "the card revealed by the other player" is this of [`Players::EachOther`], and "the card

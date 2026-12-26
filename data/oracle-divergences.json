@@ -8635,5 +8635,24 @@
       "(including the newcomers) are checked for any enters-the-battlefield ",
       "triggers that match the event.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Amplifire",
+    "scenario": [
+      "Amplifire dies as a 0/0 creature with no creature card in the library"
+    ],
+    "reason": [
+      "AmplifireEffect.apply starts the change of base power and toughness ",
+      "only when it found a creature card (lastCard != null), so with none in ",
+      "the library Amplifire stays 1/1 instead of becoming 0/0, as its ruling ",
+      "of 2019-01-25 says."
+    ],
+    "code": "Mage.Sets/src/mage/cards/a/Amplifire.java#AmplifireEffect.apply",
+    "cr": [
+      "CR 107.2 (https://yawgatog.com/resources/magic-rules/#R1072): \"If ",
+      "anything needs to use a number that can't be determined, either as a ",
+      "result or in a calculation, it uses 0 instead.\""
+    ]
   }
 ]

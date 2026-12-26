@@ -8030,5 +8030,35 @@
     "card": "Ilharg, the Raze-Boar",
     "scenario": "generated 32: attack a player with less life",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Domri, Chaos Bringer",
+    "scenario": "a creature spell Domri's mana paid for has haste without the counter",
+    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Domri, Chaos Bringer",
+    "scenario": "a creature spell Domri's mana paid for may enter with a +1/+1 counter",
+    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Domri, Chaos Bringer",
+    "scenario": "generated 10: activate ability 0 on the battlefield with no creature among the top six cards",
+    "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Domri, Chaos Bringer",
+    "scenario": "generated 31: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Domri, Chaos Bringer",
+    "scenario": "generated 44: take the last of 4 cards looked at on the battlefield",
+    "gap": "XMage asks for the up to two creature cards with its own target choice and stops once no other card can be picked. The script's picks and skip do not line up with that choice."
   }
 ]

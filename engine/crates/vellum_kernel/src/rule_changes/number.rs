@@ -7,7 +7,7 @@ use vellum_card::{
 
 use crate::event::Replaces;
 
-use super::filters::{of_a_permanent, reads_block_rule_source};
+use super::filters::{of_a_permanent, of_a_permanent_or_an_amount, reads_block_rule_source};
 use super::{RuleChanges, RuleKind, Unchecked};
 
 /// Numbers the rule changes the abilities of a card's faces name, or of the abilities they
@@ -77,9 +77,13 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
 
 /// Whether a resolved effect can start `rule`, about the permanents a filter accepts
 /// ([`Governed::started_group`]), and its filter can be read while the effect lasts: one with no
-/// value of the object that started it.
+/// value of the object that started it. Creatures that can't block may be compared with an amount,
+/// which the effect counts as it begins and keeps ([`crate::effects::Continuous::RuleBy`]).
 fn starts_a_group(rule: &RuleChange) -> bool {
-    matches!(rule.what.started_group(), Some(filter) if of_a_permanent(filter))
+    rule.what.started_group().is_some_and(|filter| {
+        of_a_permanent(filter)
+            || matches!(rule.what, Governed::Block(_)) && of_a_permanent_or_an_amount(filter)
+    })
 }
 
 /// Whether a change to what spells cost says all of it by itself, so that a resolved effect may

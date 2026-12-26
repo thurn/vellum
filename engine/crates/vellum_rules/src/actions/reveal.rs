@@ -188,10 +188,14 @@ pub(crate) fn until_instruction<L: Layout>(
         let top = Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top);
         library::put_rest(game, resolving, revealer, others, rest, (bottom, top))?;
     }
-    Ok(Outcome {
+    let outcome = Outcome {
         last,
         ..Outcome::acted_on(game.state, shown)
-    })
+    };
+    if then.is_none() && run.game().table.can(Capability::ReadsRevealed) {
+        run.note_revealed(revealer, shown);
+    }
+    Ok(outcome)
 }
 
 /// "You may cast that card without paying its mana cost" of the card a reveal-until found,

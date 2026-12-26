@@ -193,7 +193,7 @@ impl<L: Layout> State<L> {
         let done = self.effects.end(|e| match (e.affected, e.payload) {
             // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
             (_, Payload::DamageSource(_)) => true,
-            (Affects::Player(p), Payload::Rule(id)) if p == player => {
+            (Affects::Player(p), Payload::Rule(id) | Payload::RuleBy(id, _)) if p == player => {
                 t.rule(id).what.started_group().is_some()
             }
             (Affects::Player(p), _) if p == player => false,

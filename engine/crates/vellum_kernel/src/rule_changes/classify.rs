@@ -8,10 +8,10 @@ use vellum_card::{
 };
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x,
-    of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
-    of_combat, of_cost, of_library_casts, of_library_casts_or_the_chosen_type, of_permanents,
-    of_targeting,
+    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
+    of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x, of_a_spells_characteristics,
+    of_ability_cost, of_cast_zone_and_characteristics, of_casting, of_combat, of_cost,
+    of_library_casts, of_library_casts_or_the_chosen_type, of_permanents, of_targeting,
 };
 
 impl RuleKind {
@@ -170,11 +170,12 @@ impl RuleKind {
             ) => for_controller(RuleKind::CantBlock),
             // "Creatures without flying can't block this turn": the filter is read, for the player
             // whose spell or ability said it or for the controller of the permanent that says it,
-            // of each creature as blockers are declared.
+            // of each creature as blockers are declared. An amount in it is one that a resolved effect
+            // counted as it began, which only such an effect may say (the definition check).
             (what @ Governed::Block(_), When::Never)
                 if let Some(Group { filter, .. }) = what.group() =>
             {
-                if !of_a_permanent(filter) {
+                if !of_a_permanent_or_an_amount(filter) {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::CantBlock)

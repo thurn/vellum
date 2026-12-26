@@ -418,7 +418,7 @@ impl RuleChanges {
 mod combat;
 mod filters;
 use combat::of_combat;
-use filters::{of_a_permanent, of_a_permanent_or_the_chosen_type};
+use filters::{of_a_permanent, of_a_permanent_or_an_amount, of_a_permanent_or_the_chosen_type};
 
 #[cfg(test)]
 pub(crate) mod fixtures;
