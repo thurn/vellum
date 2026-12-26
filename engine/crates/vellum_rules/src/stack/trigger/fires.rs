@@ -20,9 +20,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
 use crate::state::TriggeredAbility;
-use crate::state::{
-    AbilityRef, ObjectRef, RuleKind, State, TriggerInfo, Zone,
-};
+use crate::state::{AbilityRef, ObjectRef, RuleKind, State, TriggerInfo, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Whether a trigger of a source controlled by `you` fires on `e`, an event of the kind it

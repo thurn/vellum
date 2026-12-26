@@ -11,8 +11,8 @@ use super::subject::MatchSubject;
 use crate::card::{Trigger, Words};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityRef, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
 use crate::state::TriggeredAbility;
+use crate::state::{AbilityRef, ObjectRef, StackEntry, StackItem, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// The targeting one trigger is asked about: the trigger, its source `this` and controller
@@ -106,11 +106,7 @@ pub(super) fn targeted<L: Layout>(
             None
         }
         (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
-        (TargetedTrigger::BecomesTargetOfBackupAbility, None)
-            if !is_backup(s, t, place) =>
-        {
-            None
-        }
+        (TargetedTrigger::BecomesTargetOfBackupAbility, None) if !is_backup(s, t, place) => None,
         // An ability is no object: the trigger records its place on the stack.
         (TargetedTrigger::BecomesTargetOfSpellOrAbility, None) => {
             Some(info(None, controller, zero).with_stack_entry(place.into()))
