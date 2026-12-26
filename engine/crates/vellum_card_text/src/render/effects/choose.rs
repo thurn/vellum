@@ -97,6 +97,11 @@ impl Ctx {
                     format!("{} from among {from}", c.one_of_each_kind(kinds))
                 } else if count == crate::Amount::Fixed(u8::MAX) {
                     format!("any number of {among}")
+                } else if count == crate::Amount::TimesKicked {
+                    // "Choose up to X creatures ..., where X is the number of times this
+                    // spell was kicked".
+                    let this = &c.this;
+                    format!("up to X {among}, where X is the number of times {this} was kicked")
                 } else if count == crate::Amount::CountersPaid {
                     // "Choose up to that many creatures tapped this way".
                     format!("up to that many {among}")

@@ -518,6 +518,13 @@ impl Ctx {
         format!("{count} mana of any type that {what} could produce")
     }
 
+    /// "One mana of any color among legendary permanents you control".
+    fn mana_among_permanents(&mut self, count: &str, filter: crate::filter::Filter) -> String {
+        let kind = super::filters::Kind::Permanent;
+        let permanents = self.noun(filter, kind).plural(kind);
+        format!("{count} mana of any color among {permanents}")
+    }
+
     /// "One mana of any color among legendary creature cards in your graveyard".
     fn mana_among_graveyard(&mut self, count: &str, filter: crate::filter::Filter) -> String {
         let kind = super::filters::Kind::Card(None);
@@ -526,6 +533,7 @@ impl Ctx {
     }
 
     /// One term of a mana ability's product ([`Term`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
     fn term(&mut self, term: Term) -> String {
         let count = |this: &mut Self| {
             if let Amount::Fixed(n) = term.amount {
@@ -552,6 +560,10 @@ impl Ctx {
             crate::mana::Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 let count = count(self);
                 return self.mana_among_graveyard(&count, *filter);
+            }
+            crate::mana::Kinds::ColorsAmong(filter) => {
+                let count = count(self);
+                return self.mana_among_permanents(&count, *filter);
             }
             crate::mana::Kinds::IfExiledWithThis(color) => {
                 return format!("{} if an exiled card is that color", symbol(color));

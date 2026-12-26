@@ -367,6 +367,7 @@ fn product_amount<L: Layout>(
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
             }
+            Kinds::ColorsAmong(filter) => changes::colors_among(s, t, player, filter, &words),
             Kinds::Chosen => s
                 .is_current(source)
                 .then(|| super::chosen_color(s, source.slot))
@@ -411,6 +412,7 @@ fn continue_product<L: Layout>(
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
             }
+            Kinds::ColorsAmong(filter) => changes::colors_among(s, t, player, filter, &words),
             Kinds::Chosen => s
                 .is_current(source)
                 .then(|| super::chosen_color(s, source.slot))

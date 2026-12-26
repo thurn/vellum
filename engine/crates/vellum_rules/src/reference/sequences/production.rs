@@ -22,6 +22,24 @@ pub(super) fn reference_exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, sl
         .fold(0, |mask, card| mask | s.colors(t, card).0)
 }
 
+/// The colors among the permanents `filter` accepts for `controller`, for
+/// [`Kinds::ColorsAmong`], sharing no code with `mana::changes::colors_among`.
+pub(super) fn reference_colors_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    filter: &vellum_card::Filter,
+    words: &Words,
+) -> u8 {
+    let mut colors = 0u8;
+    for &slot in s.battlefield() {
+        if filter.matches(s, t, slot, controller, words) {
+            colors |= s.colors(t, slot).0;
+        }
+    }
+    colors
+}
+
 /// Independent least-fixed-point computation of the mana types permanents matching `filter`
 /// could produce (see CR 106.7), sharing no code with `mana::changes::could_produce`.
 pub(super) fn reference_could_produce<L: Layout>(
@@ -69,6 +87,10 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::ColorsOfMatchingInGraveyard(filter) => {
                         let words = s.ability_words(t, slot, ability);
                         s.graveyard_colors(t, s.controller(slot), *filter, &words)
+                    }
+                    Kinds::ColorsAmong(filter) => {
+                        let words = s.ability_words(t, slot, ability);
+                        reference_colors_among(s, t, s.controller(slot), filter, &words)
                     }
                     Kinds::Chosen => {
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())

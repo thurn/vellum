@@ -12,6 +12,7 @@ use crate::ids::Zone;
 
 impl Ctx {
     /// "This creature enters with two +1/+1 counters on it", in the words of each amount.
+    #[allow(clippy::too_many_lines, reason = "one case per way to say the count")]
     pub(super) fn enters_with_counters(
         &mut self,
         this: &str,
@@ -107,6 +108,12 @@ impl Ctx {
             return format!(
                 "{this} enters with {} on it for each time it was kicked",
                 with_article(&singular)
+            );
+        }
+        if let Amount::Times(each, &Amount::TimesKicked) = n {
+            let number = super::super::words::number(each);
+            return format!(
+                "{this} enters with {number} {singular}s on it for each time it was kicked"
             );
         }
         if let Amount::ManaValue(Objects::Paid(action)) = n {

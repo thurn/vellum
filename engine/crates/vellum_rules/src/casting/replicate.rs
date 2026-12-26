@@ -188,6 +188,33 @@ pub(crate) fn times_kicked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
     }
 }
 
+/// "The number of times it was kicked" of the permanent that the spell in `slot` is becoming,
+/// which was cast with `paid`
+/// ([CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d)): "If a spell’s controller
+/// declares the intention to pay any of that spell’s kicker costs, that spell has been
+/// “kicked.”" Its multikicker or squad payments where it made any, and otherwise one for each of
+/// its one or two kickers it paid (see CR 702.33b). The permanent's own memo of them is made
+/// only as it arrives.
+#[cold]
+#[inline(never)]
+pub(crate) fn entering_kicks<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    paid: vellum_card::CastingKinds,
+) -> L::Count {
+    let repeated = s.times_kicked(slot);
+    if repeated != L::Count::ZERO {
+        return repeated;
+    }
+    [
+        vellum_card::CastingKind::Kicker,
+        vellum_card::CastingKind::SecondKicker,
+    ]
+    .into_iter()
+    .filter(|&kind| paid.contains(kind))
+    .fold(repeated, |kicks, _| kicks + L::Count::from(1_u8))
+}
+
 /// Adds `replicates` copies of `face`'s replicate or multikicker cost, if it has one, to `cost` (see CR 601.2f,
 /// CR 702.56a and CR 702.33c).
 #[cold]

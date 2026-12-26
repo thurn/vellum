@@ -212,6 +212,11 @@ impl Ctx {
                 "{} for each time it was kicked",
                 super::super::words::with_article(singular)
             ),
+            // "Mill three cards for each time it was kicked".
+            Amount::Times(n, &Amount::TimesKicked) => format!(
+                "{} for each time it was kicked",
+                counted(n, singular, plural)
+            ),
             // Lunar Insight's "draw a card for each different mana value among nonland
             // permanents you control".
             Amount::Distinct(crate::Quality::ManaValue, objects) => format!(

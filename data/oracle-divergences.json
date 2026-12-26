@@ -2385,5 +2385,12 @@
     "scenario": "a creature spell that only Volshe Tideturner's mana can pay for is kicked",
     "cr": "CR 702.33d (https://yawgatog.com/resources/magic-rules/#R70233d): \"If a spell's controller declares the intention to pay any of that spell's kicker costs, that spell has been 'kicked.' If a spell has two kicker costs or has multikicker, it may be kicked multiple times. See rule 601.2b.\"",
     "reason": "XMage never offers Enclave Elite: it counts the restricted mana only for a spell that is already kicked, and asks about kicker only once the spell is being cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plaza of Heroes",
+    "scenario": "generated 67: one mana short for ability 3 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "The ability costs {3}, {T} and exiling the land. With one other mana short, XMage counts the land's own mana ability as paying part of the mana, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
   }
 ]

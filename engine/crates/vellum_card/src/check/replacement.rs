@@ -153,7 +153,11 @@ impl Scope<'_> {
                         Objects::All { zone: Zone::Battlefield, .. }
                             | Objects::Other(Objects::All { zone: Zone::Battlefield, .. })
                     ) => self.amount(amount),
-                Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
+                // "Two +1/+1 counters on it for each time it was kicked".
+                Rewrite::EntersWithCounters(
+                    _,
+                    Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),
+                ) => self.kicked_counters(),
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)

@@ -582,9 +582,8 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::IfExiledWithThis(_)
             | vellum_card::Kinds::CommanderIdentity
             | vellum_card::Kinds::Chosen
-            | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)) => {
-                changes::own_kinds(s, t, slot, kinds, &words)
-            }
+            | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
+            | vellum_card::Kinds::ColorsAmong(_)) => changes::own_kinds(s, t, slot, kinds, &words),
         };
         if kinds != 0 {
             *terms.get_mut(count).ok_or(Full::here())? = (kinds, amount, term.uniform);

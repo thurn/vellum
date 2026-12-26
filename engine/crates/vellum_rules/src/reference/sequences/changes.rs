@@ -11,7 +11,7 @@ use vellum_card::{Added, Behavior, ManaChange, ManaColor, ManaSet, Tapped, Words
 use vellum_kernel::UnsignedNumber as _;
 
 use super::Activation;
-use super::production::{reference_could_produce, reference_exiled_colors};
+use super::production::{reference_colors_among, reference_could_produce, reference_exiled_colors};
 
 #[derive(Default, PartialEq, Eq)]
 pub(in crate::reference) struct ReferenceChanges {
@@ -302,6 +302,9 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
             vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, s.controller(slot), *filter, words)
+            }
+            vellum_card::Kinds::ColorsAmong(filter) => {
+                reference_colors_among(s, t, s.controller(slot), filter, words)
             }
             vellum_card::Kinds::Chosen => {
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())

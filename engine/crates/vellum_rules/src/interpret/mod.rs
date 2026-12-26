@@ -325,7 +325,8 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsOfExiledWithThis
                 | vellum_card::Kinds::ColorsOfThis
                 | vellum_card::Kinds::CommanderIdentity
-                | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_) => color,
+                | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
+                | vellum_card::Kinds::ColorsAmong(_) => color,
                 vellum_card::Kinds::IfExiledWithThis(color) => {
                     let linked = source.map_or(0, |source| {
                         crate::objects::linked::exiled_colors(s, t, source)

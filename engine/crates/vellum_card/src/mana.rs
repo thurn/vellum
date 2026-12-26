@@ -510,6 +510,12 @@ pub enum Kinds {
     ///
     /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
     ColorsOfMatchingInGraveyard(&'static Filter),
+    /// Any color among the permanents the filter accepts, as Plaza of Heroes' "any color among
+    /// legendary permanents you control". The colors are those they have as the ability is
+    /// activated. With none, produces no mana (see [CR 106.5]).
+    ///
+    /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
+    ColorsAmong(&'static Filter),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -584,6 +590,15 @@ impl Term {
     pub const fn colors_in_graveyard(filter: &'static Filter) -> Term {
         Term {
             kinds: Kinds::ColorsOfMatchingInGraveyard(filter),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// One mana of any color among the permanents `filter` accepts ([`Kinds::ColorsAmong`]).
+    pub const fn colors_among(filter: &'static Filter) -> Term {
+        Term {
+            kinds: Kinds::ColorsAmong(filter),
             amount: Amount::Fixed(1),
             uniform: false,
         }

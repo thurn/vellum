@@ -295,6 +295,11 @@ impl<L: Layout> State<L> {
                     .max();
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
+            Amount::Greatest(Stat::ManaValue, objects)
+                if let Some((scope, filter)) = graveyard_cards(objects) =>
+            {
+                self.greatest_graveyard_mana_value(t, scope, you, filter, words)
+            }
             Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
@@ -595,6 +600,35 @@ impl<L: Layout> State<L> {
                 cards.count()
             })
             .sum()
+    }
+
+    /// The greatest mana value among the cards in the graveyards `scope` names that pass
+    /// `filter`, and 0 with none, as "the greatest mana value among cards in your graveyard"
+    /// reads it. Which cards count is as [`State::graveyard_cards_passing`] says.
+    #[cold]
+    #[inline(never)]
+    pub fn greatest_graveyard_mana_value(
+        &self,
+        t: &GameTable,
+        scope: GraveyardScope,
+        you: Option<Seat>,
+        filter: Filter,
+        words: &Words,
+    ) -> usize {
+        let greatest = self
+            .graveyard_owners(scope, you)
+            .in_seat_order()
+            .flat_map(|seat| self.graveyard(seat).iter().copied())
+            .filter(|&slot| {
+                let object = self.object(slot);
+                !object.is_token()
+                    && !object.flags().has(Flag::Copy)
+                    && (matches!(filter, Filter::Any)
+                        || self.passes_printed(t, slot, filter, words))
+            })
+            .map(|slot| self.mana_value(t, slot))
+            .max();
+        usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
     }
 
     /// Whether the card in `slot`, in a graveyard, passes `filter`, one that asks only for

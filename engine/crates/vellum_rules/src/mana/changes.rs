@@ -646,6 +646,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
         | Kinds::IfExiledWithThis(_)
         | Kinds::CommanderIdentity
         | Kinds::ColorsOfMatchingInGraveyard(_)
+        | Kinds::ColorsAmong(_)
         | Kinds::Chosen => own_kinds(s, t, slot, term.kinds, &|| *words),
     }
 }
@@ -670,9 +671,27 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::ColorsOfMatchingInGraveyard(filter) => {
             s.graveyard_colors(t, s.controller(slot), *filter, &words())
         }
+        Kinds::ColorsAmong(filter) => colors_among(s, t, s.controller(slot), filter, &words()),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         Kinds::CouldProduce(_) => 0,
     }
+}
+
+/// The colors among the permanents that `filter` accepts for `controller`, a bit each, as
+/// [`Kinds::ColorsAmong`] reads them.
+#[cold]
+#[inline(never)]
+pub(super) fn colors_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    filter: &Filter,
+    words: &Words,
+) -> u8 {
+    s.battlefield()
+        .iter()
+        .filter(|&&slot| filter.matches(s, t, slot, controller, words))
+        .fold(0, |colors, &slot| colors | s.colors(t, slot).0)
 }
 
 /// The union of mana types that permanents matching `filter` (evaluated for `controller` with

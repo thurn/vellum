@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - **An Aura's "when enchanted creature dies, return that card" returned
   nothing.** Demonic Vigor's trigger resolved and left the creature card in the
   graveyard, which XMage and Forge both moved. "That card" named only the
@@ -63,6 +64,16 @@ was not found and fixed in the same session. Newest first.
   "Magma Pummeler loses its counters after both halves of a fight"; no type says
   which damage is dealt at the same time.
 
+- An effect that phased permanents out and then read the battlefield, as
+  Temporal Firestorm's 5 damage does, read characteristics that were stale: the
+  layers were refreshed after phasing only in a game with Ascend. A debug build
+  panicked with "derived read while dirty". Guard: the kicked scenario in
+  `engine/cards/cards_2022_h2/dmu/temporal_firestorm.rs`; no type says which
+  mutators leave the layers stale.
+
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
+
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
 
@@ -92,6 +103,7 @@ was not found and fixed in the same session. Newest first.
   is offered before the creature that pays for it is chosen" in the same file,
   and the engine's assertion that no decision is empty. No type can say that a
   later question will have an answer.
+
 - A permanent that chooses something as it enters was not asked when it returned
   from an exile that lasted until another permanent left the battlefield: a
   Siege got its first anchor word and a Saga with read ahead started on chapter
@@ -115,6 +127,7 @@ was not found and fixed in the same session. Newest first.
   "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
   ties a new `Objects` variant to the information it needs kept, because the
   scan matches the variants it cares about.
+
 - An ability that costs {1}{S} could not be activated with Sol Ring and one
   Snow-Covered Island. Sol Ring alone makes two mana, so the payment search left
   out every plan that also tapped the Island, as one that taps a source in vain.

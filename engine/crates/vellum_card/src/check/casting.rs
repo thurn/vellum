@@ -1,7 +1,9 @@
 //! What the check asks of a face's casting options and the conditions on them.
 
 use super::{Checked, Malformed, Moved, Scope, Source};
-use crate::{Ability, CastFace, CastingOption, Cost, CostPart, Effect, Face};
+use crate::{
+    Ability, Amount, CastFace, CastingOption, Comparison, Condition, Cost, CostPart, Effect, Face,
+};
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
 /// costs may refer only to facts available when casting begins (see CR 601.3). The
@@ -21,7 +23,10 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     let as_it_is_cast = [face.cast_condition, face.flash_if];
     let mut i = 0;
     while i < as_it_is_cast.len() {
-        if let Some(condition) = as_it_is_cast[i] {
+        if let Some(condition) = as_it_is_cast[i]
+            // "As though it had flash if X is 3 or less" bounds the X announced later.
+            && !(i == 1 && bounds_x(face, condition))
+        {
             if condition.needs_a_resolution() || condition.names_paid() {
                 return Err(Malformed::CastCondition);
             }
@@ -59,6 +64,19 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         option += 1;
     }
     Ok(())
+}
+
+/// Whether `condition` says only that X is at most a number, of a face whose mana cost has an X.
+/// As a flash permission it limits the X of a cast that needs it
+/// ([CR 601.3b](https://yawgatog.com/resources/magic-rules/#R6013b)): "that player may consider
+/// any choices to be made during that spell’s proposal that may cause that spell’s qualities to
+/// change."
+const fn bounds_x(face: &Face, condition: &Condition) -> bool {
+    face.cost.x > 0
+        && matches!(
+            condition,
+            Condition::Compare(Amount::X, Comparison::AtMost, Amount::Fixed(_))
+        )
 }
 
 /// Whether a face's casting options are within the vocabulary's limits: at most

@@ -162,6 +162,14 @@ pub(super) fn defined<L: Layout>(
                 filter,
             })),
         ) => greatest_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)?,
+        // "The greatest mana value among cards in your graveyard". Cards entering and leaving
+        // graveyards mark the results stale.
+        Amount::Greatest(Stat::ManaValue, objects)
+            if let Some((scope, filter)) = static_ability::graveyard_cards(objects) =>
+        {
+            let (scope, you) = graveyard_scope(s, scope, by);
+            s.greatest_graveyard_mana_value(t, scope, you, filter, &by.words)
+        }
         // "The number of unlocked doors among Rooms you control", of the permanents as layers
         // 2 to 6 left them. Unlocking or locking a door marks the results stale
         // (`State::change_door`).

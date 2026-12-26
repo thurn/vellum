@@ -212,12 +212,12 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::TimesReplicated
             | Amount::PlayersAttacked
             | Amount::ManaSpentOnEntrants => self.subject.info.amount.to_i64(),
-            // The times the source, a spell or the permanent it became, was kicked: what it
-            // remembers of its multikicker or squad payments (see CR 702.33c; see CR 702.157a).
+            // The times the source, a spell or the permanent it became, was kicked
+            // (see CR 702.33d; see CR 702.157a).
             // Squad's ability kept the count as it triggered (`trigger::fires`) for a creature
             // that has since left; any other reads 0 once its source is a new object.
             Amount::TimesKicked => match self.source() {
-                Some(spell) => self.s.times_kicked(spell.slot).to_i64(),
+                Some(spell) => self.kicks(spell),
                 None if crate::stack::trigger::ability(self.t, &self.subject.of).is_squad() => {
                     self.subject.info.amount.to_i64()
                 }
