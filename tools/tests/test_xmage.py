@@ -4767,7 +4767,9 @@ def test_a_response_to_an_ability_waits_for_it_to_be_on_top(
     assert lines == [expected] * waits
 
 
-def test_a_response_to_a_permanents_own_trigger_waits_for_its_spell_to_resolve() -> None:
+def test_a_response_to_a_permanents_own_trigger_waits_for_its_spell_to_resolve() -> (
+    None
+):
     # The spell and the trigger share a name: the responder would otherwise tap its mana over
     # the spell, which hands the caster a priority that runs their next command too early.
     top = position(stack=[stacked("Temple")])
