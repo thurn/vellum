@@ -45,7 +45,8 @@
     "apex_mm": 110,
     "aim_step_mm": 15,
     "meter_ms": 1200,
-    "meter_mm_per_second": 2500
+    "meter_mm_per_second": 2500,
+    "meter_width_points": 120
   },
   "scroll": {
     "key_step_points": 40,

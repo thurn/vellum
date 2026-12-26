@@ -13,7 +13,6 @@ use vellum_protocol::throw::{Release, Rest, land, touched};
 
 use super::layout::{Layout, bounds};
 
-const METER_TARGETS: f32 = 3.0; // scene-literals: the meter is three press targets wide.
 const DEPTH_SCALE: f32 = 0.001; // scene-literals: 0.001 keeps mesh depth below a tenth of a millimeter.
 
 #[derive(Clone, Copy, Debug)]
@@ -145,7 +144,7 @@ impl Card<'_> {
 
     /// The speed meter, where the card waited before it was picked up.
     pub(super) fn meter(&self, layout: Layout, level: f32, builder: &mut FrameBuilder) {
-        let full = Vec2::new(layout.target * METER_TARGETS, size::ORDER_ITEM_RADIUS * 2.0);
+        let full = Vec2::new(layout.tuning.meter_width_points, size::ORDER_ITEM_RADIUS * 2.0);
         let track = bounds(layout.home, full);
         let filled = Vec2::new(full.x * level, full.y);
         let fill = bounds(Vec2::new(track.x + filled.x / 2.0, layout.home.y), filled);

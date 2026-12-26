@@ -120,6 +120,8 @@ pub struct ThrowTuning {
     pub meter_ms: u32,
     #[serde(deserialize_with = "positive")]
     pub meter_mm_per_second: f32,
+    #[serde(deserialize_with = "positive")]
+    pub meter_width_points: f32,
 }
 
 /// Keyboard and pointer scrolling, including post-release momentum.
