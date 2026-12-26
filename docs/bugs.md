@@ -124,6 +124,8 @@ was not found and fixed in the same session. Newest first.
   exiling Simian Spirit Guide and sacrificing Maskwood Nexus.
 - Eliminate the Competition, cast from the library with Falco Spara, offered an X
   that counted Falco itself, the only creature with the counter that the cast
+- Eliminate the Competition, cast from the library with Falco Spara, offered an
+  X that counted Falco itself, the only creature with the counter that the cast
   also removes. With that X announced, no creature could be sacrificed. The
   bound on X counted the creatures for the sacrifice alone. It now asks whether
   every part of the cost can be paid together with that X. Guard: the scenario
