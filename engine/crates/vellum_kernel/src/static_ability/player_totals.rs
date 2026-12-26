@@ -36,6 +36,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::MostLife
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::OpponentsUnable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

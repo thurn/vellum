@@ -34,7 +34,7 @@ static SOLDIER: CardDef = vellum_card::definition::card(
 );
 
 static LAND: CardDef = CardDef {
-    tokens: &[&SOLDIER],
+    tokens: &[&SOLDIER, &COMRADE],
     ..vellum_card::definition::card("Plains", &[Face::EMPTY.types(Types::LAND)])
 };
 
@@ -89,11 +89,47 @@ static PLUNDER: CardDef = vellum_card::definition::card(
             .effect(&gain_life(you(), 1))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SOLDIER, &MARKSMAN, &LOOKOUT, &PLUNDER]);
+/// "Whenever a creature you control deals damage to a creature, you gain 1 life."
+static CHRONICLER: CardDef = vellum_card::definition::card(
+    "Chronicler",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::triggered(&Trigger::deals_damage(
+            Subject::A(Filter::All(&[CREATURE, Filter::Whose(&Players::You)])),
+            Dealing::Any,
+            DealtTo::Permanent(&CREATURE),
+        ))
+        .effect(&gain_life(you(), 1))])],
+);
+
+/// "Whenever another creature you control deals damage to a creature, you gain 1 life."
+static COMRADE: CardDef = vellum_card::definition::card(
+    "Comrade Token",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::triggered(&Trigger::deals_damage(
+            Subject::Another(Filter::All(&[CREATURE, Filter::Whose(&Players::You)])),
+            Dealing::Any,
+            DealtTo::Permanent(&CREATURE),
+        ))
+        .effect(&gain_life(you(), 1))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &SOLDIER,
+    &COMRADE,
+    &MARKSMAN,
+    &LOOKOUT,
+    &CHRONICLER,
+    &PLUNDER,
+]);
 const DECK: &Decklist = &[
-    (50, "Plains"),
+    (45, "Plains"),
     (5, "Marksman"),
     (5, "Lookout"),
+    (5, "Chronicler"),
     (1, "Plunder"),
 ];
 
@@ -113,10 +149,15 @@ impl Game {
 
     /// A stack of `count` 2/2 tokens under `owner`'s control.
     fn soldiers(&mut self, owner: Seat, count: u64) -> LargeSlot {
+        self.tokens(SOLDIER.name, owner, count)
+    }
+
+    /// A stack of `count` of the tokens of this name under `owner`'s control.
+    fn tokens(&mut self, name: &str, owner: Seat, count: u64) -> LargeSlot {
         let slot = LargeSlot::pool()
             .find(|&s| self.s.object(s).zone() == Zone::Nowhere)
             .expect("free pool slot");
-        let card: LargeCardIx = self.t.index_named(SOLDIER.name).expect("a token card");
+        let card: LargeCardIx = self.t.index_named(name).expect("a token card");
         self.s
             .make_token_stack(&self.t, slot, owner, Copiable::of_card(card), count)
             .unwrap();
@@ -127,9 +168,14 @@ impl Game {
     }
 
     fn marksman(&mut self, owner: Seat) -> LargeSlot {
+        self.enchantment(owner, MARKSMAN.name)
+    }
+
+    /// The enchantment of this name, moved from `owner`'s library to the battlefield.
+    fn enchantment(&mut self, owner: Seat, name: &str) -> LargeSlot {
         let slot = (self.s.library(owner).iter().copied())
-            .find(|&slot| self.s.definition_name(&self.t, slot) == MARKSMAN.name)
-            .expect("a Marksman in the library");
+            .find(|&slot| self.s.definition_name(&self.t, slot) == name)
+            .expect("the enchantment in the library");
         self.s
             .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
             .unwrap();
@@ -237,4 +283,33 @@ fn each_token_of_a_stack_is_one_source_of_combat_damage() {
     g.triggers(third, to, 2, true);
     assert_eq!(raided(&g, Seat::P1, theirs), (3, true));
     assert_eq!(raided(&g, Seat::P0, two), (0, false), "their attacker's");
+}
+
+/// In combat each token of a stack is a source, and stacks that fight each other fight one to one.
+/// Noncombat damage is one source's, once for each token dealt it.
+#[test]
+fn damage_to_a_permanent_counts_each_source_and_each_token_dealt_it() {
+    let mut g = Game::new();
+    g.enchantment(Seat::P0, CHRONICLER.name);
+    let mine = g.soldiers(Seat::P0, 3);
+    let one = g.soldiers(Seat::P1, 1);
+    let many = g.soldiers(Seat::P1, 4);
+    let one = Recipient::Permanent(g.s.object_ref(one));
+    let many = Recipient::Permanent(g.s.object_ref(many));
+    assert_eq!(g.triggers(mine, one, 1, false), 1);
+    assert_eq!(g.triggers(mine, many, 1, false), 4);
+    assert_eq!(g.triggers(mine, one, 0, true), 0);
+    assert_eq!(g.triggers(mine, one, 3, true), 3);
+}
+
+/// Each of three tokens hears the other two deal combat damage, and one of them deal noncombat
+/// damage unless it is that one.
+#[test]
+fn another_creature_that_deals_damage_is_not_the_token_itself() {
+    let mut g = Game::new();
+    let mine = g.tokens(COMRADE.name, Seat::P0, 3);
+    let theirs = g.soldiers(Seat::P1, 1);
+    let to = Recipient::Permanent(g.s.object_ref(theirs));
+    assert_eq!(g.triggers(mine, to, 3, true), 6);
+    assert_eq!(g.triggers(mine, to, 1, false), 2);
 }

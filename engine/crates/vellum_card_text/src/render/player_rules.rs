@@ -13,6 +13,7 @@ impl Ctx {
     ///
     /// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
     /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
+    #[allow(clippy::too_many_lines, reason = "one clause for each rule")]
     pub(super) fn player_rules(
         &mut self,
         players: Players,
@@ -101,6 +102,7 @@ impl Ctx {
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::Unable
+                | Players::OpponentsUnable
                 | Players::Unpaid
                 | Players::DealtCombatDamageByThisThisTurn
                 | Players::AttackedByThisTurn(_)
@@ -243,6 +245,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

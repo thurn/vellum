@@ -114,7 +114,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 ..
             }
             | Amount::Tally(..) => Characteristics::CONTROLLER,
-            Amount::Count(objects) | Amount::Greatest(Stat::ManaValue, objects)
+            Amount::Count(objects) | Amount::Greatest(Stat::ManaValue | Stat::Power, objects)
                 if matches!(
                     static_ability::graveyard_cards(objects),
                     Some((

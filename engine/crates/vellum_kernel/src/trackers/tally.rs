@@ -229,6 +229,7 @@ impl<L: Layout> State<L> {
             | Players::MostLife
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::OpponentsUnable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)

@@ -101,7 +101,9 @@ impl Ctx {
             Players::EachOpponent => "opponent".to_owned(),
             Players::EachPlayer => "player".to_owned(),
             // "For each opponent who can't", not "for each each opponent who can't".
-            Players::Unable => self.player(players).replacen("each ", "", 1),
+            Players::Unable | Players::OpponentsUnable => {
+                self.player(players).replacen("each ", "", 1)
+            }
             other @ (Players::You
             | Players::Target(_)
             | Players::ControllerOf(_)
@@ -121,7 +123,9 @@ impl Ctx {
         };
         let mut clauses = self.effect(effect);
         // "For each opponent who can't, you draw a card", where "you" is not the one spoken of.
-        if players == Players::Unable && subject_of(effect) == Some(Players::You) {
+        if matches!(players, Players::Unable | Players::OpponentsUnable)
+            && subject_of(effect) == Some(Players::You)
+        {
             prefix(&mut clauses, "you ");
         }
         prefix(&mut clauses, &format!("for each {each}, "));

@@ -9,7 +9,7 @@
 use vellum_card::phrases::power_is;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Comparison, Condition, CounterKind, Face, Filter, LayerSpec,
-    Modification, Objects, Players, Quality, Span, Subtype, Subtypes, Tally, Types,
+    Modification, Objects, Players, Quality, Span, Stat, Subtype, Subtypes, Tally, Types,
     Zone as CardZone, card,
 };
 
@@ -115,6 +115,21 @@ static KEEPER: CardDef = creature!(
         )],
     }
 );
+/// "Gets +X/+0, where X is the greatest power among creature cards in your graveyard."
+static SCAVENGER: CardDef = creature!(
+    "Test Scavenger",
+    this_gets(&[Modification::plus_pt_by(
+        &Amount::Greatest(
+            Stat::Power,
+            &Objects::InZoneOf {
+                zone: CardZone::Graveyard,
+                players: &Players::You,
+                filter: Filter::Types(Types::CREATURE),
+            },
+        ),
+        &Amount::Fixed(0),
+    )])
+);
 static SHIFTER: CardDef = card(
     "Test Shifter",
     &[Face::EMPTY
@@ -124,7 +139,7 @@ static SHIFTER: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &DIGGER, &CHARGED, &WATCHER, &PRISM, &WRESTLER, &KEEPER, &SHIFTER,
+    &LAND, &DIGGER, &CHARGED, &WATCHER, &PRISM, &WRESTLER, &KEEPER, &SCAVENGER, &SHIFTER,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -134,6 +149,7 @@ const DECK: &Decklist = &[
     (4, "Test Prism"),
     (4, "Test Wrestler"),
     (4, "Test Keeper"),
+    (4, "Test Scavenger"),
     (4, "Test Shifter"),
 ];
 
@@ -181,6 +197,28 @@ fn a_power_counts_the_counters_on_your_lands() {
     assert_eq!(power(&mut g, charged), 4);
     let in_hand = g.give(me, "Test Charged", Zone::Hand);
     assert_eq!(power(&mut g, in_hand), 4);
+}
+
+/// The power of a creature card in a graveyard is what its own ability defines there (see
+/// CR 604.3), so it changes without a card moving. An ability that adds to power works only on the
+/// battlefield, so a second Scavenger in the graveyard has its printed 1 power.
+#[test]
+fn an_addition_reads_the_greatest_power_in_your_graveyard() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let scavenger = g.give(me, "Test Scavenger", Zone::Battlefield);
+    let land = g.give(me, "Test Land", Zone::Battlefield);
+    g.give(them, "Test Shifter", Zone::Graveyard);
+    assert_eq!(power(&mut g, scavenger), 1);
+    g.give(me, "Test Scavenger", Zone::Graveyard);
+    g.give(me, "Test Land", Zone::Graveyard);
+    assert_eq!(power(&mut g, scavenger), 2);
+    g.give(me, "Test Charged", Zone::Graveyard);
+    assert_eq!(power(&mut g, scavenger), 2);
+    let land = g.s.current(g.s.object_ref(land)).unwrap();
+    g.s.add_counters(land, CounterKind::Charge, 3, false)
+        .unwrap();
+    assert_eq!(power(&mut g, scavenger), 4);
 }
 
 /// Tapping a land changes "for each tapped land you control" at once.

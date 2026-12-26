@@ -124,6 +124,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::MostLife
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::OpponentsUnable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)

@@ -43,8 +43,10 @@ pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
+use graveyards::reads_own_power;
 pub use graveyards::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, owned_quality, reads_printed,
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, greatest_graveyard_power,
+    owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
 use namesakes::counted_for_each;
@@ -326,6 +328,9 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
             defines(spec)?;
         }
         for amount in [power, toughness].into_iter().flatten() {
+            if reads_own_power(modification, amount) {
+                return Err(Unapplied::Amount);
+            }
             // An X/X token's own X, which it remembers from the effect that created it
             // (`Ability::sized_by_x`).
             let its_x = defining && matches!(amount, Amount::X);
@@ -566,7 +571,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // Cards in graveyards have no layer results: their type lines are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
-        Amount::Count(objects) | Amount::Greatest(Stat::ManaValue, objects)
+        Amount::Count(objects) | Amount::Greatest(Stat::ManaValue | Stat::Power, objects)
             if graveyard_cards(objects).is_some() =>
         {
             Ok(())
