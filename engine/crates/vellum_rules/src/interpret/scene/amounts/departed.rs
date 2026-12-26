@@ -8,6 +8,18 @@ use vellum_kernel::Number as _;
 use super::{Layout, Scene, color_count, known_mana_value};
 
 impl<L: Layout> Scene<'_, L> {
+    /// While the source remains, count at resolution. Once it leaves, even an Aura
+    /// already in the graveyard counts (see CR 608.2h): "the effect uses the object's
+    /// last known information."
+    pub(super) fn count_named(&self, objects: &vellum_card::Objects) -> i64 {
+        if self.source().is_none()
+            && let Some(what) = vellum_kernel::counters::Attachments::of_source(objects)
+        {
+            return self.departed_this(|row| what.count(&row.counters));
+        }
+        self.s.count_objects(self.objects(*objects)).to_i64()
+    }
+
     /// Reads the source as it last existed on the battlefield, or zero without a snapshot.
     #[cold]
     #[inline(never)]

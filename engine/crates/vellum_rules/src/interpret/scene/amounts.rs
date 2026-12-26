@@ -367,7 +367,7 @@ impl<L: Layout> Scene<'_, L> {
                     i64::try_from(kept.count).expect("count_objects caps at i64::MAX")
                 })
             }
-            Amount::Count(objects) => self.s.count_objects(self.objects(*objects)).to_i64(),
+            Amount::Count(objects) => self.count_named(objects),
             Amount::Times(n, amount) => self
                 .value(*amount)?
                 .checked_mul(n.into())

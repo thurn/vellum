@@ -9396,5 +9396,23 @@
       "end",
       "until"
     ]
+  },
+  "Curator's Ward": {
+    "reason": "wording",
+    "note": "The renderer says that permanent is historic. The leaves trigger reads what it was immediately before it left.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Sorcerer's Wand": {
+    "reason": "wording",
+    "note": "The granted ability tests for a Wizard first and deals two damage if true, otherwise one, to the same target.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

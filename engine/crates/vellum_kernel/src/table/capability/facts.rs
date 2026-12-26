@@ -130,7 +130,19 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     found |= (ability.layer()).map_or(Capabilities::NONE, facts_read_by_the_layers);
     let works_on_stack =
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
-    ability.walk(&mut |node| found |= facts_read_by_node(node, works_on_stack));
+    ability.walk(&mut |node| {
+        found |= facts_read_by_node(node, works_on_stack);
+        // See CR 608.2h: "including the source of the ability itself".
+        if let Node::Condition(Condition::Is(objects, filter)) = node
+            && crate::last_known::reads_characteristics(filter)
+        {
+            if *objects == Objects::This {
+                found |= Capability::ReadsSourceStats.bit();
+            } else if *objects == Objects::TriggeredOn {
+                found |= Capability::ReadsTriggeringController.bit();
+            }
+        }
+    });
     found
 }
 
@@ -271,6 +283,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::AsCast(_)) | Node::Amount(Amount::AsCast(_)) => {
             Capability::HeldAsCast.bit()
         }
+        Node::Amount(Amount::Count(objects))
+            if crate::counters::Attachments::of_source(objects).is_some() =>
+        {
+            Capability::ReadsSourceStats.bit() | Capability::CountsFormerAttachments.bit()
+        }
         Node::Amount(Amount::WereAttached(_)) => Capability::CountsFormerAttachments.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
@@ -398,7 +415,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             }
             | Filter::Targets { .. },
         ) => Capability::ManaValueAmount.bit(),
-        Node::Filter(Filter::AttachedTo(Objects::TriggeredOn)) => {
+        Node::Filter(Filter::AttachedTo(Objects::TriggeredOn | Objects::Carried)) => {
             Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()
         }
         // A filter that has a resolution's objects in it is read by the interpreter, and a target's

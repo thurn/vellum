@@ -8698,5 +8698,11 @@
     "card": "Kamahl's Druidic Vow",
     "scenario": "generated 12: cast from hand",
     "gap": "XMage asks which cards to put onto the battlefield even when none of the looked-at cards qualifies. Vellum asks nothing then, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Corrosive Ooze",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "Dryad Arbor attacks into Ornithopter and Juggernaut. The trace advances to the end step and exports Done for the forced division of one damage. The Forge harness leaves that answer pending until the game ends. No Equipment is involved."
   }
 ]

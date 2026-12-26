@@ -4359,6 +4359,22 @@
     }
   ],
   "Copper Tablet": [],
+  "Corrosive Ooze": [
+    {
+      "published_at": "2018-04-27",
+      "hash": "c97eac221475",
+      "scenario": [
+        "Corrosive Ooze destroys the Equipment after both creatures die"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "93f3d08a8963",
+      "scenario": [
+        "Corrosive Ooze destroys the Equipment after both creatures die"
+      ]
+    }
+  ],
   "Countryside Crusher": [
     {
       "published_at": "2008-04-01",
@@ -4659,6 +4675,29 @@
       "hash": "190d4ac1be1f",
       "scenario": [
         "One basic land found goes onto the battlefield tapped"
+      ]
+    }
+  ],
+  "Curator's Ward": [
+    {
+      "published_at": "2018-04-27",
+      "hash": "f1be263216fe",
+      "scenario": [
+        "The controller of Curator's Ward draws when the opponent destroys their own artifact"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "26d8e8f2e5e6",
+      "scenario": [
+        "Curator's Ward draws two when Shatter destroys the enchanted artifact"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "5cef11f0d23d",
+      "scenario": [
+        "The controller of Curator's Ward draws when the opponent destroys their own artifact"
       ]
     }
   ],
@@ -15158,6 +15197,22 @@
       "covered": "Ability::evoke"
     }
   ],
+  "Sorcerer's Wand": [
+    {
+      "published_at": "2018-04-27",
+      "hash": "cfdf4561f3df",
+      "scenario": [
+        "A Wizard killed in response still deals two with Sorcerer's Wand"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "4527b304f57d",
+      "scenario": [
+        "The non-Wizard holding Sorcerer's Wand gains life from its one damage"
+      ]
+    }
+  ],
   "Sorin, Vengeful Bloodlord": [
     {
       "published_at": "2019-05-03",
@@ -17857,6 +17912,29 @@
       "published_at": "2020-09-25",
       "hash": "dfd0e69739be",
       "untestable": "The triangles are printed face symbols and have no game behavior to assert."
+    }
+  ],
+  "Valduk, Keeper of the Flame": [
+    {
+      "published_at": "2022-12-08",
+      "hash": "121492cbb722",
+      "scenario": [
+        "Valduk counts an opposing Aura and the token is exiled even if Valduk dies later"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "b9e2dfb08dc7",
+      "scenario": [
+        "Valduk counts the Short Sword attached when they died"
+      ]
+    },
+    {
+      "published_at": "2022-12-08",
+      "hash": "0cb52d80c98a",
+      "scenario": [
+        "Valduk counts an opposing Aura and the token is exiled even if Valduk dies later"
+      ]
     }
   ],
   "Vampire Hexmage": [

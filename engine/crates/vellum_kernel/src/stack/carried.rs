@@ -370,10 +370,10 @@ impl<L: Layout> State<L> {
     }
 
     /// Creates one delayed ability that carries `departed`, an object that has left the
-    /// battlefield, with `x`, the X it remembered, to read as it last existed there (see
+    /// battlefield, to read as it last existed there (see
     /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
-    /// information." Its row ([`State::last_known`]) is kept while the ability waits and is on
-    /// the stack. It is carried as an entrant that has left is ([`State::departed_entrants`]).
+    /// information." An attachment remembers its host by reference alone. A copy needs
+    /// the host's last-known row and its X, as for [`State::departed_entrants`].
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -382,9 +382,17 @@ impl<L: Layout> State<L> {
         &mut self,
         of: AbilityRef<L, TriggeredAbility>,
         amount: L::Count,
-        (departed, x): (ObjectRef<L>, L::Count),
+        (departed, x): (ObjectRef<L>, Option<L::Count>),
         turn: Option<NonZeroU16>,
     ) -> Result<(), Full> {
+        let Some(x) = x else {
+            let info = TriggerInfo {
+                object: Some(departed),
+                amount,
+                ..TriggerInfo::default()
+            };
+            return self.delayed.push(DelayedTrigger { of, info, turn });
+        };
         debug_assert!(self.last_known(departed).is_some());
         let entrant = x.checked_add(L::Count::ONE).ok_or(Full::here())?;
         let group = self.free_group()?;

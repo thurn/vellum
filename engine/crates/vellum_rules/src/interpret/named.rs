@@ -161,7 +161,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether the permanent in `slot` is attached to one of `hosts`. For the object the ability
-    /// triggered on, also whether it was attached as that object left the battlefield (see
+    /// triggered on or carried into a delayed ability, also whether it was attached as that object left the battlefield (see
     /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
     /// information." Arna Kennerüd, Skycaptain still copies the Equipment of an attacker that died
     /// before her ability resolved.
@@ -169,9 +169,9 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn is_attached_to(&self, hosts: Objects, slot: L::Slot) -> bool {
         (self.s.object(slot).attached_to()).is_some_and(|host| self.objects(hosts).contains(host))
-            || hosts == Objects::TriggeredOn
-                && (self.subject.info.object)
-                    .filter(|&host| !self.s.is_current(host))
+            || matches!(hosts, Objects::TriggeredOn | Objects::Carried)
+                && self
+                    .departed(hosts)
                     .is_some_and(|host| self.s.linked(LinkKind::WasAttachedTo, host).contains(slot))
     }
 

@@ -31,6 +31,19 @@ was not found and fixed in the same session. Newest first.
   search for up to X now resolves both instructions at zero (CR 608.2c). The
   card's scenarios check that Archivist of Oghma sees the search, Cosi's
   Trickster sees the shuffle, and both lands stay in the library.
+- Equipment survived the end of combat when its wearer died, and a creature
+  killed in response to its trigger counted no Auras or Equipment. The delayed
+  ability looked for a living wearer, and a count of surviving attachments
+  would also miss Auras put into the graveyard. The engine follows the former
+  host's identity for actions and saves counts as it leaves for amounts (CR
+  608.2h). The Corrosive Ooze and Valduk scenarios cover both cases.
+
+- Curator's Ward drew no cards when the enchanted artifact left, and a Wizard
+  killed in response dealt only one damage with Sorcerer's Wand. Conditions
+  tested the remaining battlefield for the triggering permanent or the source
+  of the ability. They now read its last known characteristics (CR 608.2h).
+  Scenarios for those cards and Evolved Sleeper cover triggered, granted and
+  printed abilities, including a subtype gained before death.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing

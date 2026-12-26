@@ -20,6 +20,9 @@
 //!
 //! Implements: CR 122.2
 
+mod known;
+pub use known::{Attachments, KnownCounts};
+
 use vellum_card::{CounterKind, counter_kinds};
 
 use crate::bitboard::Bitboard;
@@ -425,87 +428,6 @@ impl<L: Layout> PartialEq for CounterRows<'_, L> {
 }
 
 impl<L: Layout> Eq for CounterRows<'_, L> {}
-
-/// A permanent's counters when it left (see [CR 608.2h]): "the effect uses the object's
-/// last known information." A snapshot lists only nonzero counts, whether the permanent
-/// kept them in fields or in the table. A third kind widens the game to `Large`.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct KnownCounters<L: Layout = Small>(L::Queue<CountOf<L>, 2>);
-
-impl Copy for KnownCounters<Small> {}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct CountOf<L: Layout>(CounterKind, L::Count);
-
-impl<L: Layout> Default for CountOf<L> {
-    fn default() -> Self {
-        Self(CounterKind::ALL[0], L::Count::ZERO)
-    }
-}
-
-/// Positions with only field counters keep their pinned hash. Include table counters
-/// in the same order as [`CountersOf::iter`] when the object had any.
-impl<L: Layout> std::hash::Hash for KnownCounters<L> {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        let mut fields = Counters::<L>::NONE;
-        for &CountOf(kind, n) in self.0.iter() {
-            if let Some(field) = fields.field_mut(kind) {
-                *field = n;
-            } else {
-                (kind, n).hash(h);
-            }
-        }
-        fields.hash(h);
-    }
-}
-
-impl<L: Layout> KnownCounters<L> {
-    pub(crate) fn capture(counters: CountersOf<'_, L>) -> Result<Self, Full> {
-        let mut saved = Self::default();
-        for (kind, n) in counters.iter() {
-            saved.0.push(CountOf(kind, n))?;
-        }
-        Ok(saved)
-    }
-
-    /// Whether the permanent had a counter of any kind.
-    pub fn any(&self) -> bool {
-        !self.0.is_empty()
-    }
-
-    /// How many counters of this kind the permanent had.
-    pub fn get(&self, kind: CounterKind) -> L::Count {
-        self.0
-            .iter()
-            .find(|row| row.0 == kind)
-            .map_or(L::Count::ZERO, |row| row.1)
-    }
-
-    /// How many counters of every kind the permanent had together.
-    pub fn total(&self) -> u64 {
-        self.0.iter().map(|row| row.1.to_i64().unsigned_abs()).sum()
-    }
-
-    pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
-        room(
-            "last known counters",
-            self.0.len(),
-            <M::Queue<CountOf<M>, 2> as Queue<_>>::CAPACITY,
-        )?;
-        for row in self.0.iter() {
-            fits_number::<M::Count>("last known counters", row.1.to_i64())?;
-        }
-        Ok(())
-    }
-
-    pub(crate) fn relayout<M: Layout>(&self) -> KnownCounters<M> {
-        KnownCounters(queue(self.0.as_slice(), |row| {
-            CountOf(row.0, number(row.1))
-        }))
-    }
-}
 
 /// How many kinds of table counter an effect can remember during its resolution:
 /// more than any object of the pool's cards has at once. A count per kind of the
