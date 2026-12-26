@@ -1,6 +1,6 @@
 //! The abilities lent to each permanent, checked against the static abilities that lend them
-//! without using [`State::grant_rows`]: the effects are put in the order of [CR 613.8] here by
-//! applying each to plain lists.
+//! without using [`State::grant_rows`]: the effects are put in order here (see [CR 613.8])
+//! by applying each to plain lists.
 //!
 //! Implements: none. Checks the lent abilities against a reference calculation.
 //!
@@ -65,7 +65,7 @@ pub(super) fn check_loans<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), 
 }
 
 /// What each permanent on the battlefield is lent once every lending effect has applied, each
-/// after those it depends on, or in timestamp order within a loop ([CR 613.8b]): "If several
+/// after those it depends on, or in timestamp order within a loop (see [CR 613.8b]): "If several
 /// dependent effects form a dependency loop, then this rule is ignored and the effects in the
 /// dependency loop are applied in timestamp order." `None` where the reference cannot say.
 ///

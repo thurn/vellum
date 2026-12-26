@@ -251,7 +251,7 @@ impl<L: Layout> State<L> {
     /// Shows `visit` each ability that `row` lends. A permanent lends what it has once the
     /// effects before this one have applied, so of what it was lent, only what the rows before
     /// `end` lent it. The rows stand in the order their effects applied, which waits for the
-    /// effects that an effect depends on ([CR 613.8b]): "An effect dependent on one or more other
+    /// effects that an effect depends on (see [CR 613.8b]): "An effect dependent on one or more other
     /// effects waits to apply until just after all of those effects have been applied." So a
     /// chain of loans passes an ability all the way on. "If several dependent effects form a
     /// dependency loop, then this rule is ignored and the effects in the dependency loop are
