@@ -138,26 +138,35 @@ pub(super) fn any_graveyard(spells: Filter, exiled_instead: bool) -> Neighbours<
     out
 }
 
-/// A permanent's permission for one spell each turn at a cost
+/// A permanent's permission for one spell each turn on some terms
 /// ([`Ability::cast_from_graveyard_each_turn_paying`]): for other spells, for nothing more, and with
 /// the spell put into the graveyard where it would be exiled.
 pub(super) fn each_turn_paying(terms: &EachTurnCast) -> Vec<(&'static str, Kind, String, Ability)> {
-    let paying = |terms| Ability::cast_from_graveyard_each_turn_paying(leak(terms));
+    // One that asks and says nothing more is another ability.
+    let on = |terms: EachTurnCast| {
+        if terms.parts.is_empty() && !terms.exiled_instead {
+            Ability::cast_from_graveyard_each_turn(leak(terms.spells))
+        } else {
+            Ability::cast_from_graveyard_each_turn_paying(leak(terms))
+        }
+    };
     let mut out: Vec<_> = filters(terms.spells)
         .into_iter()
         .map(|(name, spells)| {
-            let ability = paying(EachTurnCast { spells, ..*terms });
+            let ability = on(EachTurnCast { spells, ..*terms });
             ("graveyard cast", Kind::RuleGoverned, name, ability)
         })
         .collect();
-    out.push((
-        "graveyard cast",
-        Kind::RuleGoverned,
-        "for no more than its own costs".to_owned(),
-        Ability::cast_from_graveyard_each_turn(leak(terms.spells)),
-    ));
+    if !terms.parts.is_empty() {
+        out.push((
+            "graveyard cast",
+            Kind::RuleGoverned,
+            "for no more than its own costs".to_owned(),
+            Ability::cast_from_graveyard_each_turn(leak(terms.spells)),
+        ));
+    }
     if terms.exiled_instead {
-        let ability = paying(EachTurnCast {
+        let ability = on(EachTurnCast {
             exiled_instead: false,
             ..*terms
         });

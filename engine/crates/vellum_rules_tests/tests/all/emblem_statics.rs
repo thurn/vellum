@@ -83,6 +83,23 @@ static THIS_EMBLEM: CardDef = CardDef {
     tokens: &[],
 };
 
+/// An emblem with "Cards you own have flying", which reaches every zone with more than a way to
+/// cast a card.
+static EVERYWHERE_EMBLEM: CardDef = CardDef {
+    name: "Test Everywhere Emblem",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::Everywhere(Filter::Whose(&Players::You)),
+            condition: None,
+            modifications: &[Modification::AddKeywords(vellum_card::Keywords::FLYING)],
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// An emblem with "Ninjas you control have base power and toughness 9/9.", which sets a
 /// value.
 static SET_EMBLEM: CardDef = CardDef {
@@ -176,6 +193,20 @@ static THIS_LAND: CardDef = CardDef {
         ..Face::EMPTY
     }],
     tokens: &[&THIS_EMBLEM],
+};
+
+/// A land with "When this land enters, you get" the emblem `EVERYWHERE_EMBLEM`.
+static EVERYWHERE_LAND: CardDef = CardDef {
+    name: "Test Everywhere Land",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::triggered(&Trigger::ENTERS).effect(&get_emblem(you(), &EVERYWHERE_EMBLEM))
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[&EVERYWHERE_EMBLEM],
 };
 
 /// A land with "When this land enters, you get" the emblem `SET_EMBLEM`.
@@ -342,6 +373,7 @@ static CARDS: CardTable = CardTable::new(&[
     &NINJA_LAND,
     &HAND_LAND,
     &THIS_LAND,
+    &EVERYWHERE_LAND,
     &SET_LAND,
     &COUNT_LAND,
     &RULE_LAND,
@@ -508,6 +540,11 @@ fn a_table_refuses_an_emblem_static_the_layers_cannot_apply() {
         (
             "Test This Land",
             "Test This Emblem",
+            Unapplied::EmblemAffected,
+        ),
+        (
+            "Test Everywhere Land",
+            "Test Everywhere Emblem",
             Unapplied::EmblemAffected,
         ),
         (

@@ -20,7 +20,7 @@
 //! addition to its other types" does of a spell cast by the permission that says it. It applies in
 //! layer 4 too, and goes on with the permanent the spell becomes (see CR 400.7a).
 //!
-//! An effect reaching other objects is a static ability of a permanent whose affected set is
+//! An effect reaching other objects is a static ability of a permanent or an emblem whose affected set is
 //! [`vellum_card::Objects::Everywhere`]. The card table admits only those whose parts change
 //! card types, subtypes and colors (layers 4 and 5, `vellum_card`'s `Malformed::Everywhere`),
 //! which this module applies, or grant escape, retrace or mayhem to cards in a graveyard, which the
@@ -52,18 +52,18 @@ use crate::table::{Capability, GameTable};
 pub const ELSEWHERE: usize = 4;
 
 /// One part of a continuous effect that reaches objects off the battlefield: the part at
-/// `part` of the static ability at `ability` of the face of the permanent in `source`. The
+/// `part` of the static ability at `ability` of the face of the permanent or emblem in `source`. The
 /// change it makes is read from the face when it applies ([`State::reach_change`]), so each
 /// entry is three bytes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Reach<L: Layout> {
-    /// The permanent with the static ability, whose controller reads its filter
+    /// The permanent or emblem with the static ability, whose controller reads its filter
     /// (see [CR 109.5]): "For a static ability, this is the current controller of the object
     /// it's on."
     ///
     /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
     pub source: L::Slot,
-    /// The ability's index on the face of that permanent.
+    /// The ability's index on the face of that object.
     pub ability: u8,
     /// The part's index among the ability's modifications.
     pub part: u8,

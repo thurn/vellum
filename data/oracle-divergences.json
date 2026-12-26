@@ -7691,5 +7691,53 @@
       "\"Damage dealt to a player by a source without infect causes that ",
       "player to lose that much life.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kess, Dissident Mage",
+    "scenario": [
+      "A spell is exiled after Kess leaves, and a new Kess allows another"
+    ],
+    "reason": [
+      "XMage exiles the spell only while Kess is on the battlefield, because ",
+      "its replacement effect is a static ability of hers. A ruling of ",
+      "2019-06-14 says \"Once you begin to cast the card, losing control of ",
+      "Kess won't affect the spell. You can finish casting it as normal and ",
+      "it will be exiled if it would be put into your graveyard.\""
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/k/KessDissidentMage.java",
+      "#KessDissidentMageReplacementEffect"
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kess, Dissident Mage",
+    "scenario": [
+      "Kess is sacrificed to pay for the spell, which is exiled all the same"
+    ],
+    "reason": [
+      "XMage exiles the spell only while Kess is on the battlefield, because ",
+      "its replacement effect is a static ability of hers. A ruling of ",
+      "2019-06-14 says \"Once you begin to cast the card, losing control of ",
+      "Kess won't affect the spell. You can finish casting it as normal and ",
+      "it will be exiled if it would be put into your graveyard.\""
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/k/KessDissidentMage.java",
+      "#KessDissidentMageReplacementEffect"
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
   }
 ]

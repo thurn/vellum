@@ -1,5 +1,5 @@
 //! A permanent's permission to cast one spell from a graveyard on each of its controller's turns
-//! for a cost beside the spell's other costs ([`EachTurnCast`]).
+//! for a cost beside the spell's other costs, or with the spell exiled afterwards ([`EachTurnCast`]).
 
 use crate::ability::{Ability, AbilityKind};
 use crate::cost::{AddedBy, AddedGrant, CostPart};
@@ -15,7 +15,7 @@ pub struct EachTurnCast {
     pub spells: Filter,
     /// What is paid beside the spell's other costs, an additional cost ([CR 118.8]): "An additional
     /// cost is a cost listed in a spell's rules text, or applied to a spell or ability from another
-    /// effect".
+    /// effect". With none, the spell is cast for its own costs.
     ///
     /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
     pub parts: &'static [CostPart],
@@ -44,10 +44,15 @@ impl Ability {
     /// [`EachTurnCast::parts`], a static ability of a permanent, so a second such permanent allows a
     /// second cast. The use counts from when the spell begins to be cast, whatever becomes of the
     /// spell. Maestros Ascendancy.
+    ///
+    /// With no parts, the spell is cast for its own costs and [`EachTurnCast::exiled_instead`] is all
+    /// that the permission adds: "Once during each of your turns, you may cast an instant or sorcery
+    /// spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it
+    /// instead." Kess, Dissident Mage.
     pub const fn cast_from_graveyard_each_turn_paying(terms: &'static EachTurnCast) -> Ability {
         assert!(
-            !terms.parts.is_empty(),
-            "one with no cost is cast_from_graveyard_each_turn"
+            !terms.parts.is_empty() || terms.exiled_instead,
+            "one that asks and says nothing more is cast_from_graveyard_each_turn"
         );
         Ability {
             of_kind: OfKind::CastFromGraveyardPaying(terms),
@@ -55,14 +60,35 @@ impl Ability {
         }
     }
 
-    /// The terms of a permission to cast a spell from a graveyard once each turn for a cost
-    /// ([`Ability::cast_from_graveyard_each_turn_paying`]).
+    /// The terms of a permission to cast a spell from a graveyard once each turn
+    /// ([`Ability::cast_from_graveyard_each_turn_paying`]), whether or not it asks for a cost.
     #[inline]
-    pub const fn graveyard_cast_paying(&self) -> Option<&'static EachTurnCast> {
+    pub const fn graveyard_cast_terms(&self) -> Option<&'static EachTurnCast> {
         if let OfKind::CastFromGraveyardPaying(terms) = self.of_kind {
             Some(terms)
         } else {
             None
+        }
+    }
+
+    /// The same terms where they ask for a cost, which makes a way of casting of its own
+    /// ([`EachTurnCast::grant`]). A permission that asks for none is among those of
+    /// [`Ability::graveyard_cast`].
+    #[inline]
+    pub const fn graveyard_cast_paying(&self) -> Option<&'static EachTurnCast> {
+        match self.graveyard_cast_terms() {
+            Some(terms) if !terms.parts.is_empty() => Some(terms),
+            _ => None,
+        }
+    }
+
+    /// Whether this is a permission for a spell's own costs that has the spell exiled where it would
+    /// be put into the graveyard ([`EachTurnCast::exiled_instead`]).
+    #[inline]
+    pub const fn exiles_graveyard_cast(&self) -> bool {
+        match self.graveyard_cast_terms() {
+            Some(terms) => terms.parts.is_empty() && terms.exiled_instead,
+            None => false,
         }
     }
 }

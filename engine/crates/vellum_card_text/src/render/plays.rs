@@ -314,19 +314,26 @@ impl Ctx {
     /// "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard
     /// by sacrificing a creature in addition to paying its other costs. If a spell cast this way
     /// would be put into your graveyard, exile it instead"
-    /// ([`Ability::cast_from_graveyard_each_turn_paying`]).
+    /// ([`Ability::cast_from_graveyard_each_turn_paying`]), or without "by [paying] ..." where it asks
+    /// for nothing.
     pub(super) fn cast_from_graveyard_each_turn_paying(&mut self, terms: &EachTurnCast) -> String {
         let spell = with_article(&self.noun(terms.spells, Kind::Spell).singular(Kind::Spell));
-        let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, terms.parts));
+        let paying = if terms.parts.is_empty() {
+            String::new()
+        } else {
+            let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, terms.parts));
+            format!(
+                " by {} in addition to paying its other costs",
+                list(&paying, "and")
+            )
+        };
         let exiled = if terms.exiled_instead {
             ". If a spell cast this way would be put into your graveyard, exile it instead"
         } else {
             ""
         };
         format!(
-            "once during each of your turns, you may cast {spell} from your graveyard by {} in \
-             addition to paying its other costs{exiled}",
-            list(&paying, "and")
+            "once during each of your turns, you may cast {spell} from your graveyard{paying}{exiled}"
         )
     }
 

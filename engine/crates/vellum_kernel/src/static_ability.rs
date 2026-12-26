@@ -97,7 +97,8 @@ pub enum Unapplied {
     /// keywords or protection ([`Modification::BorrowKeywords`],
     /// [`Modification::BorrowProtection`]), which no card grants.
     GrantedAmount,
-    /// An emblem's static ability affects anything but the permanents a filter accepts,
+    /// An emblem's static ability affects anything but the permanents a filter accepts, or the
+    /// cards one accepts in a graveyard where it gives them retrace,
     /// such as "this" or "enchanted creature": an emblem is no object and attaches to none
     /// ([`check_emblem`]).
     EmblemAffected,

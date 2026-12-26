@@ -235,6 +235,21 @@ fn a_companion_condition_and_a_graveyard_permission() {
     );
 }
 
+/// Kess, Dissident Mage's permission, which asks for no cost and has the spell exiled.
+#[test]
+fn a_graveyard_permission_that_exiles_the_spell_asks_for_nothing() {
+    static TERMS: crate::ability::EachTurnCast = crate::ability::EachTurnCast {
+        spells: Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+        parts: &[],
+        exiled_instead: true,
+    };
+    assert_eq!(
+        render_ability(&Ability::cast_from_graveyard_each_turn_paying(&TERMS)),
+        "Once during each of your turns, you may cast an instant or sorcery spell from your \
+         graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
+    );
+}
+
 /// A target's filter: Portable Hole's "When this artifact enters, exile target nonland
 /// permanent an opponent controls with mana value 2 or less until this artifact leaves the
 /// battlefield."

@@ -53,10 +53,10 @@ impl Ctx {
         {
             // A retrace or dredge grant says its cards in the plural, as Six's "nonland
             // permanent cards in your graveyard have retrace", Wrenn and Six's emblem's
-            // "Instant and sorcery cards in your hand have retrace" and The Necrobloom's "Land
+            // "Instant and sorcery cards in your graveyard have retrace" and The Necrobloom's "Land
             // cards in your graveyard have dredge 2" do.
             let card = Kind::Card(Some(zone));
-            (self.noun(filter, card).plural(card), true)
+            (self.noun(filter, card).every(card, true), true)
         } else if let Objects::Everywhere(filter) = layer.affected
             && crate::render::filters::zone_of(filter) == Some(Zone::Stack)
             && matches!(layer.modifications, [Modification::GrantToCards(_)])

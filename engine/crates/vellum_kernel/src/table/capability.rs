@@ -560,4 +560,8 @@ with_first_capabilities! {
     /// ([`crate::Memo::EmblemOf`]), so a card its ability exiles is linked to it though it has left,
     /// and playing cards from exile looks at the emblems.
     LinksEmblems = 263,
+    /// A permanent's permission to cast a spell from a graveyard once each turn for its own costs has
+    /// that spell exiled afterwards ([`vellum_card::Ability::exiles_graveyard_cast`]), so the cast
+    /// uses the permission as it begins.
+    ExilesGraveyardCasts = 264,
 }

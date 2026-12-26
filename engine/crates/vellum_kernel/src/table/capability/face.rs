@@ -369,6 +369,8 @@ impl Capability {
                 found |=
                     Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);
             }
+            found |=
+                Capabilities::when(a.exiles_graveyard_cast(), Capability::ExilesGraveyardCasts);
             if a.graveyard_cast().is_some() || a.grants_each_type_from_graveyard() {
                 found |= Capability::CastsFromGraveyard.bit();
             }

@@ -62,7 +62,7 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
     if let Some(change) = ability.changes_mana() {
         out.extend(small::mana_changes(change));
     }
-    if let Some(terms) = ability.graveyard_cast_paying() {
+    if let Some(terms) = ability.graveyard_cast_terms() {
         out.extend(graveyard::each_turn_paying(terms));
     }
     out

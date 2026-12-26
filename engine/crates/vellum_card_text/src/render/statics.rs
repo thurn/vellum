@@ -210,6 +210,8 @@ impl Ctx {
             self.rule_condition(ability.condition().copied(), rule, text)
         } else if let Some(play) = ability.graveyard_play() {
             (None, self.graveyard_play(play))
+        } else if let Some(terms) = ability.graveyard_cast_terms() {
+            (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if let Some(spells) = ability.graveyard_cast() {
             let noun = self.noun(*spells, Kind::Spell).singular(Kind::Spell);
             (
@@ -219,8 +221,6 @@ impl Ctx {
                     with_article(&noun)
                 ),
             )
-        } else if let Some(terms) = ability.graveyard_cast_paying() {
-            (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if ability.grants_each_type_from_graveyard() {
             (
                 None,

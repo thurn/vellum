@@ -17,6 +17,10 @@
 //! a cost ([`vellum_card::Ability::cast_from_graveyard_each_turn_paying`]), which the cast uses as it
 //! begins ([`begin_added`]).
 //!
+//! A permanent's permission may instead say only "If a spell cast this way would be put into your
+//! graveyard, exile it instead" ([`vellum_card::Ability::exiles_graveyard_cast`]). The cast uses it as
+//! it begins too, and the spell is exiled whatever becomes of the permanent ([`begin_exiled`]).
+//!
 //! "You may cast a creature spell from your graveyard this turn." is such a rule change for one
 //! spell ([`vellum_card::Governed::CastOnceFromGraveyard`]). Each effect that says it is an entry of the Effects
 //! store, and the cast ends one of them ([`use_permission`]). What it says of the spell besides its
@@ -56,9 +60,9 @@ pub(super) use shared::{lands, play_land};
 
 /// The permanent whose unused permission lets `player` cast `face` from their graveyard with
 /// `x` as the value of X, if one does: the first such permanent in battlefield order, and one
-/// whose permission is for a spell alone before one that could let them play a land instead
-/// ([`shared`]). None outside `player`'s own turn, since each permission is for "each of your
-/// turns".
+/// whose permission is for a spell alone and leaves it be before one that could let them play a
+/// land instead ([`shared`]) or that exiles the spell afterwards. None outside `player`'s own turn,
+/// since each permission is for "each of your turns".
 pub(super) fn permitter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -69,7 +73,7 @@ pub(super) fn permitter<L: Layout>(
     if s.turn().active() != player {
         return None;
     }
-    let mut for_a_land_too = None;
+    let mut for_more = None;
     for &slot in s.battlefield() {
         if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
             continue;
@@ -81,12 +85,16 @@ pub(super) fn permitter<L: Layout>(
             })
         });
         match accepting {
-            Some((_, ability)) if ability.graveyard_play().is_none() => return Some(slot),
-            Some(_) => for_a_land_too = for_a_land_too.or(Some(slot)),
+            Some((_, ability))
+                if ability.graveyard_play().is_none() && !ability.exiles_graveyard_cast() =>
+            {
+                return Some(slot);
+            }
+            Some(_) => for_more = for_more.or(Some(slot)),
             None => {}
         }
     }
-    for_a_land_too
+    for_more
 }
 
 /// The rule change in force for `player` that lets them cast `face` from a graveyard with `x`
@@ -193,10 +201,75 @@ pub(super) fn begin_added<L: Layout>(
         s.remember(permitter, Memo::CastFromGraveyard(None))?;
     }
     if grant.exiled_instead {
-        let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
-        s.start_effect(card, goes, Duration::Indefinite)?;
+        exile_afterwards(s, spell, card)?;
     }
     Ok(())
+}
+
+/// "If a spell cast this way would be put into your graveyard, exile it instead", of `spell` (see
+/// [CR 614.1a]): "Effects that use the
+/// word 'instead' are replacement effects."
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+fn exile_afterwards<L: Layout>(
+    s: &mut State<L>,
+    spell: Spell<L>,
+    card: L::Card,
+) -> Result<(), Full> {
+    let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
+    s.start_effect(card, goes, Duration::Indefinite)
+}
+
+/// Uses the permission of `permitter` for `spell`, just begun or becoming cast under it, if that is
+/// one that has the spell exiled afterwards, and says whether it is.
+fn use_exiling<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    permitter: L::Slot,
+    spell: Spell<L>,
+    card: L::Card,
+) -> Result<bool, Full> {
+    let exiling = (s.abilities(t, permitter)).find(|(_, ability)| ability.exiles_graveyard_cast());
+    if exiling.is_none() {
+        return Ok(false);
+    }
+    #[cfg(debug_assertions)]
+    if let Some((_, ability)) = exiling {
+        crate::coverage::hit(ability);
+    }
+    s.remember(permitter, Memo::CastFromGraveyard(None))?;
+    exile_afterwards(s, spell, card)?;
+    Ok(true)
+}
+
+/// Uses a permanent's permission that has the spell exiled afterwards for `spell`, the spell on top of
+/// the stack, just begun from `player`'s graveyard, if it is cast under one, and says whether it is.
+/// Nothing in such a permission's filter turns on X, so it is settled now: the permanent may leave the
+/// battlefield to pay for the spell, and another of its kind keeps its own use.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn begin_exiled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    card: L::Card,
+) -> Result<bool, Full> {
+    let entry = top(s);
+    let costs = entry.costs();
+    let StackItem::Spell { face, .. } = entry.item else {
+        return Ok(false);
+    };
+    let face = t.def(card).face(face);
+    let x = least_x(s, t, player, face, costs);
+    match permitter(s, t, player, face, x) {
+        Some(permitter) => use_exiling(s, t, permitter, spell, card),
+        None => Ok(false),
+    }
 }
 
 /// The terms of the rule change `id`, which lets a player cast spells from their graveyard.
@@ -370,7 +443,9 @@ pub(super) fn least_x<L: Layout>(
 /// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under,
 /// if it is cast under one, and starts what that says of it. `permitted` says that no way of its
 /// own lets it be cast from there, so that without a rule change it is cast under a permanent's
-/// permission, which may say something of it too ([`shared::begin`]).
+/// permission, which may say something of it too ([`shared::begin`], [`begin_exiled`]).
+///
+/// Returns whether a permission is still to be used as the spell becomes cast ([`use_permission`]).
 #[inline]
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
@@ -379,26 +454,31 @@ pub(super) fn begin<L: Layout>(
     spell: Spell<L>,
     card: L::Card,
     (rule, permitted): (Option<RuleId>, bool),
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     let Some(rule) = rule else {
-        // Only a game where a permanent's permission is for a land too says anything of the spell.
-        return if permitted && t.changes_land_plays() {
-            shared::begin(s, t, player, spell)
-        } else {
-            Ok(())
-        };
+        if permitted
+            && t.can(Capability::ExilesGraveyardCasts)
+            && begin_exiled(s, t, player, spell, card)?
+        {
+            return Ok(false);
+        }
+        // Only a game where a permanent's permission is for a land too says anything else of the
+        // spell.
+        if permitted && t.changes_land_plays() {
+            shared::begin(s, t, player, spell)?;
+        }
+        return Ok(permitted);
     };
     let by = Continuous::Cost(spell, CostChange::FromGraveyard(rule));
     s.start_effect(card, by, Duration::Indefinite)?;
     let rule_terms = terms(t, rule);
     if rule_terms.exiled_instead {
-        let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
-        s.start_effect(card, goes, Duration::Indefinite)?;
+        exile_afterwards(s, spell, card)?;
     }
-    if rule_terms.changed.is_empty() {
-        return Ok(());
+    if !rule_terms.changed.is_empty() {
+        change_spell(s, t, player, spell, rule, rule_terms.changed)?;
     }
-    change_spell(s, t, player, spell, rule, rule_terms.changed)
+    Ok(permitted)
 }
 
 /// Starts each of `changed` on `spell`, as "it ... is a Vampire in addition to its other types"
@@ -668,6 +748,14 @@ pub(super) fn use_permission<L: Layout>(
         return each_type::use_type(s, t, player, card_type);
     }
     if let Some(permitter) = permitter(s, t, player, face, x) {
+        // One that exiles the spell is used as the cast begins ([`begin_exiled`]), unless the least X
+        // was one that another permission accepts and the X chosen is not.
+        if t.can(Capability::ExilesGraveyardCasts)
+            && let Some(spell) = s.spell(object)
+            && use_exiling(s, t, permitter, spell, card)?
+        {
+            return Ok(());
+        }
         shared::settle(s, t, permitter)?;
         // The permission did what it says: a spell was cast for it.
         #[cfg(debug_assertions)]

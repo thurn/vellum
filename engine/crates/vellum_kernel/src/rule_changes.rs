@@ -156,11 +156,15 @@ impl RuleChanges {
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
-        let Some(terms) = ability.graveyard_cast_paying() else {
+        let Some(terms) = ability.graveyard_cast_terms() else {
             return Ok(());
         };
-        if !classify::paid_beside(terms.spells, terms.parts) {
+        // Which permission a spell is cast under is settled as the cast begins, before X is chosen.
+        if !of_a_spell_whatever_x(terms.spells) {
             return Err(Unchecked::Filter);
+        }
+        if terms.parts.is_empty() {
+            return Ok(());
         }
         if !self.keyed_grants.add_beside(terms.grant()) {
             return Err(Unchecked::KeyedGrants);

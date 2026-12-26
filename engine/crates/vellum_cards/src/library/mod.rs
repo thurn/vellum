@@ -131,6 +131,7 @@ mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
 mod graveyard_mana;
+mod graveyard_permits;
 mod graveyard_plays;
 mod graveyard_triggers;
 pub mod group_bans;
@@ -377,6 +378,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     watched_player::BY_CARD,
     enchanted_players_and_origins::BY_CARD,
     phasing_in::BY_CARD,
+    graveyard_permits::BY_CARD,
     graveyard_plays::BY_CARD,
     legendary_spells::BY_CARD,
     survival_instructions::BY_CARD,

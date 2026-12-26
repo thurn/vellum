@@ -45,13 +45,23 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         .filter(|(_, ability)| ability.kind() == AbilityKind::Static)
         .filter_map(|(face, ability)| Some((face, ability.layer()?)));
     for (face, spec) in layered {
-        if !matches!(
-            spec.affected,
-            Objects::All {
-                zone: Zone::Battlefield,
-                ..
-            }
-        ) {
+        // "Instant and sorcery cards in your graveyard have retrace", which the casting rules ask of
+        // a card there. The layers list it with the static abilities of permanents that reach other
+        // zones (`State::retrace_from`).
+        let gives_retrace = matches!(
+            (spec.affected, spec.modifications),
+            (Objects::Everywhere(filter), [Modification::GrantRetrace])
+                if super::read_by_the_layers(filter)
+        );
+        if !gives_retrace
+            && !matches!(
+                spec.affected,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            )
+        {
             return Err(Unapplied::EmblemAffected);
         }
         if spec.condition.is_some() {
@@ -60,7 +70,7 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         if spec.modifications.len() != 1 {
             return Err(Unapplied::EmblemParts);
         }
-        if !spec.modifications.iter().all(|&m| changes_a_group(face, m)) {
+        if !gives_retrace && !spec.modifications.iter().all(|&m| changes_a_group(face, m)) {
             return Err(Unapplied::EmblemModification);
         }
         if super::Inputs::of_effect(spec) != super::Inputs::NONE {

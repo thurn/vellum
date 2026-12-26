@@ -138,7 +138,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
 /// now, with `you` the emblem's holder or the player whose graveyard it is: those its filter
 /// accepts while its "as long as" holds, read against the layer results so far as
 /// [`static_members`] reads them. The card table accepts such an ability only with a filter over
-/// the battlefield, with no "as long as" for an emblem
+/// the battlefield, or over cards in a graveyard for an emblem that gives them retrace, with no "as long as" for an emblem
 /// (`vellum_kernel::static_ability::check_emblem`), and for a card one that asks nothing about the
 /// ability's own object (`vellum_kernel::elsewhere`), which is no permanent.
 pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
@@ -151,7 +151,7 @@ pub(in crate::continuous::layers) fn members_for_player<L: Layout>(
     // The place of the ability's permanent, which it has none of and nothing here reads.
     const NOWHERE: usize = usize::MAX;
     let Some(vellum_card::LayerSpec {
-        affected: Objects::All { filter, .. },
+        affected: Objects::All { filter, .. } | Objects::Everywhere(filter),
         condition,
         ..
     }) = ability.layer()

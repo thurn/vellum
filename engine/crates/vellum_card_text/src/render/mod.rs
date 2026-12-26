@@ -644,7 +644,7 @@ const THIS_CREATURE: &str = "this creature";
 
 /// How an object refers to itself (CR 201.5): an instant or sorcery and a legendary object
 /// by name, the latter by the part before its comma ("Adeline") or a planeswalker's
-/// subtype when it is their first name. Other permanents use "this" and a subtype such as
+/// subtype when it is their first name, but not of two in one name ("Wrenn and Six"). Other permanents use "this" and a subtype such as
 /// Saga or Siege, their card type, or "this permanent" when they have several types. A Planet
 /// is "this land": only the reminder text of station says "this Planet".
 fn self_reference(face: &Face, name: &str) -> String {
@@ -654,7 +654,8 @@ fn self_reference(face: &Face, name: &str) -> String {
     if face.supertypes.contains(Supertypes::LEGENDARY) {
         let name = name.split(',').next().unwrap_or(name);
         if face.types.contains(Types::PLANESWALKER)
-            && let Some((first, _)) = name.split_once(' ')
+            && let Some((first, rest)) = name.split_once(' ')
+            && !rest.starts_with("and ")
             && face
                 .subtypes
                 .read(&Words::NONE)

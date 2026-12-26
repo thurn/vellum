@@ -7283,5 +7283,23 @@
     "card": "Charge of the Forever-Beast",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The Forge script has no cost that chooses a card, which is how Vellum says \"reveal a creature card from your hand\" here, so it cannot pay the additional cost."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kess, Dissident Mage",
+    "scenario": "A flashback leaves Kess's cast of the turn unused",
+    "gap": "Think Twice may be cast for its own cost under Kess's permission or for its flashback cost. XMage asks which, and the exporter has no answer to it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kess, Dissident Mage",
+    "scenario": "A spell with buyback that Kess let be cast returns to hand",
+    "gap": "Buyback and Kess both say where the resolved spell goes instead of the graveyard, and its controller chooses which applies (CR 616.1). Vellum applies buyback without asking, so the script has no answer, and XMage's test player takes the exile."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kess, Dissident Mage",
+    "scenario": "A spell with buyback that Kess let be cast returns to hand",
+    "gap": "Buyback and Kess both say where the resolved spell goes instead of the graveyard, and its controller chooses which applies (CR 616.1). Vellum applies buyback without asking, so the script has no answer, and Forge's AI takes the exile."
   }
 ]

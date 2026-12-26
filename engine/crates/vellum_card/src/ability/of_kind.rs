@@ -415,12 +415,14 @@ impl Ability {
         matches!(self.of_kind, OfKind::PlayFromGraveyardEachType)
     }
 
-    /// The spells a permission to cast from a graveyard once each turn accepts
-    /// ([`Ability::cast_from_graveyard_each_turn`], [`Ability::play_from_graveyard_each_turn`]).
+    /// The spells a permission to cast from a graveyard once each turn for their own costs accepts
+    /// ([`Ability::cast_from_graveyard_each_turn`], [`Ability::play_from_graveyard_each_turn`], and
+    /// [`Ability::cast_from_graveyard_each_turn_paying`] with no parts).
     pub const fn graveyard_cast(&self) -> Option<&'static Filter> {
         match self.of_kind {
             OfKind::CastFromGraveyard(spells) => Some(spells),
             OfKind::PlayFromGraveyard(play) => Some(&play.spells),
+            OfKind::CastFromGraveyardPaying(terms) if terms.parts.is_empty() => Some(&terms.spells),
             OfKind::PlayFromGraveyardEachType
             | OfKind::CastFromGraveyardPaying(_)
             | OfKind::BandsWithOther(_)

@@ -238,7 +238,7 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(counters) = counters {
         exiled::begin_with_counters(s, spell, card, counters)?;
     }
-    graveyard::begin(
+    let uses_later = graveyard::begin(
         s,
         t,
         player,
@@ -281,9 +281,9 @@ pub(crate) fn begin_cast<L: Layout>(
         from,
         ..Casting::new(player, kind, announcing(s, t, free))
     }
-    .with_graveyard_permission(from_graveyard_permission)
+    .with_graveyard_permission(uses_later)
     .with_phyrexian_life(u8::from(for_life));
-    if from_graveyard_permission && graveyard::asks(s, t, player)? {
+    if uses_later && graveyard::asks(s, t, player)? {
         c.step = CastStep::GraveyardType;
     } else {
         begin_announcing(s, t, &mut c)?;
