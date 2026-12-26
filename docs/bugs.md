@@ -43,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   because a creature with banding blocks. Guard: `trample_over_planeswalkers` in
   the rules tests covers banding. Nothing in the types says that a share is per
   token, so the comment on `spill` does.
+
 - In a draft of Cavalcade of Calamity, two like creatures that attacked the same
   planeswalker made their controller choose an order for two identical triggers.
   The planeswalker was also dealt the damage after another player had gained
