@@ -105,6 +105,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
 /// scene would answer ([`super::Scene::holds`]), with none made. None for any other condition. A
 /// static ability's condition is read at every check of what it does, and most are these.
 #[inline]
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(crate) fn without_a_scene<L: Layout>(
     s: &State<L>,
     slot: L::Slot,

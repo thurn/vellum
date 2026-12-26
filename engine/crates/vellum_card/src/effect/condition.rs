@@ -624,6 +624,7 @@ impl Condition {
     /// ([`Objects::needs_a_resolution`]): whether an instruction before did anything, or an
     /// expression of it that does. A cost paid is none: a permanent remembers what its spell
     /// paid.
+    #[allow(clippy::too_many_lines, reason = "one arm per condition")]
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Condition::Did

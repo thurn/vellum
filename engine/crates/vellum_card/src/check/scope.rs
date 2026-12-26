@@ -2,6 +2,7 @@
 //! the objects they name.
 
 mod filters;
+mod permitted;
 
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
@@ -817,30 +818,6 @@ const fn mills(cost: &Cost) -> bool {
         i += 1;
     }
     false
-}
-
-impl Scope<'_> {
-    /// A permission's terms, and the condition it asks of the game.
-    pub(super) const fn permitted(self, terms: &crate::CastTerms) -> Checked {
-        match terms.only_if {
-            Some(condition) => both(super::cast_terms(terms), self.condition(condition)),
-            None => super::cast_terms(terms),
-        }
-    }
-
-    /// [`Scope::permitted`] of a permission under which some spells may be cast free
-    /// ([`Effect::PermitCastFreeFor`]). Its other terms name no alternative cost, since a spell is
-    /// cast for one (see CR 118.9a).
-    pub(super) const fn permitted_free_for(self, terms: &crate::CastTerms) -> Checked {
-        if terms.free
-            || terms.instead.is_some()
-            || terms.waterbends_mana_value
-            || terms.pay_life_mana_value
-        {
-            return Err(Malformed::CastInstead);
-        }
-        self.permitted(terms)
-    }
 }
 
 /// Whether a spec that targets only abilities may have this filter: whose they are, what card
