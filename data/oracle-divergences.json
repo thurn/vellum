@@ -6100,5 +6100,12 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invoke Justice",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written.\"",
+    "reason": "XMage has the targeted player choose which of their creatures and Vehicles get the four counters. The card's controller distributes them (ruling of 2022-02-18: \"you choose which creatures and/or Vehicles to put counters on as it resolves\")."
   }
 ]

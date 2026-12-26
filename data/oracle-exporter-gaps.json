@@ -5507,5 +5507,17 @@
     "card": "Witness the Future",
     "scenario": "generated 10: cast from hand",
     "gap": "The exporter queues the graveyard card as a target of XMage's card-in-target-player's-graveyard choice, and XMage does not take it, so the run ends with an unused target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invoke the Ancients",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The script cannot drive Forge through the separate counter choice for each of the two tokens: it reaches its Resolve step with Forge's stack already empty."
+  },
+  {
+    "oracle": "forge",
+    "card": "Invoke the Ancients",
+    "scenario": "generated 3: cast from hand",
+    "gap": "The script cannot drive Forge through the separate counter choice for each of the two tokens: it reaches its Resolve step with Forge's stack already empty."
   }
 ]

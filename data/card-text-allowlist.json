@@ -4712,5 +4712,95 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Debt to the Kami": {
+    "reason": "wording",
+    "note": "The targeted opponent chooses the permanent they control and it is exiled, which is what \"target opponent exiles\" does.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Discover the Impossible": {
+    "reason": "wording",
+    "note": "The renderer says the card's owner, not \"your\", and \"that card\"; the mana value limit of 2 is the offer's \"mana value less than 3\" and the instant limit is its spell kind.",
+    "missing": [
+      "instant",
+      "spell"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ]
+  },
+  "Eiganjo Uprising": {
+    "reason": "wording",
+    "note": "The difference between X and 1, never below zero, is \"X minus one\".",
+    "missing": [
+      "1",
+      "minu",
+      "x"
+    ],
+    "extra": [
+      "difference"
+    ]
+  },
+  "Flame Discharge": {
+    "reason": "wording",
+    "note": "One damage instruction of X plus 2 with a modified creature and of X otherwise is what \"instead\" says.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Invoke Despair": {
+    "reason": "wording",
+    "note": "The process is written out three times for the same targeted opponent; \"if you don't\" reads whether that player sacrificed, which is what \"if they can't\" asks of a mandatory sacrifice.",
+    "missing": [
+      "can't",
+      "process",
+      "repeat"
+    ],
+    "extra": [
+      "2",
+      "2",
+      "not"
+    ],
+    "order": "sacrifice, lose 2, draw -> sacrifice, lose 2, draw, sacrifice, lose 2, draw, sacrifice, lose 2, draw"
+  },
+  "Invoke the Ancients": {
+    "reason": "wording",
+    "note": "The controller chooses a counter for each of the two tokens in turn, which is \"your choice\" for each of them.",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Reckoner Shakedown": {
+    "reason": "wording",
+    "note": "\"Otherwise\" is \"if you don't\", and \"they discard it\" is the targeted opponent discarding the chosen card.",
+    "missing": [
+      "not",
+      "player"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Regent's Authority": {
+    "reason": "wording",
+    "note": "The two branches of \"if ... instead\" are written as the enchantment or legendary case and \"otherwise\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
