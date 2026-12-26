@@ -183,6 +183,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::CastFromOwnersHand
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::ProtectedBy(_)
         | Filter::HasUnearth
         | Filter::AttackingYouOrYourPlaneswalkers
@@ -387,6 +388,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::Keywords(_)
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)

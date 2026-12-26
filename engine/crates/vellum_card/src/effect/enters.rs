@@ -85,6 +85,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

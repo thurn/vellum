@@ -168,6 +168,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

@@ -316,6 +316,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

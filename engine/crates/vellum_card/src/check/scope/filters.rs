@@ -282,6 +282,7 @@ impl Scope<'_> {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

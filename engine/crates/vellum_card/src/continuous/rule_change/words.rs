@@ -284,6 +284,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

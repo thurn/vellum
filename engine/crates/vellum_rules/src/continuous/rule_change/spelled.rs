@@ -27,10 +27,17 @@ pub(crate) struct Spelled<'a> {
     pub(crate) kicked: bool,
 }
 
+/// Whether `costs`, the options a spell of `face` is or would be cast with, have it kicked (see
+/// CR 702.33d).
+fn is_kicked(t: &GameTable, face: &Face, costs: Castings) -> bool {
+    let kinds = costs.kinds(face, t.keyed_grants());
+    kinds.contains(CastingKind::Kicker) || kinds.contains(CastingKind::SecondKicker)
+}
+
 impl<'a> Spelled<'a> {
     /// The types of the spell `face` of the card in `slot`, which `player` casts or cast with the
     /// options `costs`. None where the face says it all: always in a game whose cards change no
-    /// type off the battlefield, which costs one test.
+    /// type off the battlefield and no cost of a kicked spell, which costs two tests.
     #[inline]
     pub(crate) fn of<L: Layout>(
         s: &State<L>,
@@ -43,7 +50,8 @@ impl<'a> Spelled<'a> {
         if t.can_either(
             Capability::OtherZoneCharacteristics,
             Capability::ReachesElsewhere,
-        ) {
+        ) || t.can(Capability::PricesKicked)
+        {
             changed(s, t, player, slot, face, costs)
         } else {
             None
@@ -61,9 +69,7 @@ impl<'a> Spelled<'a> {
         face: &Face,
         (costs, multikicked): (Castings, bool),
     ) -> Option<Self> {
-        let kinds = costs.kinds(face, t.keyed_grants());
-        let kicked = kinds.contains(CastingKind::Kicker)
-            || kinds.contains(CastingKind::SecondKicker)
+        let kicked = is_kicked(t, face, costs)
             || (multikicked
                 && (face.casting.iter())
                     .any(|option| matches!(option, CastingOption::Multikicker(_))));
@@ -99,7 +105,9 @@ fn changed<'a, L: Layout>(
 ) -> Option<Spelled<'a>> {
     // A face-down spell has its own blank faces, to which an effect may add types too (see
     // CR 708.4).
-    let at: FaceIx = (s.card_def(t, slot)?.face_ixs())
+    // A copy of a card that is cast is a token, which no card represents (see CR 707.12).
+    let def = (s.card_def(t, slot)).unwrap_or_else(|| t.def(s.definition(slot).record(t).0));
+    let at: FaceIx = (def.face_ixs())
         .chain([FaceIx::DOWN, FaceIx::DOWN_WARD])
         .find(|&ix| std::ptr::eq(s.copiable(slot).turned(t, ix).face(t), face))?;
     let so_far = s.spell_characteristics(t, slot, at);
@@ -109,7 +117,7 @@ fn changed<'a, L: Layout>(
         supertypes: so_far.supertypes,
         subtypes: so_far.subtypes,
         given_freerunning: false,
-        kicked: false,
+        kicked: t.can(Capability::PricesKicked) && is_kicked(t, face, costs),
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);

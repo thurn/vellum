@@ -49,6 +49,19 @@ impl Filter {
         asks
     }
 
+    /// Whether this asks if a spell is kicked ([`Filter::WasKicked`]), itself or through a filter it
+    /// is made of, as "the first kicked spell you cast each turn" does. It is announced as the
+    /// spell is cast, so no face says it.
+    pub fn asks_if_kicked(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.asks_if_kicked()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Filter::asks_if_kicked)
+        } else {
+            matches!(self, Filter::WasKicked)
+        }
+    }
+
     /// Whether this says only which zones a spell is cast from, and nothing of the spell.
     pub fn is_cast_zone(&self) -> bool {
         if let Filter::All(filters) = self {
@@ -222,6 +235,7 @@ impl Filter {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

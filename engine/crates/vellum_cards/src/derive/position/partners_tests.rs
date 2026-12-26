@@ -64,6 +64,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasWarp
         | Filter::HasForetell
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasFreerunning
         | Filter::HasAdventure
         | Filter::DoubleFaced

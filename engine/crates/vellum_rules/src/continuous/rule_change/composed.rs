@@ -127,6 +127,7 @@ pub(super) fn accepts_composed(
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

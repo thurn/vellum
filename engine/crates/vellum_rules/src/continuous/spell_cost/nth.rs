@@ -37,7 +37,7 @@ pub(crate) fn would_be_the_nth<L: Layout>(
     s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
 }
 
-/// Counts `spell`, with `face`, that `player` just cast with `x` for each rule change that is about
+/// Counts `spell`, with `face`, that `player` just cast with the options `costs` and `x` for each rule change that is about
 /// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
 /// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
 /// first of the turn, not the first since the permanent arrived. Out of line: only a game with
@@ -50,10 +50,10 @@ pub(crate) fn count_matching_casts<L: Layout>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    costs: Castings,
     x: u64,
 ) -> Result<(), Full> {
-    // The spell is on the stack by now, so the options it was cast with say nothing more.
-    let spelled = Spelled::of(s, t, player, spell, face, Castings::NONE);
+    let spelled = Spelled::of(s, t, player, spell, face, costs);
     for id in t.rules_counting_spells().iter() {
         let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
             t.rule(id).what

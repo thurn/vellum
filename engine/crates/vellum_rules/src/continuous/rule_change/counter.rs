@@ -163,6 +163,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

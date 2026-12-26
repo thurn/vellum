@@ -553,6 +553,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Nameless
         | Filter::HasWarp
         | Filter::HasForetell
+        | Filter::HasKicker
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::WasKicked

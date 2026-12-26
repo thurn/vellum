@@ -43,6 +43,11 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_cast_zone_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
+    // "The first kicked spell you cast each turn costs {1} less": the caster announces the kicker
+    // before the cost is determined (`vellum_rules`' `Spelled`).
+    if matches!(what, Governed::SpellCosts { .. }) && of_kicked_and_characteristics(spells) {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Creature spells you cast with mana value 6 or greater cost {2} less": the reader of a
     // change to what a spell costs tries each X at which the change could start to apply
     // (`vellum_rules`' `SpellCosts::last_x_cost_drop`).
@@ -152,6 +157,18 @@ fn of_chosen_type_and_characteristics(filter: Filter) -> bool {
     }
 }
 
+/// Whether a filter asks if a spell is kicked ([`Filter::WasKicked`]), itself or in a conjunction,
+/// and otherwise only for what the spell is by its own characteristics. None of them is its mana
+/// value, which the search for the X that lowers a cost reads of a spell without its kicker.
+fn of_kicked_and_characteristics(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.contains(&Filter::WasKicked)
+            && (filters.iter()).all(|&f| f == Filter::WasKicked || of_a_spell_whatever_x(f))
+    } else {
+        filter == Filter::WasKicked
+    }
+}
+
 /// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
 /// by its own characteristics.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -238,6 +255,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -408,6 +426,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

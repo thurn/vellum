@@ -534,4 +534,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Modification::CopyEntryChoice`]), so each recompute of the layers first
     /// starts and ends those copy effects ([`crate::State::settle_entry_copies`]).
     CopiesEntryChoice = 256,
+    /// A change to what spells cost asks if the spell is kicked ([`vellum_card::Filter::WasKicked`]), so a
+    /// spell's cost is determined with the kicker its caster announces.
+    PricesKicked = 257,
 }

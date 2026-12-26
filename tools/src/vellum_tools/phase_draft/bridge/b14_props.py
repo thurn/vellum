@@ -41,6 +41,7 @@ BLOCK_STATUS: dict[object, str] = {
 }
 KEYWORD_KINDS: dict[object, str] = {
     "Flashback": "Filter::HasFlashback",
+    "Kicker": "Filter::HasKicker",
     "Warp": "Filter::HasWarp",
 }
 OTHER_THAN_HOST: re.Pattern[str] = re.compile(

@@ -744,6 +744,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Stat { .. }
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

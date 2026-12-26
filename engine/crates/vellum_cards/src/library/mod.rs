@@ -134,6 +134,7 @@ pub(crate) mod interactions;
 mod kept_and_restricted;
 mod kept_objects;
 pub mod keywords;
+pub mod kicked_spells;
 pub mod land_copies;
 pub mod lasting_counters;
 pub mod lasting_replacements;
@@ -431,6 +432,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     companions::BY_CARD,
     kept_and_restricted::BY_CARD,
     kept_objects::BY_CARD,
+    kicked_spells::BY_CARD,
     layer_amounts::BY_CARD,
     layer_conditions::BY_CARD,
     library::BY_CARD,

@@ -621,6 +621,9 @@ pub enum Filter {
     ///
     /// [CR 702.146a]: https://yawgatog.com/resources/magic-rules/#R702146a
     HasDisturb,
+    /// The card has a kicker ability, including multikicker (see CR 702.33c), paid or not: Murasa
+    /// Sproutling's "card with a kicker ability". [`Filter::WasKicked`] asks if it was paid.
+    HasKicker,
     /// Has unearth ([CR 702.84a]), as "If it has unearth" asks. It is read
     /// of the abilities the object has now: those of the face that is up which it has not lost, and
     /// those effects give it, a card in a graveyard included ([`crate::Modification::GrantToCards`]).

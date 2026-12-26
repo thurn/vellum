@@ -68,6 +68,7 @@ pub(super) fn count_spell<L: Layout>(
             controller,
             object.slot,
             face,
+            costs,
             x,
         )?;
     }

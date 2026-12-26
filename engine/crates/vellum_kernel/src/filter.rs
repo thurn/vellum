@@ -34,9 +34,10 @@ pub(crate) use self::amounts::reads_mana_value_of;
 pub use self::combined::{
     attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,
 };
-use self::combined::{combined, unblocked};
+use self::combined::{combined, on_either, unblocked};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
 pub use self::foretell::{foretold_you_own, prints_foretell};
+pub use self::kicked::prints_kicker;
 pub use self::mana_cost::{mana_cost_has_x, mana_cost_is};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
@@ -306,6 +307,7 @@ impl Evaluate for Filter {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -505,32 +507,25 @@ fn matches_printed(
         }
         Filter::HasFlashback => combined::prints_flashback(front),
         // A split card has the abilities of both halves (see CR 709.4c).
-        Filter::HasFreerunning => {
-            let prints = |face: &Face| face.prints_keyword(CostKeyword::Freerunning);
-            prints(front) || back.is_some_and(prints)
-        }
+        Filter::HasFreerunning => on_either(front, back, |face| {
+            face.prints_keyword(CostKeyword::Freerunning)
+        }),
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::HasDisturb => front.has_disturb(),
+        Filter::HasKicker => on_either(front, back, prints_kicker),
         Filter::HasUnearth => combined::prints_unearth(front),
-        Filter::HasForetell => foretell::prints_foretell(front) || back.is_some_and(foretell::prints_foretell),
+        Filter::HasForetell => on_either(front, back, prints_foretell),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::WithToxic => prints_toxic(front) || back.is_some_and(prints_toxic),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
-        Filter::HasActivatedAbility => {
-            activated::prints_one(front) || back.is_some_and(activated::prints_one)
-        }
+        Filter::HasActivatedAbility => on_either(front, back, activated::prints_one),
         Filter::HasNonManaActivatedAbility => {
-            activated::prints_one_beyond_mana(front)
-                || back.is_some_and(activated::prints_one_beyond_mana)
+            on_either(front, back, activated::prints_one_beyond_mana)
         }
-        Filter::HasManaAbility => {
-            activated::prints_mana(front) || back.is_some_and(activated::prints_mana)
-        }
-        Filter::Historic => {
-            combined::prints_historic(front) || back.is_some_and(combined::prints_historic)
-        }
+        Filter::HasManaAbility => on_either(front, back, activated::prints_mana),
+        Filter::Historic => on_either(front, back, combined::prints_historic),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
