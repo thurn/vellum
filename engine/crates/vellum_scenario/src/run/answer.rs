@@ -125,13 +125,13 @@ pub(super) fn cast_owner<L: Layout>(
     let choice = pick_in(t, s, d, pick)?;
     let asked = asked_position(t, s);
     let s = asked.as_deref().unwrap_or(s);
-    let owned = |c| match d.candidates.option(c)? {
+    let owner_at = |c| match d.candidates.option(c)? {
         Opt::Cast { slot, .. } if s.name(t, slot) == card => s.object(slot).owner(),
         _ => None,
     };
-    let owner = owned(choice)?;
+    let owner = owner_at(choice)?;
     (0..d.len())
-        .any(|i| owned(Choice::at(i)).is_some_and(|other| other != owner))
+        .any(|i| owner_at(Choice::at(i)).is_some_and(|other| other != owner))
         .then_some(owner)
 }
 
