@@ -278,6 +278,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
+        | Governed::PreventDamageBy { .. }
         | Governed::TakeStep(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)

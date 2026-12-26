@@ -5,6 +5,7 @@
 
 use super::{Candidate, Change, Damage, Key, affected};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
+use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::departed::departed_matches_x;
 use crate::filter::Evaluate;
@@ -13,12 +14,41 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::state::{ObjectRef, State};
+use crate::state::{ObjectRef, RuleKind, State};
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words};
+use vellum_card::{DamageMatch, Filter, Governed, Objects, Prompt, Recipients, Types, Words};
 use vellum_kernel::Number as _;
+
+/// The active player has every prohibition because each applies to everyone (see CR 615.12).
+/// For a source filter, "you" is the current controller of each permanent making
+/// the rule (see CR 109.5), even if two players have the same ability.
+pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
+    let kind = RuleKind::CantPreventDamage;
+    let of_kind = t.rules_of(kind);
+    !of_kind.is_empty()
+        && s.rules_for(s.turn().active())
+            .common(of_kind)
+            .iter()
+            .any(|id| {
+                let what = t.rule(id).what;
+                if let Governed::PreventDamage { combat_only } = what {
+                    return !combat_only || p.combat;
+                }
+                let Governed::PreventDamageBy {
+                    combat_only,
+                    source,
+                } = what
+                else {
+                    unreachable!("a rule that prohibits damage prevention")
+                };
+                (!combat_only || p.combat)
+                    && rule_change::makers(s, t, kind).any(|(slot, made, you)| {
+                        made == id && accepts_source(s, t, source, p.source, you, &s.words_of(slot))
+                    })
+            })
+}
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"

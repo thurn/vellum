@@ -728,12 +728,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
-        G::PreventDamage { combat_only } => vec![(
-            format!("combat damage only {}", !combat_only),
-            G::PreventDamage {
-                combat_only: !combat_only,
-            },
-        )],
+        G::PreventDamageBy {
+            combat_only,
+            source,
+        } => combat::prevention(combat_only, Some(source)),
+        G::PreventDamage { combat_only } => combat::prevention(combat_only, None),
         G::AttacksPlayerIfAble(objects) => operands::objects_matching(objects, &|o| {
             super::effects::accepted(vellum_card::Effect::ChangeRule {
                 rule: leak(RuleChange {

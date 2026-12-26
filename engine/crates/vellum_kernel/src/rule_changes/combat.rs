@@ -189,6 +189,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
+        | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }

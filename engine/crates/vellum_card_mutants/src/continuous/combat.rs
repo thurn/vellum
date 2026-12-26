@@ -453,3 +453,29 @@ fn combat_limit_neighbours(attackers: Option<u8>, blockers: Option<u8>) -> Neigh
     }
     out
 }
+
+/// Change either the kind of damage or which sources can deal it through prevention.
+pub(super) fn prevention(combat_only: bool, source: Option<Filter>) -> Neighbours<Governed> {
+    let switched = match source {
+        Some(source) => Governed::PreventDamageBy {
+            combat_only: !combat_only,
+            source,
+        },
+        None => Governed::PreventDamage {
+            combat_only: !combat_only,
+        },
+    };
+    let mut out = vec![(format!("combat damage only {}", !combat_only), switched)];
+    if let Some(source) = source {
+        for (name, source) in super::filters(source) {
+            out.push((
+                name,
+                Governed::PreventDamageBy {
+                    combat_only,
+                    source,
+                },
+            ));
+        }
+    }
+    out
+}

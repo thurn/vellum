@@ -207,6 +207,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::PreventDamage { .. }
+        | Governed::PreventDamageBy { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
@@ -660,6 +661,10 @@ impl RuleChange {
             }
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
+            }
+            (Governed::PreventDamageBy { combat_only, .. }, _) => {
+                let combat = if combat_only { "combat " } else { "" };
+                format!("unable to prevent {combat}damage from certain sources")
             }
             (Governed::PreventDamage { combat_only }, _) => {
                 let combat = if combat_only { "combat " } else { "" };

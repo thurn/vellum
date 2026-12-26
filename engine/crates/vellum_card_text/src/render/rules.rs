@@ -349,13 +349,14 @@ impl Ctx {
                 };
             }
             Governed::CounterAny => return "spells and abilities can't be countered".to_owned(),
+            Governed::PreventDamageBy {
+                combat_only,
+                source,
+            } => {
+                return self.unpreventable(combat_only, Some(source));
+            }
             Governed::PreventDamage { combat_only } => {
-                let damage = if combat_only {
-                    "combat damage"
-                } else {
-                    "damage"
-                };
-                return format!("{damage} can't be prevented");
+                return self.unpreventable(combat_only, None);
             }
             Governed::TakeStep(step) => {
                 let step = super::words::step_noun(step);
@@ -683,6 +684,7 @@ impl Ctx {
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
             | Governed::PreventDamage { .. }
+            | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }

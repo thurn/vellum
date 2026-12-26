@@ -220,10 +220,11 @@ fn number_for(
                 )
                 || matches!(
                     rule.what,
-                    Governed::SpellCosts {
-                        spells: Filter::Chosen(_),
-                        ..
-                    }
+                    Governed::PreventDamageBy { .. }
+                        | Governed::SpellCosts {
+                            spells: Filter::Chosen(_),
+                            ..
+                        }
                 ) =>
         {
             Err(Unchecked::Rule)
@@ -286,7 +287,7 @@ fn number_for(
             Err(Unchecked::Rule)
         }
         (true, true) => {
-            if kind.costs_in_combat() {
+            if kind.costs_in_combat() || matches!(rule.what, Governed::PreventDamageBy { .. }) {
                 rules.keep_condition(id, ability.condition(), first);
             }
             Ok(Replaces::PLAYER_RULE_CHANGE)

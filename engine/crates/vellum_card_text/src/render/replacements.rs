@@ -363,6 +363,13 @@ impl Ctx {
                      removed, instead all but one of those counters are removed"
                 )]
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndRemoveOneCounter(kind)) => {
+                let name = kind.name();
+                vec![format!(
+                    "if damage would be dealt to {this} while it has a {name} counter on it, \
+                     prevent that damage and remove a {name} counter from it"
+                )]
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveCounters(kind, then)) => {
                 let name = kind.name();
                 let mut clauses = vec![format!(
@@ -465,6 +472,7 @@ impl Ctx {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
@@ -735,6 +743,7 @@ impl Count {
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndPutCounter(_)
+            | Rewrite::PreventAndRemoveOneCounter(_)
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)

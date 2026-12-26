@@ -312,6 +312,7 @@ impl Ability {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
@@ -533,6 +534,7 @@ impl crate::RuleChange {
                 objects: filter, ..
             }
             | Governed::SpellCap { spells: filter, .. }
+            | Governed::PreventDamageBy { source: filter, .. }
             | Governed::SpendAsAnyColor(filter)
             | Governed::UntapAtMost {
                 permanents: filter, ..

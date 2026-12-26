@@ -656,6 +656,10 @@ pub enum Rewrite {
     /// that many such counters. If any were removed, the reflexive ability at this index
     /// carries the number removed, even if less than the damage (see [`Amount::Carried`]).
     PreventAndRemoveCounters(CounterKind, AbilityIx),
+    /// While this permanent has a counter of this kind, prevent all damage to it and remove
+    /// one such counter per simultaneous damage event (see CR 615.5). Damage that can't be
+    /// prevented is dealt and still removes one counter (see CR 615.12).
+    PreventAndRemoveOneCounter(CounterKind),
     /// Prevents all of the damage ([`Replaced::DamageToThis`]), and the ability of the face at this
     /// place, one written with [`crate::Trigger::REFLEXIVE`], triggers and carries the amount
     /// prevented ([`Amount::Carried`]): "When damage is prevented this way, this creature deals

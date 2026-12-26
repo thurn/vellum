@@ -226,8 +226,7 @@ fn multiplied(modification: Modification, add: &mut impl FnMut(Modification)) {
     }
 }
 
-/// Neighbours of replacement rewrites that place counters (`EntersWithCounters`,
-/// `MayAddCounter`, and fixed-kind entry rewrites).
+/// Neighbours of replacement rewrites that place or remove counters.
 pub(super) fn counter_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -243,15 +242,14 @@ pub(super) fn counter_rewrites(
             },
         ));
     };
+    let mut change_kind = |kind, build: &dyn Fn(CounterKind) -> Rewrite| {
+        for (name, other) in operands::counters(kind) {
+            push(Kind::PlacedCounter, name, build(other));
+        }
+    };
     match replacement.rewrite {
         Rewrite::EntersWithCounters(kind, n) => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::EntersWithCounters(other, n),
-                );
-            }
+            change_kind(kind, &|other| Rewrite::EntersWithCounters(other, n));
             // A fixed number is named by its value alone, as it was when the field was a number.
             let neighbours: Neighbours<Amount> = match *n {
                 Amount::Fixed(n) => here(
@@ -277,53 +275,19 @@ pub(super) fn counter_rewrites(
                 );
             }
         }
-        Rewrite::PreventAndAddCounters(kind) => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::PreventAndAddCounters(other),
-                );
-            }
-        }
-        Rewrite::PreventAndPutCounter(kind) => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::PreventAndPutCounter(other),
-                );
-            }
+        Rewrite::PreventAndAddCounters(kind) => change_kind(kind, &Rewrite::PreventAndAddCounters),
+        Rewrite::PreventAndPutCounter(kind) => change_kind(kind, &Rewrite::PreventAndPutCounter),
+        Rewrite::PreventAndRemoveOneCounter(kind) => {
+            change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
         }
         Rewrite::PreventAndRemoveCounters(kind, then) => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::PreventAndRemoveCounters(other, then),
-                );
-            }
+            change_kind(kind, &|other| {
+                Rewrite::PreventAndRemoveCounters(other, then)
+            });
         }
-        Rewrite::RemoveCounterToUntap(kind) => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::RemoveCounterToUntap(other),
-                );
-            }
-        }
+        Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
         Rewrite::MayAddCounter { kind, otherwise } => {
-            for (name, other) in operands::counters(kind) {
-                push(
-                    Kind::PlacedCounter,
-                    name,
-                    Rewrite::MayAddCounter {
-                        kind: other,
-                        otherwise,
-                    },
-                );
-            }
+            change_kind(kind, &|kind| Rewrite::MayAddCounter { kind, otherwise });
         }
         Rewrite::ForEach { .. } | Rewrite::Tribute(_) => {
             operands::fixed_counter(CounterKind::PlusOne);

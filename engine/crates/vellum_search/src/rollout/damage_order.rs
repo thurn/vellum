@@ -48,6 +48,7 @@ impl<L: Layout> Policy<'_, L> {
                     Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
                     | Rewrite::PreventAndPutCounter(_)
+                    | Rewrite::PreventAndRemoveOneCounter(_)
                     | Rewrite::PreventAndRemoveCounters(..),
                 ) => 2,
                 // It deals nothing, and the player draws.
@@ -91,6 +92,7 @@ impl<L: Layout> Policy<'_, L> {
                 | (
                     Replaced::DamageToThis,
                     rewrite @ (Rewrite::PreventAndAddCounters(_)
+                    | Rewrite::PreventAndRemoveOneCounter(_)
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndTrigger(_)),
                 ) => Some(rewrite),

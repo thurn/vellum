@@ -19,7 +19,7 @@ use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
 use crate::state::{
-    CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldLimit, State, Subject, Zone, ZoneKey,
+    CounterKind, ObjectRef, ShieldFilter, ShieldLimit, State, Subject, Zone, ZoneKey,
 };
 use crate::table::{Capability, GameTable};
 
@@ -241,12 +241,11 @@ enum Change {
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and only the counter
     /// is put (see CR 615.12).
     PreventForCounter { kind: CounterKind, prevents: bool },
-    /// Prevents all of it, and up to that many counters of the first of `removes` come off the
-    /// permanent it would be dealt to, whose reflexive ability at the second triggers for the
-    /// number removed ([`prevented`]). With `prevents` unset the damage can't be prevented, and
-    /// the counters are removed all the same (see CR 615.12).
+    /// Remove one counter for the event, or one per point of damage if a reflexive ability
+    /// counts the counters removed ([`prevented`]). Either removal happens even when the
+    /// damage can't be prevented (see CR 615.12).
     PreventForRemoval {
-        removes: (CounterKind, AbilityIx),
+        removes: (CounterKind, Option<AbilityIx>),
         prevents: bool,
     },
     /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
@@ -465,7 +464,7 @@ fn candidates<L: Layout>(
     // prevention effects of a shield counter and of an ability that puts counters are still
     // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
-    let preventable = p.preventable && !unpreventable(s, t, p.combat);
+    let preventable = p.preventable && !modifiers::unpreventable(s, t, p);
     if t.can(Capability::CounterReplacements) && shield_counters(s, p) {
         add(Candidate {
             key: Key::ShieldCounter,
@@ -534,20 +533,6 @@ fn candidates<L: Layout>(
         lasting::candidates(s, t, p, &mut add)?;
     }
     Ok(found)
-}
-
-/// Whether a rule change makes damage, `combat` damage or not, unpreventable for everyone. It is
-/// in force for the active player whenever it is in force for any player.
-fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
-    let of_kind = t.rules_of(RuleKind::CantPreventDamage);
-    !of_kind.is_empty()
-        && (s.rules_for(s.turn().active()).common(of_kind).iter()).any(|id| {
-            combat
-                || !matches!(
-                    t.rule(id).what,
-                    vellum_card::Governed::PreventDamage { combat_only: true }
-                )
-        })
 }
 
 /// The ability `ability` of a card's face, or the face's spell with none: where an effect in the

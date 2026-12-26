@@ -433,6 +433,25 @@ impl Ctx {
         )
     }
 
+    /// A prohibition may apply to every source or only the ones the rule names.
+    pub(super) fn unpreventable(&mut self, combat_only: bool, source: Option<Filter>) -> String {
+        let damage = damage_kind(combat_only.then_some(true));
+        let by = source.map_or_else(String::new, |filter| {
+            format!(" that would be dealt by {}", self.damage_sources(filter))
+        });
+        format!("{damage}{by} can't be prevented")
+    }
+
+    /// "By creatures" and "by artifact creatures", but "by artifact sources".
+    fn damage_sources(&mut self, source: Filter) -> String {
+        let kind = if asks_for_creatures(source) {
+            Kind::Permanent
+        } else {
+            Kind::Source
+        };
+        self.noun(source, kind).plural(kind)
+    }
+
     /// The clause of a static prevention of the damage that `matching` matches
     /// ([`crate::Replaced::Damage`]): "prevent all combat damage that would be dealt to this
     /// creature".
@@ -458,13 +477,7 @@ impl Ctx {
         let by = if matching.source == Filter::Any {
             String::new()
         } else {
-            // "By creatures" and "by artifact creatures", but "by artifact sources".
-            let kind = if asks_for_creatures(matching.source) {
-                Kind::Permanent
-            } else {
-                Kind::Source
-            };
-            let source = self.noun(matching.source, kind).plural(kind);
+            let source = self.damage_sources(matching.source);
             // "By creatures it's blocking".
             let source = source.replacen("blocked by it", "it's blocking", 1);
             format!(" by {source}")

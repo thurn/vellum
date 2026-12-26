@@ -50,10 +50,17 @@ pub(crate) struct Row<L: Layout> {
     on: ObjectRef<L>,
     ability: ObjectAbility,
     kind: CounterKind,
-    /// The counters are removed, and this reflexive ability triggers that many times for the
-    /// number removed. With none, the counters are put.
-    removes: Option<(On<L>, u64)>,
+    change: CounterChange<L>,
     amount: L::Count,
+}
+
+/// Each ability removes one counter or counts damage across simultaneous sources (see CR 510.2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum CounterChange<L: Layout> {
+    Add,
+    RemoveOne,
+    /// The reflexive ability triggers this many times for the number of counters removed.
+    RemoveAndTrigger(On<L>, u64),
 }
 
 /// An ability of a card's face, which outlasts the permanent it was read from.
@@ -167,7 +174,7 @@ impl<L: Layout> Prevented<L> {
             on,
             ability,
             kind,
-            removes: None,
+            change: CounterChange::Add,
             amount,
         })
     }
@@ -186,24 +193,28 @@ impl<L: Layout> Prevented<L> {
         self.add(by, ability, kind, sources.ok_or_else(Full::here)?)
     }
 
-    /// Adds `amount` damage that `ability` of the permanent `by` applied to, for up to that many
-    /// counters of `kind` to come off it and the reflexive ability at `then` of the same face to
-    /// trigger once for all those removed. Damage that can't be prevented counts too (see CR
-    /// 615.12). The counters stay until [`Prevented::put`], so the ability applies to all the
-    /// damage dealt at the same time.
+    /// The counters stay until [`Prevented::put`], so every simultaneous source finds them.
+    /// Without a reflexive ability, remove just one for the event. Damage that can't be
+    /// prevented counts too (see CR 615.12).
     pub(super) fn remove(
         &mut self,
         game: &Game<'_, L>,
         (by, ability): (L::Slot, ObjectAbility),
-        (kind, then): (CounterKind, AbilityIx),
+        (kind, then): (CounterKind, Option<AbilityIx>),
         (amount, combat): (L::Count, bool),
     ) -> Result<(), Full> {
-        let removes = Some(reflexive(game, (by, ability), then, combat));
+        let change = match then {
+            Some(then) => {
+                let (on, times) = reflexive(game, (by, ability), then, combat);
+                CounterChange::RemoveAndTrigger(on, times)
+            }
+            None => CounterChange::RemoveOne,
+        };
         self.row(Row {
             on: game.state().object_ref(by),
             ability,
             kind,
-            removes,
+            change,
             amount,
         })
     }
@@ -212,7 +223,9 @@ impl<L: Layout> Prevented<L> {
     fn row(&mut self, new: Row<L>) -> Result<(), Full> {
         let mut rows = self.rows.as_mut_slice().iter_mut().flatten();
         if let Some(row) = rows.find(|row| (row.on, row.ability) == (new.on, new.ability)) {
-            row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
+            if !matches!(row.change, CounterChange::RemoveOne) {
+                row.amount = row.amount.checked_add(new.amount).ok_or_else(Full::here)?;
+            }
             return Ok(());
         }
         self.rows.push(Some(new))
@@ -328,10 +341,19 @@ impl<L: Layout> Prevented<L> {
             };
             // The permanent's own ability puts them, so its controller does (see CR 109.5).
             let you = game.state.controller(permanent.slot());
-            let Some((on, times)) = row.removes else {
-                let by = counters::Putter::effect(you);
-                counters::add(game, permanent, row.kind, row.amount, by)?;
-                continue;
+            let (on, times) = match row.change {
+                CounterChange::Add => {
+                    let by = counters::Putter::effect(you);
+                    counters::add(game, permanent, row.kind, row.amount, by)?;
+                    continue;
+                }
+                CounterChange::RemoveOne => {
+                    if !game.state.counters_of(permanent.slot(), row.kind).is_zero() {
+                        counters::remove(game, permanent, row.kind, L::Count::ONE)?;
+                    }
+                    continue;
+                }
+                CounterChange::RemoveAndTrigger(on, times) => (on, times),
             };
             // All the damage is prevented however few counters there are, and the ability
             // counts only those removed. It triggers when one or more are (see CR 603.12).
@@ -490,12 +512,15 @@ fn of<'a, L: Layout>(
             rewrite:
                 rewrite @ (Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)),
         } if slot == to.slot && a.kind() == AbilityKind::Replacement => {
             // "While it has a +1/+1 counter on it": the counters come off once all the damage
             // dealt at the same time has been prevented, so every source finds them.
-            let applies = if let Rewrite::PreventAndRemoveCounters(kind, _) = rewrite {
+            let applies = if let Rewrite::PreventAndRemoveCounters(kind, _)
+            | Rewrite::PreventAndRemoveOneCounter(kind) = rewrite
+            {
                 !s.counters_of(slot, kind).is_zero()
             } else {
                 true
@@ -528,7 +553,12 @@ pub(super) fn candidates<L: Layout>(
             Change::PreventForCounter { kind, prevents }
         } else if let Rewrite::PreventAndRemoveCounters(kind, then) = rewrite {
             Change::PreventForRemoval {
-                removes: (kind, then),
+                removes: (kind, Some(then)),
+                prevents,
+            }
+        } else if let Rewrite::PreventAndRemoveOneCounter(kind) = rewrite {
+            Change::PreventForRemoval {
+                removes: (kind, None),
                 prevents,
             }
         } else if let (Rewrite::PreventAndTrigger(then), true) = (rewrite, prevents) {

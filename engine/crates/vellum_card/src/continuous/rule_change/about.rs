@@ -167,6 +167,7 @@ impl Governed {
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
             | Governed::PreventDamage { .. }
+            | Governed::PreventDamageBy { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }

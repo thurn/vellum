@@ -125,6 +125,7 @@ impl Scope<'_> {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)

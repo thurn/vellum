@@ -165,6 +165,9 @@ pub enum Governed {
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
     PreventDamage { combat_only: bool },
+    /// "[Combat] damage that would be dealt by [source] can't be prevented" (see CR 615.12).
+    /// Only matching sources qualify. The static ability's controller is "you" in the filter.
+    PreventDamageBy { combat_only: bool, source: Filter },
     /// What casting the spells a filter accepts costs, read of each spell's own
     /// characteristics, as "Noncreature spells cost {1} more to cast." says. It changes the
     /// total cost ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as

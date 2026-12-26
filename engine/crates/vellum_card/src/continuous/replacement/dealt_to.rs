@@ -36,6 +36,15 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to this permanent while it has a [kind] counter on it,
+    /// prevent that damage and remove a [kind] counter from it" (see CR 615.5 and CR 615.12).
+    pub const fn prevents_damage_remove_one_counter(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndRemoveOneCounter(kind),
+        }
+    }
+
     /// "If damage would be dealt to this creature while it has a counter on it, prevent
     /// that damage and remove that many counters from it." The ability at `then` triggers
     /// when one or more are removed this way ([`Rewrite::PreventAndRemoveCounters`]).

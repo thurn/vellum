@@ -527,6 +527,7 @@ fn kinds(
                 Replaced::DamageToThis,
                 Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_),
             )
@@ -684,6 +685,7 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
+                | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)

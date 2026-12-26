@@ -507,7 +507,7 @@ impl RuleKind {
                 for_players(RuleKind::SpellsCantBeCountered)
             }
             (Governed::CounterAny, When::Never) => for_players(RuleKind::SpellsCantBeCountered),
-            (Governed::PreventDamage { .. }, When::Never)
+            (Governed::PreventDamage { .. } | Governed::PreventDamageBy { .. }, When::Never)
                 if matches!(rule.players, Players::EachPlayer) =>
             {
                 Ok(RuleKind::CantPreventDamage)
@@ -685,6 +685,7 @@ impl RuleKind {
                 | Governed::DrawDuringDrawStepOf(_)
                 | Governed::TargetGraveyardCards
                 | Governed::PreventDamage { .. }
+                | Governed::PreventDamageBy { .. }
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::UnlockCosts(_)
