@@ -287,6 +287,13 @@ impl Trigger {
         Trigger::of(TriggerEvent::PutIntoExile { from }, Subject::A(card)).batched()
     }
 
+    /// "Whenever one or more cards that `card` accepts are put into exile", from any zone and
+    /// whoever owns them ([`TriggerEvent::PutIntoExile`]): a card from a hand and a spell
+    /// represented by a card count too. Stonebinder's Familiar.
+    pub const fn put_into_exile_from_anywhere(card: Filter) -> Trigger {
+        Trigger::put_into_exile(ZoneSet::NOT_EXILE, card)
+    }
+
     /// "Whenever one or more [permanents] and/or [cards in a graveyard] are put into exile", what
     /// `object` accepts put there from `from`, tokens included
     /// ([`TriggerEvent::PermanentOrCardPutIntoExile`]).

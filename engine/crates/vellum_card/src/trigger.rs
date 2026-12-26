@@ -389,8 +389,8 @@ pub enum TriggerEvent {
     /// graveyard", so it is matched before they move, and a permanent exiled among them sees
     /// the others. The rule names no cards leaving a library, which are matched with the rest
     /// because one event may take cards from both. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
-    /// `check` accepts it only batched and from a library, a graveyard or the battlefield, and
-    /// for one player only without the battlefield. Ketramose, the New Dawn's, and Laelia, the
+    /// `check` accepts it only batched and from a library, a graveyard or the battlefield, or from
+    /// every zone at once ([`ZoneSet::NOT_EXILE`]), and for one player only without the battlefield. Ketramose, the New Dawn's, and Laelia, the
     /// Blade Reforged's.
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a

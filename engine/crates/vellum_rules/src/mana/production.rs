@@ -159,29 +159,42 @@ pub(super) fn activate_product<L: Layout>(
             .ok_or(Full::here())?,
             (restricted, marks),
         )?;
-        if !printed.after_mana().is_empty() {
-            let index = match ability {
-                ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
-                ObjectAbility::Granted(_)
-                | ObjectAbility::Lent(..)
-                | ObjectAbility::CardGrant(_) => AbilityIx::new(0),
-            };
-            let activation = PendingTrigger {
-                of: AbilityRef {
-                    source: Some(source),
-                    controller: player.into(),
-                    ability: TriggeredAbility::own(index),
-                    card,
-                    face,
-                },
-                ..PendingTrigger::default()
-            };
-            crate::interpret::after_mana(s, t, sink, activation, printed, Some(words))?;
-        }
         (&[][..], mana.colors)
-    } else {
+    } else if printed.after_mana().is_empty() {
         (terms, 0)
+    } else {
+        // Every term is a fixed number of one kind ([`Ability::mana_of_then`]), so the mana is added
+        // whole before the instructions after it.
+        for term in terms {
+            let amount = term_amount(s, t, (source, player), term.amount, (x, removed), words)?;
+            let amount = (amount.to_u64())
+                .checked_mul(product.multiplier)
+                .ok_or(Full::here())?;
+            let kind = ManaColor::ALL[lowest_kind(certain_kinds(std::slice::from_ref(term)))];
+            let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
+            add(s, sink, source, player, kind, amount, (restricted, marks))?;
+        }
+        (&[][..], certain_kinds(terms))
     };
+    if !printed.after_mana().is_empty() {
+        let index = match ability {
+            ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
+            ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+                AbilityIx::new(0)
+            }
+        };
+        let activation = PendingTrigger {
+            of: AbilityRef {
+                source: Some(source),
+                controller: player.into(),
+                ability: TriggeredAbility::own(index),
+                card,
+                face,
+            },
+            ..PendingTrigger::default()
+        };
+        crate::interpret::after_mana(s, t, sink, activation, printed, Some(words))?;
+    }
     continue_product(
         s,
         t,

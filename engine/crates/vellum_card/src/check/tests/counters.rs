@@ -231,3 +231,30 @@ fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
     assert!(matches!(checked(ANY_SOURCE), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(EACH_PLAYER), Err(Malformed::NotYet(_))));
 }
+
+#[test]
+fn a_counter_limited_to_a_type_is_one_the_permanent_enters_with() {
+    use CounterKind::{Flying, Loyalty, PlusOne};
+    static BOTH: PutOnto = returned(&[(PlusOne, Amount::Fixed(1)), (Loyalty, Amount::Fixed(1))]);
+    const CARD: &[TargetSpec] = &[TargetSpec::graveyard_card(Filter::Any)];
+    const fn spell(only: &'static [(CounterKind, crate::Types)]) -> Effect {
+        Effect::Bring(crate::Bring::ReturnCountedByType { put: &BOTH, only })
+    }
+    const CREATURE: crate::Types = crate::Types::CREATURE;
+    static EACH: Effect = spell(&[(PlusOne, CREATURE), (Loyalty, crate::Types::PLANESWALKER)]);
+    static ONE: Effect = spell(&[(PlusOne, CREATURE)]);
+    static NONE: Effect = spell(&[]);
+    static NOT_GIVEN: Effect = spell(&[(Flying, CREATURE)]);
+    static TWICE: Effect = spell(&[(PlusOne, CREATURE), (PlusOne, CREATURE)]);
+    static NO_TYPE: Effect = spell(&[(PlusOne, crate::Types::NONE)]);
+    let check = |effect: &'static Effect| {
+        checked(Box::leak(Box::new([Ability::spell()
+            .targeting(CARD)
+            .effect(effect)])))
+    };
+    assert_eq!(check(&EACH), Ok(()));
+    assert_eq!(check(&ONE), Ok(()));
+    for refused in [&NONE, &NOT_GIVEN, &TWICE, &NO_TYPE] {
+        assert_eq!(check(refused), Err(Malformed::ArrivalCounters));
+    }
+}

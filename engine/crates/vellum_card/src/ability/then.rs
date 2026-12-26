@@ -3,7 +3,8 @@
 
 use super::{Ability, AbilityKind, Behavior};
 use crate::cost::Cost;
-use crate::effect::{Effect, Players};
+use crate::effect::{Amount, Effect, Players};
+use crate::mana::{Kinds, Term};
 
 /// The builder and reader of a mana ability's instructions after its mana.
 impl Ability {
@@ -48,7 +49,49 @@ impl Ability {
         }
     }
 
-    /// Of a mana ability [`Ability::mana_then`] makes, the instructions after its mana, which
+    /// [`Ability::mana_then`] of a product that no one [`ManaSet`](crate::ManaSet) says: "Add
+    /// {W}{U}{B}{R}{G}. When you next cast a spell this turn, ...". `terms` is as
+    /// [`Ability::mana_of`] takes it, each a fixed number of one kind of mana, so that nothing is
+    /// asked between the mana and the instructions after it. `body` is a
+    /// [`sequence`](crate::effect::build::sequence) that starts with [`Effect::AddProduct`] for
+    /// [`you`](crate::effect::build::you). Codie, Vociferous Codex.
+    ///
+    /// # Panics
+    ///
+    /// As the definition compiles, if `terms` or `body` is anything else.
+    pub const fn mana_of_then(
+        cost: Cost,
+        terms: &'static [Term],
+        body: &'static Effect,
+    ) -> Ability {
+        let Effect::Sequence(
+            [
+                Effect::AddProduct {
+                    player: Players::You,
+                },
+                _,
+                ..,
+            ],
+        ) = body
+        else {
+            panic!("a sequence that adds the ability's product for its controller, then does more");
+        };
+        let mut i = 0;
+        while i < terms.len() {
+            assert!(
+                matches!(terms[i].kinds, Kinds::Fixed(bits) if bits.is_power_of_two())
+                    && matches!(terms[i].amount, Amount::Fixed(_)),
+                "each term is a fixed number of one kind of mana"
+            );
+            i += 1;
+        }
+        Ability {
+            body: Behavior::Data(body),
+            ..Ability::mana_of(cost, terms)
+        }
+    }
+
+    /// Of a mana ability [`Ability::mana_then`] or [`Ability::mana_of_then`] makes, the instructions after its mana, which
     /// the mana solver counts as the price of tapping its source. Empty for any other ability.
     #[inline]
     pub const fn after_mana(&self) -> &'static [Effect] {
@@ -56,7 +99,12 @@ impl Ability {
             return &[];
         }
         match self.body {
-            Behavior::Data(Effect::Sequence([Effect::AddMana { .. }, rest @ ..])) => rest,
+            Behavior::Data(Effect::Sequence(
+                [
+                    Effect::AddMana { .. } | Effect::AddProduct { .. },
+                    rest @ ..,
+                ],
+            )) => rest,
             Behavior::Data(_) | Behavior::Custom(_) => &[],
         }
     }

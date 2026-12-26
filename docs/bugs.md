@@ -9193,3 +9193,14 @@ was not found and fixed in the same session. Newest first.
   to draft the `those()` form after a destroy, and both cards have an
   indestructible-target scenario. A hand-written card can still make the
   mistake, because `those()` is right for "destroyed this way".
+- "Dina gets +X/+0 until end of turn, where X is the sacrificed creature's
+  power" (Dina, Soul Steeper) gave her +0/+0. The engine records what an
+  ability's cost took only when `Ability::names_paid` says that the effect reads
+  it, and `Effect::names_paid` did not look at the amounts inside the
+  modifications of an `Effect::Modify`, nor at the numbers of counters that a
+  permanent enters with. It now reads both
+  (`engine/crates/vellum_card/src/effect/operands/paid.rs`). Guard:
+  `every_effect_that_reads_what_its_cost_took_says_so` in
+  `engine/crates/vellum_cards/src/tests/names_paid.rs` compares the answer with
+  a walk of the whole effect, for every card, and the scenario of
+  `engine/cards/cards_2021_h1/stx/dina_soul_steeper.rs` covers Dina.

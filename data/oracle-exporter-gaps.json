@@ -6923,5 +6923,11 @@
     "card": "Purphoros, Bronze-Blooded",
     "scenario": "generated 62: put a permanent from hand with only P0 holding a match on the battlefield",
     "gap": "XMage asks a yes-or-no question before the choice of the card. The script has no answer to it, so the choice of the card is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Codie, Vociferous Codex",
+    "scenario": "Five colors of mana, and a cheaper instant to cast for nothing",
+    "gap": "Forge offers no castable spell for the card its delayed trigger exiled, so the harness cannot cast it without paying its mana cost. XMage plays the scenario."
   }
 ]

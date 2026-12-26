@@ -9,7 +9,7 @@
 //!
 //! Implements: CR 608.2f
 
-use vellum_card::{Amount, Arrival, Bring, Effect, Objects};
+use vellum_card::{Amount, Arrival, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
@@ -764,10 +764,9 @@ impl<L: Layout> Run<'_, '_, L> {
 
 /// Whether what `effect` does to every player and object it names is one event of the
 /// rules ([CR 608.2f](https://yawgatog.com/resources/magic-rules/#R6082f)): "Some spells and
-/// abilities include actions taken on multiple players and/or objects. In most cases, each
-/// such action is processed simultaneously. If the action can't be processed
-/// simultaneously, it's instead processed considering each affected player or object
-/// individually."
+/// abilities include actions taken on multiple players and/or objects. In most cases, each such
+/// action is processed simultaneously. If the action can't be processed simultaneously, it's
+/// instead processed considering each affected player or object individually."
 ///
 /// Not so the instructions of several steps (a search and its shuffle, a look and what is
 /// done with each card), those that take whole other actions (casting a spell), nor draws
@@ -776,10 +775,12 @@ impl<L: Layout> Run<'_, '_, L> {
 /// that many individual card draws." A move of several cards those make is still one event,
 /// which the move itself says (`event::move_batch`).
 ///
-/// Only a recording sink asks, and a game with an ability that triggers when "one or more"
-/// permanents become tapped or are dealt excess damage.
+/// A recording sink asks, and a game with a "one or more" trigger on tapping or excess damage.
 #[cold]
 pub(super) fn at_once(effect: &Effect) -> bool {
+    if let Effect::Bring(bring) = effect {
+        return bring.acts_at_once();
+    }
     matches!(
         effect,
         Effect::Destroy { .. }
@@ -816,7 +817,6 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::Bring(Bring::SizedTokensArriving(..) | Bring::ExileUntilLeaves { .. })
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }

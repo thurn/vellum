@@ -7445,5 +7445,23 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Expressive Iteration",
+    "scenario": "Of two cards the second goes to the bottom and none is exiled",
+    "reason": [
+      "Its script looks at the library three times, for one card each, so ",
+      "with two cards in the library the last look finds the card that the ",
+      "second look just put on the bottom, and exiles it. The card says to ",
+      "look once, so the second card stays on the bottom and there is no ",
+      "third card to exile, as the card's ruling of 2026-03-20 says."
+    ],
+    "code": "forge-gui/res/cardsfolder/e/expressive_iteration.txt#DBDig1",
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

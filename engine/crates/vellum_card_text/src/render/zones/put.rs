@@ -138,6 +138,7 @@ impl Ctx {
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::BattlefieldWithCounter(_)
+            | PutTo::LibraryBottom
             | PutTo::Graveyard => ("put", "puts"),
         };
         self.clause(player, verb, |c| {
@@ -188,6 +189,7 @@ impl Ctx {
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::BattlefieldWithCounter(_)
+                | PutTo::LibraryBottom
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
@@ -233,6 +235,14 @@ impl Ctx {
             let put = self.verb("put", "puts");
             let hand = self.put_to(player, then.to);
             return vec![looks, format!("{first} and {put} the other {hand}")];
+        }
+        // Three exact picks of all the cards: "Put one of them into your hand, put one of them on
+        // the bottom of your library, and exile one of them."
+        if then.to == PutTo::LibraryBottom && rest == LibraryRest::Exile {
+            let first = self.dig_choose(player, first);
+            let then = self.dig_choose(player, then);
+            let exile = self.verb("exile", "exiles");
+            return vec![looks, format!("{first}, {then}, and {exile} one of them")];
         }
         let first = self.dig_choose(player, first);
         let then = self.dig_choose(player, then);
@@ -314,6 +324,9 @@ impl Ctx {
             // A reveal-until words the cast itself (`reveal_until_then`).
             PutTo::CastFreeOrBottom => {
                 format!("onto the bottom of {} library", self.possessive(player))
+            }
+            PutTo::LibraryBottom => {
+                format!("on the bottom of {} library", self.possessive(player))
             }
             // A look words both places itself (`dig_battlefield_or_hand`).
             PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => format!(

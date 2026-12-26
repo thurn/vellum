@@ -176,6 +176,7 @@ pub(crate) fn until_instruction<L: Layout>(
             | PutTo::BattlefieldFaceDown(_)
             | PutTo::Graveyard
             | PutTo::Exile
+            | PutTo::LibraryBottom
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::BattlefieldLandsTapped => {

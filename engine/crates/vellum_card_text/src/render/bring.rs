@@ -3,9 +3,12 @@
 //! attacking.
 
 use super::Ctx;
+use super::arrival::arrival_counters;
 use super::filters::Kind;
-use super::words::{number, with_article};
-use crate::effect::{Bring, Players};
+use super::words::{list, number, with_article};
+use crate::characteristics::Types;
+use crate::counter::CounterKind;
+use crate::effect::{Amount, Bring, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -30,6 +33,19 @@ impl Ctx {
             Bring::SizedTokensArriving(sized, arrival) => {
                 vec![self.sized_tokens_arriving(sized, *arrival)]
             }
+            Bring::ReturnCountedByType { put, only } => {
+                let returned = self.put_onto(&PutOnto {
+                    counters: &[],
+                    ..*put
+                });
+                let counters: Vec<String> = (put.counters.iter())
+                    .map(|&(kind, amount)| self.additional_counter(kind, amount, only))
+                    .collect();
+                vec![
+                    returned,
+                    format!("each of them enters with {}", list(&counters, "and")),
+                ]
+            }
             Bring::ExileUntilLeaves { objects, anchor } => {
                 let exile = self.acts(("exile", "exiles"), objects, "");
                 vec![format!(
@@ -38,6 +54,29 @@ impl Ctx {
                 )]
             }
         }
+    }
+
+    /// "An additional +1/+1 counter on it if it's a creature": one kind of counter that a permanent
+    /// is given as it enters, and what `only` says it must be.
+    fn additional_counter(
+        &mut self,
+        kind: CounterKind,
+        amount: Amount,
+        only: &[(CounterKind, Types)],
+    ) -> String {
+        let counters = arrival_counters(&[(kind, amount)]);
+        let (number, counters) = counters.split_once(' ').unwrap_or(("", &counters));
+        let number = if matches!(number, "a" | "an") {
+            "an"
+        } else {
+            number
+        };
+        let condition = only.iter().find(|&&(limited, _)| limited == kind);
+        let condition = condition.map_or_else(String::new, |&(_, types)| {
+            let noun = self.noun(Filter::Types(types), Kind::Permanent);
+            format!(" if it's {}", noun.indefinite(Kind::Permanent))
+        });
+        format!("{number} additional {counters} on it{condition}")
     }
 
     /// "Search your library, graveyard, and/or outside the game for an instant or sorcery card

@@ -28,6 +28,7 @@ pub(crate) mod fixtures;
 mod granted_costs;
 mod knowledge;
 mod library_lists;
+mod names_paid;
 mod naming;
 mod piles;
 mod plan;

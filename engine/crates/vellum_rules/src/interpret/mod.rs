@@ -296,9 +296,12 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
         crate::mana::mark(s, t, player, source, color, amount)?;
         return layers::refresh(s, t, sink);
     }
-    if let Behavior::Data(&Effect::AddProduct {
-        player: Players::You,
-    }) = ability.body()
+    if let Behavior::Data(
+        Effect::AddProduct {
+            player: Players::You,
+        }
+        | Effect::Sequence([Effect::AddProduct { .. }, ..]),
+    ) = ability.body()
     {
         let activation = activation();
         let (player, source) = (activation.of.controller.seat(), activation.of.source);
@@ -347,7 +350,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
             sink.note_from(source, added);
             crate::mana::mark(s, t, player, source, kind, scaled)?;
         }
-        return layers::refresh(s, t, sink);
+        return after_mana(s, t, sink, activation, ability, words);
     }
     let activation = activation();
     let (player, source) = (activation.of.controller.seat(), activation.of.source);

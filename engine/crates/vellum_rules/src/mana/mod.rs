@@ -121,7 +121,7 @@ pub use units::Units;
 /// CR 608.2h).
 #[cold]
 #[inline(never)]
-fn colors_of_source<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
+pub(crate) fn colors_of_source<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u8 {
     if s.is_current(source) {
         s.colors(t, source.slot).0
     } else {

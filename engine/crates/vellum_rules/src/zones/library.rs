@@ -423,6 +423,10 @@ pub fn dig<L: Layout>(
         rest,
         (bottom_arrange, top_arrange),
     )?;
+    if rest == LibraryRest::Exile {
+        // "You may play the exiled card this turn."
+        run.keep_found(left);
+    }
     Ok(taken)
 }
 

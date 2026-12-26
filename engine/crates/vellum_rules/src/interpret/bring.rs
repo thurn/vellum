@@ -43,6 +43,7 @@ pub(crate) fn instruction<L: Layout>(
         Bring::SizedTokensArriving(sized, arrival) => {
             tokens::create_sized_instruction(run, sized, *arrival)
         }
+        Bring::ReturnCountedByType { put, only } => zones::put_onto(run, put, None, Some(only)),
         Bring::ExileUntilLeaves { objects, anchor } => Ok(
             one_shot::exile_until_leaves_instruction(run, objects, anchor)?,
         ),

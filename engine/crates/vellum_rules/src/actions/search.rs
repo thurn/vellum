@@ -348,13 +348,23 @@ pub(crate) fn each_fills_a_place<S: SlotId>(
 
 /// The value that a stat in the filter of a search is compared with, settled once, before anyone
 /// searches: the amount it names, as "mana value equal to 1 plus the sacrificed artifact's
-/// mana value" ([`Filter::reads_amount`]), or else the X of the spell or ability. No card has
+/// mana value" ([`Filter::reads_amount`]), or else the X of the spell or ability. For a filter that
+/// asks for a color shared with the source ([`Filter::reads_this_colors`]), it is the source's
+/// colors, as they last were if it has left (see CR 608.2h). No card has
 /// a mana value equal to a negative number or below it, so there is none and the search finds
 /// nothing (see [CR 107.1b]): "If a calculation or comparison needs to use a negative value,
 /// it does so."
 ///
 /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Option<u32>, Full> {
+    if filter.reads_this_colors() {
+        let scene = run.scene();
+        let source = run.resolution().source();
+        let colors = source.map_or(0, |source| {
+            crate::mana::colors_of_source(scene.s, scene.t, source)
+        });
+        return Ok(Some(colors.into()));
+    }
     let Some(amount) = filter.reads_amount() else {
         return run.scene().count_amount(Amount::X).map(Some);
     };

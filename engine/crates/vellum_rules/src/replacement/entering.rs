@@ -42,7 +42,7 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Entry, Preparation, ReplacementKind, Sink};
+use crate::replacement::event::{CountersIf, Entry, Preparation, ReplacementKind, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -153,8 +153,8 @@ pub(super) fn entering<L: Layout>(
     // with their back faces up"), so it gets that face's loyalty counters and replacements.
     let copied = (taken.map(|(values, _)| values)).or_else(|| selected_copy(sink, slot));
     let controller = entering_player(s, slot, entry.controller);
-    if let Some(types) = entry.counters_if {
-        entry = counters_if(s, t, slot, entry, copied, controller, types)?;
+    if let Some(asked) = entry.counters_if {
+        entry = counters_if(s, t, slot, entry, copied, controller, asked)?;
     }
     let values = entering_values(s, t, slot, entry, copied);
     let face = values.face(t);
@@ -444,7 +444,7 @@ pub(super) fn entering<L: Layout>(
     Ok(entry)
 }
 
-/// `entry` without the counters an effect gives the permanent only if it is one of `types`
+/// `entry` without the counters an effect gives the permanent only if it is one of some types
 /// ([`Entry::counters_if`]), unless it would be one. See [CR 614.12]: "check the
 /// characteristics of the permanent as it would exist on the battlefield, taking into account
 /// replacement effects that have already modified how it enters the battlefield (see rule
@@ -464,7 +464,7 @@ fn counters_if<L: Layout>(
     entry: Entry<L>,
     copied: Option<Copiable<L>>,
     controller: Seat,
-    types: Types,
+    asked: CountersIf,
 ) -> Result<Entry<L>, Full> {
     let without = Entry {
         counters: None,
@@ -477,14 +477,7 @@ fn counters_if<L: Layout>(
         ..without
     };
     let would_be = layers::entering::as_it_would_exist(s, t, slot, as_it_enters, copied)?;
-    Ok(if would_be.types.intersects(types) {
-        Entry {
-            counters_if: None,
-            ..entry
-        }
-    } else {
-        without
-    })
+    without.with_counters_of(&entry, asked, would_be.types)
 }
 
 /// The value of `amount`, a count of the cards exiled with the object in `slot`, as it enters

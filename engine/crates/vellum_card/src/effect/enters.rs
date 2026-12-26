@@ -152,7 +152,9 @@ impl Effect {
     pub fn enters_itself(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.enters_itself(),
-            Effect::Bring(super::Bring::ExileUntilCastOne { .. })
+            Effect::Bring(
+                super::Bring::ExileUntilCastOne { .. } | super::Bring::ReturnCountedByType { .. },
+            )
             | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
