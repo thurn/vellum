@@ -4,8 +4,8 @@
 use super::{one_face, render_ability};
 use crate::definition::Face;
 use crate::effect::build::{
-    destroy, each_player, for_each_player, if_then, modify, permanents, permanents_controlled_by, search, target, unless,
-    win_game, you,
+    destroy, each_player, for_each_player, if_then, modify, permanents, permanents_controlled_by,
+    search, target, unless, win_game, you,
 };
 use crate::effect::{Comparison, Condition, Found};
 use crate::ids::Zone;
