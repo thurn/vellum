@@ -9130,5 +9130,11 @@
     "card": "Alhammarret, High Arbiter",
     "scenario": "Alhammarret names one half of a revealed split card",
     "gap": "XMage takes the revealed split card and stops spells with the name of the whole card. It never asks for one half, so the script has no command for the second choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Axebane Guardian",
+    "scenario": "generated 5: spend White mana on the battlefield",
+    "gap": "XMage's test player can't activate the spell it should pay for with the Guardian's mana in any combination of colors: it reports that it can't find the ability to cast Abu Ja'far."
   }
 ]
