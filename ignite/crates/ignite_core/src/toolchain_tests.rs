@@ -230,6 +230,44 @@ fn missing_components_and_targets_are_named() {
     );
 }
 
+/// On 2026-12-27 a machine that cross-compiled for Android with the old compiler had no Android
+/// target for the new one, because the toolchain file does not list it.
+#[test]
+fn an_upgrade_needs_every_target_a_machine_has_for_the_old_compiler() {
+    let mut cross = machine("one", &["1.98.1", "1.101.0"]);
+    let add = |machine: &mut MachineVersion, release: usize, target: &str| {
+        let installed = &mut machine.toolchains.as_mut().unwrap()[release];
+        installed.components.insert(format!("rust-std-{target}"));
+    };
+    add(&mut cross, 0, "aarch64-linux-android");
+    add(&mut cross, 0, "x86_64-pc-windows-msvc");
+    let of = |from: &str, to: &str, cross: &MachineVersion| {
+        // A machine that never had the targets does not need them.
+        let machines = [cross.clone(), machine("two", &["1.98.1", "1.101.0"])];
+        let mut found = Vec::new();
+        problems(from, to, |p| {
+            found = Proposal {
+                machines: &machines,
+                ..*p
+            }
+            .problems();
+        });
+        found
+    };
+    refused_for(
+        &of("1.98.1", "1.101.0", &cross),
+        "one lacks the targets aarch64-linux-android, x86_64-pc-windows-msvc of 1.101.0, which \
+         its 1.98.1 has",
+    );
+
+    add(&mut cross, 1, "aarch64-linux-android");
+    add(&mut cross, 1, "x86_64-pc-windows-msvc");
+    add(&mut cross, 1, "aarch64-apple-ios-sim");
+    assert_eq!(of("1.98.1", "1.101.0", &cross), [""; 0]);
+    // A rollback does not wait for a target that was added after the upgrade.
+    assert_eq!(of("1.101.0", "1.98.1", &cross), [""; 0]);
+}
+
 #[test]
 fn a_compiler_that_a_train_still_uses_must_stay_installed() {
     let in_use = [("the release train".to_owned(), pin("1.97.0"))];

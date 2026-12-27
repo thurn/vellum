@@ -7162,6 +7162,12 @@ unless all of these hold:
   release train's head, each with its components and targets. A machine whose
   state is `off` with no end is held out of the rollout and may lack them. Any
   other machine must have reported within 10 minutes.
+- Every machine has, for the new compiler, every target it has for the old one.
+  The toolchain file lists only the targets that every machine needs. The ones
+  for Android, iOS, Windows and Linux builds are on the machines whose setup
+  verb added them, and rustup keeps them per release. After the move to 1.101.0,
+  the Android Clippy check failed on a machine that had the target only for
+  1.98.1.
 - The compiler that runs in the ticket's tree is the one the tree pins.
 - Every `candidate` check passes in the ticket's own tree. They run last,
   because they build with the new compiler, and a pass is kept for the landing.
@@ -7197,6 +7203,19 @@ rustup toolchain install <new> --profile minimal \
   --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
 rustup toolchain list
 ```
+
+Then add the other targets that the machine has for the old release. The first
+command lists them, and a target that the new release already has is left as it
+is:
+
+```text
+rustup target list --toolchain <old> --installed
+rustup target add --toolchain <new> <each target listed>
+```
+
+If the machine no longer needs a target, or the new release no longer offers it,
+run `rustup target remove --toolchain <old> <target>` once no train uses the old
+release for it. The guard then stops asking for it.
 
 Do the same for the cloud environment's snapshot and the cloud build pack, and
 start one container to check that both releases are there. Leave the old release

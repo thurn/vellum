@@ -21,6 +21,9 @@ use crate::time::{Timestamp, next_pacific_boundary};
 /// How long a machine that is not off may be silent before its inventory is out of date.
 const SILENT_AFTER_SECONDS: f64 = 600.0;
 
+/// What rustup puts before a target's name in its list of components: the standard library.
+const TARGET_COMPONENT: &str = "rust-std-";
+
 /// `[toolchain]` in `ignite.toml`; without it, a change of the compiler lands like any other.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Toolchain {
@@ -123,11 +126,33 @@ impl Pin {
             .chain(
                 self.targets
                     .iter()
-                    .map(|target| format!("rust-std-{target}")),
+                    .map(|target| format!("{TARGET_COMPONENT}{target}")),
             )
             .filter(|name| !has(name))
             .collect();
         (!lacks.is_empty()).then(|| format!("{} of {}", lacks.join(", "), self.channel))
+    }
+
+    /// The targets a machine with `installed` has for `old` and not for this pin, though this
+    /// pin's file does not list them; `None` when there are none. A setup verb adds such a
+    /// target on the machines that cross-compile for it, to one release only, so installing
+    /// this pin does not bring it along.
+    fn targets_left_behind(&self, old: &Pin, installed: &[Installed]) -> Option<String> {
+        let find = |pin: &Pin| installed.iter().find(|i| i.version == pin.channel);
+        // `missing_from` names a release that is absent, and the listed targets.
+        let (had, has) = (find(old)?, find(self)?);
+        let left: Vec<&str> = (had.components.difference(&has.components))
+            .filter_map(|component| component.strip_prefix(TARGET_COMPONENT))
+            .filter(|target| !self.targets.contains(*target))
+            .collect();
+        (!left.is_empty()).then(|| {
+            format!(
+                "the targets {} of {}, which its {} has",
+                left.join(", "),
+                self.channel,
+                old.channel
+            )
+        })
     }
 }
 
@@ -135,7 +160,8 @@ impl Pin {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Installed {
     pub version: String,
-    /// The components as rustup lists them, each with the platform it is for.
+    /// The components as rustup lists them, each with the platform it is for. An installed
+    /// target is the component `rust-std-<target>`.
     pub components: BTreeSet<String>,
 }
 
@@ -271,8 +297,14 @@ impl Proposal<'_> {
             let lacks: Option<String> = match &machine.toolchains {
                 None => Some("has not reported its compilers".to_owned()),
                 Some(installed) => {
+                    // A rollback returns to a release that was in use, and must not wait for a
+                    // target added since.
+                    let left_behind = (step == Step::Upgrade)
+                        .then(|| self.to.targets_left_behind(self.from, installed))
+                        .flatten();
                     let lacks: Vec<String> = (needed.iter())
                         .filter_map(|pin| pin.missing_from(installed))
+                        .chain(left_behind)
                         .collect();
                     (!lacks.is_empty()).then(|| format!("lacks {}", lacks.join(" and ")))
                 }

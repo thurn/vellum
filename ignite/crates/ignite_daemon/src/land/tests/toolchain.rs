@@ -129,6 +129,25 @@ fn a_pin_is_refused_before_any_gate_while_a_machine_lacks_either_compiler() {
     }
 }
 
+/// The toolchain file lists no target that only some machines cross-compile for.
+#[test]
+fn a_pin_is_refused_while_a_machine_lacks_a_target_its_old_compiler_has() {
+    let world = world_at(OLD, &[]);
+    let mut other = machine(&["1.98.1", "1.101.0"]);
+    let old = &mut other.toolchains.as_mut().unwrap()[0];
+    (old.components).insert("rust-std-aarch64-linux-android".to_owned());
+    world.hub.hub.set_fleet_versions(FleetVersions {
+        hub_version: "aaaaaaa".to_owned(),
+        machines: vec![other],
+    });
+    world.hold(TREE, "t.1", "local_a", &[(FILE, NEW)]);
+
+    let reply = land(&world, &[]);
+
+    refused(&world, &reply, "other lacks the targets aarch64-linux-android");
+    assert!(world.gate.checks_runs.lock().unwrap().is_empty());
+}
+
 #[test]
 fn a_failed_candidate_check_refuses_the_pin() {
     let world = world_at(OLD, &["1.98.1", "1.101.0"]);
