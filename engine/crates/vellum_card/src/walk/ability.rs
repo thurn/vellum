@@ -1,7 +1,8 @@
 //! Walking an [`Ability`] and the cost and continuous-effect parts it holds.
 
 use crate::ability::{Ability, Behavior};
-use crate::continuous::{AbilitySources, Governed, LayerSpec, Modification, Replaced, Rewrite};
+use crate::continuous::{AbilitySources, Governed, LayerSpec, ManaChange, Modification};
+use crate::continuous::{Replaced, Rewrite, Tapped};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
@@ -175,18 +176,17 @@ impl Ability {
         }
         if let Some(change) = self.changes_mana() {
             match change {
-                crate::continuous::ManaChange::Adds {
-                    tapped:
-                        crate::continuous::Tapped::A(filter) | crate::continuous::Tapped::Your(filter),
+                ManaChange::Adds {
+                    tapped: Tapped::A(filter) | Tapped::Your(filter),
                     ..
                 }
-                | crate::continuous::ManaChange::Multiplies { tapped: filter, .. }
-                | crate::continuous::ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-                | crate::continuous::ManaChange::AddsChosenColor { source: filter } => {
+                | ManaChange::Multiplies { tapped: filter, .. }
+                | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+                | ManaChange::AddsChosenColor { source: filter } => {
                     filter.walk(visit);
                 }
-                crate::continuous::ManaChange::Adds {
-                    tapped: crate::continuous::Tapped::AttachedTo,
+                ManaChange::Adds {
+                    tapped: Tapped::AttachedTo,
                     ..
                 } => {}
             }

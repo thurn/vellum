@@ -53,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - `Monstrous Step` stopped forcing a block when its first target became illegal
   before it resolved, though the second target still has to block that creature.
   The rule change read the attacker as a target that the effect acts on, and an
