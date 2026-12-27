@@ -710,7 +710,9 @@ def dispatch(args: list[str]) -> int:
             built = build(to_stderr=True, headless=True)
             if built != 0:
                 return built
-        if args[0] in (INTERFACE_FAMILY, NIGHTLY_INTERFACE):
+        interface = args[0] in (INTERFACE_FAMILY, NIGHTLY_INTERFACE)
+        selection: tuple[str, ...] = ()
+        if interface:
             from .interface_matrix import (
                 requested_groups,
                 requested_recordings,
@@ -732,25 +734,18 @@ def dispatch(args: list[str]) -> int:
                 recs = requested_recordings(args, recording_of)
                 if recs == ():
                     return command(args)
-                selection = (pack.RECORDINGS, *recs) if recs is not None else ()
-                try:
-                    selected = recordings_selection(DEBUG, *selection)
-                except (OSError, subprocess.CalledProcessError, IndexError) as error:
-                    print(f"Cannot prepare recordings: {error}", file=sys.stderr)
-                    return 1
                 if recs is not None:
-                    with pack.using(selected):
-                        return command(args)
-                return command(args)
-            groups = requested_groups(args)
-        else:
-            groups = ()
+                    selection = (pack.RECORDINGS, *recs)
+            elif groups := requested_groups(args):
+                selection = (pack.GROUPS, *groups)
         try:
-            selected = pack_path(*groups)
+            selected = recordings_selection(DEBUG, *selection)
         except (OSError, subprocess.CalledProcessError, IndexError) as error:
             print(f"Cannot prepare recordings: {error}", file=sys.stderr)
             return 1
-        if groups:
+        if interface:
+            # The recorder has already hashed the sources. Give the inspector the path
+            # even for a full pack so it need not hash every card and engine file again.
             with pack.using(selected):
                 return command(args)
     return command(args)

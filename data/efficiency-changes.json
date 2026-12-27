@@ -1,5 +1,10 @@
 [
   {
+    "label": "Interface checks reuse the recording pack path and optimize the game replay, table layout and probe crates in the test profile, cutting CPU time from 126 to 109 seconds on 2,056 checks.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Instruction counts check the selected compiler and its installed target in one probe before building each side of a comparison.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4717,11 +4722,6 @@
     "expect": "down"
   },
   {
-    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
-    "metric": "ignite.gate-seconds",
-    "expect": "down"
-  },
-  {
     "label": "The champion checks ordinary spell timing from the game table and skips scans for mana abilities that choose objects when no card has one.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
@@ -4729,6 +4729,11 @@
   {
     "label": "Landing gates copy only missing build outputs their checks can use and try reclaiming idle caches before waiting for whole-tree cleanup.",
     "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
+    "metric": "ignite.gate-seconds",
     "expect": "down"
   }
 ]

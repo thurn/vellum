@@ -188,6 +188,9 @@ def test_client_test_profile_keeps_hot_crates_optimized_and_upper_crates_unoptim
     assert test_packages["vellum_search"]["codegen-units"] == 1
     for hot in ("app_client", "vellum_inspect"):
         assert profiles["dev"]["package"][hot]["opt-level"] == 2, hot
+    for name in ("game_play", "game_table"):
+        assert test_packages[name]["opt-level"] >= 2
+    assert test_packages["game_probe"]["opt-level"] >= 1
     upper = profiles["test"]["package"]
     for name in (
         "app_client_tests",

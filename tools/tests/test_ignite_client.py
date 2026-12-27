@@ -22,7 +22,7 @@ from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
-from vellum_tools.ignite import rust
+from vellum_tools.ignite import interface_matrix, rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 from vellum_tools.ignite import recording_references
 
@@ -1111,6 +1111,31 @@ def test_frame_trend_discovery_needs_no_recorder(
     monkeypatch.setattr(pack, "record", unexpected)
     assert adapter.main(["client-frame-trend", verb]) == 0
     assert json.loads(capsys.readouterr().out) == row
+
+
+def test_full_interface_batch_keeps_every_window_and_variant(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    names: list[str] = [
+        f"card-{n}/moment/you/{window}{suffix}"
+        for n in range(interface_matrix.MOST_RECORDINGS + 1)
+        for window in ("375x647", "1440x900")
+        for suffix in ("", "/doubled", "/japanese", "/@150")
+    ]
+    checks = [f"client-interface:{name}" for name in names]
+
+    def replay(arguments: list[str], input: str) -> dict[str, object]:
+        assert arguments == ["--tests-file", "-"]
+        assert os.environ[pack.PACK_ENV] == "full-pack"
+        assert input.splitlines() == names
+        return {"results": [{"test": name, "outcome": "pass"} for name in names]}
+
+    monkeypatch.delenv(RESULTS_ENV, raising=False)
+    monkeypatch.setattr(pack, "record", lambda binary: Path("full-pack"))
+    monkeypatch.setattr(adapter, "replay_output", replay)
+    assert adapter.main(["client-interface", "run", "--stage", "legacy", *checks]) == 0
+    output = capsys.readouterr().out.splitlines()
+    assert [json.loads(line)["check"] for line in output] == checks
 
 
 def test_a_pack_failure_stops_replay_before_check_results(
