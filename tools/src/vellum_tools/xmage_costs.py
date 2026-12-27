@@ -368,3 +368,28 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
         raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")
     for _ in range(with_life):
         exporter.emit(f"setChoice({who}, true);")
+
+
+def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
+    """Answer XMage's optional "Pay {0} to cycle?" prompt under New Perspectives when Vellum
+    forced {0} without a cost-choice prompt (such as Cycling {X}{1}{U} with no mana)."""
+    card_oracle = exporter.cards.oracle.get(exporter.cards.printed_name(card), "")
+    paid = exporter.payment()
+    no_mana_paid = paid is None or (not paid.taps and not paid.mana)
+    has_mana_cycling = bool(re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle))
+    has_free_cycling = any(
+        "pay {0} rather than pay the cycling cost" in o.lower()
+        for o in exporter.cards.oracle.values()
+    )
+    next_purpose = (
+        exporter.trace[exporter.index + 1].purpose
+        if exporter.index + 1 < len(exporter.trace)
+        else None
+    )
+    if (
+        no_mana_paid
+        and has_mana_cycling
+        and has_free_cycling
+        and next_purpose != "cost-choice"
+    ):
+        exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "Yes");')
