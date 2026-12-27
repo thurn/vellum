@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Reads what a card prints for the casting permissions of its parent module.
 
+use super::{granted, graveyard};
 use crate::bitboard::Bitboard;
 use crate::card::{CastingOption, CostKeyword, Face, FaceIx, ManaCost};
 use crate::ids::Seat;
@@ -152,6 +153,43 @@ pub(super) fn printed_graveyard_sources<L: Layout>(
                     })
                 })
     })
+}
+
+/// Whether the card in `slot` of `player`'s graveyard has a half with aftermath and nothing lets
+/// them cast its other half from there, so that the half with aftermath is all they could cast
+/// (see [CR 702.127a]): "You may cast this half of this split card from your graveyard". A
+/// permission, a granted keyword such as flashback, or an effect that lets them cast such spells
+/// from a graveyard reaches the other half too.
+///
+/// [CR 702.127a]: https://yawgatog.com/resources/magic-rules/#R702127a
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads both halves of the split card"
+)]
+pub fn only_aftermath_from_graveyard<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    if !t.can(Capability::GraveyardCasts) {
+        return false;
+    }
+    let Some(def) = s.card_def(t, slot) else {
+        return false;
+    };
+    let faces = || def.face_ixs().map(|f| def.face(f));
+    if !faces().any(Face::is_aftermath_half) {
+        return false;
+    }
+    let permitted = (s.cast_permissions()).any(|p| p.terms.player == player && p.card.slot == slot);
+    let granted = s.reaches_elsewhere() && granted::sources(s, t, player).contains(slot);
+    let allowed = t.can(Capability::CastsFromGraveyard)
+        && graveyard::sources(s, t, player).contains(slot)
+        && faces()
+            .filter(|face| face.playable() && !face.is_aftermath_half())
+            .any(|face| graveyard::allows(s, t, player, slot, face, 0));
+    !(permitted || granted || allowed)
 }
 
 /// The mana cost of the one way that the card in `slot` prints to cast it from a graveyard, and

@@ -160,7 +160,7 @@ impl FaceList {
                 declared_x: None,
                 adventure: entry_adventure(entry, token, AdventureBox::Adventure),
                 half: false,
-                room: None,
+                split: None,
             });
             self.name_face(&adventure.name, id);
             id

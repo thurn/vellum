@@ -24,7 +24,7 @@ use vellum_protocol::protocol::{
 };
 
 use game_table::{
-    faces::{FaceList, RoomFace},
+    faces::{FaceList, SplitFace, SplitPrint},
     profiles::Profile,
     table::HudAnchor,
 };
@@ -177,8 +177,8 @@ pub struct CardInputs<'a> {
     changed_text: Option<&'a str>,
     /// The card is face down and has disguise, which the viewer who may look at it is told of.
     disguised: bool,
-    /// The face is the whole of a Room, which is read lying on its side.
-    pub(super) room: bool,
+    /// The face is the whole of a split card whose halves are read with it lying on its side.
+    pub(super) sideways: bool,
     words: &'a Words,
 }
 
@@ -245,9 +245,10 @@ impl<'a> CardInputs<'a> {
             .collect();
         let data = profile.data().table.inspector?;
         let area = profile.slot(SlotName::Inspector)?.rect;
-        let room = (faces.get(inspected.face))
-            .is_some_and(|face| matches!(face.room, Some(RoomFace::Whole(_))));
-        let card = if room {
+        let sideways = (faces.get(inspected.face)).is_some_and(|face| {
+            matches!(face.split, Some(SplitFace::Whole(SplitPrint::Sideways, _)))
+        });
+        let card = if sideways {
             super::doors::lying(profile.card())
         } else {
             profile.card()
@@ -299,7 +300,7 @@ impl<'a> CardInputs<'a> {
             rules,
             changed_text,
             disguised,
-            room,
+            sideways,
             words,
         })
     }

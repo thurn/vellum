@@ -30,7 +30,6 @@
 mod adventure;
 mod back;
 mod case;
-mod doors;
 mod inset;
 mod layout;
 mod look;
@@ -38,6 +37,7 @@ mod mode;
 mod paint;
 mod plate;
 mod scroll;
+mod split;
 mod stats;
 mod type_line;
 
@@ -48,16 +48,16 @@ use kit_text::text::fonts::Font;
 use tiny_skia::{Pixmap, Point, Shader};
 
 pub use back::card_back;
-pub use doors::door_over;
 pub use inset::inset_over;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
 pub use plate::plate_over;
+pub use split::half_over;
 pub use stats::stats_over;
 pub use type_line::{title_over, type_line_over};
 
 use crate::encode::dimensions;
-use crate::faces::{AdventureBox, MatchFace, RoomFace};
+use crate::faces::{AdventureBox, MatchFace, SplitFace, SplitPrint};
 use adventure::draw_adventure_rules;
 use layout::{Box2, Geometry, LOYALTY_SHIELD, TextStyle, Typesetter, Variant};
 use paint::{Canvas, Rgb, color, hsl, linear, mix, radial, stops, vertical};
@@ -215,10 +215,10 @@ pub(super) const INK: Rgb = [0x14, 0x12, 0x10];
 /// ability on the stack.
 #[must_use]
 pub fn frame(face: &MatchFace, size: FaceSize) -> Vec<u8> {
-    if let Some(RoomFace::Whole(halves)) = &face.room
+    if let Some(SplitFace::Whole(SplitPrint::Sideways, halves)) = &face.split
         && face.plate.is_none()
     {
-        return doors::whole_room(halves, size);
+        return split::whole_sideways(halves, size);
     }
     FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
     with_typesetter(|text| {
@@ -323,6 +323,7 @@ fn geometry(face: &MatchFace, size: FaceSize) -> Geometry {
     if face.mode.is_some()
         || face.declared_x.is_some()
         || face.half
+        || matches!(face.split, Some(SplitFace::Half { .. }))
         || matches!(
             face.adventure_box(),
             Some(AdventureBox::Adventure | AdventureBox::PermanentSpell)

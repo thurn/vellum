@@ -3,6 +3,7 @@
 
 use kit_ui::input::FaceId;
 
+use super::plates::without_reminder;
 use super::{AbilityKind, FaceList, ListedFace, Plate, PrintedText};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -87,7 +88,7 @@ impl FaceList {
         let Some(printed) = self.faces.get(usize::from(source.0)).cloned() else {
             return false;
         };
-        let room = (printed.room.as_ref()).map(|room| room.of_ability(rules));
+        let split = (printed.split.as_ref()).map(|split| split.of_ability(rules));
         self.faces.push(ListedFace {
             image: printed.image,
             names: Vec::new(),
@@ -104,7 +105,12 @@ impl FaceList {
                 choice,
                 scroll: false,
                 rules_size,
-                rules: rules.to_owned(),
+                // A choice between two abilities may differ only in the reminder text.
+                rules: if choice {
+                    rules.to_owned()
+                } else {
+                    without_reminder(rules).into_owned()
+                },
                 title: title.map(str::to_owned),
                 numeral,
             }),
@@ -115,7 +121,7 @@ impl FaceList {
             declared_x: None,
             adventure: None,
             half: printed.half,
-            room,
+            split,
         });
         self.custom_plates.push(CustomPlate {
             source,

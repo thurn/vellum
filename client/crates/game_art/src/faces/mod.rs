@@ -7,9 +7,9 @@
 mod adventure;
 mod cost;
 mod custom;
-mod doors;
 mod dynamic;
 mod face_down;
+mod split;
 mod transform;
 pub use face_down::{casts_face_down, is_face_down_spell};
 mod faceless;
@@ -29,10 +29,10 @@ use self::adventure::entry_adventure;
 pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
 use self::custom::CustomPlate;
-pub use self::doors::{RoomFace, RoomHalf};
 use self::dynamic::ChangedFace;
 pub use self::dynamic::stack_items;
 pub use self::dynamic::{declared_x, dims_unused_lines, stack_spell_x};
+pub use self::split::{SplitFace, SplitHalf, SplitPrint};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
 use vellum_protocol::protocol::{
@@ -89,8 +89,8 @@ pub struct ListedFace {
     /// to cast it does, or a card that is face down: Vellum's frame with that half's words around
     /// the art of the card's scan, or of the card back's.
     pub half: bool,
-    /// For a Room's face, whether it shows the whole card or one half of it alone.
-    pub room: Option<RoomFace>,
+    /// For a split card's face, whether it shows the whole card or one half of it alone.
+    pub split: Option<SplitFace>,
 }
 
 impl ListedFace {
@@ -233,7 +233,7 @@ pub struct FaceList {
     halves: BTreeMap<FaceId, FaceId>,
     /// Adventure cards cast as permanent spells, by their ordinary face.
     permanent_spells: BTreeMap<FaceId, FaceId>,
-    /// The faces of the halves of each Room, each with the face of the whole card.
+    /// The faces of the halves of each split card, each with the face of the whole card.
     wholes: Vec<(FaceId, FaceId)>,
     /// The back face of each front face that can transform, by the front face.
     transforming: BTreeMap<FaceId, FaceId>,
@@ -298,6 +298,9 @@ impl FaceList {
     /// down, even as a spell on the stack.
     #[must_use]
     pub fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
+        if let Some(half) = self.half_shown(object) {
+            return Some(half);
+        }
         (object.printing.and_then(|ix| self.printing(ix)))
             .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
             .map(|id| {
@@ -424,8 +427,8 @@ impl FaceList {
             self.add_adventure_entry(asked, entry, token);
             return;
         }
-        if !token && doors::is_room(entry) {
-            self.add_room_entry(asked, entry);
+        if !token && split::is_split(entry) {
+            self.add_split_entry(asked, entry);
             return;
         }
         let mut ids = Vec::with_capacity(entry.faces.len());
@@ -538,7 +541,7 @@ impl FaceList {
                 declared_x: None,
                 adventure: None,
                 half: false,
-                room: None,
+                split: None,
             });
         }
         for name in names {

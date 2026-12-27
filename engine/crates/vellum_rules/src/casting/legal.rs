@@ -78,8 +78,8 @@ pub(crate) use refusal::refusal;
 pub(super) use resources::life_for;
 pub(crate) use spent::spare_moved;
 pub(super) use spent::{granter_spent, spent_by_cost};
-pub use ways::castable_from_graveyard;
 use ways::{Ways, cast_sources};
+pub use ways::{castable_from_graveyard, only_aftermath_from_graveyard};
 pub(super) use ways::{
     hit_granted, only_for_mayhem, use_self_graveyard_permission, uses_self_cast_permission,
 };

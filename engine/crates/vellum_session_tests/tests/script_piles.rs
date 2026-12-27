@@ -213,6 +213,30 @@ fn a_card_with_flashback_is_marked_castable_in_both_views() {
     assert_eq!(marked(1), owner);
 }
 
+/// Cut // Ribbons in a graveyard is marked in both players' views as a card whose half with
+/// aftermath is all its owner may cast, until Snapcaster Mage's trigger gives the whole card
+/// flashback. Then either half may be cast, and the table shows both.
+#[test]
+fn a_split_card_is_marked_while_only_its_aftermath_may_be_cast() {
+    use vellum_cards::names::{CUT_RIBBONS, SNAPCASTER_MAGE};
+    use vellum_scenario::prelude::ME;
+    const BOARD: Scenario = Scenario::new("flashback for a card with aftermath")
+        .battlefield(P0, &[ISLAND; 2])
+        .graveyard(P0, &[CUT_RIBBONS])
+        .hand(P0, &[SNAPCASTER_MAGE])
+        .actions(&[ME.casts(SNAPCASTER_MAGE), Resolve, Resolve]);
+    let views = views(&BOARD, |_, _, _| {});
+    for seat in 0..2 {
+        let marks: Vec<[bool; 2]> = (views.iter())
+            .flat_map(|seats| &seats[seat].objects)
+            .filter(|object| object.name.as_deref() == Some("Cut"))
+            .map(|object| [object.castable_from_graveyard, object.only_aftermath])
+            .collect();
+        assert_eq!(marks.first(), Some(&[true, true]), "seat {seat}");
+        assert_eq!(marks.last(), Some(&[true, false]), "seat {seat}");
+    }
+}
+
 #[test]
 fn spellbinders_card_is_marked_from_exile_until_it_is_cast() {
     let views = views(SPELLBINDER, |_, _, _| {});

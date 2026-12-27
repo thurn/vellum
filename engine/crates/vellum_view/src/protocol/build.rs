@@ -627,6 +627,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         private: private(obs, slot, owner),
         revealed_top: false,
         castable_from_graveyard: false,
+        only_aftermath: false,
         castable_from_exile: false,
         castable_from_exile_later: false,
         opponent_adventure: None,

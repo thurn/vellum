@@ -634,6 +634,10 @@ pub struct ObjectRecord {
     /// viewer's permissions.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub castable_from_graveyard: bool,
+    /// With `castable_from_graveyard`: a split card whose half with aftermath is all that may be
+    /// cast. The table shows that half alone, as MTG Arena does.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_aftermath: bool,
     /// In exile: the viewer knows the card's face and has permission to cast a spell face
     /// from there this turn, regardless of the current step or whether they could pay.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

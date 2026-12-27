@@ -38,7 +38,7 @@ pub(super) fn finish_objects<L: Layout>(
         mark_revealed_tops(t, obs, objects);
     }
     let state = obs.shown();
-    let graveyard = playable_graveyards(t, obs);
+    let [graveyard, aftermath] = playable_graveyards(t, obs);
     let mut exile = vellum_engine::Bitboard::EMPTY;
     let mut exile_later = vellum_engine::Bitboard::EMPTY;
     let mut exile_eot = vellum_engine::Bitboard::EMPTY;
@@ -108,7 +108,8 @@ pub(super) fn finish_objects<L: Layout>(
         }
         if let Some(slot) = L::Slot::from_num(object.slot.0) {
             if object.zone == ZoneName::Graveyard {
-                mark_in_graveyard(t, obs, slot, graveyard.contains(slot), object);
+                let castable = [graveyard, aftermath].map(|cards| cards.contains(slot));
+                mark_in_graveyard(t, obs, slot, castable, object);
             }
             if object.zone == ZoneName::Exile {
                 object.castable_from_exile = exile.contains(slot);
@@ -136,15 +137,18 @@ pub(super) fn finish_objects<L: Layout>(
     }
 }
 
-/// Marks the graveyard card in `slot` as one that may be cast from there or not, and as one with
-/// escape or not: Underworld Breach gives the cards escape while none of them changes.
+/// Marks the graveyard card in `slot` as one that may be cast from there or not, as one whose
+/// half with aftermath is all that may be, and as one with escape or not: Underworld Breach gives the cards escape while none of them changes.
 fn mark_in_graveyard<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
-    castable: bool,
+    [castable, aftermath]: [bool; 2],
     object: &mut ObjectView,
 ) {
+    if object.only_aftermath != aftermath {
+        object.only_aftermath = aftermath;
+    }
     if object.castable_from_graveyard != castable {
         object.castable_from_graveyard = castable;
     }
@@ -154,19 +158,28 @@ fn mark_in_graveyard<L: Layout>(
     }
 }
 
-/// The cards each player may play from their own graveyard, or the viewer alone from a shared one.
+/// The cards each player may play from their own graveyard, or the viewer alone from a shared
+/// one, and those of them whose half with aftermath is all that may be cast.
 fn playable_graveyards<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
-) -> vellum_engine::Bitboard<L::Slot> {
+) -> [vellum_engine::Bitboard<L::Slot>; 2] {
     let state = obs.shown();
-    let mut graveyard = vellum_engine::castable_from_graveyard(state, t, obs.viewer());
+    let of = |player| {
+        let playable = vellum_engine::castable_from_graveyard(state, t, player);
+        let aftermath = playable
+            .filter(|slot| vellum_engine::only_aftermath_from_graveyard(state, t, player, slot));
+        [playable, aftermath]
+    };
+    let mut graveyards = of(obs.viewer());
     if !state.shares_zones() {
         for opponent in state.opponents_of(obs.viewer()).in_seat_order() {
-            graveyard |= vellum_engine::castable_from_graveyard(state, t, opponent);
+            for (all, theirs) in graveyards.iter_mut().zip(of(opponent)) {
+                *all |= theirs;
+            }
         }
     }
-    graveyard
+    graveyards
 }
 
 /// Mark only the current top, including a shared library. During a cast or a land play
