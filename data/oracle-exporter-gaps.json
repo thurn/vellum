@@ -127,6 +127,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Memory's Journey",
+    "scenario": "generated 6: cast with options 1 from the graveyard",
+    "gap": "casting a spell for its own flashback cost: XMage reports a missing target definition"
+  },
+  {
+    "oracle": "xmage",
     "card": "Mitotic Manipulation",
     "scenario": "generated 17: cast from hand with no creature among the top six cards",
     "gap": "XMage asks \"Put a card on the battlefield?\" as a yes or no question before the card is chosen, and the exporter writes no answer for it, so XMage fails with \"Missing CHOICE def\"."
