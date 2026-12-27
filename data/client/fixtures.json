@@ -1007,6 +1007,31 @@
       ]
     },
     {
+      "name": "pay-converge-auto",
+      "board": "pay-converge",
+      "until": "first priority decision for seat 0",
+      "clicks": [
+        "Prismatic Ending",
+        "number 1",
+        "press confirm",
+        "Grizzly Bears",
+        "press auto"
+      ]
+    },
+    {
+      "name": "pay-converge-manual",
+      "board": "pay-converge",
+      "until": "first priority decision for seat 0",
+      "clicks": [
+        "Prismatic Ending",
+        "number 1",
+        "press confirm",
+        "Grizzly Bears",
+        "Plains",
+        "last Plains"
+      ]
+    },
+    {
       "name": "pay-default",
       "stops": { "fullControl": true },
       "board": "pay-default",

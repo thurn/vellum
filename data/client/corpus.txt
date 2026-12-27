@@ -7049,6 +7049,8 @@ pawprints-picked
 pawprints-stack-opponent
 pay-candidates
 pay-candidates-tall
+pay-converge-auto
+pay-converge-manual
 pay-convoke
 pay-default
 pay-life

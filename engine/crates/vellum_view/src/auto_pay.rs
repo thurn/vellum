@@ -4,6 +4,15 @@ use vellum_engine::{Choice, Decision, GameTable, Layout, Replay, Scratch, State,
 
 use crate::prompt::forced;
 
+/// Two plans that only tap lands can still give the spell different results.
+/// Keep the payment prompt open so the caster can choose sources or accept Auto Pay.
+pub(crate) fn counts_colors<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    matches!(s.pending(), vellum_engine::state::Pending::Casting(_))
+        && s.stack().last().is_some_and(|entry| {
+            entry.spell().is_some() && t.facts(entry.card(), entry.face()).reads_colors_spent()
+        })
+}
+
 /// The plan the session takes for its player in `d`, a choice among payment plans open in
 /// `s`, if it takes one. It is the engine's first plan that leaves every permanent on the
 /// battlefield and the player's life unchanged: it costs only taps, and the plans it is chosen
@@ -30,7 +39,7 @@ pub fn plain_plan<L: Layout>(
     d: &Decision<L>,
 ) -> Option<Choice> {
     let player = s.player(d.player);
-    if !player.remembered_mana().is_empty() {
+    if !player.remembered_mana().is_empty() || (d.len() > 1 && counts_colors(s, t)) {
         return None;
     }
     let pool = |s: &State<L>| -> u32 {

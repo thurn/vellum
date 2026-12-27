@@ -51,6 +51,57 @@ fn reported(relative: &str, drop: usize) -> Play {
     Play { game, view }
 }
 
+#[test]
+fn converge_keeps_the_choice_of_colors_and_allows_cancel() {
+    use vellum_cards::names::{GOLD_MYR, PRISMATIC_ENDING};
+    use vellum_session::prompt::Click;
+
+    let board = Scenario::new("Choose which colors to spend on a spell")
+        .at(3, P0, TurnStep::PrecombatMain)
+        // Keep priority after resolution so the recording ends before untapping.
+        .hand(P0, &[PRISMATIC_ENDING, ISLAND])
+        .battlefield(P0, &[PLAINS, PLAINS, ISLAND])
+        .battlefield(P1, &[GRIZZLY_BEARS, GOLD_MYR])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let cast = |play: &mut Play| {
+        play.on(play.named(PRISMATIC_ENDING, ZoneName::Hand, Side::YOU)[0]);
+        play.click(Click::Number { n: 1, on: None });
+        play.press(ButtonId::Confirm);
+        play.on(play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0]);
+        assert!(
+            play.decision().prompt.is(Purpose::Mana),
+            "{}",
+            play.prompt()
+        );
+    };
+    for auto in [true, false] {
+        let mut play = Play::scenario(&board);
+        cast(&mut play);
+        let plains = play.named(PLAINS, ZoneName::Battlefield, Side::YOU);
+        play.on(plains[0]);
+        assert!(play.prompt().contains("cancel[Cancel]"));
+        play.view = play.game.cancel().unwrap();
+        assert!(play.view.stack.is_empty());
+        assert_eq!(tapped(&play, PLAINS), 0);
+        cast(&mut play);
+        if auto {
+            play.press(ButtonId::Auto);
+        } else {
+            play.on(plains[0]);
+            play.on(plains[1]);
+        }
+        assert_eq!(tapped(&play, ISLAND), usize::from(auto));
+        assert_eq!(tapped(&play, PLAINS), if auto { 1 } else { 2 });
+        let zone = if auto {
+            ZoneName::Exile
+        } else {
+            ZoneName::Battlefield
+        };
+        assert_eq!(play.named(GRIZZLY_BEARS, zone, Side::OPPONENT).len(), 1);
+    }
+}
+
 /// Chart a Course, {1}{U}, with Haunted Fengraf and three Islands.
 const FLOATED: Scenario = Scenario::new("floated mana")
     .at(3, P0, TurnStep::PrecombatMain)

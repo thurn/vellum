@@ -138,14 +138,15 @@ impl Pay {
             _ => Vec::new(),
         };
         let manual_convoke = matches!(&how, How::Taps(due) if due.manual_convoke());
-        // An activation can already have tapped its source when the player is asked for
-        // mana. Let them take the activation back before they commit the payment.
-        let activation = purpose == Purpose::Mana
-            && table
-                .s
-                .stack()
-                .last()
-                .is_some_and(|entry| matches!(entry.item, StackItem::Activated { .. }));
+        // The player may reconsider an activation that tapped its source or a spell
+        // whose effect depends on which colors they spend (4NAmeM3Eoj4 at 29:38).
+        let cancellable_mana = purpose == Purpose::Mana
+            && (crate::auto_pay::counts_colors(table.s, table.t)
+                || table
+                    .s
+                    .stack()
+                    .last()
+                    .is_some_and(|entry| matches!(entry.item, StackItem::Activated { .. })));
         Some(Pay {
             how,
             picked: Vec::new(),
@@ -161,7 +162,7 @@ impl Pay {
             snow,
             // Permanents that must be tapped can leave Auto Pay disabled, so a player who
             // would rather keep them needs a way out of the cast.
-            cancel: ((activation
+            cancel: ((cancellable_mana
                 || pays_power(purpose)
                 || matches!(
                     purpose,

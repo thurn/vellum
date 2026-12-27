@@ -473,6 +473,16 @@ const fn graveyard_cast(name: &'static str, battlefield: &'static [&'static str]
 }
 
 pub(super) const SHAPES: &[Scenario] = &[
+    // At X = 1, paying with both Plains leaves the Bears in play. Auto Pay can
+    // spend two colors instead. A second creature keeps the target choice visible.
+    Scenario::new("pay-converge")
+        .at(3, P0, TurnStep::PrecombatMain)
+        // Keep priority after resolution so the recording ends before untapping.
+        .hand(P0, &[PRISMATIC_ENDING, ISLAND])
+        .battlefield(P0, &[PLAINS, PLAINS, ISLAND])
+        .battlefield(P1, &[GRIZZLY_BEARS, GOLD_MYR])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     Scenario::new("graveyard-delve")
         .at(3, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[ISLAND; 6])
