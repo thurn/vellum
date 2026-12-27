@@ -332,12 +332,12 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         opponent_hand.extend(witness.opponent_hand());
         opponent_added = witness.theirs;
     }
-    let mut exile: &[&str] = &[];
+    let mut exile: Vec<&'static str> = partners::exiled_targets(def);
     match place {
         Place::Hand => hand.insert(0, card),
         Place::Battlefield(f) | Place::Mana(f, _) => battlefield.push(permanent(def, f)),
         Place::Graveyard => graveyard.insert(0, card),
-        Place::Exile => exile = std::slice::from_ref(&def.name),
+        Place::Exile => exile.insert(0, def.name),
     }
     if !matches!(place, Place::Mana(..)) {
         battlefield.extend(std::iter::repeat_n(
@@ -348,6 +348,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     if matches!(place, Place::Hand | Place::Graveyard | Place::Exile) {
         partners::add_return_costs(def, &mut battlefield);
         partners::add_counted_sacrifices(def, &mut battlefield);
+        partners::add_counted_taps(def, &mut battlefield);
         // See CR 205.4e: only a player with a legendary creature or planeswalker may cast it.
         if def.front().is_legendary_spell() {
             battlefield.push(Permanent::new(props::PLANESWALKER.card));
@@ -376,8 +377,12 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     };
     let witness_cards = witness.iter().flat_map(|w| w.cards());
     let resources = battlefield.iter().map(|p| p.card);
-    let interactions =
-        interaction_cards(witness_cards.chain(resources).filter(|&name| name != card));
+    let interactions = interaction_cards(
+        witness_cards
+            .chain(resources)
+            .chain(exile.iter().copied())
+            .filter(|&name| name != card),
+    );
     let mut scenario = Scenario::new(PREFIX)
         .at(at.0, at.1, at.2)
         .interaction(leak(interactions));
@@ -387,7 +392,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         hand: leak(hand),
         permanents: leak(battlefield),
         graveyard: leak(graveyard),
-        exile,
+        exile: leak(exile),
         library: own_library,
         ..PlayerSetup::NEW
     };

@@ -79,6 +79,7 @@ pub(super) fn target_filters(def: &CardDef) -> Vec<(Filter, Zone, bool)> {
             | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::SpellOrPermanent => Zone::Battlefield,
             TargetKind::GraveyardCard => Zone::Graveyard,
+            TargetKind::ExiledCard => Zone::Exile,
             _ => continue,
         };
         let entry = (spec.filter, zone, spec.other);
@@ -570,7 +571,6 @@ pub(in crate::derive) fn printed(
         | Filter::Transformed
         | Filter::Nameless
         | Filter::Saddled
-        | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::Modal
@@ -588,6 +588,12 @@ pub(in crate::derive) fn printed(
         | Filter::Targets { .. }
         | Filter::Commander => false,
         Filter::Token => permanent.token,
+        Filter::HasFlashback => face.casting.iter().any(|option| {
+            matches!(
+                option,
+                CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+            )
+        }),
         Filter::HasForetell => face.abilities.iter().any(vellum_card::Ability::is_foretell),
         Filter::HasWarp => face
             .casting
@@ -792,7 +798,9 @@ fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static Car
 
 #[path = "partners_costs.rs"]
 mod casting_costs;
-pub(super) use casting_costs::{add_counted_sacrifices, add_return_costs};
+pub(super) use casting_costs::{
+    add_counted_sacrifices, add_counted_taps, add_return_costs, exiled_targets,
+};
 
 #[path = "partners_pick.rs"]
 mod pick;

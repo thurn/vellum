@@ -228,6 +228,14 @@ impl Harness {
             steps += 1;
             assert!(steps < 200, "stuck resolving stack ({context})");
             let d = self.decide();
+            // `decide` may silently pass the other player and finish resolving the stack; stop
+            // before passing the fresh empty-stack priority away to the opponent.
+            if d.kind == DecisionKind::Priority
+                && self.state.stack().is_empty()
+                && self.state.triggers().is_empty()
+            {
+                break;
+            }
             match d.kind {
                 DecisionKind::Priority => {
                     self.pick(&d, |opt| matches!(opt, Opt::Pass), "pass priority");
@@ -265,7 +273,22 @@ impl Harness {
             self.give(seat, card_name, Zone::Hand);
         }
         let d = self.decide();
-        assert_eq!(d.kind, DecisionKind::Priority);
+        assert_eq!(
+            d.kind,
+            DecisionKind::Priority,
+            "expected Priority for {card_name} at {:?} {:?}, got {:?} ({:?}); P0 emblems: {:?}",
+            self.state.turn().active(),
+            self.state.turn().step(),
+            d.kind,
+            d.prompt.purpose,
+            (0..self.state.player(Seat::P0).emblems().len())
+                .filter_map(|i| {
+                    self.state
+                        .emblem_object(Seat::P0, i)
+                        .map(|o| self.state.definition_name(&self.table, o.slot))
+                })
+                .collect::<Vec<_>>()
+        );
         assert_eq!(d.player, seat);
         let idx = d
             .candidates
@@ -282,6 +305,32 @@ impl Harness {
             });
         self.choose(Choice(idx as u16));
         self.resolve_all(next_room, card_name);
+    }
+
+    /// Like [`cast_and_resolve`], except that it does nothing when an emblem forbids `seat` from
+    /// casting `card_name` (as Narset Transcendent's emblem forbids opponents' noncreature spells).
+    fn try_cast_and_resolve(&mut self, seat: Seat, card_name: &str) {
+        let already_in_hand = self
+            .state
+            .hand_by_definition(seat)
+            .as_slice()
+            .iter()
+            .any(|&slot| self.state.definition_name(&self.table, slot) == card_name);
+        if !already_in_hand {
+            self.give(seat, card_name, Zone::Hand);
+        }
+        let d = self.decide();
+        assert_eq!(d.kind, DecisionKind::Priority);
+        assert_eq!(d.player, seat);
+        if let Some(idx) = d.candidates.options().position(|opt| {
+            matches!(
+                opt,
+                Opt::Cast { slot, .. } if self.state.definition_name(&self.table, slot) == card_name
+            )
+        }) {
+            self.choose(Choice(idx as u16));
+            self.resolve_all(None, card_name);
+        }
     }
 
     /// Has P0, who has priority, activate ability `index` of the object in `slot`, and resolves it.
@@ -642,7 +691,7 @@ fn every_emblem_ability_resolves() {
         // (exercising draw, step, and combat triggers). An emblem may end the game (e.g. a
         // combat-damage loss trigger), in which case stop advancing and verify coverage.
         if harness.advance_to(Seat::P1, TurnStep::PrecombatMain, Some(Seat::P0)) {
-            harness.cast_and_resolve(Seat::P1, INSTANT.name, None);
+            harness.try_cast_and_resolve(Seat::P1, INSTANT.name);
             if harness.advance_to(Seat::P0, TurnStep::PrecombatMain, Some(Seat::P1))
                 && harness.advance_to(Seat::P1, TurnStep::PrecombatMain, None)
                 && harness.advance_to(Seat::P0, TurnStep::PrecombatMain, None)

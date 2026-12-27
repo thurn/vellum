@@ -61,10 +61,22 @@ pub(in crate::derive::position) fn add_counted_sacrifices(
     def: &CardDef,
     board: &mut Vec<Permanent>,
 ) {
+    add_counted_action(def, board, CostAction::Sacrifice);
+}
+
+/// Supply enough distinct untapped permanents for a spell that costs tapping several permanents.
+pub(in crate::derive::position) fn add_counted_taps(def: &CardDef, board: &mut Vec<Permanent>) {
+    add_counted_action(def, board, CostAction::Tap);
+}
+
+fn add_counted_action(def: &CardDef, board: &mut Vec<Permanent>, action: CostAction) {
     for part in def.faces.iter().flat_map(|face| face.additional_cost) {
-        let CostPart::Chosen(CostAction::Sacrifice, chosen) = part else {
+        let CostPart::Chosen(part_action, chosen) = part else {
             continue;
         };
+        if *part_action != action {
+            continue;
+        }
         let Measure::Count(count @ 2..) = chosen.measure else {
             continue;
         };
@@ -93,4 +105,38 @@ pub(in crate::derive::position) fn add_counted_sacrifices(
             board.push(permanent);
         }
     }
+}
+
+/// Supply one exiled card owned by P0 for each target of `def` that aims at an exiled card.
+pub(in crate::derive::position) fn exiled_targets(def: &CardDef) -> Vec<&'static str> {
+    static ALL_CARDS: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
+    let mut out = Vec::new();
+    for (filter, zone, _) in super::target_filters(def) {
+        if zone != Zone::Exile {
+            continue;
+        }
+        let cards = ALL_CARDS.get_or_init(|| {
+            let mut list: Vec<&'static CardDef> = crate::derive::partner_cards()
+                .iter()
+                .chain(crate::CARDS.from_store())
+                .copied()
+                .collect();
+            list.sort_by_key(|card| {
+                let face = card.front();
+                (face.abilities.len(), face.cost.mana_value(), card.name)
+            });
+            list
+        });
+        let found = cards.iter().copied().find(|card| {
+            card.name != def.name
+                && !out.contains(&card.name)
+                && matches(filter, P0, &|part| {
+                    printed(part, Permanent::new(card.name), card.front(), Zone::Exile)
+                }) == Some(true)
+        });
+        if let Some(card) = found {
+            out.push(card.name);
+        }
+    }
+    out
 }

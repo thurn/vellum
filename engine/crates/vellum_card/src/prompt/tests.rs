@@ -212,6 +212,7 @@ const NUMBERED: &[&str] = &[
     "guess-mana-value",
     "artifact-or-color",
     "may-prevent",
+    "reveal-as-enters",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
