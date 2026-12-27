@@ -105,6 +105,11 @@ enum Then<L: Layout> {
     CarryOut(On<L>),
     /// The shield's timestamp, its rider and the target chosen when the spell was cast.
     Offer(u16, On<L>, ObjectRef<L>),
+    /// The spell deals that much to its second target, asking nothing: the shield's timestamp, its
+    /// rider and that target ([`ShieldFilter::DealsTo`]).
+    ///
+    /// [`ShieldFilter::DealsTo`]: crate::state::ShieldFilter::DealsTo
+    Deal(u16, On<L>, Recipient<L>),
 }
 
 /// What follows for the damage one ability or shield prevented so far.
@@ -329,24 +334,43 @@ impl<L: Layout> Prevented<L> {
     /// CR 615.5). A second shield from the same card has its own timestamp.
     pub(super) fn prevented_by(
         &mut self,
+        s: &State<L>,
         shield: crate::state::ShieldAt<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
         use crate::state::ShieldFilter;
-        if let ShieldFilter::Then(rider) = shield.shield.filter {
-            return self.shield_rider((shield.source, rider), amount);
-        }
-        let ShieldFilter::Linked(link) = shield.shield.filter else {
-            return Ok(());
-        };
-        let spell = link.spell();
-        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
-        let on = On {
+        let on = |face, ability| On {
             card: shield.source,
-            face: link.face,
-            ability: link.ability,
+            face,
+            ability,
         };
-        let then = Then::Offer(shield.timestamp, on, link.target());
+        let (spell, then) = match shield.shield.filter {
+            ShieldFilter::Then(rider) => {
+                return self.shield_rider((shield.source, rider), amount);
+            }
+            ShieldFilter::Linked(link) => {
+                let on = on(link.face, link.ability);
+                (
+                    link.spell(),
+                    Then::Offer(shield.timestamp, on, link.target()),
+                )
+            }
+            ShieldFilter::DealsTo(link) => {
+                let (on, to) = (on(link.face, link.ability), link.target());
+                let to = Recipient::Permanent(to);
+                (link.spell(), Then::Deal(shield.timestamp, on, to))
+            }
+            ShieldFilter::DealsToPlayer(rider) => {
+                let on = on(rider.face, rider.ability);
+                let to = Recipient::Player(rider.player);
+                (rider.spell, Then::Deal(shield.timestamp, on, to))
+            }
+            ShieldFilter::Any
+            | ShieldFilter::Source(_)
+            | ShieldFilter::Permanents(_)
+            | ShieldFilter::Sources(_) => return Ok(()),
+        };
+        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
         if let Some(row) = self
             .cards
             .as_mut_slice()
@@ -359,7 +383,9 @@ impl<L: Layout> Prevented<L> {
         }
         self.cards.push(Some(Cards {
             by: Some(spell),
-            you: shield.player.expect("a linked shield is on a player"),
+            // The player it is on made a linked shield. A shield on a creature asks nobody
+            // anything, and what the game keeps of its spell says who controls the damage.
+            you: (shield.player).unwrap_or_else(|| s.turn().active()),
             ability: None,
             then,
             amount,
@@ -502,6 +528,10 @@ impl<L: Layout> Prevented<L> {
                 offer_damage(game, cards, on, target)?;
                 continue;
             }
+            if let Then::Deal(_, on, to) = cards.then {
+                deal_prevented(game, cards, on, to)?;
+                continue;
+            }
             if let Then::CarryOut(on) = cards.then {
                 carry_out(game, cards, on)?;
                 continue;
@@ -514,7 +544,7 @@ impl<L: Layout> Prevented<L> {
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
-                    Then::Trigger(..) | Then::CarryOut(_) | Then::Offer(..) => 0,
+                    Then::Trigger(..) | Then::CarryOut(_) | Then::Offer(..) | Then::Deal(..) => 0,
                 };
                 for _ in 0..times {
                     if let Some(by) = cards.by {
@@ -550,16 +580,9 @@ fn offer_damage<L: Layout>(
     target: ObjectRef<L>,
 ) -> Result<(), Full> {
     use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
-    use vellum_card::{Prompt, Purpose, Types};
+    use vellum_card::{Prompt, Purpose};
     let Some(spell) = row.by else { return Ok(()) };
-    if row.amount.is_zero()
-        || game.state.permanent(target).is_none()
-        || !game.state.derived(target.slot).types.intersects(
-            Types::CREATURE
-                .union(Types::PLANESWALKER)
-                .union(Types::BATTLE),
-        )
-    {
+    if row.amount.is_zero() || !can_be_dealt(game.state, target) {
         return Ok(());
     }
     crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
@@ -576,23 +599,66 @@ fn offer_damage<L: Layout>(
     .about(Bitboard::single(target.slot));
     let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
     if choice.candidates.option(answer) == Some(Opt::Yes) {
-        // The spell deals its damage after the original event (CR 615.5). Even
-        // when several sources dealt that damage, this hit triggers on its own.
-        let together = game.state.deals_at_once();
-        game.state.set_dealing_at_once(false);
-        game.sink.enter_source(|| spell);
-        let result = crate::combat::damage::deal(
-            game,
-            spell,
-            Recipient::Permanent(target),
-            row.amount,
-            false,
-        );
-        game.sink.leave();
-        game.state.set_dealing_at_once(together);
-        result?;
+        spell_deals(game, spell, Recipient::Permanent(target), row.amount)?;
     }
     Ok(())
+}
+
+/// Whether damage can be dealt to `target`: it is on the battlefield as the object it was, and a
+/// creature, a planeswalker or a battle now (see CR 120.1).
+fn can_be_dealt<L: Layout>(s: &State<L>, target: ObjectRef<L>) -> bool {
+    use vellum_card::Types;
+    let dealt = Types::CREATURE.union(Types::PLANESWALKER);
+    s.permanent(target).is_some()
+        && s.derived(target.slot)
+            .types
+            .intersects(dealt.union(Types::BATTLE))
+}
+
+/// Has `spell` deal its damage after the original event (CR 615.5). Even when several sources
+/// dealt that damage, this hit triggers on its own.
+fn spell_deals<L: Layout>(
+    game: &mut Game<'_, L>,
+    spell: ObjectRef<L>,
+    to: Recipient<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let together = game.state.deals_at_once();
+    game.state.set_dealing_at_once(false);
+    game.sink.enter_source(|| spell);
+    // Another shield may prevent part of this, and what it does comes after the rest is dealt.
+    let mut prevented = Prevented::while_replacing(game.state);
+    let kept = prevented.as_mut();
+    let result = crate::combat::damage::dealt(game, spell, to, amount, false, false, kept);
+    game.sink.leave();
+    game.state.set_dealing_at_once(together);
+    result?;
+    prevented.map_or(Ok(()), |prevented| prevented.put(game))
+}
+
+/// "If damage is prevented this way, [this] deals that much damage to any target": the spell deals
+/// it to its second target with no choice for anyone (see CR 615.5). The target was checked as the
+/// spell resolved, so protection from being targeted gained since changes nothing. A permanent that
+/// has left, or a player who has left the game, is dealt none.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the shield identifies its printed rider"
+)]
+fn deal_prevented<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: On<L>,
+    to: Recipient<L>,
+) -> Result<(), Full> {
+    let dealt = match to {
+        Recipient::Permanent(target) => can_be_dealt(game.state, target),
+        Recipient::Player(player) => game.state.players().contains(player),
+    };
+    let Some(spell) = row.by.filter(|_| dealt) else {
+        return Ok(());
+    };
+    crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    spell_deals(game, spell, to, row.amount)
 }
 
 /// The reflexive ability at `then` of the face whose `ability` the permanent in `by` applied to

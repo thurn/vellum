@@ -252,7 +252,8 @@ kinds! {
         /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
         CreaturesExiled = "creatures of theirs exiled this turn" => None,
         /// Which kinds of permanent entered the battlefield under the player's control this turn,
-        /// of those `vellum_card`'s `Condition::EnteredThisTurnUnder` asks about: one bit for
+        /// of those `vellum_card`'s `Condition::EnteredThisTurnUnder` and, of last turn's count,
+        /// `Condition::EnteredLastTurnUnder` ask about: one bit for
         /// each filter, by its number in [`crate::trackers::Tallies::entry_filters`]. Noted as
         /// each enters (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
         /// permanent enters the battlefield."

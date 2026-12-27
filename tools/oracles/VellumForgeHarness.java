@@ -2729,8 +2729,22 @@ public final class VellumForgeHarness {
             }
         }
 
-        void chooseTargets(Player player, SpellAbility sa, Integer divided) {
+        /**
+         * The parts of `sa` in the order the card prints their targets. Forge puts "deals that much
+         * damage to any target" before the prevention shield it follows on the card, and the shield
+         * names its parent's target as the one dealt the damage.
+         */
+        static List<SpellAbility> partsAsPrinted(SpellAbility sa) {
+            List<SpellAbility> parts = new ArrayList<>();
             for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
+                boolean first = !parts.isEmpty() && "ParentTarget".equals(part.getParam("ShieldEffectTarget"));
+                parts.add(first ? parts.size() - 1 : parts.size(), part);
+            }
+            return parts;
+        }
+
+        void chooseTargets(Player player, SpellAbility sa, Integer divided) {
+            for (SpellAbility part : partsAsPrinted(sa)) {
                 if (!part.usesTargeting()) {
                     continue;
                 }

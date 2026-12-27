@@ -179,6 +179,35 @@ pub const fn prevent_next_combat_damage_to_players(creature: Objects, then: u8) 
     }
 }
 
+/// "Prevent the next X damage that would be dealt to target creature this turn, where X is
+/// [amount]. If damage is prevented this way, [this spell] deals that much damage to any target",
+/// as Acolyte's Reward says. The spell has two targets, the creature and then the "any target"
+/// ([`crate::TargetSpec::any_target`]). `then` is the place on the face of the ability
+/// [`deals_prevented_damage`]. The shield prevents damage as often as it takes to use it up, and
+/// each time the spell deals as much to its second target right afterward, asking nothing (see
+/// CR 615.5). A second target that was illegal as the spell resolved, or that has left since, is
+/// dealt none, and the damage is prevented all the same.
+pub const fn prevent_next_amount_then(amount: &'static Amount, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(Objects::Target(SpecIx::new(0))),
+        prevention: Prevention::NextAmount(amount),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
+/// "Deals that much damage to any target", of a spell whose second target that is: the effect of
+/// the ability that [`prevent_next_amount_then`] names, written
+/// `Ability::replacing(&Replacement::IF_PREVENTED).effect(&deals_prevented_damage())`.
+pub const fn deals_prevented_damage() -> Effect {
+    Effect::DealDamage {
+        to: Recipients::target(SpecIx::new(1)),
+        amount: Amount::Carried,
+    }
+}
+
 /// "Prevent all combat damage that would be dealt to players this turn", as Commencement of
 /// Festivities says: a shield on each player. Damage to permanents, planeswalkers among them, and
 /// damage that isn't combat damage are dealt as usual.

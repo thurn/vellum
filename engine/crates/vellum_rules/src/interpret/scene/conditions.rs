@@ -641,7 +641,15 @@ impl<L: Layout> Scene<'_, L> {
                 another,
             } => self
                 .players(players)
-                .any(|p| self.entered_under(p, filter, another)),
+                .any(|p| self.entered_under(p, vellum_card::Span::ThisTurn, filter, another)),
+            // The same, kept as the turn ended (`State::begin_turn`).
+            Condition::EnteredLastTurnUnder {
+                players,
+                filter,
+                another,
+            } => self
+                .players(players)
+                .any(|p| self.entered_under(p, vellum_card::Span::LastTurn, filter, another)),
             // Noted as each was sacrificed (`State::note_sacrificed_kinds`).
             Condition::SacrificedThisTurn(players, filter) => self
                 .players(players)
@@ -758,19 +766,25 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
-    /// Whether a permanent that `filter` accepted entered under `player`'s control this turn,
-    /// with `another` one that is not the ability's source: a second one entered, or the one
+    /// Whether a permanent that `filter` accepted entered under `player`'s control in the turn
+    /// `span` names, with `another` one that is not the ability's source: a second one entered, or the one
     /// that did is not the source. A source that has left remembers nothing, and the answer
     /// was true as the ability triggered.
-    fn entered_under(&self, player: Seat, filter: &Filter, another: bool) -> bool {
-        let (once, again) = self.s.entry_kind(self.t, filter, player);
+    fn entered_under(
+        &self,
+        player: Seat,
+        span: vellum_card::Span,
+        filter: &Filter,
+        another: bool,
+    ) -> bool {
+        let (once, again) = self.s.entry_kind(self.t, span, filter, player);
         if !another {
             return once;
         }
         again
             || once
                 && self.source().is_none_or(|source| {
-                    !self.s.first_to_enter(self.t, source.slot, player, filter)
+                    !(self.s).first_to_enter(self.t, source.slot, span, player, filter)
                 })
     }
 

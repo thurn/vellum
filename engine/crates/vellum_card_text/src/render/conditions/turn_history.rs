@@ -220,6 +220,31 @@ impl Ctx {
         format!("{what} entered the battlefield under {whose} control this turn")
     }
 
+    /// "You had another creature enter the battlefield under your control last turn"
+    /// ([`crate::Condition::EnteredLastTurnUnder`]).
+    pub(super) fn had_enter_last_turn(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        another: bool,
+        positive: bool,
+    ) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        let had = if positive || who.starts_with("no ") {
+            "had"
+        } else {
+            "didn't have"
+        };
+        let noun = self.noun(filter, Kind::Permanent);
+        let what = if another {
+            format!("another {}", noun.singular(Kind::Permanent))
+        } else {
+            noun.indefinite(Kind::Permanent)
+        };
+        let whose = self.possessive(players);
+        format!("{who} {had} {what} enter the battlefield under {whose} control last turn")
+    }
+
     /// "You've sacrificed a Food this turn" ([`crate::Condition::SacrificedThisTurn`]).
     pub(super) fn sacrificed_this_turn(
         &mut self,

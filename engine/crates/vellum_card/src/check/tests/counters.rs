@@ -8,8 +8,9 @@ use crate::continuous::{ChosenKind, Replacement};
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
-    add_counters, choose, draw, for_each_color, prevent_all_damage_by, prevent_all_damage_from,
-    prevent_damage, prevent_next_damage_then, put_onto_battlefield, sequence, target, those, you,
+    add_counters, choose, deals_prevented_damage, draw, for_each_color, prevent_all_damage_by,
+    prevent_all_damage_from, prevent_damage, prevent_next_amount_then, prevent_next_damage_then,
+    put_onto_battlefield, sequence, target, those, you,
 };
 use crate::effect::{
     Amount, Effect, Objects, Players, PreventSide, Prevention, PutOnto, Recipients,
@@ -116,6 +117,32 @@ fn a_prevention_rider_names_a_reflexive_ability() {
     assert_eq!(checked(REFLEXIVE), Ok(()));
     assert_eq!(checked(ENTERS), Err(Malformed::PreventionRider));
     assert_eq!(checked(&[SHIELD]), Err(Malformed::PreventionRider));
+}
+
+#[test]
+fn a_spell_deals_what_its_shield_prevents_to_its_second_target() {
+    const TWO: &[TargetSpec] = &[TargetSpec::creature(), TargetSpec::any_target()];
+    const SHIELD: Effect = prevent_next_amount_then(&Amount::Fixed(2), 1);
+    const DEALS: Ability =
+        Ability::replacing(&Replacement::IF_PREVENTED).effect(&deals_prevented_damage());
+    const SPELL: &[Ability] = &[Ability::spell().targeting(TWO).effect(&SHIELD), DEALS];
+    const ONE_TARGET: &[Ability] = &[
+        Ability::spell()
+            .targeting(&[TargetSpec::creature()])
+            .effect(&SHIELD),
+        DEALS,
+    ];
+    const NO_RIDER: &[Ability] = &[Ability::spell().targeting(TWO).effect(&SHIELD)];
+    const NOT_A_SPELL: &[Ability] = &[
+        Ability::triggered(&Trigger::ENTERS)
+            .targeting(TWO)
+            .effect(&SHIELD),
+        DEALS,
+    ];
+    assert_eq!(checked(SPELL), Ok(()));
+    assert!(checked(ONE_TARGET).is_err());
+    assert_eq!(checked(NO_RIDER), Err(Malformed::PreventionRider));
+    assert!(checked(NOT_A_SPELL).is_err());
 }
 
 #[test]

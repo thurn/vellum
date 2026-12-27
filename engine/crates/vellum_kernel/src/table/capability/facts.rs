@@ -644,7 +644,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`]), of the permanents that entered
-/// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
+/// ([`Condition::EnteredThisTurnUnder`], [`Condition::EnteredLastTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
 /// ([`Condition::CrewedThisTurnBy`]), the moves between zones that a tally
 /// counts ([`Tally::ZoneMoves`]), the kinds of counter removed from permanents
@@ -684,9 +684,14 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             ) => {
                 add(&mut found.damager, sources);
             }
-            Node::Condition(&Condition::EnteredThisTurnUnder {
-                filter, another, ..
-            }) => {
+            Node::Condition(
+                &(Condition::EnteredThisTurnUnder {
+                    filter, another, ..
+                }
+                | Condition::EnteredLastTurnUnder {
+                    filter, another, ..
+                }),
+            ) => {
                 add(&mut found.entry, filter);
                 found.ranks_entries |= another;
             }

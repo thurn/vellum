@@ -24,7 +24,7 @@ use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Shield<L: Layout = Small> {
-    pub limit: ShieldLimit,
+    pub limit: ShieldLimit<L>,
     pub scope: ShieldScope,
     pub filter: ShieldFilter<L>,
 }
@@ -60,6 +60,37 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// One shield on its controller for damage to that player and their permanents.
     /// The shield's timestamp identifies the rider even when two spells name one target.
     Linked(LinkedRider<L>),
+    /// Damage from any source, as [`ShieldFilter::Any`], and the spell that made the shield deals
+    /// as much to its second target right after the shield prevents some: "If damage is prevented
+    /// this way, [this] deals that much damage to any target" (see CR 615.5). Acolyte's Reward.
+    DealsTo(LinkedRider<L>),
+    /// [`ShieldFilter::DealsTo`] of a spell whose second target is a player.
+    DealsToPlayer(PlayerRider<L>),
+}
+
+impl<L: Layout> ShieldFilter<L> {
+    /// The spell that will deal damage because of what the shield prevents, and the permanent it
+    /// is dealt to, if it is one.
+    pub fn dealing(self) -> Option<(ObjectRef<L>, Option<ObjectRef<L>>)> {
+        match self {
+            Self::Linked(link) | Self::DealsTo(link) => Some((link.spell(), Some(link.target()))),
+            Self::DealsToPlayer(rider) => Some((rider.spell, None)),
+            Self::Any
+            | Self::Source(_)
+            | Self::Permanents(_)
+            | Self::Sources(_)
+            | Self::Then(_) => None,
+        }
+    }
+}
+
+/// The original spell and the player who is its second target ([`ShieldFilter::DealsToPlayer`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PlayerRider<L: Layout = Small> {
+    pub spell: ObjectRef<L>,
+    pub player: Seat,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
 }
 
 /// The original spell and its target. Grouping the two slots together saves the
@@ -106,6 +137,19 @@ impl<L: Layout> LinkedRider<L> {
     }
 }
 
+impl<L: Layout> LinkedRider<L> {
+    fn relayout<M: Layout>(self) -> LinkedRider<M> {
+        LinkedRider {
+            spell_slot: slot(self.spell_slot),
+            target_slot: slot(self.target_slot),
+            spell_incarnation: self.spell_incarnation,
+            target_incarnation: self.target_incarnation,
+            face: self.face,
+            ability: self.ability,
+        }
+    }
+}
+
 impl<L: Layout> std::hash::Hash for LinkedRider<L> {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         // ObjectRef hashes each incarnation relative to the current object for repetition.
@@ -142,7 +186,7 @@ pub struct FilterAt {
 
 /// When a prevention shield is used up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ShieldLimit {
+pub enum ShieldLimit<L: Layout = Small> {
     /// Prevents all matching damage until its duration expires (see [CR 615.3]).
     ///
     /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
@@ -156,7 +200,7 @@ pub enum ShieldLimit {
     /// by 1."
     ///
     /// [CR 615.7]: https://yawgatog.com/resources/magic-rules/#R6157
-    Next(u8),
+    Next(L::Count),
 }
 
 /// Which side of a damage event a shield matches and whether it requires combat damage.
@@ -288,7 +332,11 @@ impl<L: Layout> Relayout for Payload<L> {
                 scope,
                 filter,
             }) => Payload::Prevent(Shield {
-                limit,
+                limit: match limit {
+                    ShieldLimit::All => ShieldLimit::All,
+                    ShieldLimit::NextTime => ShieldLimit::NextTime,
+                    ShieldLimit::Next(left) => ShieldLimit::Next(number(left)),
+                },
                 scope,
                 filter: match filter {
                     ShieldFilter::Any => ShieldFilter::Any,
@@ -301,14 +349,19 @@ impl<L: Layout> Relayout for Payload<L> {
                     }),
                     ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
                     ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
-                    ShieldFilter::Linked(link) => ShieldFilter::Linked(LinkedRider {
-                        spell_slot: slot(link.spell_slot),
-                        target_slot: slot(link.target_slot),
-                        spell_incarnation: link.spell_incarnation,
-                        target_incarnation: link.target_incarnation,
-                        face: link.face,
-                        ability: link.ability,
-                    }),
+                    ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
+                    ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
+                    ShieldFilter::DealsToPlayer(rider) => {
+                        ShieldFilter::DealsToPlayer(PlayerRider {
+                            spell: ObjectRef {
+                                slot: slot(rider.spell.slot),
+                                incarnation: rider.spell.incarnation,
+                            },
+                            player: rider.player,
+                            face: rider.face,
+                            ability: rider.ability,
+                        })
+                    }
                     ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
                         by: rider.by.map(|by| ObjectRef {
                             slot: slot(by.slot),
@@ -342,8 +395,11 @@ pub struct ShieldAt<L: Layout = Small> {
 impl<L: Layout> State<L> {
     /// The resolving spell can deal damage through this shield after it has left the stack.
     pub(crate) fn shield_spell(&self, object: ObjectRef<L>) -> bool {
-        self.effects.of(Kinds::PREVENTION).iter().any(|entry| matches!(entry.payload,
-            Payload::Prevent(Shield { filter: ShieldFilter::Linked(link), .. }) if link.spell() == object))
+        self.effects.of(Kinds::PREVENTION).iter().any(|entry| {
+            matches!(entry.payload,
+            Payload::Prevent(Shield { filter, .. })
+                if filter.dealing().is_some_and(|(spell, _)| spell == object))
+        })
     }
 
     /// The objects named by waiting replacement and prevention effects.
@@ -419,6 +475,8 @@ impl<L: Layout> State<L> {
                         ShieldFilter::Any
                         | ShieldFilter::Source(_)
                         | ShieldFilter::Sources(_)
+                        | ShieldFilter::DealsTo(_)
+                        | ShieldFilter::DealsToPlayer(_)
                         | ShieldFilter::Then(_) => shield.scope.matches(
                             e.affected == recipient,
                             e.affected == source,
@@ -482,17 +540,12 @@ impl<L: Layout> State<L> {
         let (prevented, left) = match shield.limit {
             ShieldLimit::All => return amount,
             ShieldLimit::Next(left) => {
-                let prevented = amount.min(L::Count::from(left));
-                // The shield bounds the prevented amount by its byte-sized remainder.
-                (
-                    prevented,
-                    left - u8::try_from(crate::Number::to_i64(prevented))
-                        .expect("bounded by the shield"),
-                )
+                let prevented = amount.min(left);
+                (prevented, left - prevented)
             }
-            ShieldLimit::NextTime => (amount, 0),
+            ShieldLimit::NextTime => (amount, L::Count::default()),
         };
-        if left > 0 {
+        if left > L::Count::default() {
             shield.limit = ShieldLimit::Next(left);
             return prevented;
         }
@@ -515,12 +568,8 @@ impl<L: Layout> ContinuousEffect<L> {
         }) = self.payload
         {
             Some(chosen.object)
-        } else if let Payload::Prevent(Shield {
-            filter: ShieldFilter::Linked(link),
-            ..
-        }) = self.payload
-        {
-            Some(link.target())
+        } else if let Payload::Prevent(Shield { filter, .. }) = self.payload {
+            filter.dealing().and_then(|(_, target)| target)
         } else {
             None
         }

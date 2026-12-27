@@ -462,6 +462,39 @@ fn player_condition_parts(
             }
             out
         }
+        Condition::EnteredLastTurnUnder {
+            players: who,
+            filter,
+            another,
+        } => {
+            let entered = |players, filter, another| Condition::EnteredLastTurnUnder {
+                players,
+                filter,
+                another,
+            };
+            let mut out = history_parts(
+                who,
+                filter,
+                |players, filter| entered(players, filter, another),
+                Scope::Battlefield,
+                rebuild,
+                valid,
+            );
+            let this_turn = Condition::EnteredThisTurnUnder {
+                players: who,
+                filter,
+                another,
+            };
+            for (name, changed) in [
+                ("another flipped", entered(who, filter, !another)),
+                ("this turn", this_turn),
+            ] {
+                if valid(rebuild(changed)) {
+                    out.push((name.to_owned(), changed));
+                }
+            }
+            out
+        }
         Condition::AsCast(inner) => {
             let mut out = Vec::new();
             // Asked as the spell resolves, not as it was cast.

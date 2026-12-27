@@ -443,7 +443,11 @@ impl Scope<'_> {
 
     /// The kind of thing the ability's `target`th target is, if it has one.
     pub(super) const fn target(self, target: SpecIx) -> Option<TargetKind> {
-        let targets = self.ability.targets();
+        let targets = if super::prevention::deals_to_second_target(self.ability) {
+            super::prevention::spells_targets(self.face)
+        } else {
+            self.ability.targets()
+        };
         if target.index() < targets.len() {
             Some(targets[target.index()].kind)
         } else {
@@ -591,6 +595,9 @@ impl Scope<'_> {
                 both(self.players(attacker), self.players(defender))
             }
             Condition::EnteredThisTurnUnder {
+                players, filter, ..
+            }
+            | Condition::EnteredLastTurnUnder {
                 players, filter, ..
             }
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),

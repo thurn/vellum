@@ -556,6 +556,14 @@ pub enum Condition {
         filter: &'static Filter,
         another: bool,
     },
+    /// [`Condition::EnteredThisTurnUnder`] of the turn before this one, whoever took it: "if you
+    /// had another creature enter the battlefield under your control last turn" (Ephara, God of
+    /// the Polis). Only a trigger's condition or a resolving ability reads it.
+    EnteredLastTurnUnder {
+        players: Players,
+        filter: &'static Filter,
+        another: bool,
+    },
     /// "If you've sacrificed a Food this turn" (Bonecache Overseer): at least one of the
     /// players sacrificed this turn a permanent that the filter accepted as it last existed on
     /// the battlefield ([CR 701.21a]): "To sacrifice a permanent, its controller moves it from
@@ -696,6 +704,7 @@ impl Condition {
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::EnteredLastTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
             Condition::CrewedThisTurnBy(filter) => filter.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
@@ -827,6 +836,7 @@ impl Condition {
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::DealtCombatDamageWith { .. }
                 | Condition::EnteredThisTurnUnder { .. }
+                | Condition::EnteredLastTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)
                 | Condition::DealtExcessDamage(_)
                 | Condition::ActivatedAtLeastThisTurn(_)

@@ -699,23 +699,19 @@ fn linked_order<L: Layout>(
         choices.push(Some(choice))?;
     }
     for shield in s.shields_for(super::subject(p.to), p.source, p.combat) {
-        let crate::state::ShieldFilter::Linked(link) = shield.shield.filter else {
+        let Some((_, Some(target))) = shield.shield.filter.dealing() else {
             continue;
         };
-        let (spell, target) = (link.spell(), link.target());
         if choices.iter().flatten().any(|choice| {
             choice.shown == Some(target.slot) && choice.key != Key::Shield(shield.timestamp)
-        }) && matches!(
-            s.object(spell.slot).zone(),
-            crate::state::Zone::Graveyard | crate::state::Zone::Exile
-        ) && s.card_behind(spell.slot) == Some(shield.source)
+        }) && let Some(card) = super::shields::dealing_card(s, &shield)
             && let Some(choice) = choices
                 .as_mut_slice()
                 .iter_mut()
                 .flatten()
                 .find(|c| c.key == Key::Shield(shield.timestamp))
         {
-            choice.shown = Some(spell.slot);
+            choice.shown = Some(card);
         }
     }
     ask(game, p, choices.as_slice(), first)

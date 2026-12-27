@@ -199,7 +199,7 @@ enum Key<S> {
 enum Change {
     /// Prevents all of it without using up a shield.
     PreventAll,
-    /// Prevents all of it and offers damage to the shield's original target.
+    /// Prevents what the shield can, and its spell deals or offers damage to its target.
     PreventLinked,
     /// Uses up a shield that prevents the next instance of damage (see [CR 615.8]),
     /// "regardless of how much damage that is."
@@ -448,7 +448,7 @@ fn prevented_by_shield<L: Layout>(
     let Some(shield) = shield else {
         return Ok(prevented);
     };
-    counters.prevented_by(shield, prevented)?;
+    counters.prevented_by(game.state(), shield, prevented)?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()
     {

@@ -10,6 +10,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 use crate::{names, props};
 
 mod by_creatures;
+mod dealt_back;
 mod excess;
 pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
@@ -732,6 +733,7 @@ const NONBASIC: &[Scenario] =
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::CHANNEL_HARM, prevention::SHIELD),
     (names::ARCBOND, prevention::WATCH),
+    (dealt_back::REWARD, dealt_back::DEALT_TO_ANY_TARGET),
     (names::STORMWILD_CAPRIDOR, prevention::NONCOMBAT),
     (SOLD, EXILE),
     (VOYAGER, RESOLUTIONS),

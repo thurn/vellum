@@ -341,6 +341,9 @@ impl<L: Layout> State<L> {
         }
         self.trackers = trackers;
         self.effects.forget_damage_sources();
+        if t.tallies().ranks_last_entries() {
+            self.age_first_entries();
+        }
         self.forget_used_this_turn();
         if t.can(Capability::FirstCounters) {
             self.forget_counters_put();

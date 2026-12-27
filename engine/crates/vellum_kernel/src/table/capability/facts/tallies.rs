@@ -45,6 +45,11 @@ pub(super) fn tally_reader<'a>(
             if another {
                 read_this_turn(reads, Count::EnteredKindsAgain);
             }
+        } else if let Node::Condition(&Condition::EnteredLastTurnUnder { another, .. }) = node {
+            read_last_turn(reads, Count::EnteredKinds);
+            if another {
+                read_last_turn(reads, Count::EnteredKindsAgain);
+            }
         } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::AttackedWithTotalPower(..)) = node {
@@ -89,6 +94,14 @@ pub(super) fn tally_reader<'a>(
                 reads.push((count, *span));
             }
         }
+    }
+}
+
+/// Adds the count of last turn to `reads`, once. It is kept of this turn too, since last turn's is
+/// this turn's as the turn ended.
+fn read_last_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
+    if !reads.contains(&(count, Span::LastTurn)) {
+        reads.push((count, Span::LastTurn));
     }
 }
 

@@ -110,6 +110,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::DamageToPlayer(_, amount) => {
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
+                Payload::Prevent(super::Shield {
+                    limit: super::ShieldLimit::Next(left),
+                    ..
+                }) => fits_number::<M::Count>("what is left of a shield", left.to_i64())?,
                 Payload::Move(_)
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)

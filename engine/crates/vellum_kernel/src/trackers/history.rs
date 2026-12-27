@@ -9,7 +9,7 @@ use super::Count;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number as _};
+use crate::layout::{Layout, Number as _, Queue as _};
 use crate::memos::{Memo, Met};
 use crate::player_set::PlayerSet;
 use crate::state::State;
@@ -372,15 +372,19 @@ impl<L: Layout> State<L> {
         self.noted_kind(t, Count::CombatDamageDealtKinds, filters, filter, player)
     }
 
-    /// Whether a permanent that `filter` accepted entered under `player`'s control this turn,
-    /// and whether a second one did, for a filter some card of the game asks about
-    /// ([`super::Tallies::entry_filters`]).
-    pub fn entry_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> (bool, bool) {
-        let filters = t.tallies().entry_filters();
-        (
-            self.noted_kind(t, Count::EnteredKinds, filters, filter, player),
-            self.noted_kind(t, Count::EnteredKindsAgain, filters, filter, player),
-        )
+    /// Whether a permanent that `filter` accepted entered under `player`'s control in the turn
+    /// `span` names, this one or the last, and whether a second one did, for a filter some card of
+    /// the game asks about ([`super::Tallies::entry_filters`]).
+    pub fn entry_kind(
+        &self,
+        t: &GameTable,
+        span: Span,
+        filter: &Filter,
+        player: Seat,
+    ) -> (bool, bool) {
+        let bit = bit_of(t.tallies().entry_filters(), filter);
+        let noted = |count| self.counted(t, count, span, player).to_i64() & bit != 0;
+        (noted(Count::EnteredKinds), noted(Count::EnteredKindsAgain))
     }
 
     /// Whether `player` sacrificed a permanent this turn that `filter` accepted, for a filter
@@ -390,20 +394,43 @@ impl<L: Layout> State<L> {
         self.noted_kind(t, Count::SacrificedKinds, filters, filter, player)
     }
 
-    /// Whether the permanent in `slot` entered under `player`'s control this turn as the
-    /// first permanent that `filter` accepted ([`Memo::FirstEntry`]).
+    /// Whether the permanent in `slot` entered under `player`'s control in the turn `span` names as
+    /// the first permanent that `filter` accepted ([`Memo::FirstEntry`],
+    /// [`Memo::FirstEntryLastTurn`]).
     pub fn first_to_enter(
         &self,
         t: &GameTable,
         slot: L::Slot,
+        span: Span,
         player: Seat,
         filter: &Filter,
     ) -> bool {
         let bit = bit_of(t.tallies().entry_filters(), filter);
         self.memos(slot).iter().any(|memo| {
-            matches!(memo, Memo::FirstEntry(under, kinds)
-                if under == player && kinds.to_i64() & bit != 0)
+            let (entered, under, kinds) = if let Memo::FirstEntry(under, kinds) = memo {
+                (Span::ThisTurn, under, kinds)
+            } else if let Memo::FirstEntryLastTurn(under, kinds) = memo {
+                (Span::LastTurn, under, kinds)
+            } else {
+                return false;
+            };
+            entered == span && under == player && kinds.to_i64() & bit != 0
         })
+    }
+
+    /// Keeps what each permanent was the first to enter as this turn as that of last turn, and
+    /// forgets last turn's, as the next turn begins. Only in a game with
+    /// [`super::Tallies::ranks_last_entries`].
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn age_first_entries(&mut self) {
+        let done = (self.memos).end(|e| !matches!(e.memo, Memo::FirstEntryLastTurn(..)));
+        self.settle_ended(done);
+        for e in self.memos.entries.as_mut_slice() {
+            if let Memo::FirstEntry(under, kinds) = e.memo {
+                e.memo = Memo::FirstEntryLastTurn(under, kinds);
+            }
+        }
     }
 
     /// Whether the spell in `slot` was the first, and whether it was the second, spell that

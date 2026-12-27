@@ -440,6 +440,9 @@ impl Condition {
             | Condition::SacrificedThisTurn(players, filter)
             | Condition::EnteredThisTurnUnder {
                 players, filter, ..
+            }
+            | Condition::EnteredLastTurnUnder {
+                players, filter, ..
             } => {
                 players.walk(visit);
                 filter.walk(visit);

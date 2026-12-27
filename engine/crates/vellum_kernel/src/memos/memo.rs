@@ -565,6 +565,9 @@ pub enum Memo<L: Layout = Small> {
     DelvedKeywords([u8; 2]),
     /// Each "hexproof from [quality]" of those cards, packed likewise. Never empty.
     DelvedHexproof([u8; 2]),
+    /// [`Memo::FirstEntry`] of the turn before this one, kept only in a game with a card that asks
+    /// about last turn ([`State::age_first_entries`]). Ends as the next turn begins.
+    FirstEntryLastTurn(Seat, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -629,7 +632,8 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
             | Memo::Met(..)
-            | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
+            | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
             | Memo::Protector(_)
             | Memo::GiftTo(_)
@@ -746,7 +750,8 @@ impl<L: Layout> Memo<L> {
             | Memo::BlockedThisTurn
             | Memo::DeclaredThisCombat
             | Memo::Met(..)
-            | Memo::FirstEntry(..) => Zone::Battlefield,
+            | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::ExiledBy(_)
             | Memo::LastChosenBy(_)

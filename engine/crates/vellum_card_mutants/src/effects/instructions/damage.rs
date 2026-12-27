@@ -110,6 +110,15 @@ pub(super) fn preventing(
             }
             near
         }
+        // The next instance of damage, and each near amount.
+        Prevention::NextAmount(amount) => {
+            let mut near = vec![("the next time".to_owned(), Prevention::NextTime)];
+            near.extend(
+                (amounts(*amount).into_iter())
+                    .map(|(name, amount)| (name, Prevention::NextAmount(leak(amount)))),
+            );
+            near
+        }
     };
     for (name, prevention) in preventions {
         add(

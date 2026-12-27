@@ -117,6 +117,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
@@ -219,6 +220,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
@@ -313,6 +315,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
@@ -496,6 +499,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)
@@ -771,6 +775,7 @@ pub fn holds<L: Layout>(
         | Condition::CastFrom(..)
         | Condition::EnteredOrCastFromYour(_)
         | Condition::ChoseOtherRingBearer
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::AttackingBattle(_)

@@ -257,6 +257,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..)
             | Memo::HeldAsCast(_)
             | Memo::AmountAsCast(..)
             | Memo::CrewedByKinds(_)

@@ -127,8 +127,13 @@ impl Effect {
                 }
                 ToneAcc::None
             }
-            Effect::PreventDamage { to, .. } => {
-                tone_if(is_target_recipient(to, target), TargetTone::Beneficial)
+            Effect::PreventDamage { to, then, .. } => {
+                if is_target_recipient(to, target) {
+                    ToneAcc::One(TargetTone::Beneficial)
+                } else {
+                    // Another target is dealt the damage prevented.
+                    tone_if(then.is_some(), TargetTone::Harmful)
+                }
             }
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }

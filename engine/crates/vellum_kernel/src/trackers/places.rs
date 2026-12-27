@@ -590,8 +590,8 @@ impl Tallies {
     }
 
     /// The filters of the permanents the cards of the game ask whether one entered under a
-    /// player's control this turn (`vellum_card`'s `Condition::EnteredThisTurnUnder`), each
-    /// once. A filter's position is its bit in [`Count::EnteredKinds`].
+    /// player's control this turn (`vellum_card`'s `Condition::EnteredThisTurnUnder`) or last turn
+    /// (`Condition::EnteredLastTurnUnder`), each once. A filter's position is its bit in [`Count::EnteredKinds`].
     #[inline]
     pub fn entry_filters(&self) -> &[&'static Filter] {
         &self.entry_filters
@@ -634,6 +634,13 @@ impl Tallies {
     #[inline]
     pub const fn ranks_entries(&self) -> bool {
         self.ranks_entries
+    }
+
+    /// Whether a card of the game asks whether another permanent entered last turn, so that what
+    /// each permanent was the first to enter as is kept for one turn more.
+    #[inline]
+    pub(crate) const fn ranks_last_entries(&self) -> bool {
+        (self.place(Count::EnteredKindsAgain, Span::LastTurn)).is_some()
     }
 
     /// Whether a card of the game asks whether a spell was the first of a kind its caster cast

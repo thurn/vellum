@@ -34,11 +34,15 @@ impl Ctx {
                 )];
             }
             let mut clauses = self.body(rider.body());
+            let this = self.this_word();
             if let Some(first) = clauses.first_mut() {
-                *first = format!(
-                    "if damage is prevented this way, {}",
+                // A card's own name keeps its capital: "[this spell] deals that much damage".
+                let said = if first.starts_with(&this) {
+                    first.clone()
+                } else {
                     words::uncapitalized(first)
-                );
+                };
+                *first = format!("if damage is prevented this way, {said}");
             }
             return clauses;
         }

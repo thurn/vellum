@@ -185,6 +185,14 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::PreventDamage { from: Some(filter), .. } if !matches!(**filter, Filter::Any)
     ) || matches!(
+        // The spell that made the shield is a source of damage after it has left the stack.
+        instruction,
+        Effect::PreventDamage {
+            prevention: vellum_card::Prevention::Next(_) | vellum_card::Prevention::NextAmount(_),
+            then: Some(_),
+            ..
+        }
+    ) || matches!(
         instruction,
         Effect::PreventDamage {
             to: Recipients::Permanents(

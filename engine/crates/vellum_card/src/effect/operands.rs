@@ -778,7 +778,7 @@ impl Effect {
             | Effect::DealDamageExcess { to, amount }
             | Effect::DealDamageUnpreventable { to, amount } => to.operands().amount(amount),
             Effect::RemoveAllCountersFrom(from) => from.operands(),
-            Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
+            Effect::PreventDamage { to, from, prevention: p, .. } => p.operands(to).filter(*from),
             Effect::CreateCopies {
                 player,
                 of: objects,

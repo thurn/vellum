@@ -32,6 +32,7 @@ impl<L: Layout> Memo<L> {
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
             | Memo::FirstEntry(_, kinds)
+            | Memo::FirstEntryLastTurn(_, kinds)
             | Memo::CrewedByKinds(kinds) => !kinds.is_zero(),
             Memo::Paid(paid) => !paid.is_empty(),
             Memo::Marks(marks) => !marks.is_empty(),
@@ -327,6 +328,9 @@ impl<L: Layout> Memo<L> {
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
+            Memo::FirstEntryLastTurn(under, kinds) => {
+                Memo::FirstEntryLastTurn(under, number(kinds))
+            }
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::AmountAsCast(asked, amount) => Memo::AmountAsCast(asked, number(amount)),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),

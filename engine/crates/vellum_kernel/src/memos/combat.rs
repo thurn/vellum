@@ -244,6 +244,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhyrexianLife(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
+                | Memo::FirstEntryLastTurn(..)
                 | Memo::ModeChosenThisTurn { .. }
                 | Memo::ReducedWith(_) => None,
             })
