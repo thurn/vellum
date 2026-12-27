@@ -40,7 +40,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
 }
 
 /// Whether `condition` asks whose turn it is ([`Condition::TurnOf`], and [`Condition::During`]
-/// of a player's turn), whether the permanent entered this turn
+/// of a player's turn), whether it is an extra turn ([`Condition::IsExtraTurn`]), whether the permanent entered this turn
 /// ([`Condition::EnteredThisTurn`]), what a player cast this turn
 /// ([`Condition::CastSpellThisTurn`]) or compares a tally of the
 /// turn ([`Amount::Tally`]), which the beginning of a turn changes ([`super::super::Inputs::TURN`]).
@@ -51,6 +51,7 @@ pub(super) fn asks_turn(condition: &Condition) -> bool {
         matches!(
             c,
             Condition::TurnOf(_)
+                | Condition::IsExtraTurn
                 | Condition::During { turn: Some(_), .. }
                 | Condition::EnteredThisTurn(Objects::This)
                 | Condition::EnteredThisTurnUnder { .. }

@@ -123,6 +123,27 @@ mod tests {
         assert_eq!(turns(&mut s, 3), [Seat::P1, Seat::P1, Seat::P0]);
     }
 
+    /// A turn is extra if an effect gave it, whoever takes it, and the turn after it in turn order
+    /// is not. A regular turn that follows a skipped one is not extra either.
+    #[test]
+    fn only_a_turn_that_an_effect_gave_is_an_extra_turn() {
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        let t = crate::rule_changes::fixtures::table();
+        s.set_starting_player(Seat::P0);
+        let next = |s: &mut State<Small>| {
+            let player = s.begin_turn(&t).unwrap();
+            (player, s.turn().is_extra_turn())
+        };
+        assert_eq!(next(&mut s), (Seat::P0, false));
+        extra_turn(&mut s, Seat::P1);
+        extra_turn(&mut s, Seat::P0);
+        assert_eq!(next(&mut s), (Seat::P0, true));
+        assert_eq!(next(&mut s), (Seat::P1, true));
+        assert_eq!(next(&mut s), (Seat::P1, false));
+        s.skip_turn();
+        assert_eq!(next(&mut s), (Seat::P1, false));
+    }
+
     /// CR 500.7: "The most recently created turn will be taken first." An extra turn
     /// created during an extra turn comes before those still waiting, and after them all
     /// the turn order goes on from the last turn that was not extra.

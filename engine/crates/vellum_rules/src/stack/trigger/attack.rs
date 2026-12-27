@@ -43,18 +43,23 @@ pub(super) fn attack_trigger<L: Layout>(
         AttackTrigger::Attacks | AttackTrigger::AttacksBattle => {
             let host = match trigger.subject {
                 Subject::AttachedTo => subject.attached_host(),
+                // "This creature or enchanted creature": a permanent that is attached is no creature
+                // that attacks (see CR 303.4d, and see CR 301.5c), so one of the two attacks at most.
+                Subject::ThisOr(_) if trigger.subject.is_this_or_host() => {
+                    let own = subject.source.filter(|&slot| attackers.contains(slot));
+                    own.or_else(|| subject.attached_host())
+                }
                 // One creature: a filter that accepts one at most of each player's, as "your
                 // Ring-bearer" does, or one attacker of a declaration that [`fire_each`] split.
-                Subject::A(_) | Subject::Another(_) => {
+                Subject::A(_) | Subject::Another(_) | Subject::ThisOr(_) => {
                     let words = words();
                     attackers
                         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words))
                         .sole()
                 }
-                Subject::This
-                | Subject::AttackingYouOrYourPlaneswalkers
-                | Subject::Carried(_)
-                | Subject::ThisOr(_) => subject.source,
+                Subject::This | Subject::AttackingYouOrYourPlaneswalkers | Subject::Carried(_) => {
+                    subject.source
+                }
             };
             let Some(slot) = host.filter(|&slot| attackers.contains(slot)) else {
                 return Ok(None);
@@ -336,11 +341,13 @@ pub(super) fn each_attacker(trigger: &Trigger) -> bool {
     ) && match &trigger.subject {
         Subject::A(filter) => !filter.at_most_one_each(),
         Subject::Another(_) => true,
+        // "This creature or another creature you control", but not "this creature or enchanted
+        // creature", of which only one can attack.
+        Subject::ThisOr(_) => !trigger.subject.is_this_or_host(),
         Subject::This
         | Subject::AttachedTo
         | Subject::AttackingYouOrYourPlaneswalkers
-        | Subject::Carried(_)
-        | Subject::ThisOr(_) => false,
+        | Subject::Carried(_) => false,
     }
 }
 

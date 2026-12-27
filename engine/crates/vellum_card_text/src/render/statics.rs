@@ -54,6 +54,10 @@ impl Ctx {
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
         }
+        // "This creature can't attack during extra turns."
+        if condition == Some(Condition::IsExtraTurn) && rule.when == When::Never {
+            return (None, format!("{text} during extra turns"));
+        }
         // "You can cast spells only during your turn": a ban while it is another player's.
         if condition == Some(Condition::Not(&Condition::TurnOf(Players::You)))
             && rule.when == When::Never

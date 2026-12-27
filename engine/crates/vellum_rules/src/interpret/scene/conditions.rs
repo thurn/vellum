@@ -547,6 +547,8 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
+            // See CR 500.7: whether an effect gave the active player this turn.
+            Condition::IsExtraTurn => self.s.turn().is_extra_turn(),
             // See CR 506.2: "that player, planeswalkers they control, and battles they
             // protect may be attacked". Read the attackers of this combat only.
             Condition::BeenAttackedThisStep(players) => {

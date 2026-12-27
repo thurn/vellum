@@ -400,6 +400,7 @@ impl<L: Layout> State<L> {
                 attacked: false,
                 controller: None,
                 after_extra: None,
+                extra: false,
                 starting_draw_later: false,
                 quiet_main: false,
             },

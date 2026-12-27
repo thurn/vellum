@@ -523,6 +523,7 @@ impl Scope<'_> {
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
+            | Condition::IsExtraTurn
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),
             Condition::ActivationSpentFrom(_)

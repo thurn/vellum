@@ -403,6 +403,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever this creature or enchanted creature attacks", or "this creature or another".
+        (About::This, Subject::ThisOr(_))
+            if matches!(
+                classified,
+                ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+            ) && !trigger.delayed =>
+        {
+            Ok(())
+        }
         (About::This | About::Either, Subject::AttachedTo)
             if !matches!(
                 kind,
@@ -576,6 +585,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             // It compares a spell with the name its source chose too.
             || filter == Filter::Chosen(ChosenKind::CardName)
             || filter.compares_with_cards()
+            // Only the matcher of declared attackers finds what the source is attached to.
+            || trigger.subject.is_this_or_host()
+                && !matches!(classified, ClassifiedTrigger::Attack(AttackTrigger::Attacks))
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);

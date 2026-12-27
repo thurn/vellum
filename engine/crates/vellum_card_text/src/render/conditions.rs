@@ -235,6 +235,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
+            Condition::IsExtraTurn => "it's an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, true)
@@ -553,6 +554,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
+            Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, false)

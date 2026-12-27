@@ -32,6 +32,7 @@ impl Condition {
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
+            | Condition::IsExtraTurn
             | Condition::ItIs(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::FirstOfTurn(_)
