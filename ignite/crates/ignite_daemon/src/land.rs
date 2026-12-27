@@ -534,7 +534,7 @@ impl Landing {
                                 crate::emergency::ignite_only(ctx, &held.path, &changed)
                             })
                         },
-                        || self.gate_pass(ctx, &pass, &mut excused),
+                        || self.gate_pass(ctx, &pass, &mut excused, None),
                     )
                     .map_err(|(settled, _)| settled.reply(ctx))?;
                     if steps::stop_requested() {

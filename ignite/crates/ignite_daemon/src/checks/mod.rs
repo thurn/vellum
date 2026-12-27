@@ -126,6 +126,24 @@ pub use adapters::{Listed, Reported, Target};
 pub use baseline::{FleetQuestion, UnfiledRegression};
 pub use gate::{Carried, Excused, GateBudget, GateRun};
 pub use gate_history::{Deadline, GateHistory};
+
+/// Work to do once the gate knows the output directories its families may need.
+pub type SeedGate<'a> = &'a dyn Fn(&[String]);
+
+#[derive(Clone, Copy)]
+pub struct GatePreparation<'a> {
+    pub history: &'a Arc<GateHistory>,
+    pub seed: Option<SeedGate<'a>>,
+}
+
+impl<'a> From<&'a Arc<GateHistory>> for GatePreparation<'a> {
+    fn from(history: &'a Arc<GateHistory>) -> Self {
+        Self {
+            history,
+            seed: None,
+        }
+    }
+}
 pub use plan::Scoring;
 pub(crate) use plan::edited;
 pub use sources::{CheckHistory, HubHistory, TreeSource};

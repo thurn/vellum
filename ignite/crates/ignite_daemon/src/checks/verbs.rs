@@ -111,7 +111,10 @@ impl Verb for CheckVerb {
                 &options,
                 None,
                 &super::Excused::new(),
-                &std::sync::Arc::default(),
+                super::GatePreparation {
+                    history: &std::sync::Arc::default(),
+                    seed: None,
+                },
             );
             let excused = super::Excused::new();
             self.checks

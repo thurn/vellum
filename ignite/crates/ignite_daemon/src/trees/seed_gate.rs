@@ -34,19 +34,41 @@ impl Trees {
     /// donor is warmer, or the copy failed, which leaves the tree's own build or, when it failed
     /// while swapping the directories in, no build.
     ///
+    /// With an output scope, fill only missing target directories the gate can use.
     /// The copy runs on the calling thread, while every build in the tree waits for it
     /// ([`super::wait_until_seeded`]), so the gate starts only once it has ended.
-    pub fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<Seeded> {
+    pub fn seed_for_gate(
+        &self,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        outputs: &[String],
+    ) -> Option<Seeded> {
+        if outputs.is_empty() || self.config().checkout_only {
+            return None;
+        }
         let path = self.path(tree)?;
         if !Native.copies_are_clones(&path) {
             return None;
         }
-        let seeding = Seeding::start(path, tree.clone());
+        self.seed_gate_from_donor(path, tree, built, at, outputs)
+    }
+
+    /// Runs donor selection and the copy once the volume is known to support clones.
+    pub(in crate::trees) fn seed_gate_from_donor(
+        &self,
+        path: std::path::PathBuf,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        outputs: &[String],
+    ) -> Option<Seeded> {
+        let seeding = Seeding::try_start(path, tree.clone())?;
         if let Err(error) = fs::create_dir_all(staging(&seeding.0)) {
             // Without it the seed still runs, but a restart during it is not resumed.
             eprintln!("ignite: {tree}'s seed is not marked on disk: {error}");
         }
-        self.seed_marked(seeding, tree, at, Some(built))
+        self.seed_marked(seeding, tree, at, Some(built), Some(outputs))
     }
 
     /// Runs the seed that `seeding` marks, measuring donors against `tip` (see [`Trees::seed`]),
@@ -58,18 +80,17 @@ impl Trees {
         tree: &TreeId,
         tip: &Commit,
         built: Option<&Commit>,
+        outputs: Option<&[String]>,
     ) -> Option<Seeded> {
         let started = self.inner.clock.now();
-        let seeded: Result<Option<Seeded>> = self.seed_slot(tree, tip, built).and_then(|slot| {
-            let Some(_slot) = slot else {
-                return Ok(None);
-            };
-            let seeded = self.seed(&seeding, tree, tip, built)?;
+        let seeded: Result<Option<Seeded>> = (|| {
+            let donors = self.donors(tree, tip, built, outputs)?;
+            let seeded = self.seed(&seeding, tree, donors, outputs)?;
             if seeded.is_some() {
                 self.measure_build(tree, None);
             }
             Ok(seeded)
-        });
+        })();
         // Set aside before the mark is dropped, so a build that starts once it is gone finds no
         // seed directory, and deleted after, so no build waits for that.
         let left = set_aside(&staging(&seeding.0));
@@ -106,19 +127,11 @@ impl Trees {
     /// on 2026-12-09, 61 builds compiled nine tenths or more of their units that way, 12
     /// core-hours in 20.5 hours. Clearing the slot for the seed instead costs the same idle
     /// tree, and the build then starts from the donor's build.
-    fn seed_slot(
-        &self,
-        tree: &TreeId,
-        tip: &Commit,
-        built: Option<&Commit>,
-    ) -> Result<Option<BuildSlot>> {
+    pub(super) fn seed_slot(&self, tree: &TreeId, donor: &str) -> Result<Option<BuildSlot>> {
         if let Some(slot) = self.take_build_slot(tree, &[], false)? {
             return Ok(Some(slot));
         }
-        let Some(best) = self.donors(tree, tip, built)?.into_iter().next() else {
-            return Ok(None);
-        };
-        self.take_build_slot_sparing(tree, &[], true, &BTreeSet::from([best.row.id]))
+        self.take_build_slot_sparing(tree, &[], true, &BTreeSet::from([donor.to_owned()]))
     }
 }
 

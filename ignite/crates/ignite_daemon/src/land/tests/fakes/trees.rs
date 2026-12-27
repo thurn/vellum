@@ -255,7 +255,13 @@ impl LandTrees for TestTrees {
         holders.sort();
         Ok(holders)
     }
-    fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<String> {
+    fn seed_for_gate(
+        &self,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        _outputs: &[String],
+    ) -> Option<String> {
         let mut seeds = self.seeds.lock().unwrap();
         seeds.push((tree.clone(), built.clone(), at.clone()));
         None

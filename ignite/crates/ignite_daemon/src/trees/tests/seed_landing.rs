@@ -71,6 +71,64 @@ fn a_busy_landing_tree_whose_cargo_lock_is_held_is_passed_over() {
     );
 }
 
+/// The gate can use a different target from a busy donor, but cannot copy the target
+/// that the donor's active Cargo process is using.
+#[test]
+fn a_gate_copies_only_its_idle_target_from_a_donor_with_another_target_busy() {
+    let f = Fixture::with_landing(1, 1, 2);
+    crate::fleet_notice::write(
+        &f.trees.lock().db,
+        &ignite_core::fleet::FleetNotice {
+            trees: ignite_core::fleet::TreeSettings {
+                tree_ceiling_gb: 100,
+                tree_space_gb: Some(ignite_core::fleet::TreeSpace::Gigabytes(300)),
+                ..Default::default()
+            },
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let lease = f.lease("T.1", false);
+    let landing = f
+        .trees
+        .lease_landing("verification", &f.tip())
+        .unwrap()
+        .unwrap();
+    fake_target(&landing.path);
+    write(&landing.path, "out/debug/deps/marker", "landing");
+    f.trees.record_build(&landing.tree, &f.tip()).unwrap();
+    let unrelated = "other/target";
+    f.trees
+        .config()
+        .keep
+        .set(["out".to_owned(), unrelated.to_owned()].into());
+    let profile = landing.path.join(unrelated).join("debug");
+    write(&profile, ".fingerprint/foo-1/lib-foo", "unrelated");
+    write(&profile, ".cargo-lock", "");
+    let cargo = File::open(profile.join(".cargo-lock")).unwrap();
+    cargo.try_lock().unwrap();
+    let seed = |outputs: &[String]| {
+        f.trees.seed_gate_from_donor(
+            lease.path.clone(),
+            &lease.tree,
+            &f.commits[0],
+            &f.tip(),
+            outputs,
+        )
+    };
+
+    assert!(seed(&[unrelated.to_owned()]).is_none());
+    let seeded = seed(&["out".to_owned()]).expect("the gate's target is idle");
+    assert_eq!(seeded.donor, landing.tree);
+    assert_eq!(seeded.dirs, ["out"]);
+    assert_eq!(
+        fs::read_to_string(lease.path.join("out/debug/deps/marker")).unwrap(),
+        "landing"
+    );
+    assert!(!lease.path.join(unrelated).exists());
+    assert!(profile.join(".fingerprint/foo-1/lib-foo").is_file());
+}
+
 /// A landing that ends during the copy frees its tree, and the next lease of that tree resets
 /// its checkout. The copy holds the tree's command lock shared, which the reset needs
 /// exclusively, so no lease takes the tree until the copy ends. The copied tree's files take
@@ -189,7 +247,7 @@ fn a_seed_with_every_slot_held_clears_another_idle_tree_and_copies_its_donor() {
 
     let seeded = f
         .trees
-        .seed_for_gate(&lease.tree, &f.commits[0], &f.tip())
+        .seed_for_gate(&lease.tree, &f.commits[0], &f.tip(), &["out".to_owned()])
         .expect("the seed clears a slot");
 
     assert_eq!(seeded.donor, donor.tree);

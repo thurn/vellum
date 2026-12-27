@@ -4725,5 +4725,10 @@
     "label": "The champion checks ordinary spell timing from the game table and skips scans for mana abilities that choose objects when no card has one.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "Landing gates copy only missing build outputs their checks can use and try reclaiming idle caches before waiting for whole-tree cleanup.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -735,8 +735,14 @@ impl LandTrees for CloudLandTrees {
         self.inner.is_ancestor(path, ancestor, descendant)
     }
 
-    fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<String> {
-        self.inner.seed_for_gate(tree, built, at)
+    fn seed_for_gate(
+        &self,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        outputs: &[String],
+    ) -> Option<String> {
+        self.inner.seed_for_gate(tree, built, at, outputs)
     }
 
     /// There is no landing tree, so every pass gates in the ticket tree, and a landing that

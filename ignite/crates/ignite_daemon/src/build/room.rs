@@ -216,8 +216,8 @@ impl BuildManager {
         let path = trees
             .path(tree)
             .ok_or_else(|| Error::NotFound(format!("build tree {tree}")))?;
-        self.reclaim_before_prepare(trees, tree, &path, outputs, own);
         let growth = self.measured_growth(own);
+        self.reclaim_before_prepare(trees, tree, &path, outputs, own, growth);
         trees.prepare_build(
             tree,
             ceiling_bytes(&settings),

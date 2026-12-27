@@ -331,13 +331,14 @@ impl Landing {
                 (None, Some(last)) => last.carried(ctx, &at.head, &changed, None).map_err(io)?,
                 (None, None) => None,
             };
-            // Another tree's build may leave less to compile at the rebased commit, or hold a
-            // product the gate needs that this tree never built (see `trees/seed_gate.rs`).
-            if saved.is_none()
-                && let Some(seeded) = self.trees.seed_for_gate(&held.tree, &built, &at.head)
-            {
-                steps::step(format!("{} starts from a copy of {seeded}", held.tree));
-            }
+            let seed = |outputs: &[String]| {
+                if let Some(seeded) = self
+                    .trees
+                    .seed_for_gate(&held.tree, &built, &at.head, outputs)
+                {
+                    steps::step(format!("{} starts from a copy of {seeded}", held.tree));
+                }
+            };
             let pass = super::base::Pass {
                 repair: None,
                 holder: &holder,
@@ -390,7 +391,7 @@ impl Landing {
                     &at.head,
                     &tip,
                     &|| self.frozen_mid_gate(ctx, held, &session, &ticket, &|| false),
-                    || self.gate_pass(ctx, &pass, &mut excused),
+                    || self.gate_pass(ctx, &pass, &mut excused, Some(&seed)),
                 )
                 .map_err(|(settled, ended)| {
                     note(&ended, &excused);

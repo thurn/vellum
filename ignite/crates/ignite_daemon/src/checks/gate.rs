@@ -26,7 +26,9 @@ use super::rule_sample::Forced;
 use super::scope::GateChanges;
 use super::time_lines::{Stopwatch, listed_line, slow_line, took_line};
 use super::verbs::{counts, failure_lines, gate_view_of, unbuilt, worktree_changes};
-use super::{CheckRun, Checks, Keyed, OpenTree, Prepared, RunOptions, UnfiledRegression};
+use super::{
+    CheckRun, Checks, GatePreparation, Keyed, OpenTree, Prepared, RunOptions, UnfiledRegression,
+};
 use crate::server::Context;
 
 mod carried;
@@ -178,23 +180,25 @@ impl Checks {
         self.gate_carrying_with_history(ctx, tree, options, carried, excused, &Arc::default())
     }
 
-    /// [`Checks::gate_carrying`], sharing fetched check-history records across passes of one
-    /// landing via `history`.
-    pub fn gate_carrying_with_history(
+    /// [`Checks::gate_carrying`], sharing check history across passes of one landing and
+    /// offering a build seed once the scope of this pass is known.
+    pub fn gate_carrying_with_history<'a>(
         &self,
         ctx: &Context,
         tree: &TreeId,
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
-        history: &Arc<super::GateHistory>,
+        preparation: impl Into<GatePreparation<'a>>,
     ) -> GateRun {
+        let preparation = preparation.into();
         let opening = Stopwatch::start(ctx);
         match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
                 tree.train = self.begin_for_train(ctx, &tree.id, options);
-                tree.share_history(history);
-                let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused, history);
+                tree.share_history(preparation.history);
+                let mut gated =
+                    checks.gate_in(ctx, &mut tree, options, carried, excused, preparation);
                 self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
                 gated.opened(ctx, opening);
                 gated
@@ -217,13 +221,13 @@ impl Checks {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
-        history: &Arc<super::GateHistory>,
+        preparation: GatePreparation<'_>,
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
         let _covered = crate::steps::uncovered::covered();
         let measurement = crate::steps::timing::measure();
         let snapshot = drain::begin(self, ctx, tree, excused);
-        let mut gated = self.gate_stages(ctx, tree, options, carried, excused, history);
+        let mut gated = self.gate_stages(ctx, tree, options, carried, excused, preparation);
         gated
             .run
             .declared_families
@@ -253,7 +257,7 @@ impl Checks {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
-        history: &Arc<super::GateHistory>,
+        preparation: GatePreparation<'_>,
     ) -> GateRun {
         let mut run = CheckRun::default();
         let scoping = Stopwatch::start(ctx);
@@ -281,7 +285,7 @@ impl Checks {
             tree,
             changes.paths,
             options.ticket.as_ref(),
-            Arc::clone(history),
+            Arc::clone(preparation.history),
         );
         // A family's listing holds a sample of its checks, plus those its history file requires.
         // That file is written once, from a hub call a cloud machine cannot make, so the
@@ -317,6 +321,20 @@ impl Checks {
                 carried,
                 ..GateRun::default()
             };
+        }
+        if let Some(seed) = preparation.seed {
+            let outputs: BTreeSet<_> = among
+                .iter()
+                .flat_map(|(_, family)| {
+                    family
+                        .needs
+                        .iter()
+                        .chain(family.list_needs.iter().flatten())
+                })
+                .filter_map(|product| self.settings.manifest.products.get(product))
+                .flat_map(|product| product.outputs.iter().cloned())
+                .collect();
+            seed(&outputs.into_iter().collect::<Vec<_>>());
         }
         let scope = GateScope {
             run,
