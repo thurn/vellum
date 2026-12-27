@@ -101,6 +101,7 @@ pub struct Wording {
     short_name: bool,
     if_you_pay: bool,
     if_destroyed: bool,
+    keywords_follow: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -126,6 +127,7 @@ impl Wording {
             short_name: false,
             if_you_pay: false,
             if_destroyed: false,
+            keywords_follow: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -172,6 +174,21 @@ impl Wording {
     /// Whether the text asks "if ... is destroyed this way" ([`Wording::says_if_destroyed`]).
     pub const fn asks_if_destroyed(&self) -> bool {
         self.if_destroyed
+    }
+
+    /// The face's keyword line is printed after this ability's paragraph, not above the
+    /// abilities, as a creature's "Indestructible" after its cast trigger is.
+    #[must_use]
+    pub const fn before_keywords(self) -> Wording {
+        Wording {
+            keywords_follow: true,
+            ..self
+        }
+    }
+
+    /// Whether the keyword line follows this ability ([`Wording::before_keywords`]).
+    pub const fn keywords_follow(&self) -> bool {
+        self.keywords_follow
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

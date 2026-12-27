@@ -188,6 +188,7 @@ impl Ctx {
             }
             Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
             Effect::Fight(first, second) => {
+                self.note_fought(first, second);
                 // A target "choose" named is "that creature"; "may have" precedes the verb.
                 let named = matches!(second, Objects::Target(n) if self.mentioned.get(n.index()) == Some(&true));
                 let second = if named {

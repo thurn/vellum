@@ -348,6 +348,9 @@ struct Ctx {
     /// [`crate::Effect::ExiledInstead`] on filtered recipients names them as
     /// "a creature dealt damage this way".
     dealt_damage_this_way: bool,
+    /// The target that another target creature fights, which a later sentence names by its
+    /// whole description: two creatures were named, so "that creature" would not say which.
+    fought: Option<crate::index::SpecIx>,
     /// Whether the instruction before lost a player life, for the life gained for it
     /// ([`Amount::ThatMany`]): "life equal to the life lost this way".
     lost_this_way: bool,
@@ -612,6 +615,7 @@ impl Ctx {
             carried_x: false,
             carried_as: None,
             dealt_damage_this_way: false,
+            fought: None,
             lost_this_way: false,
             destroyed_this_way: None,
             destroyed_target: None,
@@ -681,6 +685,7 @@ impl Ctx {
         self.paid_this_way = None;
         self.paid_x = false;
         self.dealt_damage_this_way = false;
+        self.fought = None;
         self.lost_this_way = false;
         self.destroyed_this_way = None;
         self.destroyed_target = None;

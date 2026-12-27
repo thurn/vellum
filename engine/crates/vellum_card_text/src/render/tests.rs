@@ -52,6 +52,7 @@ mod paid_kinds;
 mod party;
 mod payments;
 mod phrasing;
+mod printed_order;
 mod protection;
 mod quantifiers;
 mod references;

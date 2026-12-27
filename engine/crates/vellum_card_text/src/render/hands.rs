@@ -107,7 +107,14 @@ impl Ctx {
         self.may |= optional;
         let choose = self.stated(*player, ("choose", "chooses"), |c| {
             let kind = Kind::Card(Some(Zone::Hand));
-            format!("{} from it", c.noun(*filter, kind).indefinite(kind))
+            let mut noun = c.noun(*filter, kind);
+            // "A card from it with mana value 3 or greater": the hand is named before
+            // the mana value.
+            if noun.asks_mana_value() {
+                noun.prepend_suffix("from it".to_owned());
+                return noun.indefinite(kind);
+            }
+            format!("{} from it", noun.indefinite(kind))
         });
         self.plural = false;
         self.those_named = None;

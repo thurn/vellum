@@ -113,15 +113,10 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     ctx.words = *words;
     ctx.of_card(def);
     let combined = face.keywords.contains(OBJECT_COST_KEYWORDS);
-    // Oracle places haste after the cast trigger on creatures whose other keyword is devoid.
-    let trailing_haste = face.keywords == Keywords::DEVOID.union(Keywords::HASTE)
-        && face.abilities.iter().any(|ability| {
-            ability.trigger().is_some_and(|trigger| {
-                trigger.event.is_cast() && matches!(trigger.subject, Subject::This)
-            })
-        });
-    let (mut lines, keyword_line) =
-        opening_paragraphs(&mut ctx, face, costs, combined, trailing_haste);
+    let trailing_haste = haste_trails(face);
+    let keywords_after = keyword_line_place(face);
+    let held_back = trailing_haste || keywords_after.is_some();
+    let (mut lines, keyword_line) = opening_paragraphs(&mut ctx, face, costs, combined, held_back);
     let overloaded: Vec<usize> = face
         .casting
         .iter()
@@ -202,11 +197,39 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
                 lines.push(with_flavor_word(face, index, text));
             }
         }
+        if keywords_after == Some(index) {
+            push_marked_keywords(&ctx, face, &mut lines);
+        }
         previous = Some(ability);
     }
     reorder_opening(face, keyword_line, &mut lines);
     append_closing_paragraphs(&mut ctx, face, &mut lines, combined || trailing_haste, fuse);
     lines.join("\n")
+}
+
+/// Oracle places haste after the cast trigger on creatures whose other keyword is devoid.
+fn haste_trails(face: &Face) -> bool {
+    face.keywords == Keywords::DEVOID.union(Keywords::HASTE)
+        && face.abilities.iter().any(|ability| {
+            ability.trigger().is_some_and(|trigger| {
+                trigger.event.is_cast() && matches!(trigger.subject, Subject::This)
+            })
+        })
+}
+
+/// The ability the card prints its keyword line after, where it does
+/// ([`crate::Wording::before_keywords`]).
+fn keyword_line_place(face: &Face) -> Option<usize> {
+    face.abilities.iter().position(|ability| {
+        face.wording_of(ability)
+            .is_some_and(|wording| wording.keywords_follow())
+    })
+}
+
+/// The keyword line in its marked place.
+fn push_marked_keywords(ctx: &Ctx, face: &Face, lines: &mut Vec<String>) {
+    let shown = face.keywords.minus(SEPARATE_KEYWORD_LINES);
+    push_keywords(lines, ctx.words.landwalk(shown));
 }
 
 /// "This land enters tapped." comes before "Indestructible" on a land, as on the artifact
@@ -302,7 +325,7 @@ fn opening_paragraphs(
     face: &Face,
     costs: Option<Castings>,
     combined: bool,
-    trailing_haste: bool,
+    held_back: bool,
 ) -> (Vec<String>, Option<usize>) {
     let mut lines = Vec::new();
     let mut keyword_line = None;
@@ -382,7 +405,7 @@ fn opening_paragraphs(
                 .map(|a| ctx.paragraph(a)),
         );
         lines.push("Convoke, delve".to_owned());
-    } else if !trailing_haste {
+    } else if !held_back {
         let later = keywords_after_chapters(face);
         let shown = ctx
             .words

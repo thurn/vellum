@@ -84,6 +84,15 @@ impl Ctx {
             {
                 "by creatures of that color".to_owned()
             }
+            // Creature types alone name the creatures: "by Eldrazi Scions".
+            BlockedBy::Matching(&filter @ Filter::All(parts))
+                if parts
+                    .iter()
+                    .all(|part| matches!(part, Filter::SubtypeWord(_))) =>
+            {
+                let noun = self.noun(filter, Kind::Permanent);
+                format!("by {}", noun.plural(Kind::Permanent))
+            }
             BlockedBy::Matching(filter) => format!("by {}", self.creatures_matching(*filter)),
             // "Except by Rogues".
             BlockedBy::OnlyMatching(Filter::SubtypeWord(word)) => {
