@@ -234,9 +234,7 @@ fn accepts<L: Layout>(
             (
                 Recipient::Player(player),
                 Some(Recipients::Players(Players::You) | Recipients::Both(Players::You, _)),
-            ) => {
-                player == at.effect.controller
-            }
+            ) => player == at.effect.controller,
             (
                 Recipient::Permanent(r),
                 Some(
