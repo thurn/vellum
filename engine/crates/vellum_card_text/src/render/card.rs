@@ -352,7 +352,11 @@ fn opening_paragraphs(
     }
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push(
-            if face.wordings.iter().any(crate::Wording::names_colorlessness) {
+            if face
+                .wordings
+                .iter()
+                .any(crate::Wording::names_colorlessness)
+            {
                 format!("{} is colorless.", face.name)
             } else {
                 "Devoid (This card has no color.)".to_owned()
