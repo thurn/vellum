@@ -9760,5 +9760,27 @@
     "extra": [
       "+x/+x"
     ]
+  },
+  "Dark Salvation": {
+    "reason": "wording",
+    "note": "The renderer says \"each Zombie card in that player's battlefield\" for each Zombie that player controls; both count the targeted player's Zombie permanents.",
+    "missing": [
+      "control"
+    ],
+    "extra": [
+      "battlefield",
+      "card"
+    ]
+  },
+  "Fortune's Favor": {
+    "reason": "wording",
+    "note": "The renderer says \"choose a player\" for the separator; the ability's target spec limits it to an opponent, who is targeted as the Oracle text says.",
+    "missing": [
+      "opponent",
+      "target"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }
