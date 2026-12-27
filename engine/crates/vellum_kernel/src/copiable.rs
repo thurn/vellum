@@ -692,30 +692,32 @@ impl<L: Layout> Copiable<L> {
                     });
                 }
                 (addition.changes(t).iter()).fold(pt, |pt, change| match *change {
-                    CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
-                // The face that entered as the copy, whose printed values these are.
-                CopyChange::SourcePowerToughness => {
-                    let face = t.def(addition.card()).face(addition.face());
-                    Some((
-                        place,
-                        (face.power.unwrap_or(0), face.toughness.unwrap_or(0)),
-                    ))
-                }
-                CopyChange::Colors(_)
-                | CopyChange::AddColors(_)
-                | CopyChange::AddSubtype(_)
-                | CopyChange::AddCardTypes(_)
-                | CopyChange::SetCardTypes(_)
-                | CopyChange::CreatureType(_)
-                | CopyChange::Name(_)
-                | CopyChange::WithoutSupertypes(_)
-                | CopyChange::StartingLoyalty(_)
-                | CopyChange::StartingLoyaltyOfSacrificed
-                | CopyChange::WithSupertypes(_)
-                | CopyChange::Has(_)
-                | CopyChange::WithoutManaCost
-                | CopyChange::IfCreature { .. }
-                | CopyChange::AddKeywords(_) => pt,
+                    CopyChange::PowerToughness(power, toughness) => {
+                        Some((place, (power, toughness)))
+                    }
+                    // The face that entered as the copy, whose printed values these are.
+                    CopyChange::SourcePowerToughness => {
+                        let face = t.def(addition.card()).face(addition.face());
+                        Some((
+                            place,
+                            (face.power.unwrap_or(0), face.toughness.unwrap_or(0)),
+                        ))
+                    }
+                    CopyChange::Colors(_)
+                    | CopyChange::AddColors(_)
+                    | CopyChange::AddSubtype(_)
+                    | CopyChange::AddCardTypes(_)
+                    | CopyChange::SetCardTypes(_)
+                    | CopyChange::CreatureType(_)
+                    | CopyChange::Name(_)
+                    | CopyChange::WithoutSupertypes(_)
+                    | CopyChange::StartingLoyalty(_)
+                    | CopyChange::StartingLoyaltyOfSacrificed
+                    | CopyChange::WithSupertypes(_)
+                    | CopyChange::Has(_)
+                    | CopyChange::WithoutManaCost
+                    | CopyChange::IfCreature { .. }
+                    | CopyChange::AddKeywords(_) => pt,
                 })
             })
     }

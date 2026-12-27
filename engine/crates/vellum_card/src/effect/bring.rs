@@ -4,8 +4,8 @@
 use super::operands::Operands;
 use super::{Arrival, Effect, Objects, Players, PutOnto, SizedTokens};
 use crate::characteristics::Types;
-use crate::definition::CardDef;
 use crate::counter::CounterKind;
+use crate::definition::CardDef;
 use crate::filter::Filter;
 
 /// A multi-step instruction that moves cards or makes tokens.
