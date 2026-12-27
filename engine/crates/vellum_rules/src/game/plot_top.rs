@@ -84,6 +84,23 @@ fn cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<ManaCos
     (front.has_mana_cost).then(|| s.copiable(slot).mana_cost(t).with_x(0))
 }
 
+/// The payment of the plot cost `cost`, which mana restricted to costs that contain {C} may pay if
+/// it has that symbol.
+fn paying_for<L: Layout>(cost: &ManaCost) -> Paying<L> {
+    Paying::NOTHING.with_colorless(mana::has_colorless_symbol(cost))
+}
+
+/// The payment of `remaining`, what is left of the cost to plot the card in `slot` once some mana
+/// was paid: the whole cost says whether it contains {C}, though that symbol may be paid already.
+fn paying_rest<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    remaining: &ManaCost,
+) -> Paying<L> {
+    paying_for(&cost(s, t, slot).unwrap_or(*remaining))
+}
+
 /// Appends the special action to `player`'s priority options where they may take it and pay for
 /// it. Plot is taken with the timing of a sorcery (see CR 116.2k).
 #[inline]
@@ -169,7 +186,7 @@ fn lives<L: Layout>(
         let total = owed.saturating_add(2 * u16::from(n));
         let has_life = L::Life::try_from_u64(total.into())
             .is_some_and(|total| life::can_pay_total(s, t, player, total));
-        let paying = Paying::NOTHING.owing(total);
+        let paying = paying_for(&cost).owing(total);
         if has_life
             && mana::payable(
                 s,
@@ -244,6 +261,7 @@ fn pay_with_life<L: Layout>(
         life::lose_alone(&mut Game::new(s, t, sink), player, amount)?;
         life::paid(&mut Game::new(s, t, sink), player, amount)?;
     }
+    let paying = paying_for(&cost);
     let mut remaining = cost.paying_life(life);
     if remaining.is_zero() {
         return finish(s, t, sink, player, slot);
@@ -251,12 +269,12 @@ fn pay_with_life<L: Layout>(
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let asked = remaining;
-        let plans = face_down::plans(s, t, sink, player, &mut remaining, greedy, Paying::NOTHING)?;
+        let plans = face_down::plans(s, t, sink, player, &mut remaining, greedy, paying)?;
         debug_assert!(!plans.is_empty(), "the action is offered only when payable");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            face_down::pay_plan(s, t, sink, player, remaining, plan, Paying::NOTHING)?;
+            face_down::pay_plan(s, t, sink, player, remaining, plan, paying)?;
             return finish(s, t, sink, player, slot);
         }
         remaining = asked;
@@ -275,11 +293,18 @@ pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    player: Seat,
-    remaining: ManaCost,
 ) -> Result<Decision<L>, Full> {
+    let Pending::PlottingTop {
+        player,
+        slot,
+        remaining,
+    } = *s.pending()
+    else {
+        unreachable!("asked only while a card is being plotted");
+    };
     if remaining.phyrexian() == 0 {
-        return face_down::special_action_payment(s, t, sink, player, remaining, Paying::NOTHING);
+        let paying = paying_rest(s, t, slot, &remaining);
+        return face_down::special_action_payment(s, t, sink, player, remaining, paying);
     }
     let prompt = Prompt::new(Purpose::PhyrexianCost)
         .cost(remaining)
@@ -311,7 +336,8 @@ pub(crate) fn pay<L: Layout>(
         let n = n.to_u8_saturating();
         return pay_with_life(s, t, sink, player, slot, remaining, n);
     }
-    let remaining = face_down::pay_mana(s, t, sink, player, remaining, option, Paying::NOTHING)?;
+    let paying = paying_rest(s, t, slot, &remaining);
+    let remaining = face_down::pay_mana(s, t, sink, player, remaining, option, paying)?;
     if remaining.is_zero() {
         s.settle_question();
         finish(s, t, sink, player, slot)

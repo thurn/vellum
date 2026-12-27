@@ -233,6 +233,7 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
     list.sort_by_key(|r| match r.also {
         AlsoPays::AbilitiesOf(_)
         | AlsoPays::AbilitiesOfSources(_)
+        | AlsoPays::AbilitiesOrColorlessCost(_)
         | AlsoPays::EquipAbilities
         | AlsoPays::ClassLevel
         | AlsoPays::SpecialActions(_) => 0,

@@ -48,7 +48,9 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
 ) -> bool {
     let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
-    let paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
+    let paying = mana::Paying::casting(s, t, slot, face)
+        .for_costs(t, face_ref, costs, free)
+        .or_colorless(t, &cost);
     let paying = by_symbol.paying(t, paying);
     // The mana that alone may pay for it, before the objects that may pay in place of mana.
     if paying.is_limited() && funds.pays_for(s, t, cost, Bitboard::EMPTY, paying) {
@@ -59,7 +61,15 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     } else {
         None
     };
-    let may_pay = |r: &ManaRestriction| mana::may_pay(r, face_ref, spelled.as_ref(), contains_x);
+    let may_pay = |r: &ManaRestriction| {
+        mana::may_pay(
+            r,
+            face_ref,
+            spelled.as_ref(),
+            contains_x,
+            mana::has_colorless_symbol(&cost),
+        )
+    };
     if t.can(Capability::RemembersMana) && t.restrictions().iter().any(|r| may_pay(r)) {
         let Some(restricted) = now.restricted(s, t) else {
             return mana::assumed_payable();

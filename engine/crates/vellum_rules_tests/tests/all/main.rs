@@ -90,6 +90,7 @@ mod collect_evidence;
 mod colored_mana;
 mod colorless_as_color;
 mod colorless_protection;
+mod colorless_restricted_mana;
 mod colors_spent;
 mod combat;
 mod combat_requirements;

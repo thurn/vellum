@@ -83,6 +83,7 @@ tolerance_percent = 1.0
 # Many small rises had taken the count to 883,324,218. Copying the state less often as a question
 # is answered, a step begins or a short search trial starts, and scanning fewer permanents for
 # rare mana abilities, lowered it to 841,428,208, counted in a cloud container.
+# Restricted mana that pays any cost with {C} in it added 722,415 (reason 5).
 [profile.m-7502c9a2]
 revision = "d56c029a9d573d93fd4ca591a56b238a0b2a2efe"
 fixture = "lucca-champion-decisions/v1"
@@ -96,7 +97,7 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 841_428_208
+instructions = 842_150_623
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C

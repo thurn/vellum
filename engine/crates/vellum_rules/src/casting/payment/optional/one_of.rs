@@ -73,7 +73,8 @@ pub(super) fn may_pay_either<L: Layout>(
     for (way, cost) in (0u8..).zip(costs) {
         let payable = if cost.parts().is_empty() {
             let game = run.game();
-            let paying = mana::Paying::NOTHING;
+            let paying =
+                mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost.mana));
             crate::casting::color_for_life::payable(
                 game.state, game.table, player, cost.mana, none, paying,
             )?

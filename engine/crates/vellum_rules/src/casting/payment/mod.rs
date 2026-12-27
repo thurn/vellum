@@ -98,6 +98,7 @@ fn may_pay_for<L: Layout>(
     about: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
 ) -> Result<bool, Stop> {
+    let paying = paying.or_colorless(game.table, &cost);
     let none = Bitboard::EMPTY;
     if has_left(game.state, player)
         || !payable(game.state, game.table, player, cost, none, paying)?
@@ -176,6 +177,7 @@ fn pay_owing<L: Layout>(
     cost: ManaCost,
     paying: mana::Paying<L>,
 ) -> Flow {
+    let paying = paying.or_colorless(game.table, &cost);
     let asked = cost;
     let cost = super::color_for_life::choose(game, resolution, player, asked, paying)?;
     if cost.is_zero() && !asked.is_zero() {

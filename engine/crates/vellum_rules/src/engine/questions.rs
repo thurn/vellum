@@ -273,9 +273,7 @@ fn decision_of<L: Layout>(
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
         Pending::ColorForLife(paying) => special::decision(s, t, paying),
-        Pending::PlottingTop {
-            player, remaining, ..
-        } => plot_top::decision(s, t, sink, player, remaining),
+        Pending::PlottingTop { .. } => plot_top::decision(s, t, sink),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
         Pending::Resolving(ref r)
         | Pending::StepActions(ref r)
