@@ -156,7 +156,11 @@ impl Trees {
         if trim {
             // After the discards, so that they do not count as a change to the targets. The
             // lock is still held, so no command has written to them meanwhile.
-            self.record_trim(tree, fruitless.then(|| free.saturating_add(released)), &dirs);
+            self.record_trim(
+                tree,
+                fruitless.then(|| free.saturating_add(released)),
+                &dirs,
+            );
         }
         Ok(RoomReclaim::Cleaned(released))
     }
