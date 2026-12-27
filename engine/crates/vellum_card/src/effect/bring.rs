@@ -74,8 +74,9 @@ pub enum Bring {
     /// card": "create a black Zombie creature token with power equal to that card's power and
     /// toughness equal to that card's toughness". The two numbers are read once, from the card as
     /// it last was where an instruction before moved it from, and are copiable values of the token
-    /// ([CR 111.3]): "The characteristic values defined this way are the token's copiable
-    /// values." Soul Separator.
+    /// ([CR 111.3]): "The characteristic values defined this way are functionally equivalent to the
+    /// characteristic values that are printed on a card; for example, they define the token's
+    /// copiable values." Soul Separator.
     ///
     /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
     TokenWithStats {

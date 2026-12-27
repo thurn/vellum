@@ -373,7 +373,8 @@ const BLACK: Colors = Colors::BLACK;
 
 /// Soul Separator's two tokens: "except it's 1/1, it's a Spirit ..." changes only the copy, and
 /// the Zombie takes the card's own numbers ([CR 111.3]): "The characteristic values defined this
-/// way are the token's copiable values."
+/// way are functionally equivalent to the characteristic values that are printed on a card; for
+/// example, they define the token's copiable values."
 ///
 /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
 const SIZED_BY_A_CARD: &[Scenario] = &[
