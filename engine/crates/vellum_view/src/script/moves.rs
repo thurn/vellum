@@ -789,6 +789,8 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
             GameEvent::Attack { attackers, .. } if attackers.contains(&slot) => {
                 object.combat = None;
             }
+            // An instruction attaches it later, so it has a move onto its host still to show.
+            GameEvent::Attached { slot: s, .. } if *s == slot => object.attached_to = None,
             _ => {}
         }
     }

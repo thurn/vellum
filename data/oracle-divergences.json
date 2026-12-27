@@ -10662,5 +10662,70 @@
       "creature. It won't trigger if the creature becomes blocked by an ",
       "effect rather than a creature.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rageform",
+    "scenario": [
+      "Rageform goes to the graveyard when there is no card to manifest"
+    ],
+    "reason": [
+      "XMage makes the enchantment an Aura only if a card was manifested, so ",
+      "it stays on the battlefield, where the rules make it an unattached ",
+      "Aura."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "BecomesAuraAttachToManifestSourceEffect.java#apply"
+    ],
+    "cr": [
+      "CR 704.5m (https://yawgatog.com/resources/magic-rules/#R7045m): \"If ",
+      "an Aura is attached to an illegal object or player, or is not attached ",
+      "to an object or player, that Aura is put into its owner's graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rageform",
+    "scenario": [
+      "Rageform goes to the graveyard when a rule keeps the card in the ",
+      "library"
+    ],
+    "reason": [
+      "XMage makes the enchantment an Aura only if a card was manifested, so ",
+      "it stays on the battlefield, where the rules make it an unattached ",
+      "Aura."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "BecomesAuraAttachToManifestSourceEffect.java#apply"
+    ],
+    "cr": [
+      "CR 704.5m (https://yawgatog.com/resources/magic-rules/#R7045m): \"If ",
+      "an Aura is attached to an illegal object or player, or is not attached ",
+      "to an object or player, that Aura is put into its owner's graveyard.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rageform",
+    "scenario": [
+      "Rageform's ability manifests a card though Rageform has left the ",
+      "battlefield"
+    ],
+    "reason": [
+      "XMage manifests nothing once the enchantment has left the battlefield, ",
+      "where the ability still does as much as it can, as its ruling of ",
+      "2014-11-24 says."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "BecomesAuraAttachToManifestSourceEffect.java#apply"
+    ],
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

@@ -207,6 +207,10 @@ impl Ctx {
         let plural = !one_at_a_time && self.is_plural(objects)
             || (matches!(objects, Objects::Other(_))
                 && (who.starts_with("other ") || who.starts_with("all other ")));
+        if let Some(aura) = self.becomes_aura(modifications) {
+            self.plural = plural;
+            return format!("{who} {} {aura}", if plural { "become" } else { "becomes" });
+        }
         let becoming = becomes_one_thing(modifications);
         let animated = super::combined::artifact_creature_base(modifications);
         let mut clauses = Vec::new();

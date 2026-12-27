@@ -238,7 +238,7 @@ fn both_seats_see_a_case_solved() {
     assert_eq!(abilities, [const { Vec::<String>::new() }; 2]);
 }
 
-fn prepared(cards: &'static CardTable, scenario: &Scenario, human: Seat) -> Game {
+pub(super) fn prepared(cards: &'static CardTable, scenario: &Scenario, human: Seat) -> Game {
     let (table, state) = vellum_scenario::position(cards, scenario).unwrap();
     Game::prepared(
         Prepared {

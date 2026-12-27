@@ -497,11 +497,13 @@ impl Ctx {
         let subtypes = face.subtypes.read(&Words::NONE);
         // A card with bestow speaks of what it enchants as its bestowed Aura does.
         let bestow = face.has_bestow();
-        let attached = if subtypes.contains(Subtype::Aura) || bestow {
+        // So does an enchantment whose own ability makes it an Aura.
+        let becomes = face.becomes_aura_enchanting();
+        let attached = if subtypes.contains(Subtype::Aura) || bestow || becomes.is_some() {
             let enchant = if bestow {
                 crate::BESTOW_ENCHANT.targets().first()
             } else {
-                face.enchant_spec()
+                becomes.or_else(|| face.enchant_spec())
             };
             let noun = enchant.map_or("permanent", |spec| enchanted_noun(spec.filter));
             let card = enchant.is_some_and(|spec| spec.kind == crate::TargetKind::GraveyardCard);

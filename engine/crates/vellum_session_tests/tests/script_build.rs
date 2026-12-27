@@ -3,6 +3,7 @@
 //! its screen, the script between two of them read as text.
 
 mod affected;
+mod attachments;
 mod awaken;
 mod designations;
 

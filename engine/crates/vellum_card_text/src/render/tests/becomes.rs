@@ -3,8 +3,11 @@
 use super::one_face;
 use crate::continuous::{LayerSpec, Modification, RuleChange, When};
 use crate::definition::Face;
+use crate::effect::Effect;
 use crate::effect::{Objects, Players};
-use crate::prelude::{Ability, Duration, modify, permanents, sequence, target};
+use crate::prelude::{
+    Ability, Duration, attach, modify, permanents, sequence, target, this, those, when_enters,
+};
 use crate::render::render;
 use crate::target::TargetSpec;
 use crate::{Amount, Colors, Filter, Governed, Keywords, Subtype, Types};
@@ -227,5 +230,45 @@ fn an_excluded_subtype_follows_attacking() {
     assert_eq!(
         text(Types::ENCHANTMENT, &WILDS),
         "Attacking non-Human creatures you control get +1/+0."
+    );
+}
+
+/// Cloudform and Rageform, whose static ability speaks of an enchanted creature though the card
+/// is no Aura.
+#[test]
+fn an_enchantment_becomes_an_aura_with_the_enchant_ability_it_grants_itself() {
+    static FORM: [Ability; 2] = [
+        when_enters(&sequence(&[
+            modify(
+                this(),
+                &[
+                    Modification::SetSubtype(Subtype::Aura),
+                    Modification::grant(0),
+                ],
+                Duration::Indefinite,
+            ),
+            Effect::manifest_top(&Players::You, 1),
+            attach(this(), those()),
+        ])),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+        }),
+    ];
+    static ENCHANT: [Ability; 1] = [Ability::spell().target(&TargetSpec::creature())];
+    let face = Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&FORM)
+        .grants(&ENCHANT);
+    let faces = Box::leak(Box::new([face]));
+    let text = render(Box::leak(Box::new(one_face("Test Form", faces))));
+    assert!(
+        text.contains("it becomes an Aura with enchant creature. Manifest the top card of your"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Enchanted creature has double strike."),
+        "{text}"
     );
 }

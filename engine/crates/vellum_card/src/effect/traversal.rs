@@ -532,7 +532,7 @@ impl Effect {
         result
     }
 
-    fn any_instruction(&self, test: &mut impl FnMut(&Effect) -> bool) -> bool {
+    pub(super) fn any_instruction(&self, test: &mut impl FnMut(&Effect) -> bool) -> bool {
         if test(self) {
             return true;
         }

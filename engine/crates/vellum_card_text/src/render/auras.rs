@@ -62,6 +62,24 @@ impl Ctx {
         })
     }
 
+    /// "Becomes an Aura with enchant creature": the subtype and the enchant ability that one effect
+    /// gives a permanent, said together. `None` for any other parts.
+    pub(super) fn becomes_aura(&mut self, modifications: &[Modification]) -> Option<String> {
+        let [
+            Modification::SetSubtypeWord(_),
+            Modification::Grant(enchant),
+        ] = modifications
+        else {
+            return None;
+        };
+        if !crate::enters_as_aura(modifications) {
+            return None;
+        }
+        let ability = self.face?.grants.get(enchant.index())?;
+        let enchant = super::words::uncapitalized(&self.enchant(ability)?);
+        Some(format!("an Aura with {enchant}"))
+    }
+
     /// "Return any number of Aura cards from your graveyard to the battlefield attached to
     /// creatures you control. Exile those Auras at the beginning of your next end step. If those
     /// Auras would leave the battlefield, exile them instead of putting them anywhere else."
