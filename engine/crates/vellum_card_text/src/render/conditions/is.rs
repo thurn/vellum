@@ -14,7 +14,8 @@ use crate::trigger::{Subject, TriggerEvent};
 use crate::{Reference, ReferenceNoun};
 
 impl Ctx {
-    /// "If a Rat is attacking": a count of at least one attacking permanent of a creature type.
+    /// "If a Rat is attacking", "if a white creature is attacking": a count of at least one
+    /// attacking permanent, whoever controls it.
     pub(super) fn one_is_attacking(
         &mut self,
         left: Amount,
@@ -24,7 +25,7 @@ impl Ctx {
         let (
             Amount::Count(&Objects::All {
                 zone: Zone::Battlefield,
-                filter: Filter::All(&[kind @ Filter::SubtypeWord(_), Filter::Attacking]),
+                filter: filter @ Filter::All(parts),
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),
@@ -32,8 +33,18 @@ impl Ctx {
         else {
             return None;
         };
-        let noun = self.noun(kind, Kind::Permanent);
-        let one = with_article(&noun.singular(Kind::Permanent));
+        // "You control an attacking creature" keeps who controls it.
+        if !parts.contains(&Filter::Attacking)
+            || parts.iter().any(|part| matches!(part, Filter::Whose(_)))
+        {
+            return None;
+        }
+        let noun = self.noun(filter, Kind::Permanent);
+        let said = noun.singular(Kind::Permanent);
+        if !said.contains("attacking ") {
+            return None;
+        }
+        let one = with_article(&said.replacen("attacking ", "", 1));
         Some(format!("{one} is attacking"))
     }
 

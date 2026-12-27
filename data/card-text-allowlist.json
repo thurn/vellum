@@ -7402,23 +7402,6 @@
       "among"
     ]
   },
-  "Nissa's Zendikon": {
-    "reason": "wording",
-    "note": "\"In addition to its other types\" is how the renderer says the land is still a land, and it says \"is put into a graveyard\" for an Aura enchanting a land rather than \"dies\".",
-    "missing": [
-      "die",
-      "still"
-    ],
-    "extra": [
-      "addition",
-      "base",
-      "graveyard",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
   "Skyclave Shade": {
     "reason": "wording",
     "note": "The ability is marked as one that functions in the graveyard, which the renderer words as \"during\" your turn instead of naming the graveyard twice.",

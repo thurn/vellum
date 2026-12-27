@@ -827,6 +827,38 @@ def test_a_permanent_other_than_the_card_is_another_one() -> None:
     assert card_words.difference(compared(oracle, rendered)).same
 
 
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "when ~ enters , you gain 2 life for each time it was kicked .",
+            "when ~ enters , you gain life equal to twice the number of times it was "
+            "kicked .",
+        ),
+        (
+            "it deals damage to target player or planeswalker equal to twice the number "
+            "of times it was kicked .",
+            "it deals damage equal to twice the number of times it was kicked to target "
+            "player or planeswalker .",
+        ),
+        (
+            "exile target nonland permanent other than ~ .",
+            "exile another target nonland permanent .",
+        ),
+    ],
+)
+def test_twice_the_kicks_and_another_nonland_permanent_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_a_permanent_other_than_another_object_still_differs() -> None:
+    oracle = "exile target nonland permanent other than that creature ."
+    rendered = "exile another target nonland permanent ."
+    assert not card_words.difference(compared(oracle, rendered)).same
+
+
 def test_attacking_as_the_only_creature_of_yours_is_not_attacking_alone() -> None:
     oracle = "~ can't be blocked as long as it is attacking alone ."
     rendered = (

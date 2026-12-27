@@ -353,3 +353,17 @@ fn a_dead_creature_moved_by_its_own_trigger_is_it() {
         "When this permanent dies, put it on the bottom of its owner's library."
     );
 }
+
+/// Bestial Menace: one instruction that makes several tokens is one sentence.
+#[test]
+fn tokens_created_together_are_listed_in_one_sentence() {
+    static THREE: Effect = crate::effect::build::create_tokens_together(
+        you(),
+        &[(&CITIZEN, 1), (&CITIZEN, 1), (&CITIZEN, 1)],
+    );
+    let one = "a 1/1 green and white Citizen creature token";
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&THREE)),
+        format!("Create {one}, {one}, and {one}.")
+    );
+}

@@ -453,3 +453,42 @@ fn a_permanents_number_among_the_spells_cast_renders_as_oracle_text() {
         "When this permanent enters, if it was the second spell you cast this turn, draw a card."
     );
 }
+
+/// Permafrost Trap: any one opponent having had it is enough, so not "each opponent's".
+#[test]
+fn what_entered_under_an_opponent_is_said_of_an_opponent() {
+    static THEIRS: Effect = if_then(
+        Condition::EnteredThisTurnUnder {
+            players: Players::EachOpponent,
+            filter: &Filter::Types(Types::CREATURE),
+            another: false,
+        },
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&THEIRS),
+        "If an opponent had a creature enter the battlefield under their control this turn, draw \
+         a card."
+    );
+}
+
+/// Nemesis Trap: a count of at least one attacking permanent.
+#[test]
+fn one_attacking_permanent_of_a_kind_is_said_to_be_attacking() {
+    static WHITE: Effect = if_then(
+        Condition::Compare(
+            Amount::Count(&permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Colors(crate::Colors::WHITE),
+                Filter::Attacking,
+            ]))),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&WHITE),
+        "If a white creature is attacking, draw a card."
+    );
+}
