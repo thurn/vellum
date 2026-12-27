@@ -310,7 +310,16 @@ impl Landing {
             return Ok(Checked::Ready(lines, Vec::new(), orig_checks));
         }
         let (replay, held) = match self.replay_verdicts(
-            ctx, holder, candidate, recheck, &reused, &orig_checks, options, turns, replay_s, more,
+            ctx,
+            holder,
+            candidate,
+            recheck,
+            &reused,
+            &orig_checks,
+            options,
+            turns,
+            replay_s,
+            more,
         )? {
             Ok(replay) => replay,
             Err(why) => return Ok(Checked::EndedEarly(why)),
