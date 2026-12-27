@@ -1409,19 +1409,24 @@ restore the old behavior.
   From". Inspecting a face that can transform shows its back face beside it
   under "Transforms Into"; beside a card in the hand fan, which rises to be
   read, the back face stands alone. A modal double-faced card does not transform
-  and shows one face. Tamiyo, Inquisitive Student (the opponent's) is swallowed
-  by a dark vortex on the battlefield, a wisp flies to exile, and about 2.6 s
-  later Tamiyo, Seasoned Scholar appears in the planeswalker row with a
-  transform flare. Fable of the Mirror-Breaker dissolves in golden pixels and
-  Reflection of Kiki-Jiki appears in the creature row about 0.4 s later.
-  Hovering Reflection of Kiki-Jiki shows a second panel headed "Transformed
-  From" with the Saga. Clive exiles himself with his own ability: it stands on
-  the stack, mana streaks to it, a dark swirl closes over the card for about 0.5
-  s and a light flies to the exile pile. About 2 s later Ifrit, Warden of
-  Inferno, a Saga, enters the creature row with his first lore counter, and his
-  chapter I goes on the stack at once with its scroll, before its target is
-  chosen (lWgUE2pJg7o 26:44.5, FGsR_FGChOU 33:52.2, GMOLhMTuijg 7:27.8,
-  Jid9FrYiQSs 12:33.5, SN9QFe2kM4Y 37:19.0).
+  and shows one face. The ability of Jace, Vryn's Prodigy stays on the stack
+  while his controller sees "Discard a card." over the battlefield. After the
+  discard, a dark swirl covers Jace in the creature row. Tamiyo's draw trigger
+  appears separately. From the other seat, inspecting Jace, Telepath Unbound
+  shows Vryn's Prodigy under "Transformed From" before the −3 ability goes on
+  the stack. Tamiyo, Inquisitive Student (the opponent's) is swallowed by a dark
+  vortex on the battlefield, a wisp flies to exile, and about 2.6 s later
+  Tamiyo, Seasoned Scholar appears in the planeswalker row with a transform
+  flare. Fable of the Mirror-Breaker dissolves in golden pixels and Reflection
+  of Kiki-Jiki appears in the creature row about 0.4 s later. Hovering
+  Reflection of Kiki-Jiki shows a second panel headed "Transformed From" with
+  the Saga. Clive exiles himself with his own ability: it stands on the stack,
+  mana streaks to it, a dark swirl closes over the card for about 0.5 s and a
+  light flies to the exile pile. About 2 s later Ifrit, Warden of Inferno, a
+  Saga, enters the creature row with his first lore counter, and his chapter I
+  goes on the stack at once with its scroll, before its target is chosen
+  (SN9QFe2kM4Y 29:27.5, WCknTZNbraE 1:22:09.5, lWgUE2pJg7o 26:44.5, FGsR_FGChOU
+  33:52.2, GMOLhMTuijg 7:27.8, Jid9FrYiQSs 12:33.5, SN9QFe2kM4Y 37:19.0).
 - **Firebending.** Firebending is its own ability on the stack, apart from the
   creature's other attack triggers, and its plate reads only "Firebending 2". As
   it resolves, a fireball leaves the attacking creature and flies to its
