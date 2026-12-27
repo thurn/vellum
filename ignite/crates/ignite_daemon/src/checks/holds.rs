@@ -408,7 +408,8 @@ fn cargo_access_holds_published_program_snapshots() {
     std::fs::write(&live, "old").unwrap();
     let hash: ignite_core::ids::InputHash = "ab".repeat(32).parse().unwrap();
     programs::publish(&root, "tool", &hash, &["target/tool".to_owned()], true).unwrap();
-    // Simulate a newer build leaving different bytes in the live directory.
+    // Cargo replaces the executable. An in-place write would also edit a Linux hard link.
+    std::fs::remove_file(&live).unwrap();
     std::fs::write(&live, "new").unwrap();
 
     let access = Access::Cargo {
