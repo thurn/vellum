@@ -10958,5 +10958,12 @@
     "card": "Scythe Tiger",
     "scenario": "generated 2: cast from hand",
     "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scarscale Ritual",
+    "scenario": "generated 1: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
   }
 ]
