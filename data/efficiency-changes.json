@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Editing one fixture keeps cached script results for the other fixture definitions, so rechecks that only need those results skip the engine CLI build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "`ignite run -- just count-gate` defaults to a two-hour limit in the batch class, so a slow count no longer costs a worker its session and a repeated run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4612,11 +4617,6 @@
     "expect": "down"
   },
   {
-    "label": "Full release trains share each CPU reservation across check families so helpers and the verifier can start independent batches together.",
-    "metric": "ignite.local-tip-round-minutes",
-    "expect": "down"
-  },
-  {
     "label": "A repeated hub lookup of a split listing that lacks a part asks for that part instead of downloading the other parts again.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4634,6 +4634,11 @@
   {
     "label": "One failed client build no longer keeps the other client builds out of the cloud build pack, and the Windows cross-build stays out of it, so cloud containers start with client Clippy and test units.",
     "metric": "ignite.gate-build-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "Full release trains share each CPU reservation across check families so helpers and the verifier can start independent batches together.",
+    "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
   }
 ]

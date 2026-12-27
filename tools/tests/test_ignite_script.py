@@ -40,9 +40,9 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
     fixtures = families[adapter.FIXTURE_FAMILY]
     assert fixtures["needs"] == script["needs"]
     assert fixtures["list_needs"] == ["python-env"]
-    assert fixtures["digest_inputs"] == ["engine/cards/*/*/*.rs"]
+    assert fixtures["digest_inputs"] == [adapter.FIXTURES, "engine/cards/*/*/*.rs"]
     assert adapter.FIXTURES not in script["inputs"]
-    assert adapter.FIXTURES in fixtures["inputs"]
+    assert adapter.FIXTURES not in fixtures["inputs"]
     for name, family in families.items():
         assert family["adapter"] == "jsonl"
         assert family["kind"] == "regression"
@@ -337,6 +337,10 @@ elif sys.argv[1] == 'script-check':
     with Path(os.environ['VELLUM_CHECK_RESULTS']).open('a') as out:
         if all(name.startswith('fixtures/') for name in sys.argv[3:]):
             import json
+            rows = json.loads(Path(sys.argv[2]).read_text())['fixtures']
+            assert {row['name'] for row in rows} == {
+                name.removeprefix('fixtures/').rsplit('/', 1)[0] for name in sys.argv[3:]
+            }
             for name in sys.argv[3:]:
                 print(json.dumps({'check': 'script:' + name, 'outcome': 'pass'}), file=out)
             sys.exit(0)
@@ -675,17 +679,15 @@ def test_fixture_listing_uses_the_checkout_without_the_cli(
     adapter.binary(repo).unlink()
     assert adapter.main(["list", adapter.FIXTURE_FAMILY]) == 0
     checks = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
-    assert checks == [
-        {
-            "check": f"script-fixtures:fixtures/{name}/{seat}",
-            "inputs": [adapter.FIXTURES, adapter.CARDS],
-        }
-        for name, seat in (("opening", "yours"), ("second", "theirs"))
+    assert [row["check"] for row in checks] == [
+        "script-fixtures:fixtures/opening/yours",
+        "script-fixtures:fixtures/second/theirs",
     ]
+    assert all(row["inputs"] == [adapter.CARDS] and row["digest"] for row in checks)
 
 
 def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
-    definitions = repo / adapter.FIXTURES
+    definitions: Path = repo / adapter.FIXTURES
     definitions.write_text(
         json.dumps(
             {
@@ -735,10 +737,12 @@ def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
     (repo / rule).parent.mkdir(parents=True)
     (repo / rule).write_text("base rules")
 
-    def keys() -> dict[str, tuple[str | None, str]]:
+    def keys(*, whole_definitions: bool = False) -> dict[str, tuple[str | None, str]]:
         result = {}
         for check in adapter.fixture_checks(repo):
             paths = {repo / rule}
+            if whole_definitions:
+                paths.add(definitions)
             for path in map(repo.joinpath, check["inputs"]):
                 paths.update(path.rglob("*.rs") if path.is_dir() else [path])
             content = hashlib.sha256()
@@ -752,12 +756,9 @@ def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
         f"script-fixtures:fixtures/{name}/yours" for name in ("fixed", "fuzz", "board")
     )
     checks = {c["check"]: c for c in adapter.fixture_checks(repo)}
-    assert checks[fixed]["inputs"] == [adapter.FIXTURES, alpha, gamma]
-    assert "digest" in checks[fixed]
-    assert all(
-        checks[name]["inputs"] == [adapter.FIXTURES, adapter.CARDS]
-        for name in (fuzz, board)
-    )
+    assert checks[fixed]["inputs"] == [alpha, gamma]
+    assert all(checks[name]["inputs"] == [adapter.CARDS] for name in (fuzz, board))
+    assert all("digest" in check for check in checks.values())
     base = keys()
     (repo / beta).write_text(card("Beta", "{1}"))
     tip = keys()
@@ -770,15 +771,60 @@ def test_fixture_rechecks_use_card_inputs_on_the_new_tip(repo: Path) -> None:
     adapter.run_script([fuzz], repo, results, adapter.FIXTURE_FAMILY)
     assert [expected[0], *results_of(results)] == expected
 
-    for changed in (alpha, gamma, rule, adapter.FIXTURES):
+    for changed in (alpha, gamma, rule):
         path = repo / changed
         before = path.read_text()
         path.write_text(before + "\n")
         assert set(name for name, key in keys().items() if key != tip[name]) == set(tip)
         path.write_text(before)
 
+    # A miss among the selected checks requests the engine CLI once for that batch.
+    old_keys = keys(whole_definitions=True)
+    rows = adapter.fixture_definitions(repo)
+    rows[1]["seed"] = 2
+    definitions.write_text(json.dumps({"fixtures": rows}))
+    old_tip = keys(whole_definitions=True)
+    current = keys()
+    untouched = (fixed, board)
+    assert any(
+        old_tip[name] != old_keys[name] for name in untouched
+    )  # Before: one build.
+    assert all(current[name] == tip[name] for name in untouched)  # After: no build.
+    assert [name for name in current if current[name] != tip[name]] == [fuzz]  # One.
+    results.unlink()
+    adapter.run_script([fuzz], repo, results, adapter.FIXTURE_FAMILY)
+    assert results_of(results) == [expected[1]]
+
+    rows[1]["until"] = "first target decision for seat 1"
+    rows[2]["name"] = "renamed"
+    definitions.write_text(json.dumps({"fixtures": rows}))
+    names = {line["check"] for line in adapter.fixture_checks(repo)}
+    assert names == {
+        fixed,
+        "script-fixtures:fixtures/fuzz/theirs",
+        "script-fixtures:fixtures/renamed/yours",
+    }
+
     (repo / alpha).write_text(card("Alpha") + "CARD.creating(TOKENS)")
-    assert "digest" not in adapter.fixture_checks(repo)[0]
+    assert adapter.fixture_checks(repo)[0]["inputs"] == [adapter.CARDS]
+
+
+def test_duplicate_fixture_names_keep_the_full_inputs(repo: Path) -> None:
+    rows = adapter.fixture_definitions(repo)
+    rows.append({**rows[0], "seed": 2})
+    (repo / adapter.FIXTURES).write_text(json.dumps({"fixtures": rows}))
+    checks = adapter.fixture_checks(repo)
+    assert checks[0] == checks[2]
+    assert checks[0]["inputs"] == [adapter.FIXTURES, adapter.CARDS]
+    assert "digest" not in checks[0]
+
+
+def test_duplicate_fixture_fields_are_rejected_before_reencoding(repo: Path) -> None:
+    (repo / adapter.FIXTURES).write_text(
+        '{"fixtures": [{"name": "opening", "seed": 1, "seed": 2}]}'
+    )
+    with pytest.raises(ValueError, match="duplicate field"):
+        adapter.fixture_checks(repo)
 
 
 def test_a_card_named_only_in_a_comment_is_not_a_reference() -> None:
