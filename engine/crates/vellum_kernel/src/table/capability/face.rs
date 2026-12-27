@@ -822,7 +822,8 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).
                 CastingOption::Bestow { .. } => Capability::AttachmentStateChecks.bit(),
                 // Whether its cost can be paid says whether the spell may be cast now.
-                CastingOption::AdditionalForFlash { .. } => Capability::FlashConditions.bit(),
+                CastingOption::AdditionalForFlash { .. }
+                | CastingOption::AlternativeAsInstant { .. } => Capability::FlashConditions.bit(),
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain
                 | CastingOption::Evidence(_)

@@ -7,7 +7,7 @@ use vellum_card::CounterKind;
 use crate::card::{Ability, AbilityKind, CostPart, ObjectAbility};
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{GameTable, reveal_mana};
 
 /// What one of the search's counts says is left of a permanent: counters its mana abilities
 /// remove, or the activations a limit allows ("Activate only once each turn.", see CR 602.5b).
@@ -35,9 +35,11 @@ impl Uses {
     }
 }
 
-/// Whether `a` is a mana ability whose cost chooses a permanent to pay it: read off its cost,
-/// as the engine's own test of an outlet is not used here.
+/// Whether `a` is a mana ability whose cost takes chosen objects to pay it: read off its cost,
+/// as the engine's own test of an outlet is not used here. Reveal-mana abilities
+/// (`reveal_mana`) are planned by the payment solver, not treated as outlets.
 pub(in crate::reference) fn is_outlet(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
+        && reveal_mana(a).is_none()
         && (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..)))
 }

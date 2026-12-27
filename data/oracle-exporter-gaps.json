@@ -11519,5 +11519,29 @@
     "card": "Phage the Untouchable",
     "scenario": "generated 11: attack on the battlefield with creatures to block and be blocked by",
     "gap": "XMage's test setup puts Phage onto the battlefield as an entering permanent, so its enters trigger asks for an order the exported script never answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clarion Ultimatum",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage searches once for all the chosen permanents. The exporter writes one \"Yes\" and one choice per permanent, as Vellum asks, and XMage rejects the extra choice command."
+  },
+  {
+    "oracle": "forge",
+    "card": "Clarion Ultimatum",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge searches once for all the chosen permanents. The script answers one search per permanent, so Forge finishes the spell before the script's search answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clarion Ultimatum",
+    "scenario": "finds copies of chosen permanents and puts them onto the battlefield tapped",
+    "gap": "XMage searches once for all the chosen permanents. The exporter writes one \"Yes\" and one choice per permanent, as Vellum asks, and XMage leaves the extra answers unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Clarion Ultimatum",
+    "scenario": "finds copies of chosen permanents and puts them onto the battlefield tapped",
+    "gap": "Forge searches once for all the chosen permanents. The script answers one search per permanent, so Forge finishes the spell before the script's search answers."
   }
 ]

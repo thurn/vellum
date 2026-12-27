@@ -445,7 +445,8 @@ impl<L: Layout> Policy<'_, L> {
                 }
                 CastingOption::Gift => self.gift_worth(f),
                 // What it costs besides mana, as Force of Will's card from hand and life.
-                CastingOption::Alternative { cost, parts, .. } => {
+                CastingOption::Alternative { cost, parts, .. }
+                | CastingOption::AlternativeAsInstant { cost, parts, .. } => {
                     let life_cost: i64 = parts
                         .iter()
                         .filter_map(|part| match part {

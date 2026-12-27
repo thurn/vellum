@@ -19,6 +19,11 @@ const FIT_MARGIN: f32 = 0.9999;
 /// pile packs its copies closer within that edge.
 pub const MOST_PILE_STEPS: f32 = 4.0;
 
+/// The most vertical tuck steps a group's tucked cards rise above its face, however many are
+/// tucked under it. Without a cap, a permanent that exiles many cards (such as all lands) sends
+/// its tucked cards across the center lane and over the opponent's creatures.
+const MOST_TUCK_RISE_STEPS: f32 = 2.0;
+
 /// An item tucked under the face of a group, showing past the face's left edge.
 pub struct Tuck {
     pub key: usize,
@@ -320,10 +325,21 @@ impl Pack {
         let mut reach: Vec2 = (0..group.tucks.len())
             .map(|index| tuck_step(group, row, index))
             .sum();
+        let max_step_y = group
+            .tucks
+            .iter()
+            .map(|tuck| tuck.step.y.abs())
+            .fold(0.0_f32, f32::max);
+        let max_rise = max_step_y * MOST_TUCK_RISE_STEPS;
+        let tuck_y_scale = if reach.y.abs() > max_rise && max_rise > 0.0 {
+            max_rise / reach.y.abs()
+        } else {
+            1.0
+        };
         for (index, tuck) in group.tucks.iter().enumerate().rev() {
             emit(
                 Member::Tuck(tuck.key),
-                Vec2::new(face - reach.x * self.tuck_scale, reach.y),
+                Vec2::new(face - reach.x * self.tuck_scale, reach.y * tuck_y_scale),
                 usize::from(!tuck.shares_target),
             );
             reach -= tuck_step(group, row, index);

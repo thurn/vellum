@@ -73,6 +73,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             // alternative cost is a plain Force of Will on the stack. A mutating spell
             // shows its target instead.
             CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }

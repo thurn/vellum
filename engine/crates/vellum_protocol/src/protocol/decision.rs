@@ -129,9 +129,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Evoke { .. } => CastingName::Evoke,
             CastingOption::Dash(_) => CastingName::Dash,
             CastingOption::Warp { .. } => CastingName::Warp,
-            CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
-                CastingName::Alternative
-            }
+            CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
+            | CastingOption::AlternativeFrom { .. } => CastingName::Alternative,
             CastingOption::Escape { .. } => CastingName::Escape,
             CastingOption::Mutate { .. } => CastingName::Mutate,
             CastingOption::Morph(_) => CastingName::Morph,

@@ -62,6 +62,12 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// An alternative cost that also grants flash to a cast using it ([CR 601.3c]).
+    AlternativeAsInstant {
+        condition: Option<&'static crate::Condition>,
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// An alternative cost of mana that only mana from a permanent of the subtype `from` pays:
     /// "You may pay {R}{G} rather than pay this spell's mana cost. Spend only mana produced by
     /// Treasures to cast it this way." The permanent is judged as it makes the mana, which it
@@ -468,28 +474,6 @@ pub enum OptionTrigger {
 }
 
 impl CastingOption {
-    /// An unconditional alternative to the spell's mana cost.
-    pub const fn alternative(cost: ManaCost, parts: &'static [CostPart]) -> Self {
-        Self::Alternative {
-            condition: None,
-            cost,
-            parts,
-        }
-    }
-
-    /// An alternative cost available when the condition holds for the caster.
-    pub const fn alternative_if(
-        condition: &'static crate::Condition,
-        cost: ManaCost,
-        parts: &'static [CostPart],
-    ) -> Self {
-        Self::Alternative {
-            condition: Some(condition),
-            cost,
-            parts,
-        }
-    }
-
     /// The subtype of permanent whose mana alone pays for a spell cast with this option
     /// ([`CastingOption::AlternativeFrom`]), if it limits its mana.
     pub const fn mana_from(self) -> Option<crate::Subtype> {
@@ -531,6 +515,7 @@ impl CastingOption {
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Mutate { .. }
@@ -603,6 +588,7 @@ impl CastingOption {
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Morph(_)
@@ -666,9 +652,9 @@ impl CastingOption {
             CastingOption::Evoke { .. } => CastingKind::Evoke,
             CastingOption::Dash(_) => CastingKind::Dash,
             CastingOption::Warp { .. } => CastingKind::Warp,
-            CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
-                CastingKind::Alternative
-            }
+            CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
+            | CastingOption::AlternativeFrom { .. } => CastingKind::Alternative,
             CastingOption::Escape { .. } => CastingKind::Escape,
             CastingOption::Mutate { .. } => CastingKind::Mutate,
             CastingOption::Miracle(_) => CastingKind::Miracle,
@@ -741,6 +727,7 @@ impl CastingOption {
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Mutate { .. }
@@ -793,6 +780,7 @@ impl CastingOption {
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeAsInstant { .. }
                 | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Mutate { .. }

@@ -528,7 +528,8 @@ pub(super) const fn face_generic_x(face: &Face) -> Checked {
     while i < face.casting.len() {
         if let crate::CastingOption::Additional { cost, parts }
         | crate::CastingOption::Kicker { cost, parts, .. }
-        | crate::CastingOption::Alternative { cost, parts, .. } = face.casting[i]
+        | crate::CastingOption::Alternative { cost, parts, .. }
+        | crate::CastingOption::AlternativeAsInstant { cost, parts, .. } = face.casting[i]
             && let Err(malformed) = generic_x(cost, parts)
         {
             return Err(malformed);

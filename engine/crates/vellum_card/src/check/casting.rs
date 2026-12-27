@@ -157,6 +157,12 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::FlashCost);
         }
+        if matches!(face.casting[i], CastingOption::AlternativeAsInstant { .. })
+            && (crate::Types::INSTANT.minus(face.types).is_empty()
+                || crate::Keywords::FLASH.minus(face.keywords).is_empty())
+        {
+            return Err(Malformed::FlashCost);
+        }
         // An action a keyword names is all of its cost, so there is one, and the keyword is paid
         // rather than the mana cost and adds no parts of its own.
         if let CastingOption::KeyedParts { keyword, parts } = face.casting[i]

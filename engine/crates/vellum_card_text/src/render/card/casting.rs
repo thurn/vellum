@@ -139,10 +139,18 @@ pub(super) fn casting_line(
             parts,
         } => (
             true,
-            ctx.alternative_casting(Cost::of(cost, parts), condition),
+            ctx.alternative_casting(Cost::of(cost, parts), condition, false),
+        ),
+        CastingOption::AlternativeAsInstant {
+            condition,
+            cost,
+            parts,
+        } => (
+            true,
+            ctx.alternative_casting(Cost::of(cost, parts), condition, true),
         ),
         CastingOption::AlternativeFrom { cost, from } => {
-            let pay = ctx.alternative_casting(Cost::of(cost, &[]), None);
+            let pay = ctx.alternative_casting(Cost::of(cost, &[]), None, false);
             let sources = super::super::words::plural(from.name());
             (
                 true,

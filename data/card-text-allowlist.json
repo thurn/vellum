@@ -12679,5 +12679,19 @@
     "extra": [
       "owner"
     ]
+  },
+  "Clarion Ultimatum": {
+    "reason": "wording",
+    "note": "Every card searched from your library is owned by you, so returning them tapped under their owners' control is the same as putting them onto the battlefield tapped.",
+    "diff": [
+      "Clarion Ultimatum: choose five permanents you control . for each of those [-permanents-] {+cards+} , you may search your library for a card with the same name as [-that permanent-] {+the card+} . [-put those cards onto-] {+return them to+} the battlefield tapped [-,-] {+under their owners' control .+} then shuffle ."
+    ]
+  },
+  "Sacellum Godspeaker": {
+    "reason": "wording",
+    "note": "Revealing any number of cards as part of activating the mana ability produces the same green mana per revealed card without using the stack.",
+    "diff": [
+      "Sacellum Godspeaker: {T} [-: reveal-] {+, Reveal+} any number of creature cards with power 5 or greater from your hand [-.-] {+:+} add an amount of {G} equal to {+1 times+} the number of {+the revealed+} card [-revealed thi way-] ."
+    ]
   }
 }

@@ -166,11 +166,50 @@ impl super::CastingOption {
 }
 
 impl CastingOption {
+    /// An unconditional alternative to the spell's mana cost.
+    pub const fn alternative(cost: ManaCost, parts: &'static [CostPart]) -> Self {
+        Self::Alternative {
+            condition: None,
+            cost,
+            parts,
+        }
+    }
+
+    /// An alternative cost available when the condition holds for the caster.
+    pub const fn alternative_if(
+        condition: &'static crate::Condition,
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    ) -> Self {
+        Self::Alternative {
+            condition: Some(condition),
+            cost,
+            parts,
+        }
+    }
+
+    /// An alternative cost available when the condition holds that also grants flash to a cast
+    /// using it ([CR 601.3c]).
+    ///
+    /// [CR 601.3c]: https://yawgatog.com/resources/magic-rules/#R6013c
+    pub const fn alternative_if_as_instant(
+        condition: &'static crate::Condition,
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    ) -> Self {
+        Self::AlternativeAsInstant {
+            condition: Some(condition),
+            cost,
+            parts,
+        }
+    }
+
     /// The condition the card states for the option, which must hold as the cast begins: an
     /// alternative cost's, or that of a permission to cast the card from its owner's graveyard.
     /// A keyword's own condition is [`crate::CostKeyword::condition`].
     pub const fn stated_condition(&self) -> Option<&'static crate::Condition> {
         if let CastingOption::Alternative { condition, .. }
+        | CastingOption::AlternativeAsInstant { condition, .. }
         | CastingOption::FromGraveyard {
             only_if: condition, ..
         } = *self
@@ -196,6 +235,7 @@ impl CastingOption {
             | CastingOption::Dash(cost)
             | CastingOption::Warp { cost, .. }
             | CastingOption::Alternative { cost, .. }
+            | CastingOption::AlternativeAsInstant { cost, .. }
             | CastingOption::AlternativeFrom { cost, .. }
             | CastingOption::Escape { cost, .. }
             | CastingOption::Mutate { cost, .. }
@@ -256,6 +296,7 @@ impl CastingOption {
         match self {
             CastingOption::Evoke { parts, .. }
             | CastingOption::Alternative { parts, .. }
+            | CastingOption::AlternativeAsInstant { parts, .. }
             | CastingOption::Escape { parts, .. }
             | CastingOption::Flashback { parts, .. }
             | CastingOption::FlashbackMinX { parts, .. }

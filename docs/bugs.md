@@ -11354,3 +11354,11 @@ was not found and fixed in the same session. Newest first.
   answers that a copy has no mana cost itself, so no reader can forget to ask.
   Guard: `an_embalmed_token_has_no_symbols` in `mana_symbols.rs` in
   `vellum_rules_tests`.
+
+- `reference::outlets::is_outlet` treated any mana ability with
+  `CostPart::Chosen` as an outlet, including reveal-mana abilities
+  (`reveal_mana`), which the payment solver plans as ordinary mana abilities.
+  When an unrestricted reveal-mana ability was on the battlefield, the reference
+  skipped it as an outlet while the solver planned it, causing a false
+  payment-solver disagreement. `is_outlet` now excludes `reveal_mana` abilities.
+  Guard: `Sacellum Godspeaker`'s scenario with a power-5 creature card in hand.

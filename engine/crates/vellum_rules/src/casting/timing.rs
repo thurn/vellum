@@ -143,16 +143,24 @@ fn pays_for_flash<L: Layout>(
     player: Seat,
 ) -> bool {
     (0u8..).zip(face.casting).any(|(index, option)| {
-        matches!(option, CastingOption::AdditionalForFlash { .. })
-            // A check that ran out of room is not a refusal: the cast is checked again in full.
+        let applies = if matches!(option, CastingOption::AdditionalForFlash { .. }) {
+            true
+        } else if let CastingOption::AlternativeAsInstant { condition, .. } = option {
+            condition.is_none_or(|c| crate::interpret::holds_for(s, t, slot, player, c))
+        } else {
+            false
+        };
+        // A check that ran out of room is not a refusal: the cast is checked again in full.
+        applies
             && super::parts::spell_payable(s, t, player, slot, face, Castings::only(index))
                 .unwrap_or(true)
     })
 }
 
-/// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`])
-/// exactly when it needs one: when neither the time, nor the card's other abilities, nor what
-/// `otherwise` says of this very cast allow it now without. Out of line: only a game with a
+/// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`] or
+/// [`CastingOption::AlternativeAsInstant`]) as required: an additional cost for flash is paid
+/// exactly when needed, and an alternative cost that grants flash is required outside sorcery
+/// timing when nothing else lets the spell be cast now. Out of line: only a game with a
 /// condition or a cost for flash comes here.
 #[cold]
 #[inline(never)]
@@ -166,13 +174,22 @@ pub(super) fn flash_cost_fits<L: Layout>(
     otherwise: impl FnOnce() -> bool,
 ) -> bool {
     let buys = |option: &CastingOption| matches!(option, CastingOption::AdditionalForFlash { .. });
-    if !face.casting.iter().any(buys) {
+    let alt_flash =
+        |option: &CastingOption| matches!(option, CastingOption::AlternativeAsInstant { .. });
+    let has_buys = face.casting.iter().any(buys);
+    let has_alt_flash = face.casting.iter().any(alt_flash);
+    if !has_buys && !has_alt_flash {
         return true;
     }
     let needed = !sorcery_timing(s, player)
         && !instant_speed_unpaid(s, t, slot, face, player)
         && !otherwise();
-    costs.listed(face).any(|option| buys(&option)) == needed
+    let paid_alt_flash = has_alt_flash && costs.listed(face).any(|option| alt_flash(&option));
+    if has_buys {
+        costs.listed(face).any(|option| buys(&option)) == (needed && !paid_alt_flash)
+    } else {
+        !needed || paid_alt_flash
+    }
 }
 
 /// Whether anything but an instant's type or a printed flash may let `player` cast a card at

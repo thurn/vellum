@@ -93,7 +93,9 @@ pub fn render_cast_choice(
 fn omitted_alternative(costs: Option<Castings>, index: usize, option: CastingOption) -> bool {
     (matches!(
         option,
-        CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. }
+        CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
+            | CastingOption::AlternativeFrom { .. }
     ) || option.face_down_cast().is_some())
         && costs.is_some_and(|costs| {
             !costs.contains(CastingIx::new(

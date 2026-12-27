@@ -258,6 +258,7 @@ impl Ctx {
         &mut self,
         cost: Cost,
         condition: Option<&Condition>,
+        as_instant: bool,
     ) -> String {
         let mut actions = self.cost_actions(cost);
         if !cost.mana.is_zero() {
@@ -278,7 +279,16 @@ impl Ctx {
         );
         let payment = if actions.is_empty() {
             let it = if said_spell { "it" } else { "this spell" };
-            format!("cast {it} without paying its mana cost")
+            if as_instant {
+                format!("cast {it} without paying its mana cost and as though it had flash")
+            } else {
+                format!("cast {it} without paying its mana cost")
+            }
+        } else if as_instant {
+            format!(
+                "{} rather than pay this spell's mana cost and cast it as though it had flash",
+                list(&actions, "and")
+            )
         } else {
             format!(
                 "{} rather than pay this spell's mana cost",

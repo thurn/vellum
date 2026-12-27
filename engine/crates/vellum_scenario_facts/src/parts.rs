@@ -30,6 +30,9 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
             CastingOption::Alternative {
                 condition: Some(_),
                 ..
+            } | CastingOption::AlternativeAsInstant {
+                condition: Some(_),
+                ..
             }
         ),
         counters_among: (option.parts().iter())

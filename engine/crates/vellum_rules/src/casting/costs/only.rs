@@ -55,6 +55,7 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeAsInstant { .. }
                 | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }

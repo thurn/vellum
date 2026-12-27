@@ -232,6 +232,7 @@ pub(super) fn casting_options(
                     Msg::prompt_candidate_with_evoke(cost_parts(words))
                 }
                 CastingOption::Alternative { cost, parts, .. }
+                | CastingOption::AlternativeAsInstant { cost, parts, .. }
                 | CastingOption::FromGraveyardAlt { cost, parts } => {
                     Msg::prompt_candidate_for(whole_cost(cost, parts))
                 }
@@ -320,6 +321,11 @@ pub(super) fn casting_options(
 pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
     // Counters alone, as "by paying {E} rather than paying their mana costs" asks.
     if let CastingOption::Alternative {
+        cost: ManaCost::NONE,
+        parts: &[CostPart::PayCounters(kind, count)],
+        ..
+    }
+    | CastingOption::AlternativeAsInstant {
         cost: ManaCost::NONE,
         parts: &[CostPart::PayCounters(kind, count)],
         ..

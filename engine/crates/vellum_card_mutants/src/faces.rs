@@ -69,28 +69,7 @@ pub(super) fn neighbours(
             },
         ));
         casting_option_parts(face, index, option, prefix, &node, &mut out);
-        if let CastingOption::Alternative {
-            condition: Some(condition),
-            cost,
-            parts,
-        } = *option
-        {
-            let build = |c| {
-                let mut casting = face.casting.to_vec();
-                casting[index] = CastingOption::alternative_if(leak(c), cost, parts);
-                Face {
-                    casting: leak_slice(casting),
-                    ..copy()
-                }
-            };
-            out.extend(conditions(
-                prefix,
-                &format!("{node}, condition"),
-                *condition,
-                build,
-                valid,
-            ));
-        }
+        alternative_conditions(face, index, option, prefix, &node, valid, &mut out);
         permission_conditions(face, index, prefix, &node, valid, &mut out);
         disguise_reductions(face, index, &node, valid, &mut out);
     }
@@ -175,6 +154,48 @@ fn permission_conditions(
             CastingOption::FromGraveyardAltExiled { only_if, .. } => *only_if = leak(c),
             _ => {}
         }
+        Face {
+            casting: leak_slice(casting),
+            ..with(face, face.abilities, face.grants)
+        }
+    };
+    let node = format!("{node}, condition");
+    out.extend(conditions(prefix, &node, *condition, build, valid));
+}
+
+/// Neighbours of a conditional alternative casting option's condition.
+fn alternative_conditions(
+    face: &Face,
+    index: usize,
+    option: &CastingOption,
+    prefix: &str,
+    node: &str,
+    valid: &dyn Fn(Face) -> bool,
+    out: &mut Vec<(String, Kind, String, Face)>,
+) {
+    let (
+        CastingOption::Alternative {
+            condition: Some(condition),
+            cost,
+            parts,
+        }
+        | CastingOption::AlternativeAsInstant {
+            condition: Some(condition),
+            cost,
+            parts,
+        }
+    ) = *option
+    else {
+        return;
+    };
+    let as_instant = matches!(option, CastingOption::AlternativeAsInstant { .. });
+    let build = |c| {
+        let mut casting = face.casting.to_vec();
+        casting[index] = if as_instant {
+            CastingOption::alternative_if_as_instant(leak(c), cost, parts)
+        } else {
+            CastingOption::alternative_if(leak(c), cost, parts)
+        };
         Face {
             casting: leak_slice(casting),
             ..with(face, face.abilities, face.grants)
@@ -298,6 +319,17 @@ fn casting_option_parts(
             parts,
         } => {
             push_parts(parts, &|parts| CastingOption::Alternative {
+                condition,
+                cost,
+                parts,
+            });
+        }
+        CastingOption::AlternativeAsInstant {
+            condition,
+            cost,
+            parts,
+        } => {
+            push_parts(parts, &|parts| CastingOption::AlternativeAsInstant {
                 condition,
                 cost,
                 parts,

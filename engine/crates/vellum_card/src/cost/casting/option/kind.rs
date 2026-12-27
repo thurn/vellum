@@ -68,9 +68,9 @@ impl CastingOption {
             CastingOption::Awaken { .. } => OptionKind::Awaken,
             CastingOption::Rewritten { keyword, .. } => OptionKind::Rewritten(keyword),
             CastingOption::Evoke { .. } => OptionKind::Evoke,
-            CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {
-                OptionKind::Alternative
-            }
+            CastingOption::Alternative { .. }
+            | CastingOption::AlternativeAsInstant { .. }
+            | CastingOption::AlternativeFrom { .. } => OptionKind::Alternative,
             CastingOption::Escape { .. } => OptionKind::Escape,
             CastingOption::Mutate { .. } => OptionKind::Mutate,
             CastingOption::Morph(_) => OptionKind::Morph,

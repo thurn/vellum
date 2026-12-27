@@ -1,6 +1,8 @@
 //! The agents' tests, in one binary: they play real cards through the crate's public API.
 //! Only `allocations` has a binary of its own, because it installs a global allocator.
 
+#![allow(clippy::large_stack_arrays)]
+
 mod common;
 
 mod agents;

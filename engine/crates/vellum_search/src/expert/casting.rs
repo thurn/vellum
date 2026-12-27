@@ -148,6 +148,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Dash(c)
                 | CastingOption::Warp { cost: c, .. }
                 | CastingOption::Alternative { cost: c, .. }
+                | CastingOption::AlternativeAsInstant { cost: c, .. }
                 | CastingOption::AlternativeFrom { cost: c, .. }
                 | CastingOption::Escape { cost: c, .. }
                 | CastingOption::Flashback { cost: c, .. }

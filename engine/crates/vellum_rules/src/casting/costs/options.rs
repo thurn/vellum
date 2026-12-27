@@ -251,6 +251,10 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 CastingOption::Alternative {
                     condition: Some(condition),
                     ..
+                }
+                | CastingOption::AlternativeAsInstant {
+                    condition: Some(condition),
+                    ..
                 } if alternative || GRAVEYARD || !meets_condition(condition) => {
                     return false;
                 }
@@ -330,6 +334,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 | CastingOption::Dash(_)
                 | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
+                | CastingOption::AlternativeAsInstant { .. }
                 | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Mutate { .. }
                 | CastingOption::Bargain
