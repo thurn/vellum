@@ -748,5 +748,7 @@ impl KeywordEffect {
 }
 
 // `Effect::Keyword` holds a reference, so adding it left `Effect` at its size. The filter that
-// `Tally::EnteredMatching` holds beside the players and the span makes it 8 bytes larger.
-const _: () = assert!(size_of::<Effect>() == 184);
+// `Tally::EnteredMatching` holds beside the players and the span made it 8 bytes larger, and
+// `PutTo::MayEnterMatchingElseHand(&'static Filter)` makes `PutTo` 16 bytes (and the `Found`
+// variants holding two `PutTo`s 48 bytes), bringing `Effect` to 224 bytes.
+const _: () = assert!(size_of::<Effect>() == 224);

@@ -48,6 +48,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
+        | Found::MayEnterTappedIfElseHand(_)
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown
         | Found::TappedWithCounters { .. }

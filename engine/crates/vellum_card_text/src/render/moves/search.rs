@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::{list, with_article};
 use super::super::zones::either_search;
-use crate::effect::{Amount, ByType, Found, Objects, Players, PutTo};
+use crate::effect::{Amount, ByType, Condition, Found, Objects, Players, PutTo};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -63,6 +63,27 @@ impl Ctx {
         )
     }
 
+    /// "You may put that card onto the battlefield tapped if [condition]. Otherwise, put that card
+    /// into your hand", of a card found and revealed ([`Found::MayEnterTappedIfElseHand`]).
+    pub(super) fn may_enter_tapped_if_else_hand(
+        &mut self,
+        player: Players,
+        put: &str,
+        condition: &Condition,
+    ) -> String {
+        let they = if player == Players::You {
+            "You"
+        } else {
+            "They"
+        };
+        let whose = self.possessive(player);
+        let cond = self.condition(*condition);
+        format!(
+            "{they} may put that card onto the battlefield tapped if {cond}. Otherwise, {put} \
+             that card into {whose} hand"
+        )
+    }
+
     /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of each
     /// of `kinds`, of a search of several zones.
     pub(super) fn one_of_each_of(&mut self, kinds: &[Filter]) -> String {
@@ -114,6 +135,7 @@ impl Ctx {
             | Found::Sorted { .. }
             | Found::ByType(_)
             | Found::MayEnterElseHand(_)
+            | Found::MayEnterTappedIfElseHand(_)
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. }
@@ -223,6 +245,7 @@ impl Ctx {
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)
+                | Found::MayEnterTappedIfElseHand(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
                 Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),

@@ -93,7 +93,9 @@ pub(crate) fn put_to<L: Layout>(
             Ok(())
         }
         // Only a look offers the battlefield first ([`battlefield_or_hand`]).
-        PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => {
+        PutTo::BattlefieldOrHand { .. }
+        | PutTo::BattlefieldOrHandIf { .. }
+        | PutTo::MayEnterMatchingElseHand(_) => {
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
         }
     }
@@ -104,7 +106,8 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
     match to {
         PutTo::Hand { .. }
         | PutTo::BattlefieldOrHand { .. }
-        | PutTo::BattlefieldOrHandIf { .. } => prompt::Place::Hand,
+        | PutTo::BattlefieldOrHandIf { .. }
+        | PutTo::MayEnterMatchingElseHand(_) => prompt::Place::Hand,
         PutTo::Battlefield { .. }
         | PutTo::BattlefieldLandsTapped
         | PutTo::BattlefieldUnderYours { .. }
@@ -226,6 +229,9 @@ pub(super) fn choose_from_look<L: Layout>(
         if haste {
             grant_on_battlefield(game, taken, Keywords::HASTE)?;
         }
+    } else if let PutTo::MayEnterMatchingElseHand(filter) = choose.to {
+        let may = may_enter.then_some(*filter);
+        battlefield_or_hand(game, resolution, player, taken, false, may)?;
     } else {
         put_to(game, player, taken, choose.to)?;
         if choose.to.face_down().is_some() {

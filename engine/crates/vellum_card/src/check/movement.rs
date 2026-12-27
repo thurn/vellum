@@ -549,6 +549,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)
+                | Found::MayEnterTappedIfElseHand(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
@@ -563,7 +564,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
         }
         // One question, about one card.
         | Effect::Search {
-            found: Found::MayEnterElseHand(_),
+            found: Found::MayEnterElseHand(_) | Found::MayEnterTappedIfElseHand(_),
             count: Amount::Fixed(0 | 2..),
             ..
         }
@@ -618,6 +619,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
             to,
             PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
+                | PutTo::MayEnterMatchingElseHand(_)
                 | PutTo::BattlefieldFaceDown(_)
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }

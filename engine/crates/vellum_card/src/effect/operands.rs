@@ -747,10 +747,13 @@ impl Effect {
                 player,
                 filter,
                 count,
-                ..
-            } => Operands::of_players(player)
-                .amount(count)
-                .filter(Some(filter)),
+                found,
+            } => Operands {
+                condition: found.condition(),
+                ..Operands::of_players(player)
+                    .amount(count)
+                    .filter(Some(filter))
+            },
             Effect::SearchZones {
                 searcher,
                 owner,

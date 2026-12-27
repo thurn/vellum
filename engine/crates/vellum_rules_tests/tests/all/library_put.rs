@@ -5,12 +5,13 @@
 //! here are test-only stand-ins shaped like those.
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{dig_choose, gain_life, reveal_until_then, you};
+use vellum_card::effect::build::{dig_choose, gain_life, permanents, reveal_until_then, you};
 use vellum_card::phrases::when_enters;
 use vellum_card::prelude::mana_value_at_most;
 use vellum_card::{
-    Ability, Amount, CardDef, Choose, Cost, Effect, Face, Filter, Found, LibraryOrder, LibraryRest,
-    ManaCost, ObjectAbility, Players, Purpose, PutTo, Revealed, Types,
+    Ability, Amount, CardDef, Choose, Comparison, Condition, Cost, Effect, Face, Filter, Found,
+    LibraryOrder, LibraryRest, ManaCost, ObjectAbility, Players, Purpose, PutTo, Revealed, Subtype,
+    Subtypes, Supertypes, Taken, TargetSpec, Types,
 };
 
 use super::cast::{Game, index_of, object_index};
@@ -376,4 +377,179 @@ fn a_split_search_that_finds_nothing_only_shuffles() {
             .drain()
             .any(|event| event == Event::LibraryShuffled { player: game.me })
     );
+}
+
+static PERMANENT_MV_3_OR_LESS: Filter =
+    Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_at_most(3)]);
+
+static REVEALED_TOP_OFFER: Choose = Choose {
+    count: 1,
+    up_to: false,
+    filter: Filter::Any,
+    to: PutTo::MayEnterMatchingElseHand(&PERMANENT_MV_3_OR_LESS),
+    different: None,
+};
+
+static CONTROLS_WASTES: Condition = Condition::Compare(
+    Amount::Count(&permanents(Filter::All(&[
+        Filter::Types(Types::LAND),
+        Filter::Whose(&Players::You),
+        Filter::Named("Wastes"),
+    ]))),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
+
+static MAY_ENTER_DEVICE: CardDef = CardDef {
+    name: "Test May Enter Device",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::NONE).effect(&Effect::Dig {
+                player: Players::You,
+                library: None,
+                look: Amount::Fixed(1),
+                take: Taken::ChooseRevealed(&REVEALED_TOP_OFFER),
+                top: 0,
+                top_optional: false,
+                rest: LibraryRest::Hand,
+            }),
+            Ability::activated(Cost::NONE).effect(&Effect::Search {
+                player: Players::You,
+                filter: Filter::All(&[
+                    Filter::Supertypes(Supertypes::BASIC),
+                    Filter::Types(Types::LAND),
+                ]),
+                count: Amount::Fixed(1),
+                found: Found::MayEnterTappedIfElseHand(&CONTROLS_WASTES),
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static TEST_AURA: CardDef = CardDef {
+    name: "Test Aura",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY
+        .cost(ManaCost::new(1, [1, 0, 0, 0, 0, 0]))
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
+        .abilities(&[Ability::spell().target(&TargetSpec::creature())])],
+    tokens: &[],
+};
+
+static TEST_WASTES: CardDef = CardDef {
+    name: "Wastes",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY.types(Types::LAND).supertypes(Supertypes::BASIC)],
+    tokens: &[],
+};
+
+static TEST_BASIC: CardDef = CardDef {
+    name: "Test Forest",
+    shape: Shape::Single,
+    faces: &[Face::EMPTY.types(Types::LAND).supertypes(Supertypes::BASIC)],
+    tokens: &[],
+};
+
+static MAY_ENTER_CARDS: CardTable =
+    CardTable::new(&[&MAY_ENTER_DEVICE, &TEST_AURA, &TEST_WASTES, &TEST_BASIC, &LAND]);
+const WASTES_ONLY_DECK: &Decklist = &[
+    (1, "Test May Enter Device"),
+    (3, "Wastes"),
+    (20, "Test Land"),
+];
+const MAY_ENTER_DECK: &Decklist = &[
+    (1, "Test May Enter Device"),
+    (1, "Test Aura"),
+    (1, "Wastes"),
+    (3, "Test Forest"),
+    (20, "Test Land"),
+];
+
+#[test]
+fn may_enter_matching_else_hand_puts_unattachable_aura_into_hand() {
+    let mut game = Game::with(&MAY_ENTER_CARDS, MAY_ENTER_DECK, Profile::EXACT);
+    let device = game.give(game.me, MAY_ENTER_DEVICE.name, Zone::Battlefield);
+    let aura = game.on_top(game.me, TEST_AURA.name);
+    game.x = Scratch::recording();
+
+    activate(&mut game, device, 0);
+    assert_eq!(game.current().prompt.purpose, Purpose::May);
+    game.pick(Opt::Yes);
+    finish(&mut game);
+
+    assert!(hand(&game).contains(aura));
+    assert!(!battlefield(&game).contains(aura));
+    assert!(!game.s.in_zone(Zone::Library).contains(aura));
+}
+
+#[test]
+fn may_enter_tapped_if_else_hand_shuffles_once_and_checks_before_entry() {
+    // Without Wastes already on the battlefield, finding Wastes goes straight to hand
+    // (no battlefield offer) and shuffles once.
+    let mut game = Game::with(&MAY_ENTER_CARDS, WASTES_ONLY_DECK, Profile::EXACT);
+    let device = game.give(game.me, MAY_ENTER_DEVICE.name, Zone::Battlefield);
+    game.x = Scratch::recording();
+
+    activate(&mut game, device, 1);
+    let wastes = pick_any_object(&mut game);
+    assert_eq!(
+        game.current().kind,
+        DecisionKind::Priority,
+        "searching for Wastes alone must not offer battlefield entry"
+    );
+    assert!(hand(&game).contains(wastes));
+    let shuffles = game
+        .x
+        .events
+        .drain()
+        .filter(|event| *event == Event::LibraryShuffled { player: game.me })
+        .count();
+    assert_eq!(shuffles, 1);
+
+    // With Wastes on the battlefield, finding a basic land and accepting enters tapped
+    // and shuffles once.
+    let mut game = Game::with(&MAY_ENTER_CARDS, MAY_ENTER_DECK, Profile::EXACT);
+    let device = game.give(game.me, MAY_ENTER_DEVICE.name, Zone::Battlefield);
+    game.give(game.me, TEST_WASTES.name, Zone::Battlefield);
+    game.x = Scratch::recording();
+
+    activate(&mut game, device, 1);
+    let land = pick_any_object(&mut game);
+    assert_eq!(game.current().prompt.purpose, Purpose::May);
+    game.pick(Opt::Yes);
+    finish(&mut game);
+
+    assert!(battlefield(&game).contains(land));
+    assert!(game.s.object(land).is_tapped());
+    let shuffles = game
+        .x
+        .events
+        .drain()
+        .filter(|event| *event == Event::LibraryShuffled { player: game.me })
+        .count();
+    assert_eq!(shuffles, 1);
+
+    // Failing to find still shuffles exactly once.
+    let mut game = Game::with(&MAY_ENTER_CARDS, MAY_ENTER_DECK, Profile::EXACT);
+    let device = game.give(game.me, MAY_ENTER_DEVICE.name, Zone::Battlefield);
+    game.give(game.me, TEST_WASTES.name, Zone::Battlefield);
+    game.x = Scratch::recording();
+
+    activate(&mut game, device, 1);
+    game.pick(Opt::Done);
+    finish(&mut game);
+
+    let shuffles = game
+        .x
+        .events
+        .drain()
+        .filter(|event| *event == Event::LibraryShuffled { player: game.me })
+        .count();
+    assert_eq!(shuffles, 1);
 }

@@ -283,6 +283,12 @@ impl Ctx {
             Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHandIf { .. }) => {
                 return self.dig_offered(player, looks, choose, rest);
             }
+            Taken::ChooseRevealed(&Choose {
+                to: PutTo::MayEnterMatchingElseHand(filter),
+                ..
+            }) => {
+                return self.dig_may_enter_matching(player, looks, *filter);
+            }
             // "Put any number of permanent cards from among them onto the battlefield and the rest
             // into your hand."
             Taken::Choose(&choose)

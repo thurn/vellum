@@ -63,6 +63,11 @@ pub enum PutTo {
     /// ([CR 702.10b](https://yawgatog.com/resources/magic-rules/#R70210b): "If a creature
     /// has haste, it can attack"). Break Out.
     BattlefieldOrHandIf { mana_value_at_most: i8, haste: bool },
+    /// "You may put that card onto the battlefield if it's [filter]. Otherwise, put that card
+    /// into your hand." The revealed card is offered for the battlefield only if it matches the
+    /// filter; declining, a non-matching card, or an illegal entry (such as an Aura with no legal
+    /// recipient) puts it into its owner's hand. An empty library does nothing. Matter Reshaper.
+    MayEnterMatchingElseHand(&'static Filter),
     /// "Put all nonland cards chosen this way onto the battlefield, then put all land cards
     /// chosen this way onto the battlefield tapped": two moves in that order
     /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the

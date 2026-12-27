@@ -524,6 +524,15 @@ pub(crate) fn instruction<L: Layout>(
                 let may = Some(Filter::Types(types));
                 library::battlefield_or_hand(game, resolution, player, cards, false, may)?;
             }
+            Found::MayEnterTappedIfElseHand(condition) => {
+                for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+                    reveal::reveal(game, player, slot);
+                }
+                let eligible = !cards.is_empty() && run.scene().try_holds(condition)?;
+                let (game, resolution) = run.resolving();
+                let may = eligible.then_some(Filter::Any);
+                library::battlefield_or_hand(game, resolution, player, cards, true, may)?;
+            }
             Found::ExileCounting { .. } => unreachable!("a search of several zones only"),
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;

@@ -1,6 +1,6 @@
 //! Where the cards a search finds go.
 
-use super::{PutTo, Quality};
+use super::{Condition, PutTo, Quality};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::ids::Zone;
@@ -177,6 +177,13 @@ pub enum Found {
     /// can't enter go to the hand, as [`PutTo::BattlefieldOrHand`] says of a look. The card is not
     /// revealed (see CR 701.23e). A search for one card in one library alone. Treasure Chest.
     MayEnterElseHand(Types),
+    /// "Search your library for a basic land card and reveal it. You may put that card onto the
+    /// battlefield tapped if [condition]. Otherwise, put that card into your hand. Then shuffle."
+    /// The found card is revealed ([CR 701.20a]) and the condition is checked before entry; if it
+    /// holds, the searcher may put the card onto the battlefield tapped, and otherwise (or if
+    /// declined) it goes to its owner's hand. A search for one card in one library alone.
+    /// Ruin in Their Wake.
+    MayEnterTappedIfElseHand(&'static Condition),
     /// "Exile them. That player shuffles, then draws a card for each card exiled from their
     /// hand this way": the cards found are exiled, and the number of the search is how many
     /// of them left their owner's `from` for exile, which the next instruction reads as
@@ -190,12 +197,22 @@ pub enum Found {
 }
 
 impl Found {
+    /// The condition a found card's destination reads, where it has one.
+    pub const fn condition(self) -> Option<&'static Condition> {
+        if let Found::MayEnterTappedIfElseHand(condition) = self {
+            Some(condition)
+        } else {
+            None
+        }
+    }
+
     /// Whether what a search finds may go onto the battlefield.
     pub const fn may_enter_battlefield(self) -> bool {
         matches!(
             self,
             Found::OntoBattlefield
                 | Found::MayEnterElseHand(_)
+                | Found::MayEnterTappedIfElseHand(_)
                 | Found::OntoBattlefieldAttachedToThis
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped

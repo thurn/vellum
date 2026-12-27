@@ -48,6 +48,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
                 | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
+                | PutTo::MayEnterMatchingElseHand(_)
         ),
         // [`misplaced_total`] and the check of one card of each kind name the places they allow.
         Taken::ChooseTotal(_)
@@ -231,6 +232,23 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             }),
             _,
         ) if *count != 1 => Err(Malformed::Dig),
+        (
+            Taken::Choose(Choose {
+                to: PutTo::MayEnterMatchingElseHand(_),
+                ..
+            }),
+            _,
+        ) => Err(Malformed::Dig),
+        (
+            Taken::ChooseRevealed(Choose {
+                count,
+                up_to,
+                filter,
+                to: PutTo::MayEnterMatchingElseHand(_),
+                ..
+            }),
+            _,
+        ) if *count != 1 || *up_to || !matches!(filter, Filter::Any) => Err(Malformed::Dig),
         _ => Ok(()),
     }
 }

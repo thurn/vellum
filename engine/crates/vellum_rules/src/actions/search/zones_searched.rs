@@ -115,6 +115,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
+        | Found::MayEnterTappedIfElseHand(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle
@@ -173,6 +174,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
+        | Found::MayEnterTappedIfElseHand(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle

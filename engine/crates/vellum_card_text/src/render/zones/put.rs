@@ -25,15 +25,10 @@ impl Ctx {
     /// "The owner of target creature or enchantment puts it into their library second from the
     /// top or on the bottom": what each object's owner does with it, at a place they choose.
     pub(super) fn owner_puts(&mut self, objects: Objects, plural: bool, place: &str) -> String {
-        let (owner, library) = if plural {
-            ("the owners of", "libraries")
+        let (owner, library, puts, it) = if plural {
+            ("the owners of", "libraries", "put", "them")
         } else {
-            ("the owner of", "library")
-        };
-        let (puts, it) = if plural {
-            ("put", "them")
-        } else {
-            ("puts", "it")
+            ("the owner of", "library", "puts", "it")
         };
         let what = self.objects(objects);
         self.plural = plural;
@@ -145,6 +140,7 @@ impl Ctx {
             | PutTo::CastFreeOrBottom
             | PutTo::BattlefieldOrHand { .. }
             | PutTo::BattlefieldOrHandIf { .. }
+            | PutTo::MayEnterMatchingElseHand(_)
             | PutTo::BattlefieldWithCounter(_)
             | PutTo::LibraryBottom
             | PutTo::Graveyard => ("put", "puts"),
@@ -198,6 +194,7 @@ impl Ctx {
                 | PutTo::CastFreeOrBottom
                 | PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
+                | PutTo::MayEnterMatchingElseHand(_)
                 | PutTo::BattlefieldWithCounter(_)
                 | PutTo::LibraryBottom
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
@@ -339,7 +336,9 @@ impl Ctx {
                 format!("on the bottom of {} library", self.possessive(player))
             }
             // A look words both places itself (`dig_battlefield_or_hand`).
-            PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => format!(
+            PutTo::BattlefieldOrHand { .. }
+            | PutTo::BattlefieldOrHandIf { .. }
+            | PutTo::MayEnterMatchingElseHand(_) => format!(
                 "onto the battlefield or into {} hand",
                 self.possessive(player)
             ),

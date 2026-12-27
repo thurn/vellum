@@ -131,6 +131,26 @@ impl Ctx {
         ]
     }
 
+    /// The clauses after `looks` of a revealed card that may enter if it matches `filter`, and
+    /// otherwise goes to the hand ([`PutTo::MayEnterMatchingElseHand`]).
+    pub(super) fn dig_may_enter_matching(
+        &mut self,
+        player: Players,
+        looks: String,
+        filter: Filter,
+    ) -> Vec<String> {
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        self.may = true;
+        let put = self.clause(player, ("put", "puts"), |_| {
+            format!("that card onto the battlefield if it's {card}")
+        });
+        let hand = self.clause(player, ("put", "puts"), |c| {
+            format!("that card into {} hand", c.possessive(player))
+        });
+        vec![looks, put, format!("otherwise, {hand}")]
+    }
+
     /// "Put X cards from among them into your hand and the rest into your graveyard"
     /// ([`Taken::IntoHand`]).
     pub(super) fn dig_amount_into_hand(
