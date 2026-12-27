@@ -12830,5 +12830,34 @@
     "diff": [
       "Agonizing Memories: look at target player's hand [-and-] {+.+} choose two cards from [-it-] {+among that player's hand+} . put them on top of that player's library in any order ."
     ]
+  },
+  "Howltooth Hollow": {
+    "reason": "wording",
+    "note": "The greatest number of cards in hand among all players is 0 if and only if each player has no cards in hand.",
+    "missing": [
+      "no"
+    ],
+    "extra": [
+      "0",
+      "among",
+      "greatest",
+      "your"
+    ]
+  },
+  "Scattering Stroke": {
+    "reason": "wording",
+    "note": "The delayed trigger adds {C} equal to the countered spell's mana value, carried from the first sentence (`Amount::ManaValue(target())`); the renderer calls it \"that amount\".",
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": []
+  },
+  "Broken Ambitions": {
+    "reason": "wording",
+    "note": "The spell targets one spell, so \"its controller\" refers to that spell's controller.",
+    "diff": [
+      "Broken Ambitions: counter target spell unless its controller pays {X} . clash with an opponent . if you win , [-that spell's-] {+its+} controller mills four cards ."
+    ]
   }
 }

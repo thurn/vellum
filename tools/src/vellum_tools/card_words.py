@@ -51,6 +51,12 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # "You attacked with N or more creatures" and "N or more creatures you controlled attacked"
+    # count the same declared attackers.
+    (
+        r"\b(\w+) or more creatures you controlled attacked\b",
+        r"you attacked with \1 or more creatures",
+    ),
     # A creature card revealed to pay a cost is chosen from the hand, which the renderer
     # calls the chosen creature or card. Only that cost is matched, so that another choice
     # still differs.

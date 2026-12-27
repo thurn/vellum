@@ -11653,5 +11653,23 @@
     "card": "Agonizing Memories",
     "scenario": "Agonizing Memories lets its caster order two cards on the other library",
     "gap": "The Forge harness does not answer the caster's ordering of the two chosen cards on top of the other player's library."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scattering Stroke",
+    "scenario": "generated 7: respond to Leonin Scimitar spell from hand",
+    "gap": "Vellum answered a top-or-bottom choice during clash for p0 that Forge never asked for; the harness may not handle this purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Broken Ambitions",
+    "scenario": "Broken Ambitions counters when X is unpaid and mills on a won clash",
+    "gap": "Vellum answered a top-or-bottom choice during clash for p0 that Forge never asked for; the harness may not handle this purpose."
+  },
+  {
+    "oracle": "forge",
+    "card": "Broken Ambitions",
+    "scenario": "generated 43: respond to Leonin Scimitar spell from hand",
+    "gap": "Vellum answered a top-or-bottom choice during clash for p0 that Forge never asked for; the harness may not handle this purpose."
   }
 ]
