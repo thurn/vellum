@@ -681,18 +681,7 @@ impl Ctx {
             {
                 "is put into a graveyard from the battlefield".to_owned()
             }
-            // "When enchanted artifact is put into a graveyard": an Aura's permanent that need
-            // not be a creature (see CR 700.4).
-            TriggerEvent::Dies
-                if matches!(trigger.subject, Subject::AttachedTo)
-                    && matches!(
-                        self.attached,
-                        super::Attached::Aura {
-                            noun: "artifact" | "enchantment" | "land",
-                            ..
-                        }
-                    ) =>
-            {
+            TriggerEvent::Dies if self.host_is_put_into_graveyard(trigger) => {
                 "is put into a graveyard".to_owned()
             }
             // "Whenever another creature or artifact you control is put into a graveyard from

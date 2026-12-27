@@ -8,8 +8,22 @@ use crate::characteristics::Subtype;
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
+use crate::trigger::{Subject, Trigger};
 
 impl Ctx {
+    /// "When enchanted artifact is put into a graveyard": an Aura's permanent that need not be
+    /// a creature (see CR 700.4).
+    pub(super) fn host_is_put_into_graveyard(&self, trigger: &Trigger) -> bool {
+        matches!(trigger.subject, Subject::AttachedTo)
+            && matches!(
+                self.attached,
+                Attached::Aura {
+                    noun: "artifact" | "enchantment" | "land",
+                    ..
+                }
+            )
+    }
+
     /// "Enchanted creature gets +2/+2 and has flying": the bonus of an Aura whose other ability
     /// makes an enchanted Vehicle a creature, so that the host of the bonus is always one (see
     /// CR 613.1d). `text` is the ability's effect without its condition.
