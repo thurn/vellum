@@ -9695,5 +9695,19 @@
     "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage asks for when the \u22127 ability, which takes a variable number of targets, is activated."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dragonlord Ojutai",
+    "scenario": "generated 49: take the last of 3 cards looked at on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the card to take as a target. Vellum takes the last card without asking once the others are bottomed, and the exporter queues no target answer for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sight Beyond Sight",
+    "scenario": "generated 5: cast from hand",
+    "failure": "Missing TARGET def for turn 3, step UPKEEP, PlayerA",
+    "gap": "On the rebound cast, XMage asks for the card to take as a target and the exporter queues the pick as a choice. The first cast from hand is answered. Forge plays the scenario."
   }
 ]
