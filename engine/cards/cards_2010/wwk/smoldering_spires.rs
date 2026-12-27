@@ -26,3 +26,26 @@ pub static CARD: CardDef = Printed::SmolderingSpires
         Ability::tap_for_mana(ManaSet::one(ManaColor::Red)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+    /// The targeted creature is the only one that could block, so the attack goes through.
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the targeted creature can't block when the land enters")
+                .battlefield(P0, &[Prop::GreenCreature])
+                .hand(P0, &[Card::SmolderingSpires])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.plays(Card::SmolderingSpires),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::GreenCreature),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(18),
+                ]),
+        ];
+}

@@ -26,3 +26,27 @@ pub static CARD: CardDef = Printed::Gloomshrieker
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Gloomshrieker is exiled instead of dying")
+        .interaction(&[Card::WrathOfGod])
+        .battlefield(
+            P0,
+            &[
+                Card::Gloomshrieker,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
+        .hand(P0, &[Card::WrathOfGod])
+        .actions(&[
+            ME.casts(Card::WrathOfGod),
+            Resolve,
+            ME.has(Zone::Exile, Card::Gloomshrieker, 1),
+            ME.has(Zone::Graveyard, Card::Gloomshrieker, 0),
+        ])];
+}

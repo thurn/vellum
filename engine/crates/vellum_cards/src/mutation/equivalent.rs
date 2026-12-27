@@ -356,4 +356,10 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "not Objects::This",
         "the creature that died is the source itself, and both names read it as it last existed on the battlefield",
     ),
+    (
+        "Scrounging Bandar",
+        "ability 1",
+        "without the may",
+        "moving any number of counters includes moving none, which is all that declining does",
+    ),
 ];

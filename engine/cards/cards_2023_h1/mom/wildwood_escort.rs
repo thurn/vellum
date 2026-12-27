@@ -28,6 +28,24 @@ pub static CARD: CardDef = Printed::WildwoodEscort
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("Wildwood Escort is exiled instead of dying")
+            .interaction(&[Card::WrathOfGod])
+            .battlefield(
+                P0,
+                &[
+                    Card::WildwoodEscort,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[Card::WrathOfGod])
+            .actions(&[
+                ME.casts(Card::WrathOfGod),
+                Resolve,
+                ME.has(Zone::Exile, Card::WildwoodEscort, 1),
+                ME.has(Zone::Graveyard, Card::WildwoodEscort, 0),
+            ])];
 }

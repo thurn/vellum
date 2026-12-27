@@ -27,6 +27,8 @@ const PLAINS: &str = names::PLAINS;
 const ISLAND: &str = names::ISLAND;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const ELK: &str = props::VANILLA.card;
+
+/// The 1/1 token that Invasion Reinforcements creates.
 const ALLY: &str = "Ally Token";
 
 /// "If cards with five or more different mana values are exiled with Azor's Gateway", a land's
@@ -81,16 +83,26 @@ pub const THREE_CARDS: &[Scenario] = &[
             P0,
             &[Permanent::new(PROCESSION).exiled_with(&[BOLT, FOREST])],
         )
-        .battlefield(P0, &[PLAINS, PLAINS, ISLAND, FOREST, FOREST])
         .battlefield(
             P0,
-            &[names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP],
+            &[
+                PLAINS,
+                PLAINS,
+                ISLAND,
+                FOREST,
+                FOREST,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                PLAINS,
+                FOREST,
+            ],
         )
         .exile(P0, &[ELK])
         .battlefield(P1, &[BEARS])
         .actions(&[
             ME.activates(PROCESSION, 0),
-            ME.targets(BEARS),
             Resolve,
             ME.controls(TOMB, 1),
             ME.activates(TOMB, 1),
@@ -99,13 +111,14 @@ pub const THREE_CARDS: &[Scenario] = &[
             ME.has(Zone::Exile, ELK, 1),
         ]),
     Scenario::new("An exiled token does not count toward Profane Procession's three")
-        .interaction(&[ALLY, BOLT])
+        .interaction(&[names::INVASION_REINFORCEMENTS, BOLT])
         .permanents(
             P0,
             &[Permanent::new(PROCESSION).exiled_with(&[BOLT, FOREST])],
         )
         .battlefield(P0, &[PLAINS, names::SWAMP, FOREST, FOREST, FOREST])
-        .battlefield(P1, &[ALLY])
+        .permanents(P1, &[Permanent::token(ALLY)])
+        .graveyard(P1, &[names::INVASION_REINFORCEMENTS])
         .actions(&[
             ME.activates(PROCESSION, 0),
             Resolve,

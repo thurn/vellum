@@ -23,6 +23,8 @@ const CRASHER: &str = names::RIP_CLAN_CRASHER;
 const MORPH: &str = names::ABZAN_GUIDE;
 /// A creature with disguise, cast face down as a 2/2 with ward {2}.
 const DISGUISE: &str = names::UNYIELDING_GATEKEEPER;
+/// A creature with morph {1}{G}{G} and nothing that happens as it turns face up.
+const HYSTRODON: &str = names::HYSTRODON;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const ELK: &str = props::VANILLA.card;
 const INSTANT: &str = props::INSTANT.card;
@@ -387,6 +389,20 @@ pub const FACE_DOWN_MANA: &[Scenario] = &[
             ME.face_down(BEARS, 0),
             ME.tapped(GOSSIP, 1),
             advance_to(1, TurnStep::BeginningOfCombat),
+        ]),
+    // Its {R} pays the generic mana of the morph cost {1}{G}{G}.
+    Scenario::new("Tin Street Gossip's mana pays a morph cost")
+        .interaction(&[HYSTRODON])
+        .permanents(P0, &[Permanent::new(HYSTRODON).face_down()])
+        .battlefield(P0, &[GOSSIP, names::FOREST])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: HYSTRODON,
+            },
+            ME.face_down(HYSTRODON, 0),
+            ME.tapped(GOSSIP, 1),
+            ME.tapped(names::FOREST, 1),
         ]),
     // The land makes {C} itself, which pays none of {R}{G}.
     Scenario::new("Tin Street Gossip's mana turns no face-down land face up")

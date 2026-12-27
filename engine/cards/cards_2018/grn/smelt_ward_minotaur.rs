@@ -29,3 +29,28 @@ pub static CARD: CardDef = Printed::SmeltWardMinotaur
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+    /// The opponent's one creature could block the Minotaur, but not after the spell.
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("casting an instant stops an opponent's creature from blocking")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(P0, &[Card::SmeltWardMinotaur, Card::Mountain])
+                .hand(P0, &[Card::LightningBolt])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::SmeltWardMinotaur),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(15),
+                ]),
+        ];
+}
