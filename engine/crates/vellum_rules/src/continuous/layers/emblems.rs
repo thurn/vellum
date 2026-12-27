@@ -99,6 +99,17 @@ pub(super) fn list<L: Layout>(
     listed
 }
 
+/// Whether a player has an emblem that prevents all but some of the damage a source would deal, which
+/// no permanent's face says. Out of line: only a game with a card that gives one comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn limit_damage<L: Layout>(s: &Rederive<'_, L>, t: &GameTable) -> bool {
+    s.players().in_seat_order().any(|player| {
+        (s.player(player).emblems().iter())
+            .any(|&card| abilities(t, card).any(vellum_kernel::static_ability::limits_damage))
+    })
+}
+
 /// The abilities of the emblem that is the game's card `card`: those of its one face.
 #[allow(
     clippy::disallowed_methods,

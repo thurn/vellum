@@ -180,7 +180,7 @@ const ANOTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
 /// source that has left the zone it dealt damage from (a creature sacrificed to pay for its
 /// own ability) is read as it last existed where a row says how ([`departed`], see
 /// CR 608.2h), and otherwise where it is now, where its colors and owner are those it had.
-fn accepts<L: Layout>(
+pub(super) fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     matching: &DamageMatch,

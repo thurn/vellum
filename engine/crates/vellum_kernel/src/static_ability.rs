@@ -45,6 +45,7 @@ pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
+pub use emblems::limits_damage;
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
 use graveyards::reads_own_power;
 pub use graveyards::{
@@ -121,8 +122,8 @@ pub enum Unapplied {
     /// An emblem's static ability has no part, or has several that might not all apply to the same
     /// permanents ([`check_emblem`]).
     EmblemParts,
-    /// An emblem has an ability nothing reads from the command zone: a replacement effect,
-    /// or a rule change that is not for players ([`check_emblem`]).
+    /// An emblem has an ability nothing reads from the command zone: a replacement effect other than
+    /// a limit on damage, or a rule change that is not for players ([`check_emblem`]).
     EmblemAbility,
     /// A static ability that works in a graveyard ([`crate::elsewhere`]) has several parts, or
     /// reads its own object, which is no permanent there, or does something the layers don't

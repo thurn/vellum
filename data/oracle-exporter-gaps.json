@@ -10509,5 +10509,11 @@
     "card": "Inferno Titan",
     "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Steadfast",
+    "scenario": "The emblem before Dictate of the Twin Gods leaves 2 damage, and after it 1",
+    "gap": "XMage names the emblem \"Emblem Ajani\". The exporter answers the order of the two effects with Vellum's name for it, \"Ajani Steadfast Emblem\", which matches neither effect that XMage offers (\"Missing CHOICE def\")."
   }
 ]

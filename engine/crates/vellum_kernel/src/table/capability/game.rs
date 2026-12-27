@@ -69,6 +69,17 @@ pub(in crate::table) fn target_prices(changes: &RuleChanges) -> Capabilities {
     Capabilities::when(priced, Capability::PricesByTargets)
 }
 
+/// Whether `def` gives a player an emblem that prevents all but some of the damage a source would
+/// deal ([`Capability::EmblemLimitsDamage`]).
+pub(super) fn gives_limiting_emblem(def: &CardDef) -> bool {
+    let mut found = false;
+    def.emblems(&mut |emblem| {
+        found |= (emblem.faces.iter().flat_map(|face| face.abilities))
+            .any(crate::static_ability::limits_damage);
+    });
+    found
+}
+
 /// Whether an effect of one of `defs` lets a spell be cast that goes to the bottom of its owner's
 /// library rather than to a graveyard ([`vellum_card::CastTerms::bottomed_instead`]).
 pub(in crate::table) fn bottoms_spells(defs: &[&CardDef]) -> bool {

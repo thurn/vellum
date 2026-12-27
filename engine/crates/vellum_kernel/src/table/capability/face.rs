@@ -20,6 +20,7 @@ use super::facts::{
     facts_read_by, facts_read_by_amount, facts_read_by_condition, facts_read_by_cost_filters,
     is_counter_payment,
 };
+use super::game::gives_limiting_emblem;
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
@@ -85,6 +86,9 @@ impl Capability {
         }
         if defs.iter().any(|def| gives_emblem_looking_back(def)) {
             capabilities |= Self::EmblemsLookBack.bit();
+        }
+        if defs.iter().any(|def| gives_limiting_emblem(def)) {
+            capabilities |= Self::EmblemLimitsDamage.bit();
         }
         if defs.iter().any(|def| gives_activated_emblem(def)) {
             capabilities |= Self::ActivatesFromGraveyardOrExile.bit();

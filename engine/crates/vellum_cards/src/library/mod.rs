@@ -127,6 +127,7 @@ pub mod eld_casting_mana;
 mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
+mod emblem_damage_limits;
 pub mod emblems;
 mod enchanted_players_and_origins;
 mod energy;
@@ -530,6 +531,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     elsewhere::BY_CARD,
     elves::BY_CARD,
     equip_costs::BY_CARD,
+    emblem_damage_limits::BY_CARD,
     emblems::BY_CARD,
     ring_triggers::BY_CARD,
     proliferating::BY_CARD,
