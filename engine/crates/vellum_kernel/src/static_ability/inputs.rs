@@ -95,8 +95,8 @@ impl Inputs {
     ///
     /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
     pub const ATTACKERS: Inputs = Inputs(2048);
-    /// The number of cards in the controller's library, which an "as long as" compares: "as long
-    /// as there are no cards in your library".
+    /// The controller's library: how many cards it has or what its top card is, which an "as long
+    /// as" asks: "as long as there are no cards in your library", "... is black".
     pub const LIBRARY: Inputs = Inputs(4096);
     /// Which creatures block which ([`vellum_card::Filter::InCombatWith`]) or are blocking, or
     /// which attackers are unblocked ([`vellum_card::Filter::Unblocked`]).
@@ -829,7 +829,7 @@ impl<L: Layout> State<L> {
         self.layer_inputs.contains(Inputs::HAND)
     }
 
-    /// Whether a card moving into or out of a library can change a layer result
+    /// Whether a change in a library's cards or their order can change a layer result
     /// ([`Inputs::LIBRARY`]).
     #[inline]
     pub(crate) fn layers_read_libraries(&self) -> bool {

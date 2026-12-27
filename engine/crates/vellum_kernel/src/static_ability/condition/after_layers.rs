@@ -6,9 +6,11 @@
 use vellum_card::{Amount, Condition};
 
 use super::counted::{Counted, counted, different_powers};
+use super::library_top::asked_of_top;
 use super::{reads_results, supported};
 
 /// Whether the only layer result `condition` reads is who controls each permanent: it
+/// asks what the top card of a player's library is, or
 /// compares a devotion ([`Amount::Devotion`]) with a number. Devotion counts the mana costs of
 /// the permanents a player controls, which copy effects alone change before the layers apply
 /// (see CR 700.5a), so of the layers' results it reads only their controllers.
@@ -24,7 +26,7 @@ pub fn reads_only_controller(condition: &Condition) -> bool {
     } else if let Condition::Not(condition) = condition {
         reads_only_controller(condition)
     } else {
-        false
+        asked_of_top(condition).is_some()
     }
 }
 

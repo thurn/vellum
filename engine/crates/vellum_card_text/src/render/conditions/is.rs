@@ -443,9 +443,16 @@ impl Ctx {
     }
 
     /// "It's a creature card", of the card behind a permanent ([`Condition::CardIs`]), which the
-    /// clause before has revealed.
+    /// clause before has revealed. The top card of a library is named, as no clause before spoke of
+    /// it: "the top card of your library is black".
     pub(super) fn card_is(&mut self, objects: Objects, filter: Filter, holds: bool) -> String {
         let kind = Kind::Card(None);
+        if matches!(objects, Objects::LibraryTop { .. }) {
+            let what = self.objects(objects);
+            let noun = self.noun(filter, kind);
+            let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(kind));
+            return format!("{} {noun}", be(&what, self.is_plural(objects), holds));
+        }
         let card = self.noun(filter, kind).indefinite(kind);
         let plural = self.is_plural(objects);
         format!(

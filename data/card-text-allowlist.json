@@ -9782,5 +9782,15 @@
     "extra": [
       "player"
     ]
+  },
+  "Liliana of the Dark Realms": {
+    "reason": "wording",
+    "note": "The renderer says \"-X/-X, where X is the number of Swamps you control\" as \"-1/-1 for each Swamp you control\". Both count the same Swamps once, as the ability resolves.",
+    "missing": [
+      "-x/-x"
+    ],
+    "extra": [
+      "-1/-1"
+    ]
   }
 }

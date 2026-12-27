@@ -9274,5 +9274,35 @@
     "card": "Animation Module",
     "scenario": "Animation Module offers one Servo for a group of moved counters",
     "gap": "Forge's `MoveCounter` with `CounterNum$ Any` is a resolution choice rather than a `remove-counters-among` cost, so `VellumForgeHarness.java` does not consume repeated `remove-counters-among` picks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 18: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 30: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 83: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 85: act on another permanent on the battlefield",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 87: act on another permanent on the battlefield and on to the next upkeep",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
   }
 ]

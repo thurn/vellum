@@ -50,6 +50,18 @@ impl<L: Layout> State<L> {
     /// zone does so." Each player knows it from then on, until it is shuffled or otherwise
     /// hidden anew.
     pub fn show_to_all(&mut self, sink: &mut Sink<L>, slot: L::Slot) {
+        // The identity of the top card of a library may be settled as another card only now, and a
+        // search deals the ones no player knows anew without marking anything stale.
+        if self.layers_read_libraries()
+            && self.object(slot).zone == crate::state::Zone::Library
+            && self
+                .library_cards_from_top(self.object(slot).pile_seat())
+                .next()
+                == Some(slot)
+            && !self.known_to_all(slot)
+        {
+            self.flags.derived_dirty = true;
+        }
         chance::settle(self, sink, slot);
         for k in seated_entries(self.seated(), &mut self.knowledge) {
             k.insert(slot);

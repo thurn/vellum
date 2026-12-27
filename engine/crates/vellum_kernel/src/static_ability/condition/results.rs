@@ -26,6 +26,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         // A pair holds while both are creatures one player controls (see CR 702.95e), which
         // layers 2 and 4 settle.
         Condition::Is(..)
+        // Whose library "the top card of your library" is in.
+        | Condition::CardIs(..)
         | Condition::TurnOf(_)
         | Condition::CastSpellThisTurn(..)
         | Condition::EnteredThisTurnUnder { .. }
@@ -89,7 +91,6 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
         | Condition::FaceDownPlay(_)
-        | Condition::CardIs(..)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)

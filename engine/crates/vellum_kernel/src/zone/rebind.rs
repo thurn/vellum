@@ -102,5 +102,7 @@ impl<L: Layout> State<L> {
         for known in self.knowledge.as_mut_slice() {
             *known &= !rebound;
         }
+        // Another card may be on top of the library.
+        self.flags.derived_dirty |= self.layers_read_libraries();
     }
 }
