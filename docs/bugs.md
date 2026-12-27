@@ -43,12 +43,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of
   those two cards and Mob Rule in
   `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+
 - An ability that carries the objects its trigger was about still moved or
   changed one that had phased out before it resolved: "exile those creatures"
   exiled a phased-out blocker. A permanent that phases out keeps its
   incarnation, and `carried_objects` compared only that. It now leaves out every
   phased-out permanent (CR 702.26b). Guard: the test
   `a_blocker_that_phased_out_is_not_one_of_those_creatures`.
+
 - "Cards exiled with this permanent" were wrong in three cases. An ability that
   resolved after its source had left linked nothing, so Currency Converter's
   last ability found no card to put into the graveyard when the artifact was
@@ -189,6 +191,7 @@ was not found and fixed in the same session. Newest first.
   of triggers never asked. It now asks `State::lost_beyond_mana`. Guard: "a
   merged creature that is a land has no triggers under Blood Sun" in
   `engine/crates/vellum_cards/src/library/nonmana_abilities.rs`.
+
 - One token's ability that exchanged control of "this creature" moved every
   alike token with it. Alike tokens are kept as one object with a count, and
   `exchange_instruction` changed the controller of the whole object. It now
@@ -196,6 +199,7 @@ was not found and fixed in the same session. Newest first.
   `one_token_of_a_stack_is_exchanged_for_a_spell` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exchanges.rs`. No
   lint finds the class, because other effects do act on every token of a stack.
+
 - A stack of identical tokens could not block an attacker with menace, or one
   that "can't be blocked except by three or more creatures", although it held
   enough tokens: the count of creatures that could still block took the stack
@@ -10206,6 +10210,8 @@ was not found and fixed in the same session. Newest first.
   draw.
   draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw.
+  chosen. checks the draw. color is chosen. chosen. draw. color is chosen.
+  checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
