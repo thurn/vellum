@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::ElementalMastery
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&exile(Objects::Carried)),
     ])
-    .grants(&[Ability::activated(Cost::TAP)
-        .where_x()
-        .effect(&sequence(&[
+    .grants(
+        &[Ability::activated(Cost::TAP).where_x().effect(&sequence(&[
             create_tokens_arriving(you(), &ELEMENTAL, Amount::Power(this()), Arrival::NONE),
             delay_with(2, those()),
-        ]))])
+        ]))],
+    )
     .card()
     .creating(&[&ELEMENTAL]);
