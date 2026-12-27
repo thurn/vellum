@@ -105,10 +105,9 @@ pub struct Zones<L: Layout = Small> {
     pub(crate) next_timestamp: u16,
     /// All ones in a game where each player has their own library and graveyard, 0 where the
     /// players share them ([`crate::format::ZoneRule`]): player `p`'s list of [`Zones::library`] and
-    /// [`Zones::graveyard`] is list `p & mask`, so a read needs no branch. Set as the state is
-    /// made, from its format, and never changed. It fills what was padding, so the state is no
-    /// larger, and nothing hashes it: a game never changes it, and games of two formats are
-    /// never compared.
+    /// [`Zones::graveyard`] is list `p & mask`, so a read needs no branch. The deal copies this
+    /// one byte into padding and leaves the format on the table. The mask never changes in a
+    /// game, so only the table needs to hash the format.
     pub(crate) mask: u8,
 }
 

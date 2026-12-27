@@ -256,7 +256,13 @@ pub(super) fn gather_lists<'a>(
     }
     for &role in format.decks() {
         match role {
-            DeckRole::Library => indices = gather_role(cards, decks, defs)?,
+            DeckRole::Library => {
+                // Without a later outside list, check for an unexpected sideboard here.
+                if format.maximum_sideboard() == 0 {
+                    sideboard_fits()?;
+                }
+                indices = gather_role(cards, decks, defs)?;
+            }
             DeckRole::Sideboard => {
                 sideboard_fits()?;
                 outside = gather_role(cards, &sideboards, defs)?;

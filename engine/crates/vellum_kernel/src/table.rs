@@ -614,7 +614,7 @@ impl GameTable {
         Ok(table)
     }
 
-    /// The format the game follows.
+    /// The checked rules shared by every state dealt from this table.
     #[inline]
     pub const fn format(&self) -> Format {
         self.format

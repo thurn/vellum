@@ -14,8 +14,8 @@ pub use vellum_card_store::facts::is_legendary_type_line;
 pub use vellum_card_store::{Color, ColorSet, Face as CardFace, Record as CardRecord};
 pub use vellum_kernel::decision::Choice;
 pub use vellum_kernel::format::{
-    DeckRole, FirstDraw, Format, Losses, Mulligan, SeatRange, SimultaneousDraws, StartingPlayer,
-    Teams, ZoneRule,
+    DeckRole, DeckRoles, FirstDraw, Format, FormatRules, Losses, Mulligan, SeatRange,
+    SimultaneousDraws, StartingPlayer, Teams, ZoneRule,
 };
 pub use vellum_kernel::rng::SplitMix64;
 pub use vellum_messages::{Arg, Msg};

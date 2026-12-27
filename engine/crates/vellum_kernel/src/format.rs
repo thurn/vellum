@@ -2,26 +2,65 @@
 //!
 //! Implements: CR 806.2b, CR 903.2
 
+use std::hash::{Hash, Hasher};
+
 use vellum_card::TurnStep;
 
 use crate::decision::Outcome;
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
 
-/// Which rules a game starts with: constructed ([`Format::CONSTRUCTED`]), the shared-deck format
-/// in which both players draw from one library and share one graveyard
-/// ([`Format::SHARED_DECK`]), or Commander ([`Format::COMMANDER`]).
-///
-/// One private byte. A getter whose answer is the same in every format returns a constant
-/// and never reads it, so the compiler still resolves those rules without loading data. No
-/// hot path reads the byte: whether the zones are shared is copied into the state at the
-/// deal, and every other difference is read at setup, at a mulligan or when each player
-/// draws.
+/// The variable rules of a mode. A game keeps the checked value on its table.
+/// Rules shared by all modes stay constants in the accessors on [`Format`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Format(u8);
+pub struct FormatRules {
+    pub zones: ZoneRule,
+    pub mulligan: Mulligan,
+    pub seats: SeatRange,
+    pub starting_life: i16,
+    pub decks: DeckRoles,
+    /// The minimum for a variable-size deck. An exact size is checked by the mode.
+    pub minimum_deck: Option<u16>,
+    /// Includes the single outside card in a mode with a companion list.
+    pub maximum_sideboard: u8,
+    /// The damage from a single commander that causes a loss.
+    pub commander_damage: Option<u8>,
+}
+
+/// The orders in which the table can assign game indices to the lists.
+/// A companion occupies the sideboard's place.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DeckRoles {
+    Library,
+    LibraryAndSideboard,
+    SharedLibrary,
+    CommanderAndLibrary,
+    CommanderLibraryAndCompanion,
+}
+
+/// A checked set of rules. The state copies zone sharing at the deal. Only layouts
+/// with a command zone need the commander damage limit during play.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Format(FormatRules);
+
+impl Hash for Format {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        // Existing table hashes contain just the old format byte. Compare by value
+        // so that a mode rebuilding the same rules keeps the same hash.
+        match *self {
+            Self::CONSTRUCTED => 0_u8.hash(h),
+            Self::SHARED_DECK => 1_u8.hash(h),
+            Self::COMMANDER => 2_u8.hash(h),
+            Self(rules) => {
+                3_u8.hash(h);
+                rules.hash(h);
+            }
+        }
+    }
+}
 
 /// Whether each player has their own library and graveyard ([`Format::zones`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ZoneRule {
     /// Each player has their own library, hand and graveyard (see CR 400.1).
     PerPlayer,
@@ -41,7 +80,7 @@ pub enum SimultaneousDraws {
 }
 
 /// How many seats a game of a format may have, from `min` to `max` ([`Format::seats`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct SeatRange {
     pub min: u8,
     pub max: u8,
@@ -67,7 +106,7 @@ pub enum StartingPlayer {
 }
 
 /// How players replace their opening hands.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Mulligan {
     London,
     /// The London mulligan, and before a player's first regular mulligan a free one: a
@@ -115,12 +154,87 @@ pub struct Losses {
 }
 
 impl Format {
-    pub const CONSTRUCTED: Self = Self(0);
+    /// A mode can declare its rules in a constant. The shared deal seats exactly
+    /// two players. Commander lists require a command zone and a loss threshold.
+    ///
+    /// # Panics
+    ///
+    /// Invalid ranges, incompatible roles and limits fail at constant evaluation.
+    pub const fn new(rules: FormatRules) -> Self {
+        let SeatRange { min, max } = rules.seats;
+        assert!(
+            min >= 2 && min <= max && max as usize <= Seat::MAX,
+            "invalid seat range"
+        );
+        assert!(rules.starting_life > 0, "starting life must be positive");
+        assert!(
+            !matches!(rules.minimum_deck, Some(0)),
+            "a deck minimum must be positive"
+        );
+        let shared = matches!(rules.zones, ZoneRule::SharedLibraryAndGraveyard);
+        assert!(!shared || max == 2, "a shared library requires two seats");
+        assert!(
+            shared == matches!(rules.decks, DeckRoles::SharedLibrary),
+            "incompatible library role"
+        );
+        let commanders = matches!(
+            rules.decks,
+            DeckRoles::CommanderAndLibrary | DeckRoles::CommanderLibraryAndCompanion
+        );
+        assert!(
+            commanders == rules.commander_damage.is_some(),
+            "incompatible commander role"
+        );
+        assert!(
+            !matches!(rules.commander_damage, Some(0)),
+            "commander damage must be positive"
+        );
+        let outside = rules.maximum_sideboard;
+        let valid = match rules.decks {
+            DeckRoles::LibraryAndSideboard => {
+                outside > 0 && outside as usize <= Self::MAX_SIDEBOARD
+            }
+            DeckRoles::CommanderLibraryAndCompanion => outside == 1,
+            DeckRoles::Library | DeckRoles::SharedLibrary | DeckRoles::CommanderAndLibrary => {
+                outside == 0
+            }
+        };
+        assert!(valid, "incompatible sideboard limit");
+        Self(rules)
+    }
+
+    /// The choices a mode may reuse when defining another format.
+    pub const fn rules(self) -> FormatRules {
+        self.0
+    }
+
+    pub const CONSTRUCTED: Self = Self::new(FormatRules {
+        zones: ZoneRule::PerPlayer,
+        mulligan: Mulligan::London,
+        seats: SeatRange {
+            min: 2,
+            max: Seat::P5.get() + 1,
+        },
+        starting_life: 20,
+        decks: DeckRoles::LibraryAndSideboard,
+        minimum_deck: Some(60),
+        maximum_sideboard: 15,
+        commander_damage: None,
+    });
 
     /// Both players draw from one shared library and share one graveyard, by the rules
     /// Wizards of the Coast published with the format's Secret Lair deck (magic.wizards.com,
     /// 2026-03-15): "Players have a shared library and graveyard."
-    pub const SHARED_DECK: Self = Self(1);
+    pub const SHARED_DECK: Self = Self::new(FormatRules {
+        zones: ZoneRule::SharedLibraryAndGraveyard,
+        mulligan: Mulligan::LondonWithFreeRedraw,
+        seats: SeatRange { min: 2, max: 2 },
+        starting_life: 20,
+        decks: DeckRoles::SharedLibrary,
+        minimum_deck: None,
+        maximum_sideboard: 0,
+        commander_damage: None,
+    });
 
     /// Commander (see [CR 903.1]): "each deck is led by a legendary creature designated as that
     /// deck’s commander." A game seats two to six.
@@ -137,7 +251,19 @@ impl Format {
     /// [CR 903.1]: https://yawgatog.com/resources/magic-rules/#R9031
     /// [CR 903.2]: https://yawgatog.com/resources/magic-rules/#R9032
     /// [CR 806.2b]: https://yawgatog.com/resources/magic-rules/#R8062b
-    pub const COMMANDER: Self = Self(2);
+    pub const COMMANDER: Self = Self::new(FormatRules {
+        zones: ZoneRule::PerPlayer,
+        mulligan: Mulligan::London,
+        seats: SeatRange {
+            min: 2,
+            max: Seat::P5.get() + 1,
+        },
+        starting_life: 40,
+        decks: DeckRoles::CommanderLibraryAndCompanion,
+        minimum_deck: None,
+        maximum_sideboard: 1,
+        commander_damage: Some(21),
+    });
 
     /// Whether the players share a library and a graveyard. See [CR 400.1]: "Each player has
     /// their own library, hand, and graveyard." The shared-deck format changes that: "Players
@@ -147,10 +273,7 @@ impl Format {
     /// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
     #[inline]
     pub const fn zones(self) -> ZoneRule {
-        match self.0 {
-            1 => ZoneRule::SharedLibraryAndGraveyard,
-            _ => ZoneRule::PerPlayer,
-        }
+        self.0.zones
     }
 
     /// How cards are dealt when players draw at the same time. See [CR 101.4]: "If multiple
@@ -162,9 +285,9 @@ impl Format {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     #[inline]
     pub const fn simultaneous_draws(self) -> SimultaneousDraws {
-        match self.0 {
-            1 => SimultaneousDraws::OneAtATimeFromActivePlayer,
-            _ => SimultaneousDraws::Together,
+        match self.zones() {
+            ZoneRule::SharedLibraryAndGraveyard => SimultaneousDraws::OneAtATimeFromActivePlayer,
+            ZoneRule::PerPlayer => SimultaneousDraws::Together,
         }
     }
 
@@ -176,13 +299,7 @@ impl Format {
     /// [CR 100.1b]: https://yawgatog.com/resources/magic-rules/#R1001b
     #[inline]
     pub const fn seats(self) -> SeatRange {
-        match self.0 {
-            1 => SeatRange { min: 2, max: 2 },
-            _ => SeatRange {
-                min: 2,
-                max: Seat::P5.get() + 1,
-            },
-        }
+        self.0.seats
     }
 
     pub const fn teams(self) -> Teams {
@@ -198,10 +315,7 @@ impl Format {
     /// [CR 903.7]: https://yawgatog.com/resources/magic-rules/#R9037
     #[inline]
     pub const fn starting_life(self) -> i16 {
-        match self.0 {
-            2 => 40,
-            _ => 20,
-        }
+        self.0.starting_life
     }
 
     /// See [CR 103.5]: "Each player draws a number of cards equal to their starting hand
@@ -248,10 +362,7 @@ impl Format {
     /// [CR 103.5]: https://yawgatog.com/resources/magic-rules/#R1035
     #[inline]
     pub const fn mulligan(self) -> Mulligan {
-        match self.0 {
-            1 => Mulligan::LondonWithFreeRedraw,
-            _ => Mulligan::London,
-        }
+        self.0.mulligan
     }
 
     /// Who skips their first draw in a game dealt to `seats` seats, the same in every format.
@@ -296,10 +407,14 @@ impl Format {
     /// [CR 702.139a]: https://yawgatog.com/resources/magic-rules/#R702139a
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
     pub const fn decks(self) -> &'static [DeckRole] {
-        match self.0 {
-            0 => &[DeckRole::Library, DeckRole::Sideboard],
-            1 => &[DeckRole::SharedLibrary],
-            _ => &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion],
+        match self.0.decks {
+            DeckRoles::Library => &[DeckRole::Library],
+            DeckRoles::LibraryAndSideboard => &[DeckRole::Library, DeckRole::Sideboard],
+            DeckRoles::SharedLibrary => &[DeckRole::SharedLibrary],
+            DeckRoles::CommanderAndLibrary => &[DeckRole::Commander, DeckRole::Library],
+            DeckRoles::CommanderLibraryAndCompanion => {
+                &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]
+            }
         }
     }
 
@@ -314,9 +429,9 @@ impl Format {
     /// [CR 100.2a]: https://yawgatog.com/resources/magic-rules/#R1002a
     /// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
     pub const fn minimum_deck(self) -> Option<usize> {
-        match self.0 {
-            0 => Some(60),
-            _ => None,
+        match self.0.minimum_deck {
+            Some(n) => Some(n as usize),
+            None => None,
         }
     }
 
@@ -332,11 +447,7 @@ impl Format {
     /// [CR 100.4a]: https://yawgatog.com/resources/magic-rules/#R1004a
     /// [CR 903.5f]: https://yawgatog.com/resources/magic-rules/#R9035f
     pub const fn maximum_sideboard(self) -> usize {
-        match self.0 {
-            0 => Self::MAX_SIDEBOARD,
-            2 => 1,
-            _ => 0,
-        }
+        self.0.maximum_sideboard as usize
     }
 
     /// See [CR 704.5a]: "If a player has 0 or less life, that player loses the game."
@@ -357,10 +468,7 @@ impl Format {
             life: 0,
             empty_library: true,
             poison: 10,
-            commander_damage: match self.0 {
-                2 => Some(21),
-                _ => None,
-            },
+            commander_damage: self.0.commander_damage,
         }
     }
 

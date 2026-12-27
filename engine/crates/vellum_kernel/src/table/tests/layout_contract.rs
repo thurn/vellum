@@ -14,15 +14,18 @@ use vellum_card::{
 
 use crate::effects::{ContinuousEffect, Permission};
 use crate::event::{Event, EventKind};
+use crate::fit::Misfit;
+use crate::format::{DeckRoles, Format, FormatRules, SeatRange};
 use crate::ids::{LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
 use crate::memos::{AbilityKey, Link, Memo, ObjectMarks, Remembered};
 use crate::player_marks::{DayNight, PlayerMarks};
 use crate::player_set::PlayerSet;
+use crate::profile::Profile;
 use crate::stack::TriggerInfo;
 use crate::state::State;
 use crate::store::{Duration, SeatBound, SeatBoundKind};
-use crate::table::{Capabilities, Capability};
+use crate::table::{Capabilities, Capability, GameTable, TableError};
 use crate::trackers::{Count, SMALL_PLACES, TALLY_PLACES, TurnFlag};
 
 /// The discriminant a derived `Hash` writes first: an enum's variant number.
@@ -633,4 +636,98 @@ fn casting_values() {
     for status in [PermitStatus::Plotted, PermitStatus::Foretold] {
         assert_ne!(hashed(&Permission { status, ..plain }), hashed(&plain));
     }
+}
+
+#[test]
+fn format_hashes_keep_the_original_table_bytes() {
+    for (format, byte) in [
+        (Format::CONSTRUCTED, 0),
+        (Format::SHARED_DECK, 1),
+        (Format::COMMANDER, 2),
+    ] {
+        assert_eq!(hashed(&Format::new(format.rules())), [byte]);
+    }
+    let custom = |life| {
+        Format::new(FormatRules {
+            starting_life: life,
+            ..Format::CONSTRUCTED.rules()
+        })
+    };
+    assert_ne!(hashed(&custom(24)), hashed(&custom(25)));
+}
+
+#[test]
+fn format_fit_uses_the_dealt_seats_and_roles() {
+    let format = Format::new(FormatRules {
+        seats: SeatRange { min: 2, max: 3 },
+        starting_life: 25,
+        decks: DeckRoles::Library,
+        maximum_sideboard: 0,
+        ..Format::CONSTRUCTED.rules()
+    });
+    let two = GameTable::new(format, &super::TABLE, [&[], &[]]).unwrap();
+    let state = State::new(&two, 0, Profile::EXACT).unwrap();
+    assert_eq!(state.player(Seat::P0).life(), 25);
+    assert!(!state.shares_zones());
+    assert_eq!(
+        GameTable::with_sideboards(format, &super::TABLE, [&[], &[]], [&[(1, "Alpha")], &[]]).err(),
+        Some(TableError::SideboardTooLarge {
+            player: Seat::P0,
+            count: 1
+        }),
+    );
+    let three = GameTable::for_seats(format, &super::TABLE, &[&[], &[], &[]], &[]).unwrap();
+    assert_eq!(
+        State::new(&three, 0, Profile::EXACT).err(),
+        Some(Misfit::TooManySeats { seats: 3, room: 2 })
+    );
+    assert!(State::<Large>::deal(&three, 0, Profile::EXACT).is_ok());
+    assert_eq!(
+        GameTable::for_seats(format, &super::TABLE, &[&[], &[], &[], &[]], &[]).err(),
+        Some(TableError::Seats { count: 4 }),
+    );
+
+    let leaders = Format::new(FormatRules {
+        commander_damage: Some(15),
+        ..Format::COMMANDER.rules()
+    });
+    let table = GameTable::with_commanders(
+        leaders,
+        &super::TABLE,
+        &[&[], &[]],
+        &[&[(1, "Alpha")], &[(1, "Beta")]],
+        &[],
+    )
+    .unwrap();
+    assert_eq!(
+        State::new(&table, 0, Profile::EXACT).err(),
+        Some(Misfit::Commanders)
+    );
+    let large = State::<Large>::deal(&table, 0, Profile::EXACT).unwrap();
+    assert_eq!(large.fits::<Small>(&table), Err(Misfit::Commanders));
+}
+
+#[test]
+fn format_fit_checks_the_last_shared_slot() {
+    let table =
+        |n| GameTable::new(Format::SHARED_DECK, &super::TABLE, [&[(n, "Alpha")], &[]]).unwrap();
+    let limit = u8::try_from(Slot::SHARED_DECK_SLOTS).unwrap();
+    let exact = table(limit);
+    let small = State::new(&exact, 0, Profile::EXACT).unwrap();
+    assert!(small.shares_zones());
+    assert_eq!(small.library(Seat::P0).len(), Slot::SHARED_DECK_SLOTS);
+    let larger = table(limit + 1);
+    assert_eq!(
+        State::new(&larger, 0, Profile::EXACT).err(),
+        Some(Misfit::DeckTooLarge {
+            player: Seat::P0,
+            cards: Slot::SHARED_DECK_SLOTS + 1,
+            slots: Slot::SHARED_DECK_SLOTS,
+        })
+    );
+    let large = State::<Large>::deal(&larger, 0, Profile::EXACT).unwrap();
+    assert!(matches!(
+        large.fits::<Small>(&larger),
+        Err(Misfit::DeckTooLarge { .. })
+    ));
 }

@@ -193,7 +193,7 @@ impl GameTable {
     /// made.
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         let seats = usize::from(self.seats());
-        if !State::<M>::KEEPS_COMMAND_ZONE && self.has_commanders() {
+        if !State::<M>::KEEPS_COMMAND_ZONE && self.format().losses().commander_damage.is_some() {
             return Err(Misfit::Commanders);
         }
         self.ante_fits::<M>()?;
