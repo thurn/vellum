@@ -7,6 +7,7 @@ use vellum_card::{Effect, Objects, Prompt, Purpose};
 use super::Run;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
+use crate::casting::payment;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, choices};
 use crate::layout::{Layout, Table};
@@ -21,7 +22,10 @@ impl<L: Layout> Run<'_, '_, L> {
     /// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The
     /// controller of the spell or ability follows its instructions in the order written."
     /// Nothing in the rules orders the objects, so they take their turns in the order the
-    /// engine holds them. Where the controller of each carries out the effect
+    /// engine holds them, with two exceptions. Where each player is offered a cost to stop the
+    /// effect ([`Effect::UnlessAny`]), the order matters to what they pay, and the controller of
+    /// the spell or ability chooses which object is next while someone may still pay
+    /// (see CR 608.2d, and [`Run::next_of_yours`]). Where the controller of each carries out the effect
     /// ([`Effect::is_by_each_controller`]), it is done for permanents that have left the
     /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
     /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]).
@@ -29,6 +33,10 @@ impl<L: Layout> Run<'_, '_, L> {
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();
+        let by_you = match *effect {
+            Effect::UnlessAny { players, cost, .. } => Some((players, cost)),
+            _ => None,
+        };
         let mut left = self.scene().objects(objects);
         if by_controllers {
             left = self.one_for_each_permanent(left);
@@ -39,6 +47,10 @@ impl<L: Layout> Run<'_, '_, L> {
         while let Some(first) = left.min(|slot| slot) {
             let object = if by_controllers {
                 self.next_of_a_controller(left)?
+            } else if let Some((players, cost)) = by_you
+                && payment::any_may_pay(self, players, cost)
+            {
+                self.next_of_yours(left)?
             } else {
                 first
             };
@@ -85,6 +97,24 @@ impl<L: Layout> Run<'_, '_, L> {
         let scene = self.scene();
         let targets = objects.filter(|slot| scene.target_moved(slot).is_some());
         if targets.is_empty() { objects } else { targets }
+    }
+
+    /// Which of `left`, which is not empty, the effect is done for next, as the controller of
+    /// the spell or ability chooses where there are several
+    /// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of
+    /// a spell or ability offers any choices other than choices already made as part of
+    /// casting the spell, activating the ability, or otherwise putting the spell or ability on
+    /// the stack, the player announces these while applying the effect."
+    #[cold]
+    #[inline(never)]
+    fn next_of_yours(&mut self, left: Bitboard<L::Slot>) -> Result<L::Slot, Stop> {
+        let first = left.min(|slot| slot).expect("an object left");
+        if left.count() == 1 {
+            return Ok(first);
+        }
+        let you = self.you();
+        let (game, resolution) = self.resolving();
+        choices::pick(game, resolution, you, left, Prompt::new(Purpose::Choose))
     }
 
     /// Which of `left`, which is not empty, the effect is done for next: one of those that the

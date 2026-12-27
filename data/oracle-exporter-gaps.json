@@ -8704,5 +8704,29 @@
     "card": "Corrosive Ooze",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Dryad Arbor attacks into Ornithopter and Juggernaut. The trace advances to the end step and exports Done for the forced division of one damage. The Forge harness leaves that answer pending until the game ends. No Equipment is involved."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "Sword-Point Diplomacy: its controller orders the cards",
+    "gap": "XMage asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "forge",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "Sword-Point Diplomacy: its controller orders the cards",
+    "gap": "Forge asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "forge",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge asks about the revealed cards in its own order and never asks the spell's controller to choose it"
   }
 ]

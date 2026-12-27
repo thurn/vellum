@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Sword-Point Diplomacy asked opponents about its three revealed cards in the
+  order the engine held them, so its controller could not choose which card was
+  asked about first, as its ruling of September 29, 2017 allows.
+  `Effect::ForEachObject` offered an order only where each object's controller
+  carries out the effect. It now also asks the controller of the spell where
+  each card is offered to opponents to pay for. Guard: the card's scenario "its
+  controller orders the cards". The fault came in with the card, in e5cbdd8.
+
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
   see, but the effect never ended: the departure cleanup ended only effects

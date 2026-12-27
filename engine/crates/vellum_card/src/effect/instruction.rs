@@ -54,7 +54,9 @@ pub enum Effect {
         effect: &'static Effect,
     },
     /// "For each of those cards, [effect]": once for each of `objects` as read at the start, in
-    /// engine order or as [`Effect::is_by_each_controller`] says; [`Objects::Each`] is that one.
+    /// engine order, or in an order a player chooses as [`Effect::is_by_each_controller`] says
+    /// or, where `effect` is an [`Effect::UnlessAny`], as the controller of the spell or ability
+    /// picks. [`Objects::Each`] is the object whose turn it is.
     ForEachObject {
         objects: Objects,
         effect: &'static Effect,

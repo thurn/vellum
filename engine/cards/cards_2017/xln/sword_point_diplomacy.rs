@@ -90,5 +90,25 @@ pub mod scenarios {
                 ME.has_cards(Zone::Hand, 1),
                 ME.has_cards(Zone::Exile, 2),
             ]),
+        // Ruling of September 29, 2017: "You choose the order to perform this process for the
+        // cards". The last card revealed is asked about first and paid for. No choice is asked
+        // for the one card left after the second.
+        Scenario::new("Sword-Point Diplomacy: its controller orders the cards")
+            .battlefield(P0, &[Card::Swamp; 3])
+            .hand(P0, &[DIPLOMACY])
+            .library(P0, &[Card::Plains, Card::Island, Card::Mountain])
+            .actions(&[
+                ME.casts(DIPLOMACY),
+                Resolve,
+                ME.picks(Card::Mountain),
+                THEM.yes(),
+                ME.picks(Card::Island),
+                THEM.no(),
+                THEM.no(),
+                THEM.life(17),
+                ME.has(Zone::Hand, Card::Plains, 1),
+                ME.has(Zone::Hand, Card::Island, 1),
+                ME.has(Zone::Exile, Card::Mountain, 1),
+            ]),
     ];
 }
