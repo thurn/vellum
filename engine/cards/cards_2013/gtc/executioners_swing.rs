@@ -28,8 +28,11 @@ pub mod scenarios {
     const SWING: &str = Card::ExecutionersSwing;
     const GRIZZLY: &str = Card::GrizzlyBears;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Executioner's Swing kills a creature that dealt combat damage this turn")
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Executioner's Swing kills a creature that dealt combat damage this turn",
+            )
             .at(1, P1, TurnStep::BeginningOfCombat)
             .battlefield(P0, &[Card::Plains, Card::Swamp])
             .battlefield(P1, &[GRIZZLY])
@@ -41,5 +44,5 @@ pub mod scenarios {
                 ME.casts(SWING),
                 THEM.controls(GRIZZLY, 0),
             ]),
-    ];
+        ];
 }
