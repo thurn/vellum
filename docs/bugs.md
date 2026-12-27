@@ -10918,6 +10918,7 @@ was not found and fixed in the same session. Newest first.
   boards of `attack_cost/own.rs` in
   `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
   of picks against the enumerating reference. The fault came with 41354347f8.
+
 - A creature card with {X} in its mana cost that gained embalm for "its mana
   cost" asked its player to choose X, and they could pay mana for it. X is 0
   there (see CR 107.3g). `own_mana_cost::found` read the mana cost without
