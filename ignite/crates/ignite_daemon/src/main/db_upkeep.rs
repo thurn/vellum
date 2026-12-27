@@ -1,7 +1,9 @@
 //! Periodic maintenance of the daemon's local database (`daemon.db`): prunes expired cached
 //! results, finished handles and stale check listings, returns freed pages to the filesystem,
-//! and checkpoints the write-ahead log so the file and log stay bounded.
+//! checkpoints the write-ahead log so the file and log stay bounded, and saves
+//! how handles ended that the database refused before.
 
+use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
@@ -13,6 +15,7 @@ use ignite_store::local::{handles, listings, results};
 
 use super::assemble::Base;
 use super::loops::Parts;
+use crate::server::Server;
 
 /// Rewrites `daemon.db` with `VACUUM` at startup when it is mostly free pages, switching it to
 /// incremental auto-vacuum mode. Must be called before any other connection opens `daemon.db`.
@@ -117,8 +120,9 @@ pub fn run_pass(conn: &Connection, now: Timestamp) -> std::result::Result<Report
 }
 
 impl Parts {
-    /// Periodically prunes bounded tables in `daemon.db` and reclaims freed space.
-    pub(super) fn spawn_db_upkeep(&self) {
+    /// Periodically prunes bounded tables in `daemon.db` and reclaims freed space, then saves how
+    /// handles ended that the database refused before, such as while the disk was full.
+    pub(super) fn spawn_db_upkeep(&self, server: Arc<Server>) {
         let clock = self.ctx.clock.clone();
         let path = self.home.root.join("daemon.db");
         self.start_loop("ignite-db-upkeep", UPKEEP_STALLS_AFTER, move |ticker| {
@@ -135,9 +139,14 @@ impl Parts {
                     let Some(conn) = db.as_ref() else {
                         unreachable!("opened above")
                     };
-                    if let Err(error) = run_pass(conn, clock.now()) {
-                        eprintln!("ignite: local database upkeep: {error}");
-                        return Err(format!("local database upkeep: {error}"));
+                    let pass = run_pass(conn, clock.now()).map(|_| ());
+                    let saved = server.handles().save_unsaved();
+                    let errors: Vec<String> =
+                        [pass, saved].into_iter().filter_map(Result::err).collect();
+                    if !errors.is_empty() {
+                        let error = format!("local database upkeep: {}", errors.join("; "));
+                        eprintln!("ignite: {error}");
+                        return Err(error);
                     }
                     Ok(())
                 });

@@ -42,6 +42,8 @@ use crate::steps::Steps;
 mod ended;
 #[path = "handles_feed.rs"]
 mod feed;
+#[path = "handles_unsaved.rs"]
+mod unsaved;
 pub(crate) use feed::StepFeed;
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -103,6 +105,8 @@ struct State {
     /// Handles whose `stopped` reply is not handed to waiters, because the daemon stopped their
     /// verb process only to run the verb again under a newer build (see `server/outdated.rs`).
     held: HashSet<Handle>,
+    /// How finished operations ended, while the database refuses to save it.
+    unsaved: HashMap<Handle, unsaved::Unsaved>,
 }
 
 /// One handle in memory.
@@ -240,7 +244,7 @@ impl Handles {
             let id = format!("{prefix}-{}", state.next);
             state.next += 1;
             let handle = Handle::new(id).expect("a letter, a dash and a number make a handle");
-            if !state.replies.contains_key(&handle) && self.stored(&handle).is_none() {
+            if !state.replies.contains_key(&handle) && self.row(&state, &handle).is_none() {
                 break handle;
             }
         };
@@ -336,7 +340,7 @@ impl Handles {
                 .get(handle)
                 .is_some_and(|entry| entry.reply.is_some())
                 || self
-                    .stored(handle)
+                    .row(&state, handle)
                     .is_some_and(|row| row.state != "running"))
     }
 
@@ -344,11 +348,9 @@ impl Handles {
     /// or in a verb process, or one a restarted daemon found running and runs again. A handle
     /// neither memory nor the database knows does not run.
     pub(crate) fn is_running(&self, handle: &Handle) -> bool {
-        let in_memory = lock(&self.state)
-            .replies
-            .get(handle)
-            .map(|entry| entry.reply.is_none());
-        let stored = self.stored(handle).map(|row| row.state == "running");
+        let state = lock(&self.state);
+        let in_memory = state.replies.get(handle).map(|entry| entry.reply.is_none());
+        let stored = self.row(&state, handle).map(|row| row.state == "running");
         !matches!(
             (in_memory, stored),
             (Some(false), _) | (_, Some(false)) | (None, None)
@@ -407,8 +409,10 @@ impl Handles {
     /// a run again under the same handle after its verb process ended `stopped` while held (see
     /// [`Handles::hold_stopped`]). The row no longer names a verb process.
     pub fn reopen(&self, handle: &Handle, request: &Request) {
-        let state = lock(&self.state);
-        if let Some(mut row) = self.stored(handle) {
+        let mut state = lock(&self.state);
+        if let Some(mut row) = self.row(&state, handle) {
+            // An ending kept for a later save would end the operation that starts now.
+            state.unsaved.remove(handle);
             "running".clone_into(&mut row.state);
             row.exit = None;
             row.reply = serde_json::to_string(&Running {
@@ -437,13 +441,7 @@ impl Handles {
         if how == "stopped" && state.held.contains(handle) {
             return;
         }
-        if let Some(mut row) = self.stored(handle) {
-            how.clone_into(&mut row.state);
-            row.exit = Some(i64::from(reply.exit.code()));
-            row.reply = serde_json::to_string(&reply).ok();
-            row.finished_at = Some(self.clock.now().to_string());
-            self.save(&row);
-        }
+        self.save_ended(&mut state, handle, &reply, how);
         if let Some(entry) = state.replies.get_mut(handle) {
             entry.reply = Some(reply);
             entry.finished_at = Some(self.clock.now());
@@ -484,7 +482,7 @@ impl Handles {
             }
             // A handle pruned from memory while this wait slept is read again from the database.
             if !state.replies.contains_key(handle) {
-                let Some(row) = self.stored(handle) else {
+                let Some(row) = self.row(&state, handle) else {
                     break Waited::Unknown;
                 };
                 // A running row's `reply` holds its request, not a reply.
@@ -539,8 +537,8 @@ impl Handles {
     }
 
     /// Drops finished replies from memory: those older than [`KEEP_REPLY_S`], and those a wait
-    /// has read when the database still has them. A handle dropped here is read from the
-    /// database by the next wait on it.
+    /// has read when the daemon has a database. The next wait on a handle dropped here reads its
+    /// row (see [`Handles::row`]), which is kept in memory while the database refuses it.
     fn prune(&self, state: &mut State) {
         let now = self.clock.now();
         let stored = self.db.is_some();
@@ -576,20 +574,6 @@ impl Handles {
         drop(state);
         self.changed.notify_all();
         ended
-    }
-
-    fn stored(&self, handle: &Handle) -> Option<rows::Handle> {
-        let db = self.db.as_ref()?;
-        store::get(&lock(db), handle.as_str()).ok()?
-    }
-
-    fn save(&self, row: &rows::Handle) {
-        if let Some(db) = &self.db
-            && let Err(error) = store::upsert(&lock(db), row)
-        {
-            // The handle still works from memory; only a restart would forget it.
-            eprintln!("ignite: could not save handle {}: {error}", row.id);
-        }
     }
 }
 

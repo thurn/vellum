@@ -1073,6 +1073,9 @@ fn a_stalled_tip_round_keeps_its_stall_clock_across_daemon_restarts() {
 #[path = "process_tip_grace_tests.rs"]
 mod grace_tests;
 
+#[path = "process_tip_unsaved_tests.rs"]
+mod unsaved_tests;
+
 #[test]
 fn a_checking_round_yields_immediately_when_superseded_by_a_revert() {
     let machine = TipMachine::new("revert-supersedes-checking-round");

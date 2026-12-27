@@ -233,3 +233,74 @@ fn a_sessions_operation_counts_as_running_until_it_finishes_even_across_a_restar
     after.finish(&handle, Reply::text(Exit::Success, "landed"));
     assert!(!after.running_for(&worker, &["land"]));
 }
+
+/// Makes the database refuse every row that says a handle finished, as a full disk did, until
+/// [`accept_endings`].
+fn refuse_endings(handles: &Handles) {
+    lock(handles.db.as_ref().unwrap())
+        .execute_batch(
+            "CREATE TEMP TRIGGER refuse_inserted BEFORE INSERT ON main.handles
+             WHEN NEW.state != 'running' BEGIN SELECT RAISE(ABORT, 'disk full'); END;
+             CREATE TEMP TRIGGER refuse_updated BEFORE UPDATE ON main.handles
+             WHEN NEW.state != 'running' BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+        )
+        .unwrap();
+}
+
+fn accept_endings(handles: &Handles) {
+    lock(handles.db.as_ref().unwrap())
+        .execute_batch("DROP TRIGGER refuse_inserted; DROP TRIGGER refuse_updated;")
+        .unwrap();
+}
+
+#[test]
+fn an_ending_the_database_refused_is_answered_until_it_is_saved() {
+    let path = temp_db("refused-ending");
+    let handles = open(&path);
+    let handle = handles.create_for("test", None, None, Some(&test_request()));
+    let reply = Reply::text(Exit::CheckFailed, "failed   rust:a");
+    refuse_endings(&handles);
+    handles.finish(&handle, reply.clone());
+    let answers = || {
+        assert_eq!(handles.wait(&handle, 0, None), Waited::Done(reply.clone()));
+        assert!(handles.ended_here(&handle) && handles.finished(&handle));
+        assert!(!handles.is_running(&handle));
+        // Delivery and the next handle's creation both drop replies that were read.
+        handles.delivered(&handle);
+        handles.create("land", None, None);
+        assert!(!lock(&handles.state).replies.contains_key(&handle));
+    };
+    answers();
+    answers();
+    assert_eq!(handles.stored(&handle).unwrap().state, "running");
+    // A retry while the disk is still full keeps the ending.
+    assert!(handles.save_unsaved().unwrap_err().contains("disk full"));
+    answers();
+
+    accept_endings(&handles);
+    handles.save_unsaved().unwrap();
+    assert!(lock(&handles.state).unsaved.is_empty());
+    answers();
+    drop(handles);
+
+    let handles = open(&path);
+    assert_eq!(handles.wait(&handle, 0, None), Waited::Done(reply));
+    let rerun = handles.take_orphans();
+    assert!(rerun.iter().all(|orphan| orphan.handle != handle));
+    // Windows deletes no file that the database still holds open.
+    drop(handles);
+    std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn a_reopened_handle_is_not_ended_by_its_earlier_unsaved_ending() {
+    let db = Arc::new(Mutex::new(ignite_store::local::open_in_memory().unwrap()));
+    let handles = Handles::open(clock(), db).unwrap();
+    let handle = handles.create_for("test", None, None, Some(&test_request()));
+    refuse_endings(&handles);
+    handles.finish_stopped(&handle, Reply::text(Exit::Conflict, "stopped"));
+    handles.reopen(&handle, &test_request());
+    accept_endings(&handles);
+    handles.save_unsaved().unwrap();
+    assert_eq!(handles.stored(&handle).unwrap().state, "running");
+}

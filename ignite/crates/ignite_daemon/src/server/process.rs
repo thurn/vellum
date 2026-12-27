@@ -557,16 +557,19 @@ impl Server {
     }
 
     /// The handle and saved request of a running internal verb that outlived the daemon.
-    /// Wait on the handle even if its request cannot be read.
+    /// Wait on the handle even if its request cannot be read. A handle that finished here is left
+    /// out even while the database, which refused to save that, still lists it as running.
     pub fn running_internal(&self, verb: &str) -> Option<(Handle, Option<Request>)> {
         let db = self.db.as_ref()?;
-        let db = lock(db);
-        let handle = handle_store::running(&db)
-            .ok()?
+        // `Handles` locks its own state before the database, so the database is unlocked before
+        // each handle is looked up there.
+        let running = handle_store::running(&lock(db)).ok()?;
+        let handle = running
             .into_iter()
             .filter(|row| row.verb == verb)
-            .find_map(|row| Handle::new(row.id).ok())?;
-        let request = crate::handles::running_request(&db, &handle)
+            .filter_map(|row| Handle::new(row.id).ok())
+            .find(|handle| !self.handles.ended_here(handle))?;
+        let request = crate::handles::running_request(&lock(db), &handle)
             .ok()
             .flatten()
             .map(|(_, request)| request);
@@ -727,13 +730,14 @@ impl Shared {
     }
 
     /// Hands the reply in `handle`'s row to whoever waits, if the row has finished. True if it
-    /// had, or the handle is unknown.
+    /// had, or the handle is unknown. Also true when the daemon ended the handle itself and could
+    /// not save that, so that its verb is not run again.
     pub(super) fn deliver_if_finished(&self, handle: &Handle) -> bool {
         let Some(row) = self.row(handle) else {
             return true;
         };
         if row.state == "running" {
-            return false;
+            return self.handles.ended_here(handle);
         }
         let reply = row
             .reply

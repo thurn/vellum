@@ -126,6 +126,32 @@ pub fn finish_running(conn: &Connection, id: &str, ending: &Ending) -> Result<bo
     Ok(changed == 1)
 }
 
+/// Writes `row`, how a handle ended, some time after a first try failed. `replaced` is the row
+/// that try would have replaced, if it was known. False, and nothing changed, when the handle
+/// has since ended another way.
+pub fn save_ending(
+    conn: &Connection,
+    row: &rows::Handle,
+    replaced: Option<&rows::Handle>,
+) -> Result<bool> {
+    // A verb process can end its own row on another connection between the read and the write.
+    let transaction = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    match get(&transaction, &row.id)? {
+        Some(now) if now.state != "running" && Some(&now) != replaced => return Ok(false),
+        // The rest of the row may be newer than `row`.
+        Some(_) => {
+            transaction.execute(
+                "UPDATE handles SET state = ?2, exit = ?3, reply = ?4, finished_at = ?5 \
+                 WHERE id = ?1",
+                params![row.id, row.state, row.exit, row.reply, row.finished_at],
+            )?;
+        }
+        None => upsert(&transaction, row)?,
+    }
+    transaction.commit()?;
+    Ok(true)
+}
+
 /// The handles still running, oldest first: what a restarted daemon must find out about.
 pub fn running(conn: &Connection) -> Result<Vec<rows::Handle>> {
     let mut statement = conn.prepare(&format!(
@@ -280,6 +306,27 @@ mod tests {
         assert_eq!(get(&conn, "L-1").unwrap(), Some(done));
         assert_eq!(running(&conn).unwrap().len(), 1);
         assert_eq!(get(&conn, "L-9").unwrap(), None);
+    }
+
+    #[test]
+    fn a_late_ending_never_replaces_a_newer_one() {
+        let conn = open_in_memory().unwrap();
+        let before = running_handle("L-1", "t1");
+        let mut late = before.clone();
+        late.state = "incomplete".to_owned();
+        late.finished_at = Some("t2".to_owned());
+        // A handle the database never had is inserted.
+        assert!(save_ending(&conn, &late, None).unwrap());
+        assert_eq!(get(&conn, "L-1").unwrap(), Some(late.clone()));
+
+        let mut newer = before.clone();
+        newer.state = "done".to_owned();
+        upsert(&conn, &newer).unwrap();
+        assert!(!save_ending(&conn, &late, Some(&before)).unwrap());
+        assert_eq!(get(&conn, "L-1").unwrap(), Some(newer.clone()));
+        // The ending was meant to replace this row, as after a rerun that could not be saved.
+        assert!(save_ending(&conn, &late, Some(&newer)).unwrap());
+        assert_eq!(get(&conn, "L-1").unwrap(), Some(late));
     }
 
     #[test]
