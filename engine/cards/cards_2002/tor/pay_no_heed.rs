@@ -9,13 +9,13 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PayNoHeed
-    .abilities(&[Ability::spell().effect(&prevent_all_from_chosen_source(
-        Recipients::Both(
+    .abilities(&[
+        Ability::spell().effect(&prevent_all_from_chosen_source(Recipients::Both(
             Players::EachPlayer,
             Objects::All {
                 zone: Zone::Battlefield,
                 filter: Filter::Any,
             },
-        ),
-    ))])
+        ))),
+    ])
     .card();

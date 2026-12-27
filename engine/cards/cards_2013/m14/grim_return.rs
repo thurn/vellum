@@ -17,5 +17,8 @@ pub static CARD: CardDef = Printed::GrimReturn
                 from: Some(Zone::Battlefield),
             },
         ])))
-        .effect(&put_onto_battlefield(&onto_battlefield_under(target(), you())))])
+        .effect(&put_onto_battlefield(&onto_battlefield_under(
+            target(),
+            you(),
+        )))])
     .card();
