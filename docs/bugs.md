@@ -67,10 +67,12 @@ was not found and fixed in the same session. Newest first.
   own. Guard: the kernel test `a_use_by_one_player_is_not_another_players` and
   the scenario "A card under another card of its permanent still lets one spell
   be cast" in `engine/crates/vellum_cards/src/library/exiled_as_it_enters.rs`.
-- Swift Spiral ("Exile target nontoken creature") could not target Gemrazer after
-  it had mutated over a Soldier Token. A merged permanent stays in the slot of
-  the permanent it was, and `Filter::Token` read whether that slot holds a
-  token. The permanent is a token only if its top component is (CR 731.2d).
+
+- Swift Spiral ("Exile target nontoken creature") could not target Gemrazer
+  after it had mutated over a Soldier Token. A merged permanent stays in the
+  slot of the permanent it was, and `Filter::Token` read whether that slot holds
+  a token. The permanent is a token only if its top component is (CR 731.2d).
+
 - Swift Spiral ("Exile target nontoken creature") could not target Gemrazer
   after it had mutated over a Soldier Token. A merged permanent stays in the
   slot of the permanent it was, and `Filter::Token` read whether that slot holds

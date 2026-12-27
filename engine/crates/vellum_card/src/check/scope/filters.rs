@@ -183,9 +183,7 @@ impl Scope<'_> {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
             // The kernel reads these with no target or object to ask. A resolution reads only the
             // owner of a card for a targeted player ([`Filter::reads_target_player`]).
-            Filter::Whose(
-                Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),
-            )
+            Filter::Whose(Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_))
             | Filter::ProtectedBy(
                 Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),
             )
