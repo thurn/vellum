@@ -254,6 +254,8 @@ pub struct TargetSpec {
     /// "Up to X target": at most the X announced for the spell or ability, in place of
     /// `count` ([`TargetSpec::up_to_x`]).
     pub up_to_x: bool,
+    /// "Up to X target ..., where X is": at most the amount ([`TargetSpec::up_to_amount`]).
+    pub up_to_amount: Option<&'static Amount>,
     /// How many targets each point of X allows where `up_to_x`: 1, or 2 for "up to twice X
     /// target" ([`TargetSpec::up_to_scaled_x`]).
     pub x_times: u8,
@@ -324,6 +326,7 @@ impl TargetSpec {
             distinct: false,
             with_this: false,
             up_to_x: false,
+            up_to_amount: None,
             x_times: 1,
             up_to_carried: false,
             single_target: false,
@@ -586,6 +589,8 @@ impl TargetSpec {
             x
         } else if self.up_to_carried {
             carried
+        } else if self.up_to_amount.is_some() {
+            u8::MAX // The rules read the amount as the targets are chosen.
         } else {
             self.count
         }
@@ -594,7 +599,12 @@ impl TargetSpec {
     /// Whether it may choose more than one, which Oracle text says in the plural ("target
     /// creatures", "them").
     pub const fn several(self) -> bool {
-        self.count > 1 || self.up_to_x || self.exactly_x || self.up_to_carried || self.one_each()
+        self.count > 1
+            || self.up_to_x
+            || self.up_to_amount.is_some()
+            || self.exactly_x
+            || self.up_to_carried
+            || self.one_each()
     }
 
     /// A variable number of targets, from `minimum` to `maximum`, inclusive.

@@ -21,7 +21,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use super::destroyed::{self, Instead};
-use super::destruction::{regenerate, remove_shield_counter};
+use super::destruction::{applies, regenerate, remove_shield_counter};
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
@@ -165,7 +165,7 @@ fn replacements<L: Layout>(
     }
     if cause.regeneration == Regeneration::Allowed
         && s.has_regeneration_shields()
-        && s.is_shielded(permanent)
+        && applies(s, t, permanent)
     {
         options.push(Opt::Done)?;
     }

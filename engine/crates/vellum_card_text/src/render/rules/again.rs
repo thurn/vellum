@@ -13,7 +13,9 @@ use crate::filter::Filter;
 /// this turn", and otherwise the usual suffix.
 pub(in crate::render) fn suffix(what: Governed, duration: Duration, this: &str) -> String {
     match (what, duration) {
-        (Governed::ActivateAbilitiesOf(_), Duration::EndOfTurn) => " this turn".to_owned(),
+        (Governed::ActivateAbilitiesOf(_) | Governed::Regenerate(_), Duration::EndOfTurn) => {
+            " this turn".to_owned()
+        }
         _ => crate::render::words::duration_suffix(duration, this),
     }
 }
@@ -25,6 +27,7 @@ pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
     matches!(
         what,
         Governed::ActivateAbilitiesOf(_)
+            | Governed::Regenerate(_)
             | Governed::GetAnyCounters
             | Governed::OfPermanents {
                 rule: PermanentRule::CantGetAnyCounters,

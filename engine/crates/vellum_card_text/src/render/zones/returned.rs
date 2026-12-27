@@ -96,4 +96,27 @@ impl Ctx {
             capitalized(&changed)
         ))
     }
+
+    /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
+    /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
+    pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
+        let mut text = self.put_onto(put);
+        // "Return this card to the battlefield attached to that creature": a card's own return
+        // says nobody's control.
+        if matches!(put.objects, Objects::ThisIn(_)) {
+            for said in [" under your control", " under its owner's control"] {
+                text = text.replacen(said, "", 1);
+            }
+        }
+        // A host that can only be this permanent is named: "attached to this creature".
+        let host = match *host {
+            Filter::OneOf(&objects @ (Objects::This | Objects::Target(_) | Objects::Carried)) => {
+                self.objects(objects)
+            }
+            _ => self
+                .noun(*host, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+        };
+        format!("{text} attached to {host}")
+    }
 }

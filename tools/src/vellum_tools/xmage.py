@@ -162,6 +162,7 @@ class Exporter:
         self.announced_x: int | None = None  # The last X, which a target may count.
         # Conspire's taps use XMage's choice queue after the optional cost answer.
         self.conspire_taps_pending = 0
+        self.division: tuple[list[Json], int] | None = None
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
         # The other player may have held priority before the copy was made.
         self.retargeted: str | None = None
@@ -816,6 +817,7 @@ class Exporter:
         if ability := self.cards.ability(written, how, index):
             instructions = cast("list[Json]", ability.get("instructions", []))
             xmage_division.queue(self, instructions, who, p)
+            self.division = xmage_division.waiting(self, card, instructions)
         if text.startswith(("Crew", "Saddle")):
             parts = xmage_counters.cost_parts(self, written, how, index)
             xmage_costs.crew_picks(

@@ -221,7 +221,11 @@ pub(super) fn target_count_decision<L: Layout>(
     // "Up to X" reads the X announced, "up to that many" the number carried (see CR 601.2c).
     let carried = (spec.up_to_carried.then(|| entry.info()).flatten())
         .map_or(0, |i| i.amount.to_u8_saturating());
-    let up_to = spec.most(entry.x.to_u8_saturating(), carried);
+    let mut up_to = spec.most(entry.x.to_u8_saturating(), carried);
+    // "Up to X target ..., where X is your devotion to black" counts it now (see CR 601.2c).
+    if let Some(amount) = spec.up_to_amount {
+        up_to = total_of(s, t, entry, DividedTotal::Of(amount))?.to_u8_saturating();
+    }
     // "With total mana value X or less": as many as fit together.
     let candidates = match spec.total {
         Some(total) => {

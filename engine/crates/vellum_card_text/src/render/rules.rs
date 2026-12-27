@@ -171,6 +171,9 @@ impl Ctx {
             Governed::BeSacrificed(objects) => {
                 return format!("{} can't be sacrificed", self.objects(objects));
             }
+            Governed::Regenerate(objects) => {
+                return format!("{} can't be regenerated", self.objects(objects));
+            }
             Governed::BecomeSuspected(objects) => {
                 return format!("{} can't become suspected", self.objects(objects));
             }

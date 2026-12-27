@@ -525,3 +525,16 @@ impl Condition {
         }
     }
 }
+
+impl crate::target::TargetSpec {
+    /// Calls `visit` with what the spec may target and the amounts that bound it.
+    pub(super) fn walk(&self, visit: Visit) {
+        self.filter.walk(visit);
+        if let Some((_, amount)) = self.total {
+            amount.walk(visit);
+        }
+        if let Some(amount) = self.up_to_amount {
+            amount.walk(visit);
+        }
+    }
+}

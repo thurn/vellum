@@ -9,10 +9,9 @@ use vellum_card::{
 
 use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
-    of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x, of_a_spells_characteristics,
-    of_ability_cost, of_cast_zone_and_characteristics, of_casting, of_combat, of_cost,
-    of_library_casts, of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents,
-    of_targeting,
+    of_a_permanent_or_the_chosen_type, of_a_spells_characteristics, of_ability_cost,
+    of_cast_zone_and_characteristics, of_casting, of_combat, of_cost, of_library_casts,
+    of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents, of_targeting, paid_beside,
 };
 
 impl RuleKind {
@@ -206,6 +205,11 @@ impl RuleKind {
             }
             // "This token can't be sacrificed": asked of the permanent itself wherever one is
             // offered or taken for a sacrifice, and is for "you" or for nobody.
+            // "It can't be regenerated this turn" as a resolved effect on each permanent it
+            // names, asked as a destruction would use a regeneration shield on it.
+            (Governed::Regenerate(Objects::Target(_) | Objects::Those), When::Never) => {
+                for_controller(RuleKind::CantBeRegenerated)
+            }
             (Governed::BeSacrificed(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeSacrificed)
             }
@@ -825,6 +829,7 @@ impl RuleKind {
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)
+                | Governed::Regenerate(_)
                 | Governed::CantPhaseIn(_)
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)
@@ -842,10 +847,4 @@ impl RuleKind {
             ) => Err(Unchecked::Rule),
         }
     }
-}
-
-/// Whether a permission may ask for `parts` beside the other costs of `spells`: spells told by what
-/// they are, whatever the value of X, which is chosen once the cast has begun.
-fn paid_beside(spells: Filter, parts: &[CostPart]) -> bool {
-    !parts.is_empty() && of_a_spell_whatever_x(spells)
 }

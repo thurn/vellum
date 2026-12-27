@@ -522,20 +522,6 @@ impl Ctx {
         ))
     }
 
-    /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
-    /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
-    pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
-        let text = self.put_onto(put);
-        // A host that can only be this permanent is named: "attached to this creature".
-        let host = match *host {
-            Filter::OneOf(&objects @ (Objects::This | Objects::Target(_))) => self.objects(objects),
-            _ => self
-                .noun(*host, Kind::Permanent)
-                .indefinite(Kind::Permanent),
-        };
-        format!("{text} attached to {host}")
-    }
-
     /// "Put each creature card exiled with this artifact onto the battlefield under your control
     /// with a flying counter on it": the cards of `onto`, each named alone.
     fn each_exiled(&mut self, onto: &PutOnto) -> Option<String> {

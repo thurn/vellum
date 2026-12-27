@@ -114,10 +114,7 @@ impl Ability {
     #[allow(clippy::too_many_lines)]
     pub fn walk(&self, visit: Visit) {
         for spec in self.targets() {
-            spec.filter.walk(visit);
-            if let Some((_, amount)) = spec.total {
-                amount.walk(visit);
-            }
+            spec.walk(visit);
         }
         if let Some(amount) = self.cost_reduction() {
             amount.walk(visit);
@@ -659,6 +656,7 @@ impl crate::RuleChange {
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)

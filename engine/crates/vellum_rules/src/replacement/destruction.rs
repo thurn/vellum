@@ -16,7 +16,7 @@ use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::replacement::umbra_armor::{self, Cause};
-use crate::state::{CounterKind, State};
+use crate::state::{CounterKind, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
 use vellum_card::{Prompt, Regeneration};
@@ -86,7 +86,7 @@ fn with_shield_counters<L: Layout>(
         (permanents.slots()).filter(|slot| !s.counters_of(slot, CounterKind::Shield).is_zero());
     let regenerates = regeneration == Regeneration::Allowed && s.has_regeneration_shields();
     let shielded = if regenerates {
-        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| s.is_shielded(p)))
+        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| applies(s, t, p)))
     } else {
         Bitboard::EMPTY
     };
@@ -142,6 +142,19 @@ fn removes_counter<L: Layout>(
     Ok(d.candidates.option(c) == Some(Opt::Object(slot)))
 }
 
+/// Whether a regeneration shield on `permanent` would replace its destruction: one is on it, and
+/// no effect says it can't be regenerated (see [CR 701.19c]), "such effects cause regeneration
+/// shields to not be applied". The unused shield stays until the turn ends.
+///
+/// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
+pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) -> bool {
+    if !s.is_shielded(permanent) {
+        return false;
+    }
+    let bans = t.rules_of(RuleKind::CantBeRegenerated);
+    bans.is_empty() || s.effect_rules_on(permanent.into()).common(bans).is_empty()
+}
+
 /// Of `permanents`, which a destruction that may be replaced would destroy, regenerates
 /// each that has a regeneration shield, in the order they entered the battlefield, and
 /// returns those regenerated: the destruction leaves them where they are. With no shield on
@@ -153,7 +166,7 @@ fn regenerate_any<L: Layout>(
     permanents: Permanents<L>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let shielded =
-        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| s.is_shielded(p)));
+        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| applies(s, t, p)));
     // In battlefield order, never slot order: the taps' events are seen in this order.
     let mut left = s.permanents_in(shielded);
     event::as_one_event(s, t, sink, |s, sink| {

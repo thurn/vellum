@@ -166,6 +166,7 @@ impl Governed {
             | Governed::TurnFaceUp(objects)
             | Governed::BeAttacked(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::Regenerate(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
             | Governed::Crew(objects)
