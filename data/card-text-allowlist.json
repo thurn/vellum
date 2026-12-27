@@ -12044,5 +12044,29 @@
       "dealt"
     ],
     "order": "deal -> "
+  },
+  "Prince of Thralls": {
+    "reason": "wording",
+    "note": "A permanent dying is being put into a graveyard from the battlefield, and paying 3 life or else returning the card is the same as returning it unless that opponent pays.",
+    "missing": [
+      "battlefield",
+      "graveyard",
+      "player",
+      "unless"
+    ],
+    "extra": [
+      "die",
+      "may",
+      "not"
+    ]
+  },
+  "Windwright Mage": {
+    "reason": "wording",
+    "note": "There is an artifact card in your graveyard exactly when there are one or more artifact cards in it.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
   }
 }
