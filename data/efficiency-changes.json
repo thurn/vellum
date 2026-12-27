@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Source checks use the landing diff to skip unrelated rules and scan only changed files for file-local rules.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Interface checks reuse the recording pack path and optimize the game replay, table layout and probe crates in the test profile, cutting CPU time from 126 to 109 seconds on 2,056 checks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
