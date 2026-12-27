@@ -10062,5 +10062,11 @@
     "card": "Psychic Spiral",
     "scenario": "generated 1: cast from hand",
     "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "See the Unwritten",
+    "scenario": "See the Unwritten takes one card once the only 6/4 creature has died",
+    "gap": "Our XMage script leaves one of the caster's queued commands unused after the other player answers the spell with Grasp of Darkness and both resolve in turn. The scenarios with no response pass."
   }
 ]

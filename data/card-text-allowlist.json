@@ -10578,5 +10578,30 @@
     "extra": [
       "1"
     ]
+  },
+  "Savage Punch": {
+    "reason": "wording",
+    "note": "Both check ferocious, give the creature you control +2/+2 until end of turn, and then have the two targets fight; the renderer states the condition and the bonus first and the fight after.",
+    "missing": [
+      "before",
+      "ferociou"
+    ],
+    "extra": [],
+    "order": "fight, fight -> fight"
+  },
+  "See the Unwritten": {
+    "reason": "wording",
+    "note": "The renderer spells out both branches of the \"instead\" clause, each revealing eight, taking up to two or one creature cards and putting the rest into the graveyard; only one branch happens.",
+    "missing": [
+      "1",
+      "rest"
+    ],
+    "extra": [
+      "8",
+      "revealed",
+      "up",
+      "weren't"
+    ],
+    "order": "reveal -> reveal, reveal"
   }
 }
