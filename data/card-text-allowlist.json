@@ -9796,5 +9796,13 @@
       "difference",
       "time"
     ]
+  },
+  "Mind's Dilation": {
+    "reason": "wording",
+    "note": "\"That player exiles the top card of their library\" and \"exile the top card of that player's library\" move the same card, and \"if it was nonland\" asks about that exiled card.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
   }
 }

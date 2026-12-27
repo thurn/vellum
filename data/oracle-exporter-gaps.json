@@ -9274,5 +9274,17 @@
     "card": "Animation Module",
     "scenario": "Animation Module offers one Servo for a group of moved counters",
     "gap": "Forge's `MoveCounter` with `CounterNum$ Any` is a resolution choice rather than a `remove-counters-among` cost, so `VellumForgeHarness.java` does not consume repeated `remove-counters-among` picks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spell Queller",
+    "scenario": "an exiled copy of a spell is not there to cast",
+    "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spell Queller",
+    "scenario": "an exiled copy of a spell is not there to cast",
+    "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
   }
 ]
