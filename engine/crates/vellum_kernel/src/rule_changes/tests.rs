@@ -85,6 +85,48 @@ fn a_ban_on_blocking_is_checked_of_the_creatures_a_reader_can_find() {
     );
 }
 
+/// "Can block an additional creature each combat" is checked of the creature with the ability and
+/// of the creatures a filter accepts, if it reads no value of the object that says it.
+#[test]
+fn an_additional_block_is_checked_of_the_creatures_a_reader_can_find() {
+    let blocks = |players, blockers, more| {
+        RuleKind::of(&RuleChange {
+            players,
+            what: Governed::BlockAdditional(blockers, more),
+            when: When::AsUsual,
+        })
+    };
+    let group = |filter| Objects::All {
+        zone: vellum_card::Zone::Battlefield,
+        filter,
+    };
+    let creatures = Filter::Types(vellum_card::Types::CREATURE);
+    assert_eq!(
+        blocks(Players::You, Objects::This, 1),
+        Ok(RuleKind::BlockAdditional)
+    );
+    assert_eq!(
+        blocks(Players::You, group(creatures), 1),
+        Ok(RuleKind::BlockAdditional)
+    );
+    assert_eq!(
+        blocks(Players::You, group(creatures), 0),
+        Err(Unchecked::Rule)
+    );
+    assert_eq!(
+        blocks(
+            Players::You,
+            group(Filter::Chosen(vellum_card::ChosenKind::CreatureType)),
+            1
+        ),
+        Err(Unchecked::Filter)
+    );
+    assert_eq!(
+        blocks(Players::EachOpponent, group(creatures), 1),
+        Err(Unchecked::Players)
+    );
+}
+
 /// "This creature can't attack" is checked of
 /// the creature with the ability; attacking with other creatures, or a change to when one
 /// attacks, is refused.

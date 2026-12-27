@@ -548,8 +548,8 @@ pub enum RuleKind {
     /// once, during a turn of the player whose permanent says it (see CR 702.142a). Asked of a
     /// boast ability that was activated this turn already.
     BoastsTwice,
-    /// The creature with this ability or the creature its source is attached to can block more
-    /// attackers (see CR 509.1a). Count each ability separately as blockers are declared.
+    /// The creature with this ability, the creature its source is attached to or the creatures a
+    /// filter accepts can block more attackers (see CR 509.1a). Count each ability separately as blockers are declared.
     BlockAdditional,
     /// A player's devotion to each color and each combination of colors is increased by a number
     /// (see CR 700.5). Asked inside devotion calculations only.

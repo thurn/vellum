@@ -25,7 +25,10 @@
 //! For `Objects::AttachedTo`, count each attachment on the blocker at declaration, even
 //! when several copies of the same Aura grant the permission. A resolving effect may start it on
 //! a target, as "Target creature can block an additional creature this turn." does, and two such
-//! effects add up too.
+//! effects add up too. A static ability may say it of a [`Group`], as Brave the Sands's "Each
+//! creature you control can block an additional creature each combat." does. The filter is read
+//! of the blocker for the controller of the permanent with the ability, and each such permanent
+//! adds its own number.
 //!
 //! # `Attack`
 //!

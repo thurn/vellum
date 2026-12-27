@@ -1,8 +1,8 @@
 //! Rule changes about the permanents a filter accepts ([`vellum_card::Governed::group`]):
 //! "Goblin creatures attack each combat if able.", "Blue creatures you control can't be blocked.",
-//! "Islands don't untap during their controllers' untap steps." and "Creatures without flying
-//! can't block this turn." A static ability of a permanent says one while its condition holds,
-//! and its filter is read for the permanent's controller through the words of its text. A
+//! "Islands don't untap during their controllers' untap steps.", "Creatures without flying
+//! can't block this turn." and "Each creature you control can block an additional creature each
+//! combat." A static ability of a permanent says one while its condition holds, and its filter is read for the permanent's controller through the words of its text. A
 //! resolved effect starts one on the player whose spell or ability it was, and its filter is read
 //! for that player, even one who has left the game since.
 //!
@@ -24,14 +24,15 @@ use vellum_card::{AbilityKind, Group, Words};
 use super::makers;
 use crate::filter::Evaluate as _;
 use crate::layout::Layout;
-use crate::state::{RuleKind, Rules, State};
+use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
 
-/// How far to count: a restriction asks only whether there is one.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Up {
+/// How far to count: a restriction asks only whether there is one. [`Up::ToAll`] has how much each
+/// rule change counts ([`total`]).
+#[derive(Clone, Copy)]
+enum Up<'a, L: Layout> {
     ToOne,
-    ToAll,
+    ToAll(&'a dyn Fn(Option<L::Slot>, RuleId) -> u32),
 }
 
 /// Whether some static ability or resolved effect in force makes a rule change of `kind` of a
@@ -53,11 +54,30 @@ pub(crate) fn includes<L: Layout>(
 /// effect that started one.
 #[inline]
 pub(crate) fn count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind) -> u32 {
+    total(s, t, slot, kind, &|_, _| 1)
+}
+
+/// [`count`], with each static ability or resolved effect counted as `number` says: how much its
+/// rule change adds, given the permanent with the ability, or `None` for an effect.
+#[inline]
+pub(crate) fn total<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: RuleKind,
+    number: &dyn Fn(Option<L::Slot>, RuleId) -> u32,
+) -> u32 {
     let rules = t.group_rules_of(kind);
     if rules.is_empty() {
         0
     } else {
-        made(s, t, slot, kind, Up::ToAll) + started(s, t, slot, rules, Up::ToAll)
+        made(s, t, slot, kind, Up::ToAll(number)).saturating_add(started(
+            s,
+            t,
+            slot,
+            rules,
+            Up::ToAll(number),
+        ))
     }
 }
 
@@ -77,7 +97,13 @@ pub(in crate::continuous) fn started_on<L: Layout>(
 /// with the ability, but not the rest of a stack of identical tokens it is one of.
 #[cold]
 #[inline(never)]
-fn made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind, up: Up) -> u32 {
+fn made<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: RuleKind,
+    up: Up<'_, L>,
+) -> u32 {
     let mut count = 0;
     for (maker, id, you) in makers(s, t, kind) {
         let Some(Group { filter, other }) = t.rule(id).what.group() else {
@@ -88,9 +114,9 @@ fn made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind, u
         }
         let chosen = s.chosen_x(t, maker, &filter);
         if filter.matches_x(s, t, slot, you, &s.words_of(maker), chosen) {
-            if up == Up::ToOne {
+            let Up::ToAll(number) = up else {
                 return 1;
-            }
+            };
             let copies = s
                 .abilities(t, maker)
                 .filter(|&(index, ability)| {
@@ -101,7 +127,10 @@ fn made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind, u
                         && crate::interpret::static_condition_holds(s, t, maker, index, ability)
                 })
                 .count();
-            count += u32::try_from(copies).expect("fewer requirements than fit in u32");
+            let copies = u32::try_from(copies).expect("fewer requirements than fit in u32");
+            count = copies
+                .saturating_mul(number(Some(maker), id))
+                .saturating_add(count);
         }
     }
     count
@@ -110,7 +139,13 @@ fn made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kind: RuleKind, u
 /// [`count`] of the resolved effects that started one of `rules`.
 #[cold]
 #[inline(never)]
-fn started<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, rules: Rules, up: Up) -> u32 {
+fn started<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    rules: Rules,
+    up: Up<'_, L>,
+) -> u32 {
     let mut count = 0;
     for you in s.seated().in_seat_order() {
         if s.started_rules_for(you).common(rules).is_empty() {
@@ -121,10 +156,10 @@ fn started<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, rules: Rules, 
             if (t.rule(id).what.started_group())
                 .is_some_and(|filter| filter.matches_x(s, t, slot, you, &Words::NONE, by))
             {
-                count += 1;
-                if up == Up::ToOne {
-                    return count;
-                }
+                let Up::ToAll(number) = up else {
+                    return 1;
+                };
+                count = number(None, id).saturating_add(count);
             }
         }
     }

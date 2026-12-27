@@ -11,7 +11,8 @@ use super::{
     RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_an_amount,
     of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x, of_a_spells_characteristics,
     of_ability_cost, of_cast_zone_and_characteristics, of_casting, of_combat, of_cost,
-    of_library_casts, of_library_casts_or_the_chosen_type, of_permanents, of_targeting,
+    of_library_casts, of_library_casts_or_the_chosen_type, of_more_blocks, of_permanents,
+    of_targeting,
 };
 
 impl RuleKind {
@@ -412,14 +413,8 @@ impl RuleKind {
             (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
-            (
-                Governed::BlockAdditional(
-                    Objects::This | Objects::AttachedTo | Objects::Target(_),
-                    1..,
-                ),
-                When::AsUsual,
-            ) => {
-                for_controller(RuleKind::BlockAdditional)
+            (what @ Governed::BlockAdditional(..), When::AsUsual) => {
+                of_more_blocks(what).and_then(for_controller)
             }
             // Its controller declares the attack (see CR 508.1a), so the change is asked of the
             // creature, and is for "you" or for nobody.

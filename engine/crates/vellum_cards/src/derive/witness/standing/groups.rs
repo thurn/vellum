@@ -14,6 +14,7 @@ use vellum_card::{
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Permanent};
+use vellum_scenario_types::{ME, THEM};
 
 use super::{bans, board, two_untapped_blockers};
 use crate::derive::play::Stimulus;
@@ -139,6 +140,7 @@ fn shown(
                 }
             }
         }
+        Governed::BlockAdditional(_, more) => block_several(def, filter, more, begin, out),
         // A creature that must attack is offered with no way to end the declaration.
         Governed::MustAttack(_) | Governed::Attack(_) => {
             for whose in [&Players::You, &Players::EachOpponent] {
@@ -157,6 +159,54 @@ fn shown(
             }
         }
         _ => {}
+    }
+}
+
+/// The openings of "each creature you control can block an additional creature": one creature that
+/// could block, against one attacker more than a definition with a larger number would let it
+/// block. The attackers are alike, so that each further block is a question and none asks which
+/// attacker it blocks.
+fn block_several(
+    def: &'static CardDef,
+    filter: Filter,
+    more: u8,
+    begin: &dyn Fn() -> Vec<Opening>,
+    out: &mut Vec<Opening>,
+) {
+    let attackers = usize::from(more) + 3;
+    for whose in [&Players::You, &Players::EachOpponent] {
+        let wanted = [Filter::Types(Types::CREATURE), Filter::Whose(whose)];
+        for (defender, blocker) in permanents(def, filter, &wanted).unwrap_or_default() {
+            let (turn, seat, attacker) = if defender == P0 {
+                (TURN - 1, P1, THEM)
+            } else {
+                (TURN, P0, ME)
+            };
+            for mut opening in begin() {
+                for player in [P0, P1] {
+                    board::retain(&mut opening, player, |p| {
+                        p.card == def.name || !board::is_creature(p)
+                    });
+                }
+                board::add(&mut opening, def, defender, blocker);
+                for _ in 0..attackers {
+                    opening.permanent(seat, props::VANILLA.card);
+                }
+                opening.admit(def, props::VANILLA.card);
+                opening.start = opening.start.at(turn, seat, TurnStep::BeginningOfCombat);
+                opening.label = format!(
+                    "{} attack {} with {attackers} creatures",
+                    opening.label, blocker.card
+                );
+                let attack = Stimulus::Act(attacker.attacks_with(props::VANILLA.card));
+                opening.stimuli.extend(vec![attack; attackers]);
+                opening.stimuli.extend([
+                    Stimulus::PassUntil(turn, TurnStep::EndOfCombat),
+                    Stimulus::Keep,
+                ]);
+                out.push(opening);
+            }
+        }
     }
 }
 

@@ -20,6 +20,12 @@ const SAMBAR: &str = props::VANILLA.card;
 const FLIER: &str = props::FLIER.card;
 const PLAINS: &str = names::PLAINS;
 const WASTES: &str = names::WASTES;
+const BRAVE: &str = names::BRAVE_THE_SANDS;
+const LIONS: &str = names::SAVANNAH_LIONS;
+const KNIGHT: &str = names::WHITE_KNIGHT;
+const ANCIENTS: &str = names::INDOMITABLE_ANCIENTS;
+const MAULFIST: &str = names::MAULFIST_SQUAD;
+const FREERUNNER: &str = names::GOBLIN_FREERUNNER;
 
 const RESTRICTIONS: &[Scenario] = &[
     Scenario::new("the chosen blocker can still block the other attacker")
@@ -328,5 +334,202 @@ const ADDITIONAL: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(PATHFINDER, RESTRICTIONS), (BLESSING, ADDITIONAL)];
+/// Each creature its controller controls can block an additional creature (see [CR 509.1a]): the
+/// limit is read of the blocker, for whoever controls the enchantment now.
+const EVERY_CREATURE: &[Scenario] = &[
+    Scenario::new("two creatures each block two of four attackers")
+        .interaction(&[LIONS, KNIGHT, ANCIENTS])
+        .battlefield(P0, &[SAMBAR, LIONS, KNIGHT, WOLF])
+        .battlefield(P1, &[BRAVE, BEARS, ANCIENTS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SAMBAR),
+            ME.attacks_with(LIONS),
+            ME.attacks_with(KNIGHT),
+            ME.attacks_with(WOLF),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.deciding(DecisionKind::BlockTarget, 4),
+            THEM.chooses(DecisionKind::BlockTarget, SAMBAR),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.deciding(DecisionKind::BlockTarget, 3),
+            THEM.chooses(DecisionKind::BlockTarget, LIONS),
+            // Only the other blocker and Done remain.
+            THEM.deciding(DecisionKind::Blocker, 2),
+            THEM.chooses(DecisionKind::Blocker, ANCIENTS),
+            THEM.chooses(DecisionKind::BlockTarget, KNIGHT),
+            THEM.chooses(DecisionKind::Blocker, ANCIENTS),
+            THEM.chooses(DecisionKind::BlockTarget, WOLF),
+            advance_to(1, TurnStep::DeclareBlockers),
+        ]),
+    Scenario::new("the enchantment does nothing for an opponent's creatures")
+        .interaction(&[LIONS])
+        .battlefield(P0, &[BRAVE, SAMBAR, LIONS])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SAMBAR),
+            ME.attacks_with(LIONS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.chooses(DecisionKind::BlockTarget, SAMBAR),
+            advance_to(1, TurnStep::DeclareBlockers),
+            ME.tapped(SAMBAR, 0),
+            ME.tapped(LIONS, 0),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+        ]),
+    Scenario::new("two copies let one creature block three of four attackers")
+        .interaction(&[LIONS, KNIGHT])
+        .at(1, P0, TurnStep::PostcombatMain)
+        // The second copy is cast, because Forge counts copies with one timestamp once and gives
+        // the permanents that start on the battlefield the same one.
+        .hand(P0, &[BRAVE])
+        .battlefield(P0, &[BRAVE, BEARS, PLAINS, PLAINS])
+        .battlefield(P1, &[SAMBAR, LIONS, KNIGHT, WOLF])
+        .library(P1, &[PLAINS])
+        .actions(&[
+            ME.casts(BRAVE),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(SAMBAR),
+            THEM.attacks_with(LIONS),
+            THEM.attacks_with(KNIGHT),
+            THEM.attacks_with(WOLF),
+            ME.chooses(DecisionKind::Blocker, BEARS),
+            ME.chooses(DecisionKind::BlockTarget, SAMBAR),
+            ME.chooses(DecisionKind::Blocker, BEARS),
+            ME.chooses(DecisionKind::BlockTarget, LIONS),
+            ME.chooses(DecisionKind::Blocker, BEARS),
+            ME.chooses(DecisionKind::BlockTarget, KNIGHT),
+            advance_to(2, TurnStep::EndOfCombat),
+            ME.life(17),
+        ]),
+    Scenario::new("the player who stole the enchantment can block two attackers with one creature")
+        .interaction(&[names::STEAL_ENCHANTMENT, ANCIENTS])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .hand(P0, &[names::STEAL_ENCHANTMENT])
+        .battlefield(P0, &[ANCIENTS, names::ISLAND, names::ISLAND])
+        .battlefield(P1, &[BRAVE, BEARS, WOLF])
+        .library(P1, &[PLAINS])
+        .actions(&[
+            ME.casts(names::STEAL_ENCHANTMENT),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(BEARS),
+            THEM.attacks_with(WOLF),
+            ME.chooses(DecisionKind::Blocker, ANCIENTS),
+            ME.chooses(DecisionKind::BlockTarget, BEARS),
+            ME.chooses(DecisionKind::Blocker, ANCIENTS),
+            advance_to(2, TurnStep::DeclareBlockers),
+            THEM.tapped(BEARS, 1),
+            THEM.tapped(WOLF, 1),
+            THEM.passes(),
+            ME.chooses(DecisionKind::DamageDivision, BEARS),
+            advance_to(2, TurnStep::EndOfCombat),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.life(20),
+        ]),
+    Scenario::new("a stolen enchantment no longer helps the player who lost it")
+        .interaction(&[names::STEAL_ENCHANTMENT, LIONS])
+        .hand(P0, &[names::STEAL_ENCHANTMENT])
+        .battlefield(P0, &[SAMBAR, LIONS, names::ISLAND, names::ISLAND])
+        .battlefield(P1, &[BRAVE, BEARS])
+        .actions(&[
+            ME.casts(names::STEAL_ENCHANTMENT),
+            Resolve,
+            ME.controls(BRAVE, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SAMBAR),
+            ME.attacks_with(LIONS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.chooses(DecisionKind::BlockTarget, SAMBAR),
+            advance_to(1, TurnStep::DeclareBlockers),
+            ME.tapped(SAMBAR, 0),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+        ]),
+    Scenario::new("destroying the enchantment before combat leaves one block for each creature")
+        .interaction(&[names::DISENCHANT, LIONS])
+        .hand(P0, &[names::DISENCHANT])
+        .battlefield(P0, &[SAMBAR, LIONS, PLAINS, PLAINS])
+        .battlefield(P1, &[BRAVE, BEARS])
+        .actions(&[
+            ME.casts(names::DISENCHANT),
+            Resolve,
+            THEM.controls(BRAVE, 0),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SAMBAR),
+            ME.attacks_with(LIONS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.chooses(DecisionKind::BlockTarget, SAMBAR),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(18),
+        ]),
+    Scenario::new("two creatures together block both of two attackers with menace")
+        .interaction(&[MAULFIST, FREERUNNER, ANCIENTS])
+        .battlefield(P0, &[MAULFIST, FREERUNNER])
+        .battlefield(P1, &[BRAVE, BEARS, ANCIENTS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(MAULFIST),
+            ME.attacks_with(FREERUNNER),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.chooses(DecisionKind::BlockTarget, MAULFIST),
+            THEM.chooses(DecisionKind::Blocker, ANCIENTS),
+            THEM.chooses(DecisionKind::BlockTarget, MAULFIST),
+            // The second attacker with menace needs the other creature's second block too.
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::DeclareBlockers),
+        ]),
+    Scenario::new("one creature's two blocks can't both be of an attacker with menace")
+        .interaction(&[MAULFIST])
+        .battlefield(P0, &[MAULFIST, SAMBAR])
+        .battlefield(P1, &[BRAVE, BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(MAULFIST),
+            ME.attacks_with(SAMBAR),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::EndOfCombat),
+            ME.has(Zone::Graveyard, SAMBAR, 1),
+            THEM.life(17),
+        ]),
+    Scenario::new("a creature that lost all abilities can still block two attackers")
+        .interaction(&[names::FROGIFY, LIONS])
+        .hand(P0, &[names::FROGIFY])
+        .battlefield(P0, &[SAMBAR, LIONS, names::ISLAND, names::ISLAND])
+        .battlefield(P1, &[BRAVE, BEARS])
+        .actions(&[
+            ME.casts(names::FROGIFY),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.pt(BEARS, 1, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SAMBAR),
+            ME.attacks_with(LIONS),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            THEM.chooses(DecisionKind::BlockTarget, SAMBAR),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::DeclareBlockers),
+            ME.passes(),
+            THEM.chooses(DecisionKind::DamageDivision, SAMBAR),
+            advance_to(1, TurnStep::EndOfCombat),
+            ME.has(Zone::Graveyard, SAMBAR, 1),
+            ME.controls(LIONS, 1),
+            THEM.life(20),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (PATHFINDER, RESTRICTIONS),
+    (BLESSING, ADDITIONAL),
+    (BRAVE, EVERY_CREATURE),
+];

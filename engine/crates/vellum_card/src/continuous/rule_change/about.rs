@@ -33,7 +33,7 @@ impl Governed {
     }
 
     /// The permanents this is about, where it says that a set of them can't attack, can't block,
-    /// can't be blocked, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
+    /// can't be blocked, can block more creatures, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
     /// activate the loyalty abilities of a set of them twice. Which permanents those are is read
     /// as the rule is applied, never as it begins.
@@ -42,6 +42,7 @@ impl Governed {
         | Governed::BeBlocked(objects)
         | Governed::MustAttack(objects)
         | Governed::BlocksAnyIfAble(objects)
+        | Governed::BlockAdditional(objects, _)
         | Governed::UntapInUntapStep(objects)
         | Governed::Attack(objects)
         | Governed::OfPermanents {

@@ -418,7 +418,7 @@ impl RuleChanges {
 
 mod combat;
 mod filters;
-use combat::of_combat;
+use combat::{of_combat, of_more_blocks};
 use filters::{of_a_permanent, of_a_permanent_or_an_amount, of_a_permanent_or_the_chosen_type};
 
 #[cfg(test)]

@@ -66,19 +66,26 @@ pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Go
 }
 
 /// The neighbours of "can block an additional creature each combat": one creature more, any number
-/// of them, and the other creature.
+/// of them, and the other creature or another group of creatures.
 pub(super) fn blocks_more(objects: Objects, more: u8) -> Neighbours<Governed> {
-    let mut out = objects_of(objects, |objects| Governed::BlockAdditional(objects, more));
-    out.extend([
-        (
-            format!("{} additional creatures", more + 1),
-            Governed::BlockAdditional(objects, more + 1),
-        ),
-        (
+    let build = |objects| Governed::BlockAdditional(objects, more);
+    let of_group = build(objects).group().is_some();
+    let mut out = if of_group {
+        other_groups(objects, build)
+    } else {
+        objects_of(objects, build)
+    };
+    out.push((
+        format!("{} additional creatures", more + 1),
+        Governed::BlockAdditional(objects, more + 1),
+    ));
+    // No rule lets each creature of a group block any number.
+    if !of_group {
+        out.push((
             "any number of creatures".to_owned(),
             Governed::BlockAnyNumber(objects),
-        ),
-    ]);
+        ));
+    }
     out
 }
 

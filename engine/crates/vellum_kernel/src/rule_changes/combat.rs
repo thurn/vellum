@@ -368,3 +368,23 @@ fn for_controller(rule: &RuleChange, kind: RuleKind) -> Result<RuleKind, Uncheck
         Err(Unchecked::Players)
     }
 }
+
+/// The kind of "can block an additional creature each combat", said of the creature with the
+/// ability, of the one it is attached to, of one an effect targets, or of the creatures a filter
+/// accepts. The filter is read of each blocker, for the controller of the permanent that says it.
+pub(super) fn of_more_blocks(what: Governed) -> Result<RuleKind, Unchecked> {
+    let Governed::BlockAdditional(blockers, 1..) = what else {
+        return Err(Unchecked::Rule);
+    };
+    if let Some(group) = what.group() {
+        if !of_a_permanent(group.filter) {
+            return Err(Unchecked::Filter);
+        }
+    } else if !matches!(
+        blockers,
+        Objects::This | Objects::AttachedTo | Objects::Target(_)
+    ) {
+        return Err(Unchecked::Rule);
+    }
+    Ok(RuleKind::BlockAdditional)
+}

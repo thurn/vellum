@@ -269,7 +269,13 @@ impl Ctx {
     /// "This creature can block an additional creature each combat.", or with no number "This
     /// creature can block any number of creatures."
     pub(super) fn blocks_more(&mut self, blockers: Objects, more: Option<u8>) -> String {
-        let blockers = self.objects(blockers);
+        // "Each creature you control can block an additional creature each combat."
+        let blockers = if let Objects::All { zone, filter } = blockers {
+            let kind = Kind::of_zone(zone);
+            format!("each {}", self.noun(filter, kind).singular(kind))
+        } else {
+            self.objects(blockers)
+        };
         match more {
             None => format!("{blockers} can block any number of creatures"),
             Some(1) => format!("{blockers} can block an additional creature each combat"),
