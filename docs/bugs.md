@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   Guard: the card's scenario "A creature with power less than your Islands can't
   block the Kraken". Nothing yet refuses a counted amount in another rule that
   cannot read it.
+
 - The new reference to what an enchanted Equipment is attached to still found
   the creature after the Equipment phased out, so Artificer's Hex destroyed it.
   Phasing keeps what a permanent is attached to, and `hosts_of` in
