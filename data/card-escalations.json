@@ -4,6 +4,11 @@
     "rule": "CR 700.2b",
     "text": "When this creature enters, choose up to one —\n• Target creature becomes prepared. (Only creatures with prepare spells can become prepared.)\n• Target creature becomes unprepared."
   },
+  "Burn at the Stake": {
+    "mechanic": "a spell's additional cost of tapping any number of creatures, which the kernel refuses",
+    "rule": "CR 601.2h",
+    "text": "As an additional cost to cast this spell, tap any number of untapped creatures you control. Burn at the Stake deals damage to any target equal to three times the number of creatures tapped this way."
+  },
   "Chromatic Orrery": {
     "mechanic": "spending mana as though it were mana of any color on every cost a player pays, not only spells and abilities of permanents",
     "rule": "CR 609.4b",

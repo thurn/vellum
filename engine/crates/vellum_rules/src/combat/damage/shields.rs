@@ -11,6 +11,7 @@ use vellum_card::{
     SpecIx, Zone,
 };
 
+use crate::Resolution;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::decision::{Candidates, DecisionKind, OPTIONS, Opt};
@@ -19,12 +20,13 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::damage::accepts_source;
+use crate::replacement::damage::{accepts_source, but_one};
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
     Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
 };
+use crate::table::GameTable;
 use crate::{continuous, interpret::choices};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -54,6 +56,7 @@ use super::parts;
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+#[allow(clippy::too_many_lines, reason = "one branch for each kind of shield")]
 pub(crate) fn prevent_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Recipients,
@@ -67,6 +70,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     if let Prevention::AllFrom(source) = prevention {
         return from_to_shield(run, source, to);
+    }
+    if let Some(outcome) = all_but_one(run, to, side, combat_only)? {
+        return Ok(outcome);
     }
     let from_all = prevention.covers_each_source();
     let chosen = match from {
@@ -284,6 +290,64 @@ fn cover_permanents<L: Layout>(
         run.state(),
         run.permanents(objects).slots(),
     )))
+}
+
+/// "Prevent all combat damage that would be dealt by creatures other than target creature": one
+/// shield on the controller, which covers every permanent the filter of `base` accepts as it
+/// would deal damage, one that arrives later too (see CR 611.2c), but never the object in
+/// `excluded` now. The same creature after it has left and come back is a new object, which is
+/// covered (see CR 400.7).
+#[cold]
+#[inline(never)]
+fn all_but_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+    side: PreventSide,
+    combat_only: bool,
+) -> Result<Option<Outcome<L>>, Stop> {
+    let Some((base, excluded)) = but_one(to).filter(|_| side == PreventSide::By) else {
+        return Ok(None);
+    };
+    let Some(excluded) = run.scene().objects(excluded).sole() else {
+        return Ok(None);
+    };
+    let every = Objects::All {
+        zone: Zone::Battlefield,
+        filter: *base,
+    };
+    let mut covered = run.permanents(every).slots();
+    covered.remove(excluded);
+    let (game, resolution) = run.resolving();
+    let entry = &resolution.entry;
+    let (Some(by), Some(ability)) = (entry.object(), resolving_index(game.table, resolution))
+    else {
+        return Ok(None);
+    };
+    let shield = Shield {
+        limit: ShieldLimit::All,
+        scope: ShieldScope::new(side, combat_only),
+        filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
+            by,
+            game.state().object_ref(excluded),
+            entry.face(),
+            ability,
+        )),
+    };
+    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
+    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    Ok(Some(Outcome::acted_on(run.state(), covered)))
+}
+
+/// Where the ability that is resolving is among its face's own abilities: a spell's too, which
+/// its stack entry doesn't name.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face that is resolving"
+)]
+fn resolving_index<L: Layout>(t: &GameTable, resolution: &Resolution<'_, L>) -> Option<AbilityIx> {
+    let face = t.def(resolution.entry.card()).face(resolution.entry.face());
+    let index = (face.abilities.iter()).position(|a| std::ptr::eq(a, resolution.ability))?;
+    u8::try_from(index).ok().map(AbilityIx::new)
 }
 
 /// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn":

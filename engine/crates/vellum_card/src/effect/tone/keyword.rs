@@ -67,6 +67,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Incubate { .. }
         | KeywordEffect::Investigate { .. }
         | KeywordEffect::InvestigateTimes { .. }
+        | KeywordEffect::PairedWith(_)
         | KeywordEffect::Echo
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Blight { .. }

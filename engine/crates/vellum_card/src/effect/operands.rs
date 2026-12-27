@@ -574,6 +574,7 @@ impl Effect {
             ) => chosen::sacrificed(c),
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }
+                | ChoiceEffect::SacrificeInChosenOrder { players, .. }
                 | ChoiceEffect::ExileOneOfOwn { player: players, .. }
                 | ChoiceEffect::GuessChosenManaValue { player: players, .. },
             ) => Operands::of_players(players),

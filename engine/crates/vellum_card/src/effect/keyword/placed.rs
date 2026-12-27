@@ -15,6 +15,7 @@ impl KeywordEffect {
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::NextSpellMayFlash(next) => next.enters_with,
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }

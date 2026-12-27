@@ -177,12 +177,14 @@ impl Scope<'_> {
                 Err(Malformed::Target)
             }
             // The effect outlasts the resolution that has the filter's X or players.
-            Effect::PreventDamage {
+            prevent @ Effect::PreventDamage {
                 to:
                     Recipients::Permanents(Objects::All { filter, .. })
                     | Recipients::Both(_, Objects::All { filter, .. }),
                 ..
-            } if filter.needs_a_resolution() => Err(Malformed::ShieldFilter),
+            } if filter.needs_a_resolution() && !super::prevention::keeps_its_target(prevent) => {
+                Err(Malformed::ShieldFilter)
+            }
             Effect::AddCounterOfChoice { kinds, .. } if kinds.len() == 1 => {
                 Err(Malformed::NoCounters)
             }
