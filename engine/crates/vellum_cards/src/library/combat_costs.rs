@@ -407,6 +407,34 @@ pub const OPPRESSIVE_RAYS: &[Scenario] = &[
             Player(P1).life(40),
             Player(P2).life(38),
         ]),
+    // See CR 508.4: a creature put onto the battlefield attacking was never declared.
+    Scenario::new("a token that enters attacking beside the enchanted creature is not paid for")
+        .interaction(&[names::GEIST_OF_SAINT_TRAFT])
+        .hand(P0, &[RAYS])
+        .battlefield(
+            P0,
+            &[
+                names::GEIST_OF_SAINT_TRAFT,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.casts(RAYS),
+            Resolve,
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(names::GEIST_OF_SAINT_TRAFT),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.tapped(PLAINS, 4),
+            // The Geist's 2 and the Angel token's 4.
+            THEM.life(14),
+        ]),
 ];
 
 const BEHEMOTH: &str = names::QAL_SISMA_BEHEMOTH;
