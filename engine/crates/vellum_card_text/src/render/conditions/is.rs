@@ -432,7 +432,8 @@ impl Ctx {
         // "Equipped creature is a Human or an Angel": the second takes its own article where
         // it differs from the first's.
         let noun = if objects == Objects::AttachedTo
-            && let Filter::AnyOf(&[Filter::SubtypeWord(first), Filter::SubtypeWord(second)]) = filter
+            && let Filter::AnyOf(&[Filter::SubtypeWord(first), Filter::SubtypeWord(second)]) =
+                filter
         {
             let first = with_article(first.read(&self.words).name());
             let second = with_article(second.read(&self.words).name());

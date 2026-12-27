@@ -133,7 +133,10 @@ impl Ctx {
                 .collect::<Vec<_>>()
         };
         let affected = parts(filter);
-        let [kind @ crate::Filter::Types(_), crate::Filter::Whose(Players::You)] = affected[..]
+        let [
+            kind @ crate::Filter::Types(_),
+            crate::Filter::Whose(Players::You),
+        ] = affected[..]
         else {
             return None;
         };
