@@ -459,7 +459,10 @@ CARD_NAME_INPUTS: list[str] = [
     *CARD_NAME_MODULES,
 ]
 
-SCENARIO_FIXTURE_INPUTS: tuple[str, ...] = (module("scenario_fixtures"), *CARD_NAME_MODULES)
+SCENARIO_FIXTURE_INPUTS: tuple[str, ...] = (
+    module("scenario_fixtures"),
+    *CARD_NAME_MODULES,
+)
 PHASE_DRAFT_INPUTS: tuple[str, ...] = (
     f"{draft_scope.CARDS}/**",
     draft_scope.STORE,
