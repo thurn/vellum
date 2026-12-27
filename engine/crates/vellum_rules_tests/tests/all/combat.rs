@@ -911,6 +911,7 @@ fn passing_goes_to_the_next_smart_stop() {
 
 mod annihilator;
 mod assignments;
+mod attached_rules;
 mod attack_cost;
 mod attacked_damage;
 mod block_cost;

@@ -18,6 +18,7 @@ pub mod announced_costs;
 mod ante;
 mod attach_and_instruct;
 pub mod attached_bans;
+mod attached_combat_rules;
 mod attack_history;
 mod attack_parts_and_all_blockers;
 mod attacked_players;
@@ -394,6 +395,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
     attack_parts_and_all_blockers::BY_CARD,
+    attached_combat_rules::BY_CARD,
     attack_history::BY_CARD,
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,

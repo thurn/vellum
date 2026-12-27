@@ -111,10 +111,11 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::MustAttack)
         }
-        // Of the same creatures as `MustAttack`: "target creature blocks this turn if able".
-        Governed::BlocksAnyIfAble(Objects::This | Objects::Target(_) | Objects::Those) => {
-            for_controller(rule, RuleKind::BlocksAnyIfAble)
-        }
+        // Of the same creatures as `MustAttack`: "target creature blocks this turn if able",
+        // "Enchanted creature ... blocks each combat if able."
+        Governed::BlocksAnyIfAble(
+            Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+        ) => for_controller(rule, RuleKind::BlocksAnyIfAble),
         // "Creatures your opponents control block this turn if able": the filter is read as blockers
         // are declared.
         what @ Governed::BlocksAnyIfAble(_) if let Some(group) = what.group() => {
@@ -186,10 +187,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
         Governed::Goaded => for_controller(rule, RuleKind::Goaded),
+        // Of the creature with the ability, or of the one that the permanent with it is attached to
+        // ("Enchanted creature ... can't attack alone."), whoever controls that creature.
         Governed::Alone {
             attack,
             block,
-            creatures: Objects::This,
+            creatures: Objects::This | Objects::AttachedTo,
         } if attack || block => for_controller(rule, RuleKind::Alone),
         Governed::CombatLimit {
             attackers,

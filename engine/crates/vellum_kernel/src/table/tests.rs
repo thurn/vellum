@@ -544,7 +544,7 @@ mod combat {
 
     static GOAD: vellum_card::Effect = vellum_card::Effect::Goad(Objects::Target(SpecIx::new(0)));
 
-    static READ: [Ability; 11] = [
+    static READ: [Ability; 13] = [
         Ability::rule_change(&TAUNT),
         Ability::rule_change(&LURE),
         Ability::activated(Cost::NONE)
@@ -566,11 +566,25 @@ mod combat {
             .targeting(&PREY_TARGET)
             .starting(&TARGET_ATTACKS),
         Ability::rule_change(&ENCHANTED_ATTACKS),
+        Ability::rule_change(&ENCHANTED_BLOCKS),
+        Ability::rule_change(&ENCHANTED_NOT_ALONE),
     ];
 
     /// "Enchanted creature attacks each combat if able."
     static ENCHANTED_ATTACKS: RuleChange =
         rule(Players::You, Governed::MustAttack(Objects::AttachedTo));
+    /// "Enchanted creature blocks each combat if able."
+    static ENCHANTED_BLOCKS: RuleChange =
+        rule(Players::You, Governed::BlocksAnyIfAble(Objects::AttachedTo));
+    /// "Enchanted creature can't attack alone."
+    static ENCHANTED_NOT_ALONE: RuleChange = rule(
+        Players::You,
+        Governed::Alone {
+            attack: true,
+            block: false,
+            creatures: Objects::AttachedTo,
+        },
+    );
     /// "Each creature you control can't attack alone": of creatures other than its own.
     static ALL_ALONE: RuleChange = rule(
         Players::You,

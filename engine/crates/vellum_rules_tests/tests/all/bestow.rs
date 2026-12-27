@@ -5,6 +5,7 @@ use vellum_card::effect::build::{destroy, target};
 
 use super::LAND;
 use super::cast::{Game, cast};
+use crate::Other as _;
 use crate::facade::card::{
     Ability, Amount, CardDef, CastingOption, Castings, Effect, Face, FaceIx, LayerSpec, ManaCost,
     Modification, Objects, SpecIx, TargetSpec, Types,
@@ -182,6 +183,32 @@ fn when_the_enchanted_creature_leaves_the_satyr_becomes_a_creature_and_stays() {
     assert_eq!(power(&g, satyr), 2);
     // The same object, so it is no more summoning sick than it was.
     assert!(!g.s.object(satyr).is_summoning_sick());
+}
+
+/// See CR 702.103f. The Aura's controller keeps it when it becomes a creature, whoever controlled
+/// the creature it enchanted.
+#[test]
+fn a_satyr_that_enchanted_an_opponents_creature_stays_its_controllers() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for _ in 0..2 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let bear = g.give(g.me.other(), BEAR.name, Zone::Battlefield);
+    let satyr = g.give(g.me, SATYR.name, Zone::Hand);
+    let kill = g.give(g.me, KILL.name, Zone::Hand);
+    g.pick(bestowed(satyr));
+    g.pass_both();
+    assert_eq!(g.s.object(satyr).attached_to(), Some(bear));
+    assert_eq!(power(&g, bear), 3);
+
+    g.pick(cast(kill));
+    g.pass_both();
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    let _ = g.current();
+    g.decide();
+    assert_eq!(g.s.object(satyr).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(satyr).face(), FaceIx::FRONT);
+    assert_eq!(g.s.controller(satyr), g.me);
 }
 
 #[test]

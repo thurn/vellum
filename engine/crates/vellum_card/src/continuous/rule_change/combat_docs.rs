@@ -105,7 +105,7 @@
 //!
 //! # `BlocksAnyIfAble`
 //!
-//! "[Objects] blocks this turn if able": a requirement that each of these creatures blocks,
+//! "[Objects] blocks this turn if able" or "blocks each combat if able": a requirement that each of these creatures blocks,
 //! whatever attacker it blocks ([CR 509.1c]): "The defending player checks each creature they
 //! control to see whether it's affected by any requirements (effects that say a creature must
 //! block, or that it must block if some condition is met)." One that is tapped or can't block
@@ -113,7 +113,8 @@
 //! is about the attacker everyone must block, and [`Governed::BlocksIfAble`] names the one
 //! attacker. Made with [`When::AsUsual`]. Culvert Ambusher. "Attacks or blocks this turn if
 //! able" is this beside [`Governed::MustAttack`]. Or of a [`Group`], as "Creatures your opponents
-//! control block this turn if able" is.
+//! control block this turn if able" is. Spirespine says it of itself and of the creature it
+//! enchants.
 //!
 //! # `Goaded`
 //!
@@ -132,7 +133,8 @@
 //! to see whether it's affected by any restrictions (effects that say a creature can't
 //! attack, or that it can't attack unless some condition is met)." And blocking
 //! ([CR 509.1b]): "If any restrictions are being disobeyed, the declaration of blockers
-//! is illegal." Made with [`When::AsUsual`].
+//! is illegal." Made with [`When::AsUsual`]. Sightless Brawler says it of itself and of the
+//! creature it enchants.
 //!
 //! # `CombatLimit`
 //!
