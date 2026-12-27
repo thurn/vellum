@@ -165,6 +165,12 @@ pub struct CloudPool {
     /// the idle tree still lacks room after trimming replaced files and incremental caches.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reclaim: BTreeMap<String, Vec<String>>,
+    /// Compiler output directories that a product's build deletes, in this order, before any
+    /// incremental cache when the disk is short. They are for a product that is almost never
+    /// built beside the ones that write these directories, so that it keeps the caches its own
+    /// next build needs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub discard_first: BTreeMap<String, Vec<String>>,
     /// Rebuildable outputs under the cloud worker's private home that may be reclaimed under
     /// disk pressure. Keys are the folder names in the cloud build pack.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

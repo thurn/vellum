@@ -214,6 +214,62 @@ impl BuildManager {
         }
     }
 
+    /// The output directories of the other builds in flight in `tree`.
+    fn other_outputs(&self, tree: &TreeId, own: Option<&FlightKey>) -> Vec<String> {
+        lock(&self.state)
+            .flights
+            .iter()
+            .filter(|(key, _)| Some(*key) != own && key.0.tree == *tree)
+            .flat_map(|(_, flight)| flight.outputs.iter().cloned())
+            .collect()
+    }
+
+    /// Deletes the directories that `[pool.cloud] discard_first` lists for the build `own`,
+    /// one at a time, while the disk has less than the checkout's headroom beside what a cold
+    /// build may add. The cleanup that follows then finds room and keeps the incremental caches.
+    ///
+    /// A build pack of the game's crates fills most of a small container's disk, and an Ignite
+    /// change builds none of them. The cleanup deletes the largest incremental caches first,
+    /// which are those of the crates being changed: a one-line edit to a crate that the others
+    /// use then takes 294 CPU-seconds to build in place of 33.
+    pub(super) fn discard_unneeded(
+        &self,
+        trees: &Trees,
+        tree: &TreeId,
+        requested: &[String],
+        own: Option<&FlightKey>,
+    ) {
+        let configured = own.and_then(|(request, _)| self.discard_first.get(&request.product));
+        let (Some(outputs), true) = (configured, trees.config().checkout_only) else {
+            return;
+        };
+        let Some(path) = trees.path(tree) else {
+            return;
+        };
+        let growth = match self.build_basis(own) {
+            (Some(false), most) if most < u64::MAX => most,
+            _ => 0,
+        };
+        let enough = trees.config().checkout_headroom.saturating_add(growth);
+        let short = || {
+            self.probe()
+                .available(&path)
+                .is_some_and(|free| free < enough)
+        };
+        if !short() {
+            return;
+        }
+        let allowed = trees.room_candidates(outputs, requested, &self.other_outputs(tree, own));
+        for output in outputs.iter().filter(|output| allowed.contains(*output)) {
+            if !short() {
+                break;
+            }
+            if let Err(error) = trees.discard_output(tree, output) {
+                eprintln!("ignite: could not discard {output} in {tree}: {error}");
+            }
+        }
+    }
+
     pub(super) fn reclaim(
         &self,
         (trees, requested): (&Trees, &[String]),
@@ -224,14 +280,7 @@ impl BuildManager {
     ) -> CleanupAttempt {
         let configured = own.and_then(|(request, _)| self.room_outputs.get(&request.product));
         let candidates = configured.map_or_else(BTreeSet::new, |outputs| {
-            let state = lock(&self.state);
-            let other_requests: Vec<_> = state
-                .flights
-                .iter()
-                .filter(|(key, _)| Some(*key) != own && key.0.tree == *tree)
-                .flat_map(|(_, flight)| flight.outputs.iter().cloned())
-                .collect();
-            trees.room_candidates(outputs, requested, &other_requests)
+            trees.room_candidates(outputs, requested, &self.other_outputs(tree, own))
         });
         let result = trees.reclaim_for_room(tree, (free, deficit), &candidates, &may_discard);
         let outside = trees.reclaim_outside_cache(tree, &may_discard);

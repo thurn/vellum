@@ -72,7 +72,7 @@ pub(crate) mod programs;
 mod queued;
 #[cfg(test)]
 pub(crate) use output_locks::hold_outputs;
-pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, product_lock};
+pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, product_lock, try_outputs};
 mod rejoin;
 pub mod repair;
 mod room;
@@ -200,6 +200,8 @@ pub struct BuildManager {
     /// The disk whose free space a build waits for (see `room`); `None` never waits.
     room: Option<Arc<dyn DiskRoom>>,
     room_outputs: BTreeMap<String, Vec<String>>,
+    /// Outputs of other products that a product's build deletes before incremental caches.
+    discard_first: BTreeMap<String, Vec<String>>,
     tree_control: std::sync::OnceLock<crate::trees::TreeBuildControl>,
     before_compiling: std::sync::OnceLock<Box<dyn before::CompileStep>>,
     state: Mutex<State>,
@@ -303,6 +305,7 @@ impl BuildManager {
             trees,
             room: None,
             room_outputs: BTreeMap::new(),
+            discard_first: BTreeMap::new(),
             tree_control: std::sync::OnceLock::new(),
             before_compiling: std::sync::OnceLock::new(),
             state: Mutex::default(),

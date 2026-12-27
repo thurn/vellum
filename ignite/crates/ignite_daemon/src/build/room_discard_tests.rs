@@ -1,0 +1,102 @@
+//! A cloud checkout deletes the outputs of products that a build is not made beside before the
+//! incremental caches that the next build of the same crates needs.
+
+use super::*;
+
+/// A volume with 5 GB free, plus 6 GB for each of the build pack's directories that is gone.
+struct PackScratch(PathBuf);
+
+impl DiskRoom for PackScratch {
+    fn available(&self, _: &Path) -> Option<u64> {
+        let gone = PACK.iter().filter(|dir| !self.0.join(dir).exists()).count();
+        Some((5 + 6 * gone as u64) * GB)
+    }
+
+    fn pause(&self, _: std::time::Duration) {
+        panic!("there is no other build that can free space");
+    }
+}
+
+const PACK: [&str; 2] = ["pack/clippy", "pack/target"];
+
+struct Short {
+    trees: crate::trees::tests::Fixture,
+    lease: crate::trees::TreeLease,
+    cache: PathBuf,
+}
+
+/// A checkout on a short disk with a build pack's two directories and the incremental cache of
+/// the crate that the ticket changes.
+fn short_checkout() -> Short {
+    let trees = crate::trees::tests::Fixture::checkout_only_with_headroom(1, 10 * GB);
+    let lease = trees.lease("T.1", false);
+    let write = |file: &str| {
+        let file = lease.path.join(file);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, [1; 64]).unwrap();
+        file
+    };
+    for dir in PACK {
+        write(&format!("{dir}/debug/.fingerprint/unit/lib-unit"));
+    }
+    write("target/debug/.fingerprint/changed/lib-changed");
+    let cache = write("target/debug/incremental/changed/s-session/query-cache.bin");
+    let outputs = PACK.iter().chain(&["target"]).map(|dir| (*dir).to_owned());
+    let compiled = &trees.trees.config().compiled_outputs;
+    compiled.set(outputs.collect());
+    Short {
+        trees,
+        lease,
+        cache,
+    }
+}
+
+impl Short {
+    fn build(&self, discard_first: &[&str]) {
+        let git = fixture("cloud-discard-inputs", false).git;
+        let f = manager_in_tree(self.lease.tree.clone(), self.lease.path.clone(), git, false);
+        let manager = Arc::try_unwrap(f.manager).ok().unwrap();
+        manager.attach_trees(&self.trees.trees);
+        let listed = discard_first.iter().map(|dir| (*dir).to_owned()).collect();
+        let manager = manager
+            .with_room(Arc::new(PackScratch(self.lease.path.clone())))
+            .with_discard_first(BTreeMap::from([("tests".to_owned(), listed)]));
+        let result = manager.ensure(&self.lease.tree, "tests", &[]);
+        assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    }
+
+    fn holds(&self, dir: &str) -> bool {
+        self.lease.path.join(dir).exists()
+    }
+}
+
+#[test]
+fn a_short_build_discards_unneeded_outputs_and_keeps_its_incremental_cache() {
+    let short = short_checkout();
+    short.build(&PACK);
+    assert!(short.cache.is_file());
+    // The first directory listed made enough room, so the other stays.
+    assert!(!short.holds(PACK[0]) && short.holds(PACK[1]));
+}
+
+#[test]
+fn a_short_build_without_a_list_deletes_its_incremental_cache() {
+    let short = short_checkout();
+    short.build(&[]);
+    assert!(!short.cache.exists());
+}
+
+#[test]
+fn a_short_build_passes_over_outputs_that_a_command_uses_and_its_own() {
+    let short = short_checkout();
+    let used = [PACK[0].to_owned()];
+    let reader =
+        super::super::output_locks::hold_outputs(&short.lease.path, &used, crate::build::Use::Read);
+    // Another check that runs in the checkout does not keep the unused directories.
+    let check = crate::trees::command_lock(&short.lease.path).unwrap();
+    check.lock_shared().unwrap();
+    short.build(&["target", PACK[0], PACK[1]]);
+    assert!(short.cache.is_file());
+    assert!(short.holds(PACK[0]) && !short.holds(PACK[1]));
+    drop(reader);
+}
