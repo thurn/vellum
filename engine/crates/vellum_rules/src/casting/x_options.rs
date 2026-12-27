@@ -405,9 +405,10 @@ fn exact_total_options<L: Layout>(
 }
 
 /// The X values of a cost paid with exactly X objects, as "Tap X untapped artifacts you
-/// control" and "Exile X artifact cards from your graveyard": no more than the objects that
-/// could pay once the source has paid its own part and the mana is paid. A permanent tapped for
-/// mana can't be tapped again (see
+/// control" and "Exile X artifact cards from your graveyard", or with X counters from among
+/// permanents: no more than the objects or counters ([`parts::most_x`]) that could pay once the
+/// source has paid its own part and the mana is paid. A permanent tapped for mana can't be tapped
+/// again (see
 /// [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)), and a card in a graveyard
 /// makes no mana. Where X also counts or limits the targets of `ability`, as "Tap X untapped
 /// Knights you control: Destroy target creature with power X or less" says, only a value with
@@ -454,7 +455,7 @@ fn exactly_x_options<L: Layout>(
             false
         })
     };
-    let count = s.count_objects(able);
+    let count = parts::most_x(s, able, action);
     let covers = |x: u64| -> Result<bool, Full> {
         Ok(x <= count
             && can_pay(x)?

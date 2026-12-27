@@ -2065,7 +2065,12 @@ public final class VellumForgeHarness {
             // A permission to cast a card for counters too adds them as the cost is paid.
             String raise = ability.getParamOrDefault("RaiseCost", "");
             boolean raisesCounters = raise.startsWith("RemoveAnyCounter<");
-            boolean hasCounters = raisesCounters || step.has("remove-counters-among");
+            // The AI declines to pay a cost of X counters where X is 0, so the script pays any such X.
+            boolean paysXCounters = ability.getPayCosts() != null
+                    && ability.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof CostRemoveAnyCounter counters
+                            && !counters.payCostFromSource() && "X".equals(counters.getAmount()));
+            boolean hasCounters = raisesCounters || paysXCounters || step.has("remove-counters-among");
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
             // its own picks to be used up.
             boolean hasExile = step.has("exile-cost") && exilePayment == null;

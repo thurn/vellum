@@ -504,6 +504,13 @@ impl<L: Layout> ActivationPayment<L> {
                     chosen,
                     words,
                 ),
+                // X was announced, so a mana ability may not take one of the last X counters.
+                ChosenRemoval::Counters(action, chosen) if chosen.measure == Measure::ExactlyX => {
+                    let (player, source) = (self.player, self.source.slot);
+                    let able =
+                        parts::candidates_through(s, t, player, source, action, chosen, words);
+                    parts::most_x(s, able, action) >= self.x
+                }
                 ChosenRemoval::Counters(action, chosen) => {
                     let (player, source) = (self.player, self.source.slot);
                     parts::payable_through(s, t, player, source, action, chosen, words)

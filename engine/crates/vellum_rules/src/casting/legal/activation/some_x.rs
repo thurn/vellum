@@ -20,7 +20,8 @@ use super::activation_payable;
 /// `slot` with a target that X counts or compares with, something legal to choose: X is announced
 /// before the targets (see [CR 601.2c], which [CR 602.2b] applies to an ability), so the ability
 /// can be activated if any such X completes it. A cost of exactly X objects, as "Tap X untapped
-/// Knights you control", allows no larger X than there are objects to pay it, beside the mana.
+/// Knights you control", allows no larger X than there are objects to pay it, or counters on them
+/// where it removes X of those, beside the mana.
 ///
 /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
@@ -40,7 +41,7 @@ pub(super) fn some_x_has_targets<L: Layout, const TARGETS: bool>(
     let most = a.cost().exactly_x().map(|(action, chosen)| {
         let chosen = parts::beside_source(action, chosen, a.cost().parts());
         let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
-        s.count_objects(able)
+        parts::most_x(s, able, action)
     });
     let itself = Itself::default();
     let Some(targets) = XTargets::of_ability(s, t, a, player, itself, source, words) else {
@@ -82,7 +83,7 @@ pub(super) fn least_x_payable<L: Layout>(
     a.cost().exactly_x().is_none_or(|(action, chosen)| {
         let chosen = parts::beside_source(action, chosen, a.cost().parts());
         let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
-        s.count_objects(able) >= u64::from(a.least_x())
+        parts::most_x(s, able, action) >= u64::from(a.least_x())
     })
 }
 

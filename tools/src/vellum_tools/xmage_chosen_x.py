@@ -76,7 +76,8 @@ def answered(
     whether that is the whole answer. Vellum asks for "sacrifice one or more artifacts" one pick
     at a time and then for an end, where XMage takes X and that many picks. The X of "exile X
     artifact cards from your graveyard" is Vellum's own question, which it settles unasked where
-    X can only be 0, as XMage does where the graveyard has no such card. XMage asks for no X of
+    X can only be 0, as XMage does where the graveyard has no such card. So is the X of "remove X
+    +1/+1 counters from among creatures you control", where no creature has a counter. XMage asks for no X of
     "exile one or more other artifacts you control with total mana value X": its cost takes
     artifacts until it is told to stop, and checks that they come to the target's mana value.
     """
@@ -84,7 +85,10 @@ def answered(
     if (
         action["kind"] == "X"
         and "purpose" in action
-        and pays_with(exporter, source, "Exile", "exactly_x")
+        and (
+            pays_with(exporter, source, "Exile", "exactly_x")
+            or pays_with(exporter, source, "RemoveCounter", "exactly_x")
+        )
     ):
         exporter.emit(optional_answer(exporter, who, p, f"X={pick['n']}"))
         return True

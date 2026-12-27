@@ -1,9 +1,11 @@
 //! Costs paid with a player's own counters as an effect resolves: an optional payment of as many as
-//! an amount says, and a payment that stops what an effect would do.
+//! an amount says, and a payment that stops what an effect would do. Then the activation costs of
+//! two cards that take something from several permanents: X counters from among creatures, and
+//! three lands returned to hand.
 
 use vellum_engine::state::CounterKind;
-use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{Action, Counters, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -177,9 +179,242 @@ pub const UNLESS_SACRIFICED: &[Scenario] =
             ]),
     ];
 
+const RETRIBUTION: &str = names::RETRIBUTION_OF_THE_ANCIENTS;
+const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const ELK: &str = props::VANILLA.card;
+const PLUS: CounterKind = CounterKind::PlusOne;
+
+const THEIR_WOLF: &[Permanent] = &[Permanent::new(WOLF).counters(PLUS, 1)];
+
+/// Player 0 has Retribution of the Ancients and `permanents`, and player 1 has a 3/3 with a +1/+1
+/// counter, which only its own controller could remove for a cost.
+const fn retribution(name: &'static str, permanents: &'static [Permanent]) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[RETRIBUTION])
+        .permanents(P0, permanents)
+        .permanents(P1, THEIR_WOLF)
+}
+
+/// "{B}, Remove X +1/+1 counters from among creatures you control". X is announced before the
+/// target and the payment ([CR 602.2b], which applies [CR 601.2b] to an ability), and is no more
+/// than the counters its player's creatures have together ([CR 118.3]): "A player can't pay a cost
+/// without having the necessary resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+/// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+pub const X_AMONG_CREATURES: &[Scenario] = &[
+    retribution(
+        "X counters come from two creatures of the player who pays",
+        &[
+            Permanent::new(names::SWAMP),
+            Permanent::new(BEARS).counters(PLUS, 2),
+            Permanent::new(ELK).counters(PLUS, 2),
+        ],
+    )
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.deciding(DecisionKind::X, 5),
+        ME.x(3),
+        ME.targets(WOLF),
+        ME.picks(BEARS),
+        ME.picks(ELK),
+        ME.picks(BEARS),
+        ME.counters(BEARS, PLUS, 0),
+        ME.counters(ELK, PLUS, 1),
+        Resolve,
+        THEM.pt(WOLF, 1, 1),
+        THEM.counters(WOLF, PLUS, 1),
+    ]),
+    retribution(
+        "One creature gives as many of the X counters as it has",
+        &[
+            Permanent::new(names::SWAMP),
+            Permanent::new(BEARS).counters(PLUS, 3),
+        ],
+    )
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.deciding(DecisionKind::X, 4),
+        ME.x(3),
+        ME.targets(WOLF),
+        ME.pt(BEARS, 2, 2),
+        Resolve,
+        THEM.pt(WOLF, 1, 1),
+    ]),
+    retribution(
+        "An X of 0 leaves every counter where it is",
+        &[
+            Permanent::new(names::SWAMP),
+            Permanent::new(BEARS).counters(PLUS, 2),
+        ],
+    )
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.x(0),
+        ME.targets(WOLF),
+        ME.tapped(names::SWAMP, 1),
+        ME.counters(BEARS, PLUS, 2),
+        Resolve,
+        THEM.pt(WOLF, 4, 4),
+    ]),
+    retribution(
+        "With no counters to remove X is 0 and is not asked for",
+        &[Permanent::new(names::SWAMP), Permanent::new(BEARS)],
+    )
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.targets(WOLF),
+        stack(1),
+        ME.tapped(names::SWAMP, 1),
+        Resolve,
+        THEM.pt(WOLF, 4, 4),
+    ]),
+    // The Altar has to take a creature for the {B}, and mana abilities come before the counters
+    // are removed (see CR 601.2g), so the counters of the creature it takes are gone.
+    retribution(
+        "A creature sacrificed for the mana gives none of the X counters",
+        &[
+            Permanent::new(names::PHYREXIAN_ALTAR),
+            Permanent::new(BEARS).counters(PLUS, 2),
+            Permanent::new(ELK).counters(PLUS, 1),
+        ],
+    )
+    .interaction(&[names::PHYREXIAN_ALTAR])
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.deciding(DecisionKind::X, 3),
+        ME.x(2),
+        ME.targets(WOLF),
+        ME.has(Zone::Graveyard, ELK, 1),
+        ME.counters(BEARS, PLUS, 0),
+        Resolve,
+        THEM.pt(WOLF, 2, 2),
+    ]),
+    retribution(
+        "The X removed still counts once the enchantment has left",
+        &[
+            Permanent::new(names::SWAMP),
+            Permanent::new(BEARS).counters(PLUS, 2),
+        ],
+    )
+    .battlefield(P1, &[names::ISLAND; 3])
+    .hand(P1, &[REMOVAL])
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.x(2),
+        ME.targets(WOLF),
+        THEM.casts(REMOVAL),
+        THEM.targets(RETRIBUTION),
+        // The return, and then the ability with nothing left to answer it.
+        Resolve,
+        stack(0),
+        ME.has(Zone::Hand, RETRIBUTION, 1),
+        THEM.pt(WOLF, 2, 2),
+    ]),
+    retribution(
+        "The counters stay paid when the target leaves in response",
+        &[
+            Permanent::new(names::SWAMP),
+            Permanent::new(BEARS).counters(PLUS, 2),
+            Permanent::new(THOPTER),
+        ],
+    )
+    .battlefield(P1, &[names::ISLAND; 3])
+    .hand(P1, &[REMOVAL])
+    .actions(&[
+        ME.activates(RETRIBUTION, 0),
+        ME.x(1),
+        ME.targets(THOPTER),
+        THEM.casts(REMOVAL),
+        THEM.targets(THOPTER),
+        Resolve,
+        stack(0),
+        ME.has(Zone::Hand, THOPTER, 1),
+        ME.counters(BEARS, PLUS, 1),
+        THEM.pt(WOLF, 4, 4),
+    ]),
+];
+
+const PEARL: &str = names::PEARL_LAKE_ANCIENT;
+const TRICKERY: &str = names::POLITICAL_TRICKERY;
+
+/// "Return three lands you control to their owner's hand: Return this creature to its owner's
+/// hand." The lands are gone before anyone can respond ([CR 601.2h]): "The player pays the total
+/// cost."
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+pub const THREE_LANDS: &[Scenario] = &[
+    Scenario::new("Three chosen lands are in hand before the creature is returned")
+        .battlefield(
+            P0,
+            &[
+                PEARL,
+                names::ISLAND,
+                names::FOREST,
+                names::PLAINS,
+                names::SWAMP,
+            ],
+        )
+        .actions(&[
+            ME.activates(PEARL, 2),
+            ME.picks(names::ISLAND),
+            ME.picks(names::FOREST),
+            ME.picks(names::SWAMP),
+            ME.has_cards(Zone::Hand, 3),
+            ME.controls(names::PLAINS, 1),
+            ME.controls(PEARL, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, PEARL, 1),
+        ]),
+    Scenario::new("Two lands can't pay for returning three")
+        .battlefield(P0, &[PEARL, names::ISLAND, names::ISLAND])
+        // The land in hand keeps player 0's priority a decision.
+        .hand(P0, &[names::ISLAND])
+        .battlefield(P1, &[names::ISLAND])
+        .actions(&[ME.can_activate(PEARL, false)]),
+    // Political Trickery exchanges an Island for player 1's Forest.
+    Scenario::new("A land that another player owns pays and goes to its owner's hand")
+        .interaction(&[TRICKERY])
+        .battlefield(P0, &[PEARL, names::ISLAND, names::ISLAND, names::ISLAND])
+        .hand(P0, &[TRICKERY])
+        .battlefield(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(TRICKERY),
+            Resolve,
+            Resolve,
+            ME.controls(names::FOREST, 1),
+            ME.activates(PEARL, 2),
+            ME.picks(names::ISLAND),
+            ME.picks(names::FOREST),
+            ME.has(Zone::Hand, names::ISLAND, 2),
+            THEM.has(Zone::Hand, names::FOREST, 1),
+            THEM.controls(names::ISLAND, 1),
+            Resolve,
+            ME.has(Zone::Hand, PEARL, 1),
+        ]),
+    Scenario::new("The lands stay in hand when the creature leaves in response")
+        .battlefield(P0, &[PEARL, names::SWAMP, names::SWAMP, names::SWAMP])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P1, &[REMOVAL])
+        .actions(&[
+            ME.activates(PEARL, 2),
+            THEM.casts(REMOVAL),
+            // The return of the creature, and then the ability with nothing left to answer it.
+            Resolve,
+            stack(0),
+            ME.has(Zone::Hand, names::SWAMP, 3),
+            ME.has(Zone::Hand, PEARL, 1),
+            ME.controls(PEARL, 0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DRAKE, UNLESS_AMOUNT),
     (AWAKE, MAY_PAY_AMOUNT),
     (JELLYFISH, UNLESS_COUNTERS),
     (PRISON, UNLESS_SACRIFICED),
+    (RETRIBUTION, X_AMONG_CREATURES),
+    (PEARL, THREE_LANDS),
 ];

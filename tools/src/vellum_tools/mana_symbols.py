@@ -637,7 +637,10 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             counter = (
                 "" if kind is None else _COUNTER_WORDS.get(kind, kind.lower()) + " "
             )
-            count = NUMBER_WORDS[cast(int, part["count"])]
+            # Or "Remove X +1/+1 counters from among creatures you control".
+            count = (
+                "X" if part.get("exactly_x") else NUMBER_WORDS[cast(int, part["count"])]
+            )
             return ", ".join([*words, f"Remove {count} {counter}counters from among"])
         if "total_mana_value" in part:
             if part.get("filtered"):
