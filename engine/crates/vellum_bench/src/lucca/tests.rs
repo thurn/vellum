@@ -37,12 +37,12 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // The states' pin last changed when `LastKnown` rows began to record `Standing::TAPPED` for
-    // permanents that were tapped as they left the battlefield. Without that bit alone, the
-    // states hash to the pin before it.
+    // The turn-11 Dimir Hogaak mirror reply now keeps the Orc Army token tapped.
+    // Replaying the untap step preserves a checkpoint's tapped status for the active player's
+    // permanents. Without that checkpoint change, the states hash to the previous pin.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0x7a2a_361e_2511_4e5a),
+        (0x0c4e_123b_158b_c624, 0xbc6b_b5fa_8f42_b0a2),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );
