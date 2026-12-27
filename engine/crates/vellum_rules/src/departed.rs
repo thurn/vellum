@@ -118,6 +118,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers

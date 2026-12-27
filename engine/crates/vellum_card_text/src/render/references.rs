@@ -200,11 +200,7 @@ impl Ctx {
                 "that creature".to_owned()
             }
             Objects::Convoked => "each creature that convoked it".to_owned(),
-            Objects::BlockedEarlierBy(&blockers) => {
-                let who = self.objects(blockers);
-                let who = if who == "it" { "that creature" } else { &who };
-                format!("creatures that were blocked by {who} this combat")
-            }
+            Objects::BlockedEarlierBy(&blockers) => self.blocked_earlier(blockers),
             Objects::WasAttachedToThis(&filter) => {
                 let noun = self
                     .noun(filter, Kind::Permanent)

@@ -93,6 +93,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell
@@ -242,6 +243,7 @@ pub(super) fn spell_has_chosen(
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell

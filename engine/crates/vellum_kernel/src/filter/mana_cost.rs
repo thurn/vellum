@@ -37,16 +37,36 @@ pub fn mana_cost_is<L: Layout>(
 #[cold]
 #[inline(never)]
 pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let has_x = |face: &vellum_card::Face| face.has_mana_cost && face.cost.x > 0;
+    mana_cost_has(s, t, slot, |cost| cost.x > 0)
+}
+
+/// Whether the object in `slot` has a Phyrexian mana symbol in its mana cost
+/// ([`Filter::HasPhyrexianMana`]), read as [`mana_cost_has_x`] reads it (see [CR 107.4f]):
+/// "Phyrexian mana symbols are colored mana symbols".
+///
+/// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+#[cold]
+#[inline(never)]
+pub fn mana_cost_has_phyrexian<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    mana_cost_has(s, t, slot, |cost| cost.phyrexian() > 0)
+}
+
+fn mana_cost_has<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    has: fn(&vellum_card::ManaCost) -> bool,
+) -> bool {
+    let has_it = |face: &vellum_card::Face| face.has_mana_cost && has(&face.cost);
     let object = s.object(slot);
     let definition = t.def(object.card);
     if definition.shape.is_split()
         && !matches!(object.zone, Zone::Stack | Zone::Battlefield)
         && !object.face.is_face_down()
     {
-        return has_x(definition.front()) || has_x(definition.face(FaceIx::BACK));
+        return has_it(definition.front()) || has_it(definition.face(FaceIx::BACK));
     }
-    has_x(s.definition(slot).face(t))
+    has_it(s.definition(slot).face(t))
         && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
 }
 

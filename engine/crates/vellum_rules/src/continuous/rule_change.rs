@@ -459,6 +459,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell

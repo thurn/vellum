@@ -63,6 +63,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell
@@ -247,7 +248,8 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::InZone(_)
-        | Filter::ManaCostHasX => false,
+        | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana => false,
     }
 }
 
@@ -331,6 +333,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell

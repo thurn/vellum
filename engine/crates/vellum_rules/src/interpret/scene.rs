@@ -555,6 +555,11 @@ impl<L: Layout> Scene<'_, L> {
                             attackers |= s.blocked_earlier_by(blocker);
                         }
                     }
+                } else if blockers == Objects::This {
+                    // CR 608.2h: a blocker that has died is named as it last existed.
+                    if let Some(source) = self.subject.of.source {
+                        attackers = s.blocked_earlier_by(source);
+                    }
                 } else {
                     attackers = self.objects(blockers).fold(attackers, |set, blocker| {
                         set | s.blocked_earlier_by(s.object_ref(blocker))

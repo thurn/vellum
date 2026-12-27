@@ -83,6 +83,17 @@ impl Ctx {
         )
     }
 
+    /// "Deals 6 damage to each creature it blocked this combat" (Cathedral Membrane), and of
+    /// other blockers "creatures that were blocked by that creature this combat" (Ride Down).
+    pub(super) fn blocked_earlier(&mut self, blockers: Objects) -> String {
+        if blockers == Objects::This {
+            return "each creature it blocked this combat".to_owned();
+        }
+        let who = self.objects(blockers);
+        let who = if who == "it" { "that creature" } else { &who };
+        format!("creatures that were blocked by {who} this combat")
+    }
+
     /// "The number of Auras you controlled that were attached to it."
     pub(super) fn number_attached(&mut self, filter: Filter) -> String {
         let what = self.was_attached(filter, true);

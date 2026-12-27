@@ -315,6 +315,7 @@ impl Scope<'_> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility

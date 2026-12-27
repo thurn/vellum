@@ -7,6 +7,7 @@ mod activated;
 mod adventure;
 mod aimed;
 mod amounts;
+mod attached;
 mod combined;
 mod cycling;
 mod double_faced;
@@ -47,7 +48,7 @@ pub(crate) use self::cycling::has_own_cycling;
 pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
 pub use self::kicked::prints_kicker;
-pub use self::mana_cost::{mana_cost_has_x, mana_cost_is};
+pub use self::mana_cost::{mana_cost_has_phyrexian, mana_cost_has_x, mana_cost_is};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
@@ -271,6 +272,7 @@ impl Evaluate for Filter {
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),
+            Filter::HasPhyrexianMana => mana_cost_has_phyrexian(s, t, slot),
             // A target's "with the same name as that spell": X is the spell the ability
             // triggered on.
             Filter::SameNameAs(vellum_card::Objects::TriggeredOn) => {
@@ -534,6 +536,9 @@ fn matches_printed(
             front.has_mana_cost && front.cost.x > 0
                 || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
+        Filter::HasPhyrexianMana => on_either(front, back, |face| {
+            face.has_mana_cost && face.cost.phyrexian() > 0
+        }),
         Filter::HasFlashback => combined::prints_flashback(front),
         // A split card has the abilities of both halves (see CR 709.4c).
         Filter::HasFreerunning => on_either(front, back, |face| {

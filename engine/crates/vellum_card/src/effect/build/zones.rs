@@ -704,6 +704,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::Foretold
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

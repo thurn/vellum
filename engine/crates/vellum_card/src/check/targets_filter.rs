@@ -94,6 +94,7 @@ impl Scope<'_> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::HasForetell
@@ -404,6 +405,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell

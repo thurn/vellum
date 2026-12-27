@@ -601,6 +601,10 @@ impl Ctx {
                 "with {X} in its mana cost".to_owned(),
                 "with {X} in their mana costs".to_owned(),
             ),
+            Filter::HasPhyrexianMana => noun.numbered_suffix(
+                "with {H} in its mana cost".to_owned(),
+                "with {H} in their mana costs".to_owned(),
+            ),
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
             Filter::All(filters) => {
                 if self.said_as_one(noun, filters, kind)

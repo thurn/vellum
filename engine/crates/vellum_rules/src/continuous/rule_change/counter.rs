@@ -166,6 +166,7 @@ fn matches_spell<L: Layout>(
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::HasAdventure
         | Filter::HasFreerunning
         | Filter::HasForetell

@@ -356,6 +356,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Warped
             | Filter::Foretold
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)

@@ -228,6 +228,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -534,6 +535,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::HasForetell

@@ -72,6 +72,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::HasForetell
