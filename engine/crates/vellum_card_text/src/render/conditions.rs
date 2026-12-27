@@ -372,6 +372,12 @@ impl Ctx {
         if let Some(clause) = self.both_cast(conditions) {
             return clause;
         }
+        // "If a nonland permanent is sacrificed this way": something was, and it was one.
+        if let &[Condition::Did, Condition::Is(Objects::Sacrificed, filter)] = conditions {
+            let kind = super::filters::Kind::Permanent;
+            let noun = self.noun(filter, kind).indefinite(kind);
+            return format!("{noun} is sacrificed this way");
+        }
         if let Some(clause) = self.attached_undamaging(conditions) {
             return clause;
         }

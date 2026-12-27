@@ -38,8 +38,12 @@ impl Ctx {
         format!("{damage}{by} can't be prevented")
     }
 
-    /// "By creatures" and "by artifact creatures", but "by artifact sources".
+    /// "By creatures" and "by artifact creatures", but "by artifact sources", and "by this
+    /// creature" where the filter names the objects themselves.
     pub(super) fn damage_sources(&mut self, source: Filter) -> String {
+        if let Filter::OneOf(objects) = source {
+            return self.objects(*objects);
+        }
         let kind = if asks_for_creatures(source) {
             Kind::Permanent
         } else {

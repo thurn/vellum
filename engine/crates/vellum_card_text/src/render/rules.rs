@@ -400,11 +400,7 @@ impl Ctx {
             } => {
                 if rule.when == When::AsUsual {
                     let damage = super::prevention::damage_kind(combat_only.then_some(true));
-                    let by = if let Filter::OneOf(objects) = source {
-                        self.objects(*objects)
-                    } else {
-                        self.damage_sources(source)
-                    };
+                    let by = self.damage_sources(source);
                     return format!("prevent all {damage} that would be dealt by {by}");
                 }
                 return self.unpreventable(combat_only, Some(source));

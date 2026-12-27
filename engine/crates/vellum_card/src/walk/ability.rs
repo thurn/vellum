@@ -156,6 +156,7 @@ impl Ability {
             if let crate::TriggerEvent::AttacksWithOther(filter)
             | crate::TriggerEvent::ExploitsMatching(filter)
             | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
+            | crate::TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
             | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
             | crate::TriggerEvent::GainsLifeFromSpell(filter)
             | crate::TriggerEvent::EntersAttached(filter)

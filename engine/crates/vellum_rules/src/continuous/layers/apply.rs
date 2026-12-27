@@ -288,7 +288,7 @@ fn read<L: Layout>(
         unreachable!("a static ability's part names its ability and its controller");
     };
     let number = |amount| {
-        if let Some(value) = s.signed_definition(amount) {
+        if let Some(value) = s.signed_definition(amount, Some(by.you)) {
             return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
         }
         let value = defined(s, t, amount, by, member)?;

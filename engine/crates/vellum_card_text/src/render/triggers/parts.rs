@@ -295,7 +295,8 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 format!("an ability of {source}")
             }
-            TriggerEvent::BecomesTargetOfSpellOf(filter) => {
+            TriggerEvent::BecomesTargetOfSpellOf(filter)
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(filter) => {
                 self.noun(*filter, Kind::Spell).indefinite(Kind::Spell)
             }
             event if event.targets_with_either() => "a spell or ability".to_owned(),

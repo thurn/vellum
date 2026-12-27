@@ -72,6 +72,7 @@ impl Ctx {
             }
             Recipients::Players(Players::You) => "you".to_owned(),
             Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
+            Recipients::Players(Players::EachPlayer) => "a player".to_owned(),
             // Infectious Curse's "spells you cast that target enchanted player".
             Recipients::Players(Players::Enchanted) => "enchanted player".to_owned(),
             // "An ability that targets a creature or player".

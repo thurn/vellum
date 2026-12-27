@@ -55,6 +55,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::BecomesTargetOfSpellOf(a) => {
                 matches!(other, TriggerEvent::BecomesTargetOfSpellOf(b) if a == b)
             }
+            TriggerEvent::BecomesTargetOfSpellPermanentOf(a) => {
+                matches!(other, TriggerEvent::BecomesTargetOfSpellPermanentOf(b) if a == b)
+            }
             TriggerEvent::GainsLifeFromSpell(a) => {
                 matches!(other, TriggerEvent::GainsLifeFromSpell(b) if a == b)
             }
@@ -245,6 +248,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::AttacksWithOther(filter)
             | TriggerEvent::ExploitsMatching(filter)
             | TriggerEvent::BecomesTargetOfSpellOf(filter)
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
             | TriggerEvent::BecomesTargetOfAbilityOf(filter)
             | TriggerEvent::GainsLifeFromSpell(filter) => filter.hash(h),
             TriggerEvent::EntersFrom(zone)

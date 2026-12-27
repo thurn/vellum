@@ -236,6 +236,8 @@ pub enum TriggerEvent {
     BecomesTargetOfSpell,
     /// [`TriggerEvent::BecomesTargetOfSpell`] whose object is the permanent targeted ("it").
     BecomesTargetOfSpellPermanent,
+    /// [`TriggerEvent::BecomesTargetOfSpellPermanent`] of a spell the filter accepts.
+    BecomesTargetOfSpellPermanentOf(&'static Filter),
     /// [`TriggerEvent::BecomesTargetOfSpell`] of a spell the filter accepts: "an Aura spell".
     BecomesTargetOfSpellOf(&'static Filter),
     /// "Whenever [subject] becomes the target of an ability of a [filter]": an ability, never

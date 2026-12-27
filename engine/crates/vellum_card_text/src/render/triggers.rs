@@ -150,6 +150,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::BecomesTargetOfSpellOf(_)
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
@@ -564,6 +565,7 @@ impl Ctx {
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::Blocks { .. }
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::Mutates
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::TurnedFaceUp
@@ -656,18 +658,7 @@ impl Ctx {
                 }
             }
             TriggerEvent::EntersFromOrCastFrom(zone) => {
-                let place = super::filters::zone_name(zone);
-                let from = if zone == crate::Zone::Exile {
-                    place.to_owned()
-                } else {
-                    format!("a {place}")
-                };
-                let (enters, which) = if trigger.batched {
-                    ("enter", "one or more of them")
-                } else {
-                    ("enters", "it")
-                };
-                format!("{enters}, if {which} entered from {from} or was cast from {from}")
+                objects::enters_from_or_cast_from(zone, trigger.batched)
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::EntersCounting(kind) => super::filters::enters_counting(kind),
@@ -753,6 +744,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::BecomesTargetOfSpellOf(_)
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_) => self.becomes_target(trigger),

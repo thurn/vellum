@@ -380,6 +380,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesTargetOfSpell
         | TriggerEvent::BecomesTargetOfSpellPermanent
         | TriggerEvent::BecomesTargetOfSpellOf(_)
+        | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
         | TriggerEvent::BecomesTargetOfSpellOrAbility => on(event, Recipe::TargetSource),
         TriggerEvent::Mutates => vec![Recipe::Mutate],
         TriggerEvent::DealsDamage {

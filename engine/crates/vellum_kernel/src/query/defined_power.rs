@@ -103,7 +103,7 @@ impl<L: Layout> State<L> {
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
-            self.signed_definition(amount).map_or_else(
+            self.signed_definition(amount, you).map_or_else(
                 || L::Pt::saturating_from_usize(defined(amount, you, &words)),
                 L::Pt::saturating_from_i64,
             )
@@ -823,11 +823,9 @@ mod filter;
 mod signed;
 mod spell;
 
-/// Whether `amount` is a definition [`State::signed_definition`] reads.
-pub(crate) const fn reads_signed(amount: &Amount) -> bool {
-    signed::less_highest_life(amount).is_some()
-}
 use filter::depends_on_you;
+pub(crate) use signed::reads as reads_signed;
+pub use signed::reads_opponents_life;
 
 #[cfg(test)]
 mod tests;

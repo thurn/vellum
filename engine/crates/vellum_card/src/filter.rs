@@ -525,7 +525,8 @@ pub enum Filter {
     ///
     /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the
     /// stack or a graveyard among
-    /// [`Recipients::Permanents`], or [`crate::Players::You`], [`crate::Players::EachOpponent`] or
+    /// [`Recipients::Permanents`], or [`crate::Players::You`], [`crate::Players::EachOpponent`],
+    /// [`crate::Players::EachPlayer`] for "a player" or
     /// the player the source enchants, [`crate::Players::Enchanted`], among
     /// [`Recipients::Players`], or [`Recipients::Both`] of permanents and players, with
     /// [`crate::Players::EachPlayer`] for "a creature or player" and never the enchanted player.

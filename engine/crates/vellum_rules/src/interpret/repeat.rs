@@ -18,15 +18,61 @@ use crate::interpret::Outcome;
 use crate::interpret::choices;
 use crate::interpret::run::{Run, exile_times};
 use crate::layout::Layout;
+use crate::state::State;
 
 /// The question asked before each further pass of a [`Until::PlayerChooses`] repeat.
 const REPEAT: Prompt = Prompt::new(Purpose::Repeat);
+
+/// The passes of a repeat that no player can stop before one is asked whether it changed
+/// anything. A real process ends long before this unless it takes one thing from the game with
+/// each pass, and one that only waits for a random result has had this many tries.
+const ENDLESS: u64 = 1 << 10;
+
+/// Notices a repeat that no player can stop and that no longer changes anything, by comparing
+/// the game after two passes in a row each time their number doubles past [`ENDLESS`]. Until
+/// then a pass costs one count.
+#[derive(Default)]
+struct Endless {
+    passes: u64,
+    /// The game after the pass before this one, if that is when it was kept.
+    kept: Option<u64>,
+}
+
+impl Endless {
+    /// Counts a pass and says whether it left the game as the one before did. Such a process has
+    /// no end, and the game is a draw (see
+    /// [CR 104.4b](https://yawgatog.com/resources/magic-rules/#R1044b)): "If a game that's not
+    /// using the limited range of influence option (including a two-player game) somehow enters
+    /// a "loop" of mandatory actions, repeating a sequence of events with no way to stop, the
+    /// game is a draw."
+    fn after_pass<L: Layout>(&mut self, state: &State<L>) -> bool {
+        self.passes += 1;
+        if let Some(kept) = self.kept.take() {
+            return kept == without_chance(state);
+        }
+        if self.passes >= ENDLESS && self.passes.is_power_of_two() {
+            self.kept = Some(without_chance(state));
+        }
+        false
+    }
+}
+
+/// A hash of the game but for its random streams, which a random choice moves on even when
+/// nothing comes of it.
+#[cold]
+#[inline(never)]
+fn without_chance<L: Layout>(state: &State<L>) -> u64 {
+    let mut state = state.clone();
+    state.reseed(0);
+    state.canonical_hash()
+}
 
 /// [`Effect::Repeat`]: `body` once, then again until `stop` ends it. Before each further pass
 /// the player is asked, or the condition is read with what the pass before did. A repeat
 /// with an action carries it out and attempts the next pass. Other repeats stop when the
 /// first instruction would do nothing ([`starts_with_nothing`]). A player brought to 0 life
-/// by a pass loses as a state-based action after resolution. The outcome is the last pass's.
+/// by a pass loses as a state-based action after resolution. A repeat nobody can stop, whose
+/// passes have come to change nothing, draws the game ([`Endless`]). The outcome is the last pass's.
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -39,6 +85,7 @@ pub(crate) fn instruction<L: Layout>(
         return times_over(run, body, *times);
     }
     run.carry_out(body)?;
+    let mut endless = Endless::default();
     loop {
         if let Some(condition) = stop.condition()
             && !run.scene().try_holds(condition)?
@@ -60,6 +107,11 @@ pub(crate) fn instruction<L: Layout>(
             if !choices::yes_no(game, resolution, player, REPEAT, Bitboard::EMPTY)? {
                 return Ok(());
             }
+        } else if endless.after_pass(run.state()) {
+            let game = run.game();
+            crate::sba::reveal_face_down(game.state, game.sink);
+            game.state.end_game(crate::decision::Outcome::Draw);
+            return Ok(());
         }
         run.carry_out(body)?;
     }
