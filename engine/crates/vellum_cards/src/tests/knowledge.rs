@@ -794,3 +794,16 @@ fn show_and_tell_reveals_the_land_before_the_color_choice() {
     .unwrap();
     assert!(checked);
 }
+
+/// An owner who plays with their top card revealed orders two cards there at once. The other
+/// player learns the one that ends on top and not the one under it (CR 401.4).
+#[test]
+fn a_revealed_library_shows_only_the_card_ordered_onto_it() {
+    let scenario = &crate::library::owners_choice::REVEALED_TOP[0];
+    let mut last = None;
+    vellum_scenario::visit(&CARDS, scenario, |_, s, _| last = Some(*s)).unwrap();
+    let s = last.expect("a decision");
+    let library = slots(&s, P0, Zone::Library);
+    assert!(s.knows(P1, library[0]));
+    assert!(!s.knows(P1, library[1]));
+}

@@ -63,6 +63,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/`. No lint finds a new instruction
   that searches a library without asking.
 
+- A delayed ability for "that card's owner's next upkeep" or end step, created
+  when there was no card to carry (a token, or a card that had already left the
+  graveyard), triggered at the next such step of whichever player came first and
+  did nothing. `delayed_triggers::instruction` now creates no such ability.
+  Guard: the card scenario "Phytotitan exiled before its death trigger resolves
+  waits for no upkeep".
+
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
   zones. Token creation for each target's controller now includes legal targets

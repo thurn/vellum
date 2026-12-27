@@ -40,6 +40,9 @@ impl Ctx {
     /// library", or "choose up to one target creature spell. Its owner puts it ..." of a
     /// target that may be left out, or one an earlier instruction named.
     pub(super) fn owner_chooses_the_end(&mut self, objects: Objects, plural: bool) -> Vec<String> {
+        if let Some(clause) = self.each_owner_chooses(objects) {
+            return vec![clause];
+        }
         let mut clauses = Vec::new();
         let what = self.objects(objects);
         let named = matches!(what.as_str(), "it" | "them");
@@ -850,5 +853,6 @@ impl Ctx {
     }
 }
 
+mod owner;
 mod rest;
 pub(super) use rest::{dig_rest, other_place};

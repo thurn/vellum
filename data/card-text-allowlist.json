@@ -11090,5 +11090,13 @@
     "extra": [
       "owner"
     ]
+  },
+  "Phytotitan": {
+    "reason": "wording",
+    "note": "\"Their next upkeep\" and \"that player's next upkeep\" both name the upkeep of the card's owner.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

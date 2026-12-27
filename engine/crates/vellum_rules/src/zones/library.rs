@@ -18,7 +18,7 @@ use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{self, Entry, Event, Reason};
+use crate::replacement::event::{self, Entry, Reason};
 use crate::resolution::Resolution;
 use crate::state::{ObjectRef, State, Zone, ZoneKey};
 use crate::zone::Place;
@@ -26,6 +26,7 @@ use crate::zones;
 use vellum_kernel::reference::Library;
 
 mod hide;
+mod owners_choice;
 mod put;
 mod revealed;
 mod separate;
@@ -568,59 +569,14 @@ pub(crate) fn put_instruction<L: Layout>(
         // of that library."
         LibraryPosition::FromTop(n) => Place::UnderTop(n - 1),
         LibraryPosition::Below(count) => under_top(run, *count)?,
-        LibraryPosition::TopOrBottom => return put_at_owners_choice(run, objects, 1),
-        LibraryPosition::FromTopOrBottom(n) => return put_at_owners_choice(run, objects, n),
+        LibraryPosition::TopOrBottom => return owners_choice::put(run, objects, 1),
+        LibraryPosition::FromTopOrBottom(n) => return owners_choice::put(run, objects, n),
         LibraryPosition::TopAnyOrder | LibraryPosition::TopOwnerOrder => {
             return put_in_any_order(run, objects, Place::Top);
         }
         LibraryPosition::BottomAnyOrder => return put_in_any_order(run, objects, Place::Bottom),
     };
     Ok(zones::put_instruction(run, objects, Zone::Library, place)?)
-}
-
-/// [`LibraryPosition::TopOrBottom`]: "Its owner puts it on their choice of the top or bottom
-/// of their library." [`LibraryPosition::FromTopOrBottom`] offers the place `from_top` cards
-/// down, 1 being the top itself, instead of the top. Each card's owner is asked as the instruction is reached
-/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)), a yes for the top, and
-/// the card goes there before the next is asked about. A card in a shared graveyard has no
-/// owner, and the player who performs the instruction is asked instead. The outcome is the
-/// cards that are in a library.
-fn put_at_owners_choice<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-    from_top: u8,
-) -> Result<Outcome<L>, Stop> {
-    let objects = run.scene().objects(objects);
-    run.remember(objects)?;
-    let mut top_or_bottom =
-        Prompt::new(Purpose::TopOrBottom).places(prompt::Place::Top, prompt::Place::Bottom);
-    // CR 401.7: with "fewer than N cards in it, the player puts that card on the bottom
-    // of that library."
-    let near_top = if from_top > 1 {
-        top_or_bottom = top_or_bottom.count(u16::from(from_top));
-        Place::UnderTop(from_top - 1)
-    } else {
-        Place::Top
-    };
-    let taker = run.taker();
-    for &slot in run.in_game_order(objects)?.iter() {
-        let (game, resolution) = run.resolving();
-        let object = game.state.object_ref(slot);
-        let owner = game.state.object(slot).owner().unwrap_or(taker);
-        let about = Bitboard::single(slot);
-        let top = choices::yes_no(game, resolution, owner, top_or_bottom, about)?;
-        put_into(
-            game,
-            owner,
-            object,
-            if top { near_top } else { Place::Bottom },
-        )?;
-        game.sink.note(Event::TopOrBottom {
-            player: owner,
-            from_top: top.then_some(from_top),
-        });
-    }
-    Ok(run.now_in(objects, Zone::Library))
 }
 
 /// Moves the cards to `place` in one batch. Each owner arranges their cards in turn order
@@ -685,10 +641,10 @@ fn arrange_in_place<L: Layout>(
             state.reorder_library(card, place)?;
         }
     }
-    let to = if place == Place::Top {
-        prompt::Place::Top
-    } else {
+    let to = if place == Place::Bottom {
         prompt::Place::Bottom
+    } else {
+        prompt::Place::Top
     };
     let arrange = Prompt::new(Purpose::Arrange).places(to, to);
     let mut left = cards;
@@ -719,10 +675,10 @@ fn arrange_in_place<L: Layout>(
             None => Ok(()),
         }
     };
-    if place == Place::Top {
-        order.iter().rev().try_for_each(|&slot| place_one(slot))?;
-    } else {
+    if place == Place::Bottom {
         order.iter().try_for_each(|&slot| place_one(slot))?;
+    } else {
+        order.iter().rev().try_for_each(|&slot| place_one(slot))?;
     }
     Ok(())
 }

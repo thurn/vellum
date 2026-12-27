@@ -130,8 +130,16 @@ pub(crate) fn instruction<L: Layout>(
     // after "creatures other than the chosen creature get -2/-2", with no creature to choose.
     // A delay that names its object some other way, as Animate Dead's does, is created whatever
     // the object turns out to be.
-    if matches!(object, Some(Objects::Those | Objects::ExceptThose(_)))
-        && objects == Bitboard::EMPTY
+    // "Their next upkeep" of "that card's owner" is likewise nobody's with no card: a token, or
+    // a card that left the graveyard before this resolved.
+    let mut of_an_owner = || {
+        let table = run.game().table;
+        let of = source(run.resolution(), ability);
+        (trigger::ability(table, &of).trigger())
+            .is_some_and(|t| t.whose == Players::OwnerOf(Objects::Carried))
+    };
+    if objects == Bitboard::EMPTY
+        && (matches!(object, Some(Objects::Those | Objects::ExceptThose(_))) || of_an_owner())
     {
         return Ok(Outcome::NOTHING);
     }

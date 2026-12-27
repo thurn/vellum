@@ -247,6 +247,7 @@ pub mod opponent_rules;
 pub mod own_costs;
 mod own_subtypes;
 pub mod owned_deaths;
+pub mod owners_choice;
 pub mod owners_emblems_and_relics;
 mod pack_tactics;
 pub mod paid;
@@ -500,6 +501,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage_at_once::BY_CARD,
     damage_life_floors::BY_CARD,
     delayed_triggers::BY_CARD,
+    owners_choice::BY_CARD,
     departed_values::BY_CARD,
     instructions::BY_CARD,
     watched_player::BY_CARD,

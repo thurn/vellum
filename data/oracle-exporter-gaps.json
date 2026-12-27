@@ -10455,5 +10455,35 @@
     "scenario": "generated 2: cast from hand",
     "failure": "Missing TARGET def for turn 2, step UPKEEP, PlayerB",
     "gap": "XMage's ExileFromZoneTargetEffect asks the enchanted player to choose the two cards as a target in their upkeep, while Vellum asks it as a pick among their graveyard, which the exporter does not queue as a target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts lets an owner order the cards they put on the bottom",
+    "gap": "XMage asks each owner which attackers go on top as one target choice, which the script does not answer when an owner sends every card to the same end"
+  },
+  {
+    "oracle": "forge",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts lets an owner order the cards they put on the bottom",
+    "gap": "the harness answers one top-or-bottom choice for each card, and Forge asks no such question when an owner sends every card to the same end"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts reveals only the card that ends on top of a revealed library",
+    "gap": "XMage asks each owner which attackers go on top as one target choice, which the script does not answer when an owner sends every card to the same end"
+  },
+  {
+    "oracle": "forge",
+    "card": "Aetherspouts",
+    "scenario": "Aetherspouts reveals only the card that ends on top of a revealed library",
+    "gap": "the harness answers one top-or-bottom choice for each card, and Forge asks no such question when an owner sends every card to the same end"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phytotitan",
+    "scenario": "Phytotitan waits past a skipped turn for its owner's next upkeep",
+    "gap": "the script does not pass XMage the choice to skip a turn with Time Vault, so XMage takes the turn"
   }
 ]
