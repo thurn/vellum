@@ -352,7 +352,7 @@ fn opening_paragraphs(
     }
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push(
-            if face.wordings.iter().any(|w| w.names_colorlessness()) {
+            if face.wordings.iter().any(crate::Wording::names_colorlessness) {
                 format!("{} is colorless.", face.name)
             } else {
                 "Devoid (This card has no color.)".to_owned()
@@ -520,7 +520,7 @@ fn append_closing_paragraphs(
     };
     let rest = trailing.minus(SEPARATE_KEYWORD_LINES);
     push_keywords(lines, ctx.words.landwalk(rest));
-    if face.wordings.iter().any(|w| w.names_contraptions()) {
+    if face.wordings.iter().any(crate::Wording::names_contraptions) {
         lines.push(
             "If a Rigger you control would assemble a Contraption, it assembles two \
              Contraptions instead."
