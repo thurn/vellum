@@ -5,12 +5,14 @@
 
 use super::checked;
 use crate::ability::Ability;
+use crate::characteristics::Types;
 use crate::check::Malformed;
 use crate::cost::Cost;
-use crate::effect::build::target;
+use crate::effect::build::{nth_target, target};
 use crate::effect::{Amount, Effect, Recipients};
+use crate::filter::Filter;
 use crate::index::SpecIx;
-use crate::target::TargetSpec;
+use crate::target::{TargetKind, TargetSpec};
 
 /// Two damage to the second target.
 static DAMAGE: Effect = Effect::DealDamage {
@@ -63,4 +65,34 @@ fn at_most_five_specs_are_linked() {
 fn other_is_for_an_ability_with_a_source() {
     assert_eq!(checked(&SPELL), Err(Malformed::OtherOnSpell));
     assert_eq!(checked(&ACTIVATED), Ok(()));
+}
+
+static TAP_SECOND: Effect = Effect::Tap(nth_target(1));
+
+const PLANESWALKER: TargetSpec = TargetSpec::one(
+    TargetKind::PermanentOrPlayer,
+    Filter::Types(Types::PLANESWALKER),
+);
+const UP_TO_ONE: TargetSpec = TargetSpec::up_to_one(TargetKind::Permanent, C.filter);
+
+static BESIDE_EITHER: [Ability; 1] = [Ability::spell()
+    .targeting(&[PLANESWALKER, UP_TO_ONE.controlled_with_target(0)])
+    .effect(&TAP_SECOND)];
+static BESIDE_ITSELF: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, UP_TO_ONE.controlled_with_target(1)])
+    .effect(&TAP_SECOND)];
+static BESIDE_NONE: [Ability; 1] = [Ability::spell()
+    .targeting(&[UP_TO_ONE, UP_TO_ONE.controlled_with_target(0)])
+    .effect(&TAP_SECOND)];
+static REQUIRED: [Ability; 1] = [Ability::spell()
+    .targeting(&[PLANESWALKER, C.controlled_with_target(0)])
+    .effect(&TAP_SECOND)];
+
+/// The earlier target must name one player, and only an optional later one may be the same object.
+#[test]
+fn an_optional_spec_may_follow_a_player_or_planeswalker() {
+    assert_eq!(checked(&BESIDE_EITHER), Ok(()));
+    assert_eq!(checked(&BESIDE_ITSELF), Err(Malformed::TargetsTogether));
+    assert_eq!(checked(&BESIDE_NONE), Err(Malformed::TargetsTogether));
+    assert_eq!(checked(&REQUIRED), Err(Malformed::TargetsTogether));
 }

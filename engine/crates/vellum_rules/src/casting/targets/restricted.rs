@@ -85,7 +85,7 @@ pub(super) fn controlled_as_chosen<L: Layout>(
 /// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
 /// for a later spec of "that player controls" ([`TargetSpec::controlled_by_target`]), and the
 /// permanents whose controller has no other one, so that the spell is never left with a target
-/// it can't choose.
+/// it can't choose. A later spec of "up to one" may choose nothing, so it takes nobody out.
 #[cold]
 #[inline(never)]
 pub(super) fn narrow_shared<L: Layout>(
@@ -96,9 +96,9 @@ pub(super) fn narrow_shared<L: Layout>(
     set: &mut TargetSet<L>,
 ) {
     for spec in specs {
-        if spec.controlled_by_target.map(usize::from) == Some(ix) {
+        if spec.controlled_by_target.map(usize::from) == Some(ix) && spec.required() > 0 {
             let others = candidates(spec).objects;
-            set.objects = set.objects.filter(|slot| shares(s, others, slot));
+            set.objects = set.objects.filter(|slot| shares(s, spec, others, slot));
             set.players = set.players.filter(|player| controls(s, others, player));
         }
     }
@@ -111,10 +111,18 @@ fn controls<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, player: Seat) ->
         .is_empty()
 }
 
-/// Whether `others` has a permanent other than `slot` with its controller.
-fn shares<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, slot: L::Slot) -> bool {
+/// Whether `others`, the options of `spec`, has a permanent with the controller of `slot` that
+/// `spec` can choose beside it: a different one where it says "another target".
+fn shares<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    others: Bitboard<L::Slot>,
+    slot: L::Slot,
+) -> bool {
     let mut same = others.filter(|other| s.controller(other) == s.controller(slot));
-    same.remove(slot);
+    if spec.distinct {
+        same.remove(slot);
+    }
     !same.is_empty()
 }
 
@@ -128,12 +136,13 @@ pub(super) fn pairable<L: Layout>(
     candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
 ) -> bool {
     specs.iter().all(|spec| {
-        spec.controlled_by_target.is_none_or(|of| {
+        let of = spec.controlled_by_target.filter(|_| spec.required() > 0);
+        of.is_none_or(|of| {
             let others = candidates(spec).objects;
             let firsts = candidates(&specs[usize::from(of)]);
             !firsts
                 .objects
-                .filter(|slot| shares(s, others, slot))
+                .filter(|slot| shares(s, spec, others, slot))
                 .is_empty()
                 || !firsts
                     .players
@@ -181,12 +190,18 @@ pub(super) fn narrow_host<L: Layout>(
                         set.players = set.players.filter(|player| player == theirs);
                     }
                 }
-                Some(_) => {
+                // One that has left is illegal already, whoever the first target becomes (see
+                // CR 115.7d), so it holds nobody back.
+                Some((_, target))
+                    if target
+                        .as_object()
+                        .is_some_and(|object| s.is_current(object)) =>
+                {
                     let others = candidates(spec).objects;
-                    set.objects = set.objects.filter(|slot| shares(s, others, slot));
+                    set.objects = set.objects.filter(|slot| shares(s, spec, others, slot));
                     set.players = set.players.filter(|player| controls(s, others, player));
                 }
-                None => {}
+                Some(_) | None => {}
             }
         }
         if spec.attached_to_target.map(usize::from) != Some(ix.index())

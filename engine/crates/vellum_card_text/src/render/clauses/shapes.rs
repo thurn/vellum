@@ -26,6 +26,7 @@ impl Ctx {
             .or_else(|| self.copy_of_exiled_while_attached(effects))
             .or_else(|| self.copy_of_card_just_exiled(effects))
             .or_else(|| self.copies_of_card_just_revealed(effects))
+            .or_else(|| self.copies_of_card_chosen(effects))
             .or_else(|| self.same_is_true(effects))
             .or_else(|| self.tap_unless_another_is_sacrificed(effects))
             .or_else(|| self.taken_then_the_rest(effects))

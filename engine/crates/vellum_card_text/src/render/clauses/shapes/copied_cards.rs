@@ -1,13 +1,71 @@
-//! A permanent that becomes a copy of a card its ability chose or exiled as it resolved.
+//! A permanent that becomes a copy of a card its ability chose or exiled as it resolved, and
+//! several copies of such a card that a player may cast.
 
 use super::super::super::Ctx;
 use super::super::super::filters::Kind;
 use super::super::super::while_attached::kept_by;
+use super::super::super::words::number;
 use crate::Zone;
 use crate::continuous::Duration;
-use crate::effect::{Condition, Effect, LibraryPosition, Objects, Players};
+use crate::effect::{
+    Amount, Condition, Effect, LibraryPosition, Objects, PickLimit, Players, Stop,
+};
 
 impl Ctx {
+    /// "Exile the top ten cards of your library. Choose an instant or sorcery card exiled this way
+    /// and copy it three times. You may cast the copies without paying their mana costs": the
+    /// choice of the card, and an offer to cast a copy of it for each of the times.
+    pub(super) fn copies_of_card_chosen(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            before @ ..,
+            Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::Matching(Objects::ExiledThisWay, filter),
+                count: Amount::Fixed(1),
+                limit: PickLimit::Exactly,
+                ..
+            },
+            Effect::ForEachObject {
+                objects: Objects::Those,
+                effect:
+                    Effect::Repeat {
+                        body:
+                            Effect::MayCast {
+                                player: Players::You,
+                                card: Objects::Each,
+                                terms,
+                                free_below: None,
+                                copy: true,
+                                any_number: false,
+                                instead: None,
+                                ..
+                            },
+                        stop: Stop::Times(Amount::Fixed(times)),
+                        ..
+                    },
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if !terms.free {
+            return None;
+        }
+        let mut clauses = if before.is_empty() {
+            Vec::new()
+        } else {
+            self.sequence(before)
+        };
+        let kind = Kind::Card(None);
+        let card = self.noun(*filter, kind).indefinite(kind);
+        clauses.push(format!(
+            "choose {card} exiled this way and copy it {} times",
+            number(*times)
+        ));
+        clauses.push("you may cast the copies without paying their mana costs".to_owned());
+        Some(clauses)
+    }
+
     /// "For as long as this Equipment remains attached to it, that creature becomes a copy of a
     /// creature card exiled with this Equipment": the choice of the card, which the text says as
     /// what is copied, and the copy effect. Oracle text says how long before what.

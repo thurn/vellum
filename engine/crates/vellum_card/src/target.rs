@@ -1,6 +1,7 @@
 //! Targets: what one instance of the word "target" may choose.
 
 mod elsewhere;
+mod linked;
 mod scaled;
 
 mod one_each;
@@ -304,7 +305,8 @@ pub struct TargetSpec {
     pub attached_to_target: Option<u8>,
     /// "That player controls", after an earlier target permanent or player: only permanents
     /// controlled by that player, or by the controller of the object chosen for the spec at
-    /// this index ([`TargetSpec::controlled_by_target`]).
+    /// this index ([`TargetSpec::controlled_by_target`],
+    /// [`TargetSpec::controlled_with_target`]).
     pub controlled_by_target: Option<u8>,
 }
 

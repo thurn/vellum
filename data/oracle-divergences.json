@@ -10573,5 +10573,26 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Pyromaster",
+    "scenario": "Pyromaster targets a planeswalker creature twice",
+    "reason": [
+      "XMage's possibleTargets for the creature removes the permanent already ",
+      "chosen as the first target, so a planeswalker that is also a creature ",
+      "cannot be chosen for both instances of the word target."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/ChandraPyromaster.java#possibleTargets",
+    "cr": [
+      "CR 115.3 (https://yawgatog.com/resources/magic-rules/#R1153): \"The ",
+      "same target can't be chosen multiple times for any one instance of the ",
+      "word 'target' on a spell or ability. If the spell or ability uses the ",
+      "word 'target' in multiple places, the same object or player can be ",
+      "chosen once for each instance of the word 'target' (as long as it fits ",
+      "the targeting criteria). This rule applies both when choosing targets ",
+      "for a spell or ability and when changing targets or choosing new ",
+      "targets for a spell or ability (see rule 115.7).\""
+    ]
   }
 ]

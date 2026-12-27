@@ -59,6 +59,13 @@ was not found and fixed in the same session. Newest first.
   one place that links cards to what exiled them. Guard: the scenarios in
   `library/linked.rs` and
   `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
+- A copy of Chandra, Pyromaster's first ability, while it was being written,
+  could not be moved to a player with no creature after the creature it also
+  targeted had left. `narrow_host` offered a new first target only where the
+  "that player controls" target could follow it, even when that target was
+  already illegal, though CR 115.7d lets an illegal target stay unchanged. Only
+  a target that is still there now holds the first one back. Guard: the Lithoform
+  Engine scenario in `library/target_and_creatures.rs`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could

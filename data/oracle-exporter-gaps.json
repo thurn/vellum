@@ -8992,5 +8992,23 @@
     "card": "Wolf of Devil's Breach",
     "scenario": "Wolf of Devil's Breach asks nothing when the only card in hand must make the mana",
     "gap": "Forge's AI decides whether the payment can be made. `ComputerUtilCost.canPayCost` checks the mana and the discard apart, so it counts Simian Spirit Guide for both, starts to pay, and exiles the Guide with nothing left to discard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Pyromaster",
+    "scenario": "Pyromaster casts three copies of one exiled card",
+    "gap": "XMage chooses the exiled card as a target (chooseTarget), and the exporter writes a setChoice for that pick, so the test player stops with 'Missing TARGET def'. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Pyromaster",
+    "scenario": "Pyromaster casts two of the three copies",
+    "gap": "XMage chooses the exiled card as a target (chooseTarget), and the exporter writes a setChoice for that pick, so the test player stops with 'Missing TARGET def'. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chandra, Pyromaster",
+    "scenario": "a copy of Pyromaster's ability moves to a player with no creature",
+    "gap": "The script does not finish in XMage once Lithoform Engine's copy chooses its new target: XMage ends the test with scripted actions left over ('must have 0 actions but found 57'). Forge plays the scenario."
   }
 ]

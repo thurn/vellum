@@ -152,14 +152,43 @@ impl Ctx {
             format!("{named} other than {that}")
         } else if spec.owned_by_target.is_some() {
             format!("{named} from their graveyard")
-        } else if spec.controlled_by_target.is_some() {
-            format!("{named} that player controls")
+        } else if let Some(of) = spec.controlled_by_target {
+            // After "target player or planeswalker", "that player" does not name them both.
+            let either = (self.targets.get(usize::from(of))).is_some_and(|first| {
+                matches!(
+                    first.kind,
+                    TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent
+                )
+            });
+            let who = if either {
+                "that player or that planeswalker's controller"
+            } else {
+                "that player"
+            };
+            format!("{named} {who} controls")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {
             named
+        }
+    }
+
+    /// The phrase of the `n`th target where the text counts the targets: "1 damage to any target,
+    /// 2 damage to another target, and 3 damage to a third target". With only two of them, the
+    /// second is "any other target".
+    pub(in crate::render) fn counted_target(&self, n: crate::SpecIx) -> Option<&'static str> {
+        let [first, later @ ..] = self.targets else {
+            return None;
+        };
+        let counted = *first == TargetSpec::any_target()
+            && later.len() == 2
+            && (later.iter()).all(|spec| *spec == TargetSpec::any_target().distinct());
+        match n.index() {
+            1 if counted => Some("another target"),
+            2 if counted => Some("a third target"),
+            _ => None,
         }
     }
 
