@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+
 - A creature card in a graveyard that Pithing Needle named could still be
   embalmed after Cursecloth Wrappings gave it embalm. The abilities that effects
   give to cards are listed apart from the printed ones, and that list never
@@ -60,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   compared only the single-object slot, so it never fired. It now fires when the
   first object of the group leaves (CR 603.7b). Guard: the two-Spirit scenario
   of Ugin, the Ineffable, whose delayed ability always carries a group.
+
 - A Bronze Tablet that a creature had mutated onto gave the other player one of
   its cards and let its controller own the other. The effect finds "this card"
   in exile with `Objects::ThisIn`, which named one slot, although an effect that
@@ -69,8 +71,8 @@ was not found and fixed in the same session. Newest first.
   card from the cards of one permanent.
 
 - Tempest Efreet and Timmerian Fiends could give away the wrong card once their
-  own card had moved again before the ability resolved. The engine looked for the
-  sacrificed card in its slot, but a shuffle deals cards anew among slots. A
+  own card had moved again before the ability resolved. The engine looked for
+  the sacrificed card in its slot, but a shuffle deals cards anew among slots. A
   merged creature also gave away only one of its cards. The ante store now
   follows the cards themselves (`State::follow_cards_of`). Guard: the scenarios
   "Fiends that a shuffle and a search put back onto the battlefield are found",
