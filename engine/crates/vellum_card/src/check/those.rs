@@ -30,7 +30,11 @@ impl Those {
                 | Effect::Choice(crate::ChoiceEffect::SeparatePermanentsRandom { .. })
         ) {
             Those::Sacrificed
-        } else if matches!(effect, Effect::Choose { .. }) {
+        } else if matches!(
+            effect,
+            Effect::Choose { .. }
+                | Effect::Choice(crate::ChoiceEffect::GuessChosenManaValue { .. })
+        ) {
             Those::Chosen
         } else if matches!(
             effect,

@@ -3,7 +3,8 @@
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::prelude::{Player, advance_to};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM};
 
 use crate::{names, props};
@@ -209,6 +210,117 @@ pub const STARTING_WITH_YOU: &[Scenario] = &[
         ]),
 ];
 
+/// A privately chosen card in hand whose mana value the damaged player guesses without seeing
+/// it ([CR 608.2d], [CR 202.3d], [CR 202.3e], [CR 709.4b]): X is 0 in hand, a split card has
+/// the combined mana value of both halves, a land cannot be cast even on a wrong guess, an empty
+/// hand asks nothing, and in a three-player game only the damaged player guesses.
+///
+/// [CR 202.3d]: https://yawgatog.com/resources/magic-rules/#R2023d
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+/// [CR 709.4b]: https://yawgatog.com/resources/magic-rules/#R7094b
+pub const GUESS_CHOSEN_MANA_VALUE: &[Scenario] = &[
+    Scenario::new("Master of Predicaments with an empty hand asks no guess")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.attacks_with(names::MASTER_OF_PREDICAMENTS),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            THEM.life(16),
+        ]),
+    Scenario::new("Master of Predicaments cannot play a chosen land even on a wrong guess")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .hand(P0, &[names::ISLAND, names::SERRA_ANGEL])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.attacks_with(names::MASTER_OF_PREDICAMENTS),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.picks(names::ISLAND),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.controls(names::ISLAND, 0),
+            ME.has(Zone::Hand, names::ISLAND, 1),
+        ]),
+    Scenario::new("Master of Predicaments may decline the free cast on a wrong guess")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .hand(P0, &[names::SERRA_ANGEL, names::ISLAND])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.attacks_with(names::MASTER_OF_PREDICAMENTS),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.picks(names::SERRA_ANGEL),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            ME.answers(DecisionKind::CastOffer, Pick::Pass),
+            ME.controls(names::SERRA_ANGEL, 0),
+            ME.has(Zone::Hand, names::SERRA_ANGEL, 1),
+        ]),
+    Scenario::new("Master of Predicaments treats X as zero in hand")
+        .interaction(&[names::HURRICANE])
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .hand(P0, &[names::HURRICANE, names::ISLAND])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.attacks_with(names::MASTER_OF_PREDICAMENTS),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.picks(names::HURRICANE),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.chooses(DecisionKind::CastOffer, names::HURRICANE),
+            Resolve,
+            ME.has(Zone::Graveyard, names::HURRICANE, 1),
+            ME.life(20),
+        ]),
+    Scenario::new("Master of Predicaments uses a split card's combined mana value")
+        .interaction(&[names::ALIVE_WELL])
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .hand(P0, &[names::ALIVE_WELL, names::ISLAND])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.attacks_with(names::MASTER_OF_PREDICAMENTS),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.picks(names::ALIVE_WELL),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            ME.chooses(DecisionKind::CastOffer, names::ALIVE_WELL),
+            Resolve,
+            ME.controls("Centaur Token", 1),
+            ME.has(Zone::Graveyard, names::ALIVE_WELL, 1),
+        ]),
+    Scenario::new("Master of Predicaments asks only the damaged player in a three-player game")
+        .seats(3)
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+        .hand(P0, &[names::SERRA_ANGEL, names::ISLAND])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .library(P2, &[names::ISLAND])
+        .actions(&[
+            Player(P0).attacks_with(names::MASTER_OF_PREDICAMENTS),
+            Player(P0).answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            Player(P0).picks(names::SERRA_ANGEL),
+            Player(P1).answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Player(P0).chooses(DecisionKind::CastOffer, names::SERRA_ANGEL),
+            Resolve,
+            Player(P0).controls(names::SERRA_ANGEL, 1),
+            Player(P1).life(16),
+            Player(P2).life(20),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -217,4 +329,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::OVERWHELMING_SURGE, MODE_RANGE),
     (names::BOND_OF_PASSION, DISTINCT_TARGETS),
     (names::THE_LEGEND_OF_YANGCHEN, STARTING_WITH_YOU),
+    (names::MASTER_OF_PREDICAMENTS, GUESS_CHOSEN_MANA_VALUE),
 ];

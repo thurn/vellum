@@ -42,6 +42,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::SeparatePermanents { .. }
         | ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+        | ChoiceEffect::GuessChosenManaValue { .. }
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseColors
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }

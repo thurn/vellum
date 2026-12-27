@@ -172,6 +172,18 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     ChooseLandOrNonlandOpponentGuesses,
+    /// "[Player] guesses whether the card's mana value is greater than `over`": `player` guesses
+    /// whether the card privately chosen by the preceding instruction has mana value greater than
+    /// `over` ([CR 202.3d], [CR 202.3e], [CR 709.4b], [CR 608.2d]). The card is not revealed. The
+    /// outcome carries the chosen card when `player` guessed wrong and nothing when they guessed
+    /// right, so a following `if_then(Condition::Did, ...)` reads "if the player guessed wrong"
+    /// and acts on that card as [`super::Objects::Those`]. Master of Predicaments.
+    ///
+    /// [CR 202.3d]: https://yawgatog.com/resources/magic-rules/#R2023d
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 709.4b]: https://yawgatog.com/resources/magic-rules/#R7094b
+    GuessChosenManaValue { player: Players, over: u8 },
     /// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card
     /// of the chosen kind. Put that card into your hand and the rest on the bottom of your library
     /// in a random order." The ability's controller chooses the kind as the instruction is reached

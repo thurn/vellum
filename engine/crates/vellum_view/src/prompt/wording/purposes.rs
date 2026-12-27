@@ -159,6 +159,11 @@ impl Holes<'_> {
                 no: Msg::prompt_guess_top_card_no(),
                 ..Said::default()
             },
+            // Composed: the two sides of the mana value threshold are the chooser's options.
+            Purpose::GuessManaValue => Said {
+                title: Msg::prompt_guess_mana_value_title(),
+                ..Said::default()
+            },
             Purpose::Explore => Said {
                 subtitle: Msg::prompt_explore_subtitle(),
                 yes: Msg::prompt_explore_yes(),

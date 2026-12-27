@@ -201,6 +201,7 @@ impl ChosenKind {
             | Purpose::Explore
             | Purpose::ChooseLandOrNonland
             | Purpose::GuessTopCardKind
+            | Purpose::GuessManaValue
             | Purpose::PayCounters
             | Purpose::RemoveCounters
             | Purpose::PayAnyCounters

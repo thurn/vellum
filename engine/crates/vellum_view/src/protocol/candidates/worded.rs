@@ -41,6 +41,7 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             Some(wording::pile_option(option))
         }
+        Purpose::GuessManaValue => Some(wording::guess_mana_value_option(d.prompt.count, option)),
         _ => None,
     }
 }

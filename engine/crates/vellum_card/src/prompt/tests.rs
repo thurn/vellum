@@ -209,6 +209,7 @@ const NUMBERED: &[&str] = &[
     "copy-target-order",
     "encode-creature",
     "cast-encoded-copy",
+    "guess-mana-value",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

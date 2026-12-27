@@ -152,6 +152,13 @@ prompt-guess-top-card =
     .yes = Yes
     .no = No
 
+# Composed: no recording shows a mana value guess. The two options name the two sides of the
+# threshold `$over` ("Greater than 4" and "4 or less").
+prompt-guess-mana-value =
+    .title = Guess Mana Value
+    .over = Greater than { $over }
+    .at-most = { $over } or less
+
 # Arena: RwKoGGUmw2k 23:00.5, gIhJjyoJ0_M 27:44.0 ("Explore", over "Drag the card to put it on
 # top of your library or into your graveyard.", its piles "Library" and "Graveyard").
 prompt-explore =

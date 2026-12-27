@@ -173,6 +173,14 @@ impl Ctx {
         {
             return "they guessed right".to_owned();
         }
+        if condition == Condition::Did
+            && matches!(
+                previous,
+                Some(Effect::Choice(ChoiceEffect::GuessChosenManaValue { .. }))
+            )
+        {
+            return "the player guessed wrong".to_owned();
+        }
         // The instruction before moved it out of combat: "If it was attacking".
         if let Condition::Is(objects, Filter::Attacking) = condition
             && let Some(

@@ -10339,5 +10339,17 @@
     "card": "Turn // Burn",
     "scenario": "generated 18: cast fused and on to the next upkeep from hand",
     "gap": "XMage's fused split spell reports no targets to the harness, which fails the cast with 'Ability has no targets'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master of Predicaments",
+    "scenario": "Master of Predicaments treats X as zero in hand",
+    "gap": "After the controller accepts the free cast of Hurricane during Master of Predicaments's trigger, XMage stops mid-resolution with the remaining scripted actions unrun ('Player PlayerA must have 0 actions but found 41'). Forge plays the scenario cleanly."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master of Predicaments",
+    "scenario": "Master of Predicaments uses a split card's combined mana value",
+    "gap": "After the controller accepts the free cast of Alive // Well, XMage's chooseAbilityForCast asks which half to cast and fails with 'Missing CHOICE def' because the exporter does not queue the split-half choice on a resolution CastOffer. Forge plays the scenario cleanly."
   }
 ]

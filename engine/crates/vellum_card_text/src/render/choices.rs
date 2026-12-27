@@ -346,6 +346,15 @@ impl Ctx {
                  library is the chosen kind. Reveal that card"
                     .to_owned()
             }
+            ChoiceEffect::GuessChosenManaValue { player, over } => {
+                let who = self.player(*player);
+                let verb = if *player == Players::You {
+                    "guess"
+                } else {
+                    "guesses"
+                };
+                format!("{who} {verb} whether the card's mana value is greater than {over}")
+            }
         }
     }
 

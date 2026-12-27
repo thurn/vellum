@@ -640,6 +640,8 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
         other = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {java_string(other)});")
+    elif purpose_of(action, p) == "guess-mana-value" and what == "Number":
+        exporter.emit(f"setChoice({who}, {'true' if pick['n'] == 0 else 'false'});")
     elif purpose_of(action, p) == "parity" and what == "Named":
         # XMage asks "Odd or even?" (`chooseUse`), yes for odd, except as a permanent enters,
         # where the word itself is chosen (`ChooseModeEffect`).

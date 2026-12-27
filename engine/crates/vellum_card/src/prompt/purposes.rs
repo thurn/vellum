@@ -767,4 +767,8 @@ purposes! {
     /// Whether, and how, to cast a copy of a card encoded on the creature that dealt combat damage
     /// (see CR 702.99a), as [`Purpose::CastOffer`] asks of any other card.
     CastEncodedCopy = "cast-encoded-copy" => Mode,
+    /// A player's guess whether a privately chosen card's mana value is greater than
+    /// [`Prompt::count`] ([`crate::ChoiceEffect::GuessChosenManaValue`], see CR 608.2d). Option 0
+    /// is greater than `count` and option 1 is `count` or less.
+    GuessManaValue = "guess-mana-value" => Mode,
 }

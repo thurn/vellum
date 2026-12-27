@@ -5493,6 +5493,10 @@ public final class VellumForgeHarness {
             if (move != null) {
                 return options.get("Yes".equals(move.get("pick").getAsString()) ? 0 : 1);
             }
+            JsonObject guessMv = options.size() == 2 ? run.takeFollowingFor(player, "guess-mana-value") : null;
+            if (guessMv != null) {
+                return options.get(guessMv.get("n").getAsInt() == 0 ? 0 : 1);
+            }
             JsonObject pick = run.takeFollowingFor(player, "room");
             if (pick == null) {
                 return super.chooseSingleSpellForEffect(options, sa, title, params);

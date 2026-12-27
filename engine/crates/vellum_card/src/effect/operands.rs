@@ -573,9 +573,8 @@ impl Effect {
             ) => chosen::sacrificed(c),
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }
-                | ChoiceEffect::ExileOneOfOwn {
-                    player: players, ..
-                },
+                | ChoiceEffect::ExileOneOfOwn { player: players, .. }
+                | ChoiceEffect::GuessChosenManaValue { player: players, .. },
             ) => Operands::of_players(players),
             Effect::Choice(ChoiceEffect::SeparatePermanentsRandom { among, .. }) =>
                 Operands::of_players(&Players::EachPlayer).filter(Some(among)),

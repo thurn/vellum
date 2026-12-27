@@ -9,12 +9,16 @@ use vellum_card::{Amount, Objects, Players, Prompt, Purpose};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::decision::{Decision, DecisionKind};
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::interpret::choices::{choose_a_player, hidden_pick, may_pick, pick, pick_prepared};
+use crate::interpret::choices::{
+    choose_a_player, hidden_pick, may_pick, pick, pick_options, pick_prepared,
+};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::profile::Stops;
 use crate::replacement::event::Event;
 use crate::state::Zone;
 
@@ -51,8 +55,11 @@ pub(super) fn about_instruction<L: Layout>(
     about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let candidates = run.scene().objects(among);
-    // With nothing to choose, no one is asked who chooses.
-    if candidates.is_empty() && !hidden {
+    // With nothing to choose, no one is asked who chooses, except for an optional hidden pick
+    // whose candidates are filtered in a hidden zone (other players do not know whether any card
+    // passes). A mandatory unfiltered hand pick has public hand size, so an empty hand does
+    // nothing (see CR 609.3).
+    if candidates.is_empty() && (!hidden || !optional) {
         return Ok(Outcome::NOTHING);
     }
     let Some(player) = chooser(run, player)? else {
@@ -68,14 +75,25 @@ pub(super) fn about_instruction<L: Layout>(
         while chosen.count() < most {
             // The prompt says how many the run still takes.
             let left = u16::try_from(most - chosen.count()).unwrap_or(u16::MAX);
+            let remaining = candidates & !chosen;
+            if !optional && remaining.is_empty() {
+                break;
+            }
             let picked = resolution.described_by(described, |resolution| {
-                hidden_pick(
-                    game,
-                    resolution,
-                    player,
-                    candidates & !chosen,
-                    prompt.most(left),
-                )
+                if optional {
+                    hidden_pick(game, resolution, player, remaining, prompt.most(left))
+                } else if remaining.count() == 1 && game.state.profile().stops != Stops::Forced {
+                    Ok(remaining.sole())
+                } else {
+                    let list = pick_options(game, remaining)?;
+                    let d = Decision::options(
+                        player,
+                        DecisionKind::ChooseObject,
+                        list,
+                        prompt.most(left),
+                    );
+                    resolution.answer_hidden(game, &d)
+                }
             })?;
             let Some(slot) = picked else { break };
             chosen.insert(slot);

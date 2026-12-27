@@ -64,6 +64,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. } => {}
+        ChoiceEffect::GuessChosenManaValue { player, over } => {
+            for near in [over.saturating_sub(1), over.saturating_add(1)] {
+                if near != over {
+                    let name = format!("over {near}");
+                    let changed = Effect::Choice(ChoiceEffect::GuessChosenManaValue {
+                        player,
+                        over: near,
+                    });
+                    add(Kind::Amount, name, changed);
+                }
+            }
+        }
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             let build = |players, keep| {
                 Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })

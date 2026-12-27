@@ -146,6 +146,7 @@ impl Ctx {
                 previous,
                 Some(Effect::Choice(
                     crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                        | crate::ChoiceEffect::GuessChosenManaValue { .. }
                 ))
             );
         let greatest = greatest_power_of_all(condition);

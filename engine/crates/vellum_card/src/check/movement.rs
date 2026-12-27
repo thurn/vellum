@@ -9,8 +9,19 @@ use crate::{ByType, PutOnto, TargetKind, TargetSpec, TransformedAttached};
 
 use super::{Checked, Malformed};
 
-/// An optional private pick from a hand, library, or the caster's hand and graveyard.
-pub(super) const fn hidden_choice(objects: Objects) -> bool {
+/// A private pick from a hidden zone: optional from a hand, library, or the caster's hand and
+/// graveyard, or mandatory from a hand with no filter quality (since hand size is public).
+pub(super) const fn hidden_choice(objects: Objects, optional: bool) -> bool {
+    if !optional {
+        return matches!(
+            objects,
+            Objects::InZoneOf {
+                zone: Zone::Hand,
+                filter: Filter::Any,
+                ..
+            }
+        );
+    }
     matches!(
         objects,
         Objects::InZoneOf {

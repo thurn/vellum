@@ -277,7 +277,7 @@ impl Scope<'_> {
                 optional,
                 among,
                 ..
-            } if !*optional || !super::movement::hidden_choice(*among) => Err(Malformed::Chosen),
+            } if !super::movement::hidden_choice(*among, *optional) => Err(Malformed::Chosen),
             Effect::ChooseCards { prompt, .. }
                 if !matches!(prompt.purpose.shape(), Shape::Pick) =>
             {

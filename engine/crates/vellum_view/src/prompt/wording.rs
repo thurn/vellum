@@ -217,6 +217,17 @@ pub fn pile_option(option: u8) -> Msg {
     }
 }
 
+/// The two sides of a mana value guess ([`Purpose::GuessManaValue`]): "Greater than {over}" for
+/// option 0 and "{over} or less" for option 1.
+pub fn guess_mana_value_option(over: u16, option: u8) -> Msg {
+    let over = i64::from(over);
+    if option == 0 {
+        Msg::prompt_guess_mana_value_over(over)
+    } else {
+        Msg::prompt_guess_mana_value_at_most(over)
+    }
+}
+
 /// The level printed on each option of the Class chooser.
 pub(super) fn class_level(level: u8) -> Msg {
     Msg::prompt_class_level(i64::from(level))

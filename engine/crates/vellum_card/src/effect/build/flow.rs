@@ -207,6 +207,18 @@ pub const fn may_choose(player: Players, among: Objects, prompt: Prompt) -> Effe
     }
 }
 
+/// [`Effect::Choose`], mandatory and hidden: "[player] chooses one of [among]", without
+/// revealing which until the effect goes on (CR 101.4a), for what `prompt` says.
+pub const fn choose_hidden(player: Players, among: Objects, prompt: Prompt) -> Effect {
+    Effect::Choose {
+        player,
+        among,
+        prompt,
+        optional: false,
+        hidden: true,
+    }
+}
+
 /// [`Effect::Choose`], optional and hidden: "[player] may choose one of [among]", without
 /// revealing which until the effect goes on (CR 101.4a), for what `prompt` says.
 pub const fn may_choose_hidden(player: Players, among: Objects, prompt: Prompt) -> Effect {
@@ -443,6 +455,13 @@ pub const fn sacrifice_random_pile(piles: u8, among: Filter) -> Effect {
 /// [`if_else`] on [`Condition::Did`] after it reads "if they guessed right".
 pub const fn guess_land_or_nonland() -> Effect {
     Effect::Choice(ChoiceEffect::ChooseLandOrNonlandOpponentGuesses)
+}
+
+/// [`ChoiceEffect::GuessChosenManaValue`]: "[player] guesses whether the card's mana value is
+/// greater than `over`". An [`if_then`] on [`Condition::Did`] after it reads "if the player
+/// guessed wrong" and acts on the chosen card as [`Objects::Those`].
+pub const fn guess_chosen_mana_value(player: Players, over: u8) -> Effect {
+    Effect::Choice(ChoiceEffect::GuessChosenManaValue { player, over })
 }
 
 /// [`Effect::ChooseAtRandom`]: one of `among` chosen at random.

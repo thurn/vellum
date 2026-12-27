@@ -207,7 +207,8 @@ fn show_answers<L: Layout>(
         | Purpose::CardToCopy
         | Purpose::ChooseKeyword
         | Purpose::Anchor
-        | Purpose::ReadAhead => show_choices(view, t, obs, d),
+        | Purpose::ReadAhead
+        | Purpose::GuessManaValue => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             show_piles(view, t, obs, d);
         }
@@ -568,6 +569,8 @@ fn show_choices<L: Layout>(
                 crate::prompt::wording::learn_option(number)
             } else if d.prompt.purpose == Purpose::SearchZone {
                 crate::prompt::wording::search_zone_option(number)
+            } else if d.prompt.purpose == Purpose::GuessManaValue {
+                crate::prompt::wording::guess_mana_value_option(d.prompt.count, number)
             } else if let Purpose::RemoveCounterKind | Purpose::AddCounterKind = d.prompt.purpose {
                 crate::prompt::wording::counter_kind_option::<L>(
                     d.prompt.purpose,

@@ -127,3 +127,128 @@ fn a_session_marks_the_humans_hidden_pick_while_the_opponent_picks() {
         "a view while the opponent picks marks Griselbrand: {thinking:?}"
     );
 }
+
+/// Master of Predicaments keeps the controller's chosen hand card private while the damaged
+/// player guesses "Greater than 4" or "4 or less": only the controller's view marks the chosen
+/// card, neither the damaged player nor a third seat sees it, and the two-option mode tray has
+/// neither option preselected.
+const PREDICAMENTS: &Scenario = &Scenario::new("Master of Predicaments private guess views")
+    .seats(3)
+    .at(1, P0, TurnStep::BeginningOfCombat)
+    .battlefield(P0, &[names::MASTER_OF_PREDICAMENTS])
+    .hand(P0, &[names::SERRA_ANGEL, names::ISLAND])
+    .library(P0, &[names::ISLAND])
+    .library(P1, &[names::ISLAND])
+    .library(P2, &[names::ISLAND])
+    .actions(&[
+        Player(P0).attacks_with(names::MASTER_OF_PREDICAMENTS),
+        Player(P0).answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
+        advance_to(1, TurnStep::CombatDamage),
+        Resolve,
+        Player(P0).picks(names::SERRA_ANGEL),
+        Player(P1).answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+        Player(P0).answers(DecisionKind::CastOffer, Pick::Pass),
+    ]);
+
+struct GuessSnapshot {
+    picked: [Vec<ObjectView>; 3],
+    labels: Vec<vellum_messages::Msg>,
+    preselected: Vec<u8>,
+}
+
+struct GuessViews(Option<GuessSnapshot>);
+
+impl DecisionVisitor for GuessViews {
+    fn decision<L: Layout>(&mut self, t: &GameTable, s: &State<L>, d: &Decision<L>) {
+        if d.decider != Seat::P1
+            || d.prompt.purpose != vellum_engine::card::Purpose::GuessManaValue
+            || self.0.is_some()
+        {
+            return;
+        }
+        let thinking = Moment::Thinking {
+            resolving: None,
+            decision: None,
+        };
+        let p0 = picked(
+            player_view(
+                t,
+                Observation::new(s, Seat::P0),
+                thinking,
+                StopsSetting::SMART,
+                &[],
+            )
+            .objects,
+        );
+        let id = vellum_session::DecisionId {
+            session: vellum_session::SessionId(1),
+            seq: 1,
+        };
+        let deciding = Moment::Deciding(id, d, None);
+        let p1_view = player_view(
+            t,
+            Observation::new(s, Seat::P1),
+            deciding,
+            StopsSetting::SMART,
+            &[],
+        );
+        let p1 = picked(p1_view.objects);
+        let p2 = picked(
+            player_view(
+                t,
+                Observation::new(s, Seat::P2),
+                thinking,
+                StopsSetting::SMART,
+                &[],
+            )
+            .objects,
+        );
+        let Status::Deciding { decision } = p1_view.status else {
+            panic!("damaged player gets guess prompt");
+        };
+        let vellum_session::prompt::ShapeBody::Mode {
+            selection: Some(selection),
+            ..
+        } = decision.prompt.body
+        else {
+            panic!("expected mode tray for guess prompt");
+        };
+        let labels = selection.options.iter().map(|o| o.label.clone()).collect();
+        self.0 = Some(GuessSnapshot {
+            picked: [p0, p1, p2],
+            labels,
+            preselected: selection.picked,
+        });
+    }
+}
+
+#[test]
+fn mana_value_guess_keeps_hand_pick_private_from_guesser_and_third_player() {
+    let mut seen = GuessViews(None);
+    vellum_scenario::visit_with_layout(&CARDS, PREDICAMENTS, &mut seen)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let GuessSnapshot {
+        picked: [controller, guesser, third],
+        labels,
+        preselected,
+    } = seen.0.expect("guess prompt");
+    assert_eq!(controller.len(), 1, "controller sees their chosen card");
+    assert_eq!(controller[0].zone, ZoneName::Hand);
+    assert_eq!(controller[0].name.as_deref(), Some(names::SERRA_ANGEL));
+    assert!(
+        guesser.is_empty(),
+        "damaged player must not see the private hand pick: {guesser:?}"
+    );
+    assert!(
+        third.is_empty(),
+        "third player must not see the private hand pick: {third:?}"
+    );
+    assert_eq!(
+        labels,
+        [
+            vellum_messages::Msg::prompt_guess_mana_value_over(4),
+            vellum_messages::Msg::prompt_guess_mana_value_at_most(4),
+        ]
+    );
+    assert_eq!(preselected, [0, 0], "neither option may be preselected");
+}

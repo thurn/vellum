@@ -214,6 +214,7 @@ fn lights_legal(purpose: Purpose) -> bool {
                 | Purpose::CardToCopy
                 | Purpose::Door
                 | Purpose::OneOf
+                | Purpose::GuessManaValue
         )
 }
 
