@@ -477,6 +477,16 @@ pub(super) const CHOICES: &[Scenario] = &[
         .permanents(P1, &[ISLAND_, PLAINS_])
         .library(P1, LANDS)
         .actions(&[Action::cast(P0, TRINKET_MAGE)]),
+    // The same search with one artifact to find: the tray opens with nothing picked, so taking
+    // the only match is still the player's choice.
+    Scenario::new("choice-search-one")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(P0, &[ISLAND_, ISLAND_, PLAINS_])
+        .hand(P0, &[TRINKET_MAGE])
+        .library(P0, &[MANA_CRYPT, ISLAND, PLAINS, ISLAND])
+        .permanents(P1, &[ISLAND_, PLAINS_])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, TRINKET_MAGE)]),
     // Predict opens the searchable card-name catalog with a multi-word card name ("Accumulated
     // Knowledge") so prompt entry sizing is checked across all window sizes and font scales.
     Scenario::new("choice-predict")

@@ -2034,6 +2034,7 @@ choice-predict
 choice-replicate
 choice-scry
 choice-search
+choice-search-one
 choice-teferi
 choice-teferi-lands
 choice-thirst

@@ -154,12 +154,22 @@ fn a_search_lays_out_what_it_finds_and_may_find_nothing() {
     assert_eq!(nothing.press(ButtonId::Decline), None);
     assert_eq!(nothing.game.state(), picked.game.state());
 
-    // The one card a search can find opens picked.
+    // A single eligible card still needs a click before Submit can take it.
     let mut one = Play::scenario(&SEARCH_FOR_ONE);
     cast_to(&mut one, Purpose::Search);
     let crypt = mine(&one, MANA_CRYPT, ZoneName::Library)[0];
     assert_eq!(
         one.prompt(),
+        format!(
+            "pick search: Choose Up To One\n\
+             tray #{crypt}\n\
+             picked 0 of 0..1\n\
+             eligible #{crypt}\n\
+             confirm(Submit 0) decline[Decline]*\n"
+        )
+    );
+    assert_eq!(
+        one.on(crypt).unwrap(),
         format!(
             "pick search: Choose Up To One\n\
              tray #{crypt}\n\

@@ -1545,6 +1545,12 @@
       "where": ["resolving Trinket Mage"]
     },
     {
+      "name": "choice-search-one",
+      "board": "choice-search-one",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["resolving Trinket Mage"]
+    },
+    {
       "name": "choice-predict",
       "board": "choice-predict",
       "until": "first chooseObject decision for seat 0",

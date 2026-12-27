@@ -59,8 +59,9 @@ impl Objects {
     ///   ([CR 701.62a](https://yawgatog.com/resources/magic-rules/#R70162a): "Look at the top
     ///   two cards of your library. Manifest one of them").
     ///
-    /// A lone card a look or a search can take opens picked, except an optional exile
-    /// from the player's own hand. The cards of an opening hand that can act open picked
+    /// An optional search starts empty even with a single match. A lone card in a mandatory
+    /// search or a look opens picked, except an optional exile from the player's own hand.
+    /// The cards of an opening hand that can act open picked
     /// all, as Arena's "Opening Hand Actions" says: "You will take all available opening hand
     /// actions unless you deselect them." (`FHDdnadkX70 4:51.5`, `Jid9FrYiQSs 23:25.0`).
     pub(super) fn from_zone<L: Layout>(
@@ -109,13 +110,9 @@ impl Objects {
         let tabs = (searched && !exiles)
             .then(|| Tabs::zones(table, &tray))
             .flatten();
-        let optional_hand_exile = own_hand
-            && purpose == Purpose::Look
-            && table.record.places[0] == Place::Exile
-            && (ends || opens == Opens::Whether);
-        let lone = matches!(purpose, Purpose::Look | Purpose::Search)
-            && takes.len() == 1
-            && !optional_hand_exile;
+        let optional = ends || opens == Opens::Whether;
+        let exiles_own = own_hand && table.record.places[0] == Place::Exile;
+        let lone = takes.len() == 1 && takes_lone(purpose, optional, exiles_own);
         let pile = (opens == Opens::Picks && exile_cost && in_graveyard && types_need.is_none())
             .then(|| Pile::of(table, &cards));
         let type_picks = type_picks(table, purpose, types_need, &takes);
@@ -142,7 +139,7 @@ impl Objects {
             types_need,
             least: match at_least {
                 Some(least) => least.min(most),
-                None if ends || opens == Opens::Whether => 0,
+                None if optional => 0,
                 None => most,
             },
             most,
@@ -172,6 +169,16 @@ impl Objects {
             may_target: false,
             evidence,
         })
+    }
+}
+
+/// Whether the only card a choice can take opens picked. An `optional` search leaves it to the
+/// player, as does an optional look that exiles a card of their own hand (`exiles_own`).
+fn takes_lone(purpose: Purpose, optional: bool, exiles_own: bool) -> bool {
+    match purpose {
+        Purpose::Look => !(optional && exiles_own),
+        Purpose::Search => !optional,
+        _ => false,
     }
 }
 
