@@ -8,5 +8,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SoulParry.abilities(&[Ability::spell().target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()).range(1, 2)).effect(
-    &prevent_damage(Recipients::Permanents(target()), Prevention::All, None, PreventSide::By, false))]).card();
+pub static CARD: CardDef = Printed::SoulParry
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()).range(1, 2))
+        .effect(&prevent_damage(
+            Recipients::Permanents(target()),
+            Prevention::All,
+            None,
+            PreventSide::By,
+            false,
+        ))])
+    .card();

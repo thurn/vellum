@@ -9,7 +9,17 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Memoricide.abilities(&[Ability::spell().target(&TargetSpec::player()).effect(&sequence(&[
-    choose_name_among(you(), &nonland()),
-    search_zones(you(), &target_player(), &[Zone::Graveyard, Zone::Hand, Zone::Library], Filter::Chosen(ChosenKind::CardName), Found::Exile),
-]))]).card();
+pub static CARD: CardDef = Printed::Memoricide
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&sequence(&[
+            choose_name_among(you(), &nonland()),
+            search_zones(
+                you(),
+                &target_player(),
+                &[Zone::Graveyard, Zone::Hand, Zone::Library],
+                Filter::Chosen(ChosenKind::CardName),
+                Found::Exile,
+            ),
+        ]))])
+    .card();

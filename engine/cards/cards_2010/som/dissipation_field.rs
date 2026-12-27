@@ -9,6 +9,11 @@
 use crate::prelude::*;
 use vellum_card::Subject;
 
-pub static CARD: CardDef = Printed::DissipationField.abilities(&[
-    Ability::triggered(&Trigger::deals_damage_to(Subject::A(Filter::InZone(Zone::Battlefield)), Players::You, false)).effect(&return_to_hand(that_card())),
-]).card();
+pub static CARD: CardDef = Printed::DissipationField
+    .abilities(&[Ability::triggered(&Trigger::deals_damage_to(
+        Subject::A(Filter::InZone(Zone::Battlefield)),
+        Players::You,
+        false,
+    ))
+    .effect(&return_to_hand(that_card()))])
+    .card();

@@ -9,7 +9,18 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::BluntTheAssault.abilities(&[Ability::spell().effect(&sequence(&[
-    Effect::GainLife { player: you(), amount: Amount::Count(&permanents(creature())) },
-    prevent_damage(Recipients::Both(Players::EachPlayer, permanents(Filter::Any)), Prevention::All, None, PreventSide::To, true),
-]))]).card();
+pub static CARD: CardDef = Printed::BluntTheAssault
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        Effect::GainLife {
+            player: you(),
+            amount: Amount::Count(&permanents(creature())),
+        },
+        prevent_damage(
+            Recipients::Both(Players::EachPlayer, permanents(Filter::Any)),
+            Prevention::All,
+            None,
+            PreventSide::To,
+            true,
+        ),
+    ]))])
+    .card();
