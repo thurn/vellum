@@ -1,6 +1,27 @@
 //! Documentation for opponent-controlled rule restrictions, bans on targeting and hexproof bypasses
 //! ([`super::Governed`]).
 //!
+//! # `IgnoreHexproof`
+//!
+//! Hexproof ([CR 702.11b]) on the permanents the expression names, as it stops the spells and
+//! abilities the maker's controller controls. With [`crate::When::AsUsual`], for "you",
+//! "Creatures your opponents control can be the targets of spells and abilities as though they
+//! didn't have hexproof.", as Nowhere to Run says. It covers each "hexproof from [quality]",
+//! which "is a hexproof ability" ([CR 702.11d]), and does nothing about shroud or protection.
+//! The permanents keep the keyword, and it still stops any other player.
+//!
+//! [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
+//! [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+//!
+//! # `TriggerWard`
+//!
+//! The triggering of the ward abilities ([CR 702.21a]) of the permanents the expression names:
+//! "Ward is a triggered ability." With [`crate::When::Never`], for "you", "Ward abilities of
+//! those creatures don't trigger.", whoever controls the spell or ability that targets one.
+//! Nowhere to Run says it.
+//!
+//! [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+//!
 //! # `CantSearchLibraryByOpponents`
 //!
 //! "Spells and abilities your opponents control can't cause their controller to search their

@@ -64,6 +64,16 @@
 //! [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 //! [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
+//!
+//! # `LookAtExiledWithThis`
+//!
+//! "You may look at cards exiled with this creature": lets the controller of the permanent look
+//! at the face-down cards its linked abilities exiled ([CR 406.3], [CR 607.2a]). A player who
+//! was once allowed to look keeps that permission while the card stays exiled. Made with
+//! [`When::AsUsual`] for "you".
+//!
+//! [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+//! [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
 
 // The names that the sections link to.
 #[cfg(doc)]

@@ -753,13 +753,7 @@ pub enum Governed {
     /// "You may play cards exiled with this Class, and you may spend mana as though it were mana of
     /// any color to cast those spells" ([CR 609.4b], so `{C}` still asks for its own mana).
     PlayExiledWithThis,
-    /// "You may look at cards exiled with this creature": lets the controller of the permanent
-    /// look at the face-down cards its linked abilities exiled ([CR 406.3], [CR 607.2a]). A player
-    /// who was once allowed to look keeps that permission while the card stays exiled. Made with
-    /// [`When::AsUsual`] for "you".
-    ///
-    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
-    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    /// "You may look at cards exiled with this creature." [Rules](exile_docs#lookatexiledwiththis).
     LookAtExiledWithThis,
     /// "You may cast [spells] from among cards you own exiled with this creature": as
     /// [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
@@ -805,22 +799,9 @@ pub enum Governed {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapAtMost { permanents: Filter, limit: u8 },
-    /// Hexproof ([CR 702.11b]) on the permanents the expression names, as it stops the spells and
-    /// abilities the maker's controller controls. With [`When::AsUsual`], for "you", "Creatures
-    /// your opponents control can be the targets of spells and abilities as though they didn't
-    /// have hexproof.", as Nowhere to Run says. It covers each "hexproof from [quality]", which
-    /// "is a hexproof ability" ([CR 702.11d]), and does nothing about shroud or protection. The
-    /// permanents keep the keyword, and it still stops any other player.
-    ///
-    /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
-    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    /// Hexproof on the permanents the expression names. [Rules](opponent_docs#ignorehexproof).
     IgnoreHexproof(Objects),
-    /// The triggering of the ward abilities ([CR 702.21a]) of the permanents the expression names:
-    /// "Ward is a triggered ability." With [`When::Never`], for "you", "Ward abilities of those
-    /// creatures don't trigger.", whoever controls the spell or ability that targets one. Nowhere
-    /// to Run says it.
-    ///
-    /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+    /// The triggering of the ward abilities of the permanents. [Rules](opponent_docs#triggerward).
     TriggerWard(Objects),
     /// "X can't be greater than [amount]", said by a spell of the X in its own cost. The value
     /// of X is announced as the spell is cast ([CR 601.2b]), and the amount is read then, so no
