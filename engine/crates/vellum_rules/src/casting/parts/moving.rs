@@ -413,10 +413,12 @@ impl<L: Layout> Payment<'_, L> {
                 }
                 CostPart::Chosen(action, chosen) => {
                     // "Exile X cards from your graveyard" takes cards that escape can't take too.
-                    let n = match chosen.measure {
-                        Measure::Count(n) => n,
-                        _ if part.moves_x_objects() => self.x,
-                        _ => unreachable!("a spell's chosen costs are counted or take X objects"),
+                    let n = if let Measure::Count(n) = chosen.measure {
+                        n
+                    } else if part.moves_x_objects() {
+                        self.x
+                    } else {
+                        unreachable!("a spell's chosen costs are counted or take X objects");
                     };
                     let able =
                         candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;
