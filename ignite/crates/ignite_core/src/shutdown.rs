@@ -276,6 +276,12 @@ fn weekday_of(days: i64) -> i64 {
     (days + 4).rem_euclid(7)
 }
 
+/// `time` as people read it in reports, such as `Dec 28 12:00 PM Pacific`.
+pub fn pacific_text(time: Timestamp) -> String {
+    let offset = crate::time::pacific_offset_minutes(time);
+    format!("{} Pacific", local_text(time, offset))
+}
+
 /// `time` in the local time `offset_minutes` east of UTC, as `Mon Dec 14 7:00 PM`.
 pub fn local_text(time: Timestamp, offset_minutes: i32) -> String {
     let minutes = time.millis().div_euclid(MILLIS_PER_MINUTE) + i64::from(offset_minutes);

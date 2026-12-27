@@ -244,6 +244,10 @@ pub struct Heartbeat {
     /// command of its own. Empty from a daemon that predates the field.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub operations: Vec<TicketOperation>,
+    /// The compiler releases installed on the machine. `None` from a daemon that cannot list
+    /// them or predates the field, which leaves the list the hub holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toolchains: Option<Vec<crate::toolchain::Installed>>,
 }
 
 /// A verb running on a machine for a ticket, as a heartbeat reports it.

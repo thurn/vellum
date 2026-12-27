@@ -4,11 +4,14 @@ use ignite_core::ids::CheckName;
 
 /// The arguments of `ignite land`.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // Each is an independent flag.
 pub(super) struct LandArgs {
     /// The explicit note; `None` when the note is the landed commits' subjects.
     pub(super) note: Option<String>,
     pub(super) fresh: bool,
     pub(super) asynchronous: bool,
+    /// Only check a change of the pinned compiler, and land nothing ([`super::toolchain`]).
+    pub(super) preflight: bool,
     /// Land even though the ticket holds regression checks the hub has switched off
     /// (`crate::claim::off_checks`).
     pub(super) allow_off: bool,
@@ -18,13 +21,13 @@ pub(super) struct LandArgs {
 }
 
 impl LandArgs {
-    pub(super) const USAGE: &'static str =
-        "usage: ignite land [-m \"<note>\"] [--fresh] [--async] [--retire-check <check>]";
+    pub(super) const USAGE: &'static str = "usage: ignite land [-m \"<note>\"] [--fresh] [--async] [--preflight] [--retire-check <check>]";
 
     pub(super) fn parse(args: &[String]) -> Option<LandArgs> {
         let mut note = None;
         let mut fresh = false;
         let mut asynchronous = false;
+        let mut preflight = false;
         let mut allow_off = false;
         let mut retire = Vec::new();
         let mut args = args.iter();
@@ -33,6 +36,7 @@ impl LandArgs {
                 "-m" | "--message" => note = Some(args.next()?.trim().to_owned()),
                 "--fresh" => fresh = true,
                 "--async" if !asynchronous => asynchronous = true,
+                "--preflight" => preflight = true,
                 crate::claim::off_checks::ALLOW => allow_off = true,
                 crate::claim::off_checks::RETIRE => {
                     let check: CheckName = args.next()?.parse().ok()?;
@@ -44,13 +48,14 @@ impl LandArgs {
         if note.as_ref().is_some_and(|n: &String| n.is_empty()) {
             return None;
         }
-        if asynchronous && (fresh || allow_off || !retire.is_empty()) {
+        if asynchronous && (fresh || preflight || allow_off || !retire.is_empty()) {
             return None;
         }
         Some(LandArgs {
             note,
             fresh,
             asynchronous,
+            preflight,
             allow_off,
             retire,
         })

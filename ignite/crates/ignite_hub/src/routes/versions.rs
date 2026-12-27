@@ -1,6 +1,8 @@
-//! `GET /machines/versions`: the Ignite commit the hub runs and the one each registered machine
+//! `GET /machines/versions`: the Ignite commit the hub runs, and the one each registered machine
 //! reported in its last heartbeat, with when that was. `ignite status` shows them next to the
-//! release branch, and `ignite wait deploy-<commit>` waits until they reach a release.
+//! release branch, and `ignite wait deploy-<commit>` waits until they reach a release. It also
+//! gives each machine's state and installed compilers, which `ignite land` reads before it lands a
+//! new compiler pin.
 //!
 //! It only reads, like the dashboard's machines page, so it needs no writer's token.
 
@@ -10,6 +12,7 @@ use serde_json::json;
 use ignite_core::ids::MachineId;
 use ignite_core::protocol::fleet::{FleetVersions, MachineVersion};
 use ignite_core::time::Timestamp;
+use ignite_store::hub::fleet_toolchains;
 
 use super::dispatch::HUB_VERSION;
 use super::{Request, Response};
@@ -55,8 +58,9 @@ fn versions(conn: &Connection) -> rusqlite::Result<FleetVersions> {
         )
         .optional()?;
     // A record that a later registration under its name replaced never runs a release again.
+    let settings = ignite_store::hub::fleet_settings::settings(conn).unwrap_or_default();
     let mut statement = conn.prepare(
-        "SELECT id, name, version, last_seen FROM machines WHERE replaced_by IS NULL
+        "SELECT id, name, version, last_seen, toolchains FROM machines WHERE replaced_by IS NULL
          ORDER BY name, id",
     )?;
     let rows = statement.query_map([], |row| {
@@ -65,18 +69,23 @@ fn versions(conn: &Connection) -> rusqlite::Result<FleetVersions> {
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
             row.get::<_, String>(3)?,
+            row.get::<_, Option<String>>(4)?,
         ))
     })?;
     let mut machines = Vec::new();
     for row in rows {
-        let (id, name, version, last_seen) = row?;
+        let (id, name, version, last_seen, toolchains) = row?;
         // A row the hub cannot read back is left out rather than failing the whole answer.
         let (Ok(machine), Ok(last_seen)) = (MachineId::new(id), Timestamp::parse(&last_seen))
         else {
             continue;
         };
+        let setting = settings.machines.get(&name);
         machines.push(MachineVersion {
             machine,
+            state: setting.map_or_default(|s| s.state),
+            state_until: setting.and_then(|s| s.state_until),
+            toolchains: fleet_toolchains::parse(toolchains.as_deref()),
             name,
             version,
             last_seen,
@@ -114,11 +123,10 @@ mod tests {
     }
 
     fn register(conn: &mut Connection, id: &str, name: &str, at: f64) {
-        let machine = MachineId::new(id).unwrap();
         ignite_store::hub::fleet::register(
             conn,
             &MachineRegister {
-                machine: machine.clone(),
+                machine: MachineId::new(id).unwrap(),
                 name: name.to_owned(),
                 os: Os::Macos,
                 cores: 8,
@@ -129,17 +137,27 @@ mod tests {
             Timestamp::EPOCH,
         )
         .unwrap();
+        beat(conn, id, at, None);
+    }
+
+    fn beat(
+        conn: &mut Connection,
+        id: &str,
+        at: f64,
+        toolchains: Option<Vec<ignite_core::toolchain::Installed>>,
+    ) {
         ignite_store::hub::fleet::heartbeat(
             conn,
             &Heartbeat {
                 booted_at: None,
+                toolchains,
                 operations: Vec::new(),
                 tip_activity: None,
                 tip_rounds_without_verdict: None,
                 tree_volumes: None,
                 sample: None,
                 capacity: None,
-                machine,
+                machine: MachineId::new(id).unwrap(),
                 version: "bbbbbbb".to_owned(),
                 workers: Vec::new(),
                 cli_apps: Vec::new(),
@@ -194,6 +212,36 @@ mod tests {
         let legacy: FleetView = serde_json::from_value(wire.clone()).unwrap();
         assert!(legacy.machines[0].version.is_empty());
         assert_eq!(json!(legacy), wire);
+    }
+
+    /// A heartbeat that lists no compilers, as an older daemon's, keeps the list the hub holds.
+    #[test]
+    fn answers_each_machines_state_and_the_compilers_it_last_reported() {
+        use ignite_core::fleet::{FleetSettings, MachineSetting, MachineState};
+        use ignite_core::toolchain::Installed;
+
+        let mut conn = hub::open_in_memory().unwrap();
+        register(&mut conn, "m-1", "jarvis", 10.0);
+        let installed = vec![Installed {
+            version: "1.98.1".to_owned(),
+            components: ["rustc-aarch64-apple-darwin".to_owned()].into(),
+        }];
+        beat(&mut conn, "m-1", 20.0, Some(installed.clone()));
+        beat(&mut conn, "m-1", 30.0, None);
+        let off = MachineSetting {
+            state: MachineState::Off,
+            ..MachineSetting::default()
+        };
+        let mut settings = FleetSettings::default();
+        settings.machines.insert("jarvis".to_owned(), off);
+        ignite_store::hub::fleet_settings::put(&mut conn, 0, settings, "test", Timestamp::EPOCH)
+            .unwrap();
+
+        let reply = get(&mut conn, "GET");
+
+        let versions: FleetVersions = serde_json::from_slice(&reply.body).unwrap();
+        assert_eq!(versions.machines[0].toolchains, Some(installed));
+        assert_eq!(versions.machines[0].state, MachineState::Off);
     }
 
     /// A machine reinstalled under its name registers with a new ID; only the new record is

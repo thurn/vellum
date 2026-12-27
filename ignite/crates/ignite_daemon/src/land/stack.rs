@@ -79,10 +79,18 @@ impl Landing {
             if args.asynchronous || lease.bundle || lease.stack.is_some() {
                 return Err(refuse("Land a train repair on its own with ignite land."));
             }
+            if args.preflight {
+                return self.preflight(ctx, true);
+            }
+            self.check_toolchain(ctx, true)?;
             return self.land_repair(ctx, req, args, target.pin.train);
+        }
+        if args.preflight {
+            return self.preflight(ctx, false);
         }
         let Some(mut s) = lease.stack else {
             if !args.asynchronous {
+                self.check_toolchain(ctx, false)?;
                 return self.land_in_mode(ctx, req, args);
             }
             if !ctx.config.pool.adaptive_dispatch {
@@ -99,6 +107,7 @@ impl Landing {
             // its receipt. It must never land the next ticket instead.
             if !args.asynchronous && s.phase == Phase::Ready {
                 self.catch_up(&held, &mut s, published)?;
+                self.check_toolchain(ctx, false)?;
                 return self.land_in_mode(ctx, req, args);
             }
             if s.phase != Phase::Ready {
@@ -135,6 +144,7 @@ impl Landing {
         bundle: bool,
     ) -> Result<Reply, Stop> {
         let held = self.held_tree(ctx, true)?;
+        self.refuse_stacked_toolchain(ctx, &held)?;
         let leased_at = self.trees.lease_stamp(&held.tree).map_err(io)?;
         let parent_branch = held
             .branch
@@ -242,6 +252,7 @@ impl Landing {
                 s.child, s.child_branch
             ));
         }
+        self.refuse_stacked_toolchain(ctx, &parent)?;
         // Use the ordinary exact gate in the detached landing tree. It
         // owns its own index, rebase, format, and push recovery record.
         let gate = self.land_at(ctx, req, args, &parent);

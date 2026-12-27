@@ -52,6 +52,7 @@ pub mod tailnet;
 pub mod test_files;
 pub mod time;
 pub mod tipround;
+pub mod toolchain;
 pub mod traits;
 pub mod verdict;
 pub mod work_estimate;

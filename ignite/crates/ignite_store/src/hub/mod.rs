@@ -31,6 +31,7 @@ pub mod fix_outcomes;
 pub mod flaky_triage;
 pub mod fleet;
 pub mod fleet_settings;
+pub mod fleet_toolchains;
 pub mod incidents;
 mod landed;
 pub mod landing_protection;
@@ -782,6 +783,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 137,
         // The slow-landings upkeep step reads only tickets landed in the last 26 hours.
         sql: "CREATE INDEX tickets_landed_at ON tickets(landed_at) WHERE landed_at IS NOT NULL;",
+        code: None,
+    },
+    Migration {
+        version: 138,
+        sql: "ALTER TABLE machines ADD COLUMN toolchains TEXT;",
         code: None,
     },
 ];

@@ -307,7 +307,12 @@ pub fn checking_with(
             families: base.families(),
             tip_families: base.declared.tip_families.clone(),
             hostname: base.options.hostname.clone(),
-            toolchain: super::toolchain(&base.options.repo),
+            // Only the default: opening a tree replaces it with the tree's own compiler, or fails
+            // (`TreeSource::toolchain`). A machine without one still starts, to be repaired.
+            toolchain: crate::toolchains::selected(&base.options.repo).unwrap_or_else(|error| {
+                eprintln!("ignite: {error}");
+                String::new()
+            }),
             outputs: base.home("outputs"),
             cores: per_command,
             growing_cores: base.limits.max_alone(),

@@ -364,6 +364,11 @@ pub trait LandGate: Send + Sync {
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict>;
+    /// What `rustc --version` answers in the checkout at `path`; `None` from a gate without real
+    /// trees.
+    fn compiler(&self, _path: &Path) -> Result<Option<String>> {
+        Ok(None)
+    }
     /// The families this machine runs that are declared `builds = true`, whose checks fail when
     /// the code does not compile, each with the products it needs.
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {

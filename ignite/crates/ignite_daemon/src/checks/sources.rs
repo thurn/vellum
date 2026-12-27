@@ -32,9 +32,11 @@ pub trait TreeSource: Send + Sync {
     fn tree_of(&self, cwd: &Path) -> Option<TreeId>;
     /// The tree's working directory.
     fn path(&self, tree: &TreeId) -> Option<PathBuf>;
-    /// The compiler selected in this tree. Sources without a checkout use the runner's version.
-    fn toolchain(&self, _path: &Path) -> Option<String> {
-        None
+    /// The compiler selected in this tree, or `None` from sources without a checkout, which use
+    /// the runner's version. A compiler that cannot be read is an error, so that nothing in the
+    /// tree is keyed.
+    fn toolchain(&self, _path: &Path) -> Result<Option<String>> {
+        Ok(None)
     }
     /// Every file git tracks in the tree, relative to it with `/` separators.
     fn tracked(&self, path: &Path) -> Result<Vec<String>>;
@@ -67,8 +69,8 @@ impl TreeSource for DirectoryTrees {
         TreeFacts::path(self, tree)
     }
 
-    fn toolchain(&self, path: &Path) -> Option<String> {
-        Some(crate::main::toolchain(path))
+    fn toolchain(&self, path: &Path) -> Result<Option<String>> {
+        crate::toolchains::selected(path).map(Some)
     }
 
     fn tracked(&self, path: &Path) -> Result<Vec<String>> {

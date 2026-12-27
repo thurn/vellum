@@ -166,6 +166,7 @@ impl Parts {
                         cli_apps: headless_dispatch.cli_apps().map(str::to_owned).collect(),
                         families: current_families(&ctx.repo, &ctx.config.repository, &hostname),
                         booted_at: booted_at(),
+                        toolchains: crate::toolchains::installed(),
                         operations: ticket_operations(&server),
                     },
                     || {
@@ -430,6 +431,7 @@ mod tests {
     fn beat(machine: &ignite_core::ids::MachineId) -> Heartbeat {
         Heartbeat {
             booted_at: None,
+            toolchains: None,
             operations: Vec::new(),
             tip_activity: None,
             tip_rounds_without_verdict: None,

@@ -150,6 +150,9 @@ pub struct Config {
     /// How check commands share a tree's build outputs; unset locks them as before.
     #[serde(default, skip_serializing_if = "CheckOutputs::is_default")]
     pub checks: CheckOutputs,
+    /// How a new compiler pin reaches the fleet; unset lets a pin land like any other change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub toolchain: Option<crate::toolchain::Toolchain>,
 }
 
 /// When a daemon restarts into a new release of Ignite (see "Processes" in the design document).
@@ -662,6 +665,7 @@ impl Config {
         if !positive(self.land.max_base_age_hours) {
             return fail("land.max_base_age_hours", "must be above zero");
         }
+        (self.toolchain.as_ref()).map_or(Ok(()), crate::toolchain::Toolchain::validate)?;
         self.validate_train()?;
         self.validate_candidate()
     }

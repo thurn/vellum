@@ -161,6 +161,7 @@ fn preflight_keeps_its_attempt_while_the_verifier_makes_progress_on_a_revert() {
             progress_at: now,
         }),
         booted_at: None,
+        toolchains: None,
         operations: vec![],
         workers: vec![],
         cli_apps: vec![],
