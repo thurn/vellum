@@ -55,7 +55,8 @@ pub struct FaceFacts {
     mana_flags: u8,
     /// What its static abilities read as the layers apply that no layer writes.
     pub inputs: Inputs,
-    /// A bit per [`AbilityIx`] of its activated abilities.
+    /// A bit per [`AbilityIx`] of its activated abilities, and of the special actions taken of its
+    /// card in a hand, which the same scan offers. A special action of a permanent is left out.
     activated: u64,
 }
 
@@ -231,7 +232,7 @@ impl FaceFacts {
         };
         for (i, a) in face.abilities.iter().enumerate() {
             facts.mana_flags |= reads_of_mana_spent(a);
-            if a.kind() == AbilityKind::Activated {
+            if a.kind() == AbilityKind::Activated && !a.is_special_action_of_a_permanent() {
                 facts.activated |= 1 << i;
             }
             if a.kind() == AbilityKind::ManaChange {

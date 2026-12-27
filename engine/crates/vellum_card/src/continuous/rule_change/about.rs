@@ -223,6 +223,8 @@ impl Governed {
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
             | Governed::CantSearchLibraryByOpponents
+            | Governed::SearchLibraries
+            | Governed::Ignored
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
             | Governed::IgnoreOpponentHexproof

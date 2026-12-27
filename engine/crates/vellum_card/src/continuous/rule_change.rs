@@ -50,7 +50,9 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
-pub use shared::{CANT_BE_COUNTERED, DETAINED, GOADED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS};
+pub use shared::{
+    CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
+};
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
@@ -617,13 +619,8 @@ pub enum Governed {
         blockers: Objects,
         attackers: Objects,
     },
-    /// These creatures assign combat damage as `by` says rather than equal to their power
-    /// ([CR 510.1a]): "Each attacking creature and each blocking creature assigns combat
-    /// damage equal to its power." Made with [`When::AsUsual`], for "you". Doran, the Siege
-    /// Tower says it of each creature (`Objects::All` on the battlefield, read from the
-    /// permanents that say it), Rhox of itself, and Ophidian's trigger of itself for the turn.
-    ///
-    /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
+    /// These creatures assign combat damage as `by` says rather than equal to their power.
+    /// [Rules](combat_docs#assignscombatdamage).
     AssignsCombatDamage { creatures: Objects, by: Assigns },
     /// These creatures station permanents using their toughness rather than their power, as
     /// [`Assigns::Toughness`] says ([CR 702.184c]): "Static abilities may modify the result of a
@@ -829,6 +826,10 @@ pub enum Governed {
     ExtraDevotion(u32),
     /// Spells and abilities opponents control can't cause their controller to search their library ([rules](opponent_docs#cantsearchlibrarybyopponents)).
     CantSearchLibraryByOpponents,
+    /// "Players can't search libraries" ([rules](opponent_docs#searchlibraries)).
+    SearchLibraries,
+    /// The permanent whose effect a player ignores ([rules](opponent_docs#ignored)).
+    Ignored,
     /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).
     CantCauseDiscardOrSacrifice,
     /// Spells and abilities opponents control can't cause you to sacrifice permanents ([rules](opponent_docs#cantcausesacrifice)).

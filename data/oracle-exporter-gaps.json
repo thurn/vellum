@@ -10429,5 +10429,17 @@
     "card": "Tracker's Instincts",
     "scenario": "generated 2: cast with options 1 from the graveyard",
     "gap": "XMage casts a card for its own flashback cost through a question our script does not answer (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leonin Arbiter",
+    "scenario": "a player pays for an opponent's Leonin Arbiter and then searches",
+    "gap": "The script finds no command for the special action that pays {2} to ignore the effect: it looks for an activated ability of the card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leonin Arbiter",
+    "scenario": "a player pays for an opponent's Leonin Arbiter and then searches",
+    "gap": "The script finds an ability by its cost at the start of an Oracle line, and paying {2} to ignore the effect is a special action written inside a sentence."
   }
 ]

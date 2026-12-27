@@ -153,6 +153,14 @@
 //! names no objects: each effect that started it is about one creature and was made by
 //! one player.
 //!
+//! # `AssignsCombatDamage`
+//!
+//! These creatures assign combat damage as `by` says rather than equal to their power
+//! ([CR 510.1a]): "Each attacking creature and each blocking creature assigns combat damage equal
+//! to its power." Made with [`When::AsUsual`], for "you". Doran, the Siege Tower says it of each
+//! creature (`Objects::All` on the battlefield, read from the permanents that say it), Rhox of
+//! itself, and Ophidian's trigger of itself for the turn.
+//!
 //! # `Alone`
 //!
 //! "[Creatures] can't attack or block alone": a restriction on each of these creatures
@@ -349,6 +357,7 @@
 //! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 //! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 //! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+//! [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
 //! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
 //! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b

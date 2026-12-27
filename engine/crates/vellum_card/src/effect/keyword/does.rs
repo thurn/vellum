@@ -35,6 +35,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
@@ -91,6 +92,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)

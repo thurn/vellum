@@ -31,6 +31,23 @@
 //! player searches their library" abilities; subsequent non-search instructions such as shuffling
 //! still resolve. Ashiok, Dream Render says it.
 //!
+//! # `SearchLibraries`
+//!
+//! "Players can't search libraries." ([CR 701.23], [CR 101.2]). Made with
+//! [`crate::When::Never`], and the players are those who can't search, whoever controls the spell
+//! or ability that tells them to and whoever owns the library. A search that is stopped finds
+//! nothing, shows no card and is no search for the abilities that trigger on one. The instructions
+//! after it, such as shuffling, still happen. Asked of the permanents that say it, so that a player
+//! can ignore one of them ([`Governed::Ignored`]) and not another. Leonin Arbiter.
+//!
+//! # `Ignored`
+//!
+//! The effect of a permanent's static ability that one player ignores ([CR 116.2d]): "Some effects
+//! from static abilities allow a player to take an action to ignore the effect from that ability
+//! for a duration." Only [`crate::KeywordEffect::IgnoreThis`] starts it, as [`super::IGNORED`], on
+//! the permanent whose effect is ignored, with the seat of the player who ignores it, so it names
+//! no objects. The rules that read a ban which players may ignore ask for it.
+//!
 //! # `CantCauseDiscardOrSacrifice`
 //!
 //! "Spells and abilities your opponents control can't cause you to discard cards or sacrifice
@@ -132,6 +149,7 @@
 //! resolves, so a land that stops being a creature is protected again. Detection Tower says it.
 //!
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+//! [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
 //! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
 //! [CR 115.1a]: https://yawgatog.com/resources/magic-rules/#R1151a
 //! [CR 115.1b]: https://yawgatog.com/resources/magic-rules/#R1151b

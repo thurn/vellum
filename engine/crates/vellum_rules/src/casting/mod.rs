@@ -104,7 +104,7 @@ pub use legal::{
     Action, Failure, castable_from_graveyard, life_cost_for_mana, miracle_payable,
     only_aftermath_from_graveyard, payable_responses, phyrexian_least_life, pointless, why,
 };
-pub(crate) use legal::{priority_options, refusal};
+pub(crate) use legal::{priority_options, refusal, why::special_action_failure};
 pub(crate) use parts::raise_foraged;
 pub use parts::{choosing_materials, exact_total_being_paid};
 pub use parts::{mana_before_parts, may_tap_more, quality_being_beheld};

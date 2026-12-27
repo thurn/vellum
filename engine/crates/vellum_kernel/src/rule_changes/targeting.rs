@@ -3,20 +3,41 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Colors, Filter, Governed, Objects, Types, When, Words, Zone};
+use vellum_card::{
+    Colors, Filter, Governed, Objects, Players, RuleChange, Types, When, Words, Zone,
+};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
-/// The kind of `what`, a change to opponent search or discard/sacrifice restrictions.
-pub(super) fn of_opponent_restriction(what: Governed, when: When) -> Result<RuleKind, Unchecked> {
-    match (what, when) {
+/// The kind of `rule`, a ban on searching libraries, a restriction on what opponents' spells and
+/// abilities make a player discard or sacrifice, or the mark of a player who ignores an effect.
+pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
+    let kind = match (rule.what, rule.when) {
         (Governed::CantSearchLibraryByOpponents, When::Never) => {
-            Ok(RuleKind::CantSearchLibraryByOpponents)
+            RuleKind::CantSearchLibraryByOpponents
         }
         (Governed::CantCauseDiscardOrSacrifice | Governed::CantCauseSacrifice, When::Never) => {
-            Ok(RuleKind::CantCauseDiscardOrSacrifice)
+            RuleKind::CantCauseDiscardOrSacrifice
         }
-        _ => Err(Unchecked::Rule),
+        (Governed::SearchLibraries, When::Never) => RuleKind::CantSearchLibraries,
+        // Of the permanent an effect marks, never of a static ability's
+        // ([`super::number::named_by`]).
+        (Governed::Ignored, When::AsUsual) => {
+            return if matches!(rule.players, Players::You) {
+                Ok(RuleKind::Ignored)
+            } else {
+                Err(Unchecked::Players)
+            };
+        }
+        _ => return Err(Unchecked::Rule),
+    };
+    if matches!(
+        rule.players,
+        Players::You | Players::EachOpponent | Players::EachPlayer
+    ) {
+        Ok(kind)
+    } else {
+        Err(Unchecked::Players)
     }
 }
 

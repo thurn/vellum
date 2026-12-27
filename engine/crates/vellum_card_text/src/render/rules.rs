@@ -473,6 +473,9 @@ impl Ctx {
                 };
                 return format!("{whose} maximum hand size is {change}");
             }
+            Governed::SearchLibraries | Governed::Ignored => {
+                return steps::search_ban(rule, &who);
+            }
             // "You can't play lands."
             Governed::PlayLands => {
                 if rule.players == Players::EachPlayer {

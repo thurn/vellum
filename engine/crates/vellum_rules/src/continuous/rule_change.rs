@@ -39,6 +39,7 @@ pub(crate) mod groups;
 mod hexproof;
 mod legends;
 mod lethal;
+mod library_search;
 mod locks;
 mod makers;
 mod more_blocks;
@@ -76,6 +77,7 @@ pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof};
 pub(crate) use legends::exempt_legends;
 pub(crate) use lethal::judged_by_power;
 pub use lethal::lethal_total;
+pub(crate) use library_search::cant_search;
 pub(crate) use locks::{
     Lock, card_mana_locked, loyalty_alone, loyalty_prohibited, mana_locked, only_loyalty,
     prohibitions, simple_lock_types, unprohibited,
@@ -85,9 +87,9 @@ pub(crate) use makers::{
     unused_library_maker, unused_library_makers, unused_this_turn,
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
+use opponent_rules::cant_search_own_library;
 pub(crate) use opponent_rules::{
-    Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice,
-    cant_search_own_library, without_untargetable,
+    Targeting, asks_what_targets, cant_cause_discard, cant_cause_sacrifice, without_untargetable,
 };
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
@@ -314,6 +316,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
+        | Governed::SearchLibraries
+        | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)

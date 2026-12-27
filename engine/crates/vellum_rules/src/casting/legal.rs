@@ -55,7 +55,7 @@ mod spent;
 pub(crate) mod split_second;
 pub(crate) mod their_library;
 mod ways;
-mod why;
+pub(super) mod why;
 mod window;
 pub use why::{Action, Failure, why};
 

@@ -9,6 +9,7 @@ use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::engine::{interchangeable, playable_lands};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::state::{Pending, State, Zone};
@@ -138,6 +139,16 @@ pub fn why<L: Layout>(
         if a.kind() == AbilityKind::Mana {
             printed_mana |= a.produces().colors;
         }
+        // A special action of a permanent is no activated ability, so nothing that stops those
+        // stops it, and any player may take it.
+        if a.is_special_action_of_a_permanent() {
+            let problem = match no_priority {
+                Some(reason) => Some(reason),
+                None => crate::game::ignoring::failure(s, t, player, slot, id, a)?,
+            };
+            actions.push((Action::Activate(id), problem));
+            continue;
+        }
         // An ability for the controller's opponents asks for its player itself, and one for any
         // player asks nothing.
         let control = control.filter(|_| !a.is_for_others());
@@ -218,4 +229,23 @@ fn mana_failure<L: Layout>(
     } else {
         Ok(activation::tap_failure(s, t, slot).or(Some(Failure::Cost)))
     }
+}
+
+/// Why `player`, who has priority, can't pay for the special action `a` of the permanent in `slot`
+/// now, if they can't: what [`crate::game::ignoring`] asks of it, which no ban on activating
+/// abilities reaches.
+#[cold]
+#[inline(never)]
+pub(crate) fn special_action_failure<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> Result<Option<Failure>, Full> {
+    let now = Situation::<L>::of(player);
+    let failure = activation::activation_failure::<L, true, true>(s, t, &now, slot, ability, a);
+    now.complete()?;
+    Ok(failure)
 }

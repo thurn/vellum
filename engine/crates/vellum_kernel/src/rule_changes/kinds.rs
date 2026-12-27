@@ -194,8 +194,8 @@ impl RuleKind {
     /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`], [`RuleKind::CantAttack`],
     /// [`RuleKind::CantBlock`], [`RuleKind::StaysTapped`], which the untap step reads of
     /// each permanent, [`RuleKind::CantPhaseIn`], [`RuleKind::PermanentCantGetAnyCounters`], which
-    /// putting a counter on it reads, and [`RuleKind::CantActivateOn`], which activating one of its
-    /// abilities reads). "Can't be attacked" is read of the planeswalker's own abilities alone, so
+    /// putting a counter on it reads, [`RuleKind::CantActivateOn`], which activating one of its
+    /// abilities reads, and [`RuleKind::Ignored`], which the ban it is about reads). "Can't be attacked" is read of the planeswalker's own abilities alone, so
     /// only a static ability makes it.
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
@@ -211,6 +211,7 @@ impl RuleKind {
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn
                 | RuleKind::ActivatesLoyaltyTwice
+                | RuleKind::Ignored
         ) || (self.is_combat()
             && !self.of_players()
             && !matches!(
@@ -246,6 +247,7 @@ impl RuleKind {
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
+                | RuleKind::CantSearchLibraries
                 | RuleKind::ReachAgainst
         )
     }

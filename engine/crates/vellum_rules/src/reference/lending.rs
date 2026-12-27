@@ -253,6 +253,10 @@ fn lent_by_cards<L: Layout>(
 
 /// Whether a lending effect of `which` gives `a`.
 fn is_lent(which: Lends, a: &Ability) -> bool {
+    // A special action of a permanent is no activated ability (see CR 116.2).
+    if a.is_special_action_of_a_permanent() {
+        return false;
+    }
     match which {
         Lends::NonloyaltyAnyColor => {
             matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) && !a.is_loyalty()

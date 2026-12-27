@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::Governed;
+use crate::continuous::{Governed, RuleChange};
 use crate::effect::{Effect, Players};
 
 impl Ctx {
@@ -73,6 +73,16 @@ pub(super) fn no_graveyard_targets(players: Players) -> String {
         " your opponents control"
     };
     format!("cards in graveyards can't be the targets of spells or abilities{whose}")
+}
+
+/// "Players can't search libraries.", and what a player who ignores an effect is under, which no
+/// card says of a rule change by itself.
+pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {
+    match (rule.what, rule.players) {
+        (Governed::Ignored, _) => format!("{who} ignore this effect"),
+        (_, Players::EachPlayer) => "players can't search libraries".to_owned(),
+        _ => format!("{who} can't search libraries"),
+    }
 }
 
 /// Renders opponent-controlled rule restrictions and hexproof bypasses.

@@ -579,6 +579,17 @@ pub enum RuleKind {
     /// Spells and abilities controlled by affected players can't cause their controller to search
     /// their library (see CR 701.23, see CR 101.2). Asked inside library search.
     CantSearchLibraryByOpponents,
+    /// The players this applies to can't search libraries (see CR 701.23, see CR 101.2), whoever
+    /// controls the spell or ability that tells them to. Asked of the permanents that say it, as a
+    /// player would search, since a player may ignore one of them ([`RuleKind::Ignored`]).
+    CantSearchLibraries,
+    /// A player ignores the effect of the static ability of the permanent this is on (see
+    /// [CR 116.2d]): "Some effects from static abilities allow a player to take an action to ignore
+    /// the effect from that ability for a duration." Only a resolving effect starts it, with the
+    /// seat of that player as its number ([`crate::state::Continuous::RuleBy`]).
+    ///
+    /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
+    Ignored,
     /// Spells and abilities controlled by an opponent of an affected player can't cause that
     /// player to discard cards or sacrifice permanents (see CR 701.9, see CR 701.21, see CR 101.2).
     CantCauseDiscardOrSacrifice,

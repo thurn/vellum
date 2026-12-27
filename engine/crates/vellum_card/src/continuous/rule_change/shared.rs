@@ -14,6 +14,14 @@ pub static GOADED: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
+/// The rule change [`crate::KeywordEffect::IgnoreThis`] starts on the permanent whose effect a player
+/// ignores ([`Governed::Ignored`]).
+pub static IGNORED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Ignored,
+    when: When::AsUsual,
+};
+
 /// What [`crate::KeywordEffect::Detain`] starts on each permanent it detains
 /// ([CR 701.35a](https://yawgatog.com/resources/magic-rules/#R70135a)): "that permanent can’t
 /// attack or block and its activated abilities can’t be activated." Mana abilities are activated

@@ -55,8 +55,11 @@ fn gives(which: Lends, only_mana: bool, ability: &Ability) -> bool {
         return false;
     }
     match ability.kind() {
+        // A special action that is written as an ability of a permanent is no activated ability (see
+        // CR 116.2).
         AbilityKind::Activated => {
             which.activated()
+                && !ability.is_special_action_of_a_permanent()
                 && match which {
                     Lends::NonloyaltyAnyColor => !ability.is_loyalty(),
                     Lends::Loyalty => ability.is_loyalty(),

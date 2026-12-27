@@ -613,7 +613,8 @@ pub(crate) fn change_mana_instruction<L: Layout>(
 /// (`vellum_kernel`'s `RuleKind::started_on_a_permanent`).
 ///
 /// "You may activate ... twice this turn" is for that "you" alone, so the entry keeps the
-/// controller of what started it ([`Continuous::RuleBy`]).
+/// controller of what started it ([`Continuous::RuleBy`]). So does an effect that one player
+/// ignores.
 ///
 /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
 pub fn change_rule_about<L: Layout>(
@@ -630,7 +631,7 @@ pub fn change_rule_about<L: Layout>(
         Governed::OfPermanents {
             rule: PermanentRule::ActivateLoyaltyTwice,
             ..
-        }
+        } | Governed::Ignored
     ) {
         // A seat's index is below the most players a game seats.
         #[allow(clippy::cast_possible_truncation)]

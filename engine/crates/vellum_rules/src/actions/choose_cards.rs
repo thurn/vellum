@@ -64,13 +64,10 @@ pub(crate) fn cards_instruction<L: Layout>(
     {
         // See [CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "When a rule or
         // effect allows or directs something to happen, and another effect states that it
-        // can't happen, the 'can't' effect takes precedence." A player whose own spell or
-        // ability can't cause them to search their library finds nothing there, and hasn't
-        // searched it.
-        if player == owner
-            && player == run.you()
-            && rule_change::cant_search_own_library(run.state(), run.scene().t, player)
-        {
+        // can't happen, the 'can't' effect takes precedence." A player who can't search the
+        // library finds nothing there, and hasn't searched it.
+        let you = run.you();
+        if rule_change::cant_search(run.game(), player, owner, you)? {
             candidates &= !run.state().zone(ZoneKey::Of(owner, Zone::Library));
         } else {
             let (game, _) = run.resolving();

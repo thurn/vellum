@@ -173,8 +173,8 @@ pub(super) fn instruction<L: Layout>(
             }
         }
         // So is a run that begins with one: "you may search your library for a Plains card ....
-        // If you search your library this way, shuffle." When a rule stops the controller from
-        // searching their own library, they can't choose to search (see CR 608.2d, see CR 101.2).
+        // If you search your library this way, shuffle." When a rule stops the player who would
+        // search, the search can't be chosen (see CR 608.2d, see CR 101.2).
         Effect::Search {
             player: searchers,
             filter,
@@ -190,20 +190,27 @@ pub(super) fn instruction<L: Layout>(
                 ..,
             ],
         ) => {
-            if player == run.you()
-                && run.one(searchers) == Some(player)
-                && crate::continuous::rule_change::cant_search_own_library(
-                    run.state(),
-                    run.scene().t,
-                    player,
-                )
+            if let Some(searcher) = run.one(searchers)
+                && cant_search(run, searcher, searcher)?
             {
                 return run.carry_out_or_nothing(None);
             }
             described = filter;
             (MAY_SEARCH, Bitboard::EMPTY)
         }
-        Effect::SearchZones { filter, .. } => {
+        Effect::SearchZones {
+            searcher,
+            owner,
+            zones,
+            filter,
+            ..
+        } => {
+            if zones == [Zone::Library]
+                && let (Some(searcher), Some(owner)) = (run.one(searcher), run.one(*owner))
+                && cant_search(run, searcher, owner)?
+            {
+                return run.carry_out_or_nothing(None);
+            }
             described = filter;
             (MAY_SEARCH, Bitboard::EMPTY)
         }
@@ -744,4 +751,14 @@ fn gets_nothing<L: Layout>(
     // An instruction before this one may have changed what the layers read.
     layers::refresh(game.state, game.table, game.sink)?;
     Ok(players.all(|who| rule_change::cant_get_counters(game.state, game.table, who, kind)))
+}
+
+/// Whether something stops `searcher` from searching `owner`'s library as this resolves.
+fn cant_search<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    searcher: Seat,
+    owner: Seat,
+) -> Result<bool, Stop> {
+    let you = run.you();
+    Ok(rule_change::cant_search(run.game(), searcher, owner, you)?)
 }

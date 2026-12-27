@@ -117,6 +117,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::CantSearchLibraryByOpponents
+        | Governed::SearchLibraries
+        | Governed::Ignored
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
@@ -754,6 +756,8 @@ impl RuleChange {
                 "unable to have their spells and abilities cause them to search their library"
                     .to_owned()
             }
+            (Governed::SearchLibraries, _) => "unable to search libraries".to_owned(),
+            (Governed::Ignored, _) => "ignoring the effect of a permanent".to_owned(),
             (Governed::CantCauseDiscardOrSacrifice, _) => {
                 "protected from opponents' spells and abilities causing discard or sacrifice"
                     .to_owned()
