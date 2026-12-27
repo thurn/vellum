@@ -311,6 +311,7 @@ impl Evaluate for Filter {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredUnderYouThisTurn
             | Filter::HasFlashback
             | Filter::HasFreerunning
@@ -574,6 +575,7 @@ fn matches_printed(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

@@ -601,10 +601,8 @@ pub const fn wish_onto_library() -> Effect {
     })
 }
 
-/// [`Effect::Search`] for one card. [`Found`] says where it goes and when to shuffle.
-///
-/// "[Player] searches their library for [count] [filter] cards" ([`Found`] says
-/// where the cards go and when the library is shuffled)
+/// [`Effect::Search`] for one card: "[player] searches their library for a [filter] card"
+/// ([`Found`] says where the card goes and when the library is shuffled)
 /// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "To search for a
 /// card in a zone, look at all cards in that zone (even if it's a hidden zone) and find
 /// a card that matches the given description." When the search states a quality (a filter
@@ -703,6 +701,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

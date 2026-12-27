@@ -45,6 +45,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn
@@ -193,6 +194,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

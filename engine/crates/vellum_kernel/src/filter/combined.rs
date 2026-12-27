@@ -174,6 +174,9 @@ pub(super) fn combined<L: Layout>(
         Filter::DealtDamageByMatchingThisTurn(by) => s.has_met(t, slot, Met::DamagedBy(by), you),
         Filter::BlockedOrBlockedByMatchingThisTurn(by) => s.has_met(t, slot, Met::Blocked(by), you),
         Filter::DealtCombatDamageToYouThisTurn => s.combat_damaged(slot).contains(you),
+        Filter::DealtDamageToYouThisTurn => {
+            !crate::layout::Number::is_zero(s.damage_dealt_to(s.object_ref(slot), you))
+        }
         // Counted as each source dealt the damage, whatever became of it since (see CR 608.2i).
         Filter::ControlledByDealtCombatDamageBy { sources, at_least } => {
             s.object(slot).on_battlefield()
@@ -588,6 +591,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::ActivatedThisTurn

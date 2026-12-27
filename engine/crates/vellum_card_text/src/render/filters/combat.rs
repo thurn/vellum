@@ -52,6 +52,8 @@ pub(super) fn add_history(noun: &mut Noun, filter: Filter) {
             "that entered the battlefield under your control this turn"
         }
         Filter::PutIntoGraveyardThisCombat => "that was put into a graveyard this combat",
+        Filter::DealtCombatDamageToYouThisTurn => "that dealt combat damage to you this turn",
+        Filter::DealtDamageToYouThisTurn => "that dealt damage to you this turn",
         _ => return,
     };
     noun.suffix(did.to_owned());

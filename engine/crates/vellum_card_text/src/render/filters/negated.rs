@@ -104,6 +104,9 @@ impl Ctx {
             Filter::DealtCombatDamageToYouThisTurn => {
                 noun.suffix("that didn't deal combat damage to you this turn".to_owned());
             }
+            Filter::DealtDamageToYouThisTurn => {
+                noun.suffix("that didn't deal damage to you this turn".to_owned());
+            }
             Filter::DealtDamageByMatchingThisTurn(by) => {
                 noun.suffix(format!("not dealt damage {}", self.damaged_by(*by)));
             }

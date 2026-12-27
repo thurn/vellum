@@ -447,13 +447,13 @@ pub enum Filter {
     /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
     BlockedOrBlockedByMatchingThisTurn(&'static Filter),
     /// "That dealt combat damage to you this turn": a permanent that dealt combat damage this
-    /// turn to the player this filter is read for ([CR 510.2]): "all combat damage that’s been
-    /// assigned is dealt simultaneously." Damage to a planeswalker or battle is not dealt to the
-    /// player. One that left and returned is a new object that has dealt none (see CR 400.7).
-    /// Witch-king of Angmar.
-    ///
-    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    /// turn to the player this filter is read for (see CR 510.2). Damage to a planeswalker or
+    /// battle is not dealt to the player. One that left and returned is a new object that has
+    /// dealt none (see CR 400.7). Witch-king of Angmar.
     DealtCombatDamageToYouThisTurn,
+    /// "That dealt damage to you this turn": as [`Filter::DealtCombatDamageToYouThisTurn`], but
+    /// of any damage, in combat or not (see CR 120.2). Spear of Heliod.
+    DealtDamageToYouThisTurn,
     /// A permanent controlled by a player who was dealt combat damage by at least `at_least`
     /// distinct creatures matching `sources` this turn (see CR 510.2). One that dealt it twice
     /// counts once. Each is read for its controller as it deals the damage. Admiral Beckett Brass.

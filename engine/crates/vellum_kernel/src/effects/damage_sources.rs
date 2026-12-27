@@ -76,8 +76,9 @@ impl<L: Layout> State<L> {
     }
 
     /// How much damage `source` has dealt `player` this turn
-    /// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]), also once it has left. With
-    /// none noted, one AND.
+    /// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`],
+    /// [`vellum_card::Filter::DealtDamageToYouThisTurn`]), also once it has left. With none
+    /// noted, one AND.
     #[inline]
     pub fn damage_dealt_to(&self, source: ObjectRef<L>, player: Seat) -> L::Count {
         (self.effects.of(Kinds::DAMAGE_SOURCE).iter())

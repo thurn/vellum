@@ -314,6 +314,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::ControlledByDealtCombatDamageBy { .. }
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::DealtDamageToYouThisTurn
             | Filter::EnteredUnderYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

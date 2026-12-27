@@ -391,9 +391,6 @@ impl Ctx {
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that dealt damage this turn".to_owned());
             }
-            Filter::DealtCombatDamageToYouThisTurn => {
-                noun.suffix("that dealt combat damage to you this turn".to_owned());
-            }
             Filter::DealtDamageByMatchingThisTurn(by) => {
                 noun.suffix(format!("dealt damage {}", self.damaged_by(*by)));
             }
@@ -420,6 +417,8 @@ impl Ctx {
             | Filter::AttackedThisCombat
             | Filter::EnteredThisTurn
             | Filter::EnteredUnderYouThisTurn
+            | Filter::DealtCombatDamageToYouThisTurn
+            | Filter::DealtDamageToYouThisTurn
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();

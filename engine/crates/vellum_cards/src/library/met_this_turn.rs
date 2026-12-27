@@ -2,8 +2,9 @@
 //! by a Spider you controlled" ([`vellum_card::Filter::DealtDamageByMatchingThisTurn`]), one that
 //! "blocked or was blocked by a legendary creature this turn"
 //! ([`vellum_card::Filter::BlockedOrBlockedByMatchingThisTurn`]), one that "blocked this turn"
-//! ([`vellum_card::Filter::BlockedThisTurn`]) and one that "dealt combat damage
-//! to you this turn" ([`vellum_card::Filter::DealtCombatDamageToYouThisTurn`]). The copy that
+//! ([`vellum_card::Filter::BlockedThisTurn`]), one that "dealt combat damage
+//! to you this turn" ([`vellum_card::Filter::DealtCombatDamageToYouThisTurn`]) and one that "dealt
+//! damage to you this turn" ([`vellum_card::Filter::DealtDamageToYouThisTurn`]). The copy that
 //! Shelob makes also "loses all other card types" ([`vellum_card::CopyChange::SetCardTypes`]).
 
 use vellum_card::Subtype;
@@ -17,6 +18,7 @@ const SHELOB: &str = names::SHELOB_CHILD_OF_UNGOLIANT;
 const WITCH_KING: &str = names::WITCH_KING_OF_ANGMAR;
 const CANNOT_PASS: &str = names::YOU_CANNOT_PASS;
 const BARRAGE: &str = names::SIZZLING_BARRAGE;
+const SPEAR: &str = names::SPEAR_OF_HELIOD;
 
 /// A 2/4 Spider.
 const SPIDER: &str = names::GIANT_SPIDER;
@@ -32,6 +34,9 @@ const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
 const CLOUDSHIFT: &str = names::CLOUDSHIFT;
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
+/// "{T}: This creature deals 1 damage to any target."
+const SORCERER: &str = names::PRODIGAL_SORCERER;
+const WALKER: &str = props::PLANESWALKER.card;
 
 /// Whether player 0 can cast Sizzling Barrage from their hand.
 const fn can_barrage(available: bool) -> Action {
@@ -276,9 +281,125 @@ pub const DEALT_COMBAT_DAMAGE_TO_YOU: &[Scenario] = &[
         ]),
 ];
 
+/// Any damage counts, in combat or not, but only damage dealt this turn to the player who controls
+/// Spear of Heliod, and only by the creature that is still the same object.
+pub const DEALT_DAMAGE_TO_YOU: &[Scenario] = &[
+    Scenario::new("Spear of Heliod destroys an attacker that damaged you and not a blocked one")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, THOPTER, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[BEARS, GIANT, LEGEND])
+        .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(BEARS),
+            THEM.attacks_with(GIANT),
+            THEM.attacks_with(LEGEND),
+            ME.chooses(DecisionKind::Blocker, THOPTER),
+            ME.chooses(DecisionKind::BlockTarget, GIANT),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.life(16),
+            THEM.controls(GIANT, 1),
+            THEM.passes(),
+            ME.activates(SPEAR, 1),
+            ME.deciding(DecisionKind::Target, 2),
+            // Nobody can respond, so the ability resolves at once.
+            ME.targets(BEARS),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.controls(GIANT, 1),
+            THEM.controls(LEGEND, 1),
+        ]),
+    Scenario::new("Spear of Heliod has no target when the only attacker was blocked")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, THOPTER, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[GIANT])
+        .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(GIANT),
+            ME.chooses(DecisionKind::Blocker, THOPTER),
+            advance_to(2, TurnStep::PostcombatMain),
+            ME.life(20),
+            THEM.passes(),
+            ME.can_activate(SPEAR, false),
+        ]),
+    Scenario::new("Spear of Heliod destroys a creature whose ability damaged you")
+        .interaction(&[SORCERER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[SORCERER, BEARS])
+        .actions(&[
+            THEM.activates(SORCERER, 0),
+            THEM.targets_player(ME),
+            Resolve,
+            ME.life(19),
+            THEM.passes(),
+            // The Sorcerer is the only target, and nobody can respond.
+            ME.activates(SPEAR, 1),
+            THEM.has(Zone::Graveyard, SORCERER, 1),
+            THEM.controls(BEARS, 1),
+        ]),
+    Scenario::new("Spear of Heliod has no target when the damage was dealt to your planeswalker")
+        .interaction(&[SORCERER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, WALKER, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[SORCERER])
+        .actions(&[
+            THEM.activates(SORCERER, 0),
+            THEM.targets(WALKER),
+            Resolve,
+            ME.has_loyalty(WALKER, 2),
+            THEM.passes(),
+            ME.can_activate(SPEAR, false),
+        ]),
+    Scenario::new("Spear of Heliod has no target when the damage was dealt to another player")
+        .interaction(&[SORCERER])
+        .battlefield(P0, &[SPEAR, SORCERER, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[THOPTER])
+        .actions(&[
+            ME.activates(SORCERER, 0),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(19),
+            ME.can_activate(SPEAR, false),
+        ]),
+    Scenario::new("Spear of Heliod has no target once the turn of the damage is over")
+        .interaction(&[SORCERER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[SORCERER])
+        .hand(P0, &[THOPTER])
+        .actions(&[
+            THEM.activates(SORCERER, 0),
+            THEM.targets_player(ME),
+            Resolve,
+            THEM.passes(),
+            ME.can_activate(SPEAR, true),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.can_activate(SPEAR, false),
+        ]),
+    Scenario::new("Spear of Heliod has no target once the creature has left and returned")
+        .interaction(&[SORCERER, CLOUDSHIFT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SPEAR, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[SORCERER, PLAINS])
+        .hand(P1, &[CLOUDSHIFT])
+        .actions(&[
+            THEM.activates(SORCERER, 0),
+            THEM.targets_player(ME),
+            Resolve,
+            ME.life(19),
+            THEM.casts(CLOUDSHIFT),
+            Resolve,
+            THEM.controls(SORCERER, 1),
+            THEM.passes(),
+            ME.can_activate(SPEAR, false),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SHELOB, DAMAGED_BY_YOUR_SPIDER),
     (CANNOT_PASS, BLOCKED_A_LEGEND),
     (BARRAGE, BLOCKED),
     (WITCH_KING, DEALT_COMBAT_DAMAGE_TO_YOU),
+    (SPEAR, DEALT_DAMAGE_TO_YOU),
 ];

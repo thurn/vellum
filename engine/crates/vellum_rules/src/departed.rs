@@ -93,6 +93,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
+        | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::HasDealtDamage
         | Filter::WithCounter(_)

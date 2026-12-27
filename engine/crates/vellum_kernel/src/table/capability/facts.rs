@@ -510,7 +510,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::CombatDamageDealt.bit()
         }
         // Noted where a game notes any damage dealt to a player.
-        Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_)) => {
+        Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_))
+        | Node::Filter(Filter::DealtDamageToYouThisTurn) => {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
         Node::Amount(Amount::DamageBySourceThisTurn(_)) => Capability::DamageBySource.bit(),
