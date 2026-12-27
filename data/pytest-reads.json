@@ -465,7 +465,9 @@
       "client/.cargo/config.toml",
       "engine/.cargo/config.toml",
       "engine/cards",
-      "ignite/checks"
+      "ignite.toml",
+      "ignite/checks",
+      "tools/src/vellum_tools/ignite/rest.py"
     ],
     "tools/tests/test_ignite_inputs.py": [
       "data/pytest-reads.json",
