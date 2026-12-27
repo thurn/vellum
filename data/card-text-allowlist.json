@@ -10906,5 +10906,16 @@
       "back"
     ],
     "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Whispering Madness": {
+    "reason": "wording",
+    "note": "The greatest number of cards in any hand is found before the discards and every player draws that many, which is the greatest number of cards a player discarded this way.",
+    "missing": [
+      "discarded",
+      "greatest"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }
