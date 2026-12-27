@@ -1,16 +1,15 @@
 //! The expert system's card knowledge, pinned on hand-built positions (Milestone 1 decision
-//! 6), and its strength against the random agent.
+//! 6).
 
-use crate::common::{pairing, play};
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::ObjectAbility;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Observation, Opt, Outcome, Profile,
-    Replay, Scratch, Seat, Slot, State, Step, TurnStep, ZoneKey, apply, next, view,
+    Replay, Scratch, Slot, State, Step, TurnStep, ZoneKey, apply, next, view,
 };
 use vellum_scenario::{P0, P1, Permanent, Scenario, position};
-use vellum_search::{Agent, AgentDecision, ExpertAgent, RandomAgent};
+use vellum_search::{Agent, AgentDecision, ExpertAgent};
 
 const ISLAND: &str = names::ISLAND;
 const PLAINS: &str = names::PLAINS;
@@ -713,28 +712,4 @@ fn teferi_hero_does_not_draw_from_a_thin_library() {
     };
     assert!(plus_one(&scenario(DEEP)));
     assert!(!plus_one(&scenario(&[PLAINS, ISLAND, PLAINS])));
-}
-
-/// Expert against random, seats alternated. The CLI's 400-game tournament measures the gate
-/// (at least 97% in the cb8d5d5f mirror); this pins a smaller seeded sample, with room for its
-/// luck: 40 of 40, at 98.8% over 400, once retuned for the mirror's cards.
-#[test]
-fn expert_beats_random() {
-    let t = pairing(0);
-    let games = 40;
-    let mut wins = 0;
-    for seed in 0..games {
-        let expert = if seed % 2 == 0 { Seat::P0 } else { Seat::P1 };
-        let mut agents: [Box<dyn Agent>; 2] = [
-            Box::new(ExpertAgent::new(&t, seed)),
-            Box::new(RandomAgent::new(seed)),
-        ];
-        if expert == Seat::P1 {
-            agents.swap(0, 1);
-        }
-        let mut s = State::new(&t, seed, Profile::SMART).unwrap();
-        let outcome = play(&t, &mut s, &mut Scratch::new(), &mut agents, |_, _| {});
-        wins += u64::from(outcome == Outcome::Win(expert));
-    }
-    assert!(wins * 20 >= games * 19, "expert won {wins} of {games}");
 }
