@@ -146,8 +146,11 @@ impl Split {
         // A card picked for the face-down pile without this prompt is not offered again, though a
         // card like it still is.
         let picked = |slot: ObjectId| table.object(slot).is_some_and(|o| o.hidden_pick);
-        let offered_here =
-            |&slot: &ObjectId| !picked(slot) && !table.takes(&[slot], &offered).is_empty();
+        // So is one of several permanents that are alike, which the decision names.
+        let piled = |slot: ObjectId| on_battlefield && prompt.about.contains(&slot);
+        let offered_here = |&slot: &ObjectId| {
+            !picked(slot) && !piled(slot) && !table.takes(&[slot], &offered).is_empty()
+        };
         let mut cards: Vec<ObjectId> = if skipping {
             (laid.into_iter().filter(offered_here))
                 .take(usize::from(count))

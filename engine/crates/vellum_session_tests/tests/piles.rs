@@ -10,7 +10,7 @@ use crate::play;
 use play::Play;
 use vellum_cards::names::{
     CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, HOSTILE_NEGOTIATIONS,
-    INTRUDE_ON_THE_MIND, ISLAND, LIGHTNING_BOLT, PLAINS, SWAMP,
+    INTRUDE_ON_THE_MIND, ISLAND, LIGHTNING_BOLT, MOUNTAIN, PLAINS, SWAMP, WHIMS_OF_THE_FATES,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, Layout, Observation, Opt, TurnStep};
@@ -246,4 +246,41 @@ fn both_exiled_piles_show_their_cards_to_who_turns_one_up() {
             assert!(play.object(card).name.is_some(), "{}", play.prompt());
         }
     }
+}
+
+/// Permanents separated into three piles are asked for in two prompts of two piles each. The
+/// second lists as many lands as the first left, though those of the first pile are like them.
+#[test]
+fn the_second_of_three_piles_is_taken_from_what_the_first_left() {
+    let mine = Scenario::new("whims")
+        .battlefield(P0, &[MOUNTAIN; 6])
+        .hand(P0, &[WHIMS_OF_THE_FATES])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[ISLAND; 4]);
+    let mut play = Play::scenario(&mine);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let listed = |play: &Play| -> Vec<ObjectId> {
+        assert!(play.decision().prompt.is(Purpose::SeparateRevealed));
+        let ShapeBody::Split { piles } = &play.decision().prompt.body else {
+            panic!("two piles:\n{}", play.prompt());
+        };
+        assert!(piles[0].cards.is_empty(), "{}", play.prompt());
+        piles[1].cards.clone()
+    };
+    let lands = listed(&play);
+    assert_eq!(lands.len(), 6, "{}", play.prompt());
+    play.on(lands[1]);
+    play.on(lands[4]);
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    let left = listed(&play);
+    assert_eq!(left.len(), 4, "{}", play.prompt());
+    play.on(left[0]);
+    play.on(left[3]);
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    // Each pile has two lands, so two are sacrificed whichever chance chose.
+    let gone = play.named(MOUNTAIN, ZoneName::Graveyard, Side::YOU);
+    assert_eq!(gone.len(), 2);
 }

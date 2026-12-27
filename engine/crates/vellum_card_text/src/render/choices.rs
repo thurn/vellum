@@ -170,6 +170,16 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
+                let kind = Kind::Permanent;
+                let what = self.noun(among, kind).plural(kind);
+                let piles = super::words::number(piles);
+                format!(
+                    "starting with you, each player separates all {what} they control into {piles} \
+                     piles. Then each player chooses one of their piles at random and sacrifices \
+                     those permanents"
+                )
+            }
             &ChoiceEffect::SeparateObjects {
                 separator,
                 chooser,

@@ -49,7 +49,7 @@ from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_purpose
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
-from .random_choices import refuse_random_choices
+from .random_choices import refuse_random_choices, refuse_random_piles
 from .keyword_bits import CHOSEN_KEYWORDS
 from .xmage_choices import counter_kind_name
 from .casting_facts import FACE_DOWN_KEYWORDS
@@ -494,6 +494,7 @@ def export(
                 cast(list[JsonObject], entry["actions"]),
             )
             refuse_random_choices(described, cast(JsonObject, entry["setup"]))
+            refuse_random_piles(described, entry)
             steps: list[JsonObject] = []
             unchecked = 0
             snapshot = cast("int | None", entry.get("snapshot"))

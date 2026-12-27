@@ -9,7 +9,7 @@ from typing import cast
 from .card_facts import Json, Unsupported
 from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
-from .random_choices import refuse_random_choices
+from .random_choices import refuse_random_choices, refuse_random_piles
 from .xmage import Exporter
 from .xmage_guards import refuse_card_bugs
 from .xmage_java import (
@@ -56,6 +56,7 @@ def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Expor
             writer.cards, writer.setup, cast(list[Json], entry["actions"])
         )
         refuse_random_choices(writer.cards, writer.setup)
+        refuse_random_piles(writer.cards, entry)
         refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]))
         writer.run()
     except Unsupported as e:

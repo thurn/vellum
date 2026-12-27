@@ -577,6 +577,8 @@ impl Effect {
                     player: players, ..
                 },
             ) => Operands::of_players(players),
+            Effect::Choice(ChoiceEffect::SeparatePermanentsRandom { among, .. }) =>
+                Operands::of_players(&Players::EachPlayer).filter(Some(among)),
             Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among }) =>
                 Operands::NONE.filter(Some(among)),
             Effect::Choice(

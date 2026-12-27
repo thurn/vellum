@@ -358,6 +358,7 @@ mod produced_mana;
 mod proliferate;
 mod pt_counters;
 mod quality_protection;
+mod random_piles;
 mod read_ahead;
 mod reconfigure;
 mod reduced_costs;

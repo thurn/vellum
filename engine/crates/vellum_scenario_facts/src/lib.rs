@@ -7,9 +7,9 @@ use serde::Serialize;
 use serde_json::Value;
 use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
-    Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, Condition,
-    Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification, Objects,
-    TargetSpec, TriggerEvent, Words,
+    Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, ChoiceEffect,
+    Condition, Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification,
+    Objects, TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
@@ -586,13 +586,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         // "Roll a d20", then the instructions of `zero_or_less` and every row of its results table.
         Effect::RollDie(roll) => walk_roll(roll, shape, out),
         // "Flip that many coins", then what is done about them.
-        Effect::Choice(vellum_card::ChoiceEffect::FlipCoinsRange(flips)) => {
+        Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             out.push(instruction("FlipCoins", shape));
             for effect in flips.outcomes() {
                 walk(effect, shape, out);
             }
         }
-        Effect::Choice(vellum_card::ChoiceEffect::FlipPair {
+        Effect::Choice(ChoiceEffect::FlipPair {
             both_heads,
             both_tails,
         }) => {
@@ -735,6 +735,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::Keyword(keyword) => variant(keyword),
         // An instruction about the stack by its own name, as "Ward".
         Effect::OnStack(stack) => variant(stack),
+        Effect::Choice(choice @ ChoiceEffect::SeparatePermanentsRandom { .. }) => variant(choice),
         _ => variant(effect),
     };
     let mut out = Instruction {

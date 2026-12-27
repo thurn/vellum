@@ -635,7 +635,8 @@ purposes! {
     /// Which of the cards revealed go into the first of two face-up piles, as "reveal the top five
     /// cards of your library and separate them into two piles" (see CR 700.3a), answered as
     /// [`Purpose::Separate`] is, or which permanents do
-    /// ([`crate::ChoiceEffect::SeparatePermanents`]).
+    /// ([`crate::ChoiceEffect::SeparatePermanents`]). Three piles take two such questions, the
+    /// second about what the first left out ([`crate::ChoiceEffect::SeparatePermanentsRandom`]).
     SeparateRevealed = "separate-revealed" => Split,
     /// Which of two face-up piles, answered as [`Purpose::ChoosePile`] is: 0 is the first pile,
     /// whose cards the question is about, and 1 the second, the other cards of the prompt's count
