@@ -42,8 +42,12 @@ final class TableController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         let environment = ProcessInfo.processInfo.environment
-        let releaseSerial = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+        let bundle = Bundle.main
+        let buildNumber = (bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
             .flatMap(UInt64.init) ?? 0
+        let marketingVersion = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        // pack_ios gives releases a matching 1.0.<serial> version. Local builds use 1.0 and 1.
+        let releaseSerial = marketingVersion == "1.0.\(buildNumber)" ? buildNumber : 0
         // The recording to replay, which `just client ios-smoke` and `ios-device` name. With
         // none, the app plays a live game.
         let fixture = environment["VELLUM_CLIENT_FIXTURE"]

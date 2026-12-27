@@ -216,6 +216,43 @@ fn about_omits_uninstall_on_an_older_host() {
 }
 
 #[test]
+fn compact_about_places_the_commit_directly_below_the_title_until_a_release_is_known() {
+    let mut page = home();
+    page.resize(Window {
+        size: Size {
+            width: 393.0,
+            height: 852.0,
+        },
+        safe_area: Insets {
+            top: 59.0,
+            bottom: 34.0,
+            ..Insets::default()
+        },
+        keyboard: 0.0,
+        scale: 3.0,
+        size_class: Some(super::COMPACT),
+    });
+    page.client_mut().set_build_commit("0acbdc52aeff");
+    page.still();
+    page.press("button \"About\"");
+    page.still();
+
+    let title = page.find("text \"Vellum\"").rect();
+    let commit = page.find("text \"0acbdc5\"").rect();
+    let commit_gap = commit.y - title.bottom();
+    assert!(page.try_find("text \"v1\"").is_err());
+    assert!((0.0..commit.height).contains(&commit_gap));
+
+    page.give_input(Input::Version(1));
+    page.still();
+    let title = page.find("text \"Vellum\"").rect();
+    let version = page.find("text \"v1\"").rect();
+    let commit = page.find("text \"0acbdc5\"").rect();
+    assert!(version.y >= title.bottom());
+    assert!(commit.y >= version.bottom());
+}
+
+#[test]
 fn compact_about_has_no_uninstall_action() {
     let mut page = home();
     page.resize(Window {

@@ -60,6 +60,21 @@ fn the_game_menu_footer_shows_the_host_version_and_commit() {
 }
 
 #[test]
+fn the_game_menu_centres_the_commit_when_the_release_is_unknown() {
+    let mut page = captured("game-menu-open-decision");
+    page.client_mut().set_build_commit("0acbdc52aeff");
+    page.still();
+    page.press("button \"Menu\"");
+    page.still();
+
+    let body = page.find("region \"menu body\"").rect;
+    let commit = page.find("text \"0acbdc5\"").rect;
+    assert!(commit.y >= body.bottom());
+    assert!((body.centre().x - commit.centre().x).abs() <= 1.0);
+    assert!(page.try_find("text \"v1\"").is_err());
+}
+
+#[test]
 fn the_pick_centres_its_cards_in_the_safe_area() {
     let mut page = captured("telling-time-phone-pick");
     let first = page.find("card \"Memory Lapse\" #54").rect;
