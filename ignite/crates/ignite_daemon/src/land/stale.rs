@@ -25,7 +25,7 @@
 //! pass after one that ended so runs to its end (see [`super::turn::Turns::heeds`]), so
 //! that a `staging` that moves all the time cannot stop the same long compile again and again.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread;
@@ -35,6 +35,7 @@ use ignite_core::ids::Commit;
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::time::Timestamp;
 
+use super::env::CheckVerdict;
 use crate::checks::reach::Side;
 use crate::server::Context;
 use crate::steps::{self, Activity};
@@ -78,6 +79,69 @@ pub(super) struct Stale {
     pub ran_s: Option<f64>,
     /// Whether the checks were only listed, and none of them had begun.
     pub only_listed: bool,
+    /// Any check verdicts that finished before the recheck was ended, kept for the next pass.
+    pub verdicts: Vec<CheckVerdict>,
+}
+
+/// Active per-check input sets for currently running families or held runs.
+#[derive(Default)]
+struct ActiveChecks {
+    next_id: u64,
+    ever_scoped: bool,
+    scopes: BTreeMap<u64, Vec<HashSet<String>>>,
+}
+
+/// Keeps a family's or held run's checks registered as in-flight in [`ReadPaths`] until the run
+/// finishes, so that commits touching an already-finished family do not abort another still
+/// compiling.
+pub struct ActiveReads<'a> {
+    reads: &'a ReadPaths,
+    id: u64,
+}
+
+impl ActiveReads<'_> {
+    /// Registers one check's known input paths in this active scope and in the recheck's
+    /// cumulative read set.
+    pub fn add_check<'a>(&self, paths: impl Iterator<Item = &'a str>) {
+        let mut check_paths = HashSet::new();
+        {
+            let mut known = self
+                .reads
+                .paths
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            for path in paths {
+                if !known.contains(path) {
+                    known.insert(path.to_owned());
+                }
+                check_paths.insert(path.to_owned());
+            }
+        }
+        let mut active = self
+            .reads
+            .active
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(entries) = active.scopes.get_mut(&self.id) {
+            entries.push(check_paths);
+        }
+    }
+
+    /// Checks whether `staging` has already changed what the checks registered so far read.
+    pub(crate) fn obsolete(&self, ctx: &Context) -> bool {
+        self.reads.obsolete(ctx)
+    }
+}
+
+impl Drop for ActiveReads<'_> {
+    fn drop(&mut self) {
+        let mut active = self
+            .reads
+            .active
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        active.scopes.remove(&self.id);
+    }
 }
 
 /// The files and directories that the checks of a recheck read, which the gate adds as it lists
@@ -85,6 +149,8 @@ pub(super) struct Stale {
 #[derive(Default)]
 pub struct ReadPaths {
     paths: Mutex<HashSet<String>>,
+    /// Per-check inputs of currently in-flight scopes, cleared when each scope finishes.
+    active: Mutex<ActiveChecks>,
     /// The replay base and start time, present only for a recheck that can end early.
     replay: Option<(Commit, Timestamp)>,
     /// Whether the recheck may end after a check has begun, once it is long enough.
@@ -102,6 +168,17 @@ pub struct ReadPaths {
 }
 
 impl ReadPaths {
+    /// Opens an active scope for one family or held run. Dropping the returned guard marks its
+    /// checks finished so unrelated commits touching them no longer abort other in-flight work.
+    pub fn scope(&self) -> ActiveReads<'_> {
+        let mut active = self.active.lock().unwrap_or_else(PoisonError::into_inner);
+        let id = active.next_id;
+        active.next_id += 1;
+        active.ever_scoped = true;
+        active.scopes.insert(id, Vec::new());
+        ActiveReads { reads: self, id }
+    }
+
     /// Adds the `paths` that a check reads. The empty path is the repository's root, for a check
     /// that may read anything.
     pub fn add<'a>(&self, paths: impl Iterator<Item = &'a str>) {
@@ -118,10 +195,28 @@ impl ReadPaths {
         std::mem::take(&mut self.paths.lock().unwrap_or_else(PoisonError::into_inner))
     }
 
-    /// Whether any check added so far reads one of the edited paths `landed`.
-    fn touched_by(&self, landed: &[String]) -> bool {
+    /// Whether `landed` invalidates the recheck. Before any check begins (`unbegun`), touching
+    /// any active check's inputs restarts before spending build time. Once checks are in flight,
+    /// the recheck ends only when every active check is touched so that untouched checks can
+    /// finish and have their verdicts reused on the next pass.
+    fn touched_by(&self, landed: &[String], unbegun: bool) -> bool {
+        let edited = landed.iter().map(String::as_str).collect();
+        let side = Side::new(landed, &edited);
+        let active = self.active.lock().unwrap_or_else(PoisonError::into_inner);
+        if active.ever_scoped {
+            let mut checks = active.scopes.values().flatten().peekable();
+            if checks.peek().is_none() {
+                return false;
+            }
+            return if unbegun {
+                checks.any(|paths| side.touches(paths.iter().map(String::as_str)))
+            } else {
+                checks.all(|paths| side.touches(paths.iter().map(String::as_str)))
+            };
+        }
+        drop(active);
         let known = self.paths.lock().unwrap_or_else(PoisonError::into_inner);
-        touches(landed, &known)
+        side.touches(known.iter().map(String::as_str))
     }
 
     /// Whether the checks just listed, whose inputs were added, must not begin because `staging`
@@ -142,16 +237,17 @@ impl ReadPaths {
     }
 }
 
-/// Runs `recheck` on a replay onto `onto`. When the tip makes it obsolete, discard its
-/// verdicts, and answer with that tip and whether no check had begun. Without an activity we can still skip work before dispatch, but cannot interrupt
-/// running commands.
+/// Runs `recheck` on a replay onto `onto`. When the tip makes it obsolete, returns that tip,
+/// whether no check had begun, and the partial result so completed verdicts can be preserved.
+/// Without an activity we can still skip work before dispatch, but cannot interrupt running
+/// commands.
 pub(super) fn unless_stale<T>(
     ctx: &Context,
     onto: &Commit,
     heeds: Heeds,
     skips: bool,
     recheck: impl FnOnce(&ReadPaths) -> T,
-) -> Result<T, (Commit, bool)> {
+) -> Result<T, (Commit, bool, T)> {
     let reads = ReadPaths {
         replay: Some((onto.clone(), ctx.clock.now())),
         ends_begun: heeds == Heeds::Always,
@@ -172,12 +268,12 @@ pub(super) fn unless_stale<T>(
         recheck(&reads)
     };
     // Someone else's stop that arrived meanwhile stays, and the landing answers as stopped.
-    if let Some(stopped) = reads.stopped.into_inner()
+    if let Some((tip, only_listed)) = reads.stopped.into_inner()
         && reads
             .activity
             .is_none_or(|activity| activity.withdraw_own_stop())
     {
-        return Err(stopped);
+        return Err((tip, only_listed, result));
     }
     Ok(result)
 }
@@ -230,7 +326,7 @@ impl ReadPaths {
         let Some((tip, landed)) = seen.as_ref() else {
             return false;
         };
-        if !self.touched_by(landed) {
+        if !self.touched_by(landed, unbegun) {
             return false;
         }
         if let Some(activity) = &self.activity {
@@ -254,7 +350,7 @@ mod tests {
     #[test]
     fn landed_paths_touch_the_files_and_directories_a_recheck_reads() {
         let reads = ReadPaths::default();
-        let touched = |path: &str| reads.touched_by(&[path.to_owned()]);
+        let touched = |path: &str| reads.touched_by(&[path.to_owned()], false);
         assert!(!touched("kernel/src/lib.rs"));
         reads.add(["kernel/src", "Cargo.lock"].into_iter());
         assert!(touched("kernel/src/lib.rs"));
@@ -263,5 +359,25 @@ mod tests {
         // A check whose reads are unknown reads the root.
         reads.add([""].into_iter());
         assert!(touched("docs/guide.md"));
+    }
+
+    #[test]
+    fn unrelated_set_commit_does_not_abort_untouched_in_flight_check() {
+        let reads = ReadPaths::default();
+        let scope_a = reads.scope();
+        scope_a.add_check(["cards/set_a", "crates/core"].into_iter());
+        scope_a.add_check(["cards/set_b", "crates/core"].into_iter());
+        // An edit to set_b alone leaves set_a untouched, so an in-flight recheck continues.
+        assert!(!reads.touched_by(&["cards/set_b/card.rs".to_owned()], false));
+        // Before checks begin, touching either check restarts before running it.
+        assert!(reads.touched_by(&["cards/set_b/card.rs".to_owned()], true));
+        // A shared crate edit touches every in-flight check, so the recheck ends.
+        assert!(reads.touched_by(&["crates/core/lib.rs".to_owned()], false));
+        // Once a scope finishes, its inputs no longer abort another in-flight scope.
+        let scope_b = reads.scope();
+        scope_b.add_check(["crates/rules"].into_iter());
+        drop(scope_a);
+        assert!(!reads.touched_by(&["cards/set_a/card.rs".to_owned()], false));
+        assert!(reads.touched_by(&["crates/rules/lib.rs".to_owned()], false));
     }
 }

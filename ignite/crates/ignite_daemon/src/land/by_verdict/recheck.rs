@@ -1,6 +1,6 @@
 //! Checks that run on an overlapping replay before it takes the push lease.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::json;
 
@@ -56,23 +56,38 @@ impl Landing {
         holder: &str,
         candidate: &Rebased,
         recheck: &Recheck<'_>,
+        reused: &HashMap<CheckName, CheckVerdict>,
+        orig_checks: &[CheckName],
         options: &RunOptions,
         turns: &mut Turns,
         replay_s: &mut f64,
         more: bool,
     ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
         let head = &candidate.head;
-        let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, options, turns)?;
-        Ok(ran.map(|ran| {
+        let skip: HashSet<CheckName> = reused.keys().cloned().collect();
+        let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, &skip, options, turns)?;
+        Ok(ran.map(|mut ran| {
             *replay_s += ran.seconds;
             if !more {
                 turns.note_recheck(*replay_s);
             }
+            turns.remember_verdicts(&candidate.onto, &ran.verdicts);
+            super::turn::read::merge_reused(
+                reused,
+                orig_checks,
+                recheck.families,
+                &mut ran.verdicts,
+                &mut ran.reads,
+            );
             // A turn may still end before its push, for a protected landing, and is then due again.
             let kept_for_turn = turns.has_turn() || turns.keeps_tree();
             let keep = more || kept_for_turn || self.trees.lends_only_tree();
-            let passed = held::unproven(recheck.held, &ran.held).is_empty()
-                && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
+            let full = Recheck {
+                checks: orig_checks,
+                ..*recheck
+            };
+            let passed = held::unproven(full.held, &ran.held).is_empty()
+                && all_cleared(&full.judged(&ran.verdicts), full.left, &ran.verdicts);
             if passed {
                 turns.note_reads(&candidate.onto, ran.reads);
             } else {
@@ -256,6 +271,14 @@ impl Landing {
         );
         let mut left = recheck.checks.to_vec();
         left.retain(|check| !known.contains(check));
+        let reused = turns.valid_verdicts(ctx, &candidate.onto);
+        let orig_checks = left.clone();
+        left.retain(|check| !reused.contains_key(check));
+        let full_recheck = Recheck {
+            checks: &orig_checks,
+            known: &known,
+            ..*recheck
+        };
         let recheck = &Recheck {
             checks: &left,
             known: &known,
@@ -268,14 +291,31 @@ impl Landing {
                     turns.kept.free();
                 }
             }
-            return Ok(Checked::Ready(lines, Vec::new(), Vec::new()));
+            if !orig_checks.is_empty() {
+                let reads: HashSet<String> = orig_checks
+                    .iter()
+                    .filter_map(|check| reused.get(check))
+                    .flat_map(|verdict| verdict.inputs.iter().cloned())
+                    .collect();
+                turns.note_reads(&candidate.onto, reads);
+                lines.push(line(
+                    "recheck",
+                    format!(
+                        "{} passed on {}",
+                        full_recheck.describe(),
+                        short(&candidate.head)
+                    ),
+                ));
+            }
+            return Ok(Checked::Ready(lines, Vec::new(), orig_checks));
         }
         let (replay, held) = match self.replay_verdicts(
-            ctx, holder, candidate, recheck, options, turns, replay_s, more,
+            ctx, holder, candidate, recheck, &reused, &orig_checks, options, turns, replay_s, more,
         )? {
             Ok(replay) => replay,
             Err(why) => return Ok(Checked::EndedEarly(why)),
         };
+        let recheck = &full_recheck;
         // What such a check does on `staging` decides nothing, so it is not compared.
         let unproven = held::unproven(recheck.held, &held);
         if !unproven.is_empty() {

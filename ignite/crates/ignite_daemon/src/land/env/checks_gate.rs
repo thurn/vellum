@@ -1,6 +1,6 @@
 //! [`LandGate`] implementation over the daemon's [`Checks`] runner.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -18,7 +18,7 @@ use crate::checks::{
     Stopwatch,
 };
 use crate::land::both_sides::Sides;
-use crate::land::stale::ReadPaths;
+use crate::land::stale::{ActiveReads, ReadPaths};
 use crate::server::Context;
 
 /// [`LandGate`] over the check runner.
@@ -59,12 +59,13 @@ fn narrow(
     }
 }
 
-/// Publish only the checks selected for this replay. A long listing can end on a tip
-/// that already changed their inputs, before the watcher gets its next look at them.
-fn obsolete(ctx: &Context, reads: &ReadPaths, prepared: &[Prepared]) -> bool {
-    let keyed = prepared.iter().flat_map(|listed| &listed.keyed);
-    reads.add(keyed.flat_map(reach::keyed_inputs));
-    reads.obsolete(ctx)
+/// Publish only the known inputs of the checks selected for this replay. A long listing can end
+/// on a tip that already changed their inputs, before the watcher gets its next look at them.
+fn obsolete(ctx: &Context, scope: &ActiveReads<'_>, prepared: &[Prepared]) -> bool {
+    for keyed in prepared.iter().flat_map(|listed| &listed.keyed) {
+        scope.add_check(reach::known_keyed_inputs(keyed));
+    }
+    scope.obsolete(ctx)
 }
 
 /// The platform a check's result holds for and the paths its key hashes.
@@ -108,6 +109,7 @@ impl ChecksGate {
         checks: &[CheckName],
         whole: &[String],
         both: Option<&Sides>,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> Vec<CheckVerdict> {
@@ -144,11 +146,18 @@ impl ChecksGate {
             }
             for listed in &mut prepared {
                 listed.keep(
-                    |check| checks.contains(check) || whole.contains(&check.family()),
+                    |check| {
+                        !skip.contains(check)
+                            && (checks.contains(check) || whole.contains(&check.family()))
+                    },
                     run,
                 );
             }
-            if reads.is_some_and(|paths| obsolete(ctx, paths, &prepared)) {
+            let scope = reads.map(ReadPaths::scope);
+            if scope
+                .as_ref()
+                .is_some_and(|scope| obsolete(ctx, scope, &prepared))
+            {
                 return Vec::new();
             }
             let keyed_checks = keyed_inputs(&prepared);
@@ -270,8 +279,12 @@ impl LandGate for ChecksGate {
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> CheckRun {
-        let obsolete =
-            |prepared: &[Prepared]| reads.is_some_and(|reads| obsolete(ctx, reads, prepared));
+        let scope = reads.map(ReadPaths::scope);
+        let obsolete = |prepared: &[Prepared]| {
+            scope
+                .as_ref()
+                .is_some_and(|scope| obsolete(ctx, scope, prepared))
+        };
         self.apart(ctx, tree, options, "held", || {
             self.checks
                 .verify_held(ctx, &tree.tree, checks, retire_families, options, &obsolete)
@@ -367,8 +380,9 @@ impl LandGate for ChecksGate {
         both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
+        let empty = HashSet::new();
         self.apart(ctx, tree, options, "baseline", || {
-            self.run_noting_reads(ctx, tree, checks, whole, both, options, None)
+            self.run_noting_reads(ctx, tree, checks, whole, both, &empty, options, None)
         })
     }
 
@@ -379,11 +393,21 @@ impl LandGate for ChecksGate {
         checks: &[CheckName],
         whole: &[String],
         sides: &Sides,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
         self.apart(ctx, tree, options, "replay", || {
-            self.run_noting_reads(ctx, tree, checks, whole, Some(sides), options, Some(reads))
+            self.run_noting_reads(
+                ctx,
+                tree,
+                checks,
+                whole,
+                Some(sides),
+                skip,
+                options,
+                Some(reads),
+            )
         })
     }
 

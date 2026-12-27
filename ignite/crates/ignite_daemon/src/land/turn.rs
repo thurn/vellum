@@ -221,6 +221,8 @@ pub(super) struct Turns {
     staging_s: f64,
     /// What the last complete recheck read, if its checks passed.
     read: Option<read::Read>,
+    /// Passing replay verdicts preserved across consecutive passes of this landing.
+    verdicts: std::collections::HashMap<CheckName, read::SavedVerdict>,
     /// Whether a turn was cut off at its limit and no complete recheck has been timed since that
     /// may fit in one.
     outlasted: bool,
@@ -746,6 +748,6 @@ impl Landing {
 }
 
 mod begin;
-mod read;
+pub(in crate::land) mod read;
 #[cfg(test)]
 mod tests;

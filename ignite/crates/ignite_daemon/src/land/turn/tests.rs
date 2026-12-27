@@ -88,6 +88,7 @@ fn a_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() 
         tip: new.clone(),
         ran_s,
         only_listed: false,
+        verdicts: Vec::new(),
     };
     assert_eq!(turns.heeds(), Heeds::Always);
     turns.went_stale("staging", &old, &stale(Some(300.0)));
@@ -115,6 +116,7 @@ fn a_recheck_ended_after_its_listing_is_a_lost_pass_without_a_measure_twice_in_a
         tip: new,
         ran_s: Some(60.0),
         only_listed: true,
+        verdicts: Vec::new(),
     };
     for skipped in [true, false] {
         turns.went_stale("staging", &old, &listed);

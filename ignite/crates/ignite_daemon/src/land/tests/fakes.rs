@@ -593,6 +593,7 @@ impl LandGate for CacheGate {
         checks: &[CheckName],
         families: &[String],
         sides: &Sides,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
@@ -600,9 +601,11 @@ impl LandGate for CacheGate {
         if let Some(listing) = self.on_replay_listing.lock().unwrap().pop_front() {
             listing();
         }
-        let named = self.selected(checks, families, Some(sides));
-        self.note_reads(&named, reads);
-        if reads.obsolete(ctx) {
+        let mut named = self.selected(checks, families, Some(sides));
+        named.retain(|check| !skip.contains(check));
+        let scope = reads.scope();
+        self.note_reads_in(&named, &scope);
+        if scope.obsolete(ctx) {
             return Vec::new();
         }
         self.run_checks(ctx, tree, &named, options)

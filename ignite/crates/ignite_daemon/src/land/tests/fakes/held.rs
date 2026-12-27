@@ -10,7 +10,7 @@ use ignite_core::protocol::hub::ResultKey;
 use super::{CacheGate, key};
 use crate::checks::{Carried, CheckRun, RunOptions};
 use crate::land::env::GateTree;
-use crate::land::stale::ReadPaths;
+use crate::land::stale::{ActiveReads, ReadPaths};
 use crate::server::Context;
 
 /// The families of `judged` that listed and whose every check passed, as the real gate names
@@ -31,11 +31,11 @@ impl CacheGate {
     }
 
     /// Adds the listed checks' inputs before the recheck starts.
-    pub(super) fn note_reads(&self, checks: &[CheckName], reads: &ReadPaths) {
+    pub(super) fn note_reads_in(&self, checks: &[CheckName], scope: &ActiveReads<'_>) {
         for (name, paths) in &self.checks {
             let check = CheckName::new(*name).unwrap();
             if checks.contains(&check) {
-                reads.add(paths.iter().copied());
+                scope.add_check(paths.iter().copied());
             }
         }
     }
@@ -117,15 +117,19 @@ impl CacheGate {
         if let Some(hook) = hook {
             hook();
         }
-        if let Some(reads) = reads {
+        let _scope = if let Some(reads) = reads {
             if let Some(listing) = self.on_replay_listing.lock().unwrap().pop_front() {
                 listing();
             }
-            self.note_reads(checks, reads);
-            if reads.obsolete(ctx) {
+            let scope = reads.scope();
+            self.note_reads_in(checks, &scope);
+            if scope.obsolete(ctx) {
                 return CheckRun::default();
             }
-        }
+            Some(scope)
+        } else {
+            None
+        };
         if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
             during();
         }

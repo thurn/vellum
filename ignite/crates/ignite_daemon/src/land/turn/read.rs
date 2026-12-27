@@ -1,12 +1,22 @@
 //! Whether the last recheck of a landing still answers the next one.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::Outcome;
 
+use super::super::env::CheckVerdict;
 use super::super::stale::touches;
 use super::Turns;
 use crate::server::Context;
+
+/// A passing replay verdict kept across consecutive passes of one landing, with the `staging`
+/// commit it was replayed onto and the paths it read.
+pub(super) struct SavedVerdict {
+    onto: Commit,
+    inputs: HashSet<String>,
+    verdict: CheckVerdict,
+}
 
 /// What the checks of a complete recheck read, all of which passed.
 pub(super) struct Read {
@@ -64,6 +74,74 @@ impl Turns {
     pub(super) fn read_again(&mut self) {
         if let Some(read) = &mut self.read {
             read.holds = false;
+        }
+    }
+
+    /// Preserves every passing verdict in `verdicts` whose inputs are known so consecutive passes
+    /// can reuse compiled check results when `staging` does not touch those inputs.
+    pub(in crate::land) fn remember_verdicts(&mut self, onto: &Commit, verdicts: &[CheckVerdict]) {
+        for verdict in verdicts {
+            if verdict.outcome != Outcome::Pass || verdict.inputs.is_empty() {
+                continue;
+            }
+            let inputs: HashSet<String> = verdict.inputs.iter().cloned().collect();
+            self.verdicts.insert(
+                verdict.check.clone(),
+                SavedVerdict {
+                    onto: onto.clone(),
+                    inputs,
+                    verdict: verdict.clone(),
+                },
+            );
+        }
+    }
+
+    /// Returns the preserved passing verdicts whose inputs have not changed on `staging` between
+    /// the pass that produced them and `onto`, evicting any whose inputs moved.
+    pub(in crate::land) fn valid_verdicts(
+        &mut self,
+        ctx: &Context,
+        onto: &Commit,
+    ) -> HashMap<CheckName, CheckVerdict> {
+        if self.verdicts.is_empty() {
+            return HashMap::new();
+        }
+        let mut diffs: HashMap<Commit, Option<Vec<String>>> = HashMap::new();
+        self.verdicts.retain(|_, saved| {
+            if saved.onto == *onto {
+                return true;
+            }
+            let landed = diffs
+                .entry(saved.onto.clone())
+                .or_insert_with(|| ctx.git.changed(&saved.onto, onto).ok());
+            landed
+                .as_ref()
+                .is_some_and(|paths| !touches(paths, &saved.inputs))
+        });
+        self.verdicts
+            .iter()
+            .map(|(check, saved)| (check.clone(), saved.verdict.clone()))
+            .collect()
+    }
+}
+
+/// Merges valid reused passing verdicts that `orig_checks` or `families` requested into `verdicts`,
+/// adding their inputs to `reads` so the next pass's `Turns::weigh` still sees every dependency.
+pub(in crate::land) fn merge_reused(
+    reused: &HashMap<CheckName, CheckVerdict>,
+    orig_checks: &[CheckName],
+    families: &[String],
+    verdicts: &mut Vec<CheckVerdict>,
+    reads: &mut HashSet<String>,
+) {
+    for verdict in reused.values() {
+        let wanted = orig_checks.contains(&verdict.check)
+            || families
+                .iter()
+                .any(|family| family == verdict.check.family());
+        if wanted && !verdicts.iter().any(|v| v.check == verdict.check) {
+            reads.extend(verdict.inputs.iter().cloned());
+            verdicts.push(verdict.clone());
         }
     }
 }

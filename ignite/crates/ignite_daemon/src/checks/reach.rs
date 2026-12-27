@@ -15,17 +15,24 @@ use super::run_reads::RunReads;
 /// The paths `keyed`'s result key hashes, with the files its kept read list adds. A check whose
 /// run-time reads are unknown reads the root, so every path touches it.
 pub(crate) fn keyed_inputs(keyed: &Keyed) -> impl Iterator<Item = &str> + Clone {
+    let unknown = matches!(keyed.reads, RunReads::Unknown { .. });
+    known_keyed_inputs(keyed).chain(unknown.then_some(""))
+}
+
+/// The explicitly hashed and recorded paths `keyed` reads, without the repository-root wildcard
+/// added for unknown run-time reads. Used when deciding whether a `staging` commit invalidates an
+/// in-flight recheck, so a check with unrecorded run-time reads is not aborted by unrelated
+/// commits in other sets or crates.
+pub(crate) fn known_keyed_inputs(keyed: &Keyed) -> impl Iterator<Item = &str> + Clone {
     let reads: &[String] = match &keyed.reads {
         RunReads::Known { added, .. } => added,
         _ => &[],
     };
-    let unknown = matches!(keyed.reads, RunReads::Unknown { .. });
     keyed
         .inputs
         .iter()
         .map(|(path, _)| path.as_str())
         .chain(reads.iter().map(String::as_str))
-        .chain(unknown.then_some(""))
 }
 
 /// Edited paths, indexed for testing a check's inputs.

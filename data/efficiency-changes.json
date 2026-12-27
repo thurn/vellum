@@ -4560,5 +4560,10 @@
     "label": "Scoped `[product.clippy.compile_inputs]` assigns `data/card-store.tsv`, `data/catalogs.json`, `data/deck-printings.csv`, and `data/set-groups.json` to the crates that read them (`vellum_card_build`, `vellum_card_records`, and `vellum_card_store`), matching `[product.rust-tests.compile_inputs]`. Edits to those files no longer invalidate cached Clippy package builds for unrelated engine crates that do not depend on those readers.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An in-flight verdict replay recheck tracks per-check known inputs per active scope instead of a flat union with unknown-read root wildcards, so unrelated set-card or crate commits on `staging` no longer abort it. Passing replay verdicts are also preserved across consecutive passes (including partial passes cut off by stale aborts or the 4-minute turn cap) so pass 2 skips untouched checks and finishes within the turn cap.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::traits::Error;
 
 use super::super::base::NO_FREE_TREE;
@@ -67,6 +67,7 @@ impl Landing {
         candidate: &Rebased,
         commit: &Commit,
         recheck: &Recheck<'_>,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         turns: &mut Turns,
     ) -> Result<Result<Ran, String>, Stop> {
@@ -89,6 +90,7 @@ impl Landing {
         let skips = turns.may_skip();
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
+        let mut partial_verdicts = Vec::new();
         let ran = turns.limited(ctx, || {
             let mut moved = None;
             let replay = self
@@ -110,19 +112,28 @@ impl Landing {
                             tip,
                             ran_s: None,
                             only_listed: false,
+                            verdicts: Vec::new(),
                         }),
-                        None => self.run_in(ctx, &tree, onto, recheck, options, (heeds, skips)),
+                        None => self.run_in(ctx, &tree, onto, recheck, skip, options, (heeds, skips)),
                     };
                     let tree = KeptTree::new(self.trees.clone(), tree, at);
                     Some((found, tree))
                 });
             if steps::stop_requested() {
+                if let Ok(Some((Ok((verdicts, ..)), _))) = &replay {
+                    partial_verdicts.clone_from(verdicts);
+                } else if let Ok(Some((Err(stale), _))) = &replay {
+                    partial_verdicts.clone_from(&stale.verdicts);
+                }
                 return Err(stopped());
             }
             replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
         })?;
         match ran {
-            None => Ok(Err(turns.over_limit("recheck"))),
+            None => {
+                turns.remember_verdicts(&candidate.onto, &partial_verdicts);
+                Ok(Err(turns.over_limit("recheck")))
+            }
             Some(None) if turns.has_turn() => {
                 turns.end();
                 Ok(Err(format!(
@@ -142,6 +153,7 @@ impl Landing {
                 tree,
             })),
             Some(Some((Err(stale), tree))) => {
+                turns.remember_verdicts(&candidate.onto, &stale.verdicts);
                 turns.kept.set(tree);
                 let staging = &ctx.config.repository.staging;
                 Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
@@ -152,12 +164,14 @@ impl Landing {
     /// Runs `recheck` in the leased `tree`, for a replay onto `onto`. `Err` when `staging` moved
     /// and `heeds` lets the recheck end for that. With `skips` it also ends, whatever its time,
     /// when its checks are listed, none has begun and the newest tip changes what they read.
+    #[allow(clippy::too_many_arguments)]
     fn run_in(
         &self,
         ctx: &Context,
         tree: &GateTree,
         onto: &Commit,
         recheck: &Recheck<'_>,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         (heeds, skips): (Heeds, bool),
     ) -> Result<Results, Stale> {
@@ -169,6 +183,7 @@ impl Landing {
                 tip,
                 ran_s: None,
                 only_listed: false,
+                verdicts: Vec::new(),
             });
         }
         let started = ctx.clock.now();
@@ -184,6 +199,7 @@ impl Landing {
                     recheck.checks,
                     recheck.families,
                     recheck.sides,
+                    skip,
                     options,
                     reads,
                 )
@@ -197,10 +213,11 @@ impl Landing {
         };
         let seconds = ctx.clock.now().seconds_since(started);
         ran.map(|(verdicts, held, reads)| (verdicts, held, seconds, reads))
-            .map_err(|(tip, only_listed)| Stale {
+            .map_err(|(tip, only_listed, (verdicts, _, _))| Stale {
                 tip,
                 ran_s: Some(seconds),
                 only_listed,
+                verdicts,
             })
     }
 

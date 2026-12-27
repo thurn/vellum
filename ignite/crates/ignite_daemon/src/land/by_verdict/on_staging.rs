@@ -88,7 +88,8 @@ impl Landing {
                 held: &[],
                 gated_on: recheck.gated_on,
             };
-            match self.verdicts_at(ctx, holder, candidate, onto, &first, options, turns) {
+            let empty = std::collections::HashSet::new();
+            match self.verdicts_at(ctx, holder, candidate, onto, &first, &empty, options, turns) {
                 Ok(Ok(ran)) => {
                     turns.note_on_staging(ran.seconds);
                     turns.kept.set(ran.tree);

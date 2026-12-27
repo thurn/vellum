@@ -543,3 +543,92 @@ fn a_recheck_does_not_begin_on_a_tip_that_moved_while_it_waited_for_a_tree() {
     assert_eq!(world.hub.turns_taken(), 0);
     assert_eq!(world.git.pushes().len(), 1);
 }
+
+/// A verdict-mode world with two independent set checks (`unit:set_a` and `unit:set_b`) that share
+/// a core crate edited by the ticket.
+fn two_set_world() -> World {
+    let mut world = in_verdict_mode(super::super::world_with_checks(vec![
+        ("unit:set_a", vec!["cards/set_a/a.rs", "crates/core/lib.rs"]),
+        ("unit:set_b", vec!["cards/set_b/b.rs", "crates/core/lib.rs"]),
+    ]));
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    world.hold("tree-01", "t.1", "local_a", &[("crates/core/lib.rs", "v2")]);
+    store_verdict(&world, &base_of(&world));
+    world.git.land_other(&[
+        ("cards/set_a/a.rs", "base a"),
+        ("cards/set_b/b.rs", "base b"),
+    ]);
+    world
+}
+
+/// An unrelated commit touching only `set_b` does not abort an in-flight recheck that is also
+/// checking `set_a`. Pass 1 finishes and preserves `unit:set_a`, so pass 2 only re-runs
+/// `unit:set_b` and lands.
+#[test]
+fn unrelated_set_commit_does_not_abort_in_flight_recheck_and_reuses_untouched_verdict() {
+    let world = two_set_world();
+    staging_moves(&world, "cards/set_b/b.rs", LONG_S, &[false]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        !reply.text.contains("changed what the recheck reads"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(
+        rechecks(&world),
+        [
+            vec!["unit:set_a".to_owned(), "unit:set_b".to_owned()],
+            vec!["unit:set_b".to_owned()],
+        ]
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// Preserving compiled check verdicts across passes lets pass 2 run only the invalidated check so
+/// it finishes within the 4-minute turn cap and earns a turn on the next pass.
+#[test]
+fn preserved_verdicts_let_pass_2_complete_within_the_turn_cap() {
+    let world = two_set_world();
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        let n = count.fetch_add(1, Ordering::SeqCst);
+        if n == 0 {
+            // Pass 1 runs both checks (300 s > 4 min cap) and loses to a set_b commit.
+            clock.advance(300.0);
+            assert!(hub.other_takes("staging", || {
+                git.land_other(&[("cards/set_b/b.rs", "moved 1")]);
+            }));
+        } else if n == 1 {
+            // Pass 2 reuses unit:set_a and only runs unit:set_b (150 s <= 4 min cap).
+            clock.advance(150.0);
+            assert!(hub.other_takes("staging", || {
+                git.land_other(&[("cards/set_b/b.rs", "moved 2")]);
+            }));
+        } else {
+            // Pass 3 holds the turn lease, so another machine cannot move staging.
+            clock.advance(150.0);
+            assert!(!hub.other_takes("staging", || {
+                git.land_other(&[("cards/set_b/b.rs", "blocked")]);
+            }));
+        }
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        rechecks(&world),
+        [
+            vec!["unit:set_a".to_owned(), "unit:set_b".to_owned()],
+            vec!["unit:set_b".to_owned()],
+            vec!["unit:set_b".to_owned()],
+        ]
+    );
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+}

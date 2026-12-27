@@ -2,7 +2,7 @@
 //! ([`LandTrees`]) and the gate ([`LandGate`]), with their real implementations over
 //! [`Trees`] and [`Checks`]. Tests replace both with fakes.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -338,7 +338,8 @@ pub trait LandGate: Send + Sync {
         options: &RunOptions,
     ) -> Vec<CheckVerdict>;
     /// [`LandGate::run_checks_and_families`] for a replay with these `sides`, which adds what the
-    /// listed checks read to `reads` before any of them runs (see [`crate::land::stale`]).
+    /// listed checks read to `reads` before any of them runs (see [`crate::land::stale`]). Checks
+    /// in `skip` already have a valid passing verdict from an earlier pass and are not run again.
     #[allow(clippy::too_many_arguments)]
     fn run_replay(
         &self,
@@ -347,6 +348,7 @@ pub trait LandGate: Send + Sync {
         checks: &[CheckName],
         families: &[String],
         sides: &Sides,
+        skip: &HashSet<CheckName>,
         options: &RunOptions,
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict>;
