@@ -14,7 +14,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event;
 use crate::resolution::Resolution;
-use crate::state::ObjectMarks;
+use crate::state::{ObjectMarks, State};
 use crate::table::Capability;
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -30,12 +30,15 @@ pub fn tap<L: Layout>(game: &mut Game<'_, L>, permanent: Permanent<L>) -> Result
 /// controller of the spell or ability, whoever controls the permanents (see [CR 608.2c]): "The
 /// controller of the spell or ability follows its instructions in the order written."
 ///
+/// The outcome is what [`turned`] says of the permanents tapped.
+///
 /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
+    let named = left.slots();
     let mut tapped = Bitboard::EMPTY;
     let by = Some(run.you());
     while let Some(permanent) = run.state().next_permanent(&mut left) {
@@ -48,7 +51,28 @@ pub(crate) fn instruction<L: Layout>(
             }
         }
     }
-    Ok(Outcome::acted_on(run.state(), tapped))
+    Ok(turned(run.state(), named, tapped))
+}
+
+/// The outcome of an instruction that named the permanents `named` and turned those of them in
+/// `changed`, the rest being tapped or untapped already. "Those creatures" and "it" in the next
+/// instruction mean every permanent named, whether or not it turned: "Tap target creature. Put
+/// three stun counters on it" puts them on a creature that was tapped already (see [CR 608.2c]):
+/// "later text on the card may modify the meaning of earlier text". "If you do" and "that many"
+/// count only the permanents that turned (see [CR 701.26a]): "Only untapped permanents can be
+/// tapped."
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+/// [CR 701.26a]: https://yawgatog.com/resources/magic-rules/#R70126a
+fn turned<L: Layout>(
+    state: &State<L>,
+    named: Bitboard<L::Slot>,
+    changed: Bitboard<L::Slot>,
+) -> Outcome<L> {
+    Outcome {
+        objects: named,
+        ..Outcome::acted_on(state, changed)
+    }
 }
 
 /// [`Effect::SkipNextUntap`](vellum_card::Effect::SkipNextUntap): "[permanents] don't untap
@@ -107,7 +131,8 @@ pub fn untap_up_to<L: Layout>(
     Ok(chosen)
 }
 
-/// Untaps every named permanent: "Only tapped permanents can be untapped" ([CR 701.26b]).
+/// Untaps every named permanent: "Only tapped permanents can be untapped" ([CR 701.26b]). The
+/// outcome is what [`turned`] says of the permanents untapped.
 ///
 /// [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
 pub(crate) fn untap_instruction<L: Layout>(
@@ -118,7 +143,7 @@ pub(crate) fn untap_instruction<L: Layout>(
     let (game, _) = run.resolving();
     let tapped = permanents.filter(|slot| game.state.object(slot).is_tapped());
     untap_selected(game, tapped)?;
-    Ok(Outcome::acted_on(run.state(), tapped))
+    Ok(turned(run.state(), permanents, tapped))
 }
 
 fn untap_selected<L: Layout>(game: &mut Game<'_, L>, slots: Bitboard<L::Slot>) -> Result<(), Full> {

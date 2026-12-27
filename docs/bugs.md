@@ -6,6 +6,27 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A target "with power less than this creature's power" was compared with the
+  wrong power when the creature left the battlefield and came back before its
+  ability resolved. The power was looked up by the creature's place in the game
+  state, which the card that returns takes again, although it is a new object
+  (CR 400.7). `source_power` in
+  `engine/crates/vellum_rules/src/casting/targets/compared.rs` now takes the
+  reference that names one object. Guard: "Yasova Dragonclaw blinked in response
+  still counts her earlier power" in
+  `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+
+- Riverwheel Sweep put no stun counters on a creature that was tapped already,
+  and Axgard Braggart got no +1/+1 counter from its boast if it was untapped, as
+  after it attacks with vigilance. Kiora Bests the Sea God, Wicked Slumber and
+  Aerith Rescue Mission also passed over permanents that were tapped already.
+  "It" and "them" after an instruction to tap or untap named only the permanents
+  that turned, not every permanent the instruction named (CR 608.2c). The outcome
+  of both instructions now keeps the two apart (`turned` in
+  `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of those
+  two cards and Mob Rule in
+  `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
   see, but the effect never ended: the departure cleanup ended only effects
