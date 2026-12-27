@@ -427,12 +427,6 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     Some((element, Rect { y: top, ..tray }))
 }
 
-/// Where the ways-to-use-a-card row stands on screen, if `prompt` shows one, so the floating
-/// prompt pill can stand clear of it on short landscape viewports.
-pub(crate) fn ways_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
-    ways_row(prompt, input).map(|(_, area)| area)
-}
-
 /// Some additional costs have no dedicated display. Write their wording over the face, which
 /// already names the spell. A heading with the name would shrink to fit and could be drawn
 /// smaller than the options under it.
