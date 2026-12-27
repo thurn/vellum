@@ -835,6 +835,7 @@ fn api_route(
                 .then(|| {
                     let cloud = shared.worker_pool.cloud.as_ref();
                     routes::cloud::cloud_delegation::private(
+                        conn,
                         &shared.delegations,
                         cloud.map(|cloud| &cloud.delegates),
                         request,

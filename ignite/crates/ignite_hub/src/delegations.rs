@@ -188,14 +188,17 @@ impl Delegations {
     }
 
     /// A machine's ask for a command of the delegates `names`: records what it serves and
-    /// gives it the oldest queued one. A delegate that `delegates` pins to another machine is
-    /// left out of `names` first, so a daemon whose configuration predates the pin neither
-    /// counts as serving it nor takes it.
+    /// gives it the oldest queued one. `machine` is the machine's ID (stored on the running
+    /// command so its progress and result match the token that took it); `hostname` is its
+    /// registered name, which a delegate's `machine` pin names. A delegate pinned to another
+    /// machine is left out of `names` first, so a daemon whose configuration predates the pin
+    /// neither counts as serving it nor takes it.
     pub fn ask(
         &self,
         names: &[String],
         delegates: Option<&BTreeMap<String, Delegate>>,
         machine: &str,
+        hostname: Option<&str>,
         now: Timestamp,
     ) -> Option<DelegationJob> {
         let names: Vec<String> = names
@@ -203,7 +206,10 @@ impl Delegations {
             .filter(|name| {
                 delegates
                     .and_then(|delegates| delegates.get(*name))
-                    .is_none_or(|delegate| delegate.runs_on(machine))
+                    .is_none_or(|delegate| match hostname {
+                        Some(hostname) => delegate.runs_on(hostname),
+                        None => delegate.machine.is_none(),
+                    })
             })
             .cloned()
             .collect();

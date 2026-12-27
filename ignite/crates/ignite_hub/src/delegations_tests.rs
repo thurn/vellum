@@ -327,7 +327,15 @@ fn the_declared_efficiency_delegate_goes_only_to_the_hub_machine() {
     let a = session("cse_aaaaaaaaaaaaaaaaaaaa");
     let asked = names(&["efficiency", "video"]);
     // Another machine asks for both, as a daemon whose configuration predates the pin does.
-    assert_eq!(hub.ask(&asked, Some(delegates), "other", at(0.0)), None);
+    assert_eq!(
+        hub.ask(&asked, Some(delegates), "m-other", Some("other"), at(0.0)),
+        None
+    );
+    // An unregistered machine (no hostname) does not satisfy a pinned delegate either.
+    assert_eq!(
+        hub.ask(&asked, Some(delegates), "m-unknown", None, at(0.0)),
+        None
+    );
     let later = at(LISTEN_FOR_S + 1.0);
     assert!(
         matches!(
@@ -337,13 +345,20 @@ fn the_declared_efficiency_delegate_goes_only_to_the_hub_machine() {
         "a machine the delegate is not pinned to does not count as serving it"
     );
 
-    // Its hostname may differ in case from the name in the configuration.
+    // Its hostname may differ in case from the name in the configuration, and its ID differs
+    // from its hostname.
     let shouting = pinned.to_uppercase();
-    assert_eq!(hub.ask(&asked, Some(delegates), &shouting, later), None);
+    assert_eq!(
+        hub.ask(&asked, Some(delegates), "m-hub", Some(&shouting), later),
+        None
+    );
     let id = hub
         .submit(&ticket(), &a, &request("efficiency"), &[], later)
         .unwrap();
-    assert_eq!(hub.ask(&asked, Some(delegates), "other", later), None);
-    let job = hub.ask(&asked, Some(delegates), &shouting, later);
+    assert_eq!(
+        hub.ask(&asked, Some(delegates), "m-other", Some("other"), later),
+        None
+    );
+    let job = hub.ask(&asked, Some(delegates), "m-hub", Some(&shouting), later);
     assert_eq!(job.map(|job| job.id), Some(id));
 }
