@@ -61,6 +61,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::GainLife { player, .. }
         | Effect::LoseLife { player, .. }
         | Effect::CreateTokens { player, .. }
+        | Effect::CreateTokensTogether(player, _)
         | Effect::CreateCopies { player, .. }
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
         | Effect::CreateTokensWithCounters(&crate::CounteredTokens { player, .. })

@@ -559,6 +559,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
+        | Effect::CreateTokensTogether(..)
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)

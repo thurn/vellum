@@ -160,6 +160,7 @@ impl Effect {
                 | Effect::LoseLifeUnlessEach { .. }
                 | Effect::SetLife { .. }
                 | Effect::CreateTokens { .. }
+                | Effect::CreateTokensTogether(..)
                 | Effect::CreateSizedTokens(_)
                 | Effect::CreateTokensWithCounters(_)
                 | Effect::CreateTokensBlocking(_)
@@ -476,6 +477,7 @@ impl Effect {
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::GrantTrigger { .. }

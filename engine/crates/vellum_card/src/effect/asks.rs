@@ -280,6 +280,7 @@ impl Effect {
             | Effect::LoseLife { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
@@ -515,6 +516,7 @@ impl Effect {
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)

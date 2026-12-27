@@ -332,9 +332,9 @@ fn cast_a_red_spell(def: &'static CardDef, token: &CardDef) -> Option<Opening> {
         a.trigger().is_some_and(|t| {
             t.event == TriggerEvent::Casts
                 && matches!(t.subject, Subject::A(filter) if matches(filter, bolt, P0, Zone::Hand))
-        }) && a.data_effects().any(|e| {
-            e.any(&|e| matches!(e.created_tokens(), Some((_, made, _)) if made.name == token.name))
-        })
+        }) && a
+            .data_effects()
+            .any(|e| e.any(&|e| e.creates_named_token(token.name).is_some()))
     });
     if !listens || def.name == bolt.name {
         return None;

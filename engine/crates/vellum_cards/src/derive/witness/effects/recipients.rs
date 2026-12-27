@@ -390,7 +390,7 @@ fn multiple_payments(
             Effect::PermitCast { .. } | Effect::PermitCastFreeFor { .. }
         )
     });
-    if !permit && !has_effect(ability, &|e| e.created_tokens().is_some()) {
+    if !permit && !has_effect(ability, &|e| e.created_token_kinds().next().is_some()) {
         return;
     }
     let mut opening = Opening::new(def, place, "pay with several permanents");

@@ -193,6 +193,7 @@ impl Effect {
             | Effect::ChangeSpeed { player, .. }
             | Effect::AddMana { player, .. }
             | Effect::AddProduct { player, .. }
+            | Effect::CreateTokensTogether(player, _)
             | Effect::GetEmblem { player, .. }
             | Effect::ManifestDread(player)
             | Effect::FlipCoin(player)

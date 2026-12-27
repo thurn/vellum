@@ -64,6 +64,25 @@ impl KeywordEffect {
 }
 
 impl Effect {
+    /// The predefined token kinds this instruction creates, with their recipients and counts.
+    pub fn created_token_kinds(&self) -> impl Iterator<Item = (Players, &'static CardDef, Amount)> {
+        let (player, kinds) = match *self {
+            Effect::CreateTokensTogether(player, kinds) => (player, kinds),
+            _ => (Players::You, &[][..]),
+        };
+        self.created_tokens().into_iter().chain(
+            kinds
+                .iter()
+                .map(move |&(token, count)| (player, token, Amount::Fixed(count))),
+        )
+    }
+
+    /// The count and recipient for the named predefined token.
+    pub fn creates_named_token(&self, name: &str) -> Option<(Players, Amount)> {
+        self.created_token_kinds()
+            .find_map(|(player, token, count)| (token.name == name).then_some((player, count)))
+    }
+
     /// Who creates which token and how many, when the instruction creates tokens of one
     /// definition: "create a Clue token" and "investigate" alike.
     pub const fn created_tokens(&self) -> Option<(Players, &'static CardDef, Amount)> {

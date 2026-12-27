@@ -175,10 +175,7 @@ fn created_token_count(def: &CardDef, token: &CardDef, spender: &str) -> u8 {
                 continue;
             };
             effect.any(&|e| {
-                if let Some((_, made, Amount::Fixed(n))) = e.created_tokens()
-                    && made.name == token.name
-                    && n > 0
-                {
+                if let Some((_, Amount::Fixed(n @ 1..))) = e.creates_named_token(token.name) {
                     count.set(n);
                     return true;
                 }
@@ -363,9 +360,8 @@ fn makes_several(def: &CardDef, token: &CardDef) -> bool {
                     .trigger()
                     .is_some_and(|t| matches!(t.event, TriggerEvent::DealsDamage { .. }));
             effect.any(&|e| {
-                e.created_tokens().is_some_and(|(_, made, count)| {
-                    made.name == token.name && (deals_twice || count != Amount::Fixed(1))
-                })
+                e.creates_named_token(token.name)
+                    .is_some_and(|(_, count)| deals_twice || count != Amount::Fixed(1))
             })
         })
     })
@@ -496,7 +492,7 @@ fn make_token(
         let Behavior::Data(effect) = a.body() else {
             return false;
         };
-        effect.any(&|e| matches!(e.created_tokens(), Some((_, made, _)) if made.name == token.name))
+        effect.any(&|e| e.creates_named_token(token.name).is_some())
     };
     let Some((index, maker)) = face
         .abilities

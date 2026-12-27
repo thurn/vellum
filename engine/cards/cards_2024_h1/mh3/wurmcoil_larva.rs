@@ -20,9 +20,11 @@ static LIFELINK_WURM: CardDef = Token::PhyrexianWurmTokenB21
 
 pub static CARD: CardDef = Printed::WurmcoilLarva
     .keywords(Keywords::DEATHTOUCH.union(Keywords::LIFELINK))
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&sequence(&[
-        create_tokens(you(), &DEATHTOUCH_WURM, 1),
-        create_tokens(you(), &LIFELINK_WURM, 1),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).effect(&create_tokens_together(
+            you(),
+            &[(&DEATHTOUCH_WURM, 1), (&LIFELINK_WURM, 1)],
+        )),
+    ])
     .card()
     .creating(&[&DEATHTOUCH_WURM, &LIFELINK_WURM]);

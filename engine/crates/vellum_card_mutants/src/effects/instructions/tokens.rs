@@ -4,8 +4,8 @@
 use vellum_card::{Arrival, Attacking, Effect};
 
 use super::super::super::Kind;
-use super::super::super::operands::{amounts, player_count};
-use super::super::super::{here, leak};
+use super::super::super::operands::{amounts, player_count, players};
+use super::super::super::{here, leak, leak_slice};
 
 pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
@@ -45,6 +45,30 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                             count,
                             arrival,
                         },
+                    );
+                }
+            }
+        }
+        Effect::CreateTokensTogether(player, kinds) => {
+            for (name, player) in players(player) {
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::CreateTokensTogether(player, kinds),
+                );
+            }
+            for (index, &(token, count)) in kinds.iter().enumerate() {
+                for (name, amount) in amounts(vellum_card::Amount::Fixed(count)) {
+                    let vellum_card::Amount::Fixed(amount) = amount else {
+                        continue;
+                    };
+                    let mut kinds = kinds.to_vec();
+                    kinds[index].1 = amount;
+                    let name = format!("{} {name}", token.name);
+                    add(
+                        Kind::Amount,
+                        name,
+                        Effect::CreateTokensTogether(player, leak_slice(kinds)),
                     );
                 }
             }

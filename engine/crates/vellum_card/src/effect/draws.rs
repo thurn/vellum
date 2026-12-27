@@ -112,6 +112,7 @@ impl Effect {
             | Effect::CounterInto { .. }
             | Effect::CreateCopies { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)

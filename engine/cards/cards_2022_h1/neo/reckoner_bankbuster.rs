@@ -34,10 +34,7 @@ pub static CARD: CardDef = Printed::ReckonerBankbuster
             draw(you(), 1),
             if_then(
                 OUT_OF_CHARGE,
-                &sequence(&[
-                    create_tokens(you(), &TREASURE, 1),
-                    create_tokens(you(), &CREWING_PILOT, 1),
-                ]),
+                &create_tokens_together(you(), &[(&TREASURE, 1), (&CREWING_PILOT, 1)]),
             ),
         ])),
         Ability::crew(3),

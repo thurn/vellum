@@ -576,6 +576,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::SetLife { .. }
         | Effect::NoteLifeTotal(_)
         | Effect::CreateTokens { .. }
+        | Effect::CreateTokensTogether(..)
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)

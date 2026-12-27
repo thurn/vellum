@@ -15,10 +15,10 @@ static CRAB: CardDef = Token::CrabToken.card();
 
 pub static CARD: CardDef = Printed::SpecimenCollector
     .abilities(&[
-        when_enters(&sequence(&[
-            create_tokens(you(), &SQUIRREL, 1),
-            create_tokens(you(), &CRAB, 1),
-        ])),
+        when_enters(&create_tokens_together(
+            you(),
+            &[(&SQUIRREL, 1), (&CRAB, 1)],
+        )),
         Ability::triggered(&Trigger::DIES)
             .target(&TargetSpec::one(
                 TargetKind::Permanent,

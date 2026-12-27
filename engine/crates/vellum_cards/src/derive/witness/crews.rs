@@ -204,9 +204,7 @@ fn creates_a_fixed_number(def: &CardDef, token: &CardDef) -> Option<u8> {
         let made = Cell::new(None);
         if let Behavior::Data(effect) = ability.body() {
             effect.any(&|e| {
-                if let Some((_, of, Amount::Fixed(n @ 1..))) = e.created_tokens()
-                    && of.name == token.name
-                {
+                if let Some((_, Amount::Fixed(n @ 1..))) = e.creates_named_token(token.name) {
                     made.set(Some(n));
                 }
                 made.get().is_some()

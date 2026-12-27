@@ -49,10 +49,12 @@ pub static CARD: CardDef = card_with_shape(
                 .effect(&transform(this()))]),
         Printed::PolukranosEngineOfRuin
             .keywords(Keywords::LIFELINK.union(Keywords::REACH))
-            .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
-                create_tokens(you(), &PHYREXIAN_HYDRA, 1),
-                create_tokens(you(), &PHYREXIAN_HYDRA_2, 1),
-            ]))]),
+            .abilities(&[
+                Ability::triggered(&TRIGGER_0).effect(&create_tokens_together(
+                    you(),
+                    &[(&PHYREXIAN_HYDRA, 1), (&PHYREXIAN_HYDRA_2, 1)],
+                )),
+            ]),
     ],
 )
 .creating(&[&PHYREXIAN_HYDRA, &PHYREXIAN_HYDRA_2]);

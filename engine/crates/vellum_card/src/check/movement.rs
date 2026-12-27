@@ -168,6 +168,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
+        | Effect::CreateTokensTogether(..)
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateTokensBlocking(_)
