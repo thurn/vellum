@@ -425,7 +425,9 @@ def test_a_cached_class_is_not_compiled_again(
     (src / xmage_java.BASE.name).write_text("class Base {}")
     monkeypatch.setattr(oracle_runner, "xmage_classpath", lambda *a: "cp")
     monkeypatch.setattr(oracle_runner, "compile_xmage_base", lambda *a: None)
-    (root / "xmage-base").mkdir(parents=True)
+    base = root / "xmage-bases" / "s"
+    base.mkdir(parents=True)
+    base.with_suffix(".jar").write_bytes(b"jar")
     compiled: list[list[Path]] = []
 
     def compile_classes(

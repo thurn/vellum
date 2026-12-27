@@ -4625,5 +4625,10 @@
     "label": "Script listings and fixture checks cap parallel work at Ignite's core grant. Train 52 generation 3 used 1,300.7 CPU-minutes across five script commands without a verdict. One command averaged nearly 12 cores against a listing request of four.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Oracle batches reuse each engine's compiled harness and class archive and export only its requested scenarios, so changing Forge requests leaves XMage tests reusable.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

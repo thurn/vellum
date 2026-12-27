@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -45,7 +45,7 @@ def test_run_checks_respects_the_core_grant(
     monkeypatch.setattr(
         oracle_exports.Exports,
         "prepare",
-        lambda *args: oracle_exports.Exports([], [], []),
+        lambda *args, **kwargs: oracle_exports.Exports([], [], []),
     )
     monkeypatch.setattr(oracles, "require_built", lambda: None)
     monkeypatch.setattr(oracles, "root", lambda: tmp_path)
@@ -108,7 +108,7 @@ def test_a_rerun_of_an_unchanged_scenario_fails_on_a_changed_oracle_result(
     monkeypatch.setattr(
         oracle_exports.Exports,
         "prepare",
-        lambda *args: oracle_exports.Exports([], [], []),
+        lambda *args, **kwargs: oracle_exports.Exports([], [], []),
     )
     monkeypatch.setattr(oracles, "require_built", lambda: None)
     monkeypatch.setattr(oracles, "root", lambda: tmp_path)
@@ -124,6 +124,79 @@ def test_a_rerun_of_an_unchanged_scenario_fails_on_a_changed_oracle_result(
 
     lines = [json.loads(line) for line in results.read_text().splitlines()]
     assert [line["outcome"] for line in lines] == ["pass", "fail"]
+
+
+def stub_exports(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep preparation, method numbering and rendering, without needing the card store."""
+    monkeypatch.setattr(oracle_exports.xmage_java.Faces, "load", lambda *_: None)
+    monkeypatch.setattr(oracle_exports.xmage_java, "xmage_cards", lambda _: set())
+    monkeypatch.setattr(
+        oracle_exports.forge, "export", lambda entries, _: (entries, [])
+    )
+
+    def export(
+        entry: dict[str, object], index: int, *_args: object
+    ) -> oracle_exports.xmage_java.Export:
+        name = str(entry["name"])
+        return oracle_exports.xmage_java.Export(
+            str(entry["card"]),
+            name,
+            oracle_exports.xmage_java.method_name(index, name),
+            body=[str(entry.get("body", ""))],
+        )
+
+    monkeypatch.setattr(oracle_exports.xmage_export, "_export_one", export)
+
+
+def test_forge_selection_does_not_recompile_an_unchanged_xmage_scenario(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("IGNITE_CORES_FILE", raising=False)
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    monkeypatch.setattr(oracles, "require_built", lambda: None)
+    monkeypatch.setattr(oracles, "root", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "log_dir", lambda: tmp_path)
+    monkeypatch.setattr(oracles, "locked", nullcontext)
+    stub_exports(monkeypatch)
+    base = tmp_path / "VellumScenarioTest.java"
+    base.write_text("class VellumScenarioTest {}")
+    monkeypatch.setattr(oracle_runner.xmage_java, "BASE", base)
+    first = {"card": "Ponder", "name": "first"}
+    shared: dict[str, object] = {"card": "Ponder", "name": "second"}
+    monkeypatch.setattr(oracle, "dump", lambda *_: [first, shared])
+    compiled: set[str] = set()
+    played: list[str] = []
+
+    def xmage(batch: oracle_exports.Exports, log: Path) -> dict[str, object]:
+        src = tmp_path / "src"
+        [name] = oracle_runner.write_xmage_tests(batch.xmage, src)
+        compiled.add(oracle_runner.class_cache_key(src / f"{name}.java", "xmage"))
+        [scenario] = batch.xmage
+        played.append(scenario.scenario)
+        return {"scenarios": [{**shared, "status": "pass"}]}
+
+    def forge(batch: oracle_exports.Exports, *_: object) -> dict[str, object]:
+        [scenario] = batch.forge
+        played.append(str(scenario["name"]))
+        return {"scenarios": [{**scenario, "status": "fail", "failure": "life 18"}]}
+
+    monkeypatch.setattr(oracles, "check_xmage", xmage)
+    monkeypatch.setattr(oracles, "check_forge", forge)
+    x = oracle.check_name("oracle", shared, "xmage")
+    results = tmp_path / "results"
+    for entry in [first, shared]:
+        f = oracle.check_name("oracle", entry, "forge")
+        results.write_text("")
+        oracle.run_checks("oracle", [x, f], tmp_path, results)
+        assert [json.loads(line) for line in results.read_text().splitlines()] == [
+            {"check": x, "outcome": "pass"},
+            {"check": f, "outcome": "fail", "message": "life 18"},
+        ]
+    assert played == ["second", "first", "second", "second"]
+    assert len(compiled) == 1
+    shared["body"] = "assertTrue(false);"
+    oracle.run_checks("oracle", [x], tmp_path, results)
+    assert len(compiled) == 2
 
 
 def random_scenarios(
@@ -152,23 +225,20 @@ def random_scenarios(
             found.append({"card": "Generated", "name": f"Generated {s}"})
         return found
 
-    @dataclass
-    class Prepared:
-        entries: list[dict[str, object]]
-
-        def only(self, entries: list[dict[str, object]]) -> Prepared:
-            return Prepared(entries)
-
-    def play(engine: str, prepared: Prepared) -> dict[str, object]:
-        runs.append((engine, len(prepared.entries)))
-        return {"scenarios": [{**e, "status": "pass"} for e in prepared.entries]}
+    def play(engine: str, entries: list[dict[str, object]]) -> dict[str, object]:
+        runs.append((engine, len(entries)))
+        return {"scenarios": [{**e, "status": "pass"} for e in entries]}
 
     monkeypatch.setattr(oracle, "dump", dump)
+    stub_exports(monkeypatch)
     monkeypatch.setattr(
-        oracle_exports.Exports, "prepare", lambda entries, *_: Prepared(entries)
+        oracles,
+        "check_xmage",
+        lambda p, *_: play(
+            "xmage", [{"card": e.card, "name": e.scenario} for e in p.xmage]
+        ),
     )
-    monkeypatch.setattr(oracles, "check_xmage", lambda p, *_: play("xmage", p))
-    monkeypatch.setattr(oracles, "check_forge", lambda p, *_: play("forge", p))
+    monkeypatch.setattr(oracles, "check_forge", lambda p, *_: play("forge", p.forge))
     return runs, tmp_path / "results.jsonl"
 
 
@@ -185,6 +255,54 @@ def test_a_large_random_batch_is_played_in_chunks(
     assert sorted(runs) == [("forge", 200)] * 3 + [("xmage", 200)] * 3
     lines = [json.loads(line) for line in results.read_text().splitlines()]
     assert sorted(line["check"] for line in lines) == sorted(names)
+
+
+def test_retry_chunks_only_the_checks_still_needed_by_each_engine(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    runs, results = random_scenarios(monkeypatch, tmp_path, 2, set())
+    names = [f"oracle-generated:{seed}/xmage" for seed in range(1, 257)]
+    names.append("oracle-generated:257/forge")
+    oracle.run_checks("oracle-generated", names, tmp_path, results)
+    assert sorted(runs) == [("forge", 1), ("xmage", 256)]
+    assert sorted(
+        json.loads(row)["check"] for row in results.read_text().splitlines()
+    ) == sorted(names)
+
+
+def test_forge_needs_no_jvm_when_every_export_was_refused(tmp_path: Path) -> None:
+    refused: dict[str, object] = {
+        "card": "Ponder",
+        "name": "draws",
+        "reason": "shared library",
+    }
+    result = oracles.check_forge(oracle_exports.Exports([], [], [refused]), tmp_path)
+    assert result["scenarios"] == [{**refused, "status": "unsupported"}]
+
+
+def test_forge_cannot_report_a_previous_batch_when_the_output_is_missing(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    results = tmp_path / "results.json"
+    results.write_text('[{"status": "pass"}]')
+    (tmp_path / "classes.jar").write_bytes(b"jar")
+    monkeypatch.setattr(oracle_runner, "compile_forge_harness", lambda *_: None)
+    monkeypatch.setattr(
+        oracle_runner.subprocess,
+        "run",
+        lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0),
+    )
+    with pytest.raises(RuntimeError, match="wrote no results"):
+        oracle_runner.run_forge_harness(
+            tmp_path,
+            tmp_path / "forge.jar",
+            tmp_path / "classes",
+            tmp_path,
+            tmp_path / "scenarios.json",
+            results,
+            tmp_path / "log",
+            tmp_path / "forge.jsa",
+        )
 
 
 def test_a_database_fault_leaves_only_the_affected_engine_incomplete(
