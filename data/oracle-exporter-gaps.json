@@ -9675,5 +9675,11 @@
     "card": "Bruna, Light of Alabaster",
     "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
     "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jace, Memory Adept",
+    "scenario": "generated 15: pay exactly for ability 2 on the battlefield",
+    "gap": "The ability takes any number of target players and the scenario chooses none. XMage still asks for a target (\"Missing TARGET def\"), and the exporter emits no step that skips it."
   }
 ]

@@ -10249,5 +10249,33 @@
       "player"
     ],
     "order": "deal -> "
+  },
+  "Brave the Elements": {
+    "reason": "wording",
+    "note": "The color of your choice is the one the first sentence has the caster choose, which the card calls the chosen color.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "choice",
+      "your"
+    ]
+  },
+  "Into the Wilds": {
+    "reason": "wording",
+    "note": "\"It\" is the top card of your library, so putting it onto the battlefield under its owner's control puts it there under yours (a card in a shared library has no owner and enters under the control of the player who puts it there).",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Path of Bravery": {
+    "reason": "wording",
+    "note": "Gaining 1 life for each attacking creature is gaining life equal to the number of attacking creatures.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }
