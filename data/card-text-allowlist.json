@@ -10987,5 +10987,33 @@
       "control"
     ],
     "extra": []
+  },
+  "Bower Passage": {
+    "reason": "wording",
+    "note": "\"Creatures you control can't be blocked by creatures with flying\" forbids the same blocks as \"Creatures with flying can't block creatures you control\".",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Demonic Taskmaster": {
+    "reason": "wording",
+    "note": "\"Sacrifice another creature\" is \"sacrifice a creature other than this creature\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Dread Slaver": {
+    "reason": "wording",
+    "note": "\"It becomes black and becomes a Zombie in addition to its other types\" gives the returned creature the same color and type as \"that creature is a black Zombie in addition\".",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
   }
 }

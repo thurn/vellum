@@ -10441,5 +10441,12 @@
     "card": "Leonin Arbiter",
     "scenario": "a player pays for an opponent's Leonin Arbiter and then searches",
     "gap": "The script finds an ability by its cost at the start of an Oracle line, and paying {2} to ignore the effect is a special action written inside a sentence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lone Revenant",
+    "scenario": "generated 10: attack on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose which of the top four cards goes into the hand."
   }
 ]
