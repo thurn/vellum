@@ -10126,5 +10126,30 @@
       "player"
     ],
     "extra": []
+  },
+  "Wit's End": {
+    "reason": "wording",
+    "note": "Discarding every card in target player's hand is that player discarding their hand; the renderer says it as the cards' owners discarding them.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Touch of the Eternal": {
+    "reason": "wording",
+    "note": "\"Count the permanents you control. Your life total becomes that number\" is one change of life total to that count, which the renderer says in one sentence.",
+    "missing": [
+      "count"
+    ],
+    "extra": []
+  },
+  "Void Stalker": {
+    "reason": "wording",
+    "note": "Putting the two creatures on top of their owners' libraries and then shuffling those libraries is shuffling them into those libraries (see CR 701.24).",
+    "missing": [
+      "player",
+      "top"
+    ],
+    "extra": []
   }
 }

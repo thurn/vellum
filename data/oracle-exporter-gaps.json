@@ -9614,5 +9614,12 @@
     "card": "Mogis, God of Slaughter",
     "scenario": "generated 20: to Upkeep of turn 4 on the battlefield with four red symbols",
     "gap": "XMage does not ask a player who can't sacrifice a creature whether to sacrifice one, so the script's answer declining to is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx of Uthuun",
+    "scenario": "generated 19: take the last of 5 cards looked at from hand",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks the opponent a question while they separate the revealed cards into piles, and the exporter scripts no answer for it in this scenario."
   }
 ]
