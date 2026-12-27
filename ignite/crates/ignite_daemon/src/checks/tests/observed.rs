@@ -596,3 +596,69 @@ fn another_family_settling_first_keeps_this_familys_read_list() {
     assert!(next.reads.may_hit());
     assert_eq!(next.key, finals[0].0.key);
 }
+
+/// Give each pass an empty local database and hub so that only the landing
+/// itself can supply an earlier result or the list of files the test opened.
+#[test]
+fn a_release_test_survives_cache_loss_only_with_the_same_inputs() {
+    let pass = |history: &Arc<crate::checks::GateHistory>, change: &str, rerun: bool| {
+        let mut world = opening();
+        world.ctx.config.repository.release_family = Some("rust".into());
+        let manifest = &mut Arc::get_mut(&mut world.checks).unwrap().settings.manifest;
+        match change {
+            "runner" => {
+                let tests = &mut manifest.families.get_mut("rust").unwrap().family;
+                tests.run = Some("cargo nextest run --profile other".to_owned());
+            }
+            "features" => manifest
+                .products
+                .get_mut("rust-tests")
+                .unwrap()
+                .build
+                .push_str(" --features extra"),
+            path => world.git.set_object(path, oid('b')),
+        }
+        let checks = daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            tree_with(&world, &["rust/crates/core/src/lib.rs"]),
+        );
+        let options = RunOptions {
+            class: Class::Land,
+            verb: "land".to_owned(),
+            stage: RunStage::Gate,
+            ..options(rerun)
+        };
+        let carried = crate::checks::Carried {
+            families: vec!["rust".to_owned()],
+            moved: vec![change.to_owned()],
+            ..Default::default()
+        };
+        let gated = checks.gate_carrying_with_history(
+            &world.ctx,
+            &TreeId::new("tree-01").unwrap(),
+            &options,
+            (change != "data/unread.json").then_some(&carried),
+            &crate::checks::Excused::new(),
+            history,
+        );
+        assert!(gated.run.passed(), "{change}: {gated:?}");
+        assert_eq!(gated.run.passed_keys.len(), 1, "{change}: {gated:?}");
+        (test_runs(&world), gated.run.from_cache)
+    };
+    let history = Arc::default();
+    assert_eq!(pass(&history, "data/unread.json", false), (1, 0));
+    assert_eq!(pass(&history, "data/built-from.json", false), (0, 1));
+    assert_eq!(pass(&history, "data/built-from.json", true), (1, 0));
+    for changed in [
+        "data/opened.json",
+        "data/included.tsv",
+        "rust/Cargo.lock",
+        "runner",
+        "features",
+    ] {
+        let history = Arc::default();
+        assert_eq!(pass(&history, "data/unread.json", false), (1, 0));
+        assert_eq!(pass(&history, changed, false), (1, 0), "{changed}");
+    }
+}

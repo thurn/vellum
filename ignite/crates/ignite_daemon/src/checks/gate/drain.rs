@@ -243,7 +243,7 @@ pub(super) fn finish(
         .into_inner()
         .unwrap_or_else(PoisonError::into_inner);
     checks.cache.flaky(&flaky);
-    checks.cache.store(&results);
+    checks.store_results(ctx, tree, &results);
     if let Some(forced) = pending.forced {
         checks.remember_forced(ctx, options, &forced, run);
     }

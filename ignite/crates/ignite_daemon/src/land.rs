@@ -604,9 +604,9 @@ impl Landing {
             let mut gated = gated;
             let judged = turns.limited(ctx, || {
                 self.require_repairs(ctx, &gate_tree, &options, &repairs, &gated)?;
-                let express = expressed.is_some();
+                let history = expressed.is_none().then_some(&gate_history);
                 let verdict =
-                    self.judge_release(ctx, &gate_tree, &changed, &mut gated, &options, express);
+                    self.judge_release(ctx, &gate_tree, &changed, &mut gated, &options, history);
                 if steps::stop_requested() {
                     return Err(stopped());
                 }

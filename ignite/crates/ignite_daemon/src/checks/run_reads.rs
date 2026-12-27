@@ -212,10 +212,15 @@ impl Checks {
             .collect();
         let asked: Vec<ListingKey> = keys.iter().map(|(_, k)| k.clone()).collect();
         let answers = self.cache.listings(&asked);
+        let history = tree.release_history(ctx, name);
         keys.into_iter()
             .zip(answers)
             .map(|((package, key), answer)| {
                 let lists = answer.and_then(|text| serde_json::from_str::<Lists>(&text).ok());
+                let lists = match history {
+                    Some(history) => history.tests.with_previous_reads(&key, lists),
+                    None => lists,
+                };
                 (package, (key, lists))
             })
             .collect()
@@ -369,14 +374,22 @@ impl Checks {
                 .or_default()
                 .push((check.as_str().to_owned(), read));
         }
-        self.keep_lists(lists);
+        let history = finals
+            .first()
+            .and_then(|(test, ..)| tree.release_history(ctx, test.key.check.family()));
+        self.keep_lists(lists, history);
         unkeyed
     }
 
     /// Merges new read lists into each package's kept lists, and keeps those that changed.
     /// Two machines that run different tests of one package at once may each keep only their
     /// own; a test whose list is lost runs once more.
-    fn keep_lists(&self, new: NewLists) {
+    fn keep_lists(&self, new: NewLists, history: Option<&super::GateHistory>) {
+        if let Some(history) = history {
+            for (key, reads) in &new {
+                history.tests.remember_reads(key, reads);
+            }
+        }
         let new: Vec<_> = new.into_iter().collect();
         let keys: Vec<ListingKey> = new
             .iter()

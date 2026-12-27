@@ -135,3 +135,45 @@ fn a_check_with_another_tickets_open_regression_is_not_rechecked() {
 
     assert_eq!(world.gate.passes.lock().unwrap().len(), 2, "{}", reply.text);
 }
+
+#[test]
+fn a_consumer_failure_on_the_moved_tip_blocks_publication() {
+    use super::races::{CORE, IGNITE_B, cloud_ignite_change_with};
+
+    let world = cloud_ignite_change_with(vec![
+        ("rel:independent", vec![CORE]),
+        ("rel:consumer", vec![CORE, IGNITE_B]),
+    ]);
+    let other = world.clone();
+    world.queue_hook(move || other.git.land_other(&[(IGNITE_B, "new API")]));
+    let other = world.clone();
+    world.queue_hook(move || {
+        other
+            .gate
+            .failing
+            .lock()
+            .unwrap()
+            .insert("rel:consumer".to_owned());
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(
+        *world.gate.passes.lock().unwrap(),
+        [
+            vec!["rel:independent", "rel:consumer"],
+            vec!["rel:consumer"]
+        ]
+    );
+    assert!(world.git.pushes().is_empty());
+    assert!(super::release::released(&world).is_empty());
+    assert!(world.landings().is_empty());
+    assert!(reply.text.contains("rel:consumer"), "{}", reply.text);
+    assert_eq!(
+        reply.json.unwrap()["landing"]["passes"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+}

@@ -379,6 +379,7 @@ pub trait LandGate: Send + Sync {
         tree: &GateTree,
         family: &str,
         options: &RunOptions,
+        history: &Arc<GateHistory>,
     ) -> CheckRun;
     /// The fixes the hub recorded for `check` (`GET /checks/fix-outcomes?check=`): none by
     /// default, and none when the hub cannot be asked.

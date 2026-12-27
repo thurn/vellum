@@ -421,9 +421,10 @@ impl LandGate for ChecksGate {
         tree: &GateTree,
         family: &str,
         options: &RunOptions,
+        history: &Arc<GateHistory>,
     ) -> CheckRun {
         let mut run = CheckRun::default();
-        let (runner, open) = match self.checks.open(ctx, &tree.tree) {
+        let (runner, mut open) = match self.checks.open(ctx, &tree.tree) {
             Ok(opened) => opened,
             Err(error) => {
                 run.incomplete_families
@@ -437,6 +438,7 @@ impl LandGate for ChecksGate {
                 .push((format!("no check family {family}"), PathBuf::new()));
             return run;
         }
+        open.share_history(history);
         let mut prepared = runner.prepare(ctx, &open, &[family], options, &mut run);
         for listed in &mut prepared {
             listed.keep(|_| true, &mut run);

@@ -83,17 +83,19 @@ impl Landing {
         files: &[String],
         gated: &mut GateRun,
         options: &RunOptions,
-        express: bool,
+        history: Option<&std::sync::Arc<crate::checks::GateHistory>>,
     ) -> Option<Verdict> {
         let (_, family) = Self::release_of(ctx, files)?;
-        if express {
+        // The express lane has already tested the release. Otherwise a whole-family
+        // run shares the gate's verified test results across exact-tip passes.
+        let Some(history) = history else {
             return Some(Ok(()));
-        }
+        };
         let outcomes = if Self::gate_ran_family(gated, family) {
             Self::family_outcomes(gated, family)
         } else {
             crate::steps::step(format!("running the {family} checks in {}", tree.tree));
-            let run = self.gate.run_family(ctx, tree, family, options);
+            let run = self.gate.run_family(ctx, tree, family, options, history);
             if !run.passed() {
                 return Some(Err(format!("{family} checks did not pass")));
             }

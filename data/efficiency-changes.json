@@ -4705,5 +4705,10 @@
     "label": "Script verifiers keep every moment and seat of a card they play and reuse unchanged fixture replays across train batches.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]

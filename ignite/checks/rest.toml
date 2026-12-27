@@ -354,7 +354,16 @@ list = "cargo nextest list --locked {packages} --tests --cargo-message-format js
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
-inputs = ["crate-closure", "ignite/.config/nextest.toml"]
+# Cargo can unify features requested by a different member. A kept test name
+# says nothing about the features or rustflags its binary was built with.
+# Observed compile reads omit product path globs, so name the configs here too.
+inputs = [
+  "crate-closure",
+  "ignite/.config/nextest.toml",
+  "ignite/crates/*/Cargo.toml",
+  ".cargo/config.toml",
+  "ignite/.cargo/config.toml",
+]
 # Only `ignite_cli` and `ignite_sim` enable `clap`'s derive features, which widen `proc-macro2`,
 # `quote` and `syn` beyond what the other six crates request alone. Without a dependent that
 # pulls in those features, `BuildManager::selected_packages` sees feature differences for any

@@ -137,3 +137,34 @@ fn an_edit_outside_the_selected_inputs_keeps_the_checks_of_a_short_or_long_listi
         assert_eq!(runs[1].1, ["unit:other"]);
     }
 }
+
+#[test]
+fn an_independent_package_move_keeps_the_other_release_tests_on_the_exact_tip() {
+    use super::races::{CORE, IGNITE_B, cloud_ignite_change_with, comments};
+
+    let world = cloud_ignite_change_with(vec![
+        ("rel:independent", vec![CORE]),
+        ("rel:dependency", vec![IGNITE_B]),
+        ("rel:consumer", vec![CORE, IGNITE_B]),
+    ]);
+    let other = world.clone();
+    world.queue_hook(move || other.git.land_other(&[(IGNITE_B, "changed")]));
+    let other = world.clone();
+    world.queue_hook(move || other.git.land_other(&[("docs/notes.md", "unrelated")]));
+
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        *world.gate.passes.lock().unwrap(),
+        [
+            vec!["rel:independent", "rel:dependency", "rel:consumer"],
+            vec!["rel:dependency", "rel:consumer"],
+        ]
+    );
+    assert_eq!(comments(&world).len(), 2);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
+    let pushes = world.git.pushes();
+    assert_eq!(pushes.len(), 1);
+    let history = world.git.repo.lock().unwrap().history.clone();
+    assert_eq!(world.git.parent_of(&pushes[0].1), Some(history[2].clone()));
+}

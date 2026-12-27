@@ -66,6 +66,8 @@ use crate::server::Context;
 /// a deleted path, and a family's listing might itself need a cold build.
 #[derive(Default)]
 pub(super) struct GateChanges<'a> {
+    /// The paths are from a tip move after a passing gate.
+    rechecking: bool,
     repair_families: BTreeSet<String>,
     pub paths: &'a [String],
     pub deleted: &'a [String],
@@ -127,6 +129,7 @@ impl Checks {
             families,
             &mut GateChanges {
                 paths: changed,
+                rechecking: !changed.is_empty(),
                 ..GateChanges::default()
             },
         )
@@ -193,6 +196,14 @@ impl Checks {
             let in_scope = match listing {
                 _ if changes.deleted_input_families.contains(name)
                     || changes.repair_families.contains(name) =>
+                {
+                    true
+                }
+                // A missing listing can hide a generated input of a release test.
+                // Re-key its tests before accepting any passes from the older tip.
+                None if changes.rechecking
+                    && family.adapter == Adapter::Nextest
+                    && ctx.config.repository.release_family.as_deref() == Some(name) =>
                 {
                     true
                 }
