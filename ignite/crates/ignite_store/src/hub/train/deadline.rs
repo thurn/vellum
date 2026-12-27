@@ -118,9 +118,10 @@ pub fn refuse_wide_repair(
 pub fn must_keep(policy: &ignite_core::tipround::shared::Policy, check: &str) -> bool {
     let family = check.split(':').next().unwrap_or_default();
     policy.builds.contains(family)
-        || policy.protected.as_ref().is_some_and(|names| {
-            names.contains(family) || names.contains(check)
-        })
+        || policy
+            .protected
+            .as_ref()
+            .is_some_and(|names| names.contains(family) || names.contains(check))
 }
 
 /// Why the hub refuses `request` as too wide: `record`'s train is past its deadline, the repair
@@ -150,7 +151,11 @@ pub fn wide_refusal(
     }
     let policy = candidate_round::policy(conn)?;
     for check in fixes {
-        if policy.as_ref().is_some_and(|p| must_keep(p, check.as_str())) || !product_catches(conn, check.as_str())?.is_empty() {
+        if policy
+            .as_ref()
+            .is_some_and(|p| must_keep(p, check.as_str()))
+            || !product_catches(conn, check.as_str())?.is_empty()
+        {
             return Ok(None);
         }
     }

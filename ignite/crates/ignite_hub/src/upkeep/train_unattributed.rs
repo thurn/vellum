@@ -707,8 +707,7 @@ fn unattributed_owner(
 /// Whether `check` is protected by the rules or the published policy, or is a build check, which
 /// a train reverts at once instead of waiting out the window.
 fn keeps_holding(rules: &Rules, policy: Option<&Policy>, check: &str) -> bool {
-    rules.is_protected(check)
-        || policy.is_some_and(|policy| deadline::must_keep(policy, check))
+    rules.is_protected(check) || policy.is_some_and(|policy| deadline::must_keep(policy, check))
 }
 
 fn upkeep_machine() -> Result<MachineId> {
