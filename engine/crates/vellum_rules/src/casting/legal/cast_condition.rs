@@ -4,9 +4,12 @@
 
 use vellum_card::Supertypes;
 
-use super::super::timing::{flash_cost_fits, instant_speed, sorcery_timing};
+use super::super::timing::{
+    flash_cost_fits, instant_speed, others_give_instant_speed, sorcery_timing,
+};
 use super::granted::cost_as_instant;
 use super::ways::free_as_instant;
+use crate::state::RuleKind;
 use crate::table::Capabilities;
 
 use super::{
@@ -144,4 +147,69 @@ fn pays_for_flash_if_needed<L: Layout>(
     };
     !t.can(Capability::FlashConditions)
         || flash_cost_fits(s, t, player, slot, face, costs, otherwise)
+}
+
+/// The cards with a face the player may cast at this time, before checking costs.
+#[inline]
+pub(super) fn timely_cards<L: Layout, const TARGETS: bool, const SEARCH: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    cards: super::Bitboard<L::Slot>,
+    from: From,
+    special: bool,
+) -> super::Bitboard<L::Slot> {
+    let player = now.player;
+    let priority = matches!(from, From::Priority | From::PriorityFree);
+    let sorcery = priority && sorcery_timing(s, player);
+    // At sorcery timing only the printed faces matter. At instant speed they suffice
+    // when nothing can grant flash or restrict a spell to sorcery timing.
+    if priority
+        && !SEARCH
+        && !special
+        && (sorcery
+            || (!others_give_instant_speed(s, t, player)
+                && s.rules_for(player)
+                    .common(t.rules_of(RuleKind::CastOnlyAsSorcery))
+                    .is_empty()))
+    {
+        let indexed = cards.filter(|slot| {
+            s.card_behind(slot)
+                .is_some_and(|card| t.has_timely_face(card, sorcery))
+        });
+        debug_assert_eq!(
+            indexed,
+            scan_faces::<L, TARGETS, SEARCH>(s, t, now, cards, from, special)
+        );
+        indexed
+    } else {
+        scan_faces::<L, TARGETS, SEARCH>(s, t, now, cards, from, special)
+    }
+}
+
+/// Check each face when the ordinary timing of the card alone cannot decide the cast.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card may be cast as"
+)]
+fn scan_faces<L: Layout, const TARGETS: bool, const SEARCH: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    cards: super::Bitboard<L::Slot>,
+    from: From,
+    special: bool,
+) -> super::Bitboard<L::Slot> {
+    cards.filter(|slot| {
+        super::copies::castable_def(s, t, slot, from).is_some_and(|def| {
+            def.face_ixs().any(|f| {
+                let face = def.face(f);
+                face.playable()
+                    && (!SEARCH || face.permits_cast_while_searching())
+                    && in_time(s, t, now, slot, face, from)
+            }) || (special && super::special::in_time(s, t, now, slot, def, from))
+        })
+    })
 }

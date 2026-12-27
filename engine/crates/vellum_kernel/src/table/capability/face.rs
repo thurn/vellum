@@ -524,10 +524,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     }
     if crate::table::is_priced(a) {
         found |= Capability::PricedMana.bit();
-        found |= Capabilities::when(
-            crate::table::outlet_part(a).is_some_and(crate::table::OutletCost::takes_cards),
-            Capability::CardOutlet,
-        );
+        if let Some(cost) = crate::table::outlet_part(a) {
+            found |= Capability::ManaOutlet.bit();
+            found |= Capabilities::when(cost.takes_cards(), Capability::CardOutlet);
+        }
     }
     // X is announced as the activation begins.
     if crate::table::announces_x(a) {

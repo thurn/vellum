@@ -207,7 +207,7 @@ pub(crate) fn outlets_for<L: Layout>(
     paying: Paying<L>,
 ) -> Vec<Outlet<L>> {
     // Its mana is not made by a permanent of the subtype whose mana alone pays.
-    if paying.is_limited() {
+    if !t.can(Capability::ManaOutlet) || paying.is_limited() {
         return Vec::new();
     }
     let mut out = outlets(s, t, player, exclude | paying.spared_cards(s, player));

@@ -659,4 +659,7 @@ with_first_capabilities! {
     /// with the permanent that makes it ([`vellum_card::Filter::shares_card_type_with`]), so the
     /// cost calculation asks each such permanent.
     PricesByLinkedExile = 289,
+    /// A mana ability chooses objects to pay its cost ([`crate::table::outlet_part`]).
+    /// Other priced mana abilities need no scan for these choices.
+    ManaOutlet = 290,
 }

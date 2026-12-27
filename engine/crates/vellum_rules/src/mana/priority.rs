@@ -331,13 +331,13 @@ pub fn instant_options<L: Layout>(
     player: Seat,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    if !t.can_either(Capability::InstantMana, Capability::PricedMana) {
+    if !t.can_either(Capability::InstantMana, Capability::ManaOutlet) {
         return Ok(());
     }
     list_instant_options(s, t, player, out)
 }
 
-/// [`instant_options`] in a game whose cards have an instant-only or priced mana ability.
+/// [`instant_options`] in a game whose cards have an instant-only mana ability or an outlet.
 /// Out of line.
 #[cold]
 #[inline(never)]
@@ -348,7 +348,7 @@ fn list_instant_options<L: Layout>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let has_instant = t.can(Capability::InstantMana);
-    let has_priced = t.can(Capability::PricedMana);
+    let has_outlet = t.can(Capability::ManaOutlet);
     let funds = std::cell::OnceCell::new();
     let funds = &funds;
     // Each of a permanent's abilities: its own, a merged card's, and one granted or lent to it.
@@ -365,7 +365,7 @@ fn list_instant_options<L: Layout>(
         // What the ability is first, which rules out nearly every one, then whether it
         // may be activated now.
         let is_instant = has_instant && is_instant_mana(a);
-        let is_outlet = has_priced && is_outlet_mana(a);
+        let is_outlet = has_outlet && is_outlet_mana(a);
         ((is_instant || is_outlet)
             && can_activate_listed(s, t, player, slot, (ability, a), is_instant, funds))
             || (has_instant
@@ -601,7 +601,7 @@ fn is_priority_mana<L: Layout>(
         && s.abilities(t, slot).any(|(a, printed)| {
             a == ability && (is_instant_mana(printed) || is_sorcery_mana(printed))
         }))
-        || (t.can(Capability::PricedMana)
+        || (t.can(Capability::ManaOutlet)
             && s.abilities(t, slot)
                 .any(|(a, printed)| a == ability && is_outlet_mana(printed)))
         || is_standalone_activate(s, t, slot, ability)
