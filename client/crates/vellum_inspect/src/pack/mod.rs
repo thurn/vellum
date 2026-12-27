@@ -53,8 +53,11 @@ pub const MOST: usize = 48;
 const MARK_EVERY: Duration = Duration::from_secs(60);
 
 /// The pack format's version, which a reader requires. The hash covers it too, so a pack of an
-/// older format is built again, not misread.
-pub const VERSION: u32 = 2;
+/// older format is built again, not misread. Raise it also when packs in the shared cache are wrong
+/// for the sources that name them, since nothing else rebuilds them. Version 3 has the format of
+/// version 2. It leaves behind the packs that recorders built before the move to Rust 1.101 wrote
+/// under the hash of newer sources, in trees that kept running those recorders.
+pub const VERSION: u32 = 3;
 
 /// How hard each recording is deflated: of the levels measured, 6 made the pack 8 MB from
 /// 261 MB of JSON and 1 made it 16 MB, at a cost of about a second of CPU time over the pack.

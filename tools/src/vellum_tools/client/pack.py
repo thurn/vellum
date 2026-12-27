@@ -27,7 +27,7 @@ from pathlib import Path
 from . import paths
 
 # The pack format this reader knows, `vellum_inspect::pack::VERSION`.
-VERSION = 2
+VERSION = 3
 PACK_ENV = "VELLUM_CLIENT_PACK"
 MANIFEST_ENV = "VELLUM_CLIENT_MANIFEST"
 # The recorder's switches for part of the corpus or its static manifest
