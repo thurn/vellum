@@ -159,6 +159,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable

@@ -343,7 +343,8 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
-            | Players::MostLife => return None,
+            | Players::MostLife
+            | Players::Who(..) => return None,
         };
         let card = Kind::Card(Some(Zone::Graveyard));
         let cards = self.noun(*exiled, card).plural(card);

@@ -102,7 +102,8 @@ fn other_players(player: Players) -> Neighbours<Players> {
         | Players::DefendingPlayer
         | Players::GiftRecipient
         | Players::Chosen
-        | Players::MostLife => Vec::new(),
+        | Players::MostLife
+        | Players::Who(..) => Vec::new(),
     }
 }
 

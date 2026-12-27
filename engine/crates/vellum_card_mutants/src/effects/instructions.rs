@@ -841,6 +841,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::ForEachColor(_)
         // The body has its own, and the count is the number its card names.
         | Effect::WithSavedCount(..)
+        // Its two branches have their own.
+        | Effect::FirstWilling(..)
         => {}
         Effect::Bring(bring) => bring::neighbours(bring, &mut add),
     }

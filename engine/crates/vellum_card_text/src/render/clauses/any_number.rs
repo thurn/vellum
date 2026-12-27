@@ -548,6 +548,38 @@ impl Ctx {
         }))
     }
 
+    /// "Return any number of cards with different mana values from your graveyard to your hand":
+    /// cards of your own graveyard chosen with pairwise distinct values of a quality.
+    pub(super) fn distinct_returned(&mut self, choose: &Effect, act: &Effect) -> Option<String> {
+        let (
+            &Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: &Players::You,
+                        filter,
+                    },
+                limit: PickLimit::Distinct(quality),
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+        ) = (choose, act)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        let quality = quality.singular();
+        Some(format!(
+            "return any number of {cards} with different {quality}s from your graveyard to your \
+             hand"
+        ))
+    }
+
     /// The objects of `among` in the plural, for a choice of any number of them: "other creatures you
     /// control", or with `unsaid` "other creatures".
     pub(in crate::render) fn several(&mut self, among: Objects, unsaid: bool) -> String {

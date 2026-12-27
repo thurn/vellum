@@ -292,6 +292,7 @@ impl Scope<'_> {
                 limit: PickLimit::OneOfEach,
                 ..
             } if !matches!(among, Objects::Matching(_, Filter::AnyOf(_))) => Err(Malformed::Chosen),
+            Effect::ChooseCards { limit, .. } if limit.many_valued() => Err(Malformed::Chosen),
             Effect::ChooseCards {
                 among,
                 count,
@@ -532,6 +533,7 @@ impl Scope<'_> {
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
             | Effect::If { .. }
+            | Effect::FirstWilling(..)
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::UnlessAny { .. }

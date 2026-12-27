@@ -193,7 +193,7 @@ fn any_number<L: Layout>(
     let prompt = prompt.most(shown);
     let mut picked = Vec::new();
     let mut left = candidates;
-    if limit == PickLimit::DifferentNames {
+    if limit == PickLimit::DifferentNames || limit == PickLimit::Distinct(Quality::Name) {
         let (s, t) = (&*game.state, game.table);
         left = left.filter(|slot| !s.copiable(slot).name(t).is_empty());
     }
@@ -224,9 +224,18 @@ fn any_number<L: Layout>(
         }
         // A pick from a stack of tokens is a token split from it, and the stack is still there.
         left.remove(slot);
-        if limit == PickLimit::DifferentNames {
+        let distinct = match limit {
+            PickLimit::DifferentNames => Some(Quality::Name),
+            PickLimit::Distinct(quality) => Some(quality),
+            PickLimit::Exactly
+            | PickLimit::UpTo
+            | PickLimit::UpToTotal(..)
+            | PickLimit::OneOfEach
+            | PickLimit::OneOfEachInOrder => None,
+        };
+        if let Some(quality) = distinct {
             let (s, t) = (&*game.state, game.table);
-            left = left.filter(|other| differ(s, t, Quality::Name, slot, other));
+            left = left.filter(|other| differ(s, t, quality, slot, other));
         }
         picked.push(slot);
     }

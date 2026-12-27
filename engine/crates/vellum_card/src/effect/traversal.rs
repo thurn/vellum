@@ -42,6 +42,7 @@ impl Effect {
             | Effect::ReplaceNextDraw {
                 instead: effect, ..
             } => Branches::ForEachPlayer(effect),
+            Effect::FirstWilling(_, accept, decline) => Branches::FirstWilling(accept, decline),
             Effect::ForEachObject { effect, .. } => Branches::ForEachObject(effect),
             Effect::Repeat { body, stop, .. } => Branches::Repeat {
                 body,
@@ -274,6 +275,9 @@ impl Effect {
                         None => false,
                     }
             }
+            Branches::FirstWilling(accept, decline) => {
+                accept.starts_subgame() || decline.starts_subgame()
+            }
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
@@ -326,6 +330,7 @@ impl Effect {
             | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::FirstWilling(..)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
@@ -550,6 +555,9 @@ impl Effect {
                 then.any_instruction(test)
                     || otherwise.is_some_and(|otherwise| otherwise.any_instruction(test))
             }
+            Branches::FirstWilling(accept, decline) => {
+                accept.any_instruction(test) || decline.any_instruction(test)
+            }
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
@@ -591,6 +599,10 @@ impl Effect {
                 (Some(rule), _) => Some(rule),
                 (None, Some(otherwise)) => otherwise.starts(),
                 (None, None) => None,
+            },
+            Branches::FirstWilling(accept, decline) => match accept.starts() {
+                Some(rule) => Some(rule),
+                None => decline.starts(),
             },
             Branches::May(effect)
             | Branches::Unless(effect, _)
@@ -656,6 +668,7 @@ impl Effect {
             | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::FirstWilling(..)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)

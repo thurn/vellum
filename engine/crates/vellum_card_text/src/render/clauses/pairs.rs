@@ -27,6 +27,7 @@ impl Ctx {
             .or_else(|| self.chapter_self_return(effect, next))
             .or_else(|| self.any_number_and(effect, next))
             .or_else(|| self.up_to_total_returned(effect, next))
+            .or_else(|| self.distinct_returned(effect, next))
             .or_else(|| self.one_sacrificed(effect, next))
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))

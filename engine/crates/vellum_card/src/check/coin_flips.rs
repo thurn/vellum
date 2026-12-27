@@ -117,6 +117,10 @@ const fn after(effect: &Effect, stale: bool) -> Result<bool, Malformed> {
             after(effect, stale)
         }
         // Read a second time, as the next player's or object's turn at it is.
+        Branches::FirstWilling(accept, decline) => match after(accept, stale) {
+            Ok(_) => after(decline, stale),
+            Err(malformed) => Err(malformed),
+        },
         Branches::ForEachPlayer(effect) | Branches::ForEachObject(effect) => {
             match after(effect, stale) {
                 Ok(next) => after(effect, next),

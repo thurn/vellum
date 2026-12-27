@@ -9721,5 +9721,17 @@
     "scenario": "generated 5: cast from hand",
     "failure": "Missing TARGET def for turn 3, step UPKEEP, PlayerA",
     "gap": "On the rebound cast, XMage asks for the card to take as a target and the exporter queues the pick as a choice. The first cast from hand is answered. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Triskaidekaphobia",
+    "scenario": "Triskaidekaphobia removes the player at 13, then each player gains 1",
+    "gap": "The script asserts the life total of a player who has left the game. XMage's player, who only leaves after the ability finishes, still gains the 1 life, so the totals differ although the game ends up the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Triskaidekaphobia",
+    "scenario": "Triskaidekaphobia removes the player at 13, then each player gains 1",
+    "gap": "The script does not play this three-player upkeep modal scenario in Forge."
   }
 ]

@@ -236,6 +236,7 @@ impl<L: Layout> State<L> {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
+            | Players::Who(..)
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::OpponentsUnable

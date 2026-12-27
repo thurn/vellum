@@ -160,7 +160,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// What `read` makes of this scene with `player` in the place of "you".
-    fn as_player<R>(&self, player: Seat, read: impl FnOnce(&Scene<'_, L>) -> R) -> R {
+    pub(super) fn as_player<R>(&self, player: Seat, read: impl FnOnce(&Scene<'_, L>) -> R) -> R {
         let subject = PendingTrigger {
             of: AbilityRef {
                 controller: player.into(),

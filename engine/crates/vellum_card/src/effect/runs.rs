@@ -23,6 +23,7 @@ impl Effect {
             Branches::If {
                 then, otherwise, ..
             } => then.runs(is) || otherwise.is_some_and(|effect| effect.runs(is)),
+            Branches::FirstWilling(accept, decline) => accept.runs(is) || decline.runs(is),
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
@@ -96,6 +97,9 @@ impl Effect {
                 then, otherwise, ..
             } => (then.permission(read))
                 .or_else(|| otherwise.and_then(|effect| effect.permission(read))),
+            Branches::FirstWilling(accept, decline) => {
+                accept.permission(read).or_else(|| decline.permission(read))
+            }
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)

@@ -50,6 +50,9 @@ impl Effect {
             } => then
                 .find_mana_change(visit)
                 .or_else(|| otherwise.and_then(|e| e.find_mana_change(visit))),
+            Branches::FirstWilling(accept, decline) => accept
+                .find_mana_change(visit)
+                .or_else(|| decline.find_mana_change(visit)),
             Branches::May(effect)
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)

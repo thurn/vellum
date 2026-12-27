@@ -1,6 +1,7 @@
 //! [`PickLimit`]: how many of the objects it names a choice of several takes, and what they may add
 //! up to.
 
+use crate::Quality;
 use crate::filter::Stat;
 
 /// How many objects a player picks for [`crate::Effect::ChooseCards`], beside its count. A player
@@ -47,9 +48,27 @@ pub enum PickLimit {
     /// One remaining object for each kind of the set's [`crate::Filter::AnyOf`], in filter
     /// order. A kind with no remaining candidate is skipped.
     OneOfEachInOrder,
+    /// Any number up to the count, none included, whose values of this quality are pairwise
+    /// distinct: "any number of cards with different mana values". Only an object that differs in
+    /// that quality from each one picked is offered (and for [`Quality::Name`], only a named one,
+    /// see CR 201.2b). For targets the same words are [`crate::TargetSpec::different`].
+    Distinct(Quality),
 }
 
 impl PickLimit {
+    /// Whether this is [`PickLimit::Distinct`] by a quality an object may have several values
+    /// of, which a choice can't compare.
+    pub(crate) const fn many_valued(self) -> bool {
+        if let PickLimit::Distinct(quality) = self {
+            !matches!(
+                quality,
+                Quality::Name | Quality::Power | Quality::ManaValue | Quality::Controller
+            )
+        } else {
+            false
+        }
+    }
+
     /// Whether the player may pick fewer than the count, and none.
     pub const fn is_up_to(self) -> bool {
         !matches!(self, PickLimit::Exactly | PickLimit::OneOfEachInOrder)

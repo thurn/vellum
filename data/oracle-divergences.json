@@ -11530,5 +11530,29 @@
       "condition, it still affects that object even if the object has changed ",
       "characteristics.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sin Prodder",
+    "scenario": [
+      "Sin Prodder's card goes to the graveyard when the second opponent ",
+      "accepts"
+    ],
+    "reason": [
+      "The effect offers the card to game.getOpponents in seat order, not ",
+      "turn order starting after the controller, so with three players the ",
+      "wrong opponent is asked first and takes it."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SinProdder.java#SinProdderEffect.apply",
+    "cr": [
+      "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If ",
+      "multiple players would make choices and/or take actions at the same ",
+      "time, the active player (the player whose turn it is) makes any ",
+      "choices required, then the next player in turn order (usually the ",
+      "player seated to the active player's left) makes any choices required, ",
+      "followed by the remaining nonactive players in turn order. Then the ",
+      "actions happen simultaneously. This rule is often referred to as the ",
+      "'Active Player, Nonactive Player (APNAP) order' rule.\""
+    ]
   }
 ]

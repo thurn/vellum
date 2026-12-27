@@ -4616,6 +4616,10 @@ public final class VellumForgeHarness {
             // "[Do this] or [do that]" (Vellum's purpose "one-of"), the effect by its place as
             // printed. Where only one can be done Vellum asks nothing.
             if (sa.getApi() == ApiType.GenericChoice) {
+                JsonObject move = num == 1 && spells.size() == 2 ? run.takeFollowingFor(player, "move") : null;
+                if (move != null) {
+                    return List.of(spells.get("Yes".equals(move.get("pick").getAsString()) ? 0 : 1));
+                }
                 JsonObject branch = run.takeFollowingFor(player, "one-of");
                 if (branch != null) {
                     SpellAbility chosen = sa.getAdditionalAbilityList("Choices").get(branch.get("n").getAsInt());
@@ -5443,6 +5447,10 @@ public final class VellumForgeHarness {
             JsonObject may = options.size() == 2 ? run.takeFollowingFor(player, "may") : null;
             if (may != null) {
                 return options.get("Yes".equals(may.get("pick").getAsString()) ? 0 : 1);
+            }
+            JsonObject move = options.size() == 2 ? run.takeFollowingFor(player, "move") : null;
+            if (move != null) {
+                return options.get("Yes".equals(move.get("pick").getAsString()) ? 0 : 1);
             }
             JsonObject pick = run.takeFollowingFor(player, "room");
             if (pick == null) {

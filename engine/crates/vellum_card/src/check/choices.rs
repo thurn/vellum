@@ -245,6 +245,7 @@ const fn chooses_secretly(effect: &Effect) -> bool {
         Branches::May(then) | Branches::If { then, .. } => chooses_secretly(then),
         Branches::Unless(..)
         | Branches::ForEachPlayer(_)
+        | Branches::FirstWilling(..)
         | Branches::ForEachObject(_)
         | Branches::Repeat { .. }
         | Branches::Within(_)

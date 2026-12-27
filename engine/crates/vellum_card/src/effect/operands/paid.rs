@@ -117,6 +117,7 @@ impl Effect {
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
             | Branches::Within(effect) => effect.names_paid(),
+            Branches::FirstWilling(accept, decline) => accept.names_paid() || decline.names_paid(),
             Branches::Table(zero_or_less, rows) => {
                 if Effect::Sequence(zero_or_less).names_paid() {
                     return true;

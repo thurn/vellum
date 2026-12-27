@@ -213,7 +213,8 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
-            | Players::MostLife) => self.player(other),
+            | Players::MostLife
+            | Players::Who(..)) => self.player(other),
         };
         match happened(comparison, n) {
             Some(true) => Some(happened_phrase(&who, you, tally, span)),
@@ -475,7 +476,8 @@ impl Ctx {
             | Players::DefendingPlayer
             | Players::GiftRecipient
             | Players::Chosen
-            | Players::MostLife) => (self.player(other), if positive { "was" } else { "wasn't" }),
+            | Players::MostLife
+            | Players::Who(..)) => (self.player(other), if positive { "was" } else { "wasn't" }),
         };
         format!("{who} {verb} dealt damage this turn")
     }

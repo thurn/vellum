@@ -135,7 +135,8 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
-        | Players::EachOther(_) => {
+        | Players::EachOther(_)
+        | Players::Who(..) => {
             unreachable!("the card table refuses these players outside a resolution")
         }
     }

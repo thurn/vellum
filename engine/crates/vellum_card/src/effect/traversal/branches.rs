@@ -17,6 +17,8 @@ pub(crate) enum Branches<'a> {
     Unless(&'static Effect, &'a Cost),
     /// An effect in which [`crate::effect::Players::ThatPlayer`] is a player the instruction names.
     ForEachPlayer(&'static Effect),
+    /// An [`Effect::FirstWilling`]'s accept (binds [`crate::effect::Players::ThatPlayer`]) and decline branches.
+    FirstWilling(&'static Effect, &'static Effect),
     ForEachObject(&'static Effect),
     /// An [`Effect::Repeat`]'s body, with what keeps it going or counts its passes, if any.
     Repeat {

@@ -359,11 +359,12 @@ impl Effect {
                     acc.merge(effect.tone_acc(target, kind))
                 }),
             Effect::Choice(crate::ChoiceEffect::FlipPair {
-                both_heads,
-                both_tails,
-            }) => both_heads
+                both_heads: one,
+                both_tails: other,
+            })
+            | Effect::FirstWilling(_, one, other) => one
                 .tone_acc(target, kind)
-                .merge(both_tails.tone_acc(target, kind)),
+                .merge(other.tone_acc(target, kind)),
             Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
                 acc.merge(effect.tone_acc(target, kind))
             }),
@@ -397,10 +398,9 @@ impl Effect {
                     None => acc,
                 }
             }
-            Effect::Discover { then, .. } => match then {
-                Some(then) => then.tone_acc(target, kind),
-                None => ToneAcc::None,
-            },
+            Effect::Discover { then, .. } => {
+                then.map_or(ToneAcc::None, |e| e.tone_acc(target, kind))
+            }
             Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
             | Effect::Mutate(_)

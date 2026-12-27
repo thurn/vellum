@@ -162,6 +162,18 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::FirstWilling(players, accept, decline) => {
+            child(
+                accept,
+                format!("{at}, if a player does"),
+                Rc::new(move |accept| Effect::FirstWilling(players, accept, decline)),
+            );
+            child(
+                decline,
+                format!("{at}, otherwise"),
+                Rc::new(move |decline| Effect::FirstWilling(players, accept, decline)),
+            );
+        }
         Effect::ReplaceNextDraw { player, instead } => {
             child(
                 instead,
@@ -455,6 +467,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         Effect::If {
             then, otherwise, ..
         } => std::iter::once(then).chain(otherwise).collect(),
+        Effect::FirstWilling(_, accept, decline) => vec![accept, decline],
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
         | Effect::UnlessAny { effect, .. }
