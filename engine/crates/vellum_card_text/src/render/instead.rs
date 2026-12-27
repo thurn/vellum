@@ -11,6 +11,17 @@ impl Ctx {
     /// battlefield, exile [it] instead of putting [it] anywhere else". A target the text has
     /// already named is "that creature" again, as Lava Coil and Elspeth's Smite say it.
     pub(super) fn exiled_instead(&mut self, objects: Objects, of: Departure) -> String {
+        if self.dealt_damage_this_way
+            && let Objects::Matching(&Objects::Those, filter) = objects
+            && matches!(of, Departure::Dying)
+        {
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return format!(
+                "if {noun} dealt damage this way would die this turn, exile it instead"
+            );
+        }
         let plural = self.is_plural(objects);
         let it = if plural { "them" } else { "it" };
         let subject = if let Objects::Target(n) = objects

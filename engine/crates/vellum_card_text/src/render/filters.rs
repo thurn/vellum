@@ -600,7 +600,9 @@ impl Ctx {
             ),
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
             Filter::All(filters) => {
-                if self.said_as_one(noun, filters, kind) {
+                if self.said_as_one(noun, filters, kind)
+                    || self.add_all_with_subtype_union(noun, filters, kind)
+                {
                     return;
                 }
                 // "Nonland permanents you own and control".

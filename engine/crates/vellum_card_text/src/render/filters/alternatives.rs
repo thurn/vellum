@@ -38,6 +38,27 @@ pub(super) fn leaves_out_this(filter: Filter) -> bool {
     matches!(filter, Filter::All(parts) if parts.contains(&OTHER))
 }
 
+/// Whether `filter` names a card type, subtype, or (possibly negated) supertype.
+const fn is_typed_part(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Types(_)
+            | Filter::SubtypeWord(_)
+            | Filter::Supertypes(_)
+            | Filter::Not(Filter::Supertypes(_))
+    )
+}
+
+/// Whether `filter` is a controller or supertype qualifier that can be factored out of alternatives.
+const fn is_shared_qualifier(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Whose(_)
+            | Filter::Supertypes(_)
+            | Filter::Not(Filter::Whose(_) | Filter::Supertypes(_))
+    )
+}
+
 impl Ctx {
     /// One of several alternatives as a noun phrase of its own. An alternative that leaves out
     /// this object says "other": "another creature you control or a land you control".
@@ -131,19 +152,13 @@ impl Ctx {
         let Some((&first, others)) = filters.split_first() else {
             return false;
         };
-        let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
         let in_all = |part: &Filter| others.iter().all(|&f| parts(f).contains(part));
         if self.add_differing_subtypes(noun, filters, kind) {
             return true;
         }
         let qualifiers: Vec<_> = parts(first)
             .into_iter()
-            .filter(|part| {
-                matches!(
-                    part,
-                    Filter::Whose(_) | Filter::Not(Filter::Whose(_)) | Filter::Supertypes(_)
-                ) && in_all(part)
-            })
+            .filter(|part| is_shared_qualifier(part) && in_all(part))
             .collect();
         if !qualifiers.is_empty() {
             let rest: Vec<Vec<Filter>> = filters
@@ -157,7 +172,7 @@ impl Ctx {
                 .collect();
             if !rest
                 .iter()
-                .all(|r| !r.is_empty() && r.len() <= 2 && r.iter().all(typed))
+                .all(|r| !r.is_empty() && r.len() <= 2 && r.iter().all(is_typed_part))
             {
                 return false;
             }

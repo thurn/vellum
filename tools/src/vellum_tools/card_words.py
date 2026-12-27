@@ -499,6 +499,14 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # Losing life equal to a count is losing 1 life for each one counted (Rotwidow Pack). Only
     # where the count ends the sentence: an X that other instructions share stays as written.
     (
+        r"\b(loses?) life equal to the number of (El|Dwar|Wol|Werewol)ves you control(?= ?\.)",
+        r"\1 1 life for each \2f you control",
+    ),
+    (
+        r"\b(loses?) life equal to the number of (\w+?)ies you control(?= ?\.)",
+        r"\1 1 life for each \2y you control",
+    ),
+    (
         r"\b(loses?) life equal to the number of (\w+?)s you control(?= ?\.)",
         r"\1 1 life for each \2 you control",
     ),

@@ -1,8 +1,9 @@
 //! A noun phrase read out: one of the things, several of them, or one with its article.
 
-use super::super::words::{article, list, with_article};
+use super::super::words::{article, list, plural, with_article};
 use super::{Kind, Noun};
 use crate::effect::Objects;
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 /// What several permanents of several opponents are followed by.
@@ -157,10 +158,12 @@ impl Noun {
         }
     }
 
-    /// Whether a phrase after it speaks of "it", so that each one is said on its own: "each
-    /// other creature you control with a +1/+1 counter on it".
+    /// Whether a phrase after it speaks of "it" or qualifies the noun with "that's ...", so that
+    /// each one is said on its own: "each other creature you control with a +1/+1 counter on it",
+    /// "each other creature you control that's a Wolf or a Werewolf".
     pub(in crate::render) fn speaks_of_it(&self) -> bool {
-        (self.suffixes.iter()).any(|s| s.text(false).ends_with(" on it"))
+        (self.suffixes.iter())
+            .any(|s| s.text(false).ends_with(" on it") || s.text(false).starts_with("that's "))
     }
 
     /// Each of them in the singular, after "each": "creature and planeswalker", and
@@ -203,6 +206,50 @@ impl Noun {
 }
 
 impl crate::render::Ctx {
+    /// Handles `Filter::All` when it pairs `Filter::Types(Types::CREATURE)` with a union of two
+    /// or more subtypes (`Filter::AnyOf(&[SubtypeWord(_), ...])`), rendering "creature ...
+    /// that's a Wolf or a Werewolf" instead of "creature Wolves and Werewolves".
+    pub(super) fn add_all_with_subtype_union(
+        &mut self,
+        noun: &mut Noun,
+        filters: &[Filter],
+        kind: Kind,
+    ) -> bool {
+        if kind != Kind::Permanent || !filters.contains(&Filter::Types(crate::Types::CREATURE)) {
+            return false;
+        }
+        let Some((index, subtypes)) = filters.iter().enumerate().find_map(|(i, f)| match f {
+            Filter::AnyOf(parts)
+                if parts.len() >= 2
+                    && !super::alternatives::is_outlaw(parts)
+                    && parts.iter().all(|p| matches!(p, Filter::SubtypeWord(_))) =>
+            {
+                Some((i, *parts))
+            }
+            _ => None,
+        }) else {
+            return false;
+        };
+        for (i, &each) in filters.iter().enumerate() {
+            if i != index {
+                self.add(noun, each, kind);
+            }
+        }
+        let names: Vec<String> = subtypes
+            .iter()
+            .filter_map(|p| match p {
+                Filter::SubtypeWord(word) => Some(word.read(&self.words).name().to_owned()),
+                _ => None,
+            })
+            .collect();
+        let singular: Vec<String> = names.iter().map(|n| with_article(n)).collect();
+        let plural_names: Vec<String> = names.iter().map(|n| plural(n)).collect();
+        noun.numbered_suffix(
+            format!("that's {}", list(&singular, "or")),
+            format!("that are {}", list(&plural_names, "or")),
+        );
+        true
+    }
     /// "Other black creatures get", as the subject of a static ability and of what an enters
     /// or activated ability does. A trigger on anything else keeps "each other attacking
     /// creature gets", as does a noun with a phrase that speaks of "it".

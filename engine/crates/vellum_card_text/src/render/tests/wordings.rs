@@ -306,3 +306,138 @@ fn blessed_draw_replacing_each_player_says_instead_only_you() {
         "At the beginning of your upkeep, draw a card. If you have the city's blessing, draw two cards instead."
     );
 }
+
+#[test]
+fn lose_life_for_subtype_keeps_equal_to_number_of() {
+    use crate::prelude::{Subtype, permanents, target_player};
+
+    static YOUR_SPIDERS: Amount = Amount::Count(&permanents(Filter::All(&[
+        Filter::Subtype(Subtype::Spider),
+        Filter::Whose(&Players::You),
+    ])));
+    static THEIR_SPIDERS: Amount = Amount::Count(&permanents(Filter::All(&[
+        Filter::Subtype(Subtype::Spider),
+        Filter::Whose(&Players::EachOpponent),
+    ])));
+    static YOUR_LOSS: Ability = Ability::spell()
+        .target(&crate::TargetSpec::opponent())
+        .effect(&Effect::LoseLife {
+            player: target_player(),
+            amount: YOUR_SPIDERS,
+        });
+    static THEIR_LOSS: Ability = Ability::spell()
+        .target(&crate::TargetSpec::opponent())
+        .effect(&Effect::LoseLife {
+            player: target_player(),
+            amount: THEIR_SPIDERS,
+        });
+    assert_eq!(
+        render_ability(&YOUR_LOSS),
+        "Target opponent loses life equal to the number of Spiders you control."
+    );
+    assert_eq!(
+        render_ability(&THEIR_LOSS),
+        "Target opponent loses life equal to the number of Spiders your opponents control."
+    );
+}
+
+#[test]
+fn each_other_creature_with_subtype_union_uses_that_is() {
+    use crate::prelude::{Duration, Modification, Subtype, modify, permanents, when_enters};
+
+    static UNION: Ability = when_enters(&modify(
+        Objects::Other(&permanents(Filter::All(&[
+            Filter::AnyOf(&[
+                Filter::Subtype(Subtype::Wolf),
+                Filter::Subtype(Subtype::Werewolf),
+            ]),
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ]))),
+        &[Modification::ModifyPt(0, 3)],
+        Duration::EndOfTurn,
+    ));
+    assert_eq!(
+        render_ability(&UNION),
+        "When this permanent enters, each other creature you control that's a Wolf or a Werewolf gets +0/+3 until end of turn."
+    );
+}
+
+#[test]
+fn enter_tapped_factors_shared_controller_with_nonbasic_land() {
+    use crate::prelude::{Replacement, Supertypes};
+
+    static SHARED: Ability = Ability::replacing(&Replacement::enter_tapped(&Filter::AnyOf(&[
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+        Filter::All(&[
+            Filter::Types(Types::LAND),
+            Filter::Whose(&Players::EachOpponent),
+            Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+        ]),
+    ])));
+    static MIXED: Ability = Ability::replacing(&Replacement::enter_tapped(&Filter::AnyOf(&[
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+        Filter::All(&[
+            Filter::Types(Types::LAND),
+            Filter::Whose(&Players::EachOpponent),
+            Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+        ]),
+    ])));
+    assert_eq!(
+        render_ability(&SHARED),
+        "Creatures and nonbasic lands your opponents control enter tapped."
+    );
+    let mixed = render_ability(&MIXED);
+    assert!(
+        mixed.contains("you control") && mixed.contains("an opponent controls"),
+        "expected separate controllers, got: {mixed}"
+    );
+}
+
+#[test]
+fn exiled_instead_after_damage_names_damaged_creature() {
+    use crate::prelude::{
+        creature, deal_damage_to_any_target, exile_instead_if_dies_this_turn, sequence,
+    };
+
+    static FLOW: Ability = Ability::spell()
+        .target(&crate::TargetSpec::any_target())
+        .effect(&sequence(&[
+            deal_damage_to_any_target(3),
+            exile_instead_if_dies_this_turn(Objects::Matching(&Objects::Those, creature())),
+        ]));
+    static AFTER_MILL: Ability = Ability::spell().effect(&sequence(&[
+        Effect::Mill {
+            player: Players::You,
+            count: Amount::Fixed(1),
+        },
+        exile_instead_if_dies_this_turn(Objects::Matching(&Objects::Those, creature())),
+    ]));
+    static AFTER_INTERVENING: Ability = Ability::spell()
+        .target(&crate::TargetSpec::any_target())
+        .effect(&sequence(&[
+            deal_damage_to_any_target(3),
+            Effect::Mill {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            },
+            exile_instead_if_dies_this_turn(Objects::Matching(&Objects::Those, creature())),
+        ]));
+    assert_eq!(
+        render_ability(&FLOW),
+        "This spell deals 3 damage to any target. If a creature dealt damage this way would die this turn, exile it instead."
+    );
+    let after_mill = render_ability(&AFTER_MILL);
+    assert!(
+        !after_mill.contains("dealt damage this way"),
+        "mill must not claim damage was dealt: {after_mill}"
+    );
+    let after_intervening = render_ability(&AFTER_INTERVENING);
+    assert!(
+        !after_intervening.contains("dealt damage this way"),
+        "intervening instruction must clear dealt damage flag: {after_intervening}"
+    );
+}

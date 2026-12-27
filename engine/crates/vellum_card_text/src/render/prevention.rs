@@ -51,6 +51,7 @@ impl Ctx {
     pub(super) fn deal_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
         // The object is the source, so an amount read from it is read from "it".
         self.this_named.set(true);
+        self.dealt_damage_this_way = true;
         if let Amount::Divided { spec, total } = amount {
             return vec![self.divided_damage(spec, total)];
         }
