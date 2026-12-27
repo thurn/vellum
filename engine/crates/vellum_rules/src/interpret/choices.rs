@@ -480,6 +480,25 @@ pub fn pick_or_end<L: Layout>(
     candidates: Bitboard<L::Slot>,
     prompt: Prompt,
 ) -> Result<Option<L::Slot>, Stop> {
+    pick_or_end_about(
+        game,
+        resolution,
+        player,
+        candidates,
+        prompt,
+        Bitboard::EMPTY,
+    )
+}
+
+/// [`pick_or_end`], of a question about the objects `about`.
+pub(crate) fn pick_or_end_about<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+) -> Result<Option<L::Slot>, Stop> {
     debug_assert!(
         match prompt.shape() {
             Shape::Pick => prompt.part == Part::Pick,
@@ -497,7 +516,7 @@ pub fn pick_or_end<L: Layout>(
         "{prompt:?} has no pick that may end"
     );
     let list = pick_or_end_options(game, candidates)?;
-    let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt);
+    let d = Decision::options(player, DecisionKind::ChooseUpTo, list, prompt).about(about);
     let answer = resolution.answer(game, &d)?;
     match picked(&d, answer) {
         Some(slot) => Ok(Some(crate::zones::tokens::stack::split_one(

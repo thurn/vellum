@@ -2,13 +2,14 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod ante;
 mod attached;
 mod behold;
 mod blight;
 mod bolster;
+mod cipher;
 mod clash;
 mod connive;
 mod destroy_then_damage;
@@ -155,6 +156,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextTime(next) => Ok(next_time::instruction(run, next)?),
         KeywordEffect::Ante(ante) => Ok(ante::instruction(run, ante)?),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
+        KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::CollectEvidenceX(player) => {
             crate::casting::payment::may_collect_evidence_x(run, player)
         }

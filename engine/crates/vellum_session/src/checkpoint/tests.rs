@@ -85,9 +85,9 @@ fn a_checkpoint_restores_player_counters_from_the_save() {
 }
 
 /// Either of two tokens created for one exiled card returns it as it leaves, so a save keeps both
-/// links.
+/// links. It keeps the creature the card is encoded on too.
 #[test]
-fn a_checkpoint_keeps_every_token_an_exiled_card_is_linked_to() {
+fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     use super::{Checkpoint, LinkKind, Memo};
     use vellum_engine::Seat;
     use vellum_engine::state::Zone;
@@ -103,11 +103,14 @@ fn a_checkpoint_keeps_every_token_an_exiled_card_is_linked_to() {
         let link = Memo::linked(LinkKind::ExiledFor, start.object_ref(slot));
         start.board().remember(cards[2], link).unwrap();
     }
+    let encoded = Memo::linked(LinkKind::EncodedOn, start.object_ref(cards[0]));
+    start.board().remember(cards[2], encoded).unwrap();
     let saved = Checkpoint::of(&table, &start);
     let (_, mut restored) = counter_game();
     saved.arrange(&table, &mut restored, 5).unwrap();
     let exiled = restored.in_zone(Zone::Exile).sorted(|slot| slot);
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
+    assert!(restored.memos(exiled[0]).encoded_on().is_some());
 }
 
 #[test]

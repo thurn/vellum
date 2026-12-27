@@ -37,6 +37,7 @@ impl KeywordEffect {
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
+            | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }

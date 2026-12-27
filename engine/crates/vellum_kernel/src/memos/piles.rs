@@ -86,6 +86,7 @@ impl<L: Layout> State<L> {
                 | Memo::ExiledWith(_)
                 | Memo::LastChosenBy(_)
                 | Memo::ExiledFor(_)
+                | Memo::EncodedOn(_)
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)
                 | Memo::SecretChoice { .. }

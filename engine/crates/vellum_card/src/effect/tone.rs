@@ -566,6 +566,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Blight { .. }
         | KeywordEffect::Harness
+        | KeywordEffect::Cipher
         | KeywordEffect::GainSuspend(_)
         | KeywordEffect::GainInExile(_)
         | KeywordEffect::LinkExiled { .. }

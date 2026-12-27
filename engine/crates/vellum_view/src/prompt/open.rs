@@ -308,6 +308,16 @@ fn word_selection<L: Layout>(
         {
             view.title = Msg::prompt_attach_to_title(equipment.name(t), what);
         }
+        Purpose::EncodeCreature
+            if let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+        {
+            view.title = Msg::prompt_encode_creature_title(card.name(t));
+        }
+        Purpose::CastEncodedCopy
+            if let Some(card) = d.about.sole().and_then(|slot| obs.copiable(slot)) =>
+        {
+            view.subtitle = Msg::prompt_cast_encoded_copy_named(card.name(t));
+        }
         Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
             view.title = Msg::prompt_search_distinct(holes.most.into(), filter);
         }

@@ -349,6 +349,13 @@ impl Holes<'_> {
                 decline: Msg::prompt_decline(),
                 ..Said::default()
             },
+            Purpose::CastEncodedCopy => Said {
+                title: Msg::prompt_cast_offer_title(),
+                subtitle: Msg::prompt_cast_encoded_copy_unnamed(),
+                confirm: Msg::prompt_cast_offer_confirm(),
+                decline: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::Act => Said {
                 title: Msg::prompt_act_title(),
                 subtitle: Msg::prompt_act_subtitle(),

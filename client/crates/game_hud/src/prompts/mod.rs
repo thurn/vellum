@@ -270,7 +270,10 @@ pub fn ways(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
     let (act, captioned) = match &prompt.body {
         ShapeBody::Mode { displays, .. } => (
             prompt.is(Purpose::Act),
-            if prompt.is(Purpose::CastOffer) || prompt.is(Purpose::Madness) {
+            if prompt.is(Purpose::CastOffer)
+                || prompt.is(Purpose::CastEncodedCopy)
+                || prompt.is(Purpose::Madness)
+            {
                 &displays[..]
             } else {
                 &[]

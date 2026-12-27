@@ -131,6 +131,9 @@ pub struct Exiled {
     /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tokens: Vec<u16>,
+    /// Encoded on that permanent, by cipher (see CR 702.99b).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub encoded: Option<u16>,
     /// Exiled until that permanent leaves the battlefield
     /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -540,6 +543,10 @@ impl Checkpoint {
                     let token = Memo::linked(LinkKind::ExiledFor, s.object_ref(permanent(i)?));
                     s.board().remember(slot, token).map_err(full)?;
                 }
+                if let Some(i) = x.encoded {
+                    let on = Memo::linked(LinkKind::EncodedOn, s.object_ref(permanent(i)?));
+                    s.board().remember(slot, on).map_err(full)?;
+                }
                 if let Some(i) = x.until {
                     let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                     s.board().remember(slot, until).map_err(full)?;
@@ -706,6 +713,7 @@ fn side<L: Layout>(
             with: memos.exiled_with().and_then(place),
             material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
             tokens: memos.exiled_for().filter_map(place).collect(),
+            encoded: memos.encoded_on().and_then(place),
             until: memos.exiled_until().and_then(place),
             to_hand: s.marks(slot).contains(ObjectMarks::RETURNS_TO_HAND),
             to_graveyard: s.marks(slot).contains(ObjectMarks::RETURNS_TO_GRAVEYARD),

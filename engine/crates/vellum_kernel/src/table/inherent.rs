@@ -4,16 +4,16 @@
 //! Implements: none. Adds the definitions whose abilities the rules match.
 
 use vellum_card::definition::Shape;
-use vellum_card::designations::{CITYS_BLESSING, SPEED, SUSPEND};
+use vellum_card::designations::{CIPHER, CITYS_BLESSING, SPEED, SUSPEND};
 use vellum_card::{CardDef, PlayerDesignation};
 
 use super::capability::{Capabilities, Capability};
 use crate::ids::CardId;
 
 /// Adds to `defs` the definitions its `capabilities` call for: the city's blessing (see
-/// CR 702.131c), the inherent triggered ability of a player with speed (see CR 702.179d), and
-/// the abilities of a card in exile that an effect gives suspend (see CR 702.62a), with the
-/// capabilities those abilities need.
+/// CR 702.131c), the inherent triggered ability of a player with speed (see CR 702.179d), the
+/// abilities of a card in exile that an effect gives suspend (see CR 702.62a), and the ability of a
+/// creature that a card is encoded on (see CR 702.99a), with the capabilities those abilities need.
 pub(super) fn add(defs: &mut Vec<&'static CardDef>, capabilities: &mut Capabilities) {
     if capabilities.contains(Capability::Ascend)
         && !defs
@@ -32,6 +32,10 @@ pub(super) fn add(defs: &mut Vec<&'static CardDef>, capabilities: &mut Capabilit
         defs.push(&SUSPEND);
         *capabilities |= Capability::of(SUSPEND.front());
     }
+    if capabilities.contains(Capability::HasCipher) && !holds(defs, &CIPHER) {
+        defs.push(&CIPHER);
+        *capabilities |= Capability::of(CIPHER.front());
+    }
 }
 
 impl super::GameTable {
@@ -42,5 +46,13 @@ impl super::GameTable {
     #[cold]
     pub fn suspend_card<C: CardId>(&self) -> Option<C> {
         self.index_of(&SUSPEND)
+    }
+
+    /// The game index of the definition that holds the triggered ability of a creature that a card
+    /// is encoded on ([`vellum_card::designations::CIPHER`]), if the game has it: every game with a
+    /// card that has cipher.
+    #[cold]
+    pub fn cipher_card<C: CardId>(&self) -> Option<C> {
+        self.index_of(&CIPHER)
     }
 }

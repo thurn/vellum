@@ -270,7 +270,7 @@ fn offer_spell<L: Layout>(
         player,
         DecisionKind::CastOffer,
         options,
-        Prompt::new(Purpose::CastOffer),
+        Prompt::new(offer_purpose(game.table, resolution.ability)),
     )
     .about(cards);
     let choice = resolution.answer_cast_step(game, &question)?;
@@ -313,6 +313,16 @@ fn offer_spell<L: Layout>(
         game.state.remember(slot, Memo::TurnsUpWhenUsed)?;
     }
     Ok(Some(OfferTaken { card, slot }))
+}
+
+/// What an offer to cast is for: a copy of an encoded card (see CR 702.99a), or any other cast.
+#[inline]
+fn offer_purpose(t: &GameTable, ability: &vellum_card::Ability) -> Purpose {
+    if t.can(Capability::HasCipher) && vellum_card::designations::casts_encoded(ability) {
+        Purpose::CastEncodedCopy
+    } else {
+        Purpose::CastOffer
+    }
 }
 
 /// The one alternative cost the resolving `ability` lets its card be cast for, if it is

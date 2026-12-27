@@ -287,6 +287,13 @@ prompt-cast-offer =
 # card's text has a "you may cast" sentence: that sentence as a question, from the card's text.
 prompt-cast-offer-question = { $question }
 
+# Composed: no recording shows cipher. The cast offer's subtitle for a copy of the encoded card,
+# asked as Arena asks "Cast that card without paying its mana cost?" (XYkigNjhINU 19:07.5).
+# `$card` is the card's name.
+prompt-cast-encoded-copy =
+    .named = Cast a copy of { $card } without paying its mana cost?
+    .unnamed = Cast a copy without paying its mana cost?
+
 # Arena: rg0z2C27a5s 19:15.0, 22:02.0 and 2tqQUXqz5xs 33:05.0.
 prompt-cast-offer-madness = Cast for madness cost or put into graveyard.
 

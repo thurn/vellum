@@ -219,6 +219,8 @@ impl ChosenKind {
             | Purpose::PlayOrDraw
             | Purpose::Mulligan
             | Purpose::CastOffer
+            | Purpose::CastEncodedCopy
+            | Purpose::EncodeCreature
             | Purpose::Act
             | Purpose::DivideDamage
             | Purpose::DistributeCounters

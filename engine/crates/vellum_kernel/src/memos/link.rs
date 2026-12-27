@@ -143,6 +143,8 @@ pub enum LinkKind {
     SoleTarget,
     /// A card exiled face down in the same event as another ([`Memo::ExiledFaceDownWith`]).
     ExiledFaceDown,
+    /// A card in exile encoded on the source ([`Memo::EncodedOn`]).
+    EncodedOn,
 }
 
 impl LinkKind {
@@ -150,7 +152,10 @@ impl LinkKind {
     #[inline]
     fn kinds(self) -> u32 {
         match self {
-            LinkKind::ExiledWith | LinkKind::LastChosen | LinkKind::ExiledFor => Kinds::EXILED_WITH,
+            LinkKind::ExiledWith
+            | LinkKind::LastChosen
+            | LinkKind::ExiledFor
+            | LinkKind::EncodedOn => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
             LinkKind::Convoked
@@ -269,6 +274,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
             | Memo::ExiledFor(link)
+            | Memo::EncodedOn(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
@@ -310,6 +316,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::ExiledFor => Memo::ExiledFor(link),
+            LinkKind::EncodedOn => Memo::EncodedOn(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
             LinkKind::ChosenAsEntered => Memo::ChosenAsEntered(link),
         }

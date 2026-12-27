@@ -17,6 +17,7 @@ from . import (
     oracle_choices,
     xmage_behold,
     xmage_chosen_x,
+    xmage_cipher,
     xmage_classes,
     xmage_commander,
     xmage_counters,
@@ -214,6 +215,8 @@ def queue_answer(
         if learn != 0:
             exporter.emit(f"setChoice({who}, false);")
             exporter.emit(f"setChoice({who}, {'true' if learn == 1 else 'false'});")
+        return
+    if xmage_cipher.answered(exporter, who, pick, p, purpose):
         return
     if xmage_piles.answered(exporter, who, action, p, purpose):
         return

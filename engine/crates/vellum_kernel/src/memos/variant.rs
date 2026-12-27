@@ -48,6 +48,8 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
+            // An encoded card stays in exile, encoded on nothing, once its creature has left.
+            | Memo::EncodedOn(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::Convoked(_)
             | Memo::ChosenAsEntered(_)
@@ -240,6 +242,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
             Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
             Memo::ExiledFor(link) => Memo::ExiledFor(link.relayout()),
+            Memo::EncodedOn(link) => Memo::EncodedOn(link.relayout()),
             Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
             Memo::PhasedOutUntil(by) => Memo::PhasedOutUntil(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),

@@ -184,6 +184,7 @@ impl Ctx {
                 vec![format!("remove {} from combat", self.objects(objects))]
             }
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
+            KeywordEffect::Cipher => vec!["cipher".to_owned()],
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()
@@ -710,5 +711,14 @@ pub(super) fn names_itself(body: &crate::ability::Behavior) -> bool {
         Behavior::Data(Effect::Sequence([first, ..])) => named(first),
         Behavior::Data(effect) => named(effect),
         Behavior::Custom(_) => false,
+    }
+}
+
+/// `text`, the rules text of a spell, with its cipher on a line of its own: a keyword with no full
+/// stop (see CR 702.99a).
+pub(super) fn cipher_apart(text: String) -> String {
+    match text.strip_suffix(" Cipher.") {
+        Some(before) => format!("{before}\nCipher"),
+        None => text,
     }
 }

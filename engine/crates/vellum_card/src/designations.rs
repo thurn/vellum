@@ -6,13 +6,14 @@
 
 use crate::definition::Shape;
 use crate::effect::build::{
-    become_monarch, carried_object, creature, delay_with, discard, draw, lose_life, permanents,
-    sacrifice, sequence, take_initiative, venture_into_undercity, you,
+    become_monarch, carried_object, creature, delay_with, discard, draw, lose_life,
+    may_cast_copy_free, permanents, sacrifice, sequence, take_initiative, venture_into_undercity,
+    you,
 };
 use crate::{
-    Ability, Amount, BlockedBy, CardDef, Comparison, Condition, Dealing, DealtTo, Effect, Face,
-    Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players, Subject, Supertypes,
-    Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
+    Ability, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, Dealing, DealtTo, Effect,
+    Face, Filter, LayerSpec, Modification, Objects, PlayerDesignation, Players, Subject,
+    Supertypes, Trigger, TriggerEvent, TurnStep, Types, card, card_with_shape,
 };
 
 /// The monarch's two abilities
@@ -110,6 +111,33 @@ pub static SUSPEND: CardDef = card_with_shape(
     Shape::Inherent,
     &[Face::EMPTY.abilities(&[crate::SUSPEND_UPKEEP, crate::SUSPEND_CAST])],
 );
+
+/// "You may copy the encoded card and you may cast the copy without paying its mana cost." The card
+/// is what granted the ability.
+static CAST_ENCODED: Effect = may_cast_copy_free(you(), Objects::Granter);
+
+/// The triggered ability that a creature has for each card encoded on it ([CR 702.99a]): "For as
+/// long as this card is encoded on that creature, that creature has ‘Whenever this creature deals
+/// combat damage to a player, you may copy the encoded card and you may cast the copy without paying
+/// its mana cost.’" It is among the face's granted abilities, since the exiled card grants it. The
+/// rules match it for each such card (`vellum_rules`' trigger matching): the creature is its source,
+/// that creature's controller is "you", and the exiled card is what granted it
+/// ([`Objects::Granter`]). A game's table adds this definition by itself when one of its cards has
+/// cipher (`vellum_kernel`'s `Capability::HasCipher`).
+///
+/// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+pub static CIPHER: CardDef = card_with_shape(
+    "Cipher",
+    Shape::Inherent,
+    &[Face::EMPTY.grants(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&CAST_ENCODED),
+    ])],
+);
+
+/// Whether `ability` is the one of [`CIPHER`], which offers to cast a copy of an encoded card.
+pub fn casts_encoded(ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const CAST_ENCODED))
+}
 
 /// The emblem's name (see CR 701.54c).
 pub const RING_NAME: &str = "The Ring";

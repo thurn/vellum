@@ -561,6 +561,11 @@ impl Holes<'_> {
             },
             // Soulbond's pick of up to one creature, which a decline ends unpaired.
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
+            // Cipher's pick of up to one creature, which a decline ends with the card not exiled.
+            // `open.rs` names the card.
+            Purpose::EncodeCreature => {
+                Said::picks(Msg::prompt_encode_creature_unnamed()).declining()
+            }
             // "Tap three untapped artifacts you control.", a cost that can't be declined.
             Purpose::TapX => Said::picks(Msg::prompt_tap_named_title(what.unwrap_or_default())),
             // "Untap two tapped creatures you control.", a cost that can't be declined.

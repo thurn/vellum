@@ -180,7 +180,7 @@ impl Ctx {
                 vec![self.mana_change_clause(change)]
             }
         };
-        sentences(&clauses)
+        super::keyword_effects::cipher_apart(sentences(&clauses))
     }
 }
 

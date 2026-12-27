@@ -1,0 +1,114 @@
+//! What a keyword's instruction does by itself, which [`Effect`]'s walkers ask of it.
+
+use super::KeywordEffect;
+#[cfg(doc)]
+use crate::effect::Effect;
+
+impl KeywordEffect {
+    /// Whether it may put a permanent onto the battlefield ([`Effect::enters_itself`]).
+    pub const fn enters_itself(&self) -> bool {
+        match self {
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Blight { .. }
+            | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Learn(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
+            | KeywordEffect::Incubate { .. }
+            | KeywordEffect::CreateAttached { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::Cipher
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
+        }
+    }
+
+    /// Whether it may make a player draw a card ([`Effect::draws_itself`]).
+    pub const fn draws_itself(&self) -> bool {
+        match self {
+            KeywordEffect::Connive { .. } | KeywordEffect::Learn(_) => true,
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Blight { .. }
+            | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
+            | KeywordEffect::Incubate { .. }
+            | KeywordEffect::CreateAttached { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::Cipher
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::NextSpellHas(..)
+            | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::NextResolveToHand { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
+        }
+    }
+}
