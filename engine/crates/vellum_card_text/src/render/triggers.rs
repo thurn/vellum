@@ -177,6 +177,7 @@ impl Ctx {
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesUnattached
             | TriggerEvent::BecomesAttached { .. }
+            | TriggerEvent::EntersAttached(_)
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
@@ -517,13 +518,14 @@ impl Ctx {
             TriggerEvent::CreatesTokenEach => "that token",
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => "the exploited creature",
             TriggerEvent::PlaysLand => "that land",
-            TriggerEvent::BecomesAttached { to, .. }
+            TriggerEvent::BecomesAttached { to, .. } | TriggerEvent::EntersAttached(to)
                 if super::enchanted_type(*to) == Some(crate::Types::CREATURE) =>
             {
                 "that creature"
             }
             TriggerEvent::Leaves
             | TriggerEvent::BecomesAttached { .. }
+            | TriggerEvent::EntersAttached(_)
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ReturnedToHand
@@ -750,10 +752,9 @@ impl Ctx {
             | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesTappedNotAttacking => objects::becomes(trigger).to_owned(),
-            TriggerEvent::BecomesAttached {
-                to,
-                no_greater_mana_value,
-            } => self.becomes_attached(*to, no_greater_mana_value),
+            event @ (TriggerEvent::BecomesAttached { .. } | TriggerEvent::EntersAttached(_)) => {
+                self.becomes_attached(event)
+            }
             TriggerEvent::BecomesUntapped => "becomes untapped".to_owned(),
             TriggerEvent::BecomesUnattached => "becomes unattached from a permanent".to_owned(),
             TriggerEvent::Sacrifices | TriggerEvent::SacrificedWhileCasting(_) => {

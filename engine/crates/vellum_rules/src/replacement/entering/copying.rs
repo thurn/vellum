@@ -48,7 +48,7 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
     }
     let mut taken: Option<Taken<L>> = None;
     let mut listing = proposal.slot;
-    let named = named_copies::next_enters_as_copy(s, t);
+    let named = named_copies::enters_as_named_copy(s, t);
     let mut applied = named_copies::Applied::<L>::new();
     let mut asked = false;
     loop {

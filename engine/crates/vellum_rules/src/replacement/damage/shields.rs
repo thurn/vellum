@@ -14,7 +14,9 @@ use crate::departed::departed_matches;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, State, Zone, ZoneKey};
+use crate::state::{
+    FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldScope, State, Zone, ZoneKey,
+};
 use crate::table::GameTable;
 
 /// What the player a shield is on controls.
@@ -35,6 +37,11 @@ pub(super) fn applies<L: Layout>(
     p: &Damage<L>,
     shield: ShieldAt<L>,
 ) -> bool {
+    if shield.shield.scope == ShieldScope::ToYours
+        && !shield.player.is_some_and(|you| protects(s, you, p.to))
+    {
+        return false;
+    }
     // A shield outlives the object that made it, so its filter is read through the color
     // words it kept.
     match shield.shield.filter {
@@ -46,13 +53,7 @@ pub(super) fn applies<L: Layout>(
             // See CR 611.2c. Both controllers are read anew for every damage event.
             // The card check requires the source filter "you don't control".
             shield.player.is_some_and(|you| {
-                let protected = match p.to {
-                    Recipient::Player(player) => player == you,
-                    Recipient::Permanent(object) => {
-                        s.permanent(object).is_some() && s.controller(object.slot) == you
-                    }
-                };
-                protected && super::source_controller(s, p) != Some(you)
+                protects(s, you, p.to) && super::source_controller(s, p) != Some(you)
             })
         }
         ShieldFilter::Source(chosen) => {
@@ -105,6 +106,18 @@ pub(super) fn applies<L: Layout>(
                 you,
                 &Words::of_color_changes(at.colors),
             )
+        }
+    }
+}
+
+/// Whether `to` is the player `you` or a permanent they control now: what a shield for "you and/or
+/// permanents you control" is about, a permanent that arrived after it began included (see
+/// CR 611.2c).
+fn protects<L: Layout>(s: &State<L>, you: Seat, to: Recipient<L>) -> bool {
+    match to {
+        Recipient::Player(player) => player == you,
+        Recipient::Permanent(object) => {
+            s.permanent(object).is_some() && s.controller(object.slot) == you
         }
     }
 }

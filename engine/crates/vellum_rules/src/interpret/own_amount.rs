@@ -201,6 +201,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::ExiledMatching(_)

@@ -224,6 +224,18 @@ impl Ctx {
         )
     }
 
+    /// "Creatures your opponents control enter tapped", or "nontoken creatures you control enter as a
+    /// copy of enchanted creature" ([`crate::Replacement::enter_as_copies_of_host`]).
+    pub(super) fn all_enter(&mut self, objects: Filter, rewrite: Rewrite) -> String {
+        let kind = Kind::Permanent;
+        let what = self.noun(objects, kind).every(kind, true);
+        if let Rewrite::EnterAsCopyOf(of) = rewrite {
+            format!("{what} enter as a copy of {}", self.objects(of))
+        } else {
+            format!("{what} enter tapped")
+        }
+    }
+
     /// "Choose target nonlegendary creature. The next time one or more creatures or planeswalkers
     /// enter this turn, they enter as copies of the chosen creature.", with `what` the permanents
     /// that enter.

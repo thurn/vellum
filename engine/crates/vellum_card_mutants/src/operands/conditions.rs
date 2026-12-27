@@ -199,6 +199,13 @@ fn parts_with(
             object_condition(which, Condition::HasSingleTarget, rebuild, valid)
         }
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
+        Condition::PairedWithSoulbond(which) => {
+            let mut near = object_condition(which, Condition::PairedWithSoulbond, rebuild, valid);
+            if valid(rebuild(Condition::Paired(which))) {
+                near.push(("with any creature".to_owned(), Condition::Paired(which)));
+            }
+            near
+        }
         Condition::ShareNameAtLeast { among, count } => {
             [count.checked_sub(1), count.checked_add(1)]
                 .into_iter()

@@ -230,6 +230,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::Enters
         | TriggerEvent::EntersUntapped
         | TriggerEvent::EntersCounting(_)
+        | TriggerEvent::EntersAttached(_)
         | TriggerEvent::EntersOrTransformsInto
         | TriggerEvent::Casts
         | TriggerEvent::CastsFrom(Zone::Hand)
@@ -423,6 +424,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersRemoved(_)
         | TriggerEvent::ControlChanges { .. }
         | TriggerEvent::BecomesAttached { .. }
+        | TriggerEvent::EntersAttached(_)
         | TriggerEvent::BecomesUnattached
         | TriggerEvent::LeavesGraveyard
         | TriggerEvent::LeavesWithoutDying

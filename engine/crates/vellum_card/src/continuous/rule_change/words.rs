@@ -28,6 +28,9 @@ fn blocked_by_words(by: BlockedBy) -> String {
         BlockedBy::LesserPower => {
             "with creatures that creatures with less power can't block".to_owned()
         }
+        BlockedBy::SourceLesserPower => {
+            "with creatures that weaker creatures than another can't block".to_owned()
+        }
         BlockedBy::AtLeast(n) => {
             format!("with creatures that can't be blocked by fewer than {n} creatures")
         }

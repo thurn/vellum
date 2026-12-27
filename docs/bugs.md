@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   the engine applies the layers and checks the state-based actions before it
   goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
   `library_top_condition.rs` reach.
+
 - "You may sacrifice it" sacrificed the triggering permanent even when another
   player had gained control of it in response, so Gorbag of Minas Morgul's
   controller got a card for a creature an opponent then controlled. The
@@ -25,11 +26,19 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
   `Objects::This`, because Soul Ransom uses it for "this Aura's controller
   sacrifices it".
+
 - Aberrant Researcher did not transform when it milled several cards and only
   some were instants or sorceries, as under The Water Crystal. The definition
   asked whether every milled card matched (`Condition::Is`), where the card asks
   whether one did. It now counts the matching cards. Guard: the card's Water
   Crystal scenario.
+
+- While Divine Deflection was being written, Pyroclasm dealt no damage to any of
+  ten identical tokens behind a shield of 3, because damage to a stack of tokens
+  is replaced once, for one token's amount. Shields of an amount had always been
+  on one permanent until then. Each token is now split from the stack and dealt
+  its own damage for as long as such a shield lasts (CR 615.7). Guard:
+  `a_shared_shield_prevents_damage_to_one_token_after_another`.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

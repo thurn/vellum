@@ -60,6 +60,14 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
                 Governed::BeBlocked(attackers),
             ),
         ],
+        // Compared with each attacker itself, or evasive against every creature.
+        BlockedBy::SourceLesserPower => vec![
+            with("the attacker's power".to_owned(), BlockedBy::LesserPower),
+            (
+                "can't be blocked".to_owned(),
+                Governed::BeBlocked(attackers),
+            ),
+        ],
         // The landwalk of another quality, or evasive against every creature.
         BlockedBy::DefendingPlayerControls(filter) => {
             let mut out = vec![(

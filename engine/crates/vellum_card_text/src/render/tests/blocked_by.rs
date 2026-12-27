@@ -94,6 +94,22 @@ fn weaker_creatures_cant_block_it() {
     );
 }
 
+/// The restriction by the power of the permanent that says it names the attackers last.
+#[test]
+fn creatures_weaker_than_this_cant_block_yours() {
+    static YOURS: RuleChange = blocked_by(
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: crate::phrases::creature_you_control(),
+        },
+        BlockedBy::SourceLesserPower,
+    );
+    assert_eq!(
+        render_creature_rule(&YOURS),
+        "Creatures with power less than this creature's power can't block creatures you control."
+    );
+}
+
 /// How many may block is counted for each attacker, so Oracle says "each creature".
 #[test]
 fn a_count_of_blockers_is_said_of_each_attacker() {

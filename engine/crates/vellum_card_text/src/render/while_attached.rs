@@ -47,8 +47,16 @@ impl Ctx {
     }
 
     /// "Becomes attached to a nonland permanent an opponent controls with mana value less than
-    /// or equal to that Aura's mana value".
-    pub(super) fn becomes_attached(&mut self, to: Filter, no_greater_mana_value: bool) -> String {
+    /// or equal to that Aura's mana value", or "enters attached to a creature".
+    pub(super) fn becomes_attached(&mut self, event: TriggerEvent) -> String {
+        let (verb, to, no_greater_mana_value) = match event {
+            TriggerEvent::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            } => ("becomes", *to, no_greater_mana_value),
+            TriggerEvent::EntersAttached(to) => ("enters", *to, false),
+            _ => return String::new(),
+        };
         let host = if let Filter::OneOf(host) = to {
             self.objects(*host)
         } else {
@@ -60,6 +68,6 @@ impl Ctx {
             }
             _ => String::new(),
         };
-        format!("becomes attached to {host}{limit}")
+        format!("{verb} attached to {host}{limit}")
     }
 }

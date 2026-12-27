@@ -265,6 +265,31 @@ impl Ctx {
         }
     }
 
+    /// "Its controller controls no other creatures", of an Aura or Equipment that counts one creature
+    /// or fewer among those that the controller of its own creature controls: that creature is the
+    /// one. `None` of any other count.
+    pub(super) fn hosts_controller_controls(
+        &mut self,
+        objects: Objects,
+        comparison: Comparison,
+        n: u8,
+    ) -> Option<String> {
+        let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: players @ Players::ControllerOf(Objects::AttachedTo),
+            filter: filter @ Filter::Types(crate::Types::CREATURE),
+        } = objects
+        else {
+            return None;
+        };
+        if comparison != Comparison::AtMost || n != 1 {
+            return None;
+        }
+        let who = self.player(*players);
+        let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        Some(format!("{who} controls no other {noun}"))
+    }
+
     /// "Defending player controls an artifact", "defending player controls no Walls", "defending
     /// player controls three or more artifacts": how many permanents the player that the creature
     /// attacks controls (see CR 508.5), or `None` where `objects` are no permanents of theirs.

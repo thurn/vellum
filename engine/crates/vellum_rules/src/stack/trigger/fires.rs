@@ -177,6 +177,9 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersCounting(kind) => subject
                     .matches(object, words)
                     .then(|| info(Some(object), you, s.counters_of(object.slot, kind))),
+                EntersTrigger::EntersAttached(host) => {
+                    super::permanents::fires_entering_attached(&subject, object, host, words)
+                }
                 // As it enters, before anything can take it out of combat (see CR 508.4).
                 EntersTrigger::EntersAttacking => (s.object(object.slot).is_attacking()
                     && subject.matches(object, words))

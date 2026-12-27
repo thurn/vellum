@@ -169,7 +169,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking)
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersCounting(_) | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking | EntersTrigger::EntersAttached(_))
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::TappedNotAttacking
@@ -569,7 +569,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     // The matcher of an attachment compares the host with the ability's own permanent, "becomes
     // attached to this creature", and with no other object that a filter may name.
-    if let TriggerEvent::BecomesAttached { to, .. } = trigger.event
+    if let TriggerEvent::BecomesAttached { to, .. } | TriggerEvent::EntersAttached(to) =
+        trigger.event
         && *to != Filter::OneOf(&vellum_card::Objects::This)
         && to.compares_names()
     {

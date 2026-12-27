@@ -58,7 +58,8 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
 /// and belongs to a shield on a target creature, about the combat damage it deals to players, or to
-/// one of an amount on the first target of a spell that deals as much to its second. A [`Prevention::AllFromSources`]
+/// one of an amount on the first target of a spell that deals as much to its second, or on you and
+/// your permanents, of a spell that deals as much to its one target. A [`Prevention::AllFromSources`]
 /// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
@@ -99,7 +100,7 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         } => {
             // "If damage is prevented this way, [this] deals that much damage to any target".
             if names_dealing(face, *then) {
-                return deals_on(scope.ability, effect);
+                return deals_on(scope.ability, &face.abilities[then.index()], effect);
             }
             // "If damage is prevented this way" of a creature that would deal it to players.
             if matches!(side, PreventSide::ByToPlayers) {
@@ -234,9 +235,15 @@ const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
 }
 
 /// Whether `ability` is "if damage is prevented this way, [this] deals that much damage to any
-/// target": what a shield of the face's spell does for the second target of that spell
-/// ([`crate::effect::build::deals_prevented_damage`]).
-pub(super) const fn deals_to_second_target(ability: &crate::Ability) -> bool {
+/// target": what a shield of the face's spell does for a target of that spell
+/// ([`crate::effect::build::deals_prevented_damage`],
+/// [`crate::effect::build::deals_prevented_damage_to_target`]).
+pub(super) const fn deals_to_spells_target(ability: &crate::Ability) -> bool {
+    deals_to_target(ability, 0) || deals_to_target(ability, 1)
+}
+
+/// [`deals_to_spells_target`] of the target at the place `spec`.
+const fn deals_to_target(ability: &crate::Ability, spec: usize) -> bool {
     matches!(
         ability.replacement(),
         Some(Replacement {
@@ -248,7 +255,7 @@ pub(super) const fn deals_to_second_target(ability: &crate::Ability) -> bool {
         Behavior::Data(Effect::DealDamage {
             to: Recipients::Both(Players::Target(player), Objects::Target(permanent)),
             amount: Amount::Carried,
-        }) if player.index() == 1 && permanent.index() == 1
+        }) if player.index() == spec && permanent.index() == spec
     )
 }
 
@@ -264,15 +271,30 @@ pub(super) const fn spells_targets(face: &Face) -> &'static [crate::TargetSpec] 
     &[]
 }
 
-/// Whether `ability` of `face` is one that [`deals_to_second_target`].
+/// Whether `ability` of `face` is one that [`deals_to_spells_target`].
 const fn names_dealing(face: &Face, ability: AbilityIx) -> bool {
     ability.index() < face.abilities.len()
-        && deals_to_second_target(&face.abilities[ability.index()])
+        && deals_to_spells_target(&face.abilities[ability.index()])
 }
 
-/// The checks of a prevention whose `then` [`deals_to_second_target`]: the spell `ability` shields
-/// its first target from an amount of damage and has a second.
-const fn deals_on(ability: &crate::Ability, effect: &Effect) -> Checked {
+/// The checks of a prevention whose `then`, `rider`, [`deals_to_spells_target`]: the spell `ability`
+/// shields its first target from an amount of damage and deals it to its second, or shields its
+/// controller and their permanents and deals it to its only target.
+const fn deals_on(ability: &crate::Ability, rider: &crate::Ability, effect: &Effect) -> Checked {
+    let shields_yours = matches!(
+        effect,
+        Effect::PreventDamage {
+            to,
+            prevention: Prevention::Next(_) | Prevention::NextAmount(_),
+            from: None,
+            side: PreventSide::To,
+            combat_only: false,
+            ..
+        } if to.is_you_and_yours()
+    );
+    if shields_yours && deals_to_target(rider, 0) && one_target(ability) {
+        return Ok(());
+    }
     let shields_the_first = matches!(
         effect,
         Effect::PreventDamage {
@@ -283,11 +305,24 @@ const fn deals_on(ability: &crate::Ability, effect: &Effect) -> Checked {
             ..
         } if first.index() == 0
     );
-    if shields_the_first && two_targets(ability) {
+    if shields_the_first && deals_to_target(rider, 1) && two_targets(ability) {
         Ok(())
     } else {
         Err(Malformed::PreventionRider)
     }
+}
+
+/// Whether `ability` is a spell with one target, "any target".
+const fn one_target(ability: &crate::Ability) -> bool {
+    matches!(ability.kind(), crate::AbilityKind::Spell)
+        && matches!(
+            ability.targets(),
+            [crate::TargetSpec {
+                kind: crate::TargetKind::PermanentOrPlayer,
+                count: 1,
+                ..
+            }]
+        )
 }
 
 /// Whether `ability` is a spell with two targets, one permanent and one player or permanent.

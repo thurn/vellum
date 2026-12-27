@@ -639,6 +639,20 @@ impl Recipients {
         }
     }
 
+    /// Whether these are exactly "you" and "permanents you control".
+    pub const fn is_you_and_yours(&self) -> bool {
+        matches!(
+            self,
+            Recipients::Both(
+                Players::You,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Whose(Players::You),
+                },
+            )
+        )
+    }
+
     /// The target of the `spec`th instance of the word "target", which may be a player or a
     /// permanent, as "any target" is ([`crate::TargetKind::PermanentOrPlayer`]).
     pub const fn target(spec: SpecIx) -> Recipients {

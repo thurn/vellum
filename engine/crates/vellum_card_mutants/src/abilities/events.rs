@@ -80,11 +80,12 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::DealtExcessDamage => Event::DealtExcessNoncombatDamage,
         // Sacrificing the source instead of exploiting a creature, or at any time.
         Event::Exploits | Event::SacrificedWhileCasting(_) => Event::Sacrifices,
-        // Whatever the two mana values are.
+        // Whatever the two mana values are, or each time it is attached and not only as it enters.
         Event::BecomesAttached {
             to,
             no_greater_mana_value: true,
-        } => Event::BecomesAttached {
+        }
+        | Event::EntersAttached(to) => Event::BecomesAttached {
             to,
             no_greater_mana_value: false,
         },
@@ -93,12 +94,12 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::EntersUntapped
         // Attacking or not.
         | Event::EntersAttacking
+        // As the attachment enters, attached or not.
+        | Event::BecomesAttached { .. }
         | Event::EntersFrom(_)
         | Event::EntersFromOrCastFrom(_)
         | Event::UnlocksDoor
         | Event::FullyUnlocksRoom
-        // As the attachment enters, attached or not.
-        | Event::BecomesAttached { .. }
         | Event::BecomesUnattached
         // A card in exile listens for no other event of its own: with this one it never triggers.
         | Event::BecomesPlotted
@@ -366,6 +367,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
 pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
     let (TriggerEvent::AttacksWithOther(filter)
     | TriggerEvent::ExploitsMatching(filter)
+    | TriggerEvent::EntersAttached(filter)
     | TriggerEvent::BecomesAttached { to: filter, .. }) = trigger.event
     else {
         return Vec::new();
@@ -378,6 +380,7 @@ pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Tr
             to: changed,
             no_greater_mana_value,
         },
+        TriggerEvent::EntersAttached(_) => TriggerEvent::EntersAttached(changed),
         TriggerEvent::ExploitsMatching(_) => TriggerEvent::ExploitsMatching(changed),
         _ => TriggerEvent::AttacksWithOther(changed),
     };

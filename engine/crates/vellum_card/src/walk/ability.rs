@@ -162,6 +162,7 @@ impl Ability {
             | crate::TriggerEvent::BecomesTargetOfSpellOf(filter)
             | crate::TriggerEvent::BecomesTargetOfAbilityOf(filter)
             | crate::TriggerEvent::GainsLifeFromSpell(filter)
+            | crate::TriggerEvent::EntersAttached(filter)
             | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
             {
                 filter.walk(visit);

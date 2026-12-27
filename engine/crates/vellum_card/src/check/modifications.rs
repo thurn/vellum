@@ -6,8 +6,7 @@ use crate::Amount;
 use crate::HandSize;
 use crate::Keywords;
 use crate::continuous::{
-    BlockedBy, Duration, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost,
-    When,
+    Duration, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
 use crate::effect::Comparison;
 use crate::effect::{Objects, Players, Recipients};
@@ -56,28 +55,6 @@ impl Scope<'_> {
         match self.ability.rule() {
             Some(rule) => self.rule(rule),
             None => Ok(()),
-        }
-    }
-
-    /// "Except by one or more creatures" and "by more than no creatures" say nothing and "can't
-    /// be blocked" ([`Governed::BeBlocked`]): the blocker count reads neither.
-    const fn blocked_by(self, by: BlockedBy) -> Checked {
-        // The rules read the color from the effect that began with it.
-        if by.names_a_chosen_color() && matches!(self.ability.kind(), crate::AbilityKind::Static) {
-            return Err(Malformed::NotYet(
-                "a static \"can't be blocked by creatures of the chosen color\"",
-            ));
-        }
-        match by {
-            BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
-            BlockedBy::Matching(filter)
-            | BlockedBy::OnlyMatching(filter)
-            | BlockedBy::DefendingPlayerControls(filter) => self.filter(filter),
-            BlockedBy::AtLeast(_)
-            | BlockedBy::AtMost(_)
-            | BlockedBy::GreaterPower
-            | BlockedBy::LesserPower
-            | BlockedBy::AllDefendingCreatures => Ok(()),
         }
     }
 

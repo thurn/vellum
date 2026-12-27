@@ -22,7 +22,8 @@ use crate::table::GameTable;
 /// Whether a restriction on `attacker` refuses `blocker` as one of its blockers: "can't be
 /// blocked by Walls" of a Wall, "can't be blocked except by creatures with flying" of a
 /// creature without flying, or "can't be blocked by creatures with greater power" of one with
-/// greater power, or its mirror with less power (see [CR 509.1b]). Read as blockers are declared, so a blocker whose power
+/// greater power, or its mirror with less power than the attacker or than the permanent that says it
+/// (see [CR 509.1b]). Read as blockers are declared, so a blocker whose power
 /// or types change afterwards stays blocking. One test while no card of the game says it.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
@@ -46,24 +47,35 @@ fn refused_in_force<L: Layout>(
     blocker: L::Slot,
     of_kind: Rules,
 ) -> bool {
-    any_in_force(s, t, attacker, of_kind, |id, by, you, words| match by {
-        BlockedBy::Matching(_) if by.targeted_blocker().is_some() => s
-            .rule_partners(s.object_ref(attacker), id)
-            .any(|partner| partner == s.object_ref(blocker)),
-        BlockedBy::Matching(_) if by.names_a_chosen_color() => {
-            // The color is the one each effect on the attacker began with.
-            let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
-            (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
-        }
-        BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
-        BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
-        BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
-        BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
-        BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::AllDefendingCreatures => false,
-        BlockedBy::DefendingPlayerControls(filter) => {
-            defender_controls(s, t, attacker, filter, (you, words))
-        }
-    })
+    any_in_force(
+        s,
+        t,
+        attacker,
+        of_kind,
+        |id, by, (maker, you), words| match by {
+            BlockedBy::Matching(_) if by.targeted_blocker().is_some() => s
+                .rule_partners(s.object_ref(attacker), id)
+                .any(|partner| partner == s.object_ref(blocker)),
+            BlockedBy::Matching(_) if by.names_a_chosen_color() => {
+                // The color is the one each effect on the attacker began with.
+                let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
+                (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
+            }
+            BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
+            BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
+            BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
+            BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
+            BlockedBy::SourceLesserPower => {
+                maker.is_some_and(|maker| s.power(t, blocker) < s.power(t, maker))
+            }
+            BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::AllDefendingCreatures => {
+                false
+            }
+            BlockedBy::DefendingPlayerControls(filter) => {
+                defender_controls(s, t, attacker, filter, (you, words))
+            }
+        },
+    )
 }
 
 /// Whether `blocker` has greater power than `attacker`, which "can't be blocked by creatures
@@ -144,6 +156,7 @@ fn bounds_in_force<L: Layout>(
             | BlockedBy::OnlyMatching(_)
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
+            | BlockedBy::SourceLesserPower
             | BlockedBy::DefendingPlayerControls(_) => {}
         }
         false
@@ -152,18 +165,20 @@ fn bounds_in_force<L: Layout>(
 }
 
 /// Whether `visit` says yes of any [`Governed::BlockedBy`] restriction in force on `attacker`
-/// ([`any_rule_in_force`]), with the player and words its filter is read for.
+/// ([`any_rule_in_force`]), with the permanent whose ability says it (the attacker for one that is
+/// its own or that an effect gave it, none for an emblem's), and the player and words its filter is
+/// read for.
 fn any_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attacker: L::Slot,
     of_kind: Rules,
-    mut visit: impl FnMut(RuleId, BlockedBy, Seat, &Words) -> bool,
+    mut visit: impl FnMut(RuleId, BlockedBy, (Option<L::Slot>, Seat), &Words) -> bool,
 ) -> bool {
-    any_rule_in_force(s, t, attacker, of_kind, &mut |id, you, words| {
+    any_rule_in_force(s, t, attacker, of_kind, &mut |id, by_whom, words| {
         let Governed::BlockedBy { by, .. } = t.rule(id).what else {
             unreachable!("a rule of kind `BlockedBy`");
         };
-        visit(id, by, you, words)
+        visit(id, by, by_whom, words)
     })
 }

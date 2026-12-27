@@ -82,7 +82,7 @@ fn any_asks<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>) ->
     let asks = |slot| replacement::face_enters_choosing_or_aura(s.copiable(slot).face(t));
     !onto_battlefield.is_empty()
         && (t.can(Capability::GrantsEntryChoice)
-            || replacement::next_enters_as_copy(s, t)
+            || replacement::enters_as_named_copy(s, t)
             || !onto_battlefield.filter(asks).is_empty())
 }
 

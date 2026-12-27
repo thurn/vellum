@@ -79,6 +79,9 @@ impl PartialEq for TriggerEvent {
                 TriggerEvent::BecomesAttached { to: t, no_greater_mana_value: n }
                     if to == t && no_greater_mana_value == n
             ),
+            TriggerEvent::EntersAttached(a) => {
+                matches!(other, TriggerEvent::EntersAttached(b) if a == b)
+            }
             TriggerEvent::Takes(a) => matches!(other, TriggerEvent::Takes(b) if a == b),
             TriggerEvent::Room(a) => matches!(other, TriggerEvent::Room(b) if a == b),
             TriggerEvent::PutIntoGraveyardFrom(a) => {
@@ -261,6 +264,7 @@ impl std::hash::Hash for TriggerEvent {
                 to,
                 no_greater_mana_value,
             } => (to, no_greater_mana_value).hash(h),
+            TriggerEvent::EntersAttached(host) => host.hash(h),
             TriggerEvent::PutIntoGraveyardFrom(from)
             | TriggerEvent::PutIntoExile { from }
             | TriggerEvent::PermanentOrCardPutIntoExile { from } => from.hash(h),

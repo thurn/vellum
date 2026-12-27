@@ -90,6 +90,12 @@ impl<L: Layout> Gathered<L> {
         mult: u64,
         preventable: bool,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        if !self.combat && preventable {
+            super::shared_shield::deal_each(game, to, &mut |game, one| {
+                self.add(game, source, one, per_token, mult, true)
+                    .map(|_| ())
+            })?;
+        }
         let shielded = self.prevented.shielded(to);
         let together = Some(&mut self.prevented);
         let replaced = replaced_stacked(

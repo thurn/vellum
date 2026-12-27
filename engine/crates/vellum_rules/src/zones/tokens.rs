@@ -186,7 +186,7 @@ fn create_batch<L: Layout>(
         && count_u64 > 1
         && stack::can_stack(t, &what)
         // Each asks what the card it enters as a copy of asks.
-        && !crate::replacement::next_enters_as_copy(s, t)
+        && !crate::replacement::tokens_enter_as_named_copy(s, t)
     {
         let slot = if let Some(slot) =
             L::Slot::pool().find(|&slot| s.object(slot).zone() == Zone::Nowhere)

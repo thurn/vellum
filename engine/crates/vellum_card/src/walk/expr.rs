@@ -493,6 +493,7 @@ impl Condition {
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
+            | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);

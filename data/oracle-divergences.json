@@ -11287,5 +11287,28 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Predator's Gambit",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "reason": [
+      "Gives intimidate while the Aura's controller controls exactly one ",
+      "creature (CreatureCountCondition with TargetController.YOU), though ",
+      "the text counts the creatures of the enchanted creature's controller, ",
+      "so an opponent's creature gets intimidate beside another creature of ",
+      "theirs."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/PredatorsGambit.java#PredatorsGambit",
+    "cr": [
+      "CR 303.4e (https://yawgatog.com/resources/magic-rules/#R3034e): \"An ",
+      "Aura's controller is separate from the enchanted object's controller ",
+      "or the enchanted player; the two need not be the same. If an Aura ",
+      "enchants an object, changing control of the object doesn't change ",
+      "control of the Aura, and vice versa. Only the Aura's controller can ",
+      "activate its abilities. However, if the Aura grants an ability to the ",
+      "enchanted object (with 'gains' or 'has'), the enchanted object's ",
+      "controller is the only one who can activate that ability.\""
+    ]
   }
 ]

@@ -84,6 +84,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::ExiledMatching(_)
@@ -128,6 +129,7 @@ pub fn watched(condition: &Condition) -> bool {
 
 /// Whether `condition` asks a filter predicate of the permanent with the ability or of the
 /// permanents it counts.
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
     match condition {
         Condition::Is(_, filter) | Condition::CardIs(_, filter) => mentions(*filter),
@@ -136,6 +138,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
                 n,
                 Counted::Permanents(f)
                     | Counted::Others(f)
+                    | Counted::OfHostsController(f)
                     | Counted::CounterKinds(f)
                     | Counted::UnlockedDoors(f)
                     | Counted::CountersOn(f, _)
@@ -189,6 +192,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::ExiledMatching(_)
@@ -281,6 +285,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::ExiledMatching(_)
@@ -428,6 +433,7 @@ pub fn shared(condition: &Condition) -> bool {
                 Counted::Counters(_)
                     | Counted::AllCounters
                     | Counted::Others(_)
+                    | Counted::OfHostsController(_)
                     | Counted::GraveyardCards(super::GraveyardScope::AttachedController, _)
                     | Counted::ExiledWithThisTypes
                     | Counted::ExiledWithThis
@@ -445,6 +451,7 @@ pub fn reads_counters(condition: &Condition, kind: CounterKind) -> bool {
 }
 
 /// Whether [`holds`] reads `condition`.
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
         Condition::Paid(_)
@@ -517,6 +524,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..) | Condition::ExiledMatching(_)
         | Condition::SpentMana(_)
@@ -606,6 +614,7 @@ fn read_amount<L: Layout>(
         Some(Counted::OwnedInExile(quality)) => wide(results.own_exiled_cards(quality)),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
+        Some(Counted::OfHostsController(filter)) => wide(results.count_of_hosts_controller(filter)),
         Some(Counted::Life) => {
             use crate::layout::Number as _;
             s.player(results.you()).life().to_i64()
@@ -798,6 +807,7 @@ pub fn holds<L: Layout>(
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)
         | Condition::ExiledMatching(_)

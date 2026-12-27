@@ -264,8 +264,13 @@ fn ignores_defender<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_ki
     any_rule_in_force(s, t, slot, of_kind, &mut |_, _, _| true)
 }
 
-/// Whether `visit` says yes of any rule of `of_kind` in force on `creature`, with the player
-/// and words its filter is read for. A rule is the creature's own ([`combat_rules_on`]: its
+/// What [`any_rule_in_force`] asks of a rule: with the permanent that says it, and the player and
+/// words that its filter is read for.
+type Visit<'a, L> = dyn FnMut(RuleId, (Option<<L as Layout>::Slot>, Seat), &Words) -> bool + 'a;
+
+/// Whether `visit` says yes of any rule of `of_kind` in force on `creature`, with the permanent
+/// that says it (`creature` for one of its own, none for an emblem's) and the player and words its
+/// filter is read for. A rule is the creature's own ([`combat_rules_on`]: its
 /// own static ability, an Aura's or Equipment's about it, or one a resolved effect started),
 /// read for the creature's controller; or a static ability of a permanent or an emblem says it
 /// of the creatures a filter accepts, read for that permanent's controller or the emblem's
@@ -277,37 +282,40 @@ pub(crate) fn any_rule_in_force<L: Layout>(
     t: &GameTable,
     creature: L::Slot,
     of_kind: Rules,
-    visit: &mut dyn FnMut(RuleId, Seat, &Words) -> bool,
+    visit: &mut Visit<'_, L>,
 ) -> bool {
     let own = combat_rules_on(s, t, creature).common(of_kind);
     if !own.is_empty() {
         let you = s.controller(creature);
         let words = s.words_of(creature);
-        if own.iter().any(|id| visit(id, you, &words)) {
+        if own
+            .iter()
+            .any(|id| visit(id, (Some(creature), you), &words))
+        {
             return true;
         }
     }
     // A permanent's own "this creature ..." is about it alone, and was read above.
-    let mut said = |id, you: Seat, words: &Words| {
+    let mut said = |id, maker, you: Seat, words: &Words| {
         let what = t.rule(id).what;
         let Some(Objects::All { filter, .. }) = what.about() else {
             return false;
         };
-        filter.matches(s, t, creature, you, words) && visit(id, you, words)
+        filter.matches(s, t, creature, you, words) && visit(id, (maker, you), words)
     };
     let lost = s.any_abilities_lost();
     let by_permanent = s.permanents_with_derived().any(|(maker, d)| {
         object_rules(s, t, maker).common(of_kind).iter().any(|id| {
             (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
-                && said(id, d.controller, &s.words_of(maker))
+                && said(id, Some(maker), d.controller, &s.words_of(maker))
         })
     });
     by_permanent
         || s.players().in_seat_order().any(|holder| {
             s.player(holder).emblems().iter().any(|&card| {
                 let rules = crate::definition::Definition::<L>::of_card(card).rules(t);
-                (rules.common(of_kind).iter()).any(|id| said(id, holder, &Words::NONE))
+                (rules.common(of_kind).iter()).any(|id| said(id, None, holder, &Words::NONE))
             })
         })
 }

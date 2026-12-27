@@ -9,7 +9,7 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
-use vellum_card::{Governed, Objects, Players, RuleChange, When, Zone};
+use vellum_card::{BlockedBy, Governed, Objects, Players, RuleChange, When, Zone};
 
 use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
@@ -66,6 +66,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             attackers: Objects::This,
             by,
         } if by.targeted_blocker().is_some() => for_controller(rule, RuleKind::BlockedBy),
+        // Compared with the permanent that says it, so it is about a group of attackers: said of
+        // one creature by itself it is `BlockedBy::LesserPower`.
+        Governed::BlockedBy {
+            attackers: Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+            by: BlockedBy::SourceLesserPower,
+        } => Err(Unchecked::Rule),
         Governed::BlockedBy { by, .. } => {
             if by
                 .filter()

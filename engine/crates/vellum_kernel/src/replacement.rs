@@ -461,6 +461,14 @@ fn kinds(
                     mask = mask | ReplacementKind::Entry;
                 }
             }
+            // What one permanent copies is read as it enters, so like abilities that put permanents
+            // onto the battlefield resolve one after another.
+            (
+                Replaced::Enters {
+                    not_cast: false, ..
+                },
+                Rewrite::EnterAsCopyOf(Objects::AttachedTo),
+            ) => mask = mask | ReplacementKind::Entry,
             // "Lands you control enter untapped": applied after the other effects of how a
             // permanent enters.
             (

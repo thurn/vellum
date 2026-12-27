@@ -167,3 +167,36 @@ fn each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits() {
 fn a_token_whose_damage_was_prevented_deals_no_added_damage() {
     assert_eq!(after_five_with_torch(3, true), 14);
 }
+
+/// Noncombat damage to a stack whose controller shares a shield with their permanents: each token
+/// uses the shield up for its own damage (see CR 615.7).
+#[test]
+fn a_shared_shield_prevents_damage_to_one_token_after_another() {
+    let mut g = LargeGame::new(1);
+    let (a, source) = (g.attacker, g.defender());
+    let stack = g.put_token_stack(a, &SOLDIER, 5);
+    let source = g.put_token_stack(source, &MITE, 1);
+    let shield = Shield {
+        limit: ShieldLimit::Next(3_u8.into()),
+        scope: ShieldScope::ToYours,
+        filter: ShieldFilter::Any,
+    };
+    let card = g.s.copiable(stack).record(&g.t).0;
+    let prevent = Continuous::Prevent(vellum_kernel::state::Subject::Player(a), shield);
+    g.s.start_effect(card, prevent, Duration::EndOfTurn)
+        .unwrap();
+    let (source, to) = (g.s.object_ref(source), g.s.object_ref(stack));
+    let to = crate::facade::replacement::event::Recipient::Permanent(to);
+    let mut sink = crate::facade::replacement::event::Sink::off();
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut sink).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut sink);
+    crate::facade::combat::damage::deal(&mut game, source, to, 2_u8.into(), false).unwrap();
+    assert!(!g.s.has_prevention_shields());
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut sink).unwrap();
+    let dealt = |n: u64| {
+        let s = &g.s;
+        let marked = |slot| s.controller(slot) == a && s.object(slot).damage().to_u64() == n;
+        s.count_objects(s.in_zone(Zone::Battlefield).filter(marked))
+    };
+    assert_eq!([dealt(0), dealt(1), dealt(2)], [1, 1, 3]);
+}

@@ -397,7 +397,8 @@ vellum_card::bit_kinds! {
         /// (`vellum_card`'s `Replaced::Enters`, or `Replaced::PutInto` the battlefield), so
         /// that one of a graveyard only, as "exile it instead", leaves entering alone. Each
         /// such card also has [`ReplacementKind::Move`]. A replacement of how a permanent enters that
-        /// counts the permanents already there ("for each Angel you already control") has this
+        /// counts the permanents already there ("for each Angel you already control") or has it enter
+        /// as a copy of one there (`vellum_card`'s `Rewrite::EnterAsCopyOf`) has this
         /// kind without that one, so that like abilities creating tokens resolve one after another.
         Entry,
         /// Milling (`vellum_card`'s `Replaced::Mill`).

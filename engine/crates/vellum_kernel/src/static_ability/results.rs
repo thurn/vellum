@@ -38,6 +38,13 @@ pub trait LayerResults {
         self.count(filter) - usize::from(self.is(filter))
     }
 
+    /// The number of permanents that pass `filter`, read as [`LayerResults::count`] reads it, that
+    /// the controller of what the permanent with the ability is attached to controls, or none while
+    /// it is attached to nothing. Only the layers' own results, which know the attachments, read it.
+    fn count_of_hosts_controller(&self, _filter: Filter) -> usize {
+        unreachable!("what a permanent is attached to is read as the layer applies")
+    }
+
     /// The number of cards in the hand of the controller of the permanent with the ability.
     fn own_hand(&self) -> u32;
 

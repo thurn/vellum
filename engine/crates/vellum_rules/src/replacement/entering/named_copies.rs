@@ -1,15 +1,19 @@
 //! "The next time one or more creatures or planeswalkers enter this turn, they enter as copies of
 //! the chosen creature": a copy that an effect of a resolved spell or ability gives a permanent as
-//! it enters ([`Rewrite::EnterAsCopyOf`]), where its own ability would give it one its controller
+//! it enters ([`Rewrite::EnterAsCopyOf`]), or "nontoken creatures you control enter as a copy of
+//! enchanted creature", which a static ability of an Aura gives it, where its own ability would give it one its controller
 //! chooses ([`super::copying`]).
 //!
 //! Implements: none. The parent module declares the rules of entering replacements (CR 614.12).
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Filter, Prompt, Replaced, Replacement, Rewrite, Words};
+use vellum_card::{
+    Ability, AbilityKind, Filter, ObjectAbility, Objects, Prompt, Replaced, Replacement, Rewrite,
+    Words,
+};
 use vellum_kernel::query::Copiable;
 
-use super::super::{Move, answer, damage, lasting};
+use super::super::{Move, answer, damage, lasting, replacements};
 use super::entering_player;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -18,15 +22,35 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Entry, Sink};
-use crate::state::{LastingReplacementAt, State, Zone};
+use crate::replacement::event::{Entry, ReplacementKind, Sink};
+use crate::state::{LastingReplacementAt, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 
-/// Whether an effect in force has the next objects to enter do so as copies. One AND in a game with
-/// no such card.
+/// Whether an effect in force has objects enter as copies of a permanent: one of a resolved spell or
+/// ability, or a static ability of a permanent on the battlefield. One AND in a game with no such
+/// card.
 #[inline]
-pub(crate) fn next_enters_as_copy<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    t.can(Capability::CopiesToEnter) && s.lasting_replacements().any(|at| copies(t, &at).is_some())
+pub(crate) fn enters_as_named_copy<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    t.can(Capability::CopiesToEnter)
+        && (s.lasting_replacements().any(|at| copies(t, &at).is_some())
+            || statics(s, t).next().is_some())
+}
+
+/// [`enters_as_named_copy`] of tokens: not where each such effect says "nontoken", so that tokens
+/// still enter as one stack beside Infinite Reflection.
+#[inline]
+pub(crate) fn tokens_enter_as_named_copy<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    t.can(Capability::CopiesToEnter)
+        && ((s.lasting_replacements())
+            .filter_map(|at| copies(t, &at))
+            .chain(statics(s, t).map(|(.., objects)| objects)))
+        .any(|objects| !refuses_tokens(objects))
+}
+
+/// Whether `filter` says "nontoken", alone or beside other qualities.
+fn refuses_tokens(filter: &Filter) -> bool {
+    matches!(filter, Filter::Not(Filter::Token))
+        || matches!(filter, Filter::All(parts) if parts.iter().any(refuses_tokens))
 }
 
 /// The filter of the objects that `at` has enter as copies, if it is such an effect.
@@ -40,12 +64,46 @@ fn copies<L: Layout>(t: &GameTable, at: &LastingReplacementAt<L>) -> Option<&'st
     }
 }
 
-/// The effects that have applied to one entering object, each by its card and its timestamp: each
-/// "gets only one opportunity to affect an event" (see CR 614.5).
+/// The static abilities in force that have objects enter as copies of what their permanent is
+/// attached to ([`Replacement::enter_as_copies_of_host`]): each permanent, the place of the
+/// ability, the ability and its filter. Only a permanent already on the battlefield has one, so
+/// none applies to its own permanent or to what enters with it (see CR 614.12).
+fn statics<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+) -> impl Iterator<Item = (L::Slot, ObjectAbility, &'static Ability, &'static Filter)> + 'a {
+    let enters = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EnterAsCopyOf(Objects::AttachedTo),
+        } if a.kind() == AbilityKind::Replacement => Some(objects),
+        _ => None,
+    };
+    let any = (s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Entry));
+    any.then(|| replacements(s, t, ReplacementKind::Entry, enters))
+        .into_iter()
+        .flatten()
+}
+
+/// What tells one of these effects from another: each "gets only one opportunity to affect an event"
+/// (see CR 614.5).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Which<L: Layout> {
+    /// The effect that a card's spell or ability started at this timestamp.
+    Started(L::Card, u16),
+    /// The static ability of the permanent in this slot.
+    Static(L::Slot, ObjectAbility),
+}
+
+/// The effects that have applied to one entering object.
 pub(super) struct Applied<L: Layout> {
-    done: Vec<(L::Card, u16)>,
+    done: Vec<Which<L>>,
     /// The one its controller chose to apply after the others.
-    last: Option<(L::Card, u16)>,
+    last: Option<Which<L>>,
 }
 
 impl<L: Layout> Applied<L> {
@@ -61,14 +119,35 @@ impl<L: Layout> Applied<L> {
 /// ([`sized_x`](crate::zones::tokens::sized_x)).
 pub(super) type Original<L> = (Copiable<L>, <L as Layout>::Count);
 
+/// An effect that applies to the entering object.
+struct Found<L: Layout> {
+    which: Which<L>,
+    /// The permanent it copies.
+    about: Option<ObjectRef<L>>,
+    /// What shows the effect to a player: the card of the spell or ability that started it, or the
+    /// permanent whose static ability it is.
+    by: Shown<L>,
+    values: Original<L>,
+    /// The ability, for a static one, to count it as covered once it applies.
+    ability: Option<&'static Ability>,
+}
+
+/// What shows an effect whose copied permanent has left for a hidden zone.
+#[derive(Clone, Copy)]
+enum Shown<L: Layout> {
+    Card(L::Card),
+    Permanent(L::Slot),
+}
+
 /// The copiable values that the next of these effects gives the object of `proposal`, which has
 /// those of `copied` by now if it copies something, with the X of a copied X/X token. None once no
 /// effect that has not `applied` accepts it, read as it would exist on the battlefield (see
 /// CR 614.12). Where several do, its controller chooses their order (see [CR 616.1c]): "If any of the
 /// replacement and/or prevention effects would cause an object to become a copy of another object
 /// as it enters the battlefield, one of them must be chosen." The one applied last says what it is a
-/// copy of, so that is what they are asked. The effect ends once the batch that it applied to is ready to enter
-/// ([`lasting::use_up`]).
+/// copy of, so that is what they are asked. One about the next objects to enter ends once the batch
+/// that it applied to is ready to enter ([`lasting::use_up`]), and a static ability applies for as
+/// long as its permanent has it.
 ///
 /// The values are those the permanent has now, or had as it left the battlefield (see
 /// [CR 608.2h]): "the effect uses the object's last known information."
@@ -91,49 +170,78 @@ pub(super) fn next<L: Layout>(
         controller: Some(controller),
         ..proposal.entry
     };
+    let accepts = |objects: &Filter, you: Seat, words: &Words| {
+        layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+            objects.matches(as_it_would_exist, t, slot, you, words)
+        })
+    };
     let mut found = Vec::new();
     for at in s.lasting_replacements() {
         let Some(objects) = copies(t, &at) else {
             continue;
         };
+        let which = Which::Started(at.source, at.timestamp);
         let words = Words::of_color_changes(at.effect.colors);
-        if !applied.done.contains(&(at.source, at.timestamp))
-            && layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
-                objects.matches(as_it_would_exist, t, slot, at.player, &words)
-            })?
+        if !applied.done.contains(&which)
+            && accepts(objects, at.player, &words)?
             && let Some(values) = original(s, t, &at)
         {
-            found.push((at, values));
+            found.push(Found {
+                which,
+                about: at.about,
+                by: Shown::Card(at.source),
+                values,
+                ability: None,
+            });
         }
     }
-    if applied.last.is_none() && !(found.windows(2)).all(|two| two[0].0.about == two[1].0.about) {
+    for (p, place, ability, objects) in statics(s, t) {
+        let which = Which::Static(p, place);
+        if !applied.done.contains(&which)
+            && let Some(host) = s.object(p).attached_to()
+            && accepts(objects, s.controller(p), &s.words_of(p))?
+        {
+            found.push(Found {
+                which,
+                about: Some(s.object_ref(host)),
+                by: Shown::Permanent(p),
+                values: entering_values_of(t, s.copiable(host), s.x_of(host)),
+                ability: Some(ability),
+            });
+        }
+    }
+    if applied.last.is_none() && !(found.windows(2)).all(|two| two[0].about == two[1].about) {
         applied.last = last(s, t, sink, slot, controller, &found)?;
     }
-    let waits = |at: &LastingReplacementAt<L>| applied.last == Some((at.source, at.timestamp));
-    let next = (found.as_slice().iter().find(|(at, _)| !waits(at))).or_else(|| found.first());
-    let Some(&(at, values)) = next else {
+    let next = (found.iter().find(|each| applied.last != Some(each.which))).or(found.first());
+    let Some(next) = next else {
         return Ok(None);
     };
-    applied.done.push((at.source, at.timestamp));
-    sink.entered_once.push((slot, at.source, at.timestamp));
-    Ok(Some(values))
+    applied.done.push(next.which);
+    if let Which::Started(source, timestamp) = next.which {
+        sink.entered_once.push((slot, source, timestamp));
+    }
+    if let Some(ability) = next.ability {
+        crate::coverage::hit(ability);
+    }
+    Ok(Some(next.values))
 }
 
 /// Which of the effects `found` applies last to the object in `slot`, as its `controller` chooses
-/// by the permanent it copies, or by the card that made the effect where that permanent has left for
-/// a hidden zone.
+/// by the permanent it copies, or by what made the effect where that permanent has left for a hidden
+/// zone.
 fn last<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
     controller: Seat,
-    found: &[(LastingReplacementAt<L>, Original<L>)],
-) -> Result<Option<(L::Card, u16)>, Full> {
+    found: &[Found<L>],
+) -> Result<Option<Which<L>>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     let mut shown = Vec::new();
-    for (at, _) in found {
-        let original = (at.about.map(|of| of.slot)).filter(|&slot| {
+    for each in found {
+        let original = (each.about.map(|of| of.slot)).filter(|&slot| {
             matches!(
                 s.object(slot).zone(),
                 Zone::Battlefield | Zone::Graveyard | Zone::Exile
@@ -141,13 +249,16 @@ fn last<L: Layout>(
         });
         let card = match original {
             Some(slot) => Some(slot),
-            None => damage::shown(s, t, at.source)?,
+            None => match each.by {
+                Shown::Card(card) => damage::shown(s, t, card)?,
+                Shown::Permanent(p) => Some(p),
+            },
         };
         if let Some(card) = card.map(Opt::Object)
             && !options.as_slice().contains(&card)
         {
             options.push(card)?;
-            shown.push((card, (at.source, at.timestamp)));
+            shown.push((card, each.which));
         }
     }
     if options.is_empty() {
@@ -177,9 +288,14 @@ fn original<L: Layout>(
     } else {
         (s.last_known(of)?.copiable, at.x)
     };
+    Some(entering_values_of(t, values, x))
+}
+
+/// What a permanent that enters as a copy of one with `values` and this X takes from it.
+fn entering_values_of<L: Layout>(t: &GameTable, values: Copiable<L>, x: L::Count) -> Original<L> {
     let values = values
         .recorded(t)
         .with_flipped_status(t, false)
         .as_entering(t);
-    Some((values, crate::zones::tokens::sized_x(t, values, x)))
+    (values, crate::zones::tokens::sized_x(t, values, x))
 }

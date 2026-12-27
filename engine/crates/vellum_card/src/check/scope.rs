@@ -444,7 +444,7 @@ impl Scope<'_> {
 
     /// The kind of thing the ability's `target`th target is, if it has one.
     pub(super) const fn target(self, target: SpecIx) -> Option<TargetKind> {
-        let targets = if super::prevention::deals_to_second_target(self.ability) {
+        let targets = if super::prevention::deals_to_spells_target(self.ability) {
             super::prevention::spells_targets(self.face)
         } else {
             self.ability.targets()
@@ -640,6 +640,7 @@ impl Scope<'_> {
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
             | Condition::Paired(objects)
+            | Condition::PairedWithSoulbond(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
             Condition::EnteredOrCastFromYour(_) => both(
                 trigger::entered_or_cast(self.ability),

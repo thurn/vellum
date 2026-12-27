@@ -80,13 +80,10 @@ impl Ctx {
         let &Replacement { replaces, rewrite } =
             ability.replacement().unwrap_or(&Replacement::NONE);
         let mut clauses = match (replaces, rewrite.explicit_counter_count()) {
-            (Replaced::Enters { objects, .. }, Rewrite::EntersTapped) => {
-                let kind = Kind::Permanent;
-                vec![format!(
-                    "{} enter tapped",
-                    self.noun(*objects, kind).every(kind, true)
-                )]
-            }
+            (
+                Replaced::Enters { objects, .. },
+                Rewrite::EntersTapped | Rewrite::EnterAsCopyOf(_),
+            ) => vec![self.all_enter(*objects, rewrite)],
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (
                 Replaced::Mill(_)

@@ -99,6 +99,7 @@ impl Condition {
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
+            | Condition::PairedWithSoulbond(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::AnyWasControlledBy(objects, _)
             | Condition::HasChosenName(objects) => objects.names_paid(),

@@ -58,6 +58,13 @@ impl Ctx {
                 "creatures with power less than {attackers}'s power can't block it{when}"
             );
         }
+        // "Creatures with power less than this creature's power can't block creatures you control."
+        if matches!(by, BlockedBy::SourceLesserPower) {
+            let this = self.this_word();
+            return format!(
+                "creatures with power less than {this}'s power can't block {attackers}{when}"
+            );
+        }
         // "Equipped creature has nonbasic landwalk." Said of another quality, or for a turn,
         // the restriction is spelled out.
         if let BlockedBy::DefendingPlayerControls(filter) = by {
@@ -100,7 +107,9 @@ impl Ctx {
             BlockedBy::AllDefendingCreatures => {
                 "unless all creatures defending player controls block it".to_owned()
             }
-            BlockedBy::DefendingPlayerControls(_) => unreachable!("said above"),
+            BlockedBy::SourceLesserPower | BlockedBy::DefendingPlayerControls(_) => {
+                unreachable!("said above")
+            }
         };
         // "... can't be blocked by creatures with power 2 or less this turn.", but "...
         // can't be blocked this turn except by creatures with flying."

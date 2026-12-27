@@ -349,6 +349,10 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::CreateCopies {
             of: vellum_card::Objects::TriggeredOn | vellum_card::Objects::TriggeringSpellTarget,
             ..
+        }
+        | Effect::BecomeCopy {
+            of: vellum_card::Objects::TriggeredOn,
+            ..
         } = instruction
         {
             // What it triggered on may have left by then (see CR 608.2h).
