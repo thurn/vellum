@@ -344,4 +344,28 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "not Objects::This",
         "the creature that died is the source itself, and both names read it as it last existed on the battlefield",
     ),
+    (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "Players::EachOpponent",
+        "no card has six colors, so this search finds nothing regardless of whose library is searched",
+    ),
+    (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "filter part 0 filter types Types(1)",
+        "no card has six colors, so searching for a six-color artifact finds nothing just as a six-color creature does",
+    ),
+    (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "Amount::Fixed(2)",
+        "no card has six colors, so searching for up to two six-color cards finds nothing",
+    ),
+    (
+        "Evolving Door",
+        "ability 0, step 0, otherwise, otherwise, otherwise, otherwise, otherwise",
+        "Amount::Fixed(0)",
+        "no card has six colors, so searching for zero cards finds nothing just as searching for one does",
+    ),
 ];

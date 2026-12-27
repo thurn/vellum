@@ -278,12 +278,30 @@ fn pick_among<L: Layout>(
             });
         }
         Pick::Card { card } => {
-            return (0..d.len() as u16).map(Choice).find(|&c| {
-                d.candidates
-                    .object(c)
-                    .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))
-                    .is_some_and(|slot| s.name(t, slot) == card)
-            });
+            // Break ties between same-named battlefield permanents in battlefield order rather
+            // than slot order, so the chosen permanent does not depend on slot numbering.
+            return (0..d.len() as u16)
+                .map(Choice)
+                .filter_map(|c| {
+                    let slot = d
+                        .candidates
+                        .object(c)
+                        .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))?;
+                    if s.name(t, slot) != card {
+                        return None;
+                    }
+                    let rank = if s.object(slot).zone() == Zone::Battlefield {
+                        s.battlefield()
+                            .iter()
+                            .position(|&other| other == slot)
+                            .unwrap_or(usize::MAX)
+                    } else {
+                        usize::MAX
+                    };
+                    Some((rank, c))
+                })
+                .min_by_key(|&(rank, _)| rank)
+                .map(|(_, c)| c);
         }
         Pick::Trigger { card, ability } if d.kind == DecisionKind::TriggerOrder => {
             return option_index(d, |o| trigger_identity(t, s, o) == Some((card, ability)));

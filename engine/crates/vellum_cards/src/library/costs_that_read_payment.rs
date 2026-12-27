@@ -265,7 +265,7 @@ const EXILED_POWER: &[Scenario] = &[
     Scenario::new("Corpse Explosion asks which creature card to exile")
         .interaction(&[GIANT])
         .battlefield(P0, &[SWAMP, SWAMP, MOUNTAIN])
-        .battlefield(P1, &[GIANT])
+        .battlefield(P1, &[GIANT, crate::props::PLANESWALKER.card])
         .hand(P0, &[EXPLOSION])
         .graveyard(P0, &[BEARS, GIANT])
         .actions(&[
@@ -273,6 +273,7 @@ const EXILED_POWER: &[Scenario] = &[
             ME.chooses(DecisionKind::ChooseObject, GIANT),
             Resolve,
             THEM.controls(GIANT, 0),
+            THEM.controls(crate::props::PLANESWALKER.card, 0),
         ]),
 ];
 

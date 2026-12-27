@@ -156,7 +156,10 @@ pub mod scenarios {
                 Prop::GreenCreature,
             ],
         )
-        .library(P0, &[Card::Watchwolf, Card::TidehollowStrix])
+        .library(
+            P0,
+            &[Card::Watchwolf, Card::TidehollowStrix, Card::MantisRider],
+        )
         .interaction(&[])
         .actions(&[
             ME.activates(DOOR, 0),

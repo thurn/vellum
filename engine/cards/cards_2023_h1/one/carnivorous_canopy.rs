@@ -46,23 +46,41 @@ pub mod scenarios {
     const CITADEL: &str = Card::DarksteelCitadel;
     const BEAR: &str = Prop::ColorlessCreature;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "An indestructible permanent with mana value 3 or less stays and Canopy proliferates",
-    )
-    .interaction(&[CITADEL])
-    .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
-    .permanents(
-        P0,
-        &[Permanent::new(BEAR).counters(CounterKind::PlusOne, 1)],
-    )
-    .battlefield(P1, &[CITADEL])
-    .hand(P0, &[CANOPY])
-    .actions(&[
-        ME.casts(CANOPY),
-        ME.targets(CITADEL),
-        Resolve,
-        ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card: BEAR }),
-        THEM.controls(CITADEL, 1),
-        ME.counters(BEAR, CounterKind::PlusOne, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "An indestructible permanent with mana value 3 or less stays and Canopy proliferates",
+        )
+        .interaction(&[CITADEL])
+        .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+        .permanents(
+            P0,
+            &[Permanent::new(BEAR).counters(CounterKind::PlusOne, 1)],
+        )
+        .battlefield(P1, &[CITADEL])
+        .hand(P0, &[CANOPY])
+        .actions(&[
+            ME.casts(CANOPY),
+            ME.targets(CITADEL),
+            Resolve,
+            ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card: BEAR }),
+            THEM.controls(CITADEL, 1),
+            ME.counters(BEAR, CounterKind::PlusOne, 2),
+        ]),
+        Scenario::new("A mana-value-4 artifact is destroyed without proliferating")
+            .interaction(&[Card::CephalopodSentry])
+            .battlefield(P0, &[Card::Forest, Card::Forest, Card::Forest])
+            .permanents(
+                P0,
+                &[Permanent::new(BEAR).counters(CounterKind::PlusOne, 1)],
+            )
+            .battlefield(P1, &[Card::CephalopodSentry])
+            .hand(P0, &[CANOPY])
+            .actions(&[
+                ME.casts(CANOPY),
+                ME.targets(Card::CephalopodSentry),
+                Resolve,
+                THEM.controls(Card::CephalopodSentry, 0),
+                ME.counters(BEAR, CounterKind::PlusOne, 1),
+            ]),
+    ];
 }

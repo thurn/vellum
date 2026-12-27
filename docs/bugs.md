@@ -10104,3 +10104,13 @@ was not found and fixed in the same session. Newest first.
   Guard: the card check refuses a `for_each_player` whose only instruction is a
   discard or sacrifice of the player's choice that could name the players itself
   (`check/one_at_a_time.rs` in `vellum_card`).
+
+- Corpse Explosion dealt 1 damage instead of 2 when exiling Tarmogoyf from a
+  graveyard containing a land. Commit `a196ede2dd` deferred `record_paid` until
+  after `pay_with_all` for `CostAction::Exile`, so the stack entry held the
+  post-move exile object instead of the graveyard object and `record_paid_card`
+  never saved its graveyard last-known information (CR 608.2h). Recording the
+  paid card before `pay_with_all` keeps its graveyard last-known information
+  (including `row.copiable` for copy effects). Guard: the Corpse Explosion
+  Tarmogoyf scenario in
+  `engine/crates/vellum_cards/src/library/costs_that_read_payment.rs`.

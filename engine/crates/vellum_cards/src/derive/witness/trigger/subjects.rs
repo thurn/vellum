@@ -442,6 +442,24 @@ fn stolen_attached_damage(def: &'static CardDef, out: &mut Vec<Opening>) {
     out.push(opening);
 }
 
+/// Steal an opponent's creature with Control Magic and deal damage to it with Lightning Bolt so
+/// that an is-dealt-damage trigger naming `controller_of` or `owner_of` the damaged creature sees
+/// different players.
+fn stolen_damaged(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let creature = props::GREEN_CREATURE.card;
+    let mut opening = Opening::new(def, place, "damage a stolen creature");
+    opening.permanent(P1, creature);
+    opening.admit(def, creature);
+    add_mana_for(&mut opening, P0, names::CONTROL_MAGIC, 1);
+    add_mana_for(&mut opening, P0, names::LIGHTNING_BOLT, 1);
+    opening.cast(def, P0, names::CONTROL_MAGIC);
+    opening.aim(P0, creature);
+    opening.cast(def, P0, names::LIGHTNING_BOLT);
+    opening.aim(P0, creature);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
 /// Openings for non-dies triggers that name the triggering object's controller or owner.
 fn stolen_trigger_openings(
     def: &'static CardDef,
@@ -456,6 +474,15 @@ fn stolen_trigger_openings(
     match (t.event, t.subject) {
         (TriggerEvent::DealsDamage { .. }, Subject::AttachedTo) => {
             stolen_attached_damage(def, out);
+        }
+        (
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::Permanent | DamageTaker::PermanentBySource,
+                ..
+            },
+            Subject::A(_) | Subject::Another(_) | Subject::ThisOr(_),
+        ) => {
+            stolen_damaged(def, place, out);
         }
         (
             TriggerEvent::BecomesTarget
@@ -604,6 +631,32 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
                 Opening::new(def, place, "deal combat damage with a different creature");
             opening.permanent(P0, props::GREEN_CREATURE.card);
             opening.start.setup.players[P1.index()].permanents = &[];
+            opening.stimuli.extend([
+                Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
+                Stimulus::Keep,
+            ]);
+            out.push(opening);
+        }
+        (
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Permanent(_),
+                ..
+            },
+            Subject::This,
+        ) if face.types.contains(Types::CREATURE) => {
+            let mut opening = Opening::new(
+                def,
+                place,
+                "deal combat damage to a creature with a different attacker",
+            );
+            let mine = &mut opening.start.setup.players[P0.index()];
+            mine.permanents = Vec::leak(
+                mine.permanents
+                    .iter()
+                    .map(|p| Permanent::new(p.card).tapped())
+                    .collect(),
+            );
+            opening.permanent(P0, props::GREEN_CREATURE.card);
             opening.stimuli.extend([
                 Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),
                 Stimulus::Keep,

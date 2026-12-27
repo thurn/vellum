@@ -137,11 +137,10 @@ pub(super) fn pay_with_object<L: Layout>(
                 paying.chosen = Bitboard::EMPTY;
             } else if paying.left == 0 {
                 let part = part_at(t, top(s), paying.part);
-                let keeps = keeps_paid(t, top(s), action, part);
-                // An exiled card is a new object (see CR 400.7), and the effect names the card in
-                // exile, "a copy of the exiled card", so it is recorded there.
-                let exiles = action == CostAction::Exile;
-                if keeps && !exiles {
+                // Record the card before `pay_with_all` moves it so `record_paid_card` keeps its
+                // last-known information in its original zone (see CR 608.2h), while copy effects
+                // read `row.copiable` from that same last-known row.
+                if keeps_paid(t, top(s), action, part) {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 // "Sacrifice a creature" may sacrifice the ability's own source.
@@ -153,9 +152,6 @@ pub(super) fn pay_with_object<L: Layout>(
                     super::source::keep_watched_source(s, t, sink)?;
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
-                if keeps && exiles {
-                    record_paid(s, t, sink, action, paying.chosen)?;
-                }
                 link_paid(s, t, sink, action, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             }

@@ -32,16 +32,29 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             continue;
         };
         if let Some(ban) = blocking_ban_mode(ability) {
+            let enters = ability.trigger().is_some_and(|t| {
+                t.event == TriggerEvent::Enters && matches!(t.subject, Subject::This)
+            });
+            let optional_target = ability.targets().iter().any(|t| t.optional);
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
+                if enters && place == Place::Hand {
+                    // Let the creature resolve so its enters trigger is what asks for targets.
+                    opening
+                        .stimuli
+                        .push(Stimulus::TryRespond(P0, Action::Resolve));
+                }
                 if let BlockingBan::Mode(mode_idx) = ban {
                     opening.stimuli.push(Stimulus::Aim(
                         ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
                     ));
-                    // Only the opponent's untapped creature could block the coming attack.
-                    // Choosing the mode alone can leave the ban on the attacker instead.
-                    opening.aim(P0, props::FLIER.card);
                 }
+                if optional_target {
+                    opening.stimuli.push(Stimulus::Aim(ME.target_count(1)));
+                }
+                // Only the opponent's untapped creature could block the coming attack.
+                // Without aiming at it, the ban can land on the attacker or source instead.
+                opening.aim(P0, props::FLIER.card);
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 attack(&mut opening);
                 out.push(opening);
