@@ -21,9 +21,9 @@ The repository is public. Never commit logs, screenshots, transcripts or other
 output from a run.
 
 This file holds the standing rules for every change. `engine/`, `client/`,
-`data/`, `tools/`, `ignite/` and `efficiency/` each have an `AGENTS.md` with the
-reference material for that directory: read it before you change anything there.
-Procedures are skills in `.agents/skills/`.
+`data/`, `tools/`, `modules/`, `ignite/` and `efficiency/` each have an
+`AGENTS.md` with the reference material for that directory: read it before you
+change anything there. Procedures are skills in `.agents/skills/`.
 
 ## Writing for readers
 
@@ -213,6 +213,8 @@ or `APCTE.2`, it is probably a ticket id: read it with `ignite ticket show`.
   mana cost, type line and header comment, from the card store.
 - `client/` contains the native app, including the installed host in
   `client/crates/vellum_desktop/` and the Swift and Kotlin hosts.
+- `modules/` is for extensions, such as formats and custom cards, that change
+  nothing outside their own directory (`docs/modules.md`).
 - `data/` holds client fixtures, input bindings in `data/client/input.json`,
   Fluent messages in `data/words/` and the embedded card store from
   `just cards`.

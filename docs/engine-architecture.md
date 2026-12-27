@@ -80,7 +80,9 @@ measurements behind them.
 
 **Non-goals.** Hidden decklists, WebAssembly, parsing Oracle text (**P1**), any
 mode that plays a different game from the real one, and the cards **P16** leaves
-out: un-cards, Alchemy cards and cards that only matter during a draft.
+out: un-cards, Alchemy cards and cards that only matter during a draft. A module
+may add such a mode or such cards without changing the engine
+([Vellum modules](modules.md)).
 
 **The rules surface the cube needed.** Written for the earlier cube target; the
 supported decks' own list is drawn up once they are chosen. From the cube's card
@@ -1998,7 +2000,9 @@ draw), and excluding tokens and copies. The game only reports that change;
 nothing in the engine keeps it.
 
 What each other mode would still need ("value" means a value an existing getter
-of `Format` would return):
+of `Format` would return). The modes not built yet are to be modules, whose
+hooks and side piles take the place of new kernel code where they can
+([Vellum modules](modules.md)):
 
 | Mode             | Values of `Format`                     | Still to build                                                                                                             |
 | ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -3347,7 +3351,7 @@ with its numbers; and each rules question ("does this object have this ability",
 | P13 | New keystones have no UI bar. The session's views and animation scripts cover a new object state with existing prompt shapes and verbs, so the script checks keep passing.                                                                                                                                                                                                                                                                                  | The UI was moving to Vellum 3D.                                                                                                                                                                         |
 | P14 | The performance bars carry over: the count gate is raised for a mechanism only by under 1% after three attempts, each deck's instructions per step are tracked against the pool's median, and `State<Small>` stays within 20,648 bytes. Subgames live only in `Large`.                                                                                                                                                                                      | A mechanic the WU mirror does not use must cost it nothing.                                                                                                                                             |
 | P15 | Design, keystone and review work ran at the high tier; partner cards, sweeps and measurements at the middle tier; drafted cards at the light tier. None ran on Fable.                                                                                                                                                                                                                                                                                       | The designs came from the one session that planned them.                                                                                                                                                |
-| P16 | Out of scope: un-cards, Alchemy cards and cards that only matter during a draft. Omen and Station cards are left to set work (§20).                                                                                                                                                                                                                                                                                                                         | The target is every other known card.                                                                                                                                                                   |
+| P16 | Out of scope for the core's cards: un-cards, Alchemy cards and cards that only matter during a draft. A module may implement them (`docs/modules.md`). Omen and Station cards are left to set work (§20).                                                                                                                                                                                                                                                   | The target is every other known card.                                                                                                                                                                   |
 
 ### The keystone cards
 
