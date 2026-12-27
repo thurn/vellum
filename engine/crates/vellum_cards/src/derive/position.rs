@@ -325,12 +325,8 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
     let mut opponent_graveyard = without(&[props::SORCERY.card], card);
     let mut graveyard = without(&[props::INSTANT.card], card);
     if let Some(witness) = witness {
-        for &added in witness.theirs_graveyard.iter().rev() {
-            opponent_graveyard.insert(0, added);
-        }
-        for &added in witness.mine_graveyard.iter().rev() {
-            graveyard.insert(0, added);
-        }
+        opponent_graveyard.splice(0..0, witness.theirs_graveyard.iter().copied());
+        graveyard.splice(0..0, witness.mine_graveyard.iter().copied());
         battlefield.extend_from_slice(witness.mine);
         hand.extend_from_slice(witness.hand);
         opponent_hand.extend(witness.opponent_hand());
