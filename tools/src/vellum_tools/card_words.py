@@ -51,6 +51,13 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # A creature card revealed to pay a cost is chosen from the hand, which the renderer
+    # calls the chosen creature or card. Only that cost is matched, so that another choice
+    # still differs.
+    (
+        r"(\breveal a creature card from your hand\b.*?)\bthe chosen creature or card\b",
+        r"\1the revealed card",
+    ),
     # "Round up each time" rounds up each of three halves. All three must say "rounded up", so
     # that one that rounds down, or a fourth, still differs.
     (

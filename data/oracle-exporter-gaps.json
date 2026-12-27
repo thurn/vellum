@@ -10509,5 +10509,29 @@
     "card": "Inferno Titan",
     "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
     "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
+  },
+  {
+    "oracle": "forge",
+    "card": "Disaster Radius",
+    "scenario": "generated 3: cast from hand with a creature of toughness 10",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Induce Despair",
+    "scenario": "generated 13: act on another permanent from hand",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Induce Despair",
+    "scenario": "generated 14: act on another permanent from hand and on to the next upkeep",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Living Destiny",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
   }
 ]
