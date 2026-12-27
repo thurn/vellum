@@ -6857,6 +6857,10 @@ public final class VellumForgeHarness {
                 }
                 return;
             }
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "copy-order")) {
+                addCopiesInOrder(remaining);
+                return;
+            }
             while (!remaining.isEmpty()) {
                 // Vellum chooses the next trigger and then its targets before ordering
                 // the rest. Put each trigger on the stack before taking another choice.
@@ -6886,18 +6890,8 @@ public final class VellumForgeHarness {
                     run.checkAsserts();
                     run.playUnlessAdvancing();
                     run.stopped = false;
-                    if (sa.isSpell()) {
-                        if (!sa.getHostCard().isInZone(ZoneType.Stack)) {
-                            sa.setHostCard(getGame().getAction().moveToStack(sa.getHostCard(), sa));
-                        } else {
-                            getGame().getStackZone().add(sa.getHostCard());
-                        }
-                    }
-                    if (run.isAnswerFor(run.peekPastAsserts(), player, "retarget")) {
-                        sa.setupNewTargets(player);
-                    } else {
-                        run.chooseTargets(player, sa);
-                    }
+                    moveCopyToStackZone(sa);
+                    chooseCopyTargets(sa);
                     getGame().getStack().add(sa);
                 } else if (!sa.isCopied() && sa instanceof WrappedAbility wrapped
                         && wrapped.getWrappedAbility().getPayCosts() != null
@@ -6916,6 +6910,69 @@ public final class VellumForgeHarness {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
                 }
             }
+        }
+
+        private void moveCopyToStackZone(SpellAbility copy) {
+            if (!copy.isSpell()) {
+                return;
+            }
+            if (!copy.getHostCard().isInZone(ZoneType.Stack)) {
+                copy.setHostCard(getGame().getAction().moveToStack(copy.getHostCard(), copy));
+            } else {
+                getGame().getStackZone().add(copy.getHostCard());
+            }
+        }
+
+        private void chooseCopyTargets(SpellAbility copy) {
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "retarget")) {
+                copy.setupNewTargets(player);
+            } else {
+                run.chooseTargets(player, copy);
+            }
+        }
+
+        /**
+         * Puts the copies of several spells on the stack in the order the script chooses (CR
+         * 405.3), the first chosen lowest. Vellum names the spell to copy next and then that copy's
+         * targets, and asks while two or more spells have copies left to make. Forge never asks the
+         * order.
+         */
+        private void addCopiesInOrder(List<SpellAbility> remaining) {
+            List<SpellAbility> ordered = new ArrayList<>();
+            while (!remaining.isEmpty()) {
+                SpellAbility copy = remaining.remove(nextCopiedSpell(remaining));
+                moveCopyToStackZone(copy);
+                if (copy.isMayChooseNewTargets() && scriptedTargets(copy)) {
+                    chooseCopyTargets(copy);
+                }
+                ordered.add(copy);
+            }
+            // What is added to a frozen stack goes on from the last added to the first
+            // (MagicStack.unfreezeStack).
+            if (getGame().getStack().isFrozen()) {
+                Collections.reverse(ordered);
+            }
+            for (SpellAbility copy : ordered) {
+                getGame().getStack().add(copy);
+            }
+        }
+
+        /** The place in `remaining` of the copy of the spell that the script copies next. */
+        private int nextCopiedSpell(List<SpellAbility> remaining) {
+            if (remaining.stream().map(copy -> copy.getHostCard().getName()).distinct().count() < 2) {
+                return 0;
+            }
+            JsonObject pick = run.takeFor(player, "copy-order");
+            if (pick == null) {
+                throw new StepFailed("The script does not say which spell to copy next among " + remaining);
+            }
+            String name = pick.get("card").getAsString();
+            for (int i = 0; i < remaining.size(); i++) {
+                if (Run.named(remaining.get(i).getHostCard(), name)) {
+                    return i;
+                }
+            }
+            throw new StepFailed("No copy of " + name + " among " + remaining);
         }
 
         /**

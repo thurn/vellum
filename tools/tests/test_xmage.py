@@ -5861,6 +5861,54 @@ def test_a_morph_that_reveals_a_card_is_named_by_its_printed_cost() -> None:
     )
 
 
+def copy_order_export(first: str, *, renamed: bool = False) -> xmage_java.Export:
+    """The export of a spell that copies Shock and Lightning Bolt, `first` before the other."""
+    text = (Path(__file__).parent / "fixtures" / "copy-orders.json").read_text()
+    if renamed:
+        text = text.replace('"Shock"', '"Lightning Bolt"')
+    [entry] = [e for e in json.loads(text) if f"copies {first} before" in e["name"]]
+    names = card_facts.named_cards([entry])
+    faces = xmage_java.Faces.load(card_store.STORE, names)
+    [export] = xmage_export.export_all([entry], faces, set(names))
+    return export
+
+
+@pytest.mark.parametrize(
+    ("first", "second"), [("Lightning Bolt", "Shock"), ("Shock", "Lightning Bolt")]
+)
+def test_xmage_targets_spells_in_the_order_their_copies_go_on_the_stack(
+    first: str, second: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # XMage copies each target in the order they were chosen and never asks for another.
+    monkeypatch.setattr(xmage_classes, "uses", lambda card, name: True)
+    export = copy_order_export(first)
+    assert export.unsupported is None, export.unsupported
+    targets = [
+        line
+        for line in export.body
+        if line.startswith("addTarget(") and "player" not in line.split(", ")[1]
+    ]
+    assert targets == [
+        f'addTarget(playerA, "{first}");',
+        f'addTarget(playerA, "{second}");',
+    ]
+    assert not any(
+        line.startswith(f'setChoice(playerA, "{first}"') for line in export.body
+    )
+
+
+def test_xmage_refuses_a_copy_order_it_cannot_play(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda card, name: True)
+    like = copy_order_export("Lightning Bolt", renamed=True).unsupported
+    assert like is not None and "share a name" in like
+    # A class that doesn't copy its targets one by one says nothing of its order.
+    monkeypatch.setattr(xmage_classes, "uses", lambda card, name: False)
+    other = copy_order_export("Lightning Bolt").unsupported
+    assert other is not None and "doesn't take from targets" in other
+
+
 def test_waterbend_picks_next_skips_assertions_before_x() -> None:
     exporter = SimpleNamespace(
         index=0,

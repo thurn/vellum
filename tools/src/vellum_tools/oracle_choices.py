@@ -25,6 +25,8 @@ FORM: re.Pattern[str] = re.compile(
 )
 # The purpose the Forge steps give the choice of a kind for a removal that may be declined.
 REMOVE_ONE = "remove-one-counter"
+# The purpose of the choice of the spell to copy next, of several that one effect copies.
+COPY_ORDER = "copy-order"
 
 
 def forms(oracle: Mapping[str, str]) -> list[str]:
@@ -43,13 +45,19 @@ def may_remove_one(oracle: Mapping[str, str], name: str) -> bool:
 def forge_purpose(oracle: Mapping[str, str], purpose: object, position: Json) -> object:
     """The purpose a step has for Forge: a kind of counter that an effect may remove one of is
     asked of the player, and any other removal of any kind is chosen by Forge's AI."""
-    if purpose == "copy-order":
-        raise Unsupported("a choice of the order in which spell copies go on the stack")
     stack = cast(list[Json], position.get("stack", []))
     if purpose != "remove-counter-kind" or not stack:
         return purpose
     source = cast(str, stack[-1]["name"])
     return REMOVE_ONE if may_remove_one(oracle, source) else purpose
+
+
+def refuse_like_spells(pick: Json, stack: list[Json]) -> None:
+    """Refuses a choice of the spell to copy next where the stack holds two of its name. The
+    trace names the spell and says no more, so an oracle could copy the other one."""
+    name = pick.get("card")
+    if sum(1 for item in stack if item.get("spell") and item["name"] == name) != 1:
+        raise Unsupported("the order of copies of spells that share a name")
 
 
 def name_counter(step: Json, position: Json) -> None:
