@@ -92,6 +92,7 @@ pub(super) fn passes<L: Layout>(
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
         Filter::WithCounter(None) => s.counters(s.battlefield()[i]).any(),
+        Filter::CountersAtLeast(kind, n) => s.counters_of(s.battlefield()[i], kind) >= n.into(),
         Filter::Token => s.object(s.battlefield()[i]).is_token_permanent(),
         // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
         // permanent on the battlefield that is a commander."
@@ -204,6 +205,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::ProtectedBy(_)
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::WasKicked
@@ -375,6 +377,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -441,6 +444,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }

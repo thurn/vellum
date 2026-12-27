@@ -651,6 +651,15 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::WithCounter(Some(other)),
             )]
         }
+        // One counter fewer, and one more.
+        Filter::CountersAtLeast(kind, n) => [n.saturating_sub(1), n.saturating_add(1)]
+            .into_iter()
+            .filter(|&other| other > 0 && other != n)
+            .map(|other| {
+                let changed = Filter::CountersAtLeast(kind, other);
+                (format!("with {other} or more {kind:?} counters"), changed)
+            })
+            .collect(),
         Filter::Chosen(kind) => vec![(
             format!("not chosen {kind:?}"),
             Filter::Not(leak(Filter::Chosen(kind))),

@@ -98,6 +98,7 @@ impl Filter {
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -141,7 +142,8 @@ impl Filter {
             | Filter::Warped
             | Filter::Foretold
             | Filter::Whose(_)
-            | Filter::WithCounter(_) => false,
+            | Filter::WithCounter(_)
+            | Filter::CountersAtLeast(..) => false,
         }
     }
 }

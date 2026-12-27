@@ -48,6 +48,7 @@ mod particular;
 mod reduction;
 mod revealed;
 
+pub(crate) use any_number::cast_any_number_of_kind_free;
 use any_number::offer_any_number;
 pub(crate) use increase::increased_by_permission;
 pub(crate) use offered::Offered;

@@ -651,6 +651,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         // An attachment's change marks the layers' results stale (`State::attach_to` and
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
@@ -721,6 +722,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility

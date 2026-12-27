@@ -121,6 +121,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
@@ -182,6 +183,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

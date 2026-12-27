@@ -135,6 +135,11 @@ impl Trigger {
         TriggerEvent::YouBecomeTargetOfSpellOrAbility,
         Subject::A(Filter::Any),
     );
+    /// "Whenever you become the target of a spell" ([`TriggerEvent::YouBecomeTargetOfSpell`]).
+    pub const YOU_BECOME_TARGET_OF_SPELL: Trigger = Trigger::of(
+        TriggerEvent::YouBecomeTargetOfSpell,
+        Subject::A(Filter::Any),
+    );
     /// "Whenever a permanent entering causes a triggered ability to trigger"
     /// ([`TriggerEvent::AbilityTriggers`]), Strict Proctor's. Its effect names that ability as
     /// [`crate::Objects::TriggeredOn`].

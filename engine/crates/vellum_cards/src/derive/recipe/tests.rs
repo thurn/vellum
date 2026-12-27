@@ -22,6 +22,7 @@ fn every_event_has_a_recipe() {
         Trigger::draws(Players::EachPlayer).event,
         TriggerEvent::BecomesTarget,
         TriggerEvent::YouBecomeTargetOfSpellOrAbility,
+        TriggerEvent::YouBecomeTargetOfSpell,
         TriggerEvent::Mutates,
         TriggerEvent::State(&Condition::Did),
         TriggerEvent::Chapter { first: 1, last: 1 },

@@ -342,6 +342,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -378,6 +379,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn

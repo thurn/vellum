@@ -55,6 +55,16 @@ pub enum Bring {
     ///
     /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
     PlayFromOutsideThisTurn,
+    /// "Cast any number of [spells `filter` accepts] from among cards you own outside the game
+    /// without paying their mana costs", one after another as the ability resolves ([CR 608.2g]):
+    /// "If an effect specifically instructs or allows a player to cast a spell during resolution,
+    /// they do so by following the steps in rules 601.2a-i, except no player receives priority after
+    /// it's cast." A card outside the game is in the sideboard (see CR 400.11b), never in exile.
+    /// Each cast is asked of the spell the card would be, so an adventurer card passes for the face
+    /// that `filter` accepts alone. The outcome is the spells cast. Spawnsire of Ulamog.
+    ///
+    /// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+    CastAnyNumberFromOutsideFree { filter: &'static Filter },
     /// "Exchange your hand and library": the cards of each become the cards of the other, though one
     /// of them holds none ([CR 701.12f]). No card is drawn, and the shuffle is an instruction of its
     /// own. Mordenkainen.
@@ -108,6 +118,7 @@ impl Bring {
             | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
             | Bring::PlayFromOutsideThisTurn
+            | Bring::CastAnyNumberFromOutsideFree { .. }
             | Bring::ExchangeHandAndLibrary(_)
             | Bring::TokenWithStats { .. } => None,
         }
@@ -124,6 +135,9 @@ impl Bring {
             }
             Bring::ExileUntilToHand { player, hit, .. } => {
                 Operands::of_players(player).filter(Some(hit))
+            }
+            Bring::CastAnyNumberFromOutsideFree { filter } => {
+                Operands::of_players(&Players::You).filter(Some(filter))
             }
             Bring::PlayFromOutsideThisTurn => Operands::of_players(&Players::You),
             Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),

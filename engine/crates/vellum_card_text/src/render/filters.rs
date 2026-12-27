@@ -5,7 +5,7 @@
 use super::Ctx;
 use super::protection::ONE_OR_MORE_COLORS;
 pub(super) use super::words::zone_name;
-use super::words::{colors, keywords, list, plural, supertypes, types, with_article};
+use super::words::{colors, keywords, list, plural, supertypes, types};
 use super::zone_moves::DISCARDED;
 use crate::ChosenKind;
 use crate::Types;
@@ -19,6 +19,7 @@ mod alternatives;
 mod attached_to;
 mod card_types;
 mod combat;
+mod counters;
 pub(super) use combat::are_blocking;
 mod divided;
 mod factored;
@@ -427,17 +428,7 @@ impl Ctx {
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn
             | Filter::PutIntoGraveyardThisCombat => combat::add_history(noun, filter),
-            Filter::WithCounter(Some(counter)) => {
-                let name = counter.name();
-                noun.numbered_suffix(
-                    format!("with {} counter on it", with_article(name)),
-                    format!("with {name} counters on them"),
-                );
-            }
-            Filter::WithCounter(None) => noun.numbered_suffix(
-                "with a counter on it".to_owned(),
-                "with counters on them".to_owned(),
-            ),
+            Filter::WithCounter(_) | Filter::CountersAtLeast(..) => counters::add(noun, filter),
             Filter::Token => noun.token = true,
             Filter::Commander => noun.adjectives.push("commander".to_owned()),
             Filter::Named(name) => noun.suffix(format!("named {name}")),
@@ -552,6 +543,7 @@ impl Ctx {
             Filter::HasEternalize => noun.suffix("with eternalize".to_owned()),
             Filter::HasKicker => noun.suffix("with a kicker ability".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
+            Filter::HasLevelUp => noun.suffix("with level up".to_owned()),
             Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),

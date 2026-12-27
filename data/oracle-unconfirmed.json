@@ -2680,5 +2680,27 @@
       "it. If it's an attacking or blocking creature, remove it from ",
       "combat.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spawnsire of Ulamog",
+    "scenario": [
+      "a player who controls your turn casts nothing of yours from outside ",
+      "the game"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge lets the player who controls the turn choose among the sideboard ",
+      "cards of the player they control. The rule says only the cards' owner ",
+      "sees them, and Vellum concludes that nobody else may choose one."
+    ],
+    "cr": [
+      "CR 724.4 (https://yawgatog.com/resources/magic-rules/#R7244): \"If ",
+      "information about an object in the game would be visible to the player ",
+      "being controlled, it's visible to both that player and the controller ",
+      "of the player. If information about cards outside the game would be ",
+      "visible to the player being controlled, it's visible only to that ",
+      "player, not the controller of the player.\""
+    ]
   }
 ]

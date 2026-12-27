@@ -11935,5 +11935,16 @@
       "you"
     ],
     "extra": []
+  },
+  "Haze Frog": {
+    "reason": "wording",
+    "note": "The renderer says \"combat damage that would be dealt by each other creature\" instead of \"combat damage that other creatures would deal\". Both prevent the combat damage of every creature but the Frog.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal -> "
   }
 }

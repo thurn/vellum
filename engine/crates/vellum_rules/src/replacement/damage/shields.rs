@@ -69,9 +69,9 @@ pub(super) fn applies<L: Layout>(
             })
         }
         ShieldFilter::Source(chosen) => {
-            let words = Words::of_color_changes(chosen.chosen_by.colors);
-            chosen.object == p.source
-                && filter_at::<L>(t, shield.source, chosen.chosen_by, source_filter).is_none_or(
+            let words = Words::of_color_changes(chosen.filter().colors);
+            chosen.object() == p.source
+                && filter_at::<L>(t, shield.source, chosen.filter(), source_filter).is_none_or(
                     |filter| accepts_source(s, t, *filter, p.source, affected(s, p.to), &words),
                 )
         }
@@ -83,31 +83,9 @@ pub(super) fn applies<L: Layout>(
             let of_color = Filter::ColorWords(ColorWords::new(color));
             accepts_source(s, t, of_color, p.source, affected(s, p.to), &Words::NONE)
         }
-        ShieldFilter::Permanents(at) => {
-            let (Some(you), Some(filter)) = (
-                shield.player,
-                filter_at::<L>(t, shield.source, at, permanent_filter),
-            ) else {
-                return false;
-            };
-            let words = Words::of_color_changes(at.colors);
-            // "Creatures target opponent controls": the shield is on that player, who must control
-            // the permanent now. Otherwise the filter alone says whose permanents it covers.
-            let anyones = filter_at::<L>(t, shield.source, at, named_players_filter).is_none();
-            let accepts = |r: ObjectRef<L>| {
-                s.permanent(r).is_some()
-                    && filter.matches(s, t, r.slot, you, &words)
-                    && (anyones || s.controller(r.slot) == you)
-            };
-            let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
-            (shield.shield.scope).matches(
-                to,
-                dealt_by(s, t, p.source, filter, you, &words)
-                    && (anyones || dealt_by(s, t, p.source, &YOURS, you, &words)),
-                p.combat,
-            ) && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
-                covers_source(s, t, p.source, (shield.source, at), from, you, &words)
-            })
+        ShieldFilter::Permanents(at) => covers_group(s, t, p, shield, at, None),
+        ShieldFilter::OtherPermanents(but) => {
+            covers_group(s, t, p, shield, but.filter(), Some(but.object()))
         }
         ShieldFilter::Sources(at) => {
             let Some(from) = filter_at::<L>(t, shield.source, at, source_filter) else {
@@ -127,6 +105,43 @@ pub(super) fn applies<L: Layout>(
             )
         }
     }
+}
+
+/// Whether `shield`, which is about the permanents a filter accepts as damage would be dealt, covers
+/// `p`. The filter is written `at` the instruction that made the shield. `but` is the one object
+/// that "other creatures" leaves out, as it was when the shield began.
+fn covers_group<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    shield: ShieldAt<L>,
+    at: FilterAt,
+    but: Option<ObjectRef<L>>,
+) -> bool {
+    let (Some(you), Some(filter)) = (
+        shield.player,
+        filter_at::<L>(t, shield.source, at, permanent_filter),
+    ) else {
+        return false;
+    };
+    let words = Words::of_color_changes(at.colors);
+    // "Creatures target opponent controls": the shield is on that player, who must control
+    // the permanent now. Otherwise the filter alone says whose permanents it covers.
+    let anyones = filter_at::<L>(t, shield.source, at, named_players_filter).is_none();
+    let accepts = |r: ObjectRef<L>| {
+        but != Some(r)
+            && s.permanent(r).is_some()
+            && filter.matches(s, t, r.slot, you, &words)
+            && (anyones || s.controller(r.slot) == you)
+    };
+    let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
+    let by = but != Some(p.source)
+        && dealt_by(s, t, p.source, filter, you, &words)
+        && (anyones || dealt_by(s, t, p.source, &YOURS, you, &words));
+    (shield.shield.scope).matches(to, by, p.combat)
+        && filter_at::<L>(t, shield.source, at, source_filter).is_none_or(|from| {
+            covers_source(s, t, p.source, (shield.source, at), from, you, &words)
+        })
 }
 
 /// Whether `to` is the player `you` or a permanent they control now: what a shield for "you and/or
@@ -210,18 +225,29 @@ fn any_source_filter(
     from.filter(|_| prevention == Prevention::AllFromAnySource)
 }
 
+/// The permanents a prevention instruction covers, "other creatures" read as "creatures": the shield
+/// itself keeps the object left out ([`ShieldFilter::OtherPermanents`]).
+fn group(to: &'static Recipients) -> Option<&'static Objects> {
+    let (Recipients::Permanents(objects) | Recipients::Both(_, objects)) = to else {
+        return None;
+    };
+    Some(if let Objects::Other(of) = objects {
+        of
+    } else {
+        objects
+    })
+}
+
 /// The filter of the permanents a prevention instruction covers.
 fn permanent_filter(
     to: &'static Recipients,
     _: Option<&'static Filter>,
     _: Prevention,
 ) -> Option<&'static Filter> {
-    if let Recipients::Permanents(Objects::All { filter, .. })
-    | Recipients::Both(_, Objects::All { filter, .. }) = to
-    {
+    if let Some(Objects::All { filter, .. } | Objects::InZoneOf { filter, .. }) = group(to) {
         Some(filter)
     } else {
-        named_players_filter(to, None, Prevention::All)
+        None
     }
 }
 
@@ -232,9 +258,7 @@ fn named_players_filter(
     _: Option<&'static Filter>,
     _: Prevention,
 ) -> Option<&'static Filter> {
-    if let Recipients::Permanents(Objects::InZoneOf { filter, .. })
-    | Recipients::Both(_, Objects::InZoneOf { filter, .. }) = to
-    {
+    if let Some(Objects::InZoneOf { filter, .. }) = group(to) {
         Some(filter)
     } else {
         None
@@ -346,6 +370,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)
         | ShieldFilter::Permanents(_)
+        | ShieldFilter::OtherPermanents(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::OfColor(_)
         | ShieldFilter::Then(_)
@@ -388,6 +413,7 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::OfColor(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
+        | ShieldFilter::OtherPermanents(_)
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::SourceDealsTo(_)
         | ShieldFilter::Linked(_) => match shield.shield.limit {

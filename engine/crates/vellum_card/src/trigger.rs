@@ -248,6 +248,9 @@ pub enum TriggerEvent {
     /// each. No subject. It records what [`TriggerEvent::BecomesTargetOfSpellOrAbility`] does, and
     /// [`Trigger::also`] joins that to it for "you or another permanent you control".
     YouBecomeTargetOfSpellOrAbility,
+    /// "Whenever you become the target of a spell": a spell, never an ability, and otherwise as
+    /// [`TriggerEvent::YouBecomeTargetOfSpellOrAbility`]. The object is the spell.
+    YouBecomeTargetOfSpell,
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

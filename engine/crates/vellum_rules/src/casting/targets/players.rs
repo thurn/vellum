@@ -77,6 +77,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
+            | Filter::CountersAtLeast(..)
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
@@ -118,6 +119,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

@@ -580,8 +580,9 @@ with_first_capabilities! {
     /// uses the permission as it begins.
     ExilesGraveyardCasts = 264,
     /// An ability triggers as its controller becomes a target
-    /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`]), so the targets that are players
-    /// are matched as well as the objects ([`crate::event::MatchedEvent::PlayerTargeted`]).
+    /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`],
+    /// [`vellum_card::TriggerEvent::YouBecomeTargetOfSpell`]), so the targets that are players are
+    /// matched as well as the objects ([`crate::event::MatchedEvent::PlayerTargeted`]).
     WatchesPlayersTargeted = 265,
     /// A condition asks which objects attacked or blocked this combat.
     CombatDeclarations = 266,

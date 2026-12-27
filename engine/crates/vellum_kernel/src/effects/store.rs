@@ -39,10 +39,12 @@ impl<L: Layout> Store<L> for Effects<L> {
         objects | self.sets.all()
     }
 
-    /// Sources chosen for prevention shields and redirections of damage, and the objects a rule change for another is
-    /// about ([`Payload::RuleWith`]), and the sources of this turn's damage
-    /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`], [`Payload::DamageBy`]). Such an entry distinguishes the object it names from an
-    /// otherwise interchangeable object, even when both have the same characteristics.
+    /// Sources chosen for prevention shields and redirections of damage, the object that a shield
+    /// about the others leaves out ([`super::ShieldFilter::OtherPermanents`]), the objects a rule
+    /// change for another is about ([`Payload::RuleWith`]), and the sources of this turn's damage
+    /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`], [`Payload::DamageBy`]). Such an
+    /// entry distinguishes the object it names from an otherwise interchangeable object, even when
+    /// both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
         const NAMING: u32 = Kinds::PREVENTION
@@ -63,7 +65,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                 {
                     Some(source)
                 } else {
-                    return entry.objects_of_shield();
+                    let [source, target] = entry.objects_of_shield();
+                    return [source.or_else(|| entry.left_out_by_shield()), target];
                 };
                 [one, None]
             })

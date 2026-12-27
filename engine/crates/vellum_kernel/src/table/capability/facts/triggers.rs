@@ -101,7 +101,11 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             Capability::LifeGainRules,
         )
         | Capabilities::when(
-            matches!(event, TriggerEvent::YouBecomeTargetOfSpellOrAbility),
+            matches!(
+                event,
+                TriggerEvent::YouBecomeTargetOfSpellOrAbility
+                    | TriggerEvent::YouBecomeTargetOfSpell
+            ),
             Capability::WatchesPlayersTargeted,
         )
         | Capabilities::when(

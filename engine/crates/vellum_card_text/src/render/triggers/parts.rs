@@ -12,7 +12,7 @@ use crate::trigger::{DamageTaker, Dealing, Subject, Trigger, TriggerEvent};
 
 mod transforms;
 
-pub(super) use transforms::{named_before_the_verb, transformed_into};
+pub(super) use transforms::named_before_the_verb;
 
 impl Ctx {
     /// "Whenever you play a land" ([`TriggerEvent::PlaysLand`]).
@@ -309,21 +309,6 @@ impl Ctx {
             verb.push_str(" you control");
         }
         verb
-    }
-
-    /// "Transforms", or "transforms into a Phyrexian" where the trigger asks what the permanent
-    /// is afterwards.
-    pub(super) fn transforms_verb(&mut self, trigger: &Trigger) -> String {
-        let Subject::A(filter) = trigger.subject else {
-            return "transforms".to_owned();
-        };
-        match transformed_into(filter).1 {
-            Some(into) => format!(
-                "transforms into {}",
-                self.noun(into, Kind::Permanent).indefinite(Kind::Permanent)
-            ),
-            None => "transforms".to_owned(),
-        }
     }
 
     /// "Whenever a permanent you control transforms or a permanent you control enters

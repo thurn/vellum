@@ -141,6 +141,33 @@ was not found and fixed in the same session. Newest first.
   after everyone has chosen. Guard: none; no card here counts those triggers in
   a scenario with it.
 
+- While a shield left out one of two creatures of the same name ("prevent all
+  damage that other creatures would deal"), the player was offered only one of
+  them to act with, and it could be the one whose damage was prevented. The
+  engine merges choices that are alike, and `Effects::names` in
+  `engine/crates/vellum_kernel/src/effects/store.rs`, which lists the objects
+  that an effect singles out, did not know the new kind of shield. Guard:
+  `other_creatures_shield.rs` in `engine/crates/vellum_rules_tests/tests/all/`.
+  No lint makes a new payload that holds an object add it there.
+
+- In a game of three or more, "prevent all combat damage that creatures would
+  deal this turn" (Hunter's Ambush) stopped working when the player who cast it
+  left the game. The shield about a group of permanents is kept on its
+  controller, and every effect kept on a player ended as that player left.
+  `ShieldFilter::is_of_a_group` now keeps such a shield until it expires. Guard:
+  `a_shield_about_creatures_outlasts_its_controller` in
+  `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave/durations.rs`.
+  No lint covers other effects that are only kept on a player.
+
+- "Prevent all combat damage that other creatures would deal this turn" would
+  have stopped only the creatures on the battlefield as the ability resolved. It
+  made one shield for each of them, so a creature that arrived later dealt its
+  damage. `cover_permanents` in
+  `engine/crates/vellum_rules/src/combat/damage/shields.rs` now makes one shield
+  that reads the group as damage would be dealt, and the shield keeps the one
+  object that "other" leaves out. Guard: `other_creatures_shield.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/` and the scenarios of Haze Frog.
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of

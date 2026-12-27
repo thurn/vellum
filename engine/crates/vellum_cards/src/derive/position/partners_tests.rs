@@ -66,6 +66,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasAwaken
         | Filter::HasMutate
         | Filter::HasCycling
+        | Filter::HasLevelUp
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -139,6 +140,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold

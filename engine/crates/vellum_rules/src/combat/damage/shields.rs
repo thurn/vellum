@@ -41,7 +41,7 @@ use super::parts;
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
-/// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. All damage to or by
+/// ([`ShieldFilter::Permanents`], [`ShieldFilter::OtherPermanents`]), which covers those that arrive later too. All damage to or by
 /// "creatures target opponent controls" is prevented by one shield on each player named, whose
 /// permanents it covers. "By creatures"
 /// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
@@ -102,10 +102,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     };
     let any_damage_to = side == PreventSide::To && !combat_only;
     if any_damage_to && matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours() {
-        let source = chosen.map(|object| ChosenSource {
-            object,
-            chosen_by: written,
-        });
+        let source = chosen.map(|object| ChosenSource::new(object, written));
         return shared_shield(run, limit, source, then);
     }
     let (duration, players_duration) = durations(prevention, run.resolution().controller());
@@ -133,10 +130,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             {
                 ShieldFilter::DealsBack(ReturnRider { spell, source })
             }
-            Some(object) => ShieldFilter::Source(ChosenSource {
-                object,
-                chosen_by: written,
-            }),
+            Some(object) => ShieldFilter::Source(ChosenSource::new(object, written)),
             None if from_all => each_source(run, from, to, written)?,
             None => match (rider, then, to) {
                 (Some(rider), ..) => ShieldFilter::Then(rider),
@@ -162,10 +156,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     if limit == ShieldLimit::All && chosen.is_none() {
-        let shield = Shield {
-            filter: ShieldFilter::Permanents(written),
-            ..shield
+        let source = run.resolution().entry.object();
+        let filter = match (objects, source) {
+            (Objects::Other(_), Some(object)) => {
+                ShieldFilter::OtherPermanents(ChosenSource::new(object, written))
+            }
+            _ => ShieldFilter::Permanents(written),
         };
+        let shield = Shield { filter, ..shield };
         if let Some(outcome) = cover_permanents(run, objects, shield)? {
             return Ok(outcome);
         }
@@ -262,7 +260,8 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
 /// read as damage would be dealt (see CR 611.2c). None if `objects` names no such group: a shield
 /// that is used up, or that has a source chosen for it, is one for each permanent.
 ///
-/// "Creatures you control" is on the controller. "Creatures target opponent controls" is on the
+/// "Other creatures" is every creature but the source of the ability, which the shield keeps
+/// ([`ShieldFilter::OtherPermanents`]). "Creatures you control" is on the controller. "Creatures target opponent controls" is on the
 /// player named, because the target can't be read once the spell has left, and it covers what that
 /// player controls.
 fn cover_permanents<L: Layout>(
@@ -270,17 +269,22 @@ fn cover_permanents<L: Layout>(
     objects: Objects,
     shield: Shield<L>,
 ) -> Result<Option<Outcome<L>>, Stop> {
+    let group = if let Objects::Other(of) = objects {
+        *of
+    } else {
+        objects
+    };
     let players = if let Objects::All {
         zone: Zone::Battlefield,
         ..
-    } = objects
+    } = group
     {
         Players::You
     } else if let Objects::InZoneOf {
         zone: Zone::Battlefield,
         players,
         ..
-    } = objects
+    } = group
     {
         *players
     } else {
@@ -406,8 +410,8 @@ fn deals_on<L: Layout>(
     let scene = run.scene();
     if let Some(slot) = scene.objects(Objects::Target(to_deal)).sole() {
         let target = run.state().object_ref(slot);
-        if let Some(ChosenSource { object, .. }) = source {
-            return ShieldFilter::SourceDealsTo(SourceRider::new(spell, object, target));
+        if let Some(source) = source {
+            return ShieldFilter::SourceDealsTo(SourceRider::new(spell, source.object(), target));
         }
         return ShieldFilter::DealsTo(LinkedRider::new(spell, target, entry.face(), ability));
     }
@@ -417,9 +421,11 @@ fn deals_on<L: Layout>(
         .next();
     match (player, source) {
         (None, _) => against(source),
-        (Some(player), Some(ChosenSource { object, .. })) => {
-            ShieldFilter::SourceDealsToPlayer(SourcePlayerRider::new(spell, object, player))
-        }
+        (Some(player), Some(source)) => ShieldFilter::SourceDealsToPlayer(SourcePlayerRider::new(
+            spell,
+            source.object(),
+            player,
+        )),
         (Some(player), None) => ShieldFilter::DealsToPlayer(PlayerRider {
             spell,
             player,

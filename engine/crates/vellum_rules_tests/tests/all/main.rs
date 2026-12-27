@@ -354,6 +354,7 @@ mod opponents_activate;
 mod optional_draws;
 mod other_alternative;
 mod other_creatures_cant_attack;
+mod other_creatures_shield;
 mod other_than;
 mod outlet_payment;
 mod outlet_prices;

@@ -265,7 +265,8 @@ impl<L: Layout> State<L> {
     /// which no longer has anyone to apply to (see [CR 800.4k]): "If a player who has left the
     /// game would begin a turn, that turn doesn't begin." A ban that they made on a set of creatures
     /// is kept for them but is of the creatures, so it lasts as long as it says: "creatures can't
-    /// attack this turn" ([`vellum_card::Governed::started_group`]).
+    /// attack this turn" ([`vellum_card::Governed::started_group`]). So does a shield they made about
+    /// damage to or by a group of permanents ([`super::ShieldFilter::is_of_a_group`]).
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     /// [CR 800.4k]: https://yawgatog.com/resources/magic-rules/#R8004k
@@ -280,6 +281,9 @@ impl<L: Layout> State<L> {
                 Affects::Player(p),
                 Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _),
             ) if p == player => t.rule(id).what.started_group().is_some(),
+            (Affects::Player(p), Payload::Prevent(shield)) if p == player => {
+                shield.filter.is_of_a_group()
+            }
             (Affects::Player(p), _) if p == player => false,
             // The player has no further untap step for a permanent to stay tapped through.
             (_, Payload::OneTime(OneTime::SkipUntapOf(p))) if p == player => false,

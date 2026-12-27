@@ -10934,5 +10934,65 @@
     "scenario": "generated 22: cast from hand with one creature among the top six cards",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dormant Gomazoa",
+    "scenario": "your own spell that targets you untaps it before the spell resolves",
+    "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dormant Gomazoa",
+    "scenario": "a spell that targets only the creature does nothing",
+    "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dormant Gomazoa",
+    "scenario": "an ability that targets you does nothing",
+    "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dormant Gomazoa",
+    "scenario": "a spell whose target is changed to you untaps it",
+    "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dormant Gomazoa",
+    "scenario": "a copy of a spell that targets you untaps it",
+    "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spawnsire of Ulamog",
+    "scenario": "cast a sorcery and a creature free in any order, and leave the rest outside",
+    "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spawnsire of Ulamog",
+    "scenario": "each of two copies of one card is cast once",
+    "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spawnsire of Ulamog",
+    "scenario": "Rule of Law lets you cast one spell this way",
+    "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spawnsire of Ulamog",
+    "scenario": "X is 0 in a spell cast from outside the game",
+    "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spawnsire of Ulamog",
+    "scenario": "a whole sideboard of Eldrazi is offered",
+    "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
   }
 ]

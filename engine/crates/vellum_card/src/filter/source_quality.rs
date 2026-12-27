@@ -84,7 +84,7 @@ impl Filter {
         } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             filters.iter().any(Self::asks_for_counters)
         } else {
-            matches!(self, Filter::WithCounter(_))
+            matches!(self, Filter::WithCounter(_) | Filter::CountersAtLeast(..))
         }
     }
 }

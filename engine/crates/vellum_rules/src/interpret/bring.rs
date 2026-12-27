@@ -45,6 +45,9 @@ pub(crate) fn instruction<L: Layout>(
             repeat_at,
         } => exile::until_to_hand_instruction(run, player, hit, repeat_at),
         Bring::PlayFromOutsideThisTurn => outside::play_this_turn(run),
+        Bring::CastAnyNumberFromOutsideFree { filter } => {
+            outside::cast_any_number_free(run, filter)
+        }
         Bring::ExchangeHandAndLibrary(player) => exchange_hand_and_library(run, player),
         Bring::SizedTokensArriving(sized, arrival) => {
             tokens::create_sized_instruction(run, sized, *arrival)

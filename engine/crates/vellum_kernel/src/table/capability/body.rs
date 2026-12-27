@@ -84,7 +84,10 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
-                    Effect::Bring(vellum_card::Bring::PlayFromOutsideThisTurn)
+                    Effect::Bring(
+                        vellum_card::Bring::PlayFromOutsideThisTurn
+                            | vellum_card::Bring::CastAnyNumberFromOutsideFree { .. }
+                    )
                 )
             }) {
                 found |= Capability::OffersSideboard.bit();
@@ -202,6 +205,26 @@ fn redirects_a_chosen_source(instruction: &Effect) -> bool {
     )
 }
 
+/// Whether `objects` are the permanents that a filter accepts, "other creatures" among them, which one
+/// prevention shield covers as damage would be dealt.
+fn names_battlefield_group(objects: &Objects) -> bool {
+    let group = if let Objects::Other(of) = objects {
+        of
+    } else {
+        objects
+    };
+    matches!(
+        group,
+        Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            ..
+        } | Objects::InZoneOf {
+            zone: vellum_card::Zone::Battlefield,
+            ..
+        }
+    )
+}
+
 /// The capability that `instruction` needs by being in the game at all: a card given an ability or
 /// suspend, a creature type noted for its source, or a prevention shield or redirection that asks
 /// what a source of damage is, a permanent that has left included. Even an unrestricted choice needs a departed token's
@@ -225,28 +248,11 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         || matches!(
             instruction,
             Effect::PreventDamage {
-                to: Recipients::Permanents(
-                    Objects::All {
-                        zone: vellum_card::Zone::Battlefield,
-                        ..
-                    } | Objects::InZoneOf {
-                        zone: vellum_card::Zone::Battlefield,
-                        ..
-                    }
-                ) | Recipients::Both(
-                    _,
-                    Objects::All {
-                        zone: vellum_card::Zone::Battlefield,
-                        ..
-                    } | Objects::InZoneOf {
-                        zone: vellum_card::Zone::Battlefield,
-                        ..
-                    }
-                ),
+                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
                 side: vellum_card::PreventSide::By | vellum_card::PreventSide::ToAndBy,
                 combat_only: false,
                 ..
-            }
+            } if names_battlefield_group(objects)
         );
     let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
     let gives_suspend = matches!(

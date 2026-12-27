@@ -182,6 +182,39 @@ pub(crate) fn play_this_turn<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outc
     Ok(Outcome::acted_on(run.state(), cards))
 }
 
+/// "Cast any number of [spells] from among cards you own outside the game without paying their mana
+/// costs" (see [CR 400.11b]): "Some effects bring cards into a game from outside the game." The cards
+/// that `filter` accepts are objects while their owner casts one after another (see CR 608.2g), and
+/// each card cast enters the game as it goes on the stack. The others are outside the game still.
+/// The outcome is the spells cast.
+///
+/// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+#[cold]
+#[inline(never)]
+pub(crate) fn cast_any_number_free<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: &'static Filter,
+) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let (game, resolution) = run.resolving();
+    // The controller of the player sees no card outside the game, so can't choose one ([`bring_in`],
+    // see CR 724.4).
+    if game.state.decider(player) != player {
+        return Ok(Outcome::NOTHING);
+    }
+    let words = resolution.words(game);
+    let x = vellum_kernel::UnsignedNumber::to_u8_saturating(resolution.x());
+    let table = game.table;
+    let accepts = |card| crate::filter::matches_outside(filter, table.def(card), player, &words, x);
+    let cards = (game.state).offer_from_sideboard(table, player, &accepts)?;
+    if cards.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let cast = crate::casting::start::cast_any_number_of_kind_free(run, cards, player, filter)?;
+    run.game().state.withdraw_offered()?;
+    Ok(Outcome::acted_on(run.state(), cast))
+}
+
 /// Whether `player` owns a card outside the game, in their sideboard, that passes `filter`, as
 /// learn asks before it offers to reveal a Lesson card.
 pub(crate) fn owns_outside<L: Layout>(
