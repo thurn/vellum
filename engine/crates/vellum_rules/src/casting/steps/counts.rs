@@ -76,7 +76,17 @@ pub(super) fn count_spell<L: Layout>(
     s.record_spell_cast_game(t, controller)?;
     if t.can(Capability::RemembersCastOrdinal) {
         let nth = cast_before(s, t)?.checked_add(L::Count::from(1_u8));
-        s.remember(object.slot, Memo::CastOrdinal(nth.ok_or(Full::here())?))?;
+        // Counted above, so its caster's count is its number among theirs.
+        let by_caster = s.counted(
+            t,
+            Count::SpellsCast,
+            vellum_card::Span::ThisTurn,
+            controller,
+        );
+        s.remember(
+            object.slot,
+            Memo::CastOrdinal(nth.ok_or(Full::here())?, by_caster),
+        )?;
     }
     if t.can(Capability::SpellColorsCast) {
         s.note_colors_cast(t, controller, s.colors(t, object.slot));

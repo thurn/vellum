@@ -1,4 +1,5 @@
-//! Which filters ask what an ability's source, or the object it carries, dealt damage to this turn.
+//! Which filters ask what an ability's source, what that is attached to, or the object it
+//! carries, dealt damage to this turn.
 
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -88,6 +89,51 @@ impl Filter {
                 let mut i = 0;
                 while i < filters.len() {
                     if filters[i].reads_damaged_by_carried() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// "Dealt damage by equipped creature", of the permanent that the ability's source is attached
+    /// to ([`crate::Objects::AttachedTo`]) as the question is asked: a permanent to which that
+    /// object dealt damage this turn, in combat or not, whatever the source was attached to then.
+    /// Read only by the subject of a "dies" trigger. Unscythe, Killer of Kings.
+    pub const DEALT_DAMAGE_BY_HOST: Filter =
+        Filter::DealtDamageByMatchingThisTurn(&Filter::OneOf(&Objects::AttachedTo));
+
+    /// Whether it is [`Filter::DEALT_DAMAGE_BY_HOST`] itself.
+    pub const fn is_dealt_damage_by_host(&self) -> bool {
+        matches!(
+            self,
+            Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(Objects::AttachedTo))
+        )
+    }
+
+    /// Whether it is [`Filter::DEALT_DAMAGE_BY_HOST`] or [`Filter::DealtDamageByThisThisTurn`],
+    /// which a damaged permanent answers by the object that it remembers dealt the damage.
+    pub const fn is_dealt_damage_by_this_or_host(&self) -> bool {
+        matches!(self, Filter::DealtDamageByThisThisTurn) || self.is_dealt_damage_by_host()
+    }
+
+    /// Whether it asks what the permanent that the ability's source is attached to dealt damage to
+    /// ([`Filter::DEALT_DAMAGE_BY_HOST`]).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other filter asks nothing about what a host damaged"
+    )]
+    pub const fn reads_damaged_by_host(&self) -> bool {
+        match self {
+            Filter::DealtDamageByMatchingThisTurn(_) => self.is_dealt_damage_by_host(),
+            Filter::Not(filter) => filter.reads_damaged_by_host(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_damaged_by_host() {
                         return true;
                     }
                     i += 1;

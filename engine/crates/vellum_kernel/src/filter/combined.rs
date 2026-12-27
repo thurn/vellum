@@ -130,10 +130,7 @@ pub(super) fn combined<L: Layout>(
         Filter::CastFromOwnersHand => {
             s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(Zone::Hand)
         }
-        // A copy was not cast, so its ordinal is 0 ([`State::cast_ordinal`]).
-        Filter::SpellCastOrdinalThisTurn(n) => {
-            s.object(slot).zone == Zone::Stack && s.cast_ordinal(slot) == L::Count::from(n)
-        }
+        Filter::SpellCastOrdinalThisTurn(number) => s.was_nth_cast(slot, number),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
@@ -173,6 +170,10 @@ pub(super) fn combined<L: Layout>(
         // The record names the object by its incarnation, so it is no longer of an object that
         // left (see CR 400.7).
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(s.object_ref(slot)),
+        // The reader passes the permanent that the ability's source is attached to.
+        Filter::DealtDamageByMatchingThisTurn(_) if filter.is_dealt_damage_by_host() => {
+            linked_to_source(s, slot, LinkKind::Damaged, x)
+        }
         // The kinds were read as the damage was dealt and as the blocks were declared, for each
         // player as "you".
         Filter::DealtDamageByMatchingThisTurn(by) => s.has_met(t, slot, Met::DamagedBy(by), you),

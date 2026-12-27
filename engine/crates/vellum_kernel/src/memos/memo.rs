@@ -582,9 +582,10 @@ pub enum Memo<L: Layout = Small> {
     /// so a new object in the same slot (see CR 400.7) is never taken for the creator. Written
     /// only for a permanent whose face has such an ability.
     CreatedBy(Link<L>),
-    /// This spell was the nth spell cast this turn, by any player. Never 0. Written as it becomes
-    /// cast (see CR 601.2i), only in a game with [`crate::Capability::RemembersCastOrdinal`].
-    CastOrdinal(L::Count),
+    /// This spell was the nth spell cast this turn by any player, and the nth by its caster. Never
+    /// 0. Written as it becomes cast (see CR 601.2i), only in a game with
+    /// [`crate::Capability::RemembersCastOrdinal`].
+    CastOrdinal(L::Count, L::Count),
     /// This player activated one more loyalty ability of the permanent this turn than the rules
     /// allow (see CR 606.3), as an effect lets them
     /// ([`vellum_card::Governed::ExtraLoyaltyActivations`]). One memo for each such activation ([`State::note_extra_loyalty`]). Written only in a game with
@@ -680,7 +681,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
-            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) | Memo::CastOrdinal(_) => {
+            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) | Memo::CastOrdinal(..) => {
                 Kinds::MODES
             }
             Memo::ColorsSpent(_)
@@ -801,7 +802,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
             | Memo::CastRank(..)
-            | Memo::CastOrdinal(_)
+            | Memo::CastOrdinal(..)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::SoleTarget(_)

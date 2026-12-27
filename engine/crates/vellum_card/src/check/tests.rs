@@ -900,6 +900,7 @@ mod counters;
 mod craft;
 mod cycled;
 mod damaged_by_carried;
+mod damaged_by_host;
 mod departed;
 mod dice;
 mod dig;

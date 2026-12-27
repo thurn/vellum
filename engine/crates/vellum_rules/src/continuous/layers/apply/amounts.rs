@@ -75,6 +75,12 @@ pub(super) fn defined<L: Layout>(
                 .expect("a layer changes a permanent on the battlefield");
             s.rows()[at].subtypes.creature_type_count(t.subtypes())
         }
+        // "For each of its colors", as layer 5 left the permanent (see CR 105.2).
+        Amount::ColorsOf(Objects::Those) => {
+            let at = (s.battlefield_position(read_member(member)))
+                .expect("a layer changes a permanent on the battlefield");
+            s.rows()[at].colors.0.count_ones() as usize
+        }
         // "For each time it has attacked this turn", of each permanent the ability affects.
         Amount::AttacksThisTurn(Objects::Those) => {
             use vellum_kernel::Number as _;

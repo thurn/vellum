@@ -363,6 +363,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(filter) if filter.is_dealt_damage_by_carried() => {
             Capability::ReadsDamagedBy.bit() | Capability::DamagedByCarried.bit()
         }
+        Node::Filter(f) if f.is_dealt_damage_by_this_or_host() => Capability::ReadsDamagedBy.bit(),
         // A source that has left as its ability deals the damage is what it last was.
         Node::Filter(Filter::DealtDamageByMatchingThisTurn(_)) => {
             Capability::ReadsDamagedByKinds.bit() | Capability::DamageTriggersReadSource.bit()
@@ -512,7 +513,6 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageTakenThisTurn(_)) => {
             Capability::ReadsDamageTaken.bit() | Capability::ReadsSourceStats.bit()
         }
-        Node::Filter(Filter::DealtDamageByThisThisTurn) => Capability::ReadsDamagedBy.bit(),
         Node::Filter(Filter::ControlledByDealtCombatDamageBy { .. }) => {
             Capability::CombatDamageDealt.bit()
         }

@@ -2,7 +2,7 @@
 //! spent on it.
 //! Implements: none. Stores facts about a spell for its effect to read as it resolves.
 
-use vellum_card::{ManaColor, ModePicks, Seat};
+use vellum_card::{CastNumber, ManaColor, ModePicks, Seat};
 
 use super::{Kinds, Layout, Memo, State, Zone};
 use crate::fixed::Full;
@@ -92,18 +92,29 @@ impl<L: Layout> State<L> {
         (self.memos.find(Kinds::CAST, slot, counted)).unwrap_or(L::Count::ZERO)
     }
 
-    /// Which spell cast this turn, by any player, the spell in `slot` was, from 1
-    /// ([`Memo::CastOrdinal`]); 0 for a copy, which was not cast (see CR 707.10), and in a game
-    /// with no card that asks.
-    pub fn cast_ordinal(&self, slot: L::Slot) -> L::Count {
+    /// Whether the object in `slot` is on the stack and was the spell cast this turn that `number`
+    /// says, of every player's or of its caster's ([`Memo::CastOrdinal`]). A copy was not cast (see
+    /// CR 707.10), so it remembers no number and is none of them.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn was_nth_cast(&self, slot: L::Slot, number: CastNumber) -> bool {
         let nth = |memo| {
-            if let Memo::CastOrdinal(nth) = memo {
-                Some(nth)
+            if let Memo::CastOrdinal(in_turn, by_caster) = memo {
+                Some((in_turn, by_caster))
             } else {
                 None
             }
         };
-        (self.memos.find(Kinds::MODES, slot, nth)).unwrap_or(L::Count::ZERO)
+        self.object(slot).zone == Zone::Stack
+            && (self.memos.find(Kinds::MODES, slot, nth)).is_some_and(|(in_turn, by_caster)| {
+                match number {
+                    CastNumber::InTurn(n) => in_turn == L::Count::from(n),
+                    CastNumber::ByCaster(n) => by_caster == L::Count::from(n),
+                    CastNumber::ByCasterMatching(_) | CastNumber::ByCasterAtLeast(_) => {
+                        unreachable!("the definition check refuses the other numbers of a spell")
+                    }
+                }
+            })
     }
 
     /// The zone other than the stack that the permanent in `slot` was put onto the battlefield

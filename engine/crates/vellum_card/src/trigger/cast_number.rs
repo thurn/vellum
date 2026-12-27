@@ -5,7 +5,7 @@
 /// don't pass the trigger's filter. A trigger on casting or copying a spell
 /// ([`crate::TriggerEvent::CastsOrCopies`]) asks it of the casts alone, since a copy of a spell
 /// isn't cast ([CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CastNumber {
     /// "The fourth spell of a turn": count the casts of every player together.
     InTurn(u8),

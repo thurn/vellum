@@ -3,8 +3,8 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Filter, Governed, Group, Named,
-    Objects, Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
+    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Governed, Group, Named, Objects,
+    Players, RuleChange, SpellCost, TriggerSources, TurnStep, When, Zone,
 };
 
 use super::{
@@ -536,14 +536,7 @@ impl RuleKind {
                 }),
                 When::Never,
             ) => {
-                // Only a spell already on the stack can distinguish a cast from a copy.
-                let accepts = |part: Filter| part == Filter::WasCast || of_a_spells_characteristics(part);
-                let supported = if let Filter::All(parts) = filter {
-                    parts.iter().copied().all(accepts)
-                } else {
-                    accepts(filter)
-                };
-                if !supported {
+                if !super::spell::of_a_spell_on_the_stack(filter) {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::SpellsCantBeCountered)

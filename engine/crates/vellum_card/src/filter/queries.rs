@@ -461,7 +461,7 @@ impl Filter {
         }
     }
 
-    /// Whether this is "other than [target]", which a ban on blocking may say of the creatures it
+    /// Whether this is "other than [target]", which a ban on blocking or attacking may say of the creatures it
     /// is about ([`crate::Governed::spared_target`]).
     pub const fn spares_a_target(&self) -> bool {
         matches!(self, Filter::Not(Filter::OneOf(crate::Objects::Target(_))))

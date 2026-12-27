@@ -6,7 +6,7 @@
 //! a legal object in the filter's zone can distinguish it.
 
 use std::cell::Cell;
-use vellum_card::PerPlayer;
+use vellum_card::{CastNumber, PerPlayer};
 
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
 use vellum_card::{
@@ -610,14 +610,24 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 .collect()
         }
         // The spell before it, if there is one, or the one after it.
-        Filter::SpellCastOrdinalThisTurn(n) => [n.saturating_sub(1), n.saturating_add(1)]
-            .into_iter()
-            .filter(|&other| other > 0 && other != n)
-            .map(|other| {
-                let changed = Filter::SpellCastOrdinalThisTurn(other);
-                (format!("spell {other} of the turn"), changed)
-            })
-            .collect(),
+        Filter::SpellCastOrdinalThisTurn(number) => {
+            let n = number.number();
+            [n.saturating_sub(1), n.saturating_add(1)]
+                .into_iter()
+                .filter(|&other| other > 0 && other != n)
+                .map(|other| {
+                    let changed = if let CastNumber::ByCaster(_) = number {
+                        CastNumber::ByCaster(other)
+                    } else {
+                        CastNumber::InTurn(other)
+                    };
+                    (
+                        format!("spell {other} of the turn"),
+                        Filter::SpellCastOrdinalThisTurn(changed),
+                    )
+                })
+                .collect()
+        }
         // Attached to anything else, or to nothing.
         Filter::AttachedTo(_) | Filter::AttachedToPlayer(_) => {
             vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))]

@@ -351,10 +351,18 @@ impl Ctx {
     /// "Other creatures that player controls", of a ban on the creatures of a target's controller
     /// that leaves the target out ([`Governed::spared_target`]).
     fn others_that_player_controls(&mut self, rule: &RuleChange) -> Option<String> {
+        let Players::ControllerOf(Objects::Target(_)) = rule.players else {
+            return None;
+        };
+        let others = self.all_but_the_target(rule)?;
+        Some(format!("other {others} that player controls"))
+    }
+
+    /// The plural of what a ban that leaves a target out ([`Governed::spared_target`]) says of the
+    /// others, if it is one thing: "creatures".
+    fn all_but_the_target(&mut self, rule: &RuleChange) -> Option<String> {
         rule.what.spared_target()?;
-        let group = rule.what.started_group()?;
-        let (Filter::All(parts), Players::ControllerOf(Objects::Target(_))) = (group, rule.players)
-        else {
+        let Filter::All(parts) = rule.what.started_group()? else {
             return None;
         };
         let mut said = (parts.iter())
@@ -362,11 +370,11 @@ impl Ctx {
         let (what, None) = (said.next()?, said.next()) else {
             return None;
         };
-        let others = self.noun(*what, Kind::Permanent).plural(Kind::Permanent);
-        Some(format!("other {others} that player controls"))
+        Some(self.noun(*what, Kind::Permanent).plural(Kind::Permanent))
     }
 
-    /// "It can't be blocked this turn." and "Target creature can't block this turn."
+    /// "It can't be blocked this turn.", "Target creature can't block this turn." and "Other
+    /// creatures can't attack this turn."
     pub(in crate::render) fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
         if let Governed::BeBlocked(attackers) = rule.what {
             let attackers = self.banned_creatures(attackers);
@@ -386,6 +394,13 @@ impl Ctx {
             }
             let blockers = self.banned_creatures(blockers);
             return Some(format!("{blockers} can't block this turn"));
+        }
+        // "Other creatures can't attack this turn", of all but the target.
+        if let (Governed::Attack(_), When::Never, Players::You) =
+            (rule.what, rule.when, rule.players)
+        {
+            let others = self.all_but_the_target(rule)?;
+            return Some(format!("other {others} can't attack this turn"));
         }
         None
     }

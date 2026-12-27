@@ -5,7 +5,7 @@ use crate::ability::Ability;
 use crate::effect::{Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::trigger::{Act, Subject, TriggerEvent};
+use crate::trigger::{Act, CastNumber, Subject, TriggerEvent};
 
 use super::{Checked, Malformed, Scope};
 
@@ -174,6 +174,44 @@ const fn damaged_by_carried(trigger: &crate::Trigger, filter: &Filter) -> Checke
     Ok(())
 }
 
+/// Whether `filter` asks which cast of the turn a spell was ([`Filter::SpellCastOrdinalThisTurn`])
+/// in a way that a spell does not remember: it keeps its number among all casts and among its
+/// caster's.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other filter asks no number of a spell"
+)]
+const fn counts_casts_otherwise(filter: &Filter) -> bool {
+    match filter {
+        Filter::SpellCastOrdinalThisTurn(number) => {
+            !matches!(number, CastNumber::InTurn(_) | CastNumber::ByCaster(_))
+        }
+        Filter::Not(filter) => counts_casts_otherwise(filter),
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            let mut i = 0;
+            while i < filters.len() {
+                if counts_casts_otherwise(&filters[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
+/// Refuses a trigger's subject that [`counts_casts_otherwise`]: the trigger's own number says that
+/// ([`crate::Trigger::cast_number`]).
+const fn casts_remembered(filter: &Filter) -> Checked {
+    if counts_casts_otherwise(filter) {
+        return Err(Malformed::NotYet(
+            "a trigger's subject that is a spell by its number among those a filter accepts, or a later one",
+        ));
+    }
+    Ok(())
+}
+
 /// Whether a triggered ability's subject asks what a spell or ability targets only where its
 /// matcher passes the source: as the subject of a cast trigger, "whenever you cast a spell that
 /// targets this creature", or as the whole subject of a trigger on activating an ability,
@@ -204,14 +242,18 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             "a Vehicle crewed by this in a trigger other than \"attacks\"",
         ));
     }
+    if let Err(malformed) = casts_remembered(&filter) {
+        return Err(malformed);
+    }
     if filter.reads_mounted_by() {
         return Err(Malformed::NotYet(
             "what crewed or saddled this in a trigger's subject",
         ));
     }
-    // Only the matcher of a permanent about to die passes the source that dealt the damage, as
-    // X, so nothing else in the filter may read X.
-    if (filter.reads_damaged_by() || filter.reads_block())
+    // Only the matcher of a permanent about to die passes the source that dealt the damage, or
+    // what that is attached to, as X, so nothing else in the filter may read X.
+    let by_host = filter.reads_damaged_by_host();
+    if (filter.reads_damaged_by() || by_host || filter.reads_block())
         && (!matches!(
             (trigger.event, trigger.subject),
             (TriggerEvent::Dies, Subject::A(_) | Subject::Another(_))
@@ -221,10 +263,11 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             || filter.stat_values() > 0
             || filter.reads_spell_targets()
             || filter.reads_block_of_another()
-            || (filter.reads_damaged_by() && filter.reads_block()))
+            || (filter.reads_damaged_by() && (by_host || filter.reads_block()))
+            || (by_host && filter.reads_block()))
     {
         return Err(Malformed::NotYet(
-            "a creature dealt damage by this or in a block with it in a trigger other than \"dies\"",
+            "a creature dealt damage by this or its host, or in a block with it, in a trigger other than \"dies\"",
         ));
     }
     if let Err(malformed) = damaged_by_carried(trigger, &filter) {
