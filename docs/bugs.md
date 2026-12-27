@@ -105,10 +105,10 @@ was not found and fixed in the same session. Newest first.
   now carry one `Inherited` value in place of a bare X, so a new thing that a
   copy must remember is a field there and reaches all of them.
 - In a shared-deck game, a card such as Jack-o'-Lantern in the shared graveyard
-  made no mana. Nobody owns a card there, and `mana/graveyard.rs` took the
-  payer from the card's owner, so the engine did not offer a spell that the
-  player could pay for. It now takes the player whose graveyard it is. Guard:
-  "in the shared graveyard it pays for the creature of the player casting" in
+  made no mana. Nobody owns a card there, and `mana/graveyard.rs` took the payer
+  from the card's owner, so the engine did not offer a spell that the player
+  could pay for. It now takes the player whose graveyard it is. Guard: "in the
+  shared graveyard it pays for the creature of the player casting" in
   `jack_o_lantern.rs`. The shrinking shared-deck fuzz games found it.
 
 - A game stopped with "a spell offered is payable" when the only payment was to

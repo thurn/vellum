@@ -184,7 +184,8 @@ pub(super) fn activate_planned<L: Layout>(
     slot: L::Slot,
     made: [L::Mana; KINDS],
 ) -> Result<(), Full> {
-    let (_, printed) = ability_of(s, t, player, slot).expect("a card that makes mana in a graveyard");
+    let (_, printed) =
+        ability_of(s, t, player, slot).expect("a card that makes mana in a graveyard");
     let watched = resolved::begin(s, t, player, slot, false)?;
     let source: ObjectRef<L> = s.object_ref(slot);
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;
