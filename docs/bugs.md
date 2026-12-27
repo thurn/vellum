@@ -10096,7 +10096,6 @@ was not found and fixed in the same session. Newest first.
   the game with a panic, which Light Up the Night's flashback did as well,
   because `purpose` in `casting/parts/eligibility.rs` named no question for an X
   paid with counters. `parts::most_x` now gives the bound in every place, and
-  the question has its purpose. Guard:
-  "One creature gives as many of the X counters as it has" and "A creature
-  sacrificed for the mana gives none of the X counters" in
-  `engine/crates/vellum_cards/src/library/counter_costs.rs`.
+  the question has its purpose. Guard: "One creature gives as many of the X
+  counters as it has" and "A creature sacrificed for the mana gives none of the
+  X counters" in `engine/crates/vellum_cards/src/library/counter_costs.rs`.
