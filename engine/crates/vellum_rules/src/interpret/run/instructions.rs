@@ -1,9 +1,9 @@
 //! [`Run::instruction`] dispatches each effect; nested ones use [`Run::carry_out`]. They act on
 //! on objects in entry order or together through [`at_once`].
 //!
-//! Implements: CR 608.2f
+//! Implements: none. Dispatches each effect instruction to its module.
 
-use vellum_card::{Amount, Arrival, ChoiceEffect, Effect, Objects};
+use vellum_card::{Amount, Arrival, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
@@ -12,14 +12,18 @@ use crate::actions::{
     search, shuffle, surveil, tap, transform,
 };
 use crate::casting::{payment, start};
-use crate::game::{designations, ending, life, restart, subgame};
-use crate::interpret::run::{Run, exchanged};
-use crate::interpret::{Outcome, bring, choose, fight, may, named, repeat};
+use crate::combat::damage;
+use crate::game::{designations, ending, life, linked_life, restart, subgame};
+use crate::interpret::{
+    Outcome, bring, choose, fight, may, named, repeat,
+    run::{Run, exchanged},
+};
 use crate::objects::{copy, linked, one_shot, phasing};
 use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
-use crate::{card::Stop, fixed::Full, keywords::flashback, layout::Layout};
-use crate::{combat::damage, continuous, mana, replacement};
+use crate::{
+    card::Stop, continuous, fixed::Full, keywords::flashback, layout::Layout, mana, replacement,
+};
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out one instruction, an arm for each entry. A group's outcome is its last one's.
@@ -579,7 +583,11 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
-            Effect::NoteLifeTotal(player) => life::note_instruction(self, player)?,
+            Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::ForLinkedPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife => linked_life::instruction(self, effect)?,
             Effect::ExchangeLife { .. } | Effect::ExchangeLifeBetween(_) => {
                 life::exchange_instruction(self, effect)?
             }
@@ -748,110 +756,4 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 }
 
-/// Whether what `effect` does to every player and object it names is one event of the
-/// rules ([CR 608.2f](https://yawgatog.com/resources/magic-rules/#R6082f)): "Some spells and
-/// abilities include actions taken on multiple players and/or objects. In most cases, each such
-/// action is processed simultaneously. If the action can't be processed simultaneously, it's
-/// instead processed considering each affected player or object individually."
-///
-/// Searches, shuffles and casting a spell take separate steps, but a move of several cards can be
-/// one event (`event::move_batch`). See [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212):
-/// "Cards may only be drawn one at a time." A recording sink or a tap or excess trigger reads this.
-#[cold]
-pub(super) fn at_once(effect: &Effect) -> bool {
-    if let Effect::Bring(bring) = effect {
-        return bring.acts_at_once();
-    }
-    matches!(
-        effect,
-        Effect::Destroy { .. }
-            | Effect::Exile(_)
-            | Effect::Airbend(_)
-            | Effect::ExileUntilThisLeaves(_)
-            | Effect::PhaseOutUntilThisLeaves(_)
-            | Effect::ExileLinked(_)
-            | Effect::Sacrifice(_)
-            | Effect::KeepByPowerSacrificeRest { .. }
-            | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }
-            | Effect::KeepByTypeDestroyRest { .. }
-            | Effect::ReturnToHand(_)
-            | Effect::PutIntoGraveyard(_)
-            | Effect::ReturnToBattlefield(_)
-            | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
-            | Effect::PutOntoBattlefield(_)
-            | Effect::PutOntoAttached { .. }
-            | Effect::PutIntoLibrary { .. }
-            | Effect::Shuffle { .. }
-            | Effect::ShuffleInto { .. }
-            | Effect::ShuffleTogether { .. }
-            | Effect::Discard { .. }
-            | Effect::DiscardCards(_)
-            | Effect::DiscardUpTo { .. }
-            | Effect::DiscardAtRandom { .. }
-            | Effect::Mill { .. }
-            | Effect::DealDamage { .. }
-            | Effect::DealDamageExcess { .. }
-            | Effect::DealDamageUnpreventable { .. }
-            | Effect::DealDamageSplit { .. }
-            | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
-            | Effect::DealDamageFromExcess { .. }
-            | Effect::DealDamageFrom { .. }
-            | Effect::Fight(..)
-            | Effect::MutualDamage { .. }
-            | Effect::DealDamageToThemselves(_)
-            | Effect::GainLife { .. }
-            | Effect::LoseLife { .. }
-            | Effect::LoseLifeUnlessEach { .. }
-            | Effect::SetLife { .. }
-            | Effect::CreateTokens { .. }
-            | Effect::CreateTokensTogether(..)
-            | Effect::CreateSizedTokens(_)
-            | Effect::CreateTokensWithCounters(_)
-            | Effect::CreateTokensBlocking(_)
-            | Effect::CreateCopies { .. }
-            | Effect::AddCounters { .. }
-            | Effect::AddPlayerCounters { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersBy { .. }
-            | Effect::MayPayAnyCounters { .. }
-            | Effect::MayPayUpTo { .. }
-            | Effect::MayPayAnyTimes { .. }
-            | Effect::MayPayBoundedX { .. }
-            | Effect::MayPay { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemovePlayerCounters { .. }
-            | Effect::RemoveAllCounters(_)
-            | Effect::RemoveAllCountersFrom(_)
-            | Effect::DoubleCounters { .. }
-            | Effect::MoveCounter { .. }
-            | Effect::MoveOneOfEachMissingCounter { .. }
-            | Effect::MoveSomeCounters { .. }
-            | Effect::PutCountersOf { .. }
-            | Effect::AddCountersToBoth { .. }
-            | Effect::AddCounterKinds { .. }
-            | Effect::AddRandomMissingCounter { .. }
-            | Effect::PutOneOfEachTriggeredCounterKind(_)
-            | Effect::AddCountersUpTo { .. }
-            | Effect::MarkAbilityUsed
-            | Effect::ItBecomes(_)
-            | Effect::ChangeSpeed { .. }
-            | Effect::AddMana { .. }
-            | Effect::AddManaOfKind { .. }
-            | Effect::AddManaKept { .. }
-            | Effect::AddManaKeptRestricted { .. }
-            | Effect::AddManaInAnyCombination { .. }
-            | Effect::AddRestrictedManaInAnyCombination { .. }
-            | Effect::AddManaInAnyCombinationOf(_)
-            | Effect::AddManaKeptInColors(_)
-            | Effect::AddManaOfOneColor { .. }
-            | Effect::AddManaTwoColors(_)
-            | Effect::AddProduct { .. }
-            | Effect::Untap(_)
-            | Effect::UntapUpTo { .. }
-            | Effect::WinGame(_)
-            | Effect::LoseGame(_)
-            | Effect::RollAgain
-    )
-}
+pub(super) use super::at_once::at_once;

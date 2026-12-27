@@ -15,6 +15,7 @@
 use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ANOTHER;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Queue as _;
 use crate::stack::{AbilityRef, StackItem, TriggerInfo, TriggeredAbility};
 use crate::state::ObjectRef;
@@ -32,6 +33,7 @@ pub struct PackedLife<N: crate::LifeNumber>(pub N);
 enum Notes<'a, L: Layout> {
     Types(&'a [u8]),
     Life(L::Life),
+    LinkedPlayer(Seat),
 }
 
 /// Whether the triggered ability `of` is one of `source`'s that notes a creature type for it.
@@ -48,6 +50,7 @@ fn notes<L: Layout>(
     match notes {
         Notes::Types(_) => ability.notes_creature_type(),
         Notes::Life(_) => ability.notes_life(),
+        Notes::LinkedPlayer(_) => ability.links_player(),
     }
 }
 
@@ -87,6 +90,43 @@ impl<L: Layout> State<L> {
             }
         }
         self.remember(source.slot, Memo::NotedLife(PackedLife(life)))
+    }
+
+    /// Read the player linked to this permanent, if any.
+    pub fn linked_player(&self, slot: L::Slot) -> Option<Seat> {
+        self.memos.find(Kinds::CHOSEN, slot, |memo| {
+            if let Memo::LinkedPlayer(player) = memo {
+                Some(player)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Replace the player linked to this permanent. If it left, only its waiting triggers can
+    /// read the new value (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)):
+    /// "An object that moves from one zone to another becomes a new object with no memory of, or
+    /// relation to, its previous existence."
+    ///
+    /// # Errors
+    ///
+    /// If there is no room for the note.
+    pub fn note_linked_player(
+        &mut self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        player: Seat,
+    ) -> Result<(), Full> {
+        if self.permanent(source).is_none() {
+            return self.carry_notes(t, source, Notes::LinkedPlayer(player));
+        }
+        for row in self.memos.entries.as_mut_slice() {
+            if row.slot == source.slot && matches!(row.memo, Memo::LinkedPlayer(_)) {
+                row.memo = Memo::LinkedPlayer(player);
+                return Ok(());
+            }
+        }
+        self.remember(source.slot, Memo::LinkedPlayer(player))
     }
 
     /// Whether the creature type with this number ([`crate::SubtypeNumbers`]) has been noted for
@@ -146,6 +186,9 @@ impl<L: Layout> State<L> {
         if let Some(life) = self.noted_life(slot) {
             self.carry_notes(t, source, Notes::Life(life))?;
         }
+        if let Some(player) = self.linked_player(slot) {
+            self.carry_notes(t, source, Notes::LinkedPlayer(player))?;
+        }
         if !noted.is_empty() {
             self.carry_notes(t, source, Notes::Types(&noted))?;
         }
@@ -183,6 +226,7 @@ impl<L: Layout> State<L> {
         };
         match values {
             Notes::Life(life) => self.carry_life(group, life)?,
+            Notes::LinkedPlayer(player) => self.carry_linked_player(group, player)?,
             Notes::Types(numbers) => {
                 for &number in numbers {
                     self.carry_creature_type(group, number)?;

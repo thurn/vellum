@@ -249,6 +249,8 @@ vellum_card::bit_kinds! {
         /// A creature that was in a fight ([`crate::event::MatchedEvent::Fights`]), raised only in a
         /// game whose cards listen to it.
         Fights = 61,
+        /// A permanent destroyed by a spell or ability an opponent controls (see CR 701.8).
+        DestroyedByOpponent = 62,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -265,8 +267,12 @@ impl Listens {
     pub const NONE: Listens = Listens(0);
     /// The kinds of event matched before a permanent leaves the battlefield: it dies, it
     /// leaves, and it is sacrificed (see CR 603.10a).
-    pub const LEAVING: Listens =
-        Listens(EventKind::Dies.bit() | EventKind::Leaves.bit() | EventKind::Sacrificed.bit());
+    pub const LEAVING: Listens = Listens(
+        EventKind::Dies.bit()
+            | EventKind::Leaves.bit()
+            | EventKind::Sacrificed.bit()
+            | EventKind::DestroyedByOpponent.bit(),
+    );
     /// The kinds of event matched before any object of the event moves: those of
     /// [`Listens::LEAVING`], attachments coming off, a card leaving a graveyard, cards put
     /// into exile and a permanent exiled to craft.

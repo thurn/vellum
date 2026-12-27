@@ -162,6 +162,13 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::ForLinkedPlayer(effect) => {
+            child(
+                effect,
+                format!("{at}, for the linked player"),
+                Rc::new(Effect::ForLinkedPlayer),
+            );
+        }
         Effect::FirstWilling(players, accept, decline) => {
             child(
                 accept,
@@ -484,6 +491,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             ..
         }
         | Effect::ForEachPlayer { effect, .. }
+        | Effect::ForLinkedPlayer(effect)
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)
         | Effect::WithSavedCount(_, effect)

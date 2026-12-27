@@ -211,6 +211,8 @@ impl Ctx {
             | TriggerEvent::CountersPutOnAny(_)
             | TriggerEvent::CounterThreshold { .. }
             | TriggerEvent::CountersPutAnywhere
+            | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),
         }
     }

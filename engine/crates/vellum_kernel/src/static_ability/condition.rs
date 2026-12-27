@@ -63,6 +63,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
+        | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
         | Condition::HasAnotherActivatedAbility
@@ -158,6 +159,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
@@ -389,6 +391,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
@@ -663,6 +666,7 @@ pub fn holds<L: Layout>(
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
+        | Condition::CameUnderControlThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

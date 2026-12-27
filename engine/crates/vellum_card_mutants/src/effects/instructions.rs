@@ -845,15 +845,15 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::GetEmblem { .. }
         // Its ability's neighbours are that ability's own.
         | Effect::GrantTrigger { player: None, .. }
-        // Its choice and its counters have their own.
         | Effect::Throw(_)
         | Effect::RollAgain
         | Effect::ForEachColor(_)
-        // The body has its own, and the count is the number its card names.
         | Effect::WithSavedCount(..)
-        // Its two branches have their own.
         | Effect::FirstWilling(..)
-        => {}
+        | Effect::LinkPlayer(_)
+        | Effect::ForLinkedPlayer(_)
+        | Effect::NoteLifeLost
+        | Effect::GainLinkedLife => {}
         Effect::Bring(bring) => bring::neighbours(bring, &mut add),
     }
     out

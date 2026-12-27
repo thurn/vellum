@@ -86,6 +86,7 @@ impl Effect {
                 ..
             }
             | Effect::ForEachPlayer { effect, .. }
+            | Effect::ForLinkedPlayer(effect)
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect)
@@ -108,6 +109,9 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }

@@ -3,6 +3,7 @@
 //! put on" ability triggered on.
 //! Implements: none. Stores the objects that triggered abilities carry.
 
+mod linked_player;
 mod spell_targets;
 
 use std::hash::{Hash, Hasher};
@@ -248,6 +249,8 @@ pub(crate) enum Fact {
     /// The low byte of a departed source's last noted life total (see CR 608.2h).
     /// The rest fits in the count that otherwise holds an entrant's X.
     NotedLife(u8),
+    /// The player linked to a departed source by its ability (see CR 608.2h).
+    LinkedPlayer(Seat),
 }
 
 impl<L: Layout> Default for Cargo<L> {
@@ -300,6 +303,7 @@ impl<L: Layout> Hash for CarriedObject<L> {
             Cargo::Fact(Fact::NotedLife(low)) => low.hash(h),
             Cargo::Fact(Fact::CounterKind(kind)) => kind.hash(h),
             Cargo::Fact(Fact::CreatureType(number)) => number.hash(h),
+            Cargo::Fact(Fact::LinkedPlayer(player)) => player.hash(h),
         }
         // Hashed only for an entrant, so any other group hashes as it did before.
         if !self.entrant.is_zero() {

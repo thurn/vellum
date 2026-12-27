@@ -192,6 +192,7 @@ pub enum ClassifiedTrigger {
     PhasesIn,
     BecomesRenowned,
     Fights,
+    DestroyedByOpponent,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
@@ -217,6 +218,10 @@ pub enum ClassifiedTrigger {
     /// ([`TriggerEvent::ExiledToCraft`]).
     ExiledToCraft,
     State(&'static Condition),
+    PermanentState {
+        filter: &'static vellum_card::Filter,
+        condition: &'static Condition,
+    },
     Chapter {
         first: u8,
         last: u8,
@@ -461,6 +466,10 @@ impl ClassifiedTrigger {
             TriggerEvent::WinsCoinFlip => Self::FlipWon,
             TriggerEvent::RolledNatural(n) => Self::RolledNatural(n),
             TriggerEvent::State(condition) => Self::State(condition),
+            TriggerEvent::PermanentState { filter, condition } => {
+                Self::PermanentState { filter, condition }
+            }
+            TriggerEvent::DestroyedByOpponentSpellOrAbility => Self::DestroyedByOpponent,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
@@ -622,13 +631,14 @@ impl ClassifiedTrigger {
             Self::PhasesIn => EventKind::PhasesIn,
             Self::BecomesRenowned => EventKind::BecomesRenowned,
             Self::Fights => EventKind::Fights,
+            Self::DestroyedByOpponent => EventKind::DestroyedByOpponent,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying | Self::ReturnedToHand => {
                 EventKind::Leaves
             }
             Self::ExiledToCraft => EventKind::ExiledToCraft,
-            Self::State(_) => EventKind::State,
+            Self::State(_) | Self::PermanentState { .. } => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,
             Self::LastCounterRemoved(_) | Self::CountersRemoved(_) => EventKind::CountersRemoved,

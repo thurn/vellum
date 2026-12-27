@@ -124,6 +124,7 @@ fn numbers() {
         (EventKind::BecomesRenowned, 59),
         (EventKind::BecomesUnattached, 60),
         (EventKind::Fights, 61),
+        (EventKind::DestroyedByOpponent, 62),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -270,6 +271,8 @@ fn numbers() {
         (Memo::DevouredMatching(1), 108),
         (Memo::EnteredSinceTurnOf(PlayerSet::only(Seat::P0)), 109),
         (Memo::Haunts(link), 110),
+        (Memo::CameUnderControlThisTurn, 111),
+        (Memo::LinkedPlayer(Seat::P0), 112),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -27,6 +27,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ActivationCostHasX
         | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
+        | Condition::CameUnderControlThisTurn
         | Condition::EchoDue
         | Condition::PlayedLandThisTurn
         | Condition::HasAnotherActivatedAbility

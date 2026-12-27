@@ -98,6 +98,16 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::State(a) => {
                 matches!(other, TriggerEvent::State(b) if std::ptr::eq(*a, *b))
             }
+            TriggerEvent::PermanentState {
+                filter: fa,
+                condition: ca,
+            } => matches!(
+                other,
+                TriggerEvent::PermanentState {
+                    filter: fb,
+                    condition: cb
+                } if fa == fb && std::ptr::eq(*ca, *cb)
+            ),
             TriggerEvent::Blocks { what: a } => {
                 matches!(other, TriggerEvent::Blocks { what: b } if a == b)
             }
@@ -206,6 +216,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Sacrifices
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::DestroyedByOpponentSpellOrAbility
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
             | TriggerEvent::PutIntoGraveyardByResolving
@@ -253,7 +264,11 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesTargetOfSpellOf(filter)
             | TriggerEvent::BecomesTargetOfSpellPermanentOf(filter)
             | TriggerEvent::BecomesTargetOfAbilityOf(filter)
-            | TriggerEvent::GainsLifeFromSpell(filter) => filter.hash(h),
+            | TriggerEvent::GainsLifeFromSpell(filter)
+            | TriggerEvent::PermanentState {
+                filter,
+                condition: _,
+            } => filter.hash(h),
             TriggerEvent::EntersFrom(zone)
             | TriggerEvent::EntersFromOrCastFrom(zone)
             | TriggerEvent::CastsFrom(zone) => zone.hash(h),
@@ -357,6 +372,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::RevealFirstDraw
             | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::DestroyedByOpponentSpellOrAbility
             | TriggerEvent::Miracle
             | TriggerEvent::HauntedCreatureDies
             | TriggerEvent::PutIntoGraveyardByResolving

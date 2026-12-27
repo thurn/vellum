@@ -109,6 +109,7 @@ impl Scope<'_> {
                 )
                 | None => Err(Malformed::Target),
             },
+            Players::ControllerOf(Objects::TriggeredOn) => self.objects(&Objects::TriggeredOn),
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
                 both(self.kept(objects), self.objects(objects))
             }

@@ -142,6 +142,10 @@ impl Effect {
             | Effect::Adapt(_)
             | Effect::EndTurn
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::ForLinkedPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }

@@ -134,6 +134,8 @@ impl TriggerEvent {
                     | Self::Taps
                     // The player who gained control of the permanent.
                     | Self::ControlChanges { .. }
+                    // The opponent whose spell or ability destroyed the permanent.
+                    | Self::DestroyedByOpponentSpellOrAbility
             )
     }
 

@@ -103,7 +103,10 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RingTempts(player)
         | Effect::LoseGame(player)
         | Effect::ExtraTurn(player, _) => Some(player),
+        Effect::ForLinkedPlayer(inner) => subject_of(inner),
         Effect::MarkAbilityUsed
+        | Effect::LinkPlayer(_)
+        | Effect::NoteLifeLost
         | Effect::Proliferate
         | Effect::ItBecomes(_)
         | Effect::Subgame
@@ -226,6 +229,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::GrantTrigger { .. }
         | Effect::Reflexive { .. }
         | Effect::Throw(_)
+        | Effect::GainLinkedLife
         | Effect::RollAgain => Some(Players::You),
     }
 }

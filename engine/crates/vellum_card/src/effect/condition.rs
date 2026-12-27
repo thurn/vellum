@@ -452,6 +452,9 @@ pub enum Condition {
     ///
     /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
     EchoDue,
+    /// Whether the ability's source (`Objects::This`) came under its current controller's control
+    /// this turn.
+    CameUnderControlThisTurn,
     /// "If it isn't renowned" with [`Condition::Not`], "as long as it's renowned": there is
     /// such an object, and every one is a renowned permanent ([CR 702.112b]): "Once a
     /// permanent becomes renowned, it stays renowned until it leaves the battlefield." Renown's
@@ -725,6 +728,7 @@ impl Condition {
             | Condition::CastAnother(_)
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer

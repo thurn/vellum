@@ -684,6 +684,28 @@ impl<L: Layout> State<L> {
         (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::BlockedThisTurn)
     }
 
+    /// Has the permanent in `slot` remember that it came under its current controller's control
+    /// this turn ([`Memo::CameUnderControlThisTurn`]). Remembering it again does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_came_under_control(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.came_under_control_this_turn(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::CameUnderControlThisTurn)
+    }
+
+    /// Whether the permanent in `slot` came under its current controller's control this turn
+    /// ([`Memo::CameUnderControlThisTurn`]).
+    #[inline]
+    pub fn came_under_control_this_turn(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::CameUnderControlThisTurn)
+    }
+
     /// Has the permanent in `slot` remember that `source` dealt damage to it this turn
     /// ([`Memo::DamagedBy`]). Remembering it twice does nothing more.
     ///
@@ -757,6 +779,7 @@ impl<L: Layout> State<L> {
                         | Memo::FirstEntry(..)
                         | Memo::PutIntoGraveyardThisCombat
                         | Memo::BlockedThisTurn
+                        | Memo::CameUnderControlThisTurn
                         | Memo::DeclaredThisCombat
                         | Memo::PutIntoGraveyardThisTurn(_)
                         | Memo::DamagedBy(_)

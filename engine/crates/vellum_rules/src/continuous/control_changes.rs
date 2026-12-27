@@ -11,6 +11,7 @@
 //! permanent, and at each check for state-based actions, which comes after anything else that
 //! can change it.
 
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
@@ -41,11 +42,23 @@ pub(crate) fn note<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Ful
             trigger::match_control_changes(s, t, &changes)?;
         }
     }
-    if t.can(Capability::Echo) {
-        crate::keywords::echo::note_control_changes(s, t)
-    } else {
-        s.note_control_changes()
+    let echo = t.can(Capability::Echo);
+    let reads_turn = t.can(Capability::ReadsControlTurn);
+    if !echo && !reads_turn {
+        return s.note_control_changes();
     }
+    if echo && !reads_turn {
+        return crate::keywords::echo::note_control_changes(s, t);
+    }
+    let changed: Bitboard<L::Slot> = s.control_changes().map(|(slot, _)| slot).collect();
+    s.note_control_changes()?;
+    for slot in changed.sorted(|slot| slot) {
+        if echo && let Some(permanent) = s.permanent_at(slot) {
+            crate::keywords::echo::came_under_control(s, t, permanent)?;
+        }
+        s.remember_came_under_control(slot)?;
+    }
+    Ok(())
 }
 
 /// Notes the control changes of an instruction that gave players control of permanents, all of

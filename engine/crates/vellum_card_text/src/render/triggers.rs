@@ -114,20 +114,14 @@ impl Ctx {
             }
             TriggerEvent::AbilityTriggers {
                 cause: crate::Cause::Attacking,
-            } => {
-                let Subject::A(filter) = trigger.subject else {
-                    return String::new();
-                };
-                let noun = self
-                    .noun(filter, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                format!(
-                    "whenever {noun} attacking causes a triggered ability of that creature to trigger"
-                )
-            }
+            } => self.attacking_causes_trigger(trigger),
             TriggerEvent::AbilityTriggers {
                 cause: crate::Cause::Entering,
             } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
+            TriggerEvent::DestroyedByOpponentSpellOrAbility => self.destroyed_by_opponent(trigger),
+            TriggerEvent::PermanentState { filter, condition } => {
+                self.permanent_state(*filter, *condition)
+            }
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
             TriggerEvent::RevealFirstDraw => self.reveals_first_draw(trigger),
             TriggerEvent::RevealFirstDrawOnYourTurn => {
@@ -562,6 +556,8 @@ impl Ctx {
             | TriggerEvent::SacrificedWhileCasting(_)
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
+            | TriggerEvent::DestroyedByOpponentSpellOrAbility
+            | TriggerEvent::PermanentState { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Trains
             | TriggerEvent::Evolves

@@ -740,7 +740,7 @@ pub(crate) fn exchangeable<L: Layout>(
 
 /// Each of `players` gains or loses `amount` life with `change`, in turn order (see CR 101.4).
 /// None of it is no event.
-fn change<L: Layout>(
+pub(super) fn change<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     change: impl Fn(&mut Game<'_, L>, Seat) -> Result<(), Full>,

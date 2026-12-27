@@ -179,6 +179,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
         // one a delayed ability carries, "when it dies under your control this turn".
         ClassifiedTrigger::Dies
+        | ClassifiedTrigger::DestroyedByOpponent
         | ClassifiedTrigger::Leaves
         | ClassifiedTrigger::DiesOrExiled
         | ClassifiedTrigger::LeavesWithoutDying
@@ -299,7 +300,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         // An ability triggered as a permanent entered, and nothing says which permanent.
         ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
-        | ClassifiedTrigger::State(_) => (About::Nothing, false),
+        | ClassifiedTrigger::State(_)
+        | ClassifiedTrigger::PermanentState { .. } => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
         // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
         // source that damages a permanent is about that permanent.
@@ -709,6 +711,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::PhasesIn
         | EventKind::BecomesRenowned
         | EventKind::Fights
+        | EventKind::DestroyedByOpponent
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
         | EventKind::PutIntoExile

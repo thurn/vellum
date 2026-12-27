@@ -503,6 +503,7 @@ impl Scope<'_> {
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::MeldPair(_)
@@ -520,6 +521,7 @@ impl Scope<'_> {
             | Condition::CycledThisNameAtLeast(_)
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
                 if matches!(self.source, super::Source::None) =>
@@ -553,6 +555,7 @@ impl Scope<'_> {
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::IsExtraTurn

@@ -441,6 +441,14 @@ macro_rules! with_first_capabilities {
                 /// An activated ability can require sacrificing or returning a chosen permanent after mana
                 /// payment.
                 ActivationSacrifice = 103,
+                /// A card triggers when a permanent is destroyed by a spell or ability an opponent
+                /// controls.
+                DestroyedByOpponent = 304,
+                /// A card has a state trigger watching whether another permanent matches a condition.
+                PermanentStateTrigger = 305,
+                /// A card checks whether a permanent came under its current controller's control
+                /// this turn.
+                ReadsControlTurn = 306,
                 $($later)*
             }
             numbers below Capabilities::BITS;

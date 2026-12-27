@@ -202,6 +202,7 @@ impl Effect {
             | Effect::UnlessAny { .. }
             | Effect::EachMayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::ForLinkedPlayer(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::WithSavedCount(..)
@@ -339,6 +340,9 @@ impl Effect {
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }

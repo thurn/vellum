@@ -13149,5 +13149,16 @@
       "controller",
       "planeswalker"
     ]
+  },
+  "Soulgorger Orgg": {
+    "reason": "wording",
+    "note": "Losing life equal to the difference between your life total and 1 is the same as losing all but 1 life.",
+    "missing": [
+      "1",
+      "but"
+    ],
+    "extra": [
+      "difference"
+    ]
   }
 }

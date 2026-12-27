@@ -465,6 +465,7 @@ impl Condition {
             | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::PlayedLandThisTurn
+            | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer

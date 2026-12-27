@@ -73,7 +73,7 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
             // Each token exiles a card of its own, or is sacrificed alone.
             || a.is_champion()
             // Each token has its own notes.
-            || (notes && (a.notes_creature_type() || a.notes_life()))
+            || (notes && (a.notes_creature_type() || a.notes_life() || a.links_player()))
     };
     if what.face(t).abilities.iter().any(blocks_stack) {
         return false;

@@ -34,6 +34,7 @@ mod counters;
 mod craft;
 pub(crate) mod damage;
 mod delayed;
+pub(crate) mod destroyed;
 mod doors;
 mod draw;
 mod entered;

@@ -26,6 +26,7 @@ impl Condition {
                 | Condition::AbilityNotUsedThisTurn
                 | Condition::EchoDue
                 | Condition::PlayedLandThisTurn
+                | Condition::CameUnderControlThisTurn
                 | Condition::HasAnotherActivatedAbility
                 | Condition::TributeNotPaid
                 | Condition::ChoseOtherRingBearer

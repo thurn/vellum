@@ -48,6 +48,7 @@ mod cast_extras;
 mod cast_offer;
 mod choices;
 mod choosable;
+mod permanent_state;
 pub use choosable::render_choosable;
 mod card_grants;
 mod champion;

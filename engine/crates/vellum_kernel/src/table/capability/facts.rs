@@ -242,6 +242,7 @@ pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
 fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),
+        Node::Condition(Condition::CameUnderControlThisTurn) => Capability::ReadsControlTurn.bit(),
         Node::Condition(Condition::TurnsBegun(..)) => Capability::TurnsBegun.bit(),
         Node::Condition(Condition::EchoDue) => Capability::Echo.bit(),
         Node::Condition(Condition::ExploitedByThis) => Capability::AsksExploited.bit(),
@@ -814,9 +815,8 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
     Ok(filters)
 }
 
-/// The filter of each tally of the permanents it accepts that entered the battlefield this turn
-/// ([`Tally::EnteredMatching`]), each once. No game is played with more than there are places for
-/// ([`crate::trackers::ENTERED_FILTER_PLACES`]).
+/// The filter of each [`Tally::EnteredMatching`] tally, each once, up to
+/// [`crate::trackers::ENTERED_FILTER_PLACES`].
 pub(in crate::table) fn entered_filters(
     defs: &[&CardDef],
 ) -> Result<Vec<&'static Filter>, TableError> {
@@ -846,15 +846,11 @@ pub(super) fn is_counter_payment(part: &CostPart) -> bool {
     )
 }
 
-/// What the mana in the cost of `ability` needs: an amount that the game works out, and snow mana
-/// told apart from other mana.
+/// Capabilities needed by the mana part of `ability`'s cost.
 fn mana_facts(ability: &Ability) -> Capabilities {
     let cost = ability.cost();
-    Capabilities::when(
-        cost.generic_amounts().next().is_some() || cost.is_paid_card_mana_cost(),
-        Capability::GivesCardAbilities,
-    ) | Capabilities::when(
-        cost.mana.snow() > 0 || spends_snow_as_any_color(ability),
-        Capability::MarksMana,
-    )
+    let dynamic = cost.generic_amounts().next().is_some() || cost.is_paid_card_mana_cost();
+    let snow = cost.mana.snow() > 0 || spends_snow_as_any_color(ability);
+    Capabilities::when(dynamic, Capability::GivesCardAbilities)
+        | Capabilities::when(snow, Capability::MarksMana)
 }

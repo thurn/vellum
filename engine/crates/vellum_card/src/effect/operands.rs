@@ -121,6 +121,9 @@ impl Effect {
                 | ChoiceEffect::FlipPair { .. },
             )
             | Effect::RollAgain
+            | Effect::ForLinkedPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {
@@ -209,6 +212,7 @@ impl Effect {
             | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
             | Effect::NoteLifeTotal(player)
+            | Effect::LinkPlayer(player)
             | Effect::ExchangeLife { with: player }
             | Effect::ExchangeLifeBetween(player)
             | Effect::ExchangeZones(crate::ExchangeZones { player, .. }) => {

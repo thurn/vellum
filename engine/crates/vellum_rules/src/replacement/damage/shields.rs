@@ -772,6 +772,10 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
+        | Effect::LinkPlayer(_)
+        | Effect::ForLinkedPlayer(_)
+        | Effect::NoteLifeLost
+        | Effect::GainLinkedLife
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
         | Effect::ExchangeLifeAndToughness { .. }

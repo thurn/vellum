@@ -22,16 +22,12 @@ use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 use crate::bitboard::Bitboard;
 use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::continuous::layers;
-use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::keywords::madness::{self, Madness};
 use crate::layout::{Layout, Queue, Small};
 use crate::replacement::{self, discarded, entry_choice::Tribute};
-use crate::stack::trigger;
 use crate::state::{AttackTarget, CounterKind, Memo, State, Tracker, Zone};
 use crate::table::{Capability, GameTable};
-use crate::zone::Place;
-use crate::zones::piles;
+use crate::{fixed::Full, ids::Seat, stack::trigger, zone::Place, zones::piles};
 
 mod entry_counters;
 mod leaving;
@@ -718,6 +714,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             // After the copy starts: a copy has the face of what it copies, which the card
             // that entered may not have.
             crate::keywords::echo::entered(s, t, permanent)?;
+            crate::continuous::control::entered(s, t, slot)?;
             arrived.push_bounded(slot);
         }
         sink.push_joined(changed(slot, s.object_ref(slot), from, dest, mult), || {

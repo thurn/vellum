@@ -113,6 +113,18 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::SacrificedWhileCasting(_)),
             Capability::WatchesCastSacrifices,
         )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::DestroyedByOpponentSpellOrAbility),
+            Capability::DestroyedByOpponent,
+        )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::PermanentState { .. }),
+            Capability::PermanentStateTrigger,
+        )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::PermanentState { .. }),
+            Capability::UnwatchedStateTrigger,
+        )
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its

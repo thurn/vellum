@@ -609,6 +609,12 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.55b]: https://yawgatog.com/resources/magic-rules/#R70255b
     Haunts(Link<L>),
+    /// The permanent came under its current controller's control this turn
+    /// ([`vellum_card::Condition::CameUnderControlThisTurn`]). Written only in a game with
+    /// [`crate::Capability::ReadsControlTurn`], and ended as the next turn begins.
+    CameUnderControlThisTurn,
+    /// The player linked to this permanent by its ability.
+    LinkedPlayer(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -634,7 +640,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
             | Memo::NotedLife(_)
-            | Memo::NotedType(_) => Kinds::CHOSEN,
+            | Memo::NotedType(_)
+            | Memo::LinkedPlayer(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_)
             | Memo::PairedWith(_)
@@ -677,6 +684,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn
+            | Memo::CameUnderControlThisTurn
             | Memo::DeclaredThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
@@ -736,6 +744,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceUnderCopy(_)
             | Memo::NotedLife(_)
             | Memo::NotedType(_)
+            | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::CreatedBy(_)
@@ -806,6 +815,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AttackedOrBlockedSinceUpkeep(_)
             | Memo::Attacks(..)
             | Memo::BlockedThisTurn
+            | Memo::CameUnderControlThisTurn
             | Memo::DeclaredThisCombat
             | Memo::Met(..)
             | Memo::EnteredSinceTurnOf(_)

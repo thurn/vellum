@@ -366,7 +366,9 @@ pub(super) fn trigger_sites(
             Coverage::UnusedPlayer
         },
     );
-    if let TriggerEvent::State(condition) = trigger.event {
+    if let TriggerEvent::State(condition) | TriggerEvent::PermanentState { condition, .. } =
+        trigger.event
+    {
         record(
             &node,
             || what("Condition", condition),

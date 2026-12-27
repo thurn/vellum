@@ -62,14 +62,21 @@ fn destroy_all_by<L: Layout>(
 ) -> Result<(), Full> {
     let permanents = permanents.slots();
     let count = Count::NoncreaturesDestroyedByOpponents;
-    let by = by.filter(|_| game.table.tally_place(count, Span::ThisTurn).is_some());
+    let tally_by = by.filter(|_| game.table.tally_place(count, Span::ThisTurn).is_some());
     // Read before a replacement effect can change what a permanent is.
-    let noncreatures = by.map(|by| (by, noncreatures(game.state(), permanents)));
+    let noncreatures = tally_by.map(|by| (by, noncreatures(game.state(), permanents)));
     let permanents = game
         .state()
         .permanents_in(permanents & !indestructible(game.state(), permanents));
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let permanents = replacement::destruction(s, t, sink, permanents, regeneration, true)?;
+    if let Some(by) = by
+        && game.table.can(Capability::DestroyedByOpponent)
+    {
+        crate::stack::trigger::destroyed::match_destroyed_by_opponent(
+            game.state, game.table, permanents, by,
+        )?;
+    }
     if let Some((by, noncreatures)) = noncreatures {
         note_destroyed(game, permanents & noncreatures, by)?;
     }

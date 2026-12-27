@@ -83,6 +83,9 @@ fn give_control<L: Layout>(
     if game.table.can(Capability::Echo) {
         crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
     }
+    if game.table.can(Capability::ReadsControlTurn) {
+        game.state.remember_came_under_control(permanent.slot())?;
+    }
     game.settle(Event::GainControl { object, player })
 }
 
@@ -360,6 +363,19 @@ fn exchange_for_spell<L: Layout>(
     Ok(Outcome::acted_on(game.state, exchanged))
 }
 
+/// Records that a permanent entering the battlefield came under its controller's control this turn.
+#[inline]
+pub(crate) fn entered<L: Layout>(
+    s: &mut crate::state::State<L>,
+    t: &crate::table::GameTable,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if t.can(Capability::ReadsControlTurn) {
+        s.remember_came_under_control(slot)?;
+    }
+    Ok(())
+}
+
 /// Notes that `permanent`, exchanged, has just come under `player`'s control.
 fn came_under_control<L: Layout>(
     game: &mut Game<'_, L>,
@@ -370,6 +386,9 @@ fn came_under_control<L: Layout>(
     game.state.set_summoning_sick(permanent, true);
     if game.table.can(Capability::Echo) {
         crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
+    }
+    if game.table.can(Capability::ReadsControlTurn) {
+        game.state.remember_came_under_control(permanent.slot())?;
     }
     let object = permanent.into();
     game.settle(Event::GainControl { object, player })

@@ -184,6 +184,10 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
+        | Effect::LinkPlayer(_)
+        | Effect::ForLinkedPlayer(_)
+        | Effect::NoteLifeLost
+        | Effect::GainLinkedLife
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
         | Effect::ExchangeLifeAndToughness { .. }

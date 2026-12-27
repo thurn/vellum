@@ -585,6 +585,10 @@ pub(super) fn instruction<L: Layout>(
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::NoteLifeTotal(_)
+        | Effect::LinkPlayer(_)
+        | Effect::ForLinkedPlayer(_)
+        | Effect::NoteLifeLost
+        | Effect::GainLinkedLife
         | Effect::CreateTokens { .. }
         | Effect::CreateTokensTogether(..)
         | Effect::CreateSizedTokens(_)

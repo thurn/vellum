@@ -107,6 +107,7 @@ impl Ctx {
                 "{S} of any of that spell's colors was spent to cast it".to_owned()
             }
             Condition::ActivationCostHasX => format!("{} contains {{X}}", self.triggering_costs()),
+            Condition::CameUnderControlThisTurn => self.came_under_control(true),
             Condition::ExploitedByThis => "it exploited that creature".to_owned(),
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
@@ -513,6 +514,7 @@ impl Ctx {
             Condition::ActivationCostHasX => {
                 format!("{} doesn't contain {{X}}", self.triggering_costs())
             }
+            Condition::CameUnderControlThisTurn => self.came_under_control(false),
             Condition::ExploitedByThis => "it didn't exploit that creature".to_owned(),
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
@@ -682,16 +684,13 @@ impl Ctx {
                 text
             }
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => {
-                format!(
-                    "no card with the chosen name was {} this way",
-                    self.done_this_way.unwrap_or_default()
-                )
+                self.negated_chosen_name()
             }
+            Condition::Any(items) => self.negated_any(condition, items),
             Condition::ShareNameAtLeast { .. }
             | Condition::Compare(..)
             | Condition::HasChosenName(_)
             | Condition::All(_)
-            | Condition::Any(_)
             | Condition::MeldPair(_) => {
                 format!("it's not true that {}", self.condition(condition))
             }

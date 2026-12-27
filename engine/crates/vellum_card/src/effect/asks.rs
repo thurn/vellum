@@ -197,6 +197,7 @@ impl Effect {
                     }
             }
             Effect::ForEachPlayer { effect, .. }
+            | Effect::ForLinkedPlayer(effect)
             | Effect::ForEachColor(effect)
             | Effect::WithSavedCount(_, effect) => effect.asks(),
             // A player who controlled several of the objects chooses which is next.
@@ -337,6 +338,9 @@ impl Effect {
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddProduct { .. }
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }
@@ -452,6 +456,7 @@ impl Effect {
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::ForLinkedPlayer(_)
             | Effect::FirstWilling(..)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
@@ -590,6 +595,9 @@ impl Effect {
             | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }

@@ -20,6 +20,7 @@ mod event;
 mod identity;
 mod mana;
 mod named;
+mod permanent_state;
 mod room;
 mod subject;
 
@@ -801,58 +802,44 @@ pub enum TriggerEvent {
     ///
     /// [CR 709.5h]: https://yawgatog.com/resources/magic-rules/#R7095h
     UnlocksDoor,
-    /// "Whenever [whose] fully unlock a Room" ([CR 709.5i]): "Such an ability triggers when that
-    /// permanent has one of the two unlocked designations and gets the other, or when it has
-    /// neither designation and gains both." The object is the Room
+    /// "Whenever [whose] fully unlock a Room" (CR 709.5i): the object is the Room
     /// ([`Trigger::fully_unlocks_room`]).
-    ///
-    /// [CR 709.5i]: https://yawgatog.com/resources/magic-rules/#R7095i
     FullyUnlocksRoom,
-    /// "Whenever [subject] becomes attached to [to]" ([CR 603.2e]): "Some trigger events use the
-    /// word “becomes” (for example, “becomes attached” or “becomes blocked”). These trigger only
-    /// at the time the named event happens—they don’t trigger if that state already exists or
-    /// retrigger if it persists." The subject is the Aura or Equipment. Moving onto another
-    /// permanent and entering attached are such events, and attaching it to what it is already
-    /// attached to is not (see CR 701.3b), nor is phasing in attached (see CR 702.26i). With
-    /// `no_greater_mana_value`, the permanent's mana value must be "less than or equal to" the
-    /// attachment's, compared as the event happens. The trigger's object is the permanent
-    /// ([`crate::Objects::TriggeredOn`]), and [`crate::Objects::Carried`] is the attachment.
-    ///
-    /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+    /// "Whenever [subject] becomes attached to [to]" (CR 603.2e): moving onto another permanent or
+    /// entering attached, not staying attached (CR 701.3b) or phasing in (CR 702.26i). The trigger's
+    /// object is the host ([`crate::Objects::TriggeredOn`]); [`crate::Objects::Carried`] is the
+    /// attachment.
     BecomesAttached {
         to: &'static Filter,
         no_greater_mana_value: bool,
     },
-    /// "When [subject] enters attached to [host]": as [`TriggerEvent::Enters`] of an Aura or Equipment
-    /// that is attached to such a permanent as it enters. Moving onto another permanent later never
-    /// triggers it. The trigger's object is the permanent it entered attached to
-    /// ([`crate::Objects::TriggeredOn`]), wherever the attachment has moved since. Infinite
-    /// Reflection.
+    /// "When [subject] enters attached to [host]": as [`TriggerEvent::Enters`] while attached.
+    /// The trigger's object is the host ([`crate::Objects::TriggeredOn`]).
     EntersAttached(&'static Filter),
     /// The attachment became unattached from a permanent. The triggering object is the former host.
     BecomesUnattached,
-    /// "Whenever [whose] roll one or more dice" (CR 706.1): fires once per die-rolling event,
-    /// carrying the highest non-ignored final result in the trigger's amount.
+    /// "Whenever [whose] roll one or more dice" (CR 706.1): carries the highest non-ignored result.
     RolledDice,
     /// "When [whose] roll a natural [n]" (CR 706.2): a natural result, not ignored, is `n`.
     RolledNatural(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
-    /// "When a spell or ability an opponent controls causes you to discard this card", payments made
-    /// as it resolves included ([`Trigger::DISCARDED_BY_OPPONENT`]).
+    /// "When a spell or ability an opponent controls causes you to discard this card"
+    /// ([`Trigger::DISCARDED_BY_OPPONENT`]).
     DiscardedByOpponent,
     /// "Whenever you reveal [subject] this way", as the first card you draw in a turn.
     RevealFirstDraw,
-    /// "Reveal the first card you draw on each of your turns. Whenever you reveal [subject] this
-    /// way", compulsory on the controller's own turn (see CR 121.1, CR 603.2, CR 701.20a).
+    /// Compulsory reveal of the first card drawn on each of your turns (CR 121.1, 603.2, 701.20a).
     RevealFirstDrawOnYourTurn,
-    /// "When the creature it haunts dies" ([CR 702.55b], [CR 702.55c]).
-    ///
-    /// [CR 702.55b]: https://yawgatog.com/resources/magic-rules/#R70255b
-    /// [CR 702.55c]: https://yawgatog.com/resources/magic-rules/#R70255c
+    /// "When the creature it haunts dies" (CR 702.55b, CR 702.55c).
     HauntedCreatureDies,
-    /// "When this spell is put into a graveyard during its resolution" ([CR 702.55a]).
-    ///
-    /// [CR 702.55a]: https://yawgatog.com/resources/magic-rules/#R70255a
+    /// "When this spell is put into a graveyard during its resolution" (CR 702.55a).
     PutIntoGraveyardByResolving,
+    /// Whenever [subject] is destroyed by a spell or ability an opponent controls; names that opponent.
+    DestroyedByOpponentSpellOrAbility,
+    /// State trigger (CR 603.8) checked for each permanent matching `filter`; names that permanent.
+    PermanentState {
+        filter: &'static Filter,
+        condition: &'static Condition,
+    },
 }

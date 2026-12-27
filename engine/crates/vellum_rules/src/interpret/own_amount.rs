@@ -196,6 +196,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         Condition::IsExtraTurn => Some(s.turn().is_extra_turn()),
         Condition::PlayedLandThisTurn => Some(s.player(s.controller(slot)).lands_played() > 0),
         Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
+        Condition::CameUnderControlThisTurn => Some(s.came_under_control_this_turn(slot)),
         Condition::TributeNotPaid => Some(!s.tribute_paid(slot)),
         Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)) => {
             Some(!s.object(slot).is_tapped())

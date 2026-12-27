@@ -191,9 +191,26 @@ impl Ability {
         self.runs_effect(&|effect| matches!(effect, Effect::PutOneOfEachTriggeredCounterKind(_)))
     }
 
-    /// Whether this ability updates the last noted life total of its source.
+    /// Whether this ability updates the last noted life total or noted life loss of its source.
     pub fn notes_life(&self) -> bool {
-        self.runs_effect(&|effect| matches!(effect, Effect::NoteLifeTotal(_)))
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::NoteLifeTotal(_) | Effect::NoteLifeLost | Effect::GainLinkedLife
+            )
+        })
+    }
+
+    /// Whether this ability records or reads a linked player on its source.
+    pub fn links_player(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(effect, Effect::LinkPlayer(_) | Effect::ForLinkedPlayer(_))
+        })
+    }
+
+    /// Whether this ability records a linked player on its source (`Effect::LinkPlayer`).
+    pub fn records_linked_player(&self) -> bool {
+        self.runs_effect(&|effect| matches!(effect, Effect::LinkPlayer(_)))
     }
 
     /// Whether its effect notes a creature type for its source

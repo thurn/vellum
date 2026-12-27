@@ -2,9 +2,10 @@
 //!
 //! Implements: none. Matches state triggers under the rules declared by its parent module.
 
-use vellum_card::{ChosenKind, Condition, Node};
+use vellum_card::{ChosenKind, Condition, Filter, Node};
 
 use crate::card::TriggerEvent;
+use crate::filter::Evaluate as _;
 use crate::state::ObjectRef;
 
 use super::{
@@ -52,7 +53,10 @@ pub(crate) fn match_states<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result
 fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     let kind = EventKind::State;
     if t.listens_any().hears(kind) && s.listening().unwrap_or(t.listens_any()).hears(kind) {
-        if s.states_due() || t.can(Capability::UnwatchedStateTrigger) {
+        if s.states_due()
+            || t.can(Capability::UnwatchedStateTrigger)
+            || t.can(Capability::PermanentStateTrigger)
+        {
             let mut pending = false;
             let mut known = Known::default();
             for i in 0..s.battlefield().len() {
@@ -127,8 +131,20 @@ fn none_would_trigger<L: Layout>(s: &State<L>, t: &GameTable) {
         for l in t.listeners(card, face, kind) {
             if s.has_ability(slot, l.ability) {
                 let of = of_permanent(s, slot, card, face, TriggeredAbility::own(l.ability));
+                let holds = if let TriggerEvent::State(_) = l.trigger.event {
+                    !matches!(due(s, t, of, l.trigger, &mut None), Due::No)
+                } else if let TriggerEvent::PermanentState { filter, condition } = l.trigger.event {
+                    let mut any = false;
+                    permanent_state_due(s, t, of, filter, condition, None, &mut |_| {
+                        any = true;
+                        true
+                    });
+                    any
+                } else {
+                    false
+                };
                 assert!(
-                    matches!(due(s, t, of, l.trigger, &mut None), Due::No),
+                    !holds,
                     "a state trigger began to hold with nothing marking the layer results stale"
                 );
             }
@@ -176,6 +192,9 @@ fn state_trigger<L: Layout>(
     trigger: &Trigger,
 ) -> Result<bool, Full> {
     let of = of_permanent(s, slot, card, face, TriggeredAbility::own(ability));
+    if matches!(trigger.event, TriggerEvent::PermanentState { .. }) {
+        return state_trigger_of(s, t, of, trigger, None);
+    }
     let TriggerEvent::State(condition) = trigger.event else {
         unreachable!("a listener of state triggers is a state trigger");
     };
@@ -210,6 +229,9 @@ fn state_trigger_of<L: Layout>(
     trigger: &Trigger,
     known: Option<&mut Option<bool>>,
 ) -> Result<bool, Full> {
+    if let TriggerEvent::PermanentState { filter, condition } = trigger.event {
+        return permanent_state_trigger_through(s, t, of, filter, condition, None);
+    }
     match due(s, t, of, trigger, known.unwrap_or(&mut None)) {
         Due::Pending => Ok(true),
         Due::Holds(pending) => enqueue(s, t, pending).map(|()| true),
@@ -226,6 +248,10 @@ fn state_trigger_through<L: Layout>(
     trigger: &Trigger,
     words: Option<Words>,
 ) -> Result<(), Full> {
+    if let TriggerEvent::PermanentState { filter, condition } = trigger.event {
+        permanent_state_trigger_through(s, t, of, filter, condition, words)?;
+        return Ok(());
+    }
     if let Due::Holds(mut pending) = due_through(s, t, of, trigger, &mut None, words) {
         if let Some(words) = words {
             pending.words = Some(s.capture_ability_words(words)?);
@@ -233,6 +259,81 @@ fn state_trigger_through<L: Layout>(
         enqueue(s, t, pending)?;
     }
     Ok(())
+}
+
+/// Matches a per-object state-triggered ability (`CR 603.8`) against each battlefield permanent
+/// matching `filter`, deduplicating per candidate object.
+fn permanent_state_trigger_through<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    filter: &'static Filter,
+    condition: &'static Condition,
+    words: Option<Words>,
+) -> Result<bool, Full> {
+    let mut fire = Vec::new();
+    let mut pending = permanent_state_due(s, t, of, filter, condition, words, &mut |p| {
+        fire.push(p);
+        true
+    });
+    for mut p in fire {
+        if let Some(words) = words {
+            p.words = Some(s.capture_ability_words(words)?);
+        }
+        enqueue(s, t, p)?;
+        pending = true;
+    }
+    Ok(pending)
+}
+
+/// Evaluates a per-object state-triggered ability against each matching permanent on the
+/// battlefield, calling `each` for each candidate that triggers and is neither waiting nor on
+/// the stack. Returns whether any candidate is already pending or triggered.
+fn permanent_state_due<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    filter: &'static Filter,
+    condition: &'static Condition,
+    words: Option<Words>,
+    each: &mut impl FnMut(PendingTrigger<L>) -> bool,
+) -> bool {
+    let controller = of.controller.seat();
+    let source = of.source.map(|source| source.slot);
+    let on_battlefield = (of.source).is_some_and(|source| s.permanent(source).is_some());
+    let resolved_words =
+        words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+    let mut any_pending = false;
+    for i in 0..s.battlefield().len() {
+        let candidate = s.battlefield()[i];
+        if !filter.matches(s, t, candidate, controller, &resolved_words) {
+            continue;
+        }
+        let candidate_ref = s.object_ref(candidate);
+        let same = |other: &AbilityRef<L, TriggeredAbility>, other_info: &TriggerInfo<L>| {
+            (other.source, other.card, other.face, other.ability)
+                == (of.source, of.card, of.face, of.ability)
+                && (on_battlefield || other.controller == of.controller)
+                && other_info.object == Some(candidate_ref)
+        };
+        if super::waiting::waiting_or_on_stack_for(s, same) {
+            any_pending = true;
+            continue;
+        }
+        let info = TriggerInfo::new(Some(candidate_ref), controller, L::Count::default());
+        let pending = PendingTrigger {
+            of,
+            info,
+            words: None,
+            batch: Default::default(),
+        };
+        if crate::interpret::holds_through(s, t, &pending, condition, words)
+            && !reads_an_unmade_choice(s, t, of.source, condition)
+        {
+            any_pending |= each(pending);
+        }
+    }
+    any_pending
 }
 
 /// Where a state-triggered ability stands at a check ([`match_states`]).

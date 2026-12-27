@@ -34,6 +34,17 @@ pub(crate) fn waiting_or_on_stack<L: Layout>(
             .any(|entry| matches!(&entry.item, StackItem::Triggered { of, .. } if is(of)))
 }
 
+/// Whether a triggered ability that `is` accepts for its trigger info is waiting to be put on
+/// the stack or is on it.
+pub(crate) fn waiting_or_on_stack_for<L: Layout>(
+    s: &State<L>,
+    is: impl Fn(&AbilityRef<L, TriggeredAbility>, &TriggerInfo<L>) -> bool,
+) -> bool {
+    s.triggers().iter().any(|tr| is(&tr.of, &tr.info))
+        || (s.stack().iter())
+            .any(|entry| matches!(&entry.item, StackItem::Triggered { of, info } if is(of, info)))
+}
+
 /// The player who puts the next waiting trigger on the stack, and the triggers they choose
 /// from, as indices into the waiting triggers. The player gets one of each set of equivalent
 /// triggers (§7.2) unless they asked to order them manually.

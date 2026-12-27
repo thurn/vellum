@@ -242,10 +242,7 @@ pub enum Effect {
     /// The player chooses any number of hand cards and their order on the library bottom (see
     /// [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)). The outcome is the cards.
     PutAnyOnBottom { player: Players },
-    /// "[Player] shuffles [cards] into their library": the cards go to their owners' libraries
-    /// (CR 400.3) and each player shuffles ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a)):
-    /// "To shuffle a library or a face-down pile of cards, randomize the cards within it so that
-    /// no player knows their order." Even with none ([CR 701.24d](https://yawgatog.com/resources/magic-rules/#R70124d)).
+    /// "[Player] shuffles [cards] into their library" (CR 400.3, CR 701.24a, CR 701.24d).
     ShuffleInto { player: Players, cards: Objects },
     /// Shuffle the sets into their owners' libraries together and remember each owner's count.
     ShuffleTogether { players: Players, cards: Objects },
@@ -288,47 +285,28 @@ pub enum Effect {
         found: Found,
         either: bool,
     },
-    /// "[Player] draws [count] cards"
-    /// ([CR 121.1](https://yawgatog.com/resources/magic-rules/#R1211)): "A player draws a
-    /// card by putting the top card of their library into their hand", one at a time
-    /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)).
+    /// "[Player] draws [count] cards", one at a time (CR 121.1, CR 121.2).
     Draw { player: Players, count: Amount },
     /// "[Player] discards [count] cards" (see CR 701.9b). Several players all choose before any card
     /// moves (see CR 101.4). Each of a group is "that player" in its count ([`Players::is_each`]).
     Discard { player: Players, count: Amount },
     /// "[Player] mills [count] cards", from the top of their library (see CR 701.17a).
     Mill { player: Players, count: Amount },
-    /// "[Player] scries [count]"
-    /// ([CR 701.22a](https://yawgatog.com/resources/magic-rules/#R70122a)): "To 'scry N'
-    /// means to look at the top N cards of your library, then put any number of them on the
-    /// bottom of your library in any order and the rest on top of your library in any order."
+    /// "[Player] scries [count]" (CR 701.22a).
     Scry { player: Players, count: Amount },
-    /// "[Player] surveils [count]"
-    /// ([CR 701.25a](https://yawgatog.com/resources/magic-rules/#R70125a)): "look at the
-    /// top N cards of your library, then put any number of them into your graveyard and
-    /// the rest on top of your library in any order."
+    /// "[Player] surveils [count]" (CR 701.25a).
     Surveil { player: Players, count: Amount },
-    /// "[Permanents] explore" (see CR 701.44a): reveal the top card and put a land into hand,
-    /// else a +1/+1 counter and the card may go to the graveyard.
+    /// "[Permanents] explore" (see CR 701.44a).
     Explore(Objects),
-    /// "[Player] manifests dread" ([CR 701.62a](https://yawgatog.com/resources/magic-rules/#R70162a)):
-    /// "Look at the top two cards of your library. Manifest one of them, then put the cards you
-    /// looked at that were not manifested this way into your graveyard."
+    /// "[Player] manifests dread" (CR 701.62a).
     ManifestDread(Players),
-    /// "[Player] amasses [subtype] [count]" (see CR 701.47a): create the subtype's Army token
-    /// if needed, choose an Army creature, put the counters on it, then add the subtype
-    /// if it lacks it. Later instructions can refer to the chosen creature as
-    /// [`Objects::Those`] even if the counters could not be placed (see CR 701.47c).
+    /// "[Player] amasses [subtype] [count]" (CR 701.47a, CR 701.47c); names the Army as [`Objects::Those`].
     Amass {
         player: Players,
         army: crate::Army,
         count: Amount,
     },
-    /// "Airbend [objects]" ([CR 701.65a](https://yawgatog.com/resources/magic-rules/#R70165a)):
-    /// exile them, and while each card stays exiled its owner may cast it by paying {2} rather
-    /// than its mana cost ([`CastTerms::AIRBENT`]). X is then zero, no other alternative cost can
-    /// be paid, and additional costs such as a kicker can. A token ceases to exist, and a land is
-    /// exiled and can be neither cast nor played. A spell is exiled from the stack, not countered.
+    /// "Airbend [objects]" (CR 701.65a); owner may cast exiled card for {2} ([`CastTerms::AIRBENT`]).
     Airbend(Objects),
     /// "Earthbend [count]" of the land `target` (see CR 701.66a): a 0/0 haste creature with
     /// `count` +1/+1 counters that [`crate::EARTHBEND_RETURN`] returns when it dies or is exiled.
@@ -383,6 +361,14 @@ pub enum Effect {
     GainLife { player: Players, amount: Amount },
     /// Note the player's life total for the source (see CR 607.2).
     NoteLifeTotal(Players),
+    /// Record the chosen player on the source for later linked-player abilities (CR 607.2).
+    LinkPlayer(Players),
+    /// Run the inner effect with `Players::ThatPlayer` bound to the source's linked player.
+    ForLinkedPlayer(&'static Effect),
+    /// Record the life lost in this event on the source for [`Effect::GainLinkedLife`].
+    NoteLifeLost,
+    /// Controller gains life equal to the life loss noted on the source.
+    GainLinkedLife,
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
     /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]".

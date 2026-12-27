@@ -297,7 +297,16 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::ForLinkedPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
     );
+    let linked_inner = if let Effect::ForLinkedPlayer(inner) = instruction {
+        walked_capabilities(inner)
+    } else {
+        Capabilities::NONE
+    };
     let watches_damage = matches!(
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::RepeatDamageWatch(..))
@@ -306,6 +315,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::Throw(throw) if throw.onto != vellum_card::prelude::nontoken()
     );
     Capabilities::when(watches_damage, Capability::DamageTriggersReadSource)
+        | linked_inner
         | Capabilities::when(prevents_by, Capability::ShieldsReadSource)
         | Capabilities::when(throws_onto_tokens, Capability::ThrowsOntoTokens)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)

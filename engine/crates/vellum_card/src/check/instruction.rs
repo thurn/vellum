@@ -539,6 +539,7 @@ impl Scope<'_> {
             | Effect::Unless { .. }
             | Effect::UnlessAny { .. }
             | Effect::ForEachPlayer { .. }
+            | Effect::ForLinkedPlayer(_)
             | Effect::ReplaceNextDraw { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
@@ -671,6 +672,9 @@ impl Scope<'_> {
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost
+            | Effect::GainLinkedLife
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeLifeAndPower { .. }
             | Effect::ExchangeLifeAndToughness { .. }

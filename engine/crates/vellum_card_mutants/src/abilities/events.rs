@@ -118,6 +118,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A permanent sacrificed becomes one that died however it did.
         // Creatures that die together are the nearest to those dealt excess damage together.
         Event::Leaves
+        | Event::DestroyedByOpponentSpellOrAbility
         | Event::BecomesTarget
         | Event::ExiledToCraft
         | Event::Attacks
@@ -352,6 +353,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             last: last - 1,
         },
         Event::State(condition) => Event::State(leak(Condition::Not(condition))),
+        Event::PermanentState { filter, condition } => Event::PermanentState {
+            filter,
+            condition: leak(Condition::Not(condition)),
+        },
         Event::LastCounterRemoved(kind) => {
             use vellum_card::CounterKind::{PlusOne, Time};
             Event::LastCounterRemoved(if kind == Time { PlusOne } else { Time })

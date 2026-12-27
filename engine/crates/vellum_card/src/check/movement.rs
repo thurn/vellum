@@ -110,6 +110,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::UnlessAny { .. }
         | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
+        | Effect::ForLinkedPlayer(_)
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
         | Effect::WithSavedCount(..)
@@ -235,6 +236,9 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::NoteLifeTotal(_)
+        | Effect::LinkPlayer(_)
+        | Effect::NoteLifeLost
+        | Effect::GainLinkedLife
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
         | Effect::ExchangeLifeAndToughness { .. }

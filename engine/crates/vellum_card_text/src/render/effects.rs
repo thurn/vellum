@@ -36,7 +36,14 @@ impl Ctx {
         }
         match *effect {
             // A card says only the choice before a `ChooseFor`: "Choose a creature card".
-            Effect::MarkAbilityUsed | Effect::ChooseFor(_) => Vec::new(),
+            Effect::MarkAbilityUsed
+            | Effect::ChooseFor(_)
+            | Effect::LinkPlayer(_)
+            | Effect::NoteLifeLost => Vec::new(),
+            Effect::ForLinkedPlayer(inner) => self.effect_clauses(inner),
+            Effect::GainLinkedLife => {
+                vec!["you gain life equal to the life you lost when it entered".to_owned()]
+            }
             Effect::Keyword(keyword) => self.keyword_effect(keyword),
             Effect::OnStack(instruction) => self.on_stack(instruction),
             Effect::Proliferate => vec!["proliferate".to_owned()],
