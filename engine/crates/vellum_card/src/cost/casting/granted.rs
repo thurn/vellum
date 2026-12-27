@@ -479,6 +479,9 @@ mod tests {
         }
     }
 
+    /// A face whose options leave none that a cast here pays past its list.
+    static LISTS_TWO: Face = Face::EMPTY.casting(&[CastingOption::Gift, CastingOption::Bargain]);
+
     #[test]
     fn a_granted_cost_is_told_from_the_other_granted_casts() {
         for (costs, retraces) in [
@@ -552,12 +555,21 @@ mod tests {
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(evidence(10)) && grants.add(evidence(10)));
         let costs = Castings::only(1).with_keyed(3);
-        let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+        let paid: Vec<_> = costs.paid(&LISTS_TWO, &grants).collect();
         let parts = Cost::collect_evidence(10).parts();
-        assert_eq!(paid, [CastingOption::alternative(ManaCost::NONE, parts)]);
+        assert_eq!(
+            paid,
+            [
+                CastingOption::Bargain,
+                CastingOption::alternative(ManaCost::NONE, parts)
+            ]
+        );
         // "If its alternative cost was paid" and "if evidence was collected" are about costs that
         // the face prints.
-        assert_eq!(costs.kinds(&Face::EMPTY, &grants), CastingKinds::NONE);
+        assert_eq!(
+            costs.kinds(&LISTS_TWO, &grants),
+            CastingKinds::NONE.with(CastingKind::Bargain)
+        );
     }
 
     #[test]
@@ -623,14 +635,17 @@ mod tests {
             assert!(!costs.is_free() && !costs.escapes() && !costs.retraces());
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
             assert!(!costs.discards_instead() && costs.granted_keyed().is_none());
-            let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+            let paid: Vec<_> = costs.paid(&LISTS_TWO, &grants).collect();
             assert_eq!(
                 paid,
-                [CastingOption::FromGraveyard {
-                    only_if: None,
-                    parts: cost.parts(),
-                    enters_with: Some(CounterKind::Finality),
-                }]
+                [
+                    CastingOption::Bargain,
+                    CastingOption::FromGraveyard {
+                        only_if: None,
+                        parts: cost.parts(),
+                        enters_with: Some(CounterKind::Finality),
+                    }
+                ]
             );
         }
         for costs in [
@@ -729,8 +744,8 @@ mod tests {
                 .expect("a number of its own");
             assert_eq!(Castings::retraces_with(number), retraces);
             let costs = Castings::only(1).with_keyed(number);
-            let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
-            assert_eq!(paid, [grant.option(Face::EMPTY.cost)]);
+            let paid: Vec<_> = costs.paid(&LISTS_TWO, &grants).collect();
+            assert_eq!(paid, [CastingOption::Bargain, grant.option(LISTS_TWO.cost)]);
         }
     }
 }

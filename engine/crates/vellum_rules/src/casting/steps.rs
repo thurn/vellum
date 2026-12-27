@@ -225,6 +225,7 @@ pub(crate) fn begin_cast<L: Layout>(
             paid: None,
         }),
     )?;
+    parts::kept::set_apart_for_top(s, t, sink)?;
     super::stack::remember_cast_from(s, t, spell, face, card, from)?;
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
@@ -799,7 +800,7 @@ pub(super) fn finish<L: Layout>(
         }
         if t.can(Capability::CastResolutionTriggers) {
             super::gift::promise(s, t)?;
-            super::option_triggers::trigger_on_cast(s, t)?;
+            super::option_triggers::trigger_on_cast(s, t, sink)?;
         }
     } else if crate::game::special::is_special_action(s, t, entry) {
         return crate::game::special::take(s, t, sink, c.player);

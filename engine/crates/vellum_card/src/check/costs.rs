@@ -566,10 +566,13 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
             && matches!(rule.players, crate::Players::You)
             && cost.x == 0
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantMadness(_) | crate::Governed::GrantRebound(_) = rule.what
+        && let crate::Governed::GrantMadness(_)
+        | crate::Governed::GrantRebound(_)
+        | crate::Governed::GrantConspire(_) = rule.what
     {
         // "Each card you own": its owner discards it, and is the one who may cast it. "Spells you
-        // control": the player who cast the spell is the one who casts it again.
+        // control": the player who cast the spell is the one who casts it again. "Spell you cast":
+        // its caster pays for conspire.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
         && let crate::Governed::CastFreeOnceEachTurn { from, .. } = rule.what

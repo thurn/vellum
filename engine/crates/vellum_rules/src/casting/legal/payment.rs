@@ -104,19 +104,14 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     }
     if t.can(Capability::PaysWithObjects) {
         let keywords = payment_keywords::of(s, t, player, slot, face_ref);
+        // The parts that tap permanents are tried beside these ([`super::super::mana_payment`]).
+        let kept = Bitboard::EMPTY;
         if (keywords.contains(Keywords::DELVE)
-            && delve::delve_pays(s, t, funds, player, slot, face, costs, by_symbol, paying))
+            && delve::delve_pays(
+                s, t, funds, player, slot, face, costs, by_symbol, paying, kept,
+            ))
             || convoke::part_among(keywords).is_some_and(|index| {
-                convoke::convoke_pays(
-                    s,
-                    t,
-                    funds,
-                    player,
-                    index,
-                    by_symbol,
-                    paying,
-                    Bitboard::EMPTY,
-                )
+                convoke::convoke_pays(s, t, funds, player, index, by_symbol, paying, kept)
             })
             || waterbend::card_pays(
                 s,

@@ -707,6 +707,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
         G::GrantMadness(cards) => filters_of(cards, G::GrantMadness),
         G::GrantRebound(spells) => filters_of(spells, G::GrantRebound),
+        G::GrantConspire(spells) => filters_of(spells, G::GrantConspire),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),
         // Which of the two rules an equip ability is under, and when, has no other meaning.

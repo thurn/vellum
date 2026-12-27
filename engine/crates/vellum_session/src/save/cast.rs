@@ -29,6 +29,7 @@ pub(super) fn act<L: Layout>(
             .enumerate()
             .filter(|&(i, _)| costs.bits() & (1 << i) != 0)
             .map(|(_, &option)| option.into())
+            .chain((costs.granted(cast)).map(|index| cast.casting_option(index).into()))
             .chain(costs.is_free().then_some(CastingName::WithoutPaying))
             .chain(costs.escapes().then_some(CastingName::Escape))
             .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))

@@ -1,0 +1,33 @@
+//! The full rules of the variants of [`Governed`](super::Governed) that give a keyword to spells or
+//! cards, one section for each variant. The module holds no code: the variants' doc comments link
+//! here so that the enum stays short. Each is made with [`When::AsUsual`].
+//!
+//! # `GrantEmerge`
+//!
+//! The spells a filter accepts have emerge, with an emerge cost equal to their mana cost, as
+//! "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost." says
+//! ([CR 702.119a]): "You may cast this spell by paying [cost] and sacrificing a creature
+//! rather than paying its mana cost". The filter reads the face being cast. A face with no
+//! mana cost, a face-down spell included, gets none, and an emerge the face prints stays
+//! beside it. The players are those who cast the spells. Herigast, Erupting Nullkite.
+//!
+//! # `GrantMadness`
+//!
+//! Each card that you own and a filter accepts has madness while it isn't on the battlefield,
+//! with a madness cost equal to its mana cost (see CR 702.35a), beside any madness it prints.
+//! Which madness exiled a card is settled as it is discarded, so its owner may still cast it
+//! after this has ended. For "you". Falkenrath Gorger.
+//!
+//! # `GrantRebound`
+//!
+//! Each spell that you control and a filter accepts has rebound (see CR 702.88a), beside any it
+//! prints. For "you", and asked as the spell finishes resolving. Cast Through Time.
+//!
+//! # `GrantConspire`
+//!
+//! Each spell that you cast and a filter accepts has conspire (see CR 702.78a), beside any it
+//! prints: one instance for each such rule in force, paid for separately (see CR 702.78b). For
+//! "you", asked as the cast is offered and again as the spell becomes cast. Wort, the Raidmother.
+//!
+//! [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
+//! [`When::AsUsual`]: super::When::AsUsual

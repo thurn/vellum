@@ -2,8 +2,8 @@
 //! Implements: none. Applies the ordinary casting checks to a copy (see CR 723.3c).
 
 use super::{
-    Candidates, From, Full, GameTable, Layout, OPTIONS, Opt, Queue, Refusal, Situation, State,
-    collapse, keep_furthest, option_sets, refused,
+    Candidates, From, Full, GameTable, Layout, OPTIONS, Opt, Refusal, Situation, State, collapse,
+    given_conspire, keep_furthest, option_sets, refused,
 };
 use crate::card::FaceIx;
 
@@ -40,7 +40,7 @@ pub(super) fn casts<L: Layout, const TARGETS: bool>(
                 |condition| crate::interpret::holds_for(s, t, slot, now.player, condition),
             ) {
                 if refused(s, t, now, slot, face, costs, From::Priority, 0).is_none() {
-                    out.push(Opt::Cast { slot, face, costs })?;
+                    given_conspire::push(s, t, now, slot, face, costs, From::Priority, 0, out)?;
                 }
             }
             Ok(())

@@ -103,7 +103,8 @@ impl TriggeredAbility {
     }
 
     /// The ability the face's casting option at `option` supplies: a delayed ability it
-    /// creates on resolution, or one that triggers as the spell is cast.
+    /// creates on resolution, or one that triggers as the spell is cast. Past the options the face
+    /// lists, that of an option a rule change gave the spell ([`vellum_card::Castings::granted`]).
     pub const fn from_casting(option: CastingIx) -> TriggeredAbility {
         assert!((option.get() as usize) < Castings::MOST);
         TriggeredAbility(Self::CASTING_START + option.get())
@@ -156,7 +157,8 @@ impl TriggeredAbility {
         if self.0 == Self::EXILED_SPELL_RETURN {
             return const { &vellum_card::Ability::exiled_spell_return() };
         }
-        match face.casting[usize::from(self.0 - Self::CASTING_START)].trigger() {
+        let option = CastingIx::new(self.0 - Self::CASTING_START);
+        match face.casting_option(option).trigger() {
             Some((_, ability)) => ability,
             None => unreachable!("the casting option supplies the triggered ability"),
         }

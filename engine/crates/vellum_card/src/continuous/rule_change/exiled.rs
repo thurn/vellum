@@ -6,7 +6,7 @@ use crate::CounterKind;
 use crate::filter::Filter;
 
 use super::Governed;
-use super::words::spells;
+use super::spell_words::spells;
 
 /// What a permanent says of casting the cards exiled with it ([CR 601.3]): "A player can begin to
 /// cast a spell only if a rule or effect allows that player to cast it".

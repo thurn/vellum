@@ -59,7 +59,7 @@ pub(super) fn settle<L: Layout>(
             )
         };
         for index in entry.costs().indices() {
-            if let Some((OptionTrigger::Resolution, _)) = face.casting[index.index()].trigger() {
+            if let Some((OptionTrigger::Resolution, _)) = face.casting_option(index).trigger() {
                 delay(TriggeredAbility::from_casting(index))?;
             }
         }

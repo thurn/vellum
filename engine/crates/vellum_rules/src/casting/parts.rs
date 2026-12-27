@@ -61,6 +61,7 @@ mod exact_total;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
+pub(in crate::casting) mod kept;
 mod materials;
 mod mill;
 mod moving;

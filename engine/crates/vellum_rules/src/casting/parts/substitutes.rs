@@ -153,7 +153,7 @@ pub(super) fn options<L: Layout>(
             c,
             entry,
             funds.as_ref(),
-            (by_symbol, 0, Bitboard::EMPTY),
+            (by_symbol, 0, super::kept::reserved_by(s, t, entry)),
         )
     } else if no_mana {
         cost.is_zero()
@@ -193,6 +193,8 @@ fn object_options<L: Layout>(
     let delving = paying_objects.part == DELVE_PART;
     let (action, chosen) = part_being_paid(t, entry, c);
     let mut objects: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    // What another part of a spell's cost taps pays for none of its mana.
+    let kept = super::kept::reserved_by(s, t, entry);
     let able = candidates_through(
         s,
         t,
@@ -203,7 +205,8 @@ fn object_options<L: Layout>(
         s.entry_words(entry),
     ) & !(paying_objects.chosen
         | super::super::reduced::tapped(s, t)
-        | super::escalate::reserved(s, t));
+        | super::escalate::reserved(s, t)
+        | kept);
     let fewer = delve::after_delving::<L>(cost.cost, 1);
     // Cards from a graveyard are chosen from the bottom up (see `choices`): each set is
     // one sequence of answers, and a card leaves only those above it to choose after.
@@ -217,7 +220,7 @@ fn object_options<L: Layout>(
         (collapse(s, able), None)
     };
     Candidates::<L>::extend_options(&mut objects, offered, |out, slot| {
-        let rest = Bitboard::single(slot);
+        let rest = Bitboard::single(slot) | kept;
         let later = match above {
             Some(order) => {
                 let i = order
@@ -290,7 +293,7 @@ fn substitute_mana_payable<L: Layout>(
         t,
         entry.controller(),
         cost,
-        Bitboard::EMPTY,
+        super::kept::reserved_by(s, t, entry),
         mana::Paying::of_cast(s, t, entry, c),
     )
 }

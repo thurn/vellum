@@ -4,9 +4,8 @@ use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
 use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
+use super::spell_words::spells;
 use super::{EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
-use crate::characteristics::Types;
-use crate::filter::Filter;
 
 /// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
 pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {
@@ -158,6 +157,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantConspire(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
@@ -223,142 +223,6 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
-    }
-}
-
-/// The spells a filter accepts, in a word or two.
-#[allow(
-    clippy::too_many_lines,
-    reason = "one exhaustive match, a line per filter"
-)]
-pub(super) fn spells(filter: Filter) -> &'static str {
-    if filter.is_mana_value_of_that_spell() {
-        return "spells with the same mana value as an earlier spell";
-    }
-    match filter {
-        Filter::Any => "spells",
-        Filter::Types(types) if types == Types::SORCERY => "sorceries",
-        Filter::Types(types) if types == Types::INSTANT => "instants",
-        Filter::Types(types) if types == Types::CREATURE => "creature spells",
-        Filter::FaceDown => "face-down spells",
-        Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::Historic
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::OwnedByController
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::AttackingPlayer(_)
-        | Filter::ProtectedBy(_)
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisCombat
-        | Filter::PutIntoGraveyardThisTurn { .. }
-        | Filter::DiscardedByYouThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::DealtNoncombatDamageThisTurn
-        | Filter::WasCast
-        | Filter::SpellCastOrdinalThisTurn(_)
-        | Filter::HasDealtDamage
-        | Filter::DealtDamageAsSourceThisTurn
-        | Filter::DealtDamageByMatchingThisTurn(_)
-        | Filter::ControlledByDealtCombatDamageBy { .. }
-        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
-        | Filter::DealtCombatDamageToYouThisTurn
-        | Filter::DealtDamageToYouThisTurn
-        | Filter::EnteredUnderYouThisTurn
-        | Filter::AttackedThisCombat
-        | Filter::ActivatedThisTurn
-        | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::CountersAtLeast(..)
-        | Filter::Tapped
-        | Filter::Token
-        | Filter::Nameless
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::CouldBeTargetedBy(_)
-        | Filter::CouldEnchant(_)
-        | Filter::AttachedTo(_)
-        | Filter::AttachedToPlayer(_)
-        | Filter::InCombatWith(..)
-        | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::HasPhyrexianMana
-        | Filter::Keywords(_)
-        | Filter::HasWarp
-        | Filter::HasForetell
-        | Filter::WasKicked
-        | Filter::Warped
-        | Filter::Foretold
-        | Filter::Renowned
-        | Filter::Suspected
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::HasFreerunning
-        | Filter::HasDisguise
-        | Filter::HasAwaken
-        | Filter::HasMutate
-        | Filter::HasDisturb
-        | Filter::HasEmbalm
-        | Filter::HasEternalize
-        | Filter::HasKicker
-        | Filter::HasCycling
-        | Filter::HasUnearth
-        | Filter::HasLevelUp
-        | Filter::HasAdventure
-        | Filter::DoubleFaced
-        | Filter::Transformed
-        | Filter::Modal
-        | Filter::CastFromOwnersHand
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::EquippedWith(_)
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::Multicolored
-        | Filter::ColorCount(_)
-        | Filter::Targets { .. }
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::HasActivatedAbility
-        | Filter::HasNonManaActivatedAbility
-        | Filter::HasManaAbility
-        | Filter::CouldProduceColorless
-        | Filter::WithToxic
-        | Filter::NoAbilities
-        | Filter::Greatest(..)
-        | Filter::SameNameAsSpellCastThisTurn
-        | Filter::GreatestOfController(..)
-        | Filter::LeastOfController(..)
-        | Filter::SharesNameWithAnother(_)
-        | Filter::SharesCreatureTypeWith(_)
-        | Filter::SharesColorWith(_)
-        | Filter::SharesLandTypeWith(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::Not(_)
-        | Filter::All(_)
-        | Filter::AnyOf(_)
-        | Filter::InZone(_) => "some spells",
     }
 }
 
@@ -643,6 +507,7 @@ impl RuleChange {
             }
             (Governed::GrantMadness(cards), _) => format!("casting {} with madness", spells(cards)),
             (Governed::GrantRebound(cards), _) => format!("casting {} with rebound", spells(cards)),
+            (Governed::GrantConspire(what), _) => format!("casting {} with conspire", spells(what)),
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
             }

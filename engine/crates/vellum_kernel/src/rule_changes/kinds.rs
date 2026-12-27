@@ -8,10 +8,13 @@ use super::RuleKind;
 
 impl RuleKind {
     /// The kind of a rule that gives a keyword to the spells or cards a filter accepts, which asks
-    /// only for their characteristics: rebound, madness or emerge.
+    /// only for their characteristics: rebound, conspire, madness or
+    /// emerge.
     pub(super) const fn giving_keyword(what: &Governed) -> RuleKind {
         if matches!(what, Governed::GrantRebound(_)) {
             RuleKind::GrantRebound
+        } else if matches!(what, Governed::GrantConspire(_)) {
+            RuleKind::GrantConspire
         } else if matches!(what, Governed::GrantMadness(_)) {
             RuleKind::GrantMadness
         } else {
@@ -62,6 +65,7 @@ impl RuleKind {
                 | RuleKind::GrantEmerge
                 | RuleKind::GrantMadness
                 | RuleKind::GrantRebound
+                | RuleKind::GrantConspire
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::PreventDamageBy

@@ -122,6 +122,9 @@ pub enum RuleKind {
     /// The spells some players control have rebound ([`vellum_card::Governed::GrantRebound`]), read
     /// as one finishes resolving (see CR 702.88a).
     GrantRebound,
+    /// The spells some players cast have conspire ([`vellum_card::Governed::GrantConspire`]), read
+    /// as a cast is offered and as the spell becomes cast (see CR 702.78a).
+    GrantConspire,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.

@@ -465,6 +465,14 @@ impl super::Ctx {
         format!("{spells} you control have rebound")
     }
 
+    /// "each red or green instant or sorcery spell you cast has conspire"
+    /// ([`crate::Governed::GrantConspire`]).
+    pub(super) fn granted_conspire(&mut self, spells: Filter) -> String {
+        let kind = super::filters::Kind::Spell;
+        let spell = self.noun(spells, kind).singular(kind);
+        format!("each {spell} you cast has conspire")
+    }
+
     /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
     /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
     /// [`Governed::ManaAbilitiesCostLife`]).

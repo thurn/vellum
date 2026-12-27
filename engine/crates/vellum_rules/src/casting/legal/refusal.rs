@@ -50,10 +50,11 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
     }
 }
 
-/// Keep the copy out of the stack frame of the ordinary cast check.
+/// `s` with the card in `slot` moved to the stack. Keep the copy out of the stack frame of the
+/// ordinary cast check.
 #[cold]
 #[inline(never)]
-fn leaving_hand<L: Layout>(
+pub(super) fn leaving_hand<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

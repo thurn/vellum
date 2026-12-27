@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Reads the rule changes of card definitions.
 
+use vellum_card::cost::{CONSPIRE_PARTS, COPY_ON_CAST};
 use vellum_card::{Ability, CostPart, GIVEN_MADNESS_CAST, Governed, RuleChange};
 
 use super::{Capabilities, Capability};
@@ -56,6 +57,14 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | Capability::RemembersCastZone.bit()
             | super::body::body_capabilities(REBOUND.body())
             | super::facts::facts_read_by(&REBOUND);
+    }
+    // Its cost taps creatures and its copy triggers on the cast, as those of a printed conspire do
+    // (see CR 702.78a).
+    if let Governed::GrantConspire(_) = rule.what {
+        found |= Capability::CastResolutionTriggers.bit()
+            | beside(&CONSPIRE_PARTS)
+            | super::body::body_capabilities(COPY_ON_CAST.body())
+            | super::facts::facts_read_by(&COPY_ON_CAST);
     }
     // Each permanent that offers it remembers that it was used this turn.
     found |= if let Governed::CastFreeOnceEachTurn { .. } = rule.what {

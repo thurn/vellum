@@ -8,7 +8,7 @@ use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::mana::{self, Paying, Plans};
+use crate::mana::{self, Funds, Paying, Plans};
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable, is_unlimited};
@@ -16,7 +16,10 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
+use super::convoke;
 use super::costs::{From, spent_by_entry, total_cost};
+use super::delve;
+use super::for_objects::ForObjects;
 use super::outlets;
 use super::owed;
 use super::parts;
@@ -140,6 +143,46 @@ impl<L: Layout> PermanentCost<L> {
             exclude,
             paying,
             outlets::most_activations::<L>(mana),
+        )
+    }
+
+    /// Whether the spell can be paid for with its delve, convoke or improvise beside a part that taps
+    /// a number of permanents, which are kept for it ([`parts::kept`]): the player pays the mana
+    /// `mana` with other objects, and with mana that neither those kept nor any in `exclude` make. A
+    /// player with an outlet, which could take one of those kept, is not offered it.
+    #[cold]
+    #[inline(never)]
+    fn payable_with_objects(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        face_index: FaceIx,
+        mana: ForObjects<L>,
+        exclude: Bitboard<L::Slot>,
+        paying: Paying<L>,
+    ) -> Result<bool, Full> {
+        let (player, slot, face, costs) = (self.player, self.slot, self.face, self.costs);
+        if parts::kept::reserved(s, t, player, slot, face, costs).is_empty()
+            || outlets::offered(s, t, player)
+            || !self.rest_is_payable(s, t)?
+        {
+            return Ok(false);
+        }
+        // The tokens kept are parted from a stack of more of them as the spell is cast.
+        let mut parted = s.clone();
+        parts::kept::set_apart(&mut parted, t, &mut Sink::off(), player, slot, face, costs)?;
+        let s = &parted;
+        let kept = parts::kept::reserved(s, t, player, slot, face, costs) | exclude;
+        let funds = Funds::of(s, t, player)?;
+        if delve::delves(s, t, player, slot, face) {
+            return Ok(delve::delve_pays(
+                s, t, &funds, player, slot, face_index, costs, mana, paying, kept,
+            ));
+        }
+        Ok(
+            convoke::part_of(s, t, player, slot, face).is_some_and(|index| {
+                convoke::convoke_pays(s, t, &funds, player, index, mana, paying, kept)
+            }),
         )
     }
 
@@ -350,7 +393,9 @@ pub(super) fn whole_cost_payable<L: Layout>(
         ));
     let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
     let paying = mana.paying(t, paying);
-    other.payable(s, t, mana.by_mana(), exclude, paying)
+    Ok(other.payable(s, t, mana.by_mana(), exclude, paying)?
+        || t.can(Capability::PaysWithObjects)
+            && other.payable_with_objects(s, t, face_index, mana, exclude, paying)?)
 }
 
 /// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other

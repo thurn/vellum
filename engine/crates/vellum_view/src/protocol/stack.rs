@@ -26,6 +26,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
         {
             paid.push(PaidCost::Replicate);
         }
+        paid.extend(conspired(t, e));
         return paid;
     }
     let mut kicked = false;
@@ -48,7 +49,6 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
             CastingOption::Squad(_) => Some(PaidCost::Squad),
             CastingOption::Gift => Some(PaidCost::Gift),
-            CastingOption::Conspire => Some(PaidCost::Conspire),
             // Without the article: "Dragon beheld".
             CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
                 super::rules_text::optionally_beheld(option).map(|what| PaidCost::Beheld {
@@ -74,6 +74,8 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             // shows its target instead.
             CastingOption::Alternative { .. }
             | CastingOption::AlternativeAsInstant { .. }
+            // Tagged once below, however many instances were paid for ([`conspired`]).
+            | CastingOption::Conspire
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Dash(_)
             | CastingOption::Warp { .. }
@@ -117,7 +119,17 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
     if e.costs().pays_escape(face) {
         paid.push(PaidCost::Escape);
     }
+    paid.extend(conspired(t, e));
     paid
+}
+
+/// The one tag of a spell cast with conspire, printed or given by a rule change, whatever the number
+/// of its instances that were paid for.
+fn conspired<L: Layout>(t: &GameTable, e: &StackEntry<L>) -> Option<PaidCost> {
+    let face = t.def(e.card()).face(e.face());
+    (e.costs().paid(face, t.keyed_grants()))
+        .any(|option| matches!(option, CastingOption::Conspire))
+        .then_some(PaidCost::Conspire)
 }
 
 /// A spell or ability on the stack as the viewer of `obs` sees it. Whether a flashback

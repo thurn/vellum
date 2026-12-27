@@ -313,6 +313,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
         | Governed::GrantRebound(_)
+        | Governed::GrantConspire(_)
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards

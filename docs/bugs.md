@@ -114,6 +114,23 @@ was not found and fixed in the same session. Newest first.
   now resolve one at a time. No guard: no type links the damage of a source to
   the counters it puts, so the condition in `stack/batch/mod.rs` names both.
 
+- In a game with many objects, several alike creature tokens could convoke for
+  one mana only, so a spell that they could pay for was not offered. Alike
+  tokens share one slot there, and the count of what objects can pay read each
+  slot as one object. It now reads how many tokens the slot holds. Guard:
+  `stacked_tokens_pay_for_conspire_and_convoke_the_spell` in
+  `engine/crates/vellum_rules_tests/tests/all/given_conspire.rs`.
+
+- A spell with convoke or delve was not offered with conspire unless mana alone
+  could pay for it, although four red creatures can convoke a red spell that
+  costs {2} and conspire it. Where mana could pay, convoke could tap a creature
+  that conspire still needed. The check of the whole cost counted no payment by
+  objects, and convoke did not know of the parts of a cost that are paid after
+  it. `casting::parts::kept` now names the creatures that such a part taps, and
+  convoke, improvise, waterbend and delve leave them alone. Guard: the convoke,
+  delve and token stack tests in
+  `engine/crates/vellum_rules_tests/tests/all/given_conspire.rs`.
+
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The
   check now prices the minimum payment and preserves mana restrictions. Guard:

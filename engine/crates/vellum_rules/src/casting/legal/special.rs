@@ -13,7 +13,7 @@ use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::ways::{Ways, can_fuse};
-use super::{From, Situation, refused};
+use super::{From, Situation, given_conspire, refused};
 
 /// Whether the card could be cast fused or face down at this time. Keep these checks out
 /// of the scan of potential spells in a game that has neither keyword.
@@ -55,7 +55,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
 ) -> Result<(), Full> {
     for (face, costs) in casts(s, t, now.player, slot, def, ways) {
         if refused(s, t, now, slot, face, costs, from, ways.increase).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
+            given_conspire::push(s, t, now, slot, face, costs, from, ways.increase, out)?;
         }
     }
     Ok(())
@@ -183,11 +183,8 @@ pub(in crate::casting) fn transformed_casts<L: Layout, const TARGETS: bool>(
             .is_some_and(|def| matches!(def.shape, crate::card::CardShape::Transforming))
             && refused(s, t, now, slot, FaceIx::BACK, Castings::NONE, from, 0).is_none()
         {
-            out.push(Opt::Cast {
-                slot,
-                face: FaceIx::BACK,
-                costs: Castings::NONE,
-            })?;
+            let costs = Castings::NONE;
+            given_conspire::push(s, t, now, slot, FaceIx::BACK, costs, from, 0, out)?;
         }
         Ok(())
     })

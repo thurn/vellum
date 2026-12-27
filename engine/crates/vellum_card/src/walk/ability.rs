@@ -639,6 +639,7 @@ impl crate::RuleChange {
             | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantMadness(filter)
             | Governed::GrantRebound(filter)
+            | Governed::GrantConspire(filter)
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }

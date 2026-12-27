@@ -14,7 +14,7 @@ use crate::continuous::rule_change::{self, Spelled};
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{RuleId, RuleKind, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -24,7 +24,7 @@ use super::super::steps::top;
 use super::free::free_by_permission;
 use super::refusal::{checked, refused_apart};
 use super::ways::free_by_rule;
-use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest};
+use super::{Situation, Ways, cast_condition_holds, copies, given_conspire, keep_furthest};
 use vellum_card::{Comparison, KeyedGrant, Stat, StatValue, When};
 use vellum_kernel::memos::AbilityKey;
 
@@ -534,11 +534,7 @@ fn offer<L: Layout, const TARGETS: bool>(
                 &mut false,
             );
             if refused.is_none() {
-                out.push(Opt::Cast {
-                    slot,
-                    face: f,
-                    costs,
-                })?;
+                given_conspire::push(s, t, now, slot, f, costs, from, increase, out)?;
             }
             Ok(true)
         },

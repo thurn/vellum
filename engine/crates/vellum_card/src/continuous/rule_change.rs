@@ -23,6 +23,7 @@ mod equip;
 pub mod exile_docs;
 mod exiled;
 mod hand_size;
+pub mod keyword_docs;
 pub mod land_docs;
 pub mod life_docs;
 pub mod loyalty_docs;
@@ -34,6 +35,7 @@ mod record;
 pub mod removal_docs;
 mod shared;
 mod spell_cost;
+mod spell_words;
 pub mod turning_docs;
 mod when;
 mod words;
@@ -348,25 +350,17 @@ pub enum Governed {
     /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     ManaAbilitiesCostLife { of: Objects, life: u8 },
-    /// The spells a filter accepts have emerge, with an emerge cost equal to their mana cost, as
-    /// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost." says
-    /// ([CR 702.119a]): "You may cast this spell by paying [cost] and sacrificing a creature
-    /// rather than paying its mana cost". The filter reads the face being cast. A face with no
-    /// mana cost, a face-down spell included, gets none, and an emerge the face prints stays
-    /// beside it. The players are those who cast the spells. Made with [`When::AsUsual`].
-    /// Herigast, Erupting Nullkite.
-    ///
-    /// [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
+    /// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost."
+    /// [Rules](keyword_docs#grantemerge).
     GrantEmerge { spells: Filter },
-    /// Each card that you own and a filter accepts has madness while it isn't on the battlefield,
-    /// with a madness cost equal to its mana cost (see CR 702.35a), beside any madness it prints.
-    /// Which madness exiled a card is settled as it is discarded, so its owner may still cast it
-    /// after this has ended. Made with [`When::AsUsual`] for "you". Falkenrath Gorger.
+    /// "Each Vampire creature card you own that isn't on the battlefield has madness."
+    /// [Rules](keyword_docs#grantmadness).
     GrantMadness(Filter),
-    /// Each spell that you control and a filter accepts has rebound (see CR 702.88a), beside any it
-    /// prints. Made with [`When::AsUsual`] for "you", and asked as the spell finishes resolving.
-    /// Cast Through Time.
+    /// "Instant and sorcery spells you control have rebound." [Rules](keyword_docs#grantrebound).
     GrantRebound(Filter),
+    /// "Each red or green instant or sorcery spell you cast has conspire."
+    /// [Rules](keyword_docs#grantconspire).
+    GrantConspire(Filter),
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.
