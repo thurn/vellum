@@ -2113,10 +2113,11 @@ Rules for cores:
 - `land`, and a class with a floor, always get one core while they hold none,
   even when processes outside Ignite fill the machine, so a landing and `master`
   always make progress.
-- A `land` request for one core, such as a lint check, that has waited 2
-  seconds for a shared core starts without one, unless the machine is short of
-  memory. At most one such grant for every four shared cores, and at least one,
-  is held at a time.
+
+- A `land` request for one core, such as a lint check, that has waited 2 seconds
+  for a shared core starts without one, unless the machine is short of memory.
+  At most one such grant for every four shared cores, and at least one, is held
+  at a time.
 
 - `tip` and `batch` each have a floor of cores per machine that higher classes
   cannot take while a request of that class waits, so `master` keeps moving and
