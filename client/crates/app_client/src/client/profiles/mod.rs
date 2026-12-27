@@ -74,33 +74,7 @@ impl super::Client {
         if let Some(pool) = self.layer.float_rect(floats::POOL[Side::YOU.index()]) {
             layout.register_viewer_pool(pool);
         }
-        let font_scale = self.settings.font_scale.factor();
-        for (side, state) in update.view.players.sides() {
-            let counters = self
-                .layer
-                .float_rect(floats::PLAYER_COUNTERS[side.index()])
-                .or_else(|| {
-                    let count = state.named_counters.iter().filter(|c| c.count != 0).count();
-                    if count == 0 {
-                        return None;
-                    }
-                    let centre = table.life_centre(side) + table.counter_offset(side);
-                    let height = (kit_base::tokens::type_style::ENERGY_SYMBOL.size * font_scale
-                        + 4.0)
-                        .max(kit_base::tokens::size::PLAYER_COUNTER_WIDTH);
-                    let width = (kit_base::tokens::size::PLAYER_COUNTER_WIDTH * 2.5 * font_scale)
-                        * count as f32;
-                    Some(Rect {
-                        x: centre.x - kit_base::tokens::size::PLAYER_COUNTER_WIDTH / 2.0,
-                        y: centre.y - height / 2.0,
-                        width,
-                        height,
-                    })
-                });
-            if let Some(counters) = counters {
-                layout.register_player_counters(side, counters);
-            }
-        }
+        self.register_player_counters(&mut layout, &update.view);
         let tray = self
             .features
             .prompts
@@ -137,6 +111,40 @@ impl super::Client {
             }
         }
         Some(layout)
+    }
+
+    /// Registers the row of counter badges (such as energy) beside each player's life total,
+    /// where the layer measured it in the last frame. A row that has just appeared was not
+    /// measured, so its size is estimated from how many kinds of counter the player has.
+    fn register_player_counters(&self, layout: &mut PlacementScene, view: &PlayerView) {
+        let table = self.show.table();
+        let font_scale = self.settings.font_scale.factor();
+        for (side, state) in view.players.sides() {
+            let counters = self
+                .layer
+                .float_rect(floats::PLAYER_COUNTERS[side.index()])
+                .or_else(|| {
+                    let count = state.named_counters.iter().filter(|c| c.count != 0).count();
+                    if count == 0 {
+                        return None;
+                    }
+                    let centre = table.life_centre(side) + table.counter_offset(side);
+                    let height = (kit_base::tokens::type_style::ENERGY_SYMBOL.size * font_scale
+                        + 4.0)
+                        .max(kit_base::tokens::size::PLAYER_COUNTER_WIDTH);
+                    let width = (kit_base::tokens::size::PLAYER_COUNTER_WIDTH * 2.5 * font_scale)
+                        * count as f32;
+                    Some(Rect {
+                        x: centre.x - kit_base::tokens::size::PLAYER_COUNTER_WIDTH / 2.0,
+                        y: centre.y - height / 2.0,
+                        width,
+                        height,
+                    })
+                });
+            if let Some(counters) = counters {
+                layout.register_player_counters(side, counters);
+            }
+        }
     }
 
     /// The right edge of the permanents in the back row at the bottom of the table, where the

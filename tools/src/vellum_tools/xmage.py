@@ -170,7 +170,7 @@ class Exporter:
         self.resolver: str | None = None
         self.resolved_spell: str | None = None
         # The (player, stack) last waited on before an assertion in the current Assert run.
-        self.assert_stack: tuple[str, tuple[tuple[str, bool], ...]] | None = None
+        self.assert_stack: tuple[str, list[Json]] | None = None
         # Text of the last activated ability, for resolution-time skip checks.
         self.activated_text: str = ""
         # The resolving object and kind of the last answer, for XMage's untap shortcut.

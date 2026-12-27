@@ -386,7 +386,7 @@ pub struct Forced {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub enter_as_copy: bool,
     /// Whether this forced discard empties the player's hand (`hand_count <= remaining`),
-    /// so XMage auto-discards without prompting.
+    /// so `XMage` discards it without a prompt.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub discards_hand: bool,
     /// The maximum number of modes the modal spell allows when this forced pick is made.
