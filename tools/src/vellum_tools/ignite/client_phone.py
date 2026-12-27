@@ -85,7 +85,8 @@ def command(phone: Phone) -> list[str]:
 def has_std(target: str) -> bool:
     """Whether the toolchain that rust-toolchain.toml pins has the standard library for
     `target`. A new pin installs only the targets that file lists, so a machine can move to
-    it without the phone targets. A `rustc` that gives no answer is left for Cargo to report."""
+    it without the phone targets. A `rustc` that gives no answer is left for Cargo to report.
+    """
     done = subprocess.run(
         ["rustc", "--print", "target-libdir", "--target", target],
         cwd=client_paths.WORKSPACE,
