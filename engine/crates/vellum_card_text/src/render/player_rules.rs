@@ -76,6 +76,12 @@ impl Ctx {
             }));
         }
         self.keeps_playing_at_zero(players, changes, &mut clauses);
+        if changes.contains(PlayerRules::DAMAGE_AS_INFECT) {
+            let who = self.player(players);
+            clauses.push(format!(
+                "all damage is dealt to {who} as though its source had infect"
+            ));
+        }
         if changes.contains(PlayerRules::ONE_DRAW_EACH_TURN) {
             clauses.push(self.stated(players, ("can't", "can't"), |_| {
                 "draw more than one card each turn".to_owned()

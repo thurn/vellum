@@ -52,6 +52,13 @@ fn says_where(filter: Filter) -> bool {
 }
 
 impl Ctx {
+    /// "The exiled creature card's", before what is read of the cards an ability of this permanent
+    /// exiled that pass `filter`.
+    pub(in crate::render) fn exiled_card_that_is(&mut self, filter: Filter) -> String {
+        let card = Kind::Card(None);
+        format!("the exiled {}'s", self.noun(filter, card).singular(card))
+    }
+
     /// The noun of what a count counts in `zone`: "Bird on the battlefield", where the
     /// filter doesn't say whose the Birds are.
     pub(in crate::render) fn counted_noun(&mut self, zone: Zone, filter: Filter) -> Noun {

@@ -38,6 +38,7 @@ mod results;
 mod unlocked_doors;
 
 use crate::filter::foretold_you_own;
+use crate::query::ExiledCards;
 use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
@@ -470,10 +471,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             _,
             vellum_card::Span::ThisTurn,
         )
-        // "The total power of the exiled cards used to craft it" and "the number of colors among"
-        // them: a change to which cards those are marks the results stale while a permanent
-        // reads them ([`Inputs::LINKED`]), as "the exiled card's mana value" does above.
-        | Amount::Power(Objects::ExiledWithThis)
+        // "The number of colors among the exiled cards used to craft it": a change to which cards
+        // those are marks the results stale while a permanent reads them ([`Inputs::LINKED`]), as
+        // "the exiled card's mana value" does above.
         | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
         // "The number of cards exiled with it" (see CR 607.2a), stale with the same input.
         | Amount::Count(Objects::ExiledWithThis)
@@ -484,6 +484,13 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // "For each of its colors", of that permanent: layer 5 has settled them by layer 7, and
         // the attachment marks the results stale.
         | Amount::ColorsOf(Objects::AttachedTo) => Ok(()),
+        // "The total power of the exiled cards used to craft it" and "the exiled creature card's
+        // toughness", stale with the same input.
+        Amount::Power(ref objects) | Amount::Toughness(ref objects)
+            if ExiledCards::of(objects).is_some() =>
+        {
+            Ok(())
+        }
         // "Each other creature you control with the same name as that creature", "each Equipment
         // attached to it", "the number of other Skeletons you control".
         Amount::Count(objects)

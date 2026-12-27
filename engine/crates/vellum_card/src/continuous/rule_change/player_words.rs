@@ -50,6 +50,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             "no loss of the game for having 0 or less life",
         ),
         (
+            PlayerRules::DAMAGE_AS_INFECT,
+            "all damage dealt to them as though its source had infect",
+        ),
+        (
             PlayerRules::CANT_WIN_GAME,
             "a prohibition on winning the game",
         ),

@@ -231,6 +231,10 @@ impl Ctx {
                 && !ability.zones().contains(Zone::Battlefield)
             {
                 self.own_spell_cost(spells, change)
+            } else if matches!(rule.what, Governed::GetCounters(_)) {
+                // "Additional" counters are those after what a resolving effect gave.
+                self.rule_change(rule)
+                    .replacen("get additional ", "get ", 1)
             } else {
                 self.rule_change(rule)
             };
@@ -279,6 +283,13 @@ impl Ctx {
             )
         } else if ability.forbids_spending_mana() {
             (None, "you can't spend mana to cast this spell".to_owned())
+        } else if let Some(types) = ability.spends_only_mana_from() {
+            let sources = self.noun(Filter::Types(types), Kind::Permanent);
+            let sources = sources.plural(Kind::Permanent);
+            (
+                None,
+                format!("spend only mana produced by {sources} to cast this spell"),
+            )
         } else if ability.self_play_zone() == Some(Zone::Graveyard)
             && ability.condition() == Some(&Condition::DISCARDED_THIS_TURN)
         {

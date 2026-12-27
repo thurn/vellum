@@ -145,10 +145,16 @@ impl Ctx {
             return format!("+{power}/+{toughness} for each {one}{beyond}");
         }
         if power != toughness {
+            // "Where X is the exiled creature card's power and Y is its toughness".
+            let toughness = match (power, toughness) {
+                (Amount::Power(of), Amount::Toughness(same)) if of == same => {
+                    "its toughness".to_owned()
+                }
+                _ => self.amount(toughness),
+            };
             return format!(
-                "+X/+Y, where X is {} and Y is {}",
+                "+X/+Y, where X is {} and Y is {toughness}",
                 self.amount(power),
-                self.amount(toughness)
             );
         }
         // "-1/-1 for each modified creature you controlled as you cast this spell".

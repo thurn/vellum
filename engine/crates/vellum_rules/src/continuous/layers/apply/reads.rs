@@ -69,7 +69,12 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ManaValue(Objects::Those | Objects::ExiledWithThis)
             // The cards exiled with the permanent, which no layer changes. What a power defined
             // by one of those cards counts is settled before layer 7a, where this is read.
-            | Amount::Power(Objects::ExiledWithThis)
+            | Amount::Power(
+                Objects::ExiledWithThis | Objects::Matching(&Objects::ExiledWithThis, _),
+            )
+            | Amount::Toughness(
+                Objects::ExiledWithThis | Objects::Matching(&Objects::ExiledWithThis, _),
+            )
             | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
             | Amount::Count(Objects::ExiledWithThis)
             // The counters on the permanent that the one with the ability is attached to.

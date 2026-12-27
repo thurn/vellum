@@ -4,6 +4,7 @@
 //! Implements: none. An amount has no rule of its own: `apply` says when each layer reads one.
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::query::{ExiledCards, PtStat};
 use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 
 use vellum_card::{Amount, Stat, Zone};
@@ -44,18 +45,14 @@ pub(super) fn defined<L: Layout>(
         Amount::ManaValue(Objects::Those) => {
             usize::try_from(s.mana_value(t, read_member(member))).map_err(|_| Full::here())?
         }
-        // "The total power of the exiled cards used to craft it" (see CR 702.167c). A card there
-        // whose own ability defines its power counts what the layers so far have left.
-        Amount::Power(Objects::ExiledWithThis) => {
-            let full = std::cell::Cell::new(None);
-            let power =
-                s.exiled_power_by(t, exiling(s, by, member), &|card, amount, you, words| {
-                    of_card(s, t, (card, amount), you, words).unwrap_or_else(|error| {
-                        full.set(Some(error));
-                        0
-                    })
-                });
-            full.get().map_or(Ok(power), Err)?
+        // "The total power of the exiled cards used to craft it" (see CR 702.167c), "the exiled
+        // creature card's toughness" (see CR 607.2a). A card there whose own ability defines its
+        // power counts what the layers so far have left.
+        Amount::Power(ref objects) if let Some(cards) = ExiledCards::of(objects) => {
+            exiled_total(s, t, exiling(s, by, member), (cards, PtStat::Power))?
+        }
+        Amount::Toughness(ref objects) if let Some(cards) = ExiledCards::of(objects) => {
+            exiled_total(s, t, exiling(s, by, member), (cards, PtStat::Toughness))?
         }
         // "The exiled card's mana value", which no layer changes.
         Amount::ManaValue(Objects::ExiledWithThis) => {
@@ -481,6 +478,26 @@ fn of_card<L: Layout>(
         at: None,
     };
     defined(s, t, amount, owner, Some(card))
+}
+
+/// The total power or toughness of `cards` exiled with `source`, each as the layers so far have left
+/// what its own ability counts.
+#[cold]
+#[inline(never)]
+fn exiled_total<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    cards: (ExiledCards, PtStat),
+) -> Result<usize, Full> {
+    let full = std::cell::Cell::new(None);
+    let total = s.exiled_total_by(t, source, cards, &|card, amount, you, words| {
+        of_card(s, t, (card, amount), you, words).unwrap_or_else(|error| {
+            full.set(Some(error));
+            0
+        })
+    });
+    full.get().map_or(Ok(total), Err)
 }
 
 /// The object whose exiled cards an amount reads: the permanent whose ability `by` reads, or the

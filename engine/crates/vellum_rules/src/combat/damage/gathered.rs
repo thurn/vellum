@@ -127,7 +127,11 @@ impl<L: Layout> Gathered<L> {
     /// loss on the first row for each player. Damage from sources with infect gives
     /// poison counters instead (CR 120.3b). What the loss may leave of a life total
     /// ([`life_floor`]) is read here, before any of the damage is dealt.
-    fn losses(&self, game: &mut Game<'_, L>) -> Result<Vec<(Seat, LifeLoss<L>)>, Full> {
+    fn losses(
+        &self,
+        game: &mut Game<'_, L>,
+        infect_players: u8,
+    ) -> Result<Vec<(Seat, LifeLoss<L>)>, Full> {
         let mut totals: Vec<(Seat, LifeLoss<L>)> = Vec::new();
         let floors = game.table.can(Capability::DamageLifeFloor);
         let lethal = (game.table.replaces_any())
@@ -138,7 +142,9 @@ impl<L: Layout> Gathered<L> {
         for row in &self.rows {
             if let Recipient::Player(player) = row.to {
                 let keywords = super::source_abilities(game.state, game.table, row.source).0;
-                if !keywords.contains(vellum_card::Keywords::INFECT) {
+                if !keywords.contains(vellum_card::Keywords::INFECT)
+                    && (infect_players & (1 << player.index()) == 0)
+                {
                     if let Some((_, total)) = totals.iter_mut().find(|(p, _)| *p == player) {
                         total.amount =
                             (total.amount.checked_add(row.amount)).ok_or_else(Full::here)?;
@@ -209,18 +215,29 @@ impl<L: Layout> Gathered<L> {
         mut before: impl FnMut(&Game<'_, L>, Row<L>) -> T,
         mut dealt: impl FnMut(&mut Game<'_, L>, Row<L>, Option<Seat>, T) -> Result<(), Full>,
     ) -> Result<(), Full> {
-        let mut losses = self.losses(game)?;
+        let infect_players = super::as_counters::infect_players(game)?;
+        let mut losses = self.losses(game, infect_players)?;
         for row in std::mem::take(&mut self.rows) {
-            let loss = match row.to {
-                Recipient::Player(p) => losses
-                    .iter_mut()
-                    .find(|(seat, _)| *seat == p)
-                    .map(|(_, total)| std::mem::replace(total, LifeLoss::NONE)),
-                Recipient::Permanent(_) => None,
+            let (loss, as_infect) = match row.to {
+                Recipient::Player(p) => (
+                    losses
+                        .iter_mut()
+                        .find(|(seat, _)| *seat == p)
+                        .map(|(_, total)| std::mem::replace(total, LifeLoss::NONE)),
+                    Some(infect_players & (1 << p.index()) != 0),
+                ),
+                Recipient::Permanent(_) => (None, None),
             };
             let noted = before(game, row);
-            let (amount, to, lifelink) =
-                apply::<L, false>(game, row.source, row.to, row.amount, self.combat, loss)?;
+            let (amount, to, lifelink) = apply::<L, false>(
+                game,
+                row.source,
+                row.to,
+                row.amount,
+                self.combat,
+                loss,
+                as_infect,
+            )?;
             let row = Row { to, amount, ..row };
             dealt(game, row, lifelink, noted)?;
         }

@@ -734,7 +734,14 @@ impl Ctx {
             Amount::Power(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total power of {}", self.counted_objects(objects))
             }
-            Amount::Toughness(objects @ Objects::All { .. }) => {
+            // "The exiled creature card's power".
+            Amount::Power(Objects::Matching(&Objects::ExiledWithThis, filter)) => {
+                format!("{} power", self.exiled_card_that_is(filter))
+            }
+            Amount::Toughness(Objects::Matching(&Objects::ExiledWithThis, filter)) => {
+                format!("{} toughness", self.exiled_card_that_is(filter))
+            }
+            Amount::Toughness(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total toughness of {}", self.counted_objects(objects))
             }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),

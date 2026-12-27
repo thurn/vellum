@@ -1,14 +1,45 @@
-//! What the cards exiled with one source have: their number, types, colors, and total power and
-//! mana value.
+//! What the cards exiled with one source have: their number, types, colors, and total power,
+//! toughness and mana value.
 //!
 //! Implements: none. Reads the exile zone; other modules own the rules that link the cards.
 
-use vellum_card::{Amount, Types, Words};
+use vellum_card::{Amount, Filter, Objects, Types, Words};
 
 use super::CardAmount;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
+
+/// Which of the cards exiled with a permanent an amount reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExiledCards {
+    /// "The exiled cards used to craft it": [`Objects::ExiledWithThis`].
+    Every,
+    /// "The exiled creature card": those of one of these card types in exile, named by
+    /// [`Objects::Matching`]. A land that was a creature as it was exiled is not one.
+    OfType(Types),
+}
+
+impl ExiledCards {
+    /// The exiled cards that `objects` names, if they are what the layers can read.
+    #[must_use]
+    pub const fn of(objects: &Objects) -> Option<ExiledCards> {
+        if matches!(objects, Objects::ExiledWithThis) {
+            Some(ExiledCards::Every)
+        } else if let Objects::Matching(Objects::ExiledWithThis, Filter::Types(types)) = objects {
+            Some(ExiledCards::OfType(*types))
+        } else {
+            None
+        }
+    }
+}
+
+/// Which of a card's two combat numbers a total adds up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PtStat {
+    Power,
+    Toughness,
+}
 
 impl<L: Layout> State<L> {
     /// The number of card types among the cards exiled with `source` (see
@@ -23,11 +54,7 @@ impl<L: Layout> State<L> {
             if self.object(slot).is_token() {
                 continue;
             }
-            types = types.union(if t.can(Capability::OtherZoneCharacteristics) {
-                self.types_without_reach(t, slot)
-            } else {
-                self.definition(slot).face(t).types
-            });
+            types = types.union(self.types_in_exile(t, slot));
         }
         types.0.count_ones()
     }
@@ -48,38 +75,52 @@ impl<L: Layout> State<L> {
         count
     }
 
-    /// The total power of the cards exiled with `source` (see [CR 702.167c]): "An ability of a
-    /// permanent may refer to the exiled cards used to craft it." Each has the power it has in
-    /// exile, where its characteristic-defining ability applies (see [CR 604.3]):
-    /// "Characteristic-defining abilities function in all zones." A token is not a card. A total
-    /// below 0 counts as 0, as every [`Amount`] does.
+    /// The total power or toughness, as `stat` says, of the `cards` exiled with `source` (see
+    /// [CR 702.167c]): "An ability of a permanent may refer to the exiled cards used to craft it."
+    /// Each has what it has in exile, where its characteristic-defining ability applies (see
+    /// [CR 604.3]): "Characteristic-defining abilities function in all zones." So does a
+    /// noncreature card with a printed power and toughness, such as a Vehicle (see CR 208.3). A
+    /// token is not a card. A total below 0 counts as 0, as every [`Amount`] does.
     ///
     /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
     /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
     #[cold]
     #[inline(never)]
-    pub fn exiled_power(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
-        self.exiled_power_by(t, source, &|slot, amount, you, words| {
+    pub fn exiled_total(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        cards: ExiledCards,
+        stat: PtStat,
+    ) -> usize {
+        self.exiled_total_by(t, source, (cards, stat), &|slot, amount, you, words| {
             self.defined(t, slot, amount, you, words)
         })
     }
 
-    /// [`State::exiled_power`] with the amounts of each card's own abilities read by `defined`,
+    /// [`State::exiled_total`] with the amounts of each card's own abilities read by `defined`,
     /// which the layers call as they apply.
-    pub fn exiled_power_by(
+    pub fn exiled_total_by(
         &self,
         t: &GameTable,
         source: ObjectRef<L>,
+        (cards, stat): (ExiledCards, PtStat),
         defined: CardAmount<'_, L>,
     ) -> usize {
         use crate::layout::Number as _;
         let total = (self.exiled_with(t, source).iter())
             .filter(|&slot| !self.object(slot).is_token())
+            .filter(|&slot| match cards {
+                ExiledCards::Every => true,
+                ExiledCards::OfType(types) => self.types_in_exile(t, slot).intersects(types),
+            })
             .map(|slot| {
                 let read = |amount: &Amount, you, words: &Words| defined(slot, amount, you, words);
-                self.trace_pt_by(t, slot, &read, &mut |_, _, _| {})
-                    .0
-                    .to_i64()
+                let (power, toughness) = self.trace_pt_by(t, slot, &read, &mut |_, _, _| {});
+                match stat {
+                    PtStat::Power => power.to_i64(),
+                    PtStat::Toughness => toughness.to_i64(),
+                }
             })
             .fold(0, i64::saturating_add);
         usize::try_from(total).unwrap_or(0)
@@ -99,6 +140,14 @@ impl<L: Layout> State<L> {
             .map(|slot| self.mana_value(t, slot))
             .fold(0, u64::saturating_add);
         usize::try_from(total).unwrap_or(usize::MAX)
+    }
+
+    fn types_in_exile(&self, t: &GameTable, slot: L::Slot) -> Types {
+        if t.can(Capability::OtherZoneCharacteristics) {
+            self.types_without_reach(t, slot)
+        } else {
+            self.definition(slot).face(t).types
+        }
     }
 
     /// The number of colors among the cards exiled with `source`, at most five (see

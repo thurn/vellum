@@ -12,6 +12,7 @@ use crate::trigger::Trigger;
 
 mod each_turn;
 mod kinds;
+mod spend_only;
 pub use each_turn::EachTurnCast;
 pub(super) use kinds::OfKind;
 
@@ -54,6 +55,7 @@ impl OfKind {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -136,6 +138,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -245,6 +248,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -356,6 +360,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -446,6 +451,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -516,6 +522,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -637,6 +644,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -684,6 +692,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -735,6 +744,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -786,6 +796,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity

@@ -358,6 +358,9 @@ impl Capability {
             if a.forbids_spending_mana() {
                 found |= Capability::CantSpendMana.bit();
             }
+            if a.spends_only_mana_from().is_some() {
+                found |= Capability::MarksMana.bit();
+            }
             if a.self_cast_zone() == Some(vellum_card::Zone::Graveyard)
                 || a.self_cast_using()
                     .is_some_and(|(zone, _)| zone == vellum_card::Zone::Graveyard)
