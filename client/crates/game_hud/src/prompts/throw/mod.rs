@@ -12,7 +12,7 @@ use std::convert::Infallible;
 pub use flight::{Card, Flight};
 use game_table::faces::CARD_BACK;
 use glam::Vec2;
-use kit_base::tokens::{color, space, type_style};
+use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::Role;
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Anchor, Element, Shown, row, text};
@@ -250,7 +250,7 @@ impl Feature for Throw {
             };
             let mut element = button(&control.label)
                 .min_width(layout.target.max(space::L))
-                .height(layout.target)
+                .height(size::BUTTON_HEIGHT.max(layout.target))
                 .on_press(message(control.grip));
             element.enabled = control.enabled;
             element.anchor = Some(Anchor::Point(point, Vec2::new(pivot, 0.5)));
