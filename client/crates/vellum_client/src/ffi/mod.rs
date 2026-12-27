@@ -35,6 +35,8 @@ use std::sync::{Arc, OnceLock};
 use library_log::LibraryLog;
 use vellum_host::NativeSurface;
 
+#[cfg(feature = "tools")]
+pub use crate::updates::disable_updater_for_test;
 pub use exports::*;
 #[cfg(target_os = "android")]
 use new::{Start, start_client};

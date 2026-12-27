@@ -49,6 +49,7 @@ fn fullscreen_resolution_survives_resize_and_library_restart() {
     let (sender, _woke) = channel();
     let mut config = computer_config(&sender, std::ptr::null());
     config.data_dir = path.as_ptr();
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config and handoff bytes live through startup. Both clients are used
     // on their owning thread and the wake sender outlives them.
     unsafe {
@@ -233,6 +234,7 @@ fn computer_app_in_a_child_process() {
             .expect("the path has no NUL byte");
     let (sender, woke) = channel::<u64>();
     let config = computer_config(&sender, version_dir.as_ptr());
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config is whole, `version_dir` lives for the call, and the callback's sender
     // outlives the app, which is closed below.
     let app = unsafe { vellum_client_new_with_language(&raw const config, c"en-US".as_ptr()) };

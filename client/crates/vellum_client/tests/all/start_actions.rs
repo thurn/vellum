@@ -176,6 +176,7 @@ impl App {
             memory_bytes: 0,
             native_text_entry: 0,
         };
+        vellum_client::ffi::disable_updater_for_test();
         // SAFETY: the config's strings live for the call, and the wake context is boxed and
         // outlives the app, which `Drop` closes.
         let app = unsafe { vellum_client_new(&raw const config) };

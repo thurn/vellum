@@ -80,6 +80,7 @@ fn startup(test: &str, mode: u32, limits: Limits) {
     };
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     let layer = objc2_quartz_core::CAMetalLayer::new();
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config, path and any native layer outlive the client, used on one thread.
     unsafe {
         let app = vellum_client_new(&raw const config);
