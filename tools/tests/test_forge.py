@@ -3419,3 +3419,40 @@ def test_a_printed_loyalty_of_x_is_none_to_place() -> None:
     """Exporting a set with Nissa, Steward of Elements failed on her printed "X"."""
     name = "Nissa, Steward of Elements"
     assert forge.card_faces(card_store.STORE, [name])[name].loyalty is None
+
+
+def test_resolve_cast_before_assert_resolves_silent_cast() -> None:
+    from vellum_tools import forge_positions
+
+    steps: list[dict[str, object]] = []
+    actions: list[dict[str, object]] = [
+        {"action": "Cast"},
+        {"action": "Assert"},
+    ]
+    trace: list[dict[str, object]] = [
+        {"kind": "Priority", "stack": [{"name": "Nim Abomination"}]},
+        {"kind": "Priority", "stack": [{"name": "Nim Abomination"}]},
+    ]
+    forge_positions.resolve_cast_before(steps, {"op": "assert"}, actions, trace, 1)
+    assert steps == [{"op": "resolve", "stack": 2}]
+    advanced: list[dict[str, object]] = [{"op": "advance", "stack": 0}]
+    forge_positions.resolve_cast_before(advanced, {"op": "assert"}, actions, trace, 1)
+    assert advanced == [{"op": "advance", "stack": 0}]
+
+
+def test_refuse_sacrifice_x_cast_rejects_mana_value_x_sacrifice() -> None:
+    from vellum_tools import card_facts, forge_casting
+
+    cards = card_facts.Cards(
+        {},
+        {
+            "Nahiri's Sacrifice": (
+                "As an additional cost to cast this spell, sacrifice an artifact "
+                "or creature with mana value X."
+            )
+        },
+    )
+    with pytest.raises(card_facts.Unsupported, match="sacrifice cost sets X"):
+        forge_casting.refuse_sacrifice_x_cast(
+            {"op": "cast", "card": "Nahiri's Sacrifice"}, cards
+        )

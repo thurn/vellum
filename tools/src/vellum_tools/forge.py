@@ -31,7 +31,6 @@ from .forge_payment import (
     refuse_unexported_pick,
     replays_plan,
     resolve_after_choice,
-    resolved_in_cast,
     resolved_silently,
     sick_setup,
     starts_payment,
@@ -44,6 +43,7 @@ from .forge_positions import (
     last_setup_choice,
     place,
     payment_doubt,
+    resolve_cast_before,
 )
 from .moved_counters import add_moved, replays_move
 from .oracle_choices import forge_purpose
@@ -78,6 +78,7 @@ from .forge_casting import (
     casting_option,
     melded,
     placed_face,
+    refuse_sacrifice_x_cast,
     resolves,
     splices_onto_cast,
 )
@@ -711,6 +712,7 @@ def export(
                             "keep_by_type_category", []
                         )
                 if converted is not None and starts_payment(converted):
+                    refuse_sacrifice_x_cast(converted, described)
                     if converted.get("cost") == "Escape":
                         graveyard = cast(
                             "list[int] | None", position.get("graveyard_cards")
@@ -758,22 +760,7 @@ def export(
                 if converted is None:
                     unchecked += 1
                 else:
-                    if (
-                        converted["op"] == "resolve"
-                        and i > 0
-                        and resolved_in_cast(actions, trace, i)
-                        and i + 1 < len(trace)
-                        and trace[i + 1].get("kind") == "Priority"
-                    ):
-                        # The spell cast just before, perhaps with targets answered as it
-                        # was cast, resolved as it was cast in Vellum, and Forge's stack
-                        # still holds it: the harness resolves it first,
-                        # down to the stack Vellum had as the Resolve began. Only where the
-                        # Resolve ends at a priority: one that stops at a choice while an
-                        # ability resolves leaves the rest of the stack to later steps.
-                        converted["stack"] = len(
-                            cast(list[JsonObject], trace[i].get("stack", []))
-                        )
+                    resolve_cast_before(steps, converted, actions, trace, i)
                     place(converted, position)
                     if (
                         purpose == "resolving-mana-color"

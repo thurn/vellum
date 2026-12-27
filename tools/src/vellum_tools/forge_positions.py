@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import cast
 
 from .card_facts import Unsupported, payment_position
-from .forge_payment import payment
+from .forge_payment import payment, resolved_in_cast
 from .payment_trace import paying_position
 
 JsonObject = dict[str, object]
@@ -201,3 +201,30 @@ def payment_doubt(
     }
     missing = sorted(str(name) for name in paid - scripted - substitutes)
     return f"a payment with {', '.join(missing)}" if missing else None
+
+
+def resolve_cast_before(
+    steps: list[JsonObject],
+    converted: JsonObject,
+    actions: Sequence[JsonObject],
+    trace: Sequence[JsonObject],
+    index: int,
+) -> None:
+    """Resolve a spell that resolved as it was cast in Vellum before a scripted Resolve or Assert."""
+    if index <= 0 or not resolved_in_cast(actions, trace, index):
+        return
+    remaining = len(cast(list[JsonObject], trace[index].get("stack", [])))
+    if converted["op"] == "assert":
+        if not steps or steps[-1]["op"] != "advance":
+            steps.append({"op": "resolve", "stack": remaining + 1})
+    elif (
+        converted["op"] == "resolve"
+        and index + 1 < len(trace)
+        and trace[index + 1].get("kind") == "Priority"
+    ):
+        # The spell cast just before, perhaps with targets answered as it was cast, resolved
+        # as it was cast in Vellum, and Forge's stack still holds it: the harness resolves it
+        # first, down to the stack Vellum had as the Resolve began. Only where the Resolve
+        # ends at a priority: one that stops at a choice while an ability resolves leaves the
+        # rest of the stack to later steps.
+        converted["stack"] = remaining

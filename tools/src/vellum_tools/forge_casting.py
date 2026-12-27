@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import cast
 
 from .casting_facts import (
@@ -144,3 +145,14 @@ def resolves(steps: list[dict[str, object]]) -> bool:
         and last.get("purpose") == "priority"
         and cast("dict[str, object]", last["pick"])["pick"] == "Pass"
     )
+
+
+def refuse_sacrifice_x_cast(step: dict[str, object], cards: Cards) -> None:
+    """Refuses a cast whose sacrifice additional cost sets X from the sacrificed permanent's
+    mana value: Forge asks for X before paying that sacrifice cost."""
+    if step["op"] == "cast" and re.search(
+        r"sacrifice [^.\n]*with mana value X",
+        cards.oracle.get(cast(str, step["card"]), ""),
+        re.I,
+    ):
+        raise Unsupported("a spell whose sacrifice cost sets X from its mana value")

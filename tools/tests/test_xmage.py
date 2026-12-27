@@ -5798,6 +5798,8 @@ def test_forced_discard_precedes_the_madness_decline(
     pick = {
         "action": "Answer",
         "player": 0,
+        "turn": 1,
+        "step": "PrecombatMain",
         "kind": "ChooseObject",
         "purpose": "discard",
         "pick": {"pick": "Card", "card": "Island"},
@@ -5820,7 +5822,7 @@ def test_forced_discard_precedes_the_madness_decline(
     writer.hand_cards.unoffered_madness.append("playerA")
     xmage_answer.forced_answers(writer, p)
     assert export.body == [
-        'setChoice(playerA, "Island");',
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Island");',
         "setChoice(playerA, false);",
     ]
 
@@ -5856,4 +5858,45 @@ def test_a_morph_that_reveals_a_card_is_named_by_its_printed_cost() -> None:
     assert (
         xmage_java.turn_face_up_rule(cards, "Watcher", "{2}{W}", morphed=True)
         == "Reveal a white card in your hand: Turn"
+    )
+
+
+def test_waterbend_picks_next_skips_assertions_before_x() -> None:
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[
+            {"action": "Activate"},
+            {"action": "Assert"},
+            {"kind": "X"},
+            {"kind": "ManaPayment"},
+        ],
+        trace=[
+            position(purpose="priority"),
+            position(purpose="x"),
+            position(purpose="x"),
+            position(purpose="waterbend"),
+        ],
+    )
+    assert xmage_waterbend.picks_next(cast(Any, exporter))
+
+
+def test_tapped_setup_permanent_uses_an_alias_for_tap_at_start() -> None:
+    cards = card_facts.Cards(
+        {"Tormod's Crypt": {"shape": "Single", "faces": [{"name": "Tormod's Crypt"}]}}
+    )
+    lines = xmage_java.battlefield_card(
+        fixture_faces(),
+        cards,
+        "playerA",
+        {"card": "Tormod's Crypt", "face": 0, "tapped": True, "counters": None},
+        "PrecombatMain",
+        1,
+    )
+    assert (
+        'addCard(Zone.BATTLEFIELD, playerA, "Tormod\'s Crypt@vellum_tap_playerA_1", 1, false);'
+        in lines
+    )
+    assert (
+        'tapAtStart(playerA, PhaseStep.PRECOMBAT_MAIN, "vellum_tap_playerA_1");'
+        in lines
     )

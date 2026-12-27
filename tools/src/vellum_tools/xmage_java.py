@@ -592,7 +592,9 @@ def battlefield_card(
     saga = lore is not None or name in faces.sagas
     clear = riot or (not saga and counts_on_entering(cards, name))
     silent_alias = source_alias or (
-        f"vellum_counters_{who}_{index}" if clear or counters is not None else None
+        f"vellum_counters_{who}_{index}"
+        if clear or counters is not None
+        else f"vellum_tap_{who}_{index}" if retap else None
     )
     if saga:
         alias = source_alias or f"vellum_lore_{who}_{index}"
@@ -609,7 +611,9 @@ def battlefield_card(
         added = java_string(f"{name}@{alias}") if alias else quoted
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});")
     if retap:
-        lines.append(f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {quoted});")
+        lines.append(
+            f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {java_string(alias) if alias else quoted});"
+        )
     elif not permanent["tapped"] and (
         "enters tapped" in cards.oracle.get(name, "") or taps_others(cards)
     ):

@@ -29,7 +29,11 @@ def picks_next(exporter: Exporter) -> bool:
     for i in range(exporter.index + 1, len(exporter.trace)):
         if _picks_at(exporter, i):
             return True
-        if i >= len(exporter.actions) or exporter.actions[i].get("kind") not in (
+        if i >= len(exporter.actions):
+            break
+        if exporter.actions[i].get("action") == "Assert":
+            continue
+        if exporter.actions[i].get("kind") not in (
             "X",
             "Target",
             "TargetCount",

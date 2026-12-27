@@ -316,7 +316,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** A setup alias follows the permanent even when XMage lists its abilities in another order. */
         private boolean matchesSource(Game game, Ability ability, String selector, boolean trigger) {
             if (selector.startsWith("vellum_source_")) {
-                return setupPermanent(selector, game).getId().equals(ability.getSourceId());
+                UUID id = getAliasByName(selector);
+                if (id == null) {
+                    return false;
+                }
+                if (id.equals(ability.getSourceId())) {
+                    return true;
+                }
+                Card card = game.getCard(id);
+                return card instanceof DoubleFacedCard
+                        && ((DoubleFacedCard) card).getLeftHalfCard().getId().equals(ability.getSourceId());
             }
             MageObject source = ability.getSourceObject(game);
             if (!trigger) {
@@ -648,6 +657,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     target.addTarget(material, source, game);
                 }
                 return true;
+            }
+            if (target.getMinNumberOfTargets() == 0
+                    && getTargets().isEmpty()
+                    && target.possibleTargets(getId(), source, game).isEmpty()) {
+                return false;
             }
             return super.chooseTarget(outcome, target, source, game);
         }
@@ -2053,10 +2067,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      */
     protected void tapAtStart(TestPlayer player, PhaseStep step, String name) {
         runCode("tap " + name + " at the start", 1, step, player, (info, who, game) -> {
-            Permanent untapped = controlled(who, name).stream()
-                    .filter(p -> !p.isTapped())
-                    .findFirst()
-                    .orElse(null);
+            Permanent untapped = name.startsWith("vellum_")
+                    ? ((VellumTestPlayer) player).setupPermanent(name, game)
+                    : controlled(who, name).stream()
+                            .filter(p -> !p.isTapped())
+                            .findFirst()
+                            .orElse(null);
             Assert.assertNotNull(who.getName() + " controls no untapped " + name, untapped);
             untapped.setTapped(true);
         });
