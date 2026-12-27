@@ -16,8 +16,8 @@ use vellum_engine::event::{Event, LossCause, Tagged};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::{ObjectRef, StackEntry, StackItem};
 use vellum_engine::{
-    CardTable, Choice, Decision, DecisionKind, GameTable, Large, Outcome, PlayerSet, Profile,
-    Relayout, Seat, State, observe,
+    CardTable, Choice, Decision, GameTable, Large, Outcome, PlayerSet, Profile, Relayout, Seat,
+    State, observe,
 };
 use vellum_search::{AgentDecision, Budget, GameAgent};
 
@@ -658,10 +658,7 @@ impl Game {
         self.keep_undo_point(continuation);
         match open {
             Open::Decision(d) => {
-                // Madness starts its cast during the trigger's resolution (CR 702.35a).
-                let madness = d.prompt.purpose == vellum_engine::card::Purpose::Madness
-                    && d.candidates.option(answer.choice) == Some(vellum_engine::Opt::Yes);
-                let before = (d.kind == DecisionKind::Priority || madness).then(|| BeforeCast {
+                let before = Self::starts_cast(&d, answer.choice).then(|| BeforeCast {
                     state: self.undo.back().expect("a point just kept").state.clone(),
                     at: self.at.clone(),
                     answered: self.answered.clone(),

@@ -8,8 +8,8 @@ use super::hear::Cause;
 use super::{Act, Fact, Subject, web_slinging};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    Candidate, Counter, CounterView, Facing, GameEvent, ObjectRecord, ObjectView, PlayerView, Side,
-    StackItem, Status, TargetRef, Why, ZoneName, ZoneRef,
+    Candidate, Counter, CounterView, Facing, GameEvent, ObjectRecord, ObjectView, PaidCost,
+    PlayerView, Side, StackItem, Status, TargetRef, Why, ZoneName, ZoneRef,
 };
 
 /// The order a view lists an object's counters in.
@@ -511,6 +511,17 @@ impl Builder<'_> {
             }
             ZoneName::Battlefield => !to_library,
             _ if resolves_into_library(from, to, why) => false,
+            // A resolving spell can leave a card in exile for a later cast, as rebound
+            // does. Show both players where the card went before the next choice.
+            // A flashback or jump-start cost instead exiles the spent spell.
+            ZoneName::Stack if to == ZoneName::Exile && why == Why::Resolve => {
+                self.table.stack.iter().any(|entry| {
+                    matches!(&entry.item, StackItem::Spell { slot, paid, .. }
+                    if *slot == object.slot && paid.iter().any(|cost| {
+                        matches!(cost, PaidCost::Flashback | PaidCost::JumpStart)
+                    }))
+                })
+            }
             ZoneName::Stack => !own_spell_back,
             _ => still && to == ZoneName::Library,
         };

@@ -22,3 +22,50 @@ pub static CARD: CardDef = Printed::ArtfulManeuver
         Ability::rebound(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SPELL: &str = Card::ArtfulManeuver;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Artful Maneuver rebounds with a new target across the table")
+            .at(1, P0, TurnStep::End)
+            .battlefield(P0, &[Card::Plains, Card::Plains, Prop::Vanilla])
+            .hand(P0, &[SPELL])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(SPELL),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.pt(Prop::Vanilla, 4, 3),
+                ME.has(Zone::Exile, SPELL, 1),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.answers(DecisionKind::Attacker, Pick::Done),
+                advance_to(3, TurnStep::Upkeep),
+                ME.pt(Prop::Vanilla, 2, 1),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, SPELL),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                THEM.pt(Prop::GreenCreature, 4, 4),
+                ME.has(Zone::Exile, SPELL, 0),
+                ME.has(Zone::Graveyard, SPELL, 1),
+            ]),
+        Scenario::new("Declining rebound leaves Artful Maneuver in exile")
+            .at(1, P0, TurnStep::End)
+            .battlefield(P0, &[Card::Plains, Card::Plains, Prop::Vanilla])
+            .hand(P0, &[SPELL])
+            .actions(&[
+                ME.casts(SPELL),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.answers(DecisionKind::CastOffer, Pick::Pass),
+                ME.has(Zone::Exile, SPELL, 1),
+                ME.pt(Prop::Vanilla, 2, 1),
+            ]),
+    ];
+}

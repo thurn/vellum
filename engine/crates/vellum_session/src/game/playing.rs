@@ -180,7 +180,7 @@ impl Game {
                 }
             }
             // Once a cast is complete, or another player decides, it can no longer be taken back.
-            if !matches!(&step, Some(Step::Decide(d)) if self.human_decides(d.decider) && self.casting())
+            if !matches!(&step, Some(Step::Decide(d)) if self.human_decides(d.decider) && self.still_casting())
             {
                 self.before_cast = None;
             }

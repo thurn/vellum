@@ -101,6 +101,7 @@ mod processing;
 mod promotion;
 mod prompt;
 mod protocol_facts;
+mod rebound;
 mod refused;
 mod replacement_saves;
 mod resume_folder;
