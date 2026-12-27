@@ -9010,5 +9010,11 @@
     "card": "Chandra, Pyromaster",
     "scenario": "a copy of Pyromaster's ability moves to a player with no creature",
     "gap": "The script does not finish in XMage once Lithoform Engine's copy chooses its new target: XMage ends the test with scripted actions left over ('must have 0 actions but found 57'). Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unexpected Results",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Unexpected Results shuffles the library and reveals the top card. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives, so Forge revealed a land and returned Unexpected Results to hand while Vellum did not."
   }
 ]

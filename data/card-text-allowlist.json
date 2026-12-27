@@ -9556,5 +9556,30 @@
     "extra": [
       "saheeli"
     ]
+  },
+  "Devour Flesh": {
+    "reason": "wording",
+    "note": "Saying \"that player gains life equal to the sacrificed creature's toughness\" names the same player and the same creature as \", then gains life equal to that creature's toughness\".",
+    "missing": [],
+    "extra": [
+      "sacrificed"
+    ]
+  },
+  "Structural Collapse": {
+    "reason": "wording",
+    "note": "Rendering the artifact and land sacrifices as two consecutive sentences instructs the same player to sacrifice an artifact and a land before taking 2 damage.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, deal -> sacrifice, sacrifice, deal"
+  },
+  "Unexpected Results": {
+    "reason": "wording",
+    "note": "The renderer splits shuffling and revealing into two sentences and writes \"return it to the battlefield under your control\" where Oracle says \"put it onto the battlefield\"; both move the revealed land card to your battlefield and bounce Unexpected Results.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
   }
 }
