@@ -1,5 +1,5 @@
-//! What a choice of costs chooses among, and a choice between a sacrifice and mana, offered as an
-//! effect resolves.
+//! What a choice of costs chooses among, and a choice between a sacrifice and mana or life,
+//! offered as an effect resolves.
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::ids::Zone;
@@ -38,6 +38,44 @@ impl CostPart {
 }
 
 impl Cost {
+    /// The ways of "unless that player sacrifices a creature of their choice or pays 3 life",
+    /// where this cost is that choice and nothing more, and what the permanent to sacrifice must
+    /// be. The ways are in the card's order. Only an [`crate::Effect::Unless`] takes it.
+    #[must_use]
+    pub const fn sacrifice_or_life(&self) -> Option<(&'static [Cost], Chosen)> {
+        let [CostPart::OneOf(ways)] = self.parts() else {
+            return None;
+        };
+        let ways: &'static [Cost] = ways;
+        let [first, second] = ways else {
+            return None;
+        };
+        let (sacrifice, life) = if matches!(first.parts(), [CostPart::Life(_)]) {
+            (second, first)
+        } else {
+            (first, second)
+        };
+        let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = sacrifice.parts() else {
+            return None;
+        };
+        if !matches!(
+            chosen,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(1),
+                other: false,
+                ..
+            }
+        ) || !matches!(life.parts(), [CostPart::Life(1..)])
+            || !self.mana.is_empty()
+            || !sacrifice.mana.is_empty()
+            || !life.mana.is_empty()
+        {
+            return None;
+        }
+        Some((ways, *chosen))
+    }
+
     /// The two ways of "you may sacrifice a Food or pay {2}{W}", where this cost is that choice
     /// and nothing more: what the permanent to sacrifice must be, and the mana. The mana is not
     /// zero and has no {X} and no Phyrexian symbol. An effect offers such a cost as it resolves

@@ -36,7 +36,8 @@ impl<L: Layout> Policy<'_, L> {
 
     /// Whether and how to pay "you may discard a card or pay {2}": the mana where it is offered,
     /// which keeps the card, else the way that costs the least of what the seat can spare
-    /// ([`Self::spared`]), else neither.
+    /// ([`Self::spared`]), else life while more than 5 would be left, as for any other "unless",
+    /// else neither.
     pub(super) fn may_pay_either(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
         let costs = self
             .obs
@@ -47,6 +48,10 @@ impl<L: Layout> Policy<'_, L> {
                 match costs.get(usize::from(way.to_u8_saturating()))?.parts() {
                     [] => Some(i32::MAX),
                     [CostPart::Chosen(action, chosen)] => self.spared(*action, &chosen.filter),
+                    [CostPart::Life(n)] => {
+                        let life = self.obs.player(self.me).life().quantity_i64();
+                        (life - i64::from(*n) > 5).then_some(1)
+                    }
                     _ => None,
                 }
             }

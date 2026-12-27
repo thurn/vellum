@@ -1,5 +1,6 @@
 //! "You may discard a card or sacrifice a land" and "you may discard a card or pay {2}" as an
-//! effect resolves: one question over the ways to pay.
+//! effect resolves, and "unless that player sacrifices a creature or pays 3 life": one question
+//! over the ways to pay.
 //!
 //! Implements: none. Pays one shape of the optional cost that the payment module declares.
 
@@ -11,8 +12,10 @@ use vellum_kernel::UnsignedNumber as _;
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
+use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
@@ -26,9 +29,16 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
     let offered = Cell::new(&[][..]);
     for effect in ability.data_effects() {
         effect.any(&|instruction| {
-            if let Effect::MayPay { cost, .. } = instruction
+            let costs = if let Effect::MayPay { cost, .. } = instruction
                 && let [CostPart::OneOf(costs)] = cost.parts()
             {
+                Some(*costs)
+            } else if let Effect::Unless { cost, .. } = instruction {
+                cost.sacrifice_or_life().map(|(ways, _)| ways)
+            } else {
+                None
+            };
+            if let Some(costs) = costs {
                 offered.set(costs);
                 return true;
             }
@@ -44,6 +54,13 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
     let [CostPart::Chosen(action, chosen)] = cost.parts() else {
         return Bitboard::EMPTY;
     };
+    // "Spells and abilities your opponents control can't cause you to sacrifice permanents"
+    // (see CR 118.3).
+    let t = run.scene().t;
+    let you = run.you();
+    if rule_change::cant_cause_discard_or_sacrifice(run.state(), t, player, you) {
+        return Bitboard::EMPTY;
+    }
     if *action == CostAction::Sacrifice {
         return super::sacrificing::sacrificed_by(run, player, chosen);
     }
@@ -55,7 +72,7 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
     (chosen.filter).select(game.state, game.table, hand, player, &words)
 }
 
-/// `player` pays one of `costs`, a discard or a sacrifice, or a discard or mana, or none: they are
+/// `player` pays one of `costs`, each a discard, a sacrifice, mana or life, or none: they are
 /// asked which ([`Purpose::MayPayEither`]), or to decline. A way is offered only where it can be
 /// paid, and a player who can pay none is not asked (see CR 118.3). After choosing a discard or a
 /// sacrifice they pick the object, and after choosing the mana they pay it, with no second
@@ -63,7 +80,7 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
 /// do".
 #[cold]
 #[inline(never)]
-pub(super) fn may_pay_either<L: Layout>(
+pub(in crate::casting::payment) fn may_pay_either<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
     costs: &'static [Cost],
@@ -71,7 +88,10 @@ pub(super) fn may_pay_either<L: Layout>(
     let none = Bitboard::EMPTY;
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for (way, cost) in (0u8..).zip(costs) {
-        let payable = if cost.parts().is_empty() {
+        let payable = if let [CostPart::Life(n)] = cost.parts() {
+            let game = run.game();
+            life::can_pay_total(game.state, game.table, player, L::Life::from(*n))
+        } else if cost.parts().is_empty() {
             let game = run.game();
             let paying =
                 mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost.mana));
@@ -99,7 +119,11 @@ pub(super) fn may_pay_either<L: Layout>(
     let cost = &costs[usize::from(way.to_u8_saturating())];
     let [CostPart::Chosen(action, chosen)] = cost.parts() else {
         let (game, resolution) = run.resolving();
-        super::super::pay(game, resolution, player, cost.mana)?;
+        if let [CostPart::Life(n)] = cost.parts() {
+            life::pay(game, player, L::Life::from(*n))?;
+        } else {
+            super::super::pay(game, resolution, player, cost.mana)?;
+        }
         game.sink.note(Event::ResolutionPayment {
             player,
             item: resolution.entry.clone(),

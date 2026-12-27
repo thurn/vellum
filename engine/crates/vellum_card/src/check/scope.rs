@@ -368,7 +368,11 @@ impl Scope<'_> {
             .effect(body),
             Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
             Branches::Unless(effect, cost) => {
-                if let Err(malformed) = self.resolution_cost(cost) {
+                let checked = match cost.sacrifice_or_life() {
+                    Some((_, chosen)) => self.filter(&chosen.filter),
+                    None => self.resolution_cost(cost),
+                };
+                if let Err(malformed) = checked {
                     return Err(malformed);
                 }
                 self.effect(effect)

@@ -12274,5 +12274,26 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kurkesh, Onakke Ancient",
+    "scenario": "Kurkesh ignores a mana ability and a card cycled from a hand",
+    "reason": [
+      "Forge copies the cycling ability of an artifact card in hand: its ",
+      "trigger takes any ability whose source is an artifact, on the ",
+      "battlefield or not."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/k/kurkesh_onakke_ancient.txt#T:Mode$ ",
+      "AbilityCast"
+    ],
+    "cr": [
+      "CR 109.2 (https://yawgatog.com/resources/magic-rules/#R1092): \"If a ",
+      "spell or ability uses a description of an object that includes a card ",
+      "type or subtype, but doesn't refer to a specific zone or include the ",
+      "word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of ",
+      "that card type or subtype on the battlefield.\""
+    ]
   }
 ]

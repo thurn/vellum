@@ -285,7 +285,7 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// was paid, except for whether it was done: "If they do" after it asks whether the cost was
 /// paid ([`vellum_card::Condition::Did`]).
 ///
-/// The cost is mana, life, mana and life together, generic mana or life for an amount that is
+/// The cost is a sacrifice or life, mana, life, mana and life together, generic mana or life for an amount that is
 /// read now, some of the player's own counters, the discard of one card or, among
 /// alternatives, of several, the sacrifice
 /// of one or more permanents, tapping permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard, sacrifice or tap.
@@ -389,6 +389,10 @@ fn offer_unless<L: Layout>(
         // "Unless you tap an untapped permanent you control".
         (Some(player), [CostPart::Chosen(CostAction::Tap, chosen)]) if cost.mana.is_zero() => {
             optional::may_tap(run, player, chosen)?.did
+        }
+        // "Unless that player sacrifices a creature of their choice or pays 3 life."
+        (Some(player), _) if let Some((ways, _)) = cost.sacrifice_or_life() => {
+            optional::one_of::may_pay_either(run, player, ways)?.did
         }
         // "Unless they sacrifice a nonland permanent of their choice or discard a card."
         (Some(player), [CostPart::OneOf(alternatives)]) if cost.mana.is_zero() => {

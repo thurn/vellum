@@ -10521,5 +10521,29 @@
     "card": "Grimgrin, Corpse-Born",
     "scenario": "generated 69: untap the tapped source with its ability on the battlefield",
     "gap": "XMage puts the starting Grimgrin onto the battlefield as if it entered, so it is already tapped. The script's step that taps it finds no untapped Grimgrin and stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indulgent Tormentor",
+    "scenario": "The opponent pays 3 life and keeps their creature",
+    "gap": "XMage asks two yes-or-no questions, sacrifice then life, and the script's numbered choice of a way to pay answers the first of them yes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Indulgent Tormentor",
+    "scenario": "A borrowed creature sacrificed to Indulgent Tormentor goes to its owner",
+    "gap": "Forge lists paying life before sacrificing a creature, so the script's numbered choice of the sacrifice pays life."
+  },
+  {
+    "oracle": "forge",
+    "card": "Indulgent Tormentor",
+    "scenario": "The opponent sacrifices a creature and no card is drawn",
+    "gap": "Forge lists paying life before sacrificing a creature, so the script's numbered choice of the sacrifice pays life."
+  },
+  {
+    "oracle": "forge",
+    "card": "Indulgent Tormentor",
+    "scenario": "The opponent pays 3 life and keeps their creature",
+    "gap": "Forge lists paying life before sacrificing a creature, so the script's numbered choice of life picks the sacrifice."
   }
 ]
