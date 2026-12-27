@@ -806,6 +806,7 @@ impl super::Policy {
         let super::Policy {
             candidate: _,
             train_version: _,
+            full_train: _,
             train: _,
             builds: _,
             native: _,

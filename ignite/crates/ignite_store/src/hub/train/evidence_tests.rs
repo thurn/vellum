@@ -250,3 +250,23 @@ fn failed_listings_count_as_answered_for_repair_but_not_complete() {
         report.failed_listings
     );
 }
+
+#[test]
+fn full_validation_replaces_sampled_evidence_and_refuses_deferred_checks() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let old = start(&mut conn);
+    let mut published = policy(&conn).unwrap().unwrap();
+    published.full_train = true;
+    publish(&conn, &published).unwrap();
+    let pin = train::status(&conn).unwrap().active.unwrap().pin;
+    assert_eq!(pin.generation, old.generation + 1);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let mut sampled = passing(&conn, &lease, Os::Linux, vec![key("unit:cheap", Os::Linux)]);
+    sampled.deferred.push(key("unit:expensive", Os::Linux));
+    let error = send(&mut conn, &linux(), evidence(&lease, sampled), NOW).unwrap_err();
+    assert!(error.to_string().contains("full validation"), "{error}");
+    assert_eq!(
+        train::status(&conn).unwrap().active.unwrap().phase,
+        Phase::Verifying
+    );
+}

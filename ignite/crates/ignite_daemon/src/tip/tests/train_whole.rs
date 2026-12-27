@@ -1,5 +1,5 @@
 //! A canonical verifier's sweeps of `master` list a family whose whole listing is costly once in
-//! 12 hours. Its other sweeps, a helper's and a train's rounds list only edited files. `zeta`
+//! 12 hours. Its other sweeps, a helper's and a budgeted train's rounds list only edited files. `zeta`
 //! stands for the game's recordings, whose listing plays every card.
 
 use std::collections::BTreeSet;
@@ -304,4 +304,34 @@ fn a_trains_whole_listing_serves_the_trains_after_it_for_3_hours() {
         let (partly, _) = round_lists(&fleet, &mut verifier);
         assert_eq!(partly.is_empty(), whole, "after {after_h} hours");
     }
+}
+
+/// A change to shared code can break an unedited card even right after a successful sweep.
+#[test]
+fn full_validation_blocks_promotion_when_an_unedited_card_fails() {
+    let (mut fleet, mut verifier) = swept();
+    let master = fleet.world.master();
+    fleet.linux.config.train.verify_minutes = 0;
+    fleet.linux.config.train.deadline_minutes = 0;
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    // Reach the next cut while the previous whole listing is still recent.
+    fleet.world.clock.advance(6.0 * HOUR);
+    let broken = name("zeta:old");
+    cut(
+        &fleet,
+        "cccc011",
+        "new",
+        vec![card("new", '2'), card("old", '3')],
+    );
+    fleet
+        .world
+        .work
+        .set_outcome(&commit("cccc011"), &broken, Outcome::Fail);
+    let (partly, outcome) = round_lists(&fleet, &mut verifier);
+    assert!(partly.is_empty());
+    assert!(matches!(outcome, TipOutcome::Failed { .. }), "{outcome:?}");
+    assert!(ran_at(&fleet, "cccc011", 0).contains(&broken));
+    assert_eq!(fleet.world.master(), master);
 }

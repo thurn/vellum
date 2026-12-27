@@ -393,6 +393,9 @@ pub(super) fn validate(
     if evidence.policy_hash != train::policy_hash::current(conn, policy)? {
         return refuse("it was listed under another train policy".into());
     }
+    if policy.full_train && !evidence.deferred.is_empty() {
+        return refuse("full validation requires every listed check before promotion".into());
+    }
     let mut kept = evidence.clone();
     let mut refused = Vec::new();
     // A key for another platform is that platform's obligation, which its own verifier lists.

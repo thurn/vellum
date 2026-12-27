@@ -244,6 +244,11 @@ impl Train {
     pub(super) fn is_default(&self) -> bool {
         *self == Self::default()
     }
+
+    /// Without either time limit, even costly families must list every check before promotion.
+    pub fn full_validation(&self) -> bool {
+        self.verify_minutes == 0 && self.deadline_minutes == 0
+    }
 }
 
 impl Config {

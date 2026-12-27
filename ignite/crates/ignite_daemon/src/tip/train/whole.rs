@@ -14,8 +14,9 @@
 //! edited since the last `master` it swept, whose earlier edits have their verdicts. A listing
 //! kept for the exact inputs of `master` costs nothing and is always used whole.
 //!
-//! A round of a train lists the files the train edits, with the groups of its witnesses and of
-//! open regressions. The rest waits for the sweeps, as every check does that a train defers.
+//! Full validation lists every family whole before promotion. A budgeted train lists the
+//! files it edits, with the groups of its witnesses and of open regressions.
+//! The rest waits for the sweeps, as every check does that a train defers.
 //! Trains that run back to back leave no time for a sweep, so a round lists the family whole
 //! once its last whole listing is [`TRAIN_WHOLE_S`] old. The sweep after that train uses the
 //! listing it kept.
@@ -175,6 +176,11 @@ impl TipVerifier {
         head: &Commit,
     ) -> BTreeMap<String, Vec<String>> {
         let now = ctx.clock.now();
+        // A recent listing on another tree cannot prove that an unedited file still works
+        // with the integrated changes. An empty map requests whole listings for every family.
+        if ctx.config.train.full_validation() {
+            return BTreeMap::new();
+        }
         let mut families = self.work.costly_listings();
         families.retain(|family| {
             let kept = || self.work.listed_whole_at(family);

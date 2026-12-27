@@ -121,6 +121,9 @@ pub struct Policy {
     /// Only an explicit opt-in requests cuts. A version alone advertises support.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub train: Option<train::Settings>,
+    /// Changing from a sampled train to full validation invalidates its earlier evidence.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub full_train: bool,
     /// Build obligations apply to both policies, including after a rollback.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub builds: BTreeSet<String>,
@@ -173,6 +176,9 @@ impl Policy {
         Self {
             candidate,
             train_version: Some(train::VERSION),
+            full_train: config
+                .effective_train()
+                .is_some_and(crate::config::Train::full_validation),
             train: config.effective_train().map(|settings| train::Settings {
                 reference: config
                     .repository

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Clean staging replays reuse the ticket gate and release trains validate the combined builds before promotion.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "Champion count checks report queue and build progress to Ignite and collect matching runs on the verifier without starting another guest count.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

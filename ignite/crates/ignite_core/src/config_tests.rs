@@ -199,8 +199,10 @@ fn the_repository_runs_four_hour_release_trains_beside_the_candidate_settings() 
     );
     let train = config.effective_train().expect("the train is enabled");
     assert_eq!((train.interval_hours, train.defer_after_minutes), (4, 30));
-    assert_eq!((train.verify_minutes, train.deadline_minutes), (30, 150));
-    assert!(train.switch_off_unattributed);
+    assert!(train.full_validation());
+    assert!(!train.switch_off_unattributed);
+    assert!(!config.land.recheck_builds);
+    assert!(crate::tipround::shared::Policy::from_config(&config).full_train);
     assert!(train.repair_after_verdicts);
     assert_eq!(train.repair_silent_minutes, 15);
     assert!(config.rules.auto_freeze);
