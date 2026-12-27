@@ -137,6 +137,12 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::SacrificeByFilters { players, filters } => {
             sacrifice::by_filters(run, players, filters)
         }
+        ChoiceEffect::ChooseByTypeSacrificeRest {
+            players,
+            choose_from,
+            among,
+            types,
+        } => sacrifice::keep_from(run, players, (choose_from, among), (types, true), None),
     }
 }
 

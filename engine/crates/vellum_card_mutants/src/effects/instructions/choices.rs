@@ -7,7 +7,7 @@ use vellum_card::{
     Prompt, ZoneSet,
 };
 
-use super::super::super::operands::objects;
+use super::super::super::operands::{chooser, objects};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::super::{leak, leak_slice};
 use super::super::accepted;
@@ -103,6 +103,22 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             let valid = |filter: Filter| accepted(build(filter));
             for (name, changed) in filters_matching(matching, Scope::Card, &valid) {
                 add(Kind::SearchFilter, name, build(changed));
+            }
+        }
+        ChoiceEffect::ChooseByTypeSacrificeRest {
+            players,
+            choose_from,
+            among,
+            types,
+        } => {
+            for (name, players) in chooser(players) {
+                let changed = ChoiceEffect::ChooseByTypeSacrificeRest {
+                    players,
+                    choose_from,
+                    among,
+                    types,
+                };
+                add(Kind::EffectPlayers, name, Effect::Choice(changed));
             }
         }
         // By other players, and with each filter changed in turn.

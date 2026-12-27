@@ -168,6 +168,25 @@ fn keep_by_type_renders_separate_categories_and_a_union_category() {
 }
 
 #[test]
+fn choose_by_type_renders_what_is_chosen_apart_from_what_is_sacrificed() {
+    use crate::effect::build::choose_by_type_sacrifice_rest;
+    use crate::render::render_ability;
+
+    const NONLAND: Filter = Filter::Not(&Filter::Types(Types::LAND));
+    const CHOSEN: Ability = Ability::spell().effect(&choose_by_type_sacrifice_rest(
+        Players::EachPlayer,
+        Filter::Any,
+        NONLAND,
+        &[Types::ARTIFACT, Types::CREATURE],
+    ));
+    assert_eq!(
+        render_ability(&CHOSEN),
+        "For each player, you choose from among the permanents that player controls an artifact \
+         and a creature. Then each player sacrifices all other nonland permanents they control."
+    );
+}
+
+#[test]
 fn a_filter_of_named_objects_reads_other_than() {
     use crate::prelude::{Objects, Trigger, may, this};
     use crate::render::render_ability;

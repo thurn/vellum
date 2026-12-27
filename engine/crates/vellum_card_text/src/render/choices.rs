@@ -79,6 +79,33 @@ impl Ctx {
         format!("flip a coin for each {each}")
     }
 
+    /// "For each player, you choose from among the permanents that player controls an artifact
+    /// and a creature. Then each player sacrifices all other nonland permanents they control."
+    fn choose_by_type(
+        &mut self,
+        players: Players,
+        choose_from: Filter,
+        among: Filter,
+        categories: &[Types],
+    ) -> String {
+        let choices = categories
+            .iter()
+            .map(|&category| with_article(&list(&types(category), "or")))
+            .collect::<Vec<_>>();
+        let choices = list(&choices, "and");
+        let kind = Kind::Permanent;
+        let from = self.noun(choose_from, kind).plural(kind);
+        let pool = self.noun(among, kind).plural(kind);
+        let each = match players {
+            Players::EachOpponent => "each opponent",
+            _ => "each player",
+        };
+        format!(
+            "for {each}, you choose from among the {from} that player controls {choices}. Then \
+             {each} sacrifices all other {pool} they control"
+        )
+    }
+
     /// "Each opponent chooses two cards in their graveyard and exiles the rest"
     /// ([`ChoiceEffect::KeepInGraveyardExileRest`]).
     fn keeps(&mut self, players: Players, keep: u8) -> String {
@@ -264,6 +291,12 @@ impl Ctx {
             &ChoiceEffect::SacrificeByFilters { players, filters } => {
                 self.sacrifices_by_filters(players, filters)
             }
+            &ChoiceEffect::ChooseByTypeSacrificeRest {
+                players,
+                choose_from,
+                among,
+                types,
+            } => self.choose_by_type(players, choose_from, among, types),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

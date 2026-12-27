@@ -567,15 +567,10 @@ impl Effect {
             // What was destroyed is read as cards put into a graveyard this way are, so it is kept.
             Effect::Choice(ChoiceEffect::RevealForDestroyed { matching }) =>
                 Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching)),
-            Effect::Choice(ChoiceEffect::SacrificeByFilters {
-                players, filters, ..
-            }) => match filters {
-                [first, second, ..] => Operands {
-                    also: Some(second),
-                    ..Operands::of_players(players).filter(Some(first))
-                },
-                _ => Operands::of_players(players).filter(filters.first()),
-            },
+            Effect::Choice(
+                c @ (ChoiceEffect::SacrificeByFilters { .. }
+                | ChoiceEffect::ChooseByTypeSacrificeRest { .. }),
+            ) => chosen::sacrificed(c),
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }
                 | ChoiceEffect::ExileOneOfOwn {

@@ -9913,5 +9913,33 @@
     "card": "Qal Sisma Behemoth",
     "scenario": "Qal Sisma Behemoth put onto the battlefield attacking costs nothing",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "You choose for three players, and unchosen lands survive",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "An unchosen stolen artifact goes to its owner's graveyard",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "Only the chosen token of two alike survives",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "generated 1: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
   }
 ]

@@ -22,7 +22,7 @@ mod pick_limit;
 mod targets;
 use names::{amount_value, announced_amount, objects_name, players_name, rule_fact, variant};
 use parts::{
-    KeyedFacts, casting_facts, keyed_facts, mana_facts, mode_targets, take_fact, target_facts,
+    KeyedFacts, casting_facts, kept, keyed_facts, mana_facts, mode_targets, take_fact, target_facts,
 };
 #[cfg(test)]
 mod tests;
@@ -831,7 +831,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                 out.objects = Some(objects_name(&blockers));
             }
         }
-        _ => {}
+        _ => kept(effect, &mut out),
     }
     out
 }
