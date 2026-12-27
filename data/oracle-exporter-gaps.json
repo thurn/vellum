@@ -8824,5 +8824,11 @@
     "card": "Haphazard Bombardment",
     "scenario": "A counter removed in response leaves Haphazard Bombardment too few",
     "gap": "XMage stops with the script's steps unrun (\"Player PlayerA must have 0 actions but found 65\") once the opponent sacrifices Vampire Hexmage with the end step trigger on the stack; the cause on XMage's side was not determined. Vellum and Forge agree that nothing is destroyed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Azor's Gateway",
+    "scenario": "generated 13: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks which card to exile from the hand in a way the exporter writes no CHOICE command for."
   }
 ]

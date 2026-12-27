@@ -9551,5 +9551,24 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Azor's Gateway // Sanctum of the Sun": {
+    "reason": "wording",
+    "note": "The renderer says \"the number of mana values among the cards exiled with it is at least 5\", which counts each mana value once, as \"five or more different mana values\" does.",
+    "missing": [
+      "different"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Profane Procession // Tomb of the Dusk Rose": {
+    "reason": "wording",
+    "note": "The renderer says \"three or more nontoken cards among the cards exiled with it\". A card is never a token (CR 111.6), so it counts the same cards as \"cards exiled with\" does.",
+    "missing": [],
+    "extra": [
+      "among",
+      "nontoken"
+    ]
   }
 }
