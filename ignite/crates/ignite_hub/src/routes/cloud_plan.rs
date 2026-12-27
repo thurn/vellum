@@ -13,6 +13,7 @@ use ignite_store::hub::{fleet, fleet_settings, tickets};
 
 use super::cloud_work::not_found;
 use super::{Response, failure};
+use crate::routes::dispatch::{CLOUD_MACHINE, Routing};
 
 /// `GET /cloud/v1/plan?epic=<id>`: what `ignite plan check` reads of an epic, from one snapshot.
 /// The hub builds it because the fleet's settings, which a fleet machine reads for itself, stay
@@ -54,13 +55,17 @@ pub(super) fn plan(
         }
     }
     let overlaps = overlaps(&target, &graph, &designs);
+    let cloud = Routing::load(&snapshot)?
+        .cloud
+        .map(|_| CLOUD_MACHINE.to_owned());
     let mut input = Plan::new(
         target,
         descendants,
         graph,
         fleet::machines(&snapshot)?
             .into_iter()
-            .map(|machine| machine.name),
+            .map(|machine| machine.name)
+            .chain(cloud),
         fleet_settings::settings(&snapshot)?.providers.into_keys(),
     );
     input.overlaps = overlaps;

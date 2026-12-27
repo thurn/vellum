@@ -15,7 +15,8 @@ use ignite_core::work_estimate::needs_estimate;
 use serde_json::{Value, json};
 
 use ignite_hub::routes::dispatch::{
-    crate_directories, edit_crates, named_files, named_files_in_repository, resolve_named_file,
+    CLOUD_MACHINE, crate_directories, edit_crates, named_files, named_files_in_repository,
+    resolve_named_file,
 };
 
 use crate::args::PlanCommand;
@@ -50,11 +51,17 @@ fn fleet_plan(hub: &Hub, epic: &str) -> Result<Plan, Failure> {
         designs.insert(parent, ticket.design);
     }
     let overlaps = overlaps(&epic, &graph, &designs);
+    // Dispatch accepts a pin to the configured cloud pool even when it has no sessions.
+    let cloud = fleet.cloud.map(|_| CLOUD_MACHINE.to_owned());
     let mut plan = Plan::new(
         epic,
         tickets,
         graph,
-        fleet.machines.into_iter().map(|machine| machine.name),
+        fleet
+            .machines
+            .into_iter()
+            .map(|machine| machine.name)
+            .chain(cloud),
         fleet.settings.providers.into_keys(),
     );
     plan.overlaps = overlaps;

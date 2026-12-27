@@ -14,6 +14,7 @@ use ignite_core::protocol::cloud::CloudProvider;
 use ignite_core::time::SystemClock;
 use ignite_core::traits::Clock;
 use ignite_daemon::cloud::CloudDir;
+use ignite_hub::routes::dispatch::Routing;
 use ignite_hub::server::{HubServer, RunningHub};
 use ignite_store::hub::{self, cloud_tokens};
 
@@ -571,7 +572,15 @@ fn a_cloud_session_attaches_reports_to_any_ticket_and_other_uploads_stay_refused
 #[test]
 fn a_cloud_session_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_fleet() {
     let hubs = Hubs::start("plan");
-    let epic = hubs.create("First --type epic --release", None);
+    let config = format!(
+        "{CONFIG}\n[pool.cloud]\nlauncher = \"m1\"\nenvironment = \"env_test\"\n\
+         repository = \"https://example.com/repository\"\noffers = []\nlaunch_tier = \"haiku\"\n"
+    );
+    let conn = hub::open(&hubs.dir.join("hub.sqlite")).unwrap();
+    Routing::from_config(&Config::parse("ignite.toml", &config).unwrap())
+        .publish(&conn)
+        .unwrap();
+    let epic = hubs.create("First --type epic --release --labels machine:cloud", None);
     let other = hubs.create("Second --type epic --release", None);
     let task = hubs.create("Planner", Some(&epic));
     let branch = hubs.create("Branch", Some(&other));
@@ -601,15 +610,21 @@ fn a_cloud_session_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the
         assert_eq!(remote.json, local.json);
         remote.text
     };
-    assert!(check(Exit::Success).contains("longest chain  2"));
+    let report = check(Exit::Success);
+    assert!(report.contains("longest chain  2"));
+    assert!(!report.contains("no machine"), "{report}");
+    // Both children inherit the pin. Without a configured pool they must both warn.
+    Routing::default().publish(&conn).unwrap();
+    assert_eq!(
+        check(Exit::Success).matches("is pinned to cloud").count(),
+        2
+    );
     // Simulate an old graph that predates the batch check on external dependencies.
-    hub::open(&hubs.dir.join("hub.sqlite"))
-        .unwrap()
-        .execute(
-            "INSERT INTO edges (src, dst, kind) VALUES (?1, ?2, 'blocks')",
-            [&task, &leaf],
-        )
-        .unwrap();
+    conn.execute(
+        "INSERT INTO edges (src, dst, kind) VALUES (?1, ?2, 'blocks')",
+        [&task, &leaf],
+    )
+    .unwrap();
     assert!(
         check(Exit::CheckFailed).contains(&format!("{task} depends on {leaf} outside epic {epic}"))
     );
