@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   cards of a player who has left. Guard: "Erebos's Titan ignores the graveyard
   of an opponent who leaves the game" in
   `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - In the shared-deck format, an ability that triggers when a card leaves an
   opponent's graveyard (Erebos's Titan) never triggered. `graveyard::departure`
   asked `graveyard::owner(..., leaving = true)`, which always returned
@@ -91,6 +92,7 @@ was not found and fixed in the same session. Newest first.
   whether any seated player matches `whose` in a game with a shared graveyard.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the
