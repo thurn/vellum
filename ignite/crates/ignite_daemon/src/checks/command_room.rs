@@ -11,21 +11,23 @@
 //! checkout's headroom, the tree's replaced outputs and largest incremental caches go before the
 //! command starts. A family that compiles also reserves one headroom, and waits while another
 //! compiling family runs if both do not fit. While commands run, free space is read at each poll
-//! of their launcher. Under [`STOP_BYTES`] they are all ended while Ignite can still write, so
-//! that the gate stores the verdicts it has and says which directories are the largest.
+//! of their launcher. Near the floor for starting commands, Ignite tries to evict idle targets.
+//! If space still drops under [`STOP_BYTES`], it ends the commands while it can still write and
+//! saves the verdicts it has.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use ignite_core::capacity::BYTES_PER_GB;
+use ignite_core::config::CloudPool;
 use ignite_core::ids::TreeId;
 use ignite_core::manifest::Family;
 use ignite_core::traits::{CommandSpec, Error, Result, RunResult};
 
 use super::{CheckRun, Checks, OpenTree};
-use crate::build::{DiskRoom, NativeRoom};
+use crate::build::{DiskRoom, NativeRoom, outputs_overlap};
 use crate::server::Context;
 use crate::trees::{RoomReclaim, TreeBuildControl, Trees, largest_directories};
 
@@ -54,6 +56,7 @@ pub(crate) struct CommandRoom {
     /// The free space under which the tree is cleaned before a command starts, and what a
     /// compiling family reserves.
     headroom: u64,
+    reclaimable: BTreeSet<String>,
     state: Mutex<State>,
 }
 
@@ -62,6 +65,8 @@ struct State {
     next: u64,
     /// The families whose commands run, by claim, with the bytes each reserved.
     running: BTreeMap<u64, Claim>,
+    /// Whether the watchdog has tried reclaiming space since it fell below the start floor.
+    tried_reclaim: bool,
     /// The free space when the running commands were ended for lack of it.
     full: Option<u64>,
     /// Whether a family's run already carries the message about it.
@@ -112,12 +117,18 @@ enum Cleanup {
 
 impl CommandRoom {
     /// The room on the volume of `trees`' checkout.
-    pub(crate) fn new(trees: &Trees) -> CommandRoom {
+    pub(crate) fn new(trees: &Trees, cloud: Option<&CloudPool>) -> CommandRoom {
         CommandRoom {
             trees: trees.build_control(),
             probe: Arc::new(NativeRoom),
             home: std::env::var_os("HOME").map(PathBuf::from),
             headroom: trees.config().checkout_headroom,
+            reclaimable: cloud
+                .into_iter()
+                .flat_map(|pool| pool.reclaim.values())
+                .flatten()
+                .cloned()
+                .collect(),
             state: Mutex::default(),
         }
     }
@@ -128,12 +139,14 @@ impl CommandRoom {
         trees: &Trees,
         probe: Arc<dyn DiskRoom>,
         headroom: u64,
+        reclaimable: BTreeSet<String>,
     ) -> CommandRoom {
         CommandRoom {
             probe,
             home: None,
             headroom,
-            ..CommandRoom::new(trees)
+            reclaimable,
+            ..CommandRoom::new(trees, None)
         }
     }
 
@@ -158,6 +171,7 @@ impl CommandRoom {
         tree: &TreeId,
         family: &str,
         compiles: bool,
+        required_outputs: &[&str],
         stopped: &dyn Fn() -> bool,
     ) -> Result<Option<Admitted>> {
         let Some((trees, path)) = self
@@ -186,6 +200,7 @@ impl CommandRoom {
                 if state.running.is_empty() {
                     state.full = None;
                     state.reported = false;
+                    state.tried_reclaim = false;
                 }
                 if state.full.is_some() {
                     return Err(Error::Conflict(format!(
@@ -198,13 +213,26 @@ impl CommandRoom {
                 } else {
                     headroom
                 };
-                if free.is_none_or(|free| free >= needed) {
+                if free.is_none_or(|free| free >= needed.max(START_BYTES)) {
                     return Ok(Some(self.claim(&mut state, growth, free)));
                 }
                 needed
             };
             let free = free.unwrap_or_default();
-            let deficit = needed.saturating_add(headroom / 5).saturating_sub(free);
+            if free < START_BYTES {
+                self.reclaim_idle(&trees, tree, &path, family, required_outputs);
+                if self
+                    .probe
+                    .available(&path)
+                    .is_some_and(|after| after > free)
+                {
+                    continue;
+                }
+            }
+            let deficit = needed
+                .max(START_BYTES)
+                .saturating_add(headroom / 5)
+                .saturating_sub(free);
             let cleanup = Self::clean(&trees, tree, free, deficit)?;
             if matches!(cleanup, Cleanup::Freed) {
                 continue;
@@ -238,7 +266,7 @@ impl CommandRoom {
     /// `deficit` bytes are gone. Every recorded build stays usable. A cleanup that found nothing
     /// more to delete is not tried again on the same short disk ([`Trees::reclaim_for_room`]).
     fn clean(trees: &Trees, tree: &TreeId, free: u64, deficit: u64) -> Result<Cleanup> {
-        let none = std::collections::BTreeSet::new();
+        let none = BTreeSet::new();
         let cleaned = trees.reclaim_for_room(tree, (free, deficit), &none, || false)?;
         Ok(match cleaned {
             RoomReclaim::Cleaned(0) => Cleanup::Nothing,
@@ -247,15 +275,62 @@ impl CommandRoom {
         })
     }
 
+    /// Tries the configured rebuildable caches while the disk is critically short. Output
+    /// locks protect running work, and an arriving check may name outputs it has yet to lock.
+    fn reclaim_idle(
+        &self,
+        trees: &Trees,
+        tree: &TreeId,
+        path: &Path,
+        family: &str,
+        required_outputs: &[&str],
+    ) {
+        let short = || {
+            self.probe
+                .available(path)
+                .is_some_and(|free| free < START_BYTES)
+        };
+        if let Err(error) = trees.reclaim_outside_cache(tree, Some(family), &short) {
+            eprintln!("ignite: could not reclaim outside caches in {tree}: {error}");
+        }
+        let compiled = trees.config().compiled_outputs.get();
+        for output in self.reclaimable.iter().filter(|output| {
+            compiled.contains(*output)
+                && !required_outputs
+                    .iter()
+                    .any(|required| outputs_overlap(output, required))
+        }) {
+            if !short() {
+                break;
+            }
+            if let Err(error) = trees.discard_output(tree, output) {
+                eprintln!("ignite: could not discard {output} in {tree}: {error}");
+            }
+        }
+    }
+
     /// Whether the running commands must end, or were ended, for lack of space.
-    fn must_stop(&self) -> bool {
+    fn must_stop(&self, tree: Option<&TreeId>, family: &str) -> bool {
         let mut state = self.lock();
-        if state.full.is_none() {
-            state.full = self
-                .trees
-                .trees()
-                .and_then(|trees| self.probe.available(&trees.config().repo))
-                .filter(|free| *free < STOP_BYTES);
+        if state.full.is_some() {
+            return true;
+        }
+        let (Some(trees), Some(tree)) = (self.trees.trees(), tree) else {
+            return false;
+        };
+        let path = &trees.config().repo;
+        let Some(mut free) = self.probe.available(path) else {
+            return false;
+        };
+        if free >= START_BYTES {
+            state.tried_reclaim = false;
+        } else if free < STOP_BYTES || !state.tried_reclaim {
+            // Retry on the way down to the stop floor. A busy target from the earlier attempt
+            // may have become idle, or the check may have filled the disk between polls.
+            state.tried_reclaim = true;
+            self.reclaim_idle(&trees, tree, path, family, &[]);
+            free = self.probe.available(path).unwrap_or(free);
+            state.full = (free < STOP_BYTES).then_some(free);
         }
         state.full.is_some()
     }
@@ -300,13 +375,21 @@ impl Checks {
         };
         let compiles =
             family.compiles_in_adapter && !ctx.config.checks.compiles_inside(&family.resources);
-        room.admit(&tree.id, name, compiles, stopped)
+        let required_outputs: Vec<_> = family
+            .needs
+            .iter()
+            .filter_map(|name| self.settings.manifest.products.get(name))
+            .flat_map(|product| product.outputs.iter().map(String::as_str))
+            .collect();
+        room.admit(&tree.id, name, compiles, &required_outputs, stopped)
     }
 
     /// Runs a family's `run` command, ending it when the disk is nearly full.
-    pub(super) fn run_watched(&self, ctx: &Context, spec: &CommandSpec) -> RunResult {
+    pub(super) fn run_watched(&self, ctx: &Context, spec: &CommandSpec, family: &str) -> RunResult {
         match self.command_room.get() {
-            Some(room) => ctx.launcher.run_until(spec, &|| room.must_stop()),
+            Some(room) => ctx
+                .launcher
+                .run_until(spec, &|| room.must_stop(spec.tree.as_ref(), family)),
             None => ctx.launcher.run(spec),
         }
     }

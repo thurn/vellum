@@ -163,6 +163,7 @@ pub struct CloudPool {
     pub repack_paths: Vec<String>,
     /// Compiler output directories that may be discarded to admit a specific product if
     /// the idle tree still lacks room after trimming replaced files and incremental caches.
+    /// A cloud check close to running out of disk may also discard idle outputs from these lists.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub reclaim: BTreeMap<String, Vec<String>>,
     /// Compiler output directories that a product's build deletes, in this order, before any

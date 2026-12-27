@@ -86,6 +86,7 @@ impl Trees {
     pub(crate) fn reclaim_outside_cache(
         &self,
         tree: &TreeId,
+        keep_family: Option<&str>,
         may_discard: &impl Fn() -> bool,
     ) -> io::Result<OutsideCleanup> {
         let config = self.config().outside_reclaim.get();
@@ -93,7 +94,12 @@ impl Trees {
         let (Some(config), Some(checkout)) = (config.as_ref(), self.path(tree)) else {
             return Ok(cleanup);
         };
-        if !may_discard() {
+        let mut candidates = config
+            .caches
+            .iter()
+            .filter(|(_, cache)| keep_family != Some(cache.family.as_str()))
+            .peekable();
+        if candidates.peek().is_none() || !may_discard() {
             return Ok(cleanup);
         }
         let lease = outside_lock(&checkout)?;
@@ -108,10 +114,8 @@ impl Trees {
             cleanup.blocked = Some("a cloud build pack unpack or tree cleanup");
             return Ok(cleanup);
         }
-        let Some(commit) = recorded(&checkout) else {
-            return Ok(cleanup);
-        };
-        for (dir, cache) in &config.caches {
+        let commit = recorded(&checkout);
+        for (dir, cache) in candidates {
             if !may_discard() {
                 break;
             }
@@ -131,15 +135,20 @@ impl Trees {
                 cache.family
             ));
             let bytes = size(std::slice::from_ref(&output))?;
-            defer_again(
-                &checkout,
-                &commit,
-                DeferredEntry {
-                    dir: dir.clone(),
-                    families: vec![cache.family.clone()],
-                },
-            )?;
-            remove_output(&output)?;
+            // A cold build can create the cache without ever unpacking a pack.
+            if let Some(commit) = &commit {
+                defer_again(
+                    &checkout,
+                    commit,
+                    DeferredEntry {
+                        dir: dir.clone(),
+                        families: vec![cache.family.clone()],
+                    },
+                )?;
+            }
+            let mut removed = Ok(());
+            self.releasing_outputs(&mut || removed = remove_output(&output));
+            removed?;
             self.freed_beside_trim(tree, bytes);
             cleanup.reclaimed = cleanup.reclaimed.saturating_add(bytes);
             self.report_cleanup(format!(

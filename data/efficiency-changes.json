@@ -4570,5 +4570,10 @@
     "label": "Card and engine landings keep the `clippy` and `phase-drafts-borrowed` listings. Their listing hashes now cover only the files `list` reads, not every source of the product their run commands build.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Cloud landings reclaim idle count-gate, Clippy and client build outputs before low disk space stops a check or holds up a build.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

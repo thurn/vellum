@@ -769,7 +769,7 @@ impl Checks {
             },
         };
         let result = if command == RUN {
-            self.run_watched(ctx, &spec)
+            self.run_watched(ctx, &spec, name)
         } else {
             ctx.launcher.run(&spec)
         };

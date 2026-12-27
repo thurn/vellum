@@ -25,13 +25,20 @@ fn family(name: &str, compiles: bool) -> String {
 struct Volume {
     empty: u64,
     caches: PathBuf,
+    targets: Vec<(PathBuf, u64)>,
     lowest: Mutex<u64>,
 }
 
 impl DiskRoom for Volume {
     fn available(&self, _: &Path) -> Option<u64> {
         let caches = fs::read_dir(&self.caches).map_or(0, Iterator::count) as u64;
-        let free = self.empty.saturating_sub(caches * GROWTH);
+        let targets: u64 = self
+            .targets
+            .iter()
+            .filter(|(path, _)| path.exists())
+            .map(|(_, bytes)| bytes)
+            .sum();
+        let free = self.empty.saturating_sub(caches * GROWTH + targets);
         let mut lowest = self.lowest.lock().unwrap();
         *lowest = free.min(*lowest);
         Some(free)
@@ -49,7 +56,14 @@ struct Compiler {
     script: Arc<ScriptLauncher>,
     caches: PathBuf,
     writes: Vec<&'static str>,
-    endless: Mutex<Option<(&'static str, Arc<Gate>)>>,
+    disk_filling: Mutex<Option<DiskFillingCheck>>,
+}
+
+#[derive(Clone)]
+struct DiskFillingCheck {
+    name: &'static str,
+    others_done: Arc<Gate>,
+    finish_after_reclaim: Option<PathBuf>,
 }
 
 impl Launcher for Compiler {
@@ -59,13 +73,20 @@ impl Launcher for Compiler {
 
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         let runs = |check: &str| spec.args[0] == "runner" && spec.args.iter().any(|a| a == check);
-        let endless = self.endless.lock().unwrap().clone();
-        if let Some((_, others_done)) = endless.filter(|(check, _)| runs(check)) {
-            others_done.pass();
+        let filling = self.disk_filling.lock().unwrap().clone();
+        if let Some(check) = filling.filter(|check| runs(check.name)) {
+            check.others_done.pass();
             for part in 0..2 {
                 self.compile(&format!("endless-{part}"));
             }
             while !cancelled() {
+                if check
+                    .finish_after_reclaim
+                    .as_ref()
+                    .is_some_and(|path| !path.exists())
+                {
+                    return self.script.run(spec);
+                }
                 std::thread::yield_now();
             }
             return RunResult {
@@ -80,9 +101,9 @@ impl Launcher for Compiler {
         }
         let result = self.script.run(spec);
         if spec.args[0] == "runner"
-            && let Some((_, others_done)) = &*self.endless.lock().unwrap()
+            && let Some(check) = &*self.disk_filling.lock().unwrap()
         {
-            others_done.open();
+            check.others_done.open();
         }
         result
     }
@@ -102,6 +123,7 @@ struct Container {
     tree: TreeId,
     volume: Arc<Volume>,
     compiler: Arc<Compiler>,
+    reclaimable: BTreeSet<String>,
 }
 
 impl Container {
@@ -127,12 +149,13 @@ impl Container {
             script: world.launcher.clone(),
             caches: caches.clone(),
             writes,
-            endless: Mutex::default(),
+            disk_filling: Mutex::default(),
         });
         world.ctx.launcher = compiler.clone();
         let volume = Arc::new(Volume {
             empty,
             caches,
+            targets: Vec::new(),
             lowest: Mutex::new(empty),
         });
         Container {
@@ -141,7 +164,44 @@ impl Container {
             tree,
             volume,
             compiler,
+            reclaimable: BTreeSet::new(),
         }
+    }
+
+    #[cfg(unix)]
+    fn add_target(&mut self, path: PathBuf, bytes: u64) {
+        fs::create_dir_all(&path).unwrap();
+        fs::write(path.join("output"), [1; 4096]).unwrap();
+        Arc::get_mut(&mut self.volume)
+            .unwrap()
+            .targets
+            .push((path, bytes));
+    }
+
+    #[cfg(unix)]
+    fn add_outside_cache(&mut self, bytes: u64) -> PathBuf {
+        use ignite_core::config::OutsideCache;
+
+        let home = self.checkout.repo.with_file_name("worker-home");
+        let output = home.join("targets/bench");
+        self.add_target(output.clone(), bytes);
+        self.checkout
+            .trees
+            .config()
+            .outside_reclaim
+            .set(Some(crate::trees::OutsideReclaim {
+                home,
+                caches: [(
+                    "bench".to_owned(),
+                    OutsideCache {
+                        family: "counts".to_owned(),
+                        home: "targets/bench".to_owned(),
+                        lock: "bench.lock".to_owned(),
+                    },
+                )]
+                .into(),
+            }));
+        output
     }
 
     /// The gate of one `ignite land`, in a verb process of its own.
@@ -153,7 +213,12 @@ impl Container {
             FakeTrees::new(&self.checkout.repo, &["src/a.py"]),
         );
         let trees = &self.checkout.trees;
-        checks.watch_room(CommandRoom::with_probe(trees, self.volume.clone(), 10 * GB));
+        checks.watch_room(CommandRoom::with_probe(
+            trees,
+            self.volume.clone(),
+            10 * GB,
+            self.reclaimable.clone(),
+        ));
         let steps = Steps::new(world.ctx.clock.clone());
         let activity = steps.begin(Kind::Verb("land".to_owned()), Work::default());
         let _entered = activity.enter();
@@ -208,7 +273,11 @@ fn a_gate_that_fills_the_disk_names_the_largest_directory_and_keeps_its_verdicts
     // `beta` compiles without saying so, as the `source` checks did.
     let manifest = [family("alpha", false), family("beta", false)].concat();
     let container = Container::new(&manifest, &["alpha:a", "beta:b"], 14 * GB, Vec::new());
-    *container.compiler.endless.lock().unwrap() = Some(("beta:b", Arc::default()));
+    *container.compiler.disk_filling.lock().unwrap() = Some(DiskFillingCheck {
+        name: "beta:b",
+        others_done: Arc::default(),
+        finish_after_reclaim: None,
+    });
     let gate = container.land();
     assert!(!gate.run.passed());
     assert!(
@@ -221,7 +290,7 @@ fn a_gate_that_fills_the_disk_names_the_largest_directory_and_keeps_its_verdicts
     assert!(line.contains("target/debug/incremental ("), "{line}");
 
     // The next pass cleans up what the ended command wrote before it starts.
-    *container.compiler.endless.lock().unwrap() = None;
+    *container.compiler.disk_filling.lock().unwrap() = None;
     let gate = container.land();
     assert!(gate.run.passed(), "{gate:?}");
     assert_eq!(gate.run.from_cache, 1);
@@ -245,4 +314,78 @@ fn no_check_starts_on_a_full_disk_with_nothing_to_clean() {
     let message = gate.run.failures[0].message.as_deref().unwrap();
     assert!(message.contains("disk space ran out: 1.0 GB"), "{message}");
     assert!(message.contains("copies/base ("), "{message}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_short_landing_reclaims_cold_outside_and_idle_checkout_targets_before_checks() {
+    let mut container = Container::new(&family("alpha", false), &["alpha:a"], 3 * GB, Vec::new());
+    let outside = container.add_outside_cache(GB / 2);
+    let path = container.checkout.repo.clone();
+    let client = path.join("client/target/debug");
+    let clippy = path.join("engine/target/clippy");
+    container.add_target(client.clone(), 5 * GB / 4);
+    container.add_target(clippy.clone(), 3 * GB / 2);
+    let active = path.join("active/debug");
+    container.add_target(active.clone(), 0);
+    container.reclaimable = ["active", "client/target/debug", "engine/target/clippy"]
+        .map(str::to_owned)
+        .into();
+    let mut compiled = container.reclaimable.clone();
+    compiled.insert("active/debug".to_owned());
+    container
+        .checkout
+        .trees
+        .config()
+        .compiled_outputs
+        .set(compiled);
+
+    let _reader = crate::build::hold_outputs(
+        &path,
+        &["active/debug".to_owned()],
+        &crate::build::Use::Read,
+    )
+    .unwrap();
+    let gate = container.land();
+    assert!(gate.run.passed(), "{gate:?}");
+    assert_eq!(container.runs_of("alpha:a"), 1);
+    assert!(!outside.exists());
+    assert!(!client.exists());
+    assert!(!clippy.exists());
+    assert!(active.join("output").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_running_landing_reclaims_idle_targets_before_ending_a_check_for_low_disk() {
+    let manifest = [family("alpha", false), family("beta", false)].concat();
+    let mut container = Container::new(&manifest, &["alpha:a", "beta:b"], 17 * GB, Vec::new());
+    container.checkout.record_pack();
+    let outside = container.add_outside_cache(2 * GB);
+    let clippy = container.checkout.repo.join("target/clippy");
+    container.add_target(clippy.clone(), 2 * GB);
+    container.reclaimable.insert("target/clippy".to_owned());
+    container
+        .checkout
+        .trees
+        .config()
+        .compiled_outputs
+        .set(["target", "target/clippy"].map(str::to_owned).into());
+    *container.compiler.disk_filling.lock().unwrap() = Some(DiskFillingCheck {
+        name: "beta:b",
+        others_done: Arc::default(),
+        finish_after_reclaim: Some(clippy.clone()),
+    });
+
+    let gate = container.land();
+    assert!(gate.run.passed(), "{gate:?}");
+    assert_eq!(container.runs_of("beta:b"), 1);
+    assert!(!outside.exists());
+    assert!(!clippy.exists());
+    assert!(
+        container
+            .checkout
+            .trees
+            .has_deferred_outside(&container.tree, "counts")
+    );
 }

@@ -263,6 +263,12 @@ impl RebasingGate {
 #[test]
 fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
     let f = RebasingGate::with_headroom(6 * GB, true, false, 10 * GB);
+    let _outputs = crate::build::hold_outputs(
+        &f.build_tree.repo,
+        &["target/clippy".to_owned()],
+        &crate::build::Use::Read,
+    )
+    .unwrap();
     let run = f.run_checks(&options(false), |checks, ctx, options| {
         checks.run(ctx, &f.tree, &[name("rust:tests")], options)
     });
@@ -281,6 +287,19 @@ fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
     assert!(f.room.reader.lock().unwrap().is_some());
     assert!(f.room.lint_cache.is_file());
     assert!(f.world.launcher.commands("make").is_empty());
+}
+
+#[test]
+fn a_cloud_build_reclaims_an_idle_target_beside_an_unrelated_checkout_reader() {
+    let f = RebasingGate::with_headroom(6 * GB, true, false, 10 * GB);
+    let run = f.run_checks(&options(false), |checks, ctx, options| {
+        checks.run(ctx, &f.tree, &[name("rust:tests")], options)
+    });
+
+    assert_eq!(outcome(&run, "rust:tests"), Outcome::Pass);
+    assert!(!f.room.lint_cache.exists());
+    assert!(f.room.reader.lock().unwrap().is_some());
+    assert_eq!(*f.room.paused.lock().unwrap(), Duration::ZERO);
 }
 
 #[test]

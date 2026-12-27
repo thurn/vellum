@@ -270,6 +270,43 @@ impl BuildManager {
         }
     }
 
+    /// Build preparation may have to wait for an exclusive tree lock below half headroom.
+    /// Free idle caches first because their locks can be taken beside an unrelated check.
+    pub(super) fn reclaim_before_prepare(
+        &self,
+        trees: &Trees,
+        tree: &TreeId,
+        path: &Path,
+        requested: &[String],
+        own: Option<&FlightKey>,
+    ) {
+        let floor = trees.config().checkout_headroom / 2;
+        let short = || {
+            self.probe()
+                .available(path)
+                .is_some_and(|free| free < floor)
+        };
+        if !trees.config().checkout_only || floor == 0 || !short() {
+            return;
+        }
+        if let Err(error) = trees.reclaim_outside_cache(tree, None, &short) {
+            eprintln!("ignite: could not reclaim outside caches in {tree}: {error}");
+        }
+        let Some(outputs) = own.and_then(|(request, _)| self.room_outputs.get(&request.product))
+        else {
+            return;
+        };
+        let candidates = trees.room_candidates(outputs, requested, &self.other_outputs(tree, own));
+        for output in candidates {
+            if !short() {
+                break;
+            }
+            if let Err(error) = trees.discard_output(tree, &output) {
+                eprintln!("ignite: could not discard {output} in {tree}: {error}");
+            }
+        }
+    }
+
     pub(super) fn reclaim(
         &self,
         (trees, requested): (&Trees, &[String]),
@@ -283,7 +320,7 @@ impl BuildManager {
             trees.room_candidates(outputs, requested, &self.other_outputs(tree, own))
         });
         let result = trees.reclaim_for_room(tree, (free, deficit), &candidates, &may_discard);
-        let outside = trees.reclaim_outside_cache(tree, &may_discard);
+        let outside = trees.reclaim_outside_cache(tree, None, &may_discard);
         CleanupAttempt {
             candidates,
             result,

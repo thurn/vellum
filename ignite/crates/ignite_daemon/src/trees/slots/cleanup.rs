@@ -9,7 +9,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
 
-use crate::build::{DiskRoom, NativeRoom, Use, try_outputs};
+use crate::build::{DiskRoom, NativeRoom, Use, outputs_overlap, try_outputs};
 
 use super::super::seed::tree_locks;
 use super::super::{Kind, Seeding, Trees, disk, head, store_error};
@@ -373,12 +373,20 @@ impl Trees {
         }
         let name = [output.to_owned()];
         let Some(dir) = disk::directories(&path, &name.clone().into())
-            .into_iter()
-            .find(|dir| dir.is_dir())
+            .pop()
+            .filter(|dir| std::fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()))
         else {
             return Ok(());
         };
-        let Some(_unused) = try_outputs(&path, Some(&name), &Use::Replace)? else {
+        // A build may hold the lock of a parent or child of the directory being removed.
+        let overlapping = self.config().compiled_outputs.get();
+        let locks: Vec<_> = overlapping
+            .iter()
+            .filter(|dir| outputs_overlap(dir, output))
+            .cloned()
+            .chain(name)
+            .collect();
+        let Some(_unused) = try_outputs(&path, Some(&locks), &Use::Replace)? else {
             return Ok(());
         };
         let Some(_no_cargo) = tree_locks(&disk::profile_dirs(&dir))? else {
@@ -399,7 +407,7 @@ impl Trees {
     }
 
     /// Runs a deletion of build outputs so that running builds' reservations allow for it.
-    fn releasing_outputs(&self, delete: &mut dyn FnMut()) {
+    pub(in crate::trees) fn releasing_outputs(&self, delete: &mut dyn FnMut()) {
         let (volume, _) = self.build_volume();
         self.inner.builds.releasing(&volume, delete);
     }

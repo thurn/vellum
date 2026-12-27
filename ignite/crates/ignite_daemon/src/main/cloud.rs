@@ -105,7 +105,7 @@ impl Daemon {
         )?;
         idle.nightly_checkout(landing_trees.clone());
         Repack::attach_outside(&checks, &trees, &base.config);
-        checks.watch_room(CommandRoom::new(&trees));
+        checks.watch_room(CommandRoom::new(&trees, base.config.pool.cloud.as_ref()));
         record_verb_timing(&base)?;
         let ctx = Context {
             config: base.config.clone(),
@@ -303,7 +303,7 @@ pub(crate) fn gate_process(
         |live| Box::new(live),
     )?;
     Repack::attach_outside(&checks, &trees, &base.config);
-    checks.watch_room(CommandRoom::new(&trees));
+    checks.watch_room(CommandRoom::new(&trees, base.config.pool.cloud.as_ref()));
     let saver = Arc::new(CloudSaver {
         trees,
         hub: cloud.clone(),

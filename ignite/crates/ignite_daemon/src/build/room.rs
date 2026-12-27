@@ -214,10 +214,11 @@ impl BuildManager {
         let slot = Self::wait_for_slot(trees, tree, outputs, stopped)?;
         let (_, settings) = trees.build_volume();
         self.discard_unneeded(trees, tree, outputs, own);
-        trees.prepare_build(tree, ceiling_bytes(&settings), self.probe(), stopped)?;
         let path = trees
             .path(tree)
             .ok_or_else(|| Error::NotFound(format!("build tree {tree}")))?;
+        self.reclaim_before_prepare(trees, tree, &path, outputs, own);
+        trees.prepare_build(tree, ceiling_bytes(&settings), self.probe(), stopped)?;
         self.wait_for_room(
             Some((trees, outputs)),
             tree,
