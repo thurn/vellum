@@ -62,6 +62,7 @@ impl Count {
             | Rewrite::EntersTappedUnlessReveal(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
+            | Rewrite::EntersWithCountersAs(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
             | Rewrite::ExileAndTakeTurn

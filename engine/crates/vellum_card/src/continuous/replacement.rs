@@ -216,36 +216,6 @@ impl Replacement {
             rewrite: Rewrite::Plus(n),
         }
     }
-
-    /// "Each other [objects] enters with an additional [n] [kind] counters on it": Grumgully,
-    /// the Generous's "Each other non-Human creature you control enters with an additional
-    /// +1/+1 counter on it." and Metallic Mimic's "Each other creature you control of the chosen
-    /// type ...". The filter is read for the permanent's controller, of the entering object as
-    /// it would exist on the battlefield ([CR 614.12]): "To determine which replacement effects
-    /// apply and how they apply, check the characteristics of the permanent as it would exist
-    /// on the battlefield". The permanent with the ability is not yet on the battlefield as it
-    /// enters itself, so its own ability never gives it counters. The amount is
-    /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn"),
-    /// the lands that entered under your control this turn, or an [`Amount::Count`] of permanents
-    /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
-    /// with the ability and not the one entering, or an [`Amount::ManaSpentFrom`] of
-    /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
-    /// them" (Kalain, Reclusive Painter). The card table refuses any other.
-    ///
-    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
-    pub const fn others_enter_with_counters(
-        objects: &'static Filter,
-        kind: CounterKind,
-        n: &'static Amount,
-    ) -> Replacement {
-        Replacement {
-            replaces: Replaced::Enters {
-                objects,
-                not_cast: false,
-            },
-            rewrite: Rewrite::EntersWithCounters(kind, n),
-        }
-    }
 }
 
 /// The event a replacement effect replaces.
@@ -504,6 +474,13 @@ pub enum Rewrite {
     /// It enters with an amount of counters of a kind on it
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),
+    /// [`Rewrite::EntersWithCounters`], and it is the given creature type in addition to its
+    /// other types for as long as it stays on the battlefield ([CR 614.1c]): "Each other
+    /// creature you control enters with a number of additional +1/+1 counters on it equal to
+    /// this creature's power and as a Mutant in addition to its other types."
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    EntersWithCountersAs(CounterKind, &'static Amount, Subtype),
     /// While this permanent is tapped, its controller may skip the turn to untap it.
     MaySkipTurnToUntap,
     /// The turn that would begin is skipped ([`Replacement::skips_extra_turns`]).

@@ -152,9 +152,26 @@ pub struct Entry<L: Layout = Small> {
     /// Changes it enters with and keeps as long as it stays ([`vellum_card::PutOnto`]'s
     /// `changed`): it is never on the battlefield without them (see CR 614.12).
     pub changed: Option<EntryChange<L>>,
+    /// Creature types that other permanents give it in addition to its own, for as long as it
+    /// stays ([`vellum_card::Rewrite::EntersWithCountersAs`]). They fill from the front
+    /// ([`Entry::gains`]).
+    pub gained: [Option<Subtype>; GAINED],
 }
 
+/// The most different creature types that replacements give one entering permanent.
+const GAINED: usize = 4;
+
 impl<L: Layout> Entry<L> {
+    /// Has it enter as a `subtype` too. One it already gains is not counted twice.
+    pub(crate) fn gains(&mut self, subtype: Subtype) -> Result<(), Full> {
+        if self.gained.contains(&Some(subtype)) {
+            return Ok(());
+        }
+        let free = self.gained.iter_mut().find(|each| each.is_none());
+        *free.ok_or_else(Full::here)? = Some(subtype);
+        Ok(())
+    }
+
     /// How a token that a replacement effect adds to the tokens entering this way enters
     /// ([`vellum_card::Rewrite::PlusToken`]): as they do, but with nothing that is each other
     /// token's own, its face, its size, its abilities or what it is attached to.
@@ -200,6 +217,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if let Some(change) = entry.changed {
         super::entry_choice::changed_as_entered(s, t, permanent, change)?;
+    }
+    if entry.gained[0].is_some() {
+        super::entering::gained_types(s, t, permanent, entry.gained)?;
     }
     if entry.additional[0].is_some() {
         entry_counters::additional(s, permanent, entry.additional)?;

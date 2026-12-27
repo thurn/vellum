@@ -263,6 +263,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
+                | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChoosePermanent { .. }
@@ -409,6 +410,7 @@ fn kinds(
                         ..
                     }),
                 )
+                | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersTapped,
             ) => {
                 mask = mask | ReplacementKind::Counters;
@@ -741,6 +743,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessReveal(_)
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
+                | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::ExileAndTakeTurn

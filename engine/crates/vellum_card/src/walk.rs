@@ -120,6 +120,12 @@ impl CardDef {
                         visit(given);
                     }
                 }
+                // "And as a Mutant in addition to its other types".
+                if let Some(crate::Rewrite::EntersWithCountersAs(.., subtype)) =
+                    ability.replacement().map(|r| r.rewrite)
+                {
+                    visit(Subtypes::of(&[subtype]));
+                }
                 // Each mode of a modal spell has its own effect.
                 for effect in ability.data_effects() {
                     visit(effect.subtypes());

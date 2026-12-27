@@ -2,6 +2,7 @@
 //! goes instead.
 
 use super::{Replaced, Replacement, Rewrite};
+use crate::characteristics::Subtype;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
@@ -121,6 +122,54 @@ impl Replacement {
             Some(filter)
         } else {
             None
+        }
+    }
+
+    /// "Each other [objects] enters with an additional [n] [kind] counters on it": Grumgully,
+    /// the Generous's "Each other non-Human creature you control enters with an additional
+    /// +1/+1 counter on it." and Metallic Mimic's "Each other creature you control of the chosen
+    /// type ...". The filter is read for the permanent's controller, of the entering object as
+    /// it would exist on the battlefield ([CR 614.12]): "To determine which replacement effects
+    /// apply and how they apply, check the characteristics of the permanent as it would exist
+    /// on the battlefield". The permanent with the ability is not yet on the battlefield as it
+    /// enters itself, so its own ability never gives it counters. The amount is
+    /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn"),
+    /// the lands that entered under your control this turn, or an [`Amount::Count`] of permanents
+    /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
+    /// with the ability and not the one entering, or an [`Amount::ManaSpentFrom`] of
+    /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
+    /// them" (Kalain, Reclusive Painter). The card table refuses any other.
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    pub const fn others_enter_with_counters(
+        objects: &'static Filter,
+        kind: CounterKind,
+        n: &'static Amount,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersWithCounters(kind, n),
+        }
+    }
+
+    /// [`Replacement::others_enter_with_counters`], and each is a `subtype` in addition to its
+    /// other types ([`Rewrite::EntersWithCountersAs`]). The amount is [`Amount::Power`] of
+    /// [`Objects::This`], read as the other permanent enters.
+    pub const fn others_enter_as(
+        objects: &'static Filter,
+        kind: CounterKind,
+        n: &'static Amount,
+        subtype: Subtype,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersWithCountersAs(kind, n, subtype),
         }
     }
 }

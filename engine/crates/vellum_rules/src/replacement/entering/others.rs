@@ -66,7 +66,15 @@ fn others_entering<L: Layout>(
                     }
                     | Amount::Count(_)),
                 ),
-        } if permanent_has(a) => Some((objects, Some((kind, amount)))),
+        } if permanent_has(a) => Some((objects, Some((kind, amount, None)))),
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersWithCountersAs(kind, amount, subtype),
+        } if permanent_has(a) => Some((objects, Some((kind, amount, Some(subtype))))),
         Replacement {
             replaces:
                 Replaced::Enters {
@@ -96,7 +104,10 @@ fn others_entering<L: Layout>(
             continue;
         }
         crate::coverage::hit(a);
-        if let Some((kind, amount)) = counters {
+        if let Some((kind, amount, subtype)) = counters {
+            if let Some(subtype) = subtype {
+                entry.gains(subtype)?;
+            }
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
             } else if let Amount::ManaSpentFrom { from, .. } = *amount {
@@ -457,4 +468,29 @@ pub(super) fn sunburst<L: Layout>(
     };
     let colors = cast_colors(s, slot);
     (colors > 0).then(|| (kind, colors.into()))
+}
+
+/// Gives the permanent that just arrived the creature types `gained`, for as long as it stays
+/// on the battlefield, as `changed_as_entered` does its changes: it is never there without them
+/// (see CR 614.12).
+#[cold]
+#[inline(never)]
+pub(crate) fn gained_types<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    permanent: vellum_kernel::reference::Permanent<L>,
+    gained: impl IntoIterator<Item = Option<vellum_card::Subtype>>,
+) -> Result<(), Full> {
+    let slot = permanent.slot();
+    let (card, _) = s.definition(slot).record(t);
+    for subtype in gained.into_iter().flatten() {
+        let one = s.permanents_in(Bitboard::single(slot));
+        s.start_effect_on_set(
+            card,
+            one,
+            &[vellum_kernel::effects::LayerChange::AddSubtype(subtype)],
+            vellum_kernel::store::Duration::Indefinite,
+        )?;
+    }
+    Ok(())
 }

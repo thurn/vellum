@@ -339,6 +339,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::RevealOrControlCounter { .. }
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
+            | Rewrite::EntersWithCountersAs(..)
             | Rewrite::Instead
             | Rewrite::Also
             | Rewrite::Dredge(_)

@@ -113,17 +113,30 @@ pub(super) fn removed_words(removed: Removed, least: u8) -> String {
 /// counters from this creature".
 pub(super) fn removes_one_or_more(ability: &crate::Ability) -> bool {
     ability.least_x() > 0
-        && matches!(
+        && (matches!(
             ability.cost().removes_counted(),
             Some((_, Removed::AnyNumber))
-        )
+        ) || ability.cost().removes_x_among().is_some())
 }
 
 impl Ctx {
     /// What the cost of the ability being written removes, where the card leaves the number of
     /// counters open and the effect may count them ([`Amount::CountersPaid`]).
     pub(in crate::render) fn counters_removed(&self) -> Option<(CounterKind, Removed)> {
-        self.ability?.cost().removes_counted()
+        let ability = self.ability?;
+        let cost = ability.cost();
+        cost.removes_counted()
+            .or_else(|| Some((cost.removes_x_among()?, Removed::X)))
+    }
+
+    /// How many counters "from among" permanents says: "Remove one or more +1/+1 counters from
+    /// among creatures you control" where X can't be 0, and otherwise "X".
+    pub(super) fn x_among(&self) -> &'static str {
+        if self.ability.is_some_and(|a| a.least_x() > 0) {
+            "one or more"
+        } else {
+            "X"
+        }
     }
 
     /// "For each storage counter removed this way", what [`Amount::CountersPaid`] counts in an
