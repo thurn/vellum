@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from . import paths
@@ -21,23 +22,36 @@ REFERENCE: re.Pattern[str] = re.compile(r"plan K[0-9]|[(]plan,|project-50[k]")
 ADVICE = "do not cite a planning document; say what the code does, or cite docs/engine-architecture.md"
 
 
-def check(root: Path) -> list[str]:
-    """Each line under the scanned directories of `root` that cites a plan decision."""
-    found = []
+def scanned(root: Path, only: Sequence[str] | None) -> list[Path]:
+    """The files under the scanned directories of `root`, or those of the relative paths
+    `only` that lie under them and exist."""
+    if only is not None:
+        prefixes = tuple(f"{directory}/" for directory in SCANNED)
+        return [
+            root / p for p in only if p.startswith(prefixes) and (root / p).is_file()
+        ]
+    found: list[Path] = []
     for directory in SCANNED:
         base = root / directory
-        files = sorted(base.rglob("*")) if base.is_dir() else []
-        for path in files:
-            if (
-                path.suffix not in SUFFIXES
-                or "node_modules" in path.parts
-                or "target" in path.parts
-            ):
-                continue
-            for number, line in enumerate(path.read_text().splitlines(), 1):
-                if REFERENCE.search(line):
-                    rel = path.relative_to(root).as_posix()
-                    found.append(f"{rel}:{number}: {ADVICE}")
+        found.extend(sorted(base.rglob("*")) if base.is_dir() else [])
+    return found
+
+
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
+    """Each line under the scanned directories of `root`, or of the files `only`, that cites a
+    plan decision."""
+    found = []
+    for path in scanned(root, only):
+        if (
+            path.suffix not in SUFFIXES
+            or "node_modules" in path.parts
+            or "target" in path.parts
+        ):
+            continue
+        for number, line in enumerate(path.read_text().splitlines(), 1):
+            if REFERENCE.search(line):
+                rel = path.relative_to(root).as_posix()
+                found.append(f"{rel}:{number}: {ADVICE}")
     return found
 
 

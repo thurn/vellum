@@ -66,14 +66,10 @@
       "tools/src/vellum_tools/oracle_pack.py"
     ],
     "tools/src/vellum_tools/ignite/client_build.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates"
+      "Cargo.toml"
     ],
     "tools/src/vellum_tools/ignite/rust.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates"
+      "Cargo.toml"
     ],
     "tools/src/vellum_tools/phase_draft/__init__.py": [
       "tools/src/vellum_tools/phase_draft/effects_players.py"
@@ -126,6 +122,12 @@
       "tools/src/vellum_tools/citation_migrate.py",
       "tools/src/vellum_tools/citation_shorten.py",
       "tools/src/vellum_tools/draft.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b13_groups.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b14_unless.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b15_counter_cost.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b15_delayed.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b15_each_may.py",
+      "tools/src/vellum_tools/phase_draft/bridge/b7_effects_reveals_dice.py",
       "tools/src/vellum_tools/rule_ownership.py",
       "tools/src/vellum_tools/rulesguru.py"
     ],
@@ -137,6 +139,8 @@
       "data/set-groups.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/card_ingest/__init__.py",
+      "tools/src/vellum_tools/card_ingest/marker.py",
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/draft_faces.py",
       "tools/src/vellum_tools/oracle_discovery.py",
@@ -151,12 +155,12 @@
       "engine/cards/cards_1993/lea/counterspell.rs"
     ],
     "tools/tests/test_card_ingest.py": [
+      "Cargo.lock",
       "Cargo.toml",
       "data/oracle-exporter-gaps.json",
       "data/phase-data.json",
       "data/set-groups.json",
-      "engine/cards",
-      "engine/crates",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "rustfmt.toml",
       "tools/src/vellum_tools/card_diverge.py",
       "tools/src/vellum_tools/oracle_exports.py",
@@ -165,6 +169,8 @@
     ],
     "tools/tests/test_card_ingest_report.py": [
       "tools/src/vellum_tools/card_ingest/driver.py",
+      "tools/src/vellum_tools/card_ingest/selection.py",
+      "tools/src/vellum_tools/set_drafts.py",
       "tools/src/vellum_tools/system.py"
     ],
     "tools/tests/test_card_names.py": [
@@ -226,16 +232,14 @@
       "Cargo.toml",
       "client/crates",
       "engine/cards",
-      "engine/crates",
       "ignite/checks/rust.toml",
       "justfile",
       "tools/src/vellum_tools/ignite"
     ],
     "tools/tests/test_client.py": [
+      "Cargo.lock",
       "Cargo.toml",
       "data/client",
-      "engine/cards",
-      "engine/crates",
       "ignite/checks/client.toml",
       "tools/src/vellum_tools/client/android_smoke.py",
       "tools/src/vellum_tools/client/ios_smoke.py",
@@ -252,9 +256,8 @@
       "data/client/profiles/desktop.json"
     ],
     "tools/tests/test_client_cli.py": [
+      "Cargo.lock",
       "Cargo.toml",
-      "engine/cards",
-      "engine/crates",
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
       "tools/src/vellum_tools/card_recall.py",
@@ -321,10 +324,9 @@
       "engine/crates/vellum_protocol/src/script/verb.rs"
     ],
     "tools/tests/test_client_profiles.py": [
+      "Cargo.lock",
       "Cargo.toml",
-      "client/crates",
-      "engine/cards",
-      "engine/crates"
+      "client/crates"
     ],
     "tools/tests/test_client_purity.py": [
       "tools/src/vellum_tools/client/client_state.py",
@@ -342,6 +344,7 @@
       "data/client/budgets.json"
     ],
     "tools/tests/test_cloud_pack.py": [
+      "Cargo.lock",
       "Cargo.toml",
       "engine/cards",
       "engine/crates",
@@ -360,7 +363,8 @@
       "tools/src/vellum_tools/ignite/clippy_iteration.py",
       "tools/src/vellum_tools/ignite/rust.py",
       "tools/src/vellum_tools/paths.py",
-      "tools/src/vellum_tools/system.py"
+      "tools/src/vellum_tools/system.py",
+      "tools/src/vellum_tools/workspace.py"
     ],
     "tools/tests/test_cloud_report.py": [
       "tools/tests/fixtures/cloud-session-transcript.jsonl"
@@ -449,29 +453,28 @@
       "data/catalogs.json"
     ],
     "tools/tests/test_ignite_client.py": [
+      "Cargo.lock",
       "client/.cargo/config.toml",
       "client/crates",
-      "data/client",
-      "ignite.toml",
-      "ignite/checks/client.toml",
-      "tools/src/vellum_tools/ignite/autoplay.py",
-      "tools/src/vellum_tools/ignite/client_frame_trend.py",
-      "tools/src/vellum_tools/ignite/interface_matrix.py"
+      "data/client"
     ],
     "tools/tests/test_ignite_client_phone.py": [
       "ignite/checks/client.toml"
     ],
     "tools/tests/test_ignite_commands.py": [
+      "Cargo.lock",
+      "Cargo.toml",
       "client/.cargo/config.toml",
       "engine/.cargo/config.toml",
-      "engine/cards",
+      "engine/crates",
       "ignite.toml",
       "ignite/checks",
       "tools/src/vellum_tools/ignite/rest.py"
     ],
     "tools/tests/test_ignite_inputs.py": [
       "data/pytest-reads.json",
-      "engine",
+      "engine/crates/vellum_messages",
+      "engine/crates/vellum_protocol",
       "ignite.toml",
       "ignite/checks",
       "tools/oracles",
@@ -483,6 +486,7 @@
       "data/card-store.tsv",
       "data/client",
       "docs/sample-decks",
+      "engine/cards",
       "ignite.toml",
       "ignite/checks/client.toml"
     ],
@@ -526,21 +530,26 @@
       "rustfmt.toml",
       "tools/src/vellum_tools/card_ingest/driver.py",
       "tools/src/vellum_tools/card_recall.py",
-      "tools/src/vellum_tools/draft.py",
-      "tools/src/vellum_tools/draft_scope.py",
       "tools/src/vellum_tools/ignite/rust.py"
     ],
     "tools/tests/test_ignite_rust.py": [
+      "Cargo.lock",
       "data/catalogs.json",
+      "engine/cards",
+      "engine/crates/vellum_cards/Cargo.toml",
+      "engine/crates/vellum_messages/build.rs",
+      "engine/crates/vellum_protocol/src/script/timing/conventions.rs",
+      "engine/crates/vellum_session/src/migrate.rs",
+      "engine/crates/vellum_words/src/bundle.rs",
       "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_script.py": [
       "Cargo.toml",
-      "engine",
       "ignite/checks/python.toml",
       "ignite/checks/rust.toml",
       "ignite/checks/script.toml",
-      "tools/src/vellum_tools/card_files.py"
+      "tools/src/vellum_tools/card_files.py",
+      "tools/src/vellum_tools/set_groups.py"
     ],
     "tools/tests/test_intake_crashes.py": [
       "tools/src/vellum_tools/bug_receiver.py",
@@ -1701,6 +1710,7 @@
       "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_windows_cross.py": [
+      "Cargo.lock",
       "ignite/checks/client.toml",
       "tools/src/vellum_tools/client/app.py",
       "tools/src/vellum_tools/client/live.py"
@@ -1735,9 +1745,8 @@
       "Cargo.lock",
       "Cargo.toml",
       "client/crates",
-      "engine/cards",
-      "engine/crates",
-      "tools/src/vellum_tools/ignite/client.py"
+      "tools/src/vellum_tools/ignite/client.py",
+      "tools/src/vellum_tools/ignite/client_build.py"
     ],
     "tools/tests/test_xmage.py": [
       "data/card-store.tsv",
@@ -1791,6 +1800,9 @@
     ],
     "tools/tests/test_xmage_crew.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_ignite_pytest_reads.py": [
+      "data/pytest-reads.json"
     ]
   }
 }

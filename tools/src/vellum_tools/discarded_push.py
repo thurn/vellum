@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from . import paths, two_player
@@ -42,21 +43,37 @@ def exempt(rel: str) -> bool:
     )
 
 
-def check(root: Path) -> list[str]:
-    """Each push under `root`, outside tests, whose result is thrown away."""
-    found = []
+def scanned(root: Path, only: Sequence[str] | None) -> list[Path]:
+    """The Rust files under the scanned directories of `root`, or those of the relative paths
+    `only` that are such files."""
+    if only is not None:
+        prefixes = tuple(f"{directory}/" for directory in SCANNED)
+        return [
+            root / p
+            for p in only
+            if p.startswith(prefixes) and p.endswith(".rs") and (root / p).is_file()
+        ]
+    found: list[Path] = []
     for directory in SCANNED:
         base = root / directory
-        for path in sorted(base.rglob("*.rs")) if base.is_dir() else []:
-            rel = path.relative_to(root).as_posix()
-            if exempt(rel):
-                continue
-            text = path.read_text()
-            tests = TESTS.search(text)
-            code = text[: tests.start()] if tests else text
-            for match in DISCARDED.finditer(code):
-                number = code.count("\n", 0, match.start()) + 1
-                found.append(f"{rel}:{number}: discards a failed push: {ADVICE}")
+        found.extend(sorted(base.rglob("*.rs")) if base.is_dir() else [])
+    return found
+
+
+def check(root: Path, only: Sequence[str] | None = None) -> list[str]:
+    """Each push under `root`, or in the files `only`, outside tests, whose result is thrown
+    away."""
+    found = []
+    for path in scanned(root, only):
+        rel = path.relative_to(root).as_posix()
+        if exempt(rel):
+            continue
+        text = path.read_text()
+        tests = TESTS.search(text)
+        code = text[: tests.start()] if tests else text
+        for match in DISCARDED.finditer(code):
+            number = code.count("\n", 0, match.start()) + 1
+            found.append(f"{rel}:{number}: discards a failed push: {ADVICE}")
     return found
 
 

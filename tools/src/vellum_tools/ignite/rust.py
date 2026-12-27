@@ -34,7 +34,6 @@ from . import Listed, Result, listed, report
 # The packages the families leave out: their iroh dependencies' cold build alone outlasts a check.
 LEFT_OUT: tuple[str, ...] = paths.NIGHTLY_PACKAGES
 # Clippy also checks packages that the default test build leaves out, but `LEFT_OUT`.
-SCOPE: list[str] = workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT)
 
 # Clippy's own target and build directory, relative to `engine/`, where the Clippy of both sides
 # runs (`paths.CLIPPY_TARGET` says why it has its own). Cargo reads a `--config` path relative to
@@ -99,6 +98,16 @@ def _clippy_prefix(env: Mapping[str, str] = os.environ) -> list[str]:
 
 
 _CLIPPY_PREFIX: list[str] = _clippy_prefix()
+
+
+# The scopes and the commands built from them are functions, not constants: they list the
+# workspace's members, so a constant here made every card file an input of every test that
+# reaches this module (see `vellum_tools.workspace`).
+def engine_scope() -> list[str]:
+    """Cargo's arguments that select the engine's packages for the checks of this module."""
+    return workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT)
+
+
 # Clippy checks workspace targets without codegen, but Cargo still compiles proc-macros,
 # build scripts, and their dependencies (such as `ctt-*`/`zstd-sys` C/C++ build scripts) under
 # `[profile.dev]`.
@@ -106,37 +115,43 @@ _CLIPPY_PREFIX: list[str] = _clippy_prefix()
 # card-store build-script crates stay at opt-level 1 so the 50 `cards_*` scripts stay fast.
 # `"*"` matches only packages outside the workspace, so the engine's packages, which the root
 # `Cargo.toml` builds at opt-level 1 in `dev`, are named too.
-_CLIPPY_OPT0: list[str] = [
-    *str(
-        '"*" app_client vellum_inspect ctt ctt-astcenc ctt-bc7f ctt-etcpak '
-        "fast_image_resize fearless_simd half miniz_oxide"
-    ).split(),
-    *(
-        name
-        for name in workspace.side_packages(paths.ENGINE)
-        if name not in ("vellum_card_build", "vellum_card_store")
-    ),
-]
-_CLIPPY_CONFIG: list[str] = [
-    f'{CLIPPY_FLAGS}=["--cap-lints=warn", "--cfg=lint_only"]',
-    "profile.dev.debug=0",
-    *(f"profile.dev.package.{p}.opt-level=0" for p in _CLIPPY_OPT0),
-    *(
-        f"profile.dev.package.{p}.opt-level=1"
-        for p in ("vellum_card_build", "vellum_card_store", "serde_json")
-    ),
-]
-_CLIPPY_SUFFIX: list[str] = [
-    "--all-targets",
-    *paths.own_target_args(Path(CLIPPY_TARGET)),
-    *[arg for setting in _CLIPPY_CONFIG for arg in ("--config", setting)],
-]
-CLIPPY: list[str] = [*_CLIPPY_PREFIX, *SCOPE, *_CLIPPY_SUFFIX]
-CLIENT_CLIPPY: list[str] = [
-    *_CLIPPY_PREFIX,
-    *workspace.client_scope(),
-    *_CLIPPY_SUFFIX,
-]
+def _clippy_suffix() -> list[str]:
+    """What follows the scope in a Clippy command."""
+    opt0 = [
+        *str(
+            '"*" app_client vellum_inspect ctt ctt-astcenc ctt-bc7f ctt-etcpak '
+            "fast_image_resize fearless_simd half miniz_oxide"
+        ).split(),
+        *(
+            name
+            for name in workspace.side_packages(paths.ENGINE)
+            if name not in ("vellum_card_build", "vellum_card_store")
+        ),
+    ]
+    config = [
+        f'{CLIPPY_FLAGS}=["--cap-lints=warn", "--cfg=lint_only"]',
+        "profile.dev.debug=0",
+        *(f"profile.dev.package.{p}.opt-level=0" for p in opt0),
+        *(
+            f"profile.dev.package.{p}.opt-level=1"
+            for p in ("vellum_card_build", "vellum_card_store", "serde_json")
+        ),
+    ]
+    return [
+        "--all-targets",
+        *paths.own_target_args(Path(CLIPPY_TARGET)),
+        *[arg for setting in config for arg in ("--config", setting)],
+    ]
+
+
+def clippy() -> list[str]:
+    """The `clippy` family's command over the whole engine side."""
+    return [*_CLIPPY_PREFIX, *engine_scope(), *_clippy_suffix()]
+
+
+def client_clippy() -> list[str]:
+    """The `client-clippy` family's command over the whole client side."""
+    return [*_CLIPPY_PREFIX, *workspace.client_scope(), *_clippy_suffix()]
 
 
 def clippy_command(
@@ -147,9 +162,9 @@ def clippy_command(
 ) -> list[str]:
     """`cargo clippy` for `scope` (Cargo's `-p` or `--workspace --exclude` arguments),
     or the whole side when `scope` is empty."""
-    selected = list(scope) if scope else (workspace.client_scope() if client else SCOPE)
+    selected = list(scope) or (workspace.client_scope() if client else engine_scope())
     prefix = _CLIPPY_PREFIX if env is None else _clippy_prefix(env)
-    return [*prefix, *selected, *_CLIPPY_SUFFIX]
+    return [*prefix, *selected, *_clippy_suffix()]
 
 
 def clippy_env(*, client: bool = False) -> dict[str, str] | None:

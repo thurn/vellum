@@ -327,7 +327,7 @@ def test_clippy_uses_target_rustflags_on_targets_with_config_rustflags() -> None
             else 'build.rustflags=["--cap-lints=warn", "--cfg=lint_only"]'
         )
     )
-    assert expected in rust.CLIPPY
+    assert expected in rust.clippy()
 
 
 def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
@@ -335,7 +335,7 @@ def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
     `vellum_cards` keeps its whole list of set crates under it."""
     checks = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
     cfg = checks["family"]["clippy"]["build_cfg"]
-    assert any(f'"--cfg={cfg}"' in setting for setting in rust.CLIPPY)
+    assert any(f'"--cfg={cfg}"' in setting for setting in rust.clippy())
     manifest = tomllib.loads(
         (paths.ENGINE / "crates/vellum_cards/Cargo.toml").read_text()
     )
@@ -398,7 +398,7 @@ def test_clippy_build_and_run_scope_to_requested_packages(
     # Without explicit scope arguments, clippy build still checks the full engine side.
     seen.clear()
     assert rust.main(["clippy", "build"]) == 0
-    assert seen == [(rust.CLIPPY, paths.ENGINE)]
+    assert seen == [(rust.clippy(), paths.ENGINE)]
 
     # clippy run scopes Cargo to the requested checks and still fails a package with a warning.
     warning = {

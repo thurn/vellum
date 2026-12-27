@@ -4505,5 +4505,10 @@
     "label": "Ignite's Clippy check keeps its incremental caches on macOS and Linux. In a 4-core cloud container, Clippy after a one-line edit to `ignite_core` took 65 CPU-seconds with them and 171 without.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A card edit selects 247 Python tests, down from 777: the tool adapters build Cargo package scopes from the root manifest and lock file instead of listing `engine/cards`. Four per-file `source` checks scan only the files a landing changes.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

@@ -17,9 +17,11 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 
 from vellum_tools import paths, workspace
-from vellum_tools.ignite import client
+from vellum_tools.ignite import client_build
 
 from .test_cli_build import cli_commands, package_selection
 
@@ -165,7 +167,7 @@ def test_the_shared_build_and_the_engines_builds_compile_shared_packages_alike()
     None
 ):
     engine = engine_units()
-    shared = shared_units(unit_graph(client.SHARED_BUILD, CLIENT_DIR))
+    shared = shared_units(unit_graph(client_build.shared_build(), CLIENT_DIR))
     assert shared, "the client's build has no shared package"
     found = differences(engine, shared)
     for name in sorted(
@@ -211,7 +213,7 @@ def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> 
             CLIENT_DIR,
         )
     )
-    shared = all_units(unit_graph(client.SHARED_BUILD, CLIENT_DIR))
+    shared = all_units(unit_graph(client_build.shared_build(), CLIENT_DIR))
     found = differences(shared, tests, ("client", "client-tests"))
     assert not found, (
         "`client` and `client-tests` compile these units differently, so the build directory"
@@ -238,8 +240,8 @@ def test_both_sides_compile_into_one_build_directory_and_keep_their_binaries() -
         workspace.side_packages(CLIENT_DIR)
     )
     excluded = {
-        client.SHARED_BUILD[i + 1]
-        for i, word in enumerate(client.SHARED_BUILD)
+        client_build.shared_build()[i + 1]
+        for i, word in enumerate(client_build.shared_build())
         if word == "--exclude"
     }
     assert excluded == set(workspace.side_packages(paths.ENGINE))
@@ -267,9 +269,7 @@ def test_the_unit_graph_reader_names_packages() -> None:
 
 
 def test_headless_inspection_reuses_shared_units_without_a_native_renderer() -> None:
-    from vellum_tools.ignite import client_build
-
-    full = unit_graph(client.SHARED_BUILD, CLIENT_DIR)
+    full = unit_graph(client_build.shared_build(), CLIENT_DIR)
     headless = unit_graph(client_build.HEADLESS_BUILD, CLIENT_DIR)
     names = {package(unit["pkg_id"])[0] for unit in headless}
     assert {"vellum_inspect", "vellum_record"} <= names
@@ -309,11 +309,9 @@ def test_selecting_one_logic_test_package_keeps_the_renderer_out() -> None:
 
 
 def test_default_builds_leave_out_vellum_search_frozen() -> None:
-    from vellum_tools.ignite import client_build
-
     builds = [
         ("CLI_BUILD", paths.CLI_BUILD, paths.ENGINE),
-        ("client", client.SHARED_BUILD, CLIENT_DIR),
+        ("client", client_build.shared_build(), CLIENT_DIR),
         ("client-headless", client_build.HEADLESS_BUILD, CLIENT_DIR),
         ("rust-tests", RUST_TESTS_BUILD, paths.ENGINE),
     ]
@@ -377,3 +375,32 @@ def test_a_product_of_one_program_compiles_nothing_only_the_other_needs() -> Non
     for key in shared:
         assert scenario[key]["features"] == cli[key]["features"], key
         assert scenario[key]["profile"] == cli[key]["profile"], key
+
+
+@pytest.mark.parametrize("side", [paths.ENGINE, paths.CLIENT], ids=["engine", "client"])
+def test_side_packages_are_the_member_directories(side: Path) -> None:
+    members = tomllib.loads((paths.REPO / "Cargo.toml").read_text())["workspace"][
+        "members"
+    ]
+    directories = {
+        directory.name
+        for pattern in members
+        for directory in paths.REPO.glob(pattern)
+        if directory.is_dir() and directory.is_relative_to(side)
+    }
+    assert set(workspace.side_packages(side)) == directories
+
+
+def test_a_card_landing_selects_no_package_with_a_test_target() -> None:
+    # A card package holds card definitions and no tests. If it had a test target, each
+    # landing of its cards would link an empty test binary.
+    packages = sorted((paths.REPO / "engine/cards").glob("*/Cargo.toml"))
+    assert packages
+    tested = []
+    for manifest in packages:
+        package = tomllib.loads(manifest.read_text())
+        others = package.keys() & {"test", "bin", "example"}
+        files = [manifest.parent / d for d in ("tests", "src/bin", "src/main.rs")]
+        if package["lib"].get("test", True) or others or any(f.exists() for f in files):
+            tested.append(manifest.parent.name)
+    assert tested == []

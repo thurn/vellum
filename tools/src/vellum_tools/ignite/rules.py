@@ -50,6 +50,7 @@ from .. import (
     citations,
     conventions,
     discarded_push,
+    draft_scope,
     file_length,
     ignite_safety,
     justfile_format,
@@ -191,10 +192,29 @@ def conflict_markers_in(root: Path, files: Sequence[str]) -> list[str]:
     return found
 
 
+def landing_changes(root: Path, *shared: str) -> list[str] | None:
+    """The paths the tree's changes since it left `IGNITE_BASE` touch, for a check that judges
+    each file by itself: the base passed it, so only these can fail. None, to scan every file,
+    without a base, in a tree with no change of its own (tip verification), when git cannot
+    say what changed, and when the changes touch `shared` or this module, which decide how every
+    file is judged."""
+    base = os.environ.get("IGNITE_BASE")
+    if not base:
+        return None
+    try:
+        fork = draft_scope.fork_point(root, base)
+        if fork is None:
+            return None
+        changed = list(draft_scope.changed_paths(root, fork))
+    except draft_scope.GitFailed:
+        return None
+    return None if {SELF, *shared}.intersection(changed) else changed
+
+
 def conflict_markers(root: Path) -> list[str]:
-    return conflict_markers_in(
-        root, [p for p in tracked(root) if not p.endswith(".md")]
-    )
+    changed = landing_changes(root)
+    files = tracked(root) if changed is None else changed
+    return conflict_markers_in(root, [p for p in files if not p.endswith(".md")])
 
 
 def markdown_conflict_markers(root: Path) -> list[str]:
@@ -244,7 +264,22 @@ def citations_in(root: Path, markdown: bool) -> list[str]:
 
 
 def citations_code(root: Path) -> list[str]:
-    return citations_in(root, markdown=False)
+    changed = landing_changes(root, RULES_VERSION, module("citations"))
+    if changed is None:
+        return citations_in(root, markdown=False)
+    only = [p for p in changed if not p.endswith(".md") and citations.cites(p)]
+    only = [p for p in only if (root / p).is_file()]
+    return citations.check(root, pinned_rules(root), only) if only else []
+
+
+def discarded_push_check(root: Path) -> list[str]:
+    shared = (module("discarded_push"), module("two_player"))
+    return discarded_push.check(root, landing_changes(root, *shared))
+
+
+def plan_references_check(root: Path) -> list[str]:
+    changed = landing_changes(root, module("plan_references"))
+    return plan_references.check(root, changed)
 
 
 def citations_docs(root: Path) -> list[str]:
@@ -569,13 +604,13 @@ CHECKS: tuple[Check, ...] = (
     Check(
         "discarded-push",
         "source",
-        lambda root: discarded_push.check(root),
+        discarded_push_check,
         (*tree(discarded_push.SCANNED), module("discarded_push"), module("two_player")),
     ),
     Check(
         "plan-references",
         "source",
-        lambda root: plan_references.check(root),
+        plan_references_check,
         (*tree(plan_references.SCANNED), module("plan_references")),
     ),
     Check(

@@ -18,9 +18,7 @@ from ..client import gate, pack, purity
 from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
 from . import Listed, Result, listed, report
-from .client_build import SHARED_BUILD as SHARED_BUILD
 from .client_build import build, nextest, recordings, recordings_selection, run_out
-from .rust import CLIENT_CLIPPY as CLIPPY
 from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
 

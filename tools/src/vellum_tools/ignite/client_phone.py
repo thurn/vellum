@@ -65,7 +65,7 @@ MAX_STORED_STDERR = 64_000
 
 def command(phone: Phone) -> list[str]:
     """Clippy over the library the phone hosts link, with lints capped at warnings. As in
-    `CLIENT_CLIPPY` in rust.py, the cap lets Cargo keep each unit's result and replay its
+    `client_clippy` in rust.py, the cap lets Cargo keep each unit's result and replay its
     warnings on the next run, instead of compiling a failed crate again. The rustflags key
     names the target so that build scripts and proc macros, which run on the host, keep no
     flags of their own. Cargo passes these flags after the workspace's `[lints]`, so an `-A`

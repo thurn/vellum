@@ -492,13 +492,13 @@ def run(args: argparse.Namespace) -> int:
 
 
 def client_features(target: str = "host-tuple") -> Features:
-    """The features the client's shared build resolves (`SHARED_BUILD` in `ignite/client.py`), which
+    """The features the client's shared build resolves (`shared_build` in `ignite/client_build.py`), which
     builds no tests and so turns on no dev-dependency's features."""
     # Imported here so the manifest writer does not load Ignite's client module for other uses.
-    from .ignite import client
+    from .ignite import client_build
 
     selection: list[str] = []
-    words = iter(client.SHARED_BUILD)
+    words = iter(client_build.shared_build())
     for word in words:
         if word in {"--features", "-F", "--exclude"}:
             selection += [word, next(words)]
