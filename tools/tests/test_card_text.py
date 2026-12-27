@@ -1116,3 +1116,9 @@ def test_the_chosen_name_or_type_is_that_name_or_type(kind: str) -> None:
     assert card_words.spoken(
         f"exile all cards with the chosen {kind}."
     ) == card_words.spoken(f"exile all cards with that {said}.")
+
+
+def test_discarding_another_card_of_a_name_is_discarding_a_card_of_that_name() -> None:
+    assert card_words.spoken("discard another card named ~.") == card_words.spoken(
+        "discard a card named ~."
+    )

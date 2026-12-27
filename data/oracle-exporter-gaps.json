@@ -11617,5 +11617,17 @@
     "card": "Mossbridge Troll",
     "scenario": "generated 12: pay ability 1 with a non-artifact creature on the battlefield",
     "gap": "The exporter names every cost measured in total power \"Crew N\". XMage lists this ability under the words of its cost, so the script finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mesmeric Sliver",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage takes the only opponent to fateseal without asking, so the script's choice of opponent is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderblade Charge",
+    "scenario": "Two creatures connecting let it be cast from the graveyard once",
+    "gap": "XMage casts the card as soon as the cost is paid, without asking whether to, so the script's answer to the cast offer is never used."
   }
 ]
