@@ -10,7 +10,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::FleshAllergy.additional_cost(&[CostPart::sacrifice(creature())]).abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(&sequence(&[
-    destroy(target()),
-    Effect::LoseLife { player: controller_of(target()), amount: Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) },
-]))]).wordings(&[Wording::of(0).refers(&[(0, Reference::It)])]).card();
+pub static CARD: CardDef = Printed::FleshAllergy
+    .additional_cost(&[CostPart::sacrifice(creature())])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            destroy(target()),
+            Effect::LoseLife {
+                player: controller_of(target()),
+                amount: Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn),
+            },
+        ]))])
+    .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
+    .card();

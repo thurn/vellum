@@ -11,8 +11,21 @@
 use crate::prelude::*;
 
 const REVEALED: Amount = Amount::ManaValue(top_of_library(&target_player(), 1));
-pub static CARD: CardDef = Printed::CerebralEruption.abilities(&[Ability::spell().target(&TargetSpec::opponent()).effect(&sequence(&[
-    reveal(top_of_library(&target_player(), 1)),
-    Effect::DealDamage { to: Recipients::Both(target_player(), permanents_controlled_by(&target_player(), creature())), amount: REVEALED },
-    if_then(Condition::Is(top_of_library(&target_player(), 1), land()), &return_to_hand(this())),
-]))]).card();
+pub static CARD: CardDef = Printed::CerebralEruption
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            reveal(top_of_library(&target_player(), 1)),
+            Effect::DealDamage {
+                to: Recipients::Both(
+                    target_player(),
+                    permanents_controlled_by(&target_player(), creature()),
+                ),
+                amount: REVEALED,
+            },
+            if_then(
+                Condition::Is(top_of_library(&target_player(), 1), land()),
+                &return_to_hand(this()),
+            ),
+        ]))])
+    .card();

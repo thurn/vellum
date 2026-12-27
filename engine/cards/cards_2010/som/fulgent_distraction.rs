@@ -8,7 +8,14 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::FulgentDistraction.abilities(&[Ability::spell().target(&TargetSpec::exactly(2, TargetKind::Permanent, creature())).effect(&sequence(&[
-    Effect::Tap(target()),
-    Effect::Unattach(permanents(Filter::All(&[Filter::Subtype(Subtype::Equipment), Filter::AttachedTo(&target())]))),
-]))]).card();
+pub static CARD: CardDef = Printed::FulgentDistraction
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::exactly(2, TargetKind::Permanent, creature()))
+        .effect(&sequence(&[
+            Effect::Tap(target()),
+            Effect::Unattach(permanents(Filter::All(&[
+                Filter::Subtype(Subtype::Equipment),
+                Filter::AttachedTo(&target()),
+            ]))),
+        ]))])
+    .card();

@@ -12,13 +12,21 @@ use crate::prelude::*;
 
 /// "You control three or more artifacts".
 const METALCRAFT: Condition = Condition::Compare(
-    Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::ARTIFACT), yours()]))),
+    Amount::Count(&permanents(Filter::All(&[
+        Filter::Types(Types::ARTIFACT),
+        yours(),
+    ]))),
     Comparison::AtLeast,
     Amount::Fixed(3),
 );
 const ATTACKING: Filter = Filter::All(&[creature(), Filter::Attacking]);
-pub static CARD: CardDef = Printed::DispenseJustice.abilities(&[Ability::spell().target(&TargetSpec::player()).effect(&if_else(
-    METALCRAFT,
-    &sacrifice_chosen(target_player(), ATTACKING, 2),
-    &sacrifice_chosen(target_player(), ATTACKING, 1),
-))]).flavor_words(&[FlavorWord::instead_last(0, "Metalcraft")]).card();
+pub static CARD: CardDef = Printed::DispenseJustice
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&if_else(
+            METALCRAFT,
+            &sacrifice_chosen(target_player(), ATTACKING, 2),
+            &sacrifice_chosen(target_player(), ATTACKING, 1),
+        ))])
+    .flavor_words(&[FlavorWord::instead_last(0, "Metalcraft")])
+    .card();

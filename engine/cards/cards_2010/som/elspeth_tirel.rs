@@ -13,8 +13,17 @@ use crate::prelude::*;
 // Token printings as made by: Elspeth Tirel
 static SOLDIER: CardDef = Token::SoldierToken.card();
 
-pub static CARD: CardDef = Printed::ElspethTirel.abilities(&[
-    Ability::loyalty(2).effect(&Effect::GainLife { player: you(), amount: Amount::Count(&permanents(creature_you_control())) }),
-    Ability::loyalty(-2).effect(&create_tokens(you(), &SOLDIER, 3)),
-    Ability::loyalty(-5).effect(&destroy(Objects::Other(&permanents(Filter::All(&[nonland(), Filter::Not(&Filter::Token)]))))),
-]).card().creating(&[&SOLDIER]);
+pub static CARD: CardDef = Printed::ElspethTirel
+    .abilities(&[
+        Ability::loyalty(2).effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Count(&permanents(creature_you_control())),
+        }),
+        Ability::loyalty(-2).effect(&create_tokens(you(), &SOLDIER, 3)),
+        Ability::loyalty(-5).effect(&destroy(Objects::Other(&permanents(Filter::All(&[
+            nonland(),
+            Filter::Not(&Filter::Token),
+        ]))))),
+    ])
+    .card()
+    .creating(&[&SOLDIER]);

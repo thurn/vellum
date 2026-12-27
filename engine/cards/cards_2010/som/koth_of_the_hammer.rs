@@ -54,10 +54,14 @@ pub static CARD: CardDef = Printed::KothOfTheHammer
                 ),
             ])),
         // A loyalty ability is never a mana ability (CR 605.1a), so it uses the stack.
-        Ability::activated(Cost::loyalty(-2)).effect(&add_mana_of_kind(you(), ManaColor::Red, Amount::Count(&permanents(Filter::All(&[
-            Filter::Subtype(Subtype::Mountain),
-            Filter::Whose(&Players::You),
-        ]))))),
+        Ability::activated(Cost::loyalty(-2)).effect(&add_mana_of_kind(
+            you(),
+            ManaColor::Red,
+            Amount::Count(&permanents(Filter::All(&[
+                Filter::Subtype(Subtype::Mountain),
+                Filter::Whose(&Players::You),
+            ]))),
+        )),
         Ability::activated(Cost::loyalty(-5)).effect(&get_emblem(you(), &EMBLEM)),
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])

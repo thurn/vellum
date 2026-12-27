@@ -11,14 +11,27 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::LiegeOfTheTangle.keywords(Keywords::TRAMPLE).abilities(&[
-    Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).target(&TargetSpec::up_to(u8::MAX, TargetKind::Permanent, Filter::All(&[land(), yours()]))).effect(&sequence(&[
-        add_counters(target(), CounterKind::Awakening, 1),
-        modify(target(), &[
-            Modification::SetBasePt(&Amount::Fixed(8), &Amount::Fixed(8)),
-            Modification::SetColors(Colors::GREEN),
-            Modification::AddTypes(Types::CREATURE),
-            Modification::AddSubtype(Subtype::Elemental),
-        ], Duration::WhileAffectedHas(CounterKind::Awakening)),
-    ])),
-]).card();
+pub static CARD: CardDef = Printed::LiegeOfTheTangle
+    .keywords(Keywords::TRAMPLE)
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .target(&TargetSpec::up_to(
+                u8::MAX,
+                TargetKind::Permanent,
+                Filter::All(&[land(), yours()]),
+            ))
+            .effect(&sequence(&[
+                add_counters(target(), CounterKind::Awakening, 1),
+                modify(
+                    target(),
+                    &[
+                        Modification::SetBasePt(&Amount::Fixed(8), &Amount::Fixed(8)),
+                        Modification::SetColors(Colors::GREEN),
+                        Modification::AddTypes(Types::CREATURE),
+                        Modification::AddSubtype(Subtype::Elemental),
+                    ],
+                    Duration::WhileAffectedHas(CounterKind::Awakening),
+                ),
+            ])),
+    ])
+    .card();

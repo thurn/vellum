@@ -11,9 +11,19 @@ use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
 
 const THAT_PLAYER: Players = Players::ControllerOf(Objects::TriggeredOn);
-const THEIR_LAND: Trigger = Trigger::of(TriggerEvent::Enters, Subject::A(Filter::All(&[land(), Filter::Whose(&Players::EachOpponent)])));
-pub static CARD: CardDef = Printed::TunnelIgnus.abilities(&[
-    Ability::triggered(&THEIR_LAND)
-        .only_if(&Condition::Compare(Amount::Tally(THAT_PLAYER, Tally::LandsEntered, Span::ThisTurn), Comparison::AtLeast, Amount::Fixed(2)))
-        .effect(&deal_damage_to(THAT_PLAYER, 3)),
-]).card();
+const THEIR_LAND: Trigger = Trigger::of(
+    TriggerEvent::Enters,
+    Subject::A(Filter::All(&[
+        land(),
+        Filter::Whose(&Players::EachOpponent),
+    ])),
+);
+pub static CARD: CardDef = Printed::TunnelIgnus
+    .abilities(&[Ability::triggered(&THEIR_LAND)
+        .only_if(&Condition::Compare(
+            Amount::Tally(THAT_PLAYER, Tally::LandsEntered, Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(2),
+        ))
+        .effect(&deal_damage_to(THAT_PLAYER, 3))])
+    .card();

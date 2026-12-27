@@ -10,8 +10,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::VolitionReins.abilities(&[
-    Ability::spell().target(&TargetSpec::permanent(Filter::Any)),
-    Ability::triggered(&Trigger::ENTERS).only_if(&Condition::Is(Objects::AttachedTo, Filter::Tapped)).effect(&Effect::Untap(Objects::AttachedTo)),
-    Ability::static_ability(&LayerSpec { affected: Objects::AttachedTo, condition: None, modifications: &[Modification::Control] }),
-]).card();
+pub static CARD: CardDef = Printed::VolitionReins
+    .abilities(&[
+        Ability::spell().target(&TargetSpec::permanent(Filter::Any)),
+        Ability::triggered(&Trigger::ENTERS)
+            .only_if(&Condition::Is(Objects::AttachedTo, Filter::Tapped))
+            .effect(&Effect::Untap(Objects::AttachedTo)),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::Control],
+        }),
+    ])
+    .card();
