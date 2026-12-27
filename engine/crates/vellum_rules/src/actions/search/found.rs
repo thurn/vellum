@@ -93,7 +93,10 @@ pub(super) fn attach_to_target<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
-    let host = run.permanents(vellum_card::Objects::Target(vellum_card::SpecIx::new(0))).slots().sole();
+    let host = run
+        .permanents(vellum_card::Objects::Target(vellum_card::SpecIx::new(0)))
+        .slots()
+        .sole();
     if let Some(host) = host {
         let host = Attachment::Object(host);
         zones::put_onto_battlefield_attached(run.game(), player, cards, host)?;

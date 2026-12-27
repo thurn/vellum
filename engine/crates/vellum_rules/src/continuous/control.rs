@@ -152,7 +152,10 @@ pub(crate) fn at_random<L: Layout>(
                 permanent = split_permanent(game.state, game.sink, permanent)?;
             }
             let at = mixed(seed + chosen.len() as u64) % u64::from(count.max(1));
-            chosen.push((permanent, players[usize::try_from(at).map_err(|_| Full::here())?]));
+            chosen.push((
+                permanent,
+                players[usize::try_from(at).map_err(|_| Full::here())?],
+            ));
             all.insert(permanent.slot());
             if !stacked {
                 break;
@@ -165,7 +168,13 @@ pub(crate) fn at_random<L: Layout>(
     }
     for (permanent, player) in chosen {
         let (game, resolution) = run.resolving();
-        give_control(game, resolution, permanent, player, (Duration::Indefinite, None))?;
+        give_control(
+            game,
+            resolution,
+            permanent,
+            player,
+            (Duration::Indefinite, None),
+        )?;
     }
     control_changes::changed(run.game())?;
     Ok(Outcome::acted_on(run.state(), all))

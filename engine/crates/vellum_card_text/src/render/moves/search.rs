@@ -20,7 +20,10 @@ impl Ctx {
                 (it, "that player".to_owned())
             }
             Found::OntoBattlefieldAttachedToPlayer(to) => (it, self.player(to)),
-            Found::OntoBattlefieldAttachedToTarget => (it, self.objects(vellum_card::Objects::Target(vellum_card::SpecIx::new(0)))),
+            Found::OntoBattlefieldAttachedToTarget => (
+                it,
+                self.objects(vellum_card::Objects::Target(vellum_card::SpecIx::new(0))),
+            ),
             _ => (that, self.objects(Objects::This)),
         };
         format!("{put} {card} onto the battlefield attached to {host}")

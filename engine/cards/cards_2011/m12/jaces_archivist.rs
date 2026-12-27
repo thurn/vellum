@@ -17,7 +17,10 @@ pub static CARD: CardDef = Printed::JacesArchivist
             discard_cards(hand_of(&each_player())),
             Effect::Draw {
                 player: each_player(),
-                count: Amount::Most(Players::EachPlayer, &Amount::DiscardedThisWayBy(Players::You)),
+                count: Amount::Most(
+                    Players::EachPlayer,
+                    &Amount::DiscardedThisWayBy(Players::You),
+                ),
             },
         ])),
     ])

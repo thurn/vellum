@@ -19,7 +19,10 @@ pub static CARD: CardDef = Printed::WhisperingMadness
         discard_cards(hand_of(&each_player())),
         Effect::Draw {
             player: each_player(),
-            count: Amount::Most(Players::EachPlayer, &Amount::DiscardedThisWayBy(Players::You)),
+            count: Amount::Most(
+                Players::EachPlayer,
+                &Amount::DiscardedThisWayBy(Players::You),
+            ),
         },
         cipher(),
     ]))])
