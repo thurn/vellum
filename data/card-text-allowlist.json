@@ -10118,5 +10118,13 @@
       "spell"
     ],
     "extra": []
+  },
+  "Vortex Elemental": {
+    "reason": "wording",
+    "note": "Each player who owns one of the creatures put on a library shuffles it, so \"their owner shuffles their library\" and \"those players shuffle\" name the same players.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

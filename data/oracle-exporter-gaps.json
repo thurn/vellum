@@ -9608,5 +9608,11 @@
     "card": "Lord of the Void",
     "scenario": "Lord of the Void takes a creature card from the exiled seven",
     "gap": "XMage asks for the creature card among the exiled seven as a target, which the driver does not script when only one qualifies."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mogis, God of Slaughter",
+    "scenario": "generated 20: to Upkeep of turn 4 on the battlefield with four red symbols",
+    "gap": "XMage does not ask a player who can't sacrifice a creature whether to sacrifice one, so the script's answer declining to is left unused."
   }
 ]
