@@ -258,8 +258,7 @@ impl<L: Layout> Scene<'_, L> {
                 who
             }
             Players::Enchanted => self
-                .source()
-                .and_then(|source| self.s.object(source.slot).enchanted_player())
+                .enchanted_player()
                 .map_or(PlayerSet::NOBODY, PlayerSet::only),
             Players::Target(spec) => {
                 let mut who = PlayerSet::NOBODY;
@@ -300,6 +299,17 @@ impl<L: Layout> Scene<'_, L> {
             // to the player who discarded the card, and a combat damage trigger to the recipient
             // player or the controller of the recipient planeswalker.
             Players::ThatPlayer => PlayerSet::only(self.that_player()),
+        }
+    }
+
+    /// Read the current attachment until the Aura leaves (see CR 608.2h): "if it’s no longer
+    /// in that zone ... the effect uses the object’s last known information."
+    fn enchanted_player(&self) -> Option<Seat> {
+        let source = self.subject.of.source?;
+        if self.s.is_current(source) {
+            self.s.object(source.slot).enchanted_player()
+        } else {
+            self.s.last_known(source)?.enchanted_player()
         }
     }
 
