@@ -498,6 +498,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamageToThemselves(_)
+        | Effect::MutualDamage { .. }
         | Effect::DealDamage { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }

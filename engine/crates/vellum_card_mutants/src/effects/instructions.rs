@@ -627,6 +627,11 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::DealDamageSplit { from, parts } => damage::split(from, parts, &mut add),
         Effect::ReplaceDamage { matching, rewrite, duration } => damage::lasting(matching, rewrite, duration, &mut add),
         Effect::Fight(first, second) => pairs::fight(first, second, &mut add),
+        Effect::MutualDamage {
+            first,
+            second,
+            stat,
+        } => pairs::mutual_damage(first, second, stat, &mut add),
         Effect::BecomeCopy {
             objects: which,
             of,

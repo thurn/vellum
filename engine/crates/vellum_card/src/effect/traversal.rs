@@ -215,6 +215,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
@@ -475,6 +476,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)
@@ -809,6 +811,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)

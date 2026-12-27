@@ -408,3 +408,16 @@ pub const fn set_life(player: Players, to: Amount) -> Effect {
 pub const fn fight(first: Objects, second: Objects) -> Effect {
     Effect::Fight(first, second)
 }
+
+/// [`Effect::MutualDamage`]: "[first] and [second] each deal damage equal to their [stat] to the
+/// other", as Grim Contest says. Both numbers are read before either is dealt damage and the two
+/// are dealt at once (see CR 120.4), so damage changes neither. If either side names no creature
+/// on the battlefield, as an illegal target does not (see CR 608.2b), neither deals damage.
+/// This is no fight: nothing that triggers on fighting triggers.
+pub const fn mutual_damage(first: Objects, second: Objects, stat: crate::Stat) -> Effect {
+    Effect::MutualDamage {
+        first,
+        second,
+        stat,
+    }
+}

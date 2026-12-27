@@ -587,6 +587,7 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
+        | Effect::MutualDamage { .. }
         | Effect::DealDamageToThemselves(_) => {
             out.push(&FIGHT_PAIR);
         }

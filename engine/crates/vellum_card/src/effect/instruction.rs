@@ -143,13 +143,7 @@ pub enum Effect {
     Regenerate(Objects),
     /// "Tap [permanents]" ([CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a)).
     Tap(Objects),
-    /// "[Permanents] phase out" ([CR 702.26b]): "If a permanent phases out, its status changes to
-    /// “phased out.” Except for rules and effects that specifically mention phased-out
-    /// permanents, a phased-out permanent is treated as though it does not exist." Attachments go
-    /// too (CR 702.26g), and all phase in as their controller untaps ([CR 502.1]).
-    ///
-    /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
-    /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
+    /// "[Permanents] phase out". Its rules are on the docs of `build::phase_out`.
     PhaseOut(Objects),
     /// "[Permanents] phase out until this leaves the battlefield" (`build::phase_out_until_this_leaves`).
     PhaseOutUntilThisLeaves(Objects),
@@ -812,6 +806,12 @@ pub enum Effect {
     OnStack(super::StackEffect),
     /// "[First] fights [second]" ([`super::build::fight`]): Prey Upon and Kraul Harpooner.
     Fight(Objects, Objects),
+    /// "Each deals damage equal to its [stat] to the other" (`build::mutual_damage`): no fight.
+    MutualDamage {
+        first: Objects,
+        second: Objects,
+        stat: crate::Stat,
+    },
     /// "Adapt N" (see CR 701.46a): N +1/+1 counters if it has none.
     Adapt(u8),
     /// "Unattach [objects]" (see CR 701.3d): each becomes attached to nothing. Lion Sash.

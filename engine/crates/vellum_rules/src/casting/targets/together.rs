@@ -91,8 +91,8 @@ fn each_sharing_group<L: Layout>(
                 }
             }
         }
-        Quality::PermanentType => {
-            let shared = permanent_types_in_all(s, t, chosen);
+        Quality::PermanentType | Quality::CardType => {
+            let shared = types_in_all(s, t, quality, chosen);
             for &(one, _) in vellum_card::Types::NAMED {
                 if !shared.contains(one) {
                     continue;
@@ -103,8 +103,7 @@ fn each_sharing_group<L: Layout>(
                 }
             }
         }
-        Quality::CardType
-        | Quality::BasicLandType
+        Quality::BasicLandType
         | Quality::Color
         | Quality::Power
         | Quality::Name
@@ -117,14 +116,22 @@ fn each_sharing_group<L: Layout>(
     }
 }
 
-/// The permanent types every one of `targets` has, all six for none, read of a target that has
+/// The types that count for `quality`, permanent types or card types, that every one of
+/// `targets` has, all of them for none, read of a target that has
 /// left the battlefield as it last existed there (see CR 608.2b).
-fn permanent_types_in_all<L: Layout>(
+fn types_in_all<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    quality: Quality,
     targets: impl Iterator<Item = ObjectRef<L>>,
 ) -> vellum_card::Types {
-    targets.fold(vellum_card::Types::PERMANENT, |shared, target| {
+    let all = if quality == Quality::PermanentType {
+        vellum_card::Types::PERMANENT
+    } else {
+        (vellum_card::Types::NAMED.iter())
+            .fold(vellum_card::Types::NONE, |all, &(one, _)| all.union(one))
+    };
+    targets.fold(all, |shared, target| {
         let types = if s.is_current(target) {
             s.types(t, target.slot)
         } else {
@@ -169,9 +176,10 @@ fn shares_all<L: Layout>(
                 .flatten()
                 .is_some_and(|first| controllers.iter().all(|&c| c == Some(first)))
         }
-        Quality::PermanentType => permanent_types_in_all(s, t, targets) != vellum_card::Types::NONE,
-        Quality::CardType
-        | Quality::BasicLandType
+        Quality::PermanentType | Quality::CardType => {
+            types_in_all(s, t, quality, targets) != vellum_card::Types::NONE
+        }
+        Quality::BasicLandType
         | Quality::Color
         | Quality::Power
         | Quality::Name
@@ -413,14 +421,13 @@ pub(super) fn change<L: Layout>(
                     controllers.iter().all(|&c| c == Some(controller))
                 });
             }
-            Quality::PermanentType => {
-                let shared = permanent_types_in_all(s, t, others().filter_map(Target::as_object));
+            Quality::PermanentType | Quality::CardType => {
+                let shared = types_in_all(s, t, quality, others().filter_map(Target::as_object));
                 set.objects = set.objects.filter(|slot| {
                     s.types(t, slot).intersection(shared) != vellum_card::Types::NONE
                 });
             }
-            Quality::CardType
-            | Quality::BasicLandType
+            Quality::BasicLandType
             | Quality::Color
             | Quality::Power
             | Quality::Name

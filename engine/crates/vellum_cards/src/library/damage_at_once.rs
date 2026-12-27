@@ -25,6 +25,9 @@ const DOWNFALL: &str = names::HEROS_DOWNFALL;
 const FIRESONG: &str = names::FIRESONG_AND_SUNSPEAKER;
 const PRIDEMATE: &str = names::AJANIS_PRIDEMATE;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const GRIM: &str = names::GRIM_CONTEST;
+const RATS: &str = names::TYPHOID_RATS;
+const CHILD: &str = names::CHILD_OF_NIGHT;
 const TEZZERET: &str = names::TEZZERET_THE_SEEKER;
 const COATING: &str = names::LIQUIMETAL_COATING;
 const LEYLINE: &str = names::LEYLINE_OF_ANTICIPATION;
@@ -291,11 +294,28 @@ const CHAINWHIRLERS: &[Scenario] = &[
         ]),
 ];
 
+/// Each creature deals damage equal to its toughness to the other at once, which is no fight.
+const CONTESTS: &[Scenario] = &[Scenario::new(
+    "Both creatures of Grim Contest deal damage before either dies, so lifelink still gains",
+)
+.interaction(&[RATS, CHILD])
+.battlefield(P0, &[SWAMP, names::FOREST, SWAMP, RATS])
+.hand(P0, &[GRIM])
+.battlefield(P1, &[CHILD])
+.actions(&[
+    ME.casts(GRIM),
+    Resolve,
+    ME.has(Zone::Graveyard, RATS, 1),
+    THEM.has(Zone::Graveyard, CHILD, 1),
+    THEM.life(21),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FIRE, FIRE_WITH_FIRE),
     (BARRAGE, BARRAGES),
+    (GRIM, CONTESTS),
     (CHANDRA, CHANDRAS),
     (LIGHTNING, RADIATING),
     (WHIRLER, CHAINWHIRLERS),

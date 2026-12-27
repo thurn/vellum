@@ -415,6 +415,7 @@ impl Effect {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }

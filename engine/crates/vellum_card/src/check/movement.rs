@@ -229,6 +229,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
+        | Effect::MutualDamage { .. }
         | Effect::DealDamageToThemselves(_)
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)
