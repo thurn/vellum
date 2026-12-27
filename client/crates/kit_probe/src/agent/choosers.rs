@@ -16,8 +16,9 @@ const GAP: f32 = 0.07;
 /// Hidden in a chooser: no card a prompt holds up that takes no press lies within half a press
 /// target of another card of its grid, when the grid is wide enough to show every card with a
 /// press target uncovered. A chooser with more cards than that scrolls, and its hidden cards are
-/// scrolled to, so it is not judged. The boxes
-/// of a grid lie where its cards come to rest, so cards still on their way to it are judged too.
+/// scrolled to, so it is not judged. A row may also hold a card back, which
+/// has no box: the grid's `count` then says how many things lie in the row. The boxes of a grid lie where its
+/// cards come to rest, so cards still on their way to it are judged too.
 #[must_use]
 pub fn hidden_in_chooser(frame: &Frame, context: &Context) -> Vec<Fault> {
     let target = context.checks.target_points;
@@ -28,7 +29,8 @@ pub fn hidden_in_chooser(frame: &Frame, context: &Context) -> Vec<Fault> {
         }
         let cards = || boxes(frame, index as u32);
         let widest = cards().map(|(_, rect)| rect.width).fold(0.0, f32::max);
-        let steps = cards().count().saturating_sub(1) as f32;
+        let places = (grid.count as usize).max(cards().count());
+        let steps = places.saturating_sub(1) as f32;
         if widest + steps * (target + GAP * widest) > grid_width(grid) {
             continue;
         }

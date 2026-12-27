@@ -673,6 +673,19 @@ fn a_chooser_that_hides_a_card_it_has_room_for_is_a_fault() {
     );
     assert_eq!(faults(300.0, 60.0), vec![], "every card shows");
     assert_eq!(faults(170.0, 7.0), vec![], "too narrow, so it scrolls");
+
+    // A scry's row holds the library's back beside its cards, and is judged by the room for both.
+    let scry = |width| {
+        let mut row = chooser(width, 7.0);
+        row.resolved[0].count = 4;
+        hidden_in_chooser(&row, &context(SizeClass::Compact)).len()
+    };
+    assert_eq!(
+        scry(220.0),
+        0,
+        "no room for the library's back, so it scrolls"
+    );
+    assert_eq!(scry(300.0), 1, "room for the cards and the library's back");
 }
 
 #[test]

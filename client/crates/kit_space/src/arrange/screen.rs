@@ -459,7 +459,9 @@ impl ScreenFit {
             for width in narrowed.widths() {
                 let reach = reach * width / fan_width;
                 let span = region.width - 2.0 * reach;
-                let step = Grid::pitch(span, width, count, pitch - fan_width);
+                // Narrower cards leave more room between them, so they stand as far apart as
+                // the full-size fan would, and no farther.
+                let step = Grid::pitch(span, width, count, pitch - width);
                 if step < self.target + self.gap {
                     continue;
                 }

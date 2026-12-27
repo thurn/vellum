@@ -165,6 +165,37 @@ fn a_scry_lays_its_piles_in_one_row_with_the_top_card_rightmost() {
     );
 }
 
+/// A scry of five on a phone holds up six things in one row, the five cards and the library's
+/// back. However the cards are split, all six show a press target without scrolling.
+#[test]
+fn a_scry_of_five_shows_every_card_in_a_narrow_window() {
+    use kit_ui::input::Size;
+
+    let cards: Vec<ObjectId> = (0..5).map(ObjectId).collect();
+    for (width, height) in [(375.0, 647.0), (393.0, 759.0), (430.0, 932.0)] {
+        let window = Window {
+            size: Size { width, height },
+            scale: 3.0,
+            ..Window::default()
+        };
+        let mut table = Table::new(crate::test_data::data(), window);
+        table.apply(&ViewBuilder::new().build());
+        for bottomed in 0..=cards.len() {
+            let held = Held {
+                piles: vec![cards[..bottomed].to_vec(), cards[bottomed..].to_vec()],
+                rooms: vec![None, None],
+                kind: TrayKind::Scry,
+                ..Held::default()
+            };
+            let at = format!("{width} x {height} with {bottomed} on the bottom");
+            let poses = table.tray_poses(&held);
+            table.lift(held, poses, (0, 0), Curve::EASE_OUT, None);
+            let view = table.tray_viewport(0);
+            assert!(view.is_none(), "the row scrolls at {at}: {view:?}");
+        }
+    }
+}
+
 /// A desktop window may be resized much taller than it is wide, which leaves a stage too
 /// narrow for both the tray's left margin and the stack's clearance on the right. At 1024 by
 /// 1388 points and taller, those margins once left the surveil tray no width at all: both

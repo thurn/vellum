@@ -175,3 +175,37 @@ fn a_short_fan_tightens_before_it_hides_a_card() {
         assert!(long.limit() > 0.0, "nine cards scroll in {width}");
     }
 }
+
+/// Six places in a narrow window need cards about a third narrower. Narrowing them widens the
+/// step between them, so that each shows a press square and none is stacked.
+#[test]
+fn a_fan_narrowed_by_a_third_shows_every_card() {
+    let fit = ScreenFit {
+        aspect: 1.4,
+        most: 107.0,
+        least: 54.0,
+        gap: 6.0,
+        press: 52.0,
+        target: 40.0,
+    };
+    let shape = FanShape {
+        step: 0.52,
+        drop: 0.03,
+        turn: 4.0,
+        peek: 0.08,
+        stacked: 3,
+        least: 0.65,
+    };
+    let region = Rect {
+        x: 8.0,
+        y: 96.0,
+        width: 309.0,
+        height: 172.0,
+    };
+    let view = fit.scrolling_fan(6, region, shape).view(1.0);
+    assert!(view.limit() <= 0.0, "six cards fit");
+    let shown: Vec<_> = (0..6).map(|i| view.shown(i).expect("shown")).collect();
+    for pair in shown.windows(2) {
+        assert!(pair[1].rect.x - pair[0].rect.x >= fit.target + fit.gap);
+    }
+}
