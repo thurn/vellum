@@ -25,6 +25,17 @@ pub(super) fn same_play(
         Kind::FreeCast => ability.is_miracle() && name == "free: true",
         Kind::TriggerFrequency => limited_batch(ability, changed),
         Kind::CopyTargets => face.is_some_and(|face| copies_itself(ability) && !ever_targets(face)),
+        Kind::TriggerCondition if name == "Objects::This" => {
+            ability.trigger().is_some_and(|t| {
+                t.event == TriggerEvent::Dies && matches!(t.subject, Subject::This)
+            }) && matches!(
+                (ability.condition(), changed.condition()),
+                (
+                    Some(Condition::Is(Objects::TriggeredOn, f1)),
+                    Some(Condition::Is(Objects::This, f2))
+                ) if f1 == f2
+            )
+        }
         _ => false,
     }
 }

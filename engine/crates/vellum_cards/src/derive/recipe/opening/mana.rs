@@ -102,6 +102,12 @@ fn spent_kinds_at(
             if let Some(restriction) = ability.spend() {
                 append_restricted_openings(cards, def, place, restriction, terms, &mut openings);
                 openings.extend(super::foretell::with_mana(def, place, restriction));
+                openings.extend(late::turn_creature_face_up_with_mana(
+                    def,
+                    place,
+                    restriction,
+                    terms,
+                ));
             }
         }
         for color in ManaColor::ALL {

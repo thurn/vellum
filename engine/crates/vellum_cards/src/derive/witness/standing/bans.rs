@@ -39,6 +39,8 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             && bans_a_target_from_attacking(ability)
         {
             attack_ban_openings(def, place, ability, index, out);
+        } else if bans_a_target_from_attacking(ability) {
+            out.extend(ban_opponents_attack(def, place, ability, index));
         }
         if matches!(place, Place::Battlefield(_)) && makes_unblockable(ability) {
             out.extend(attack_unblockable(def, place, ability, index));
@@ -120,7 +122,10 @@ enum BlockingBan {
 /// If the ability is an enters trigger cast from hand, finish casting an Aura onto
 /// [`props::VANILLA`] and resolve the spell before aiming the trigger's own target.
 fn resolve_enters(def: &CardDef, place: Place, ability: &Ability, opening: &mut Opening) {
-    if place == Place::Hand && ability.kind() == AbilityKind::Triggered {
+    if place == Place::Hand
+        && ability.kind() == AbilityKind::Triggered
+        && !def.front().types.contains(Types::LAND)
+    {
         if board::has_subtype(def.front(), Subtype::Aura) {
             opening.aim(P0, props::VANILLA.card);
         }
@@ -226,6 +231,35 @@ fn blocking_ban_mode(ability: &Ability) -> Option<BlockingBan> {
         .iter()
         .position(|mode| effect_bans_target_from_blocking(mode.effect))
         .map(BlockingBan::Mode)
+}
+
+/// "Target creature can't attack this turn" on the opponent's turn before combat, so their only
+/// creature is barred from attacking.
+fn ban_opponents_attack(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+) -> Option<Opening> {
+    let action = match (place, ability.kind()) {
+        (Place::Hand, AbilityKind::Spell) if def.front().types.contains(Types::INSTANT) => {
+            Action::cast(P0, def.name)
+        }
+        (Place::Battlefield(_), AbilityKind::Activated) => {
+            Action::activate(P0, source_name(def, place), index)
+        }
+        _ => return None,
+    };
+    let mut opening = Opening::new(def, place, "ban the opponent's attacker on their turn");
+    opening.own_turn(P1);
+    opening.stimuli.push(Stimulus::PassPriorityTo(P0));
+    opening.stimuli.push(Stimulus::Try(action));
+    opening.aim(P0, props::FLIER.card);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(LAST_TURN, TurnStep::EndOfCombat),
+        Stimulus::Keep,
+    ]);
+    Some(opening)
 }
 
 /// Whether the ability says that its target can't block.
@@ -404,6 +438,19 @@ pub(super) fn resolving(
                     let mut openings = recipe::event_openings(def, place, trigger);
                     openings.extend(destroy_own(def, place, trigger.subject));
                     openings
+                }
+                TriggerEvent::Casts
+                    if matches!(
+                        trigger.subject,
+                        Subject::A(filter) | Subject::Another(filter)
+                            if CARDS.get(props::UNTARGETED_SPELL.card).is_some_and(|card| {
+                                recipe::matches(filter, card, P0, Zone::Stack)
+                            })
+                    ) =>
+                {
+                    let mut opening = Opening::new(def, place, "cast an untargeted spell");
+                    opening.cast(def, P0, props::UNTARGETED_SPELL.card);
+                    vec![opening]
                 }
                 TriggerEvent::Step(TurnStep::End) if descends(ability) => {
                     vec![descend_before_end_step(def, place)]

@@ -185,6 +185,7 @@ const UNCOPYABLE: &[Scenario] = &[
             Resolve,
             // The order in which the two copies are made.
             ME.chooses(DecisionKind::ChooseObject, names::LAVA_SPIKE),
+            ME.picks(names::LAVA_SPIKE),
             ME.targets_player(THEM),
             ME.targets_player(THEM),
             stack(4),
