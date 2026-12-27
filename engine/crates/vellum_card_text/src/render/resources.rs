@@ -719,8 +719,7 @@ impl Ctx {
             (Amount::Counters(on, counter), _)
                 if term.uniform
                     && bits == 0b1_1111
-                    && (self.wording)
-                        .is_some_and(|wording| wording.asks_to_choose_the_color()) =>
+                    && (self.wording).is_some_and(|wording| wording.asks_to_choose_the_color()) =>
             {
                 format!(
                     "one mana of that color {}",
