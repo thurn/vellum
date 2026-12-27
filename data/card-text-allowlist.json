@@ -9964,5 +9964,15 @@
       "werewolve",
       "wolve"
     ]
+  },
+  "Identity Thief": {
+    "reason": "wording",
+    "note": "The renderer says \"return that card\" for the delayed return, and the card it returns is the one the same ability exiled.",
+    "missing": [
+      "battlefield",
+      "card",
+      "exiled"
+    ],
+    "extra": []
   }
 }

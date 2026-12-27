@@ -17,7 +17,7 @@ use vellum_kernel::Number as _;
 
 use super::arrival;
 use crate::PlayerSet;
-use crate::additions::Addition;
+use crate::additions::{Addition, DefinedStat};
 use crate::bitboard::Bitboard;
 use crate::card::{CardDef, FaceAbility, FaceIx, Stop};
 use crate::fixed::Full;
@@ -417,6 +417,50 @@ pub(crate) fn create_sized_instruction<L: Layout>(
             },
         )?;
     }
+    Ok(Outcome::acted_on(run.state(), tokens))
+}
+
+/// [`Bring::TokenWithStats`](vellum_card::Bring::TokenWithStats): a token whose power and
+/// toughness are those of the card `from` names, as it last was where an instruction before moved
+/// it from (see [CR 608.2h]): "the effect uses the object's last known information." Both are
+/// copiable values of the token (see [CR 111.3]), so a copy of it has them. The outcome is the
+/// token.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+#[cold]
+#[inline(never)]
+pub(crate) fn create_with_stats<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    token: &'static CardDef,
+    from: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let moved = (run.scene().moved(from).next()).map(|known| (known.power, known.toughness));
+    let (power, toughness) = if let Some(moved) = moved {
+        moved
+    } else {
+        // Nothing moved the card, so it is read where it still is.
+        let cards = run.scene().objects(from);
+        let Some(&card) = run.in_game_order(cards)?.iter().next() else {
+            return Ok(Outcome::NOTHING);
+        };
+        let table = run.game().table;
+        let s = run.state();
+        (s.power(table, card), s.toughness(table, card))
+    };
+    let count = run.scene().amount(Amount::Fixed(1))?;
+    let controller = run.resolution().entry.controller();
+    let (game, _) = run.resolving();
+    let what = predefined(game.table, token)
+        .with_addition(Addition::defined(
+            DefinedStat::Power,
+            vellum_kernel::Number::to_i64(power),
+        ))?
+        .with_addition(Addition::defined(
+            DefinedStat::Toughness,
+            vellum_kernel::Number::to_i64(toughness),
+        ))?;
+    let tokens = create(game, controller, what, count, TokenEntry::default())?;
     Ok(Outcome::acted_on(run.state(), tokens))
 }
 

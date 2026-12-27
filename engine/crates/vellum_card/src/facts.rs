@@ -561,7 +561,9 @@ impl Effect {
             || matches!(
                 self,
                 Effect::CreateSizedTokens(_)
-                    | Effect::Bring(crate::Bring::SizedTokensArriving(..))
+                    | Effect::Bring(
+                        crate::Bring::SizedTokensArriving(..) | crate::Bring::TokenWithStats { .. }
+                    )
                     | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }
                     | Effect::Choice(crate::ChoiceEffect::CreateOneOf { .. })

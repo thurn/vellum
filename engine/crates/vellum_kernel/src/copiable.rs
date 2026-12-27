@@ -28,7 +28,7 @@ use crate::object::Object;
 use crate::rule_changes::Rules;
 use crate::static_ability::Inputs;
 use crate::table::{FaceFacts, GameTable};
-use additions::{Addition, AdditionList};
+use additions::{Addition, AdditionList, DefinedStat};
 use vellum_card::OneAtATime;
 
 /// An object's copiable values: what a copy of it would have, and what it has itself before any
@@ -683,11 +683,16 @@ impl<L: Layout> Copiable<L> {
         self.additions
             .iter()
             .enumerate()
-            .flat_map(|(place, addition)| {
-                (addition.changes(t).iter()).map(move |c| (place, addition, c))
-            })
-            .fold(None, |pt, (place, addition, change)| match *change {
-                CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
+            .fold(None, |pt, (place, addition)| {
+                if let Some((stat, value)) = addition.defined_value() {
+                    let (power, toughness) = pt.map_or((0, 0), |(_, pt)| pt);
+                    return Some(match stat {
+                        DefinedStat::Power => (place, (value, toughness)),
+                        DefinedStat::Toughness => (place, (power, value)),
+                    });
+                }
+                (addition.changes(t).iter()).fold(pt, |pt, change| match *change {
+                    CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
                 // The face that entered as the copy, whose printed values these are.
                 CopyChange::SourcePowerToughness => {
                     let face = t.def(addition.card()).face(addition.face());
@@ -711,6 +716,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => pt,
+                })
             })
     }
 

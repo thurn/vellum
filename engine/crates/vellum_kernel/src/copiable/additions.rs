@@ -16,6 +16,11 @@
 //! face, and an addition for each card under it says the permanent has every ability of that
 //! card's face ([`Addition::every_ability`]).
 //!
+//! A token whose creator defined its power and toughness as two numbers keeps each in an
+//! addition of its own ([`Addition::defined`]), so that a copy of the token has them (see
+//! [CR 707.2]).
+//!
+//! [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 //! [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
 
@@ -44,18 +49,26 @@ impl<C: CardId> Addition<C> {
     /// The index [`Addition::entry`] holds for an addition that is no exception but every
     /// ability of the face ([`Addition::every_ability`]).
     const EVERY: u8 = Addition::<C>::BACK - 1;
+    /// The index of an addition that is a defined power, whose [`Addition::card`] holds the
+    /// number and names no card.
+    const POWER: u8 = Addition::<C>::EVERY - 1;
+    /// [`Addition::POWER`] for a defined toughness.
+    const TOUGHNESS: u8 = Addition::<C>::POWER - 1;
+    /// What a defined number is stored above, so that the least of them is the card index 0:
+    /// a [`Small`](crate::Small) game's card indices end at 254.
+    const BIAS: i16 = 127;
 
     /// The exception at `except` of the face `face` of the card at `card`.
     ///
     /// # Panics
     ///
-    /// If `face` is neither the front nor the back face, or `except` is past the 127 the byte
+    /// If `face` is neither the front nor the back face, or `except` is past the 125 the byte
     /// numbers: a face lists a handful.
     #[must_use]
     pub fn new(card: C, face: FaceIx, except: ExceptIx) -> Addition<C> {
         assert!(
-            except.get() < Addition::<C>::EVERY,
-            "an exception index past 126"
+            except.get() < Addition::<C>::TOUGHNESS,
+            "an exception index past 124"
         );
         Addition {
             card,
@@ -104,6 +117,37 @@ impl<C: CardId> Addition<C> {
         }
     }
 
+    /// The base `stat` of a token, `value`, as the effect creating it defines it (see
+    /// [CR 111.3]): "The characteristic values defined this way are the token's copiable
+    /// values." A number past -127 or 127, the range of a copy exception's, is held at it.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    #[must_use]
+    pub fn defined(stat: DefinedStat, value: i64) -> Addition<C> {
+        let bias = i64::from(Addition::<C>::BIAS);
+        let stored = value.clamp(-bias, bias) + bias;
+        Addition {
+            card: C::from_index(usize::try_from(stored).unwrap_or(0)),
+            entry: match stat {
+                DefinedStat::Power => Addition::<C>::POWER,
+                DefinedStat::Toughness => Addition::<C>::TOUGHNESS,
+            },
+        }
+    }
+
+    /// The number it defines, if it is one ([`Addition::defined`]).
+    #[inline]
+    pub fn defined_value(self) -> Option<(DefinedStat, i8)> {
+        let stat = match self.entry {
+            entry if entry == Addition::<C>::POWER => DefinedStat::Power,
+            entry if entry == Addition::<C>::TOUGHNESS => DefinedStat::Toughness,
+            _ => return None,
+        };
+        let stored = i16::try_from(self.card.index()).unwrap_or(0);
+        let value = i8::try_from(stored - Addition::<C>::BIAS).unwrap_or(0);
+        Some((stat, value))
+    }
+
     /// The bit of [`Addition::entry`] for `face`.
     fn back(face: FaceIx) -> u8 {
         match face {
@@ -120,7 +164,8 @@ impl<C: CardId> Addition<C> {
         self.entry & !Addition::<C>::BACK == Addition::<C>::EVERY
     }
 
-    /// The card at whose face the exception is listed.
+    /// The card at whose face the exception is listed. A defined number
+    /// ([`Addition::defined`]) names no card.
     #[inline]
     pub fn card(self) -> C {
         self.card
@@ -137,14 +182,15 @@ impl<C: CardId> Addition<C> {
     }
 
     /// Its index in that face's [`vellum_card::Face::excepts`]: none for every ability of the
-    /// face ([`Addition::every_ability`]).
+    /// face ([`Addition::every_ability`]) and for a defined number.
     #[inline]
     pub fn except(self) -> Option<ExceptIx> {
-        (!self.is_every_ability()).then(|| ExceptIx::new(self.entry & !Addition::<C>::BACK))
+        let index = self.entry & !Addition::<C>::BACK;
+        (index < Addition::<C>::TOUGHNESS).then(|| ExceptIx::new(index))
     }
 
     /// The changes it makes as an exception, in the order they apply: none for every ability
-    /// of a face, which changes no value but the abilities.
+    /// of a face, which changes no value but the abilities, or for a defined number.
     #[inline]
     pub fn changes(self, t: &GameTable) -> &'static [CopyChange] {
         match self.except() {
@@ -161,6 +207,13 @@ impl<C: CardId> Addition<C> {
             entry: self.entry,
         }
     }
+}
+
+/// Which of a token's two numbers an [`Addition::defined`] is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DefinedStat {
+    Power,
+    Toughness,
 }
 
 /// The additions copiable values hold in a layout ([`crate::Layout::Additions`]): a fixed

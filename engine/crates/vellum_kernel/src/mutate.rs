@@ -539,12 +539,15 @@ impl<L: Layout> State<L> {
     }
 
     /// Starts the copy effect a token copy made with exceptions is created with. Its source
-    /// is the card whose exception was added last: the card whose ability made the copy.
+    /// is the card whose exception was added last: the card whose ability made the copy. With none,
+    /// as for a token whose size its creator defined, it is the card of the values.
     #[cold]
     #[inline(never)]
     fn start_token_copy(&mut self, slot: L::Slot, values: Copiable<L>) -> Result<(), Full> {
+        // A defined number names no card.
         let source = values
             .additions()
+            .filter(|addition| addition.defined_value().is_none())
             .last()
             .map_or(values.card(), Addition::card);
         let copy = Continuous::Copy(self.object_ref(slot), values);

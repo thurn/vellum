@@ -204,6 +204,11 @@ impl CardDef {
                     {
                         (visit.borrow_mut())(sized.token);
                     } else if !emblems_only
+                        && let Effect::Bring(crate::Bring::TokenWithStats { token, .. }) =
+                            *instruction
+                    {
+                        (visit.borrow_mut())(token);
+                    } else if !emblems_only
                         && let Effect::CreateTokensWithCounters(made) = *instruction
                     {
                         (visit.borrow_mut())(made.token);

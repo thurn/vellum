@@ -1,11 +1,13 @@
 //! Copies made with an exception that sets a number or is an effect of its own ([CR 707.9]):
 //! "Copy effects may include modifications or exceptions to the copying process." Casualty X's
 //! copy with its starting loyalty and a permanent that enters as a copy with a counter. Then what a
-//! card asks of a spell that wasn't cast and of a permanent dealt noncombat damage.
+//! card asks of a spell that wasn't cast and of a permanent dealt noncombat damage. Last, a
+//! token sized by a card's power and toughness, and a copy of a creature that an ability
+//! exiles for a turn.
 //!
 //! [CR 707.9]: https://yawgatog.com/resources/magic-rules/#R7079
 
-use vellum_card::{Castings, CounterKind, FaceIx};
+use vellum_card::{Castings, Colors, CounterKind, FaceIx, Subtype};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
@@ -356,6 +358,277 @@ const NONCOMBAT_DAMAGE: &[Scenario] = &[
         ]),
 ];
 
+const SEPARATOR: &str = names::SOUL_SEPARATOR;
+const THIEF: &str = names::IDENTITY_THIEF;
+/// A 2/5 creature.
+const CARP: &str = names::ANCIENT_CARP;
+/// "Lhurgoyf's power is equal to the number of creature cards in all graveyards and its
+/// toughness is equal to that number plus 1."
+const GOYF: &str = names::LHURGOYF;
+/// "Create a token that's a copy of target creature you control."
+const COUNTERPART: &str = names::CACKLING_COUNTERPART;
+const ZOMBIE: &str = "Zombie Token";
+const SOLDIER: &str = "Soldier Token";
+const BLACK: Colors = Colors::BLACK;
+
+/// Soul Separator's two tokens: "except it's 1/1, it's a Spirit ..." changes only the copy, and
+/// the Zombie takes the card's own numbers ([CR 111.3]): "The characteristic values defined this
+/// way are the token's copiable values."
+///
+/// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+const SIZED_BY_A_CARD: &[Scenario] = &[
+    Scenario::new("Soul Separator makes a 1/1 Spirit copy and a 2/5 black Zombie")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .graveyard(P0, &[CARP])
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            ME.has(Zone::Exile, CARP, 1),
+            ME.token_pt(CARP, 1, 1),
+            ME.has_subtype(CARP, Subtype::Spirit, true),
+            ME.token_pt(ZOMBIE, 2, 5),
+            ME.colored(Zone::Battlefield, ZOMBIE, BLACK),
+            ME.has_subtype(ZOMBIE, Subtype::Spirit, false),
+        ]),
+    // Two creature cards are in graveyards as Lhurgoyf is read, and one after it is exiled.
+    Scenario::new("Soul Separator's Zombie keeps the size Lhurgoyf had in the graveyard")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[GOYF])
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .graveyard(P0, &[GOYF])
+        .graveyard(P1, &[CARP])
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            ME.token_pt(GOYF, 1, 1),
+            ME.token_pt(ZOMBIE, 2, 3),
+        ]),
+    Scenario::new("Doubling Season doubles both of Soul Separator's tokens")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[SEASON])
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                SEASON,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .graveyard(P0, &[CARP])
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            ME.controls(CARP, 2),
+            ME.controls(ZOMBIE, 2),
+            ME.token_pt(ZOMBIE, 2, 5),
+        ]),
+    // A copy of the Zombie with no power or toughness of its own would die at once.
+    Scenario::new("A copy of Soul Separator's Zombie has its power and toughness")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[COUNTERPART])
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .graveyard(P0, &[CARP])
+        .hand(P0, &[COUNTERPART])
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            ME.casts(COUNTERPART),
+            ME.targets(ZOMBIE),
+            Resolve,
+            ME.controls(ZOMBIE, 2),
+        ]),
+    // The first to resolve exiles the card, so the other has no legal target and makes nothing.
+    Scenario::new("The second Soul Separator fizzles once its card is gone")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                SEPARATOR,
+                SEPARATOR,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .graveyard(P0, &[CARP])
+        .actions(&[
+            ME.activates(SEPARATOR, 0),
+            ME.activates(SEPARATOR, 0),
+            Resolve,
+            Resolve,
+            ME.controls(CARP, 1),
+            ME.controls(ZOMBIE, 1),
+        ]),
+];
+
+/// "Return the exiled card to the battlefield under its owner's control at the beginning of the
+/// next end step": a delayed triggered ability ([CR 603.7a]) that finds the card only while it is
+/// the object that was exiled ([CR 400.7]).
+///
+/// [CR 603.7a]: https://yawgatog.com/resources/magic-rules/#R6037a
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+const EXILED_FOR_A_TURN: &[Scenario] = &[
+    Scenario::new("Identity Thief becomes the creature it exiles until the turn ends")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[THIEF])
+        .battlefield(P1, &[WOLF])
+        .library(P0, &[names::FOREST; 2])
+        .library(P1, &[names::FOREST; 2])
+        .actions(&[
+            ME.attacks_with(THIEF),
+            Resolve,
+            ME.yes(),
+            ME.pt(WOLF, 3, 3),
+            THEM.has(Zone::Exile, WOLF, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.controls(WOLF, 1),
+            ME.controls(WOLF, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.pt(THIEF, 0, 3),
+        ]),
+    Scenario::new("Identity Thief that declines exiles nothing and copies nothing")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .battlefield(P0, &[THIEF])
+        .battlefield(P1, &[WOLF])
+        .actions(&[
+            ME.attacks_with(THIEF),
+            Resolve,
+            ME.no(),
+            ME.pt(THIEF, 0, 3),
+            THEM.controls(WOLF, 1),
+        ]),
+    Scenario::new("Identity Thief returns a borrowed creature to its owner")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[names::ACT_OF_TREASON])
+        .battlefield(
+            P0,
+            &[THIEF, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P0, &[names::ACT_OF_TREASON])
+        .battlefield(P1, &[WOLF])
+        .library(P0, &[names::FOREST; 2])
+        .library(P1, &[names::FOREST; 2])
+        .actions(&[
+            ME.casts(names::ACT_OF_TREASON),
+            ME.targets(WOLF),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(THIEF),
+            ME.done_attacking(),
+            Resolve,
+            ME.yes(),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.controls(WOLF, 1),
+        ]),
+    Scenario::new("Identity Thief can't exile a token")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .interaction(&[names::RAISE_THE_ALARM])
+        .battlefield(P0, &[THIEF, names::PLAINS, names::PLAINS])
+        .hand(P0, &[names::RAISE_THE_ALARM])
+        .battlefield(P1, &[WOLF])
+        .actions(&[
+            ME.casts(names::RAISE_THE_ALARM),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(THIEF),
+            // The one nontoken creature is the only target, so it is taken without asking.
+            Resolve,
+            ME.yes(),
+            // With nothing to decide, the game would run on past the card's return.
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.controls(SOLDIER, 2),
+            THEM.has(Zone::Exile, WOLF, 1),
+            ME.controls(SOLDIER, 2),
+        ]),
+    Scenario::new("The card Identity Thief exiled returns after the Thief has died")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .interaction(&[names::MURDER])
+        .battlefield(P0, &[THIEF, names::SWAMP, names::SWAMP, names::SWAMP])
+        .hand(P0, &[names::MURDER])
+        .battlefield(P1, &[WOLF])
+        .actions(&[
+            ME.passes(),
+            ME.attacks_with(THIEF),
+            Resolve,
+            ME.yes(),
+            ME.casts(names::MURDER),
+            Resolve,
+            ME.has(Zone::Graveyard, THIEF, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.controls(WOLF, 1),
+        ]),
+    // Riftsweeper's owner-shuffles-it takes the card out of exile, so nothing returns.
+    Scenario::new("Identity Thief doesn't return a card that left exile")
+        .at(1, P0, TurnStep::BeginningOfCombat)
+        .interaction(&[names::RIFTSWEEPER])
+        .battlefield(P0, &[THIEF, names::FOREST, names::FOREST])
+        .hand(P0, &[names::RIFTSWEEPER])
+        .battlefield(P1, &[WOLF])
+        .library(P1, &[names::FOREST; 2])
+        .actions(&[
+            ME.attacks_with(THIEF),
+            Resolve,
+            ME.yes(),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(names::RIFTSWEEPER),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::End),
+            THEM.controls(WOLF, 0),
+            THEM.has(Zone::Exile, WOLF, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -363,4 +636,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (OPERATIVE, COPY_WITH_COUNTER),
     (ERRANT, NOT_CAST),
     (SIGIL, NONCOMBAT_DAMAGE),
+    (SEPARATOR, SIZED_BY_A_CARD),
+    (THIEF, EXILED_FOR_A_TURN),
 ];
