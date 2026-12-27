@@ -5703,6 +5703,7 @@ lavaspur-boots/paying-1-for-lavaspur-boots-ward-lets-the-removal-resolve-no-4-pa
 lavaspur-boots/paying-1-for-lavaspur-boots-ward-lets-the-removal-resolve-pass
 lavinia-azorius-renegade/a-free-alternative-cost-cannot-lower-a-spells-mana-value
 lavinia-azorius-renegade/a-spell-can-choose-x-that-makes-its-mana-value-equal-the-land-count
+lavinia-azorius-renegade/a-spell-cast-transformed-has-its-front-faces-mana-value-under-a-casting-limit
 lavinia-azorius-renegade/an-adventure-uses-its-own-mana-value-under-a-casting-limit
 lavinia-azorius-renegade/extra-mana-pays-for-a-creature-but-cannot-lift-the-noncreature-casting-limit
 lavinia-azorius-renegade/generated-1-cast-from-hand
@@ -5734,6 +5735,7 @@ ledger-shredder/connives-for-its-controllers-second-spell-after-itself
 ledger-shredder/connives-for-its-controllers-second-spell-after-itself-0
 ledger-shredder/gets-a-counter-for-a-nonland-card-discarded-and-none-for-a-land
 leeching-sliver/ignores-an-opponents-attacking-sliver
+leeching-sliver/two-leeching-slivers-each-trigger-for-both-attacking-slivers
 legion-warboss/mentor-grows-legion-warbosss-attacking-goblin-to-22
 legion-warboss/s-mentor-cannot-target-a-creature-of-equal-power
 leonin-scimitar/generated-1-cast-from-hand-next-turn
