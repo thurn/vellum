@@ -31,23 +31,24 @@ pub mod scenarios {
     const WITCH: &str = Card::BitterheartWitch;
     const CURSE: &str = Card::CurseOfBloodletting;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "when it dies, a Curse from the library enchants the targeted player",
-    )
-    .interaction(&[CURSE, Card::LightningBolt])
-    .battlefield(P0, &[WITCH, Card::Mountain])
-    .hand(P0, &[Card::LightningBolt])
-    .library(P0, &[CURSE, Card::Swamp, Card::Swamp, Card::Swamp])
-    .library(P1, &[Card::Forest; 4])
-    .actions(&[
-        ME.casts(Card::LightningBolt),
-        ME.targets(WITCH),
-        Resolve,
-        ME.has(Zone::Graveyard, WITCH, 1),
-        ME.targets_player(THEM),
-        Resolve,
-        ME.yes(),
-        ME.chooses(DecisionKind::ChooseUpTo, CURSE),
-        ME.has(Zone::Battlefield, CURSE, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("when it dies, a Curse from the library enchants the targeted player")
+                .interaction(&[CURSE, Card::LightningBolt])
+                .battlefield(P0, &[WITCH, Card::Mountain])
+                .hand(P0, &[Card::LightningBolt])
+                .library(P0, &[CURSE, Card::Swamp, Card::Swamp, Card::Swamp])
+                .library(P1, &[Card::Forest; 4])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets(WITCH),
+                    Resolve,
+                    ME.has(Zone::Graveyard, WITCH, 1),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.yes(),
+                    ME.chooses(DecisionKind::ChooseUpTo, CURSE),
+                    ME.has(Zone::Battlefield, CURSE, 1),
+                ]),
+        ];
 }
