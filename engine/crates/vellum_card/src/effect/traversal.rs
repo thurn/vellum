@@ -213,6 +213,7 @@ impl Effect {
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
@@ -477,6 +478,7 @@ impl Effect {
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
@@ -819,6 +821,7 @@ impl Effect {
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

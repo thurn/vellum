@@ -226,6 +226,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

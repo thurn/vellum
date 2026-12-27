@@ -74,6 +74,17 @@ pub const fn damage_to_themselves(objects: Objects) -> Effect {
     Effect::DealDamageToThemselves(objects)
 }
 
+/// [`Effect::DamageTargetAndCreatures`]: deal `primary` damage to target player or planeswalker
+/// and `others` damage to each creature that player or that planeswalker's controller controls,
+/// simultaneously.
+pub const fn damage_target_and_creatures(index: SpecIx, primary: u8, others: u8) -> Effect {
+    Effect::DamageTargetAndCreatures {
+        index,
+        primary,
+        others,
+    }
+}
+
 /// [`Effect::PreventDamage`] with nothing that follows when damage is prevented: the shield
 /// that "prevent [damage] that would be dealt [side] [recipients] this turn" makes
 /// ([CR 615.1](https://yawgatog.com/resources/magic-rules/#R6151)): "Some continuous effects

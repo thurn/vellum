@@ -39,6 +39,42 @@ impl Ctx {
         )
     }
 
+    /// Renders [`Effect::DealDamageSplit`] or [`Effect::DamageTargetAndCreatures`].
+    pub(super) fn any_split(&mut self, effect: &Effect) -> Vec<String> {
+        if let Effect::DealDamageSplit { from, parts } = *effect {
+            self.split_damage(from, parts)
+        } else if let Effect::DamageTargetAndCreatures {
+            index,
+            primary,
+            others,
+        } = *effect
+        {
+            vec![self.damage_target_and_creatures(index, primary, others)]
+        } else {
+            unreachable!("only split damage effects call any_split_damage")
+        }
+    }
+
+    /// "This deals 4 damage to target player or planeswalker and 1 damage to each creature that
+    /// player or that planeswalker's controller controls"
+    /// ([`Effect::DamageTargetAndCreatures`]).
+    pub(super) fn damage_target_and_creatures(
+        &mut self,
+        index: crate::SpecIx,
+        primary: u8,
+        others: u8,
+    ) -> String {
+        self.dealt_damage_this_way = true;
+        let source = self.this_word();
+        let target = self.objects(Objects::Target(index));
+        let primary = self.quantity(crate::Amount::Fixed(primary), "damage");
+        let others = self.quantity(crate::Amount::Fixed(others), "damage");
+        format!(
+            "{source} deals {primary} to {target} and {others} to each creature that player or \
+             that planeswalker's controller controls"
+        )
+    }
+
     /// "Each creature deals damage to itself equal to its power"
     /// ([`Effect::DealDamageToThemselves`]).
     pub(super) fn damage_to_themselves(&mut self, objects: Objects) -> String {

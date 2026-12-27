@@ -23,4 +23,27 @@ impl<L: Layout> Run<'_, '_, L> {
     ) -> Result<(), Full> {
         life_lost::matched_in_all(self.game.state, self.game.table, before)
     }
+
+    /// Runs [`crate::combat::damage::split::instruction`] or
+    /// [`crate::combat::damage::split::target_and_creatures`] within one life-lost window.
+    pub(super) fn split_damage(
+        &mut self,
+        effect: &vellum_card::Effect,
+    ) -> Result<crate::interpret::Outcome<L>, Full> {
+        let lost = self.sum_life_lost();
+        let dealt = if let vellum_card::Effect::DealDamageSplit { from, parts } = *effect {
+            crate::combat::damage::split::instruction(self, from, parts)?
+        } else if let vellum_card::Effect::DamageTargetAndCreatures {
+            index,
+            primary,
+            others,
+        } = *effect
+        {
+            crate::combat::damage::split::target_and_creatures(self, index, primary, others)?
+        } else {
+            unreachable!("only split damage effects call split_damage")
+        };
+        self.match_life_lost(lost)?;
+        Ok(dealt)
+    }
 }

@@ -342,6 +342,7 @@ impl Effect {
                 parts,
                 ..Operands::of_objects(from)
             },
+            Effect::DamageTargetAndCreatures { index, .. } => attached::target_and_creatures(*index),
             // The permanents are the same player's, or of a kind that asks only what they are, as
             // the definition check requires, so no filter of theirs is listed.
             Effect::ReplaceDamage { matching, .. } => match &matching.to {

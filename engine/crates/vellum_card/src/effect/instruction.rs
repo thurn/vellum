@@ -4,8 +4,8 @@ use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Departure, Duration, ExceptIx, ExileMatch, Filter, Found, GraveyardKeyword, LibraryPosition,
     LibraryRest, ManaColor, ManaSet, Modification, Objects, PickLimit, Players, PreventSide,
-    Prevention, Prompt, PutOnto, Recipients, Regeneration, Revealed, RuleChange, Stop, Taken,
-    TurnPhase, Types, Zone,
+    Prevention, Prompt, PutOnto, Recipients, Regeneration, Revealed, RuleChange, SpecIx, Stop,
+    Taken, TurnPhase, Types, Zone,
 };
 
 /// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
@@ -355,9 +355,7 @@ pub enum Effect {
     Earthbend { target: Objects, count: Amount },
     /// "[Player] flips a coin" and calls it (CR 705.2). [`Condition::WonFlip`] reads the flip.
     FlipCoin(Players),
-    /// Play a subgame. [`Players::SubgameNonwinners`] names those who did not win. Under
-    /// [CR 730.1a](https://yawgatog.com/resources/magic-rules/#R7301a), "The main game is temporarily
-    /// discontinued while the subgame is in progress. It resumes when the subgame ends."
+    /// Play a subgame; [`Players::SubgameNonwinners`] names nonwinners (see CR 730.1a).
     Subgame,
     /// The spell or ability's source deals this much to each recipient (see CR 120.2b).
     DealDamage { to: Recipients, amount: Amount },
@@ -365,7 +363,7 @@ pub enum Effect {
     DealDamageExcess { to: Recipients, amount: Amount },
     /// Only this damage can't be prevented (see CR 615.12).
     DealDamageUnpreventable { to: Recipients, amount: Amount },
-    /// Each source deals damage simultaneously, using its own power for [`Amount::Power`] (see CR 120.2b).
+    /// Each source deals damage simultaneously, using its power for [`Amount::Power`] (see CR 120.2b).
     DealDamageFrom {
         from: Objects,
         to: &'static Recipients,
@@ -379,19 +377,18 @@ pub enum Effect {
         to: &'static Recipients,
         amount: Amount,
     },
-    /// The source is [`Objects::This`] or one permanent. Deal all parts simultaneously, adding amounts
-    /// for shared recipients (see CR 120.2b, CR 608.2h). [`Players::ThatPlayer`] receives that part.
+    /// One source deals all parts at once, summing shared recipients (see CR 120.2b, CR 608.2h).
     DealDamageSplit {
         from: Objects,
         parts: &'static [(Recipients, Amount)],
     },
-    /// Prevents matching damage this turn ([CR 615.1a](https://yawgatog.com/resources/magic-rules/#R6151a)):
-    /// "Prevention effects use 'prevent' to indicate what damage will not be dealt."
-    /// `side` and `combat_only` select the damage that counts toward `prevention`. With `from`,
-    /// the controller chooses an eligible source ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
-    /// chosen "when the effect is created", unless [`Prevention::covers_each_source`].
-    /// `then`: [`super::build::prevent_next_damage_then`], [`super::build::prevent_next_amount_then`]
-    /// or [`super::build::prevent_next_combat_damage_to_players`].
+    /// Deal `primary` to target player or planeswalker and `others` to their creatures at once (`build::damage_target_and_creatures`; see CR 120.4, CR 608.2b).
+    DamageTargetAndCreatures {
+        index: SpecIx,
+        primary: u8,
+        others: u8,
+    },
+    /// Prevents matching damage this turn (CR 615.1a). With `from`, the controller chooses a source (CR 609.7a) unless [`Prevention::covers_each_source`].
     PreventDamage {
         to: Recipients,
         prevention: Prevention,

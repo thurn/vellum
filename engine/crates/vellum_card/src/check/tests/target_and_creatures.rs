@@ -43,6 +43,19 @@ fn only_one_amount_of_damage_goes_to_a_target_and_its_players_creatures() {
 }
 
 #[test]
+fn split_damage_to_a_target_and_its_players_creatures_requires_a_target() {
+    use crate::effect::build::damage_target_and_creatures;
+
+    static FURY: [Ability; 1] = [Ability::spell()
+        .target(&ANY)
+        .effect(&damage_target_and_creatures(SpecIx::new(0), 4, 1))];
+    static UNTARGETED_FURY: [Ability; 1] =
+        [Ability::spell().effect(&damage_target_and_creatures(SpecIx::new(0), 4, 1))];
+    assert_eq!(checked(&FURY), Ok(()));
+    assert_eq!(checked(&UNTARGETED_FURY), Err(Malformed::Target));
+}
+
+#[test]
 fn divided_damage_can_cap_targets_below_the_total_but_not_above_it() {
     use crate::effect::build::deal_divided;
 

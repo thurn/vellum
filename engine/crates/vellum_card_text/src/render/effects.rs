@@ -141,7 +141,9 @@ impl Ctx {
                 vec![self.life_and_stat_exchange(player, object, "toughness")]
             }
             Effect::ExchangeLifeBetween(players) => vec![self.life_exchange_between(players)],
-            Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
+            Effect::DealDamageSplit { .. } | Effect::DamageTargetAndCreatures { .. } => {
+                self.any_split(effect)
+            }
             Effect::DealDamageFromExcess { from, to, amount } => {
                 let mut clauses = self.effect_clauses(&Effect::DealDamageFrom { from, to, amount });
                 clauses.push(
@@ -151,7 +153,7 @@ impl Ctx {
             }
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
-                // "It deals that much damage", after a trigger that has just named the creature.
+                // "It deals that much damage" after a damage trigger naming the creature.
                 let subject = if matches!(from, Objects::TriggeredOn | Objects::Carried)
                     && self.trigger.is_some_and(|trigger| {
                         matches!(
@@ -166,13 +168,11 @@ impl Ctx {
                 };
                 let verb = if plural { "each deal" } else { "deals" };
                 let damage = if amount == Amount::Power(from) {
-                    let whose = if plural { "their" } else { "its" };
-                    let whose = self.naming(from, whose.to_owned());
+                    let whose = self.naming(from, if plural { "their" } else { "its" }.to_owned());
                     format!("damage equal to {whose} power")
                 } else {
                     self.quantity(amount, "damage")
                 };
-                // "Target creature deals damage to itself equal to its power."
                 if *to == crate::Recipients::Permanents(from)
                     && amount == Amount::Power(from)
                     && !plural

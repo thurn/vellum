@@ -17,6 +17,7 @@ const fn needs_source(effect: &Effect) -> bool {
                 from: Objects::This,
                 ..
             }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::MarkAbilityUsed
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
@@ -65,6 +66,7 @@ impl Source {
                         | Effect::DealDamageUnpreventable { .. }
                         | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })
                         | Effect::DealDamageSplit { .. }
+                        | Effect::DamageTargetAndCreatures { .. }
                 ),
                 Self::Object | Self::ProposedSpell => false,
             }

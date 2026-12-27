@@ -576,7 +576,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         | Effect::Keyword(KeywordEffect::DestroyThenDamageByPower { .. }) => {
             out.extend([&REGENERATION_SHIELDS, &SHIELD_COUNTER]);
         }
-        Effect::DealDamage { .. } | Effect::DealDamageUnpreventable { .. } => {
+        Effect::DealDamage { .. }
+        | Effect::DealDamageUnpreventable { .. }
+        | Effect::DamageTargetAndCreatures { .. } => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
         }
         Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {

@@ -22,6 +22,20 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn target_and_creatures(&self, spec: SpecIx) -> (PlayerSet, Bitboard<L::Slot>) {
+        let (players, target, creatures) = self.target_and_creatures_split(spec);
+        (players, target | creatures)
+    }
+
+    /// Splits [`Self::target_and_creatures`] into the targeted players, the targeted permanent
+    /// (if any), and the creatures controlled by that player or by that permanent's controller, so
+    /// [`crate::combat::damage::split::target_and_creatures`] can deal different amounts to the
+    /// primary target and to the creatures.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn target_and_creatures_split(
+        &self,
+        spec: SpecIx,
+    ) -> (PlayerSet, Bitboard<L::Slot>, Bitboard<L::Slot>) {
         let target = self.objects(Objects::Target(spec));
         let whose = if target.is_empty() {
             Players::Target(spec)
@@ -30,6 +44,6 @@ impl<L: Layout> Scene<'_, L> {
         };
         let theirs = self.zone_of(whose, Zone::Battlefield);
         let creatures = self.passing(theirs, Filter::Types(Types::CREATURE));
-        (self.players(Players::Target(spec)), target | creatures)
+        (self.players(Players::Target(spec)), target, creatures)
     }
 }

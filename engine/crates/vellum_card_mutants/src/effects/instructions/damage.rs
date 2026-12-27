@@ -279,6 +279,37 @@ pub(super) fn from_objects(
     }
 }
 
+/// The neighbours of an [`Effect::DamageTargetAndCreatures`]: one less primary or creature damage.
+pub(super) fn target_and_creatures(
+    index: vellum_card::SpecIx,
+    primary: u8,
+    others: u8,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    if primary > 0 {
+        add(
+            Kind::Amount,
+            "less primary damage".to_owned(),
+            Effect::DamageTargetAndCreatures {
+                index,
+                primary: primary - 1,
+                others,
+            },
+        );
+    }
+    if others > 0 {
+        add(
+            Kind::Amount,
+            "less creature damage".to_owned(),
+            Effect::DamageTargetAndCreatures {
+                index,
+                primary,
+                others: others - 1,
+            },
+        );
+    }
+}
+
 /// The neighbours of an [`Effect::DealDamageSplit`]: another source, and each part dealt to
 /// other recipients, in another amount or not at all.
 pub(super) fn split(

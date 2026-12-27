@@ -7,12 +7,18 @@ use crate::index::SpecIx;
 
 /// The target of each spec that a [`Recipients::TargetAndCreatures`] may name, as a player and as
 /// a permanent, for the operands to borrow. A definition that names a later spec does not compile.
-const EITHER_TARGET: &[(Players, Objects); 4] = &[
+pub(super) const EITHER_TARGET: &[(Players, Objects); 4] = &[
     either_target(0),
     either_target(1),
     either_target(2),
     either_target(3),
 ];
+
+/// The player and permanent operands of a target-and-creatures damage effect.
+pub(super) const fn target_and_creatures<'a>(spec: SpecIx) -> Operands<'a> {
+    let (player, permanent) = &EITHER_TARGET[spec.index()];
+    Operands::of_players(player).objects(permanent)
+}
 
 const fn either_target(spec: u8) -> (Players, Objects) {
     let spec = SpecIx::new(spec);

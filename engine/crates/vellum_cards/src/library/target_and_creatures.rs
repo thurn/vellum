@@ -426,9 +426,111 @@ const COUNTED: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CHANDRA, TWO_SEATS),
     (CHANDRA, THREE_SEATS),
+    (FURY, FURY_TWO_SEATS),
+    (FURY, FURY_THREE_SEATS),
     (PYROMASTER, LINKED),
     (PYROMASTER, LINKED_SEATS),
     (PYROMASTER, COPIES),
     (SHANDALAR, SOUL),
     (CONE_OF_FLAME, COUNTED),
 ];
+
+const FURY: &str = names::CHANDRAS_FURY;
+const GIDEON: &str = names::GIDEON_BLACKBLADE;
+const LYNX: &str = names::SUNSPINE_LYNX;
+
+const FURY_READY: Scenario = Scenario::new("fury-ready")
+    .hand(P0, &[FURY])
+    .battlefield(P0, &[M, M, M, M, M, SAMBAR]);
+
+/// Different amounts to the primary target (4) and each creature controlled by that player or
+/// that planeswalker's controller (1), dealt in one event
+/// ([`vellum_card::Effect::DamageTargetAndCreatures`]).
+const FURY_TWO_SEATS: &[Scenario] = &[
+    FURY_READY
+        .titled("Chandra's Fury deals 4 to a player and 1 to each creature they control")
+        .battlefield(P1, &[SAMBAR, BEARS])
+        .actions(&[
+            ME.casts(FURY),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(16),
+            THEM.has(Zone::Graveyard, SAMBAR, 1),
+            THEM.controls(BEARS, 1),
+            ME.controls(SAMBAR, 1),
+        ]),
+    FURY_READY
+        .titled("Chandra's Fury deals 4 to a planeswalker and 1 to its controller's creatures")
+        .interaction(&[JACE])
+        .battlefield(P1, &[JACE, SAMBAR, BEARS])
+        .actions(&[
+            ME.casts(FURY),
+            ME.targets(JACE),
+            Resolve,
+            THEM.life(20),
+            THEM.has(Zone::Graveyard, JACE, 1),
+            THEM.has(Zone::Graveyard, SAMBAR, 1),
+            THEM.controls(BEARS, 1),
+            ME.controls(SAMBAR, 1),
+        ]),
+    FURY_READY
+        .titled("Chandra's Fury deals no damage once the targeted planeswalker has left")
+        .interaction(&[BOOMERANG, JACE])
+        .battlefield(P1, &[JACE, SAMBAR, I, I])
+        .hand(P1, &[BOOMERANG])
+        .actions(&[
+            ME.casts(FURY),
+            ME.targets(JACE),
+            THEM.casts(BOOMERANG),
+            THEM.targets(JACE),
+            Resolve,
+            THEM.has(Zone::Hand, JACE, 1),
+            THEM.controls(SAMBAR, 1),
+            THEM.life(20),
+        ]),
+    // On its controller's turn, Gideon Blackblade is both a planeswalker and a creature. With
+    // Sunspine Lynx stopping damage prevention, Chandra's Fury deals 4 + 1 = 5 damage to Gideon
+    // in one event and 0 to its controller.
+    Scenario::new("Chandra's Fury hits an animated planeswalker for both 4 and 1")
+        .interaction(&[GIDEON, LYNX])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .hand(P0, &[FURY])
+        .battlefield(P0, &[M, M, M, M, M, LYNX])
+        .permanents(
+            P1,
+            &[Permanent::new(GIDEON).counters(CounterKind::Loyalty, 6)],
+        )
+        .actions(&[
+            THEM.passes(),
+            ME.casts(FURY),
+            ME.targets(GIDEON),
+            THEM.has_loyalty(GIDEON, 1),
+            THEM.life(20),
+        ]),
+];
+
+/// P2 steals P1's planeswalker, so the 1 damage hits P2's creatures instead of P1's.
+const FURY_THREE_SEATS: &[Scenario] = &[POD
+    .titled("Chandra's Fury damages the creatures of who controls a stolen planeswalker")
+    .interaction(&[JACE, CONFISCATE, ADELINE, URZA, REKI])
+    .at(3, P2, TurnStep::PrecombatMain)
+    .hand(P0, &[FURY])
+    .battlefield(P0, &[M, M, M, M, M])
+    .library(P0, &[names::PLAINS; 2])
+    .battlefield(P1, &[JACE, SAMBAR])
+    .battlefield(P2, &[I, I, I, I, I, I, SAMBAR])
+    .hand(P2, &[CONFISCATE])
+    .actions(&[
+        Player(P2).casts(CONFISCATE),
+        Player(P2).targets(JACE),
+        Resolve,
+        Player(P2).controls(JACE, 1),
+        Player(P2).passes(),
+        Player(P0).casts(FURY),
+        Player(P0).targets(JACE),
+        Player(P1).has(Zone::Graveyard, JACE, 1),
+        Player(P2).has(Zone::Graveyard, SAMBAR, 1),
+        Player(P1).controls(SAMBAR, 1),
+        Player(P1).life(40),
+        Player(P2).life(40),
+    ])];

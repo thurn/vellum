@@ -186,6 +186,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

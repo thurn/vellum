@@ -781,6 +781,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ExchangeLifeBetween(_)
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
+        | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

@@ -592,11 +592,8 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeLifeAndPower { .. } | Effect::ExchangeLifeAndToughness { .. } => {
                 life::exchange_stat_instruction(self, effect)?
             }
-            Effect::DealDamageSplit { from, parts } => {
-                let lost = self.sum_life_lost();
-                let dealt = damage::split::instruction(self, from, parts)?;
-                self.match_life_lost(lost)?;
-                dealt
+            Effect::DealDamageSplit { .. } | Effect::DamageTargetAndCreatures { .. } => {
+                self.split_damage(effect)?
             }
             Effect::DealDamageFrom { .. } | Effect::DealDamageToThemselves(_) => {
                 let lost = self.sum_life_lost();
@@ -801,6 +798,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

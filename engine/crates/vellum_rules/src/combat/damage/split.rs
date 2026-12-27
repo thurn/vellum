@@ -40,6 +40,49 @@ pub(crate) fn instruction<L: Layout>(
     each_amount(run, from, amounts, true)
 }
 
+/// [`Effect::DamageTargetAndCreatures`](vellum_card::Effect::DamageTargetAndCreatures): deals
+/// `primary` damage to the targeted player or planeswalker and `others` damage to each creature
+/// that player or that planeswalker's controller controls, all at the same time (see [CR 120.4]:
+/// "Damage is processed in a four-part sequence." applied once for the whole event; see [CR 608.2b]:
+/// "Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which
+/// they're illegal."). A planeswalker's controller is not dealt `primary`. An animated
+/// planeswalker is in both sets and is dealt their sum in one event.
+///
+/// [CR 120.4]: https://yawgatog.com/resources/magic-rules/#R1204
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+pub(crate) fn target_and_creatures<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    index: vellum_card::SpecIx,
+    primary: u8,
+    others: u8,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (players, target, creatures) = run.scene().target_and_creatures_split(index);
+    let mut hits = Hits::<L>::default();
+    let primary = L::Count::try_from_u64(u64::from(primary)).ok_or_else(Full::here)?;
+    let others = L::Count::try_from_u64(u64::from(others)).ok_or_else(Full::here)?;
+    if primary.to_u64() > 0 {
+        for player in run.state().players_in_turn_order(players) {
+            add::<L>(&mut hits, Recipient::Player(player), primary)?;
+        }
+        let mut left = run.state().permanents_in(target);
+        while let Some(permanent) = run.state().next_permanent(&mut left) {
+            add::<L>(&mut hits, Recipient::Permanent(permanent.into()), primary)?;
+        }
+    }
+    if others.to_u64() > 0 {
+        let mut left = run.state().permanents_in(creatures);
+        while let Some(permanent) = run.state().next_permanent(&mut left) {
+            add::<L>(&mut hits, Recipient::Permanent(permanent.into()), others)?;
+        }
+    }
+    deal(run, source, &hits, Bitboard::EMPTY, true)
+}
+
 /// [`Effect::DealDamageUnpreventable`](vellum_card::Effect::DealDamageUnpreventable): "it deals 10
 /// damage to that permanent or player and the damage can't be prevented". Only the damage of this
 /// instruction is so (see [CR 615.12]): "Some effects state that damage “can’t be prevented.” If

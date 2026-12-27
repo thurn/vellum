@@ -553,6 +553,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::FlipCoin(_)
         | Effect::Throw(_)
         | Effect::DealDamageSplit { .. }
+        | Effect::DamageTargetAndCreatures { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamageToThemselves(_)

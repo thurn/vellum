@@ -131,6 +131,10 @@ impl Effect {
                 }
                 ToneAcc::None
             }
+            Effect::DamageTargetAndCreatures { index, .. } => tone_if(
+                is_target_recipient(Recipients::TargetAndCreatures(index), target),
+                TargetTone::Harmful,
+            ),
             Effect::PreventDamage {
                 to,
                 prevention,

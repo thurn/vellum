@@ -671,6 +671,7 @@ impl Scope<'_> {
             | Effect::ExchangeLifeBetween(_)
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::DealDamageToThemselves(_)
