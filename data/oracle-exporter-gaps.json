@@ -10411,5 +10411,23 @@
     "card": "Lair Delve",
     "scenario": "generated 3: take the last of 2 cards looked at from hand",
     "gap": "Our XMage script cannot answer the order in which the revealed cards go to the bottom of the library."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Moonveil Dragon",
+    "scenario": "generated 11: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage's Moonveil Dragon words the ability \"Creatures you control get +1/+0\", and our script's activation command, which starts \"Each creature you control\", does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Moonveil Dragon",
+    "scenario": "generated 12: activate ability 0 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's Moonveil Dragon words the ability \"Creatures you control get +1/+0\", and our script's activation command, which starts \"Each creature you control\", does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tracker's Instincts",
+    "scenario": "generated 2: cast with options 1 from the graveyard",
+    "gap": "XMage casts a card for its own flashback cost through a question our script does not answer (\"Missing TARGET def\")."
   }
 ]

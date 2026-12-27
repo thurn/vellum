@@ -10950,5 +10950,41 @@
       "own",
       "you"
     ]
+  },
+  "Gather the Townsfolk": {
+    "reason": "wording",
+    "note": "The renderer repeats the token's description where the card says \"of those tokens\".",
+    "missing": [],
+    "extra": [
+      "1/1"
+    ]
+  },
+  "Gruesome Discovery": {
+    "reason": "wording",
+    "note": "\"You choose two cards from it\" is the imperative \"choose two cards from among that player's hand\", and \"that player discards those cards\" is said as their owners discarding them, who is that player.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Increasing Ambition": {
+    "reason": "wording",
+    "note": "Each of the two branches says its own shuffle where the card says \"Then shuffle\" once after both; one branch happens, so one shuffle does.",
+    "missing": [],
+    "extra": [],
+    "order": "shuffle -> shuffle, shuffle"
+  },
+  "Increasing Confusion": {
+    "reason": "wording",
+    "note": "\"Twice that many\" is twice X, the number the sentence before names.",
+    "missing": [
+      "many"
+    ],
+    "extra": [
+      "x"
+    ]
   }
 }
