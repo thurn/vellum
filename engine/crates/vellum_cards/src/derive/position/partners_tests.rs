@@ -259,11 +259,11 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                         printed(part, permanent, face, Zone::Battlefield)
                     }) == Some(true)
                 });
-                if partner.is_none()
-                    && !(requires_aura(filter) && attached_partner(def, filter, seat))
-                    && !copy_partner(def, filter, seat)
-                    && !host_or_token_name(filter)
-                {
+                let has_partner = partner.is_some()
+                    || (requires_aura(filter) && attached_partner(def, filter, seat))
+                    || copy_partner(def, filter, seat)
+                    || host_or_token_name(filter);
+                if !has_partner {
                     missing.push(format!(
                         "{} needs a board prop for {filter:?} on seat {seat}",
                         def.name
