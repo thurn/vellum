@@ -281,7 +281,8 @@ fn number_for(
                 )
                 || matches!(
                     rule.what,
-                    Governed::CastSpells(filter) if filter.is_of_chosen_mana_value()
+                    Governed::CastSpells(filter)
+                        if filter.is_of_chosen_mana_value() || filter.is_of_chosen_color()
                 ) =>
         {
             Err(Unchecked::Rule)

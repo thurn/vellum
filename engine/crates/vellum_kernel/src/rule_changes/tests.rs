@@ -213,6 +213,17 @@ fn a_ban_on_casting_reads_whether_a_mana_value_is_even() {
     );
     assert_eq!(cast(EVEN, When::AsInstant), Err(Unchecked::Filter));
     assert_eq!(cast(EVEN, When::OnlyAsSorcery), Err(Unchecked::Filter));
+    let chosen_color = Filter::Chosen(vellum_card::ChosenKind::Color);
+    static CHOSEN_COLOR_CREATURES: [Filter; 2] = [
+        Filter::Types(vellum_card::Types::CREATURE),
+        Filter::Chosen(vellum_card::ChosenKind::Color),
+    ];
+    assert_eq!(cast(chosen_color, When::Never), Ok(RuleKind::CantCast));
+    assert_eq!(
+        cast(Filter::All(&CHOSEN_COLOR_CREATURES), When::Never),
+        Ok(RuleKind::CantCast)
+    );
+    assert_eq!(cast(chosen_color, When::AsInstant), Err(Unchecked::Filter));
     let power = Filter::stat(
         vellum_card::Stat::Power,
         vellum_card::Comparison::Equal,

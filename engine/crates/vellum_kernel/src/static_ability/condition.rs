@@ -373,7 +373,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| matches!(n, Counted::UnspentMana(_))),
             Inputs::UNSPENT_MANA,
         ),
-        (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
+        (
+            compared(|n| matches!(n, Counted::Hand | Counted::FewestOpposingHand)),
+            Inputs::HAND,
+        ),
         (
             compared(|n| matches!(n, Counted::Library))
                 || condition.any(&|c| asked_of_top(c).is_some()),
@@ -604,6 +607,10 @@ fn read_amount<L: Layout>(
         // counts.
         Some(Counted::AllCounters) => s.counters(s.battlefield()[at]).total().to_i64(),
         Some(Counted::Hand) => i64::from(results.own_hand()),
+        Some(Counted::FewestOpposingHand) => (s.opponents_of(results.you()).in_seat_order())
+            .map(|p| i64::from(s.hand_size(p)))
+            .min()
+            .unwrap_or(i64::MAX),
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
         Some(Counted::GraveyardCards(scope, filter)) => {

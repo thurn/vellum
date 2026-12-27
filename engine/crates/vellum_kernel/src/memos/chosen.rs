@@ -8,7 +8,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::object::ObjectRef;
 use crate::table::{Capability, GameTable};
-use vellum_card::{ChosenKind, Filter};
+use vellum_card::{ChosenKind, Colors, Filter};
 
 impl<L: Layout> State<L> {
     /// The value the permanent in `slot` chose as it entered
@@ -106,6 +106,17 @@ impl<L: Layout> State<L> {
                 return None;
             };
             self.permanent_at(entry.slot).map(|_| (entry.slot, number))
+        })
+    }
+
+    /// The permanents on the battlefield that chose a color as they entered, with their
+    /// chosen colors. A phased-out one is left out, as in [`State::chosen_names`].
+    pub fn chosen_colors(&self) -> impl Iterator<Item = (L::Slot, Colors)> {
+        (self.memos.of(Kinds::CHOSEN).iter()).filter_map(move |entry| {
+            let Memo::Chosen(ChosenValue::Color(colors)) = entry.memo else {
+                return None;
+            };
+            self.permanent_at(entry.slot).map(|_| (entry.slot, colors))
         })
     }
 

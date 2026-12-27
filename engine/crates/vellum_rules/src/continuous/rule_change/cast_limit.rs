@@ -145,6 +145,12 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
             accepts_but_for_the_number(spells_of(rule), face)
                 && numbers_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, number)| u64::from(number) == value)
+        } else if spells_of(rule).is_of_chosen_color() {
+            let colors = face.defined_colors();
+            !colors.is_empty()
+                && accepts_but_for_the_color(spells_of(rule), face)
+                && colors_chosen(s, t, player, Rules::NONE.with(id))
+                    .any(|(_, chosen)| colors.intersects(chosen))
         } else {
             prohibits_face(spells_of(rule), face, valued, x, &lands)
         }
@@ -172,6 +178,30 @@ fn accepts_but_for_the_number(filter: Filter, face: &Face) -> bool {
         (filters.iter()).all(|&filter| accepts_but_for_the_number(filter, face))
     } else {
         filter.is_of_chosen_mana_value() || accepts(filter, face, 0)
+    }
+}
+
+/// The colors that each permanent making one of `rules` for `player` chose as it entered. A
+/// rule change is numbered once for the game, so two permanents that make the same one can stop
+/// two colors.
+fn colors_chosen<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    rules: Rules,
+) -> impl Iterator<Item = (RuleId, vellum_card::Colors)> + 'a {
+    s.chosen_colors().flat_map(move |(maker, colors)| {
+        super::named::made_for(s, t, rules, player, maker).map(move |id| (id, colors))
+    })
+}
+
+/// Whether the spell `face` would be passes what `filter` asks beside the chosen color
+/// ([`Filter::is_of_chosen_color`]).
+fn accepts_but_for_the_color(filter: Filter, face: &Face) -> bool {
+    if let Filter::All(filters) = filter {
+        (filters.iter()).all(|&filter| accepts_but_for_the_color(filter, face))
+    } else {
+        filter.is_of_chosen_color() || accepts(filter, face, 0)
     }
 }
 

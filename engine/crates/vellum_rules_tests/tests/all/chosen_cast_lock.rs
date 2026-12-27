@@ -1,0 +1,235 @@
+//! Chosen-color casting prohibitions and opponent empty-hand static conditions.
+
+use vellum_card::{
+    Amount, ChosenKind, Colors, Comparison, Condition, Filter, Governed, LayerSpec, Modification,
+    Objects, Players, RuleChange, When,
+};
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::format::Format;
+use vellum_rules::continuous::layers;
+
+use crate::facade::card::{Ability, CardDef, Face, Replacement, Types};
+use crate::facade::replacement::event::Sink;
+use crate::facade::scratch::Scratch;
+use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::zone::Place;
+use crate::facade::{
+    CardTable, Decision, DecisionKind, GameTable, Opt, Profile, Replay, Seat, Slot, State, Step,
+    apply, next,
+};
+
+use super::begin;
+use super::cast::{cast, index_of};
+
+fn decide(t: &GameTable, s: &mut State, x: &mut Scratch) -> Decision {
+    let Step::Decide(d) = next(s, t, x, &mut Replay) else {
+        panic!("expected decision");
+    };
+    d
+}
+
+fn to_hand(t: &GameTable, s: &mut State, player: Seat, name: &str) -> Slot {
+    let slot = crate::fixture_slots(s.zone(ZoneKey::Of(player, Zone::Library)))
+        .find(|&slot| s.definition_name(t, slot) == name)
+        .expect("card in library");
+    s.move_object(&mut Sink::off(), slot, Zone::Hand, Place::Top)
+        .unwrap();
+    slot
+}
+
+fn put_on_battlefield(t: &GameTable, s: &mut State, player: Seat, name: &str) -> Slot {
+    let slot = to_hand(t, s, player, name);
+    s.move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    layers::refresh(s, t, &mut Sink::off()).unwrap();
+    slot
+}
+
+static COLOR_LOCK: CardDef = CardDef {
+    name: "Test Color Lock",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::Color)),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachOpponent,
+                what: Governed::CastSpells(Filter::Chosen(ChosenKind::Color)),
+                when: When::Never,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static RED_INST: CardDef = CardDef {
+    name: "Test Red Instant",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        colors: Colors::RED,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static RW_INST: CardDef = CardDef {
+    name: "Test RW Instant",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        colors: Colors::RED.union(Colors::WHITE),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static BLUE_INST: CardDef = CardDef {
+    name: "Test Blue Instant",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        colors: Colors::BLUE,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static LOCK_CARDS: CardTable = CardTable::new(&[&COLOR_LOCK, &RED_INST, &RW_INST, &BLUE_INST]);
+
+/// "Your opponents can't cast spells of the chosen color": opponents cannot cast mono-colored
+/// or multicolored spells of that color, can cast other colors, and the controller can still
+/// cast spells of the chosen color.
+#[test]
+fn chosen_color_cast_lock_blocks_opponents_only() {
+    const DECK: &[(u8, &str)] = &[
+        (10, "Test Color Lock"),
+        (10, "Test Red Instant"),
+        (10, "Test RW Instant"),
+        (10, "Test Blue Instant"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &LOCK_CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let mut x = Scratch::new();
+    while s.turn().step() != TurnStep::PrecombatMain {
+        let d = decide(&t, &mut s, &mut x);
+        apply(
+            &mut s,
+            &t,
+            &mut x,
+            &mut Replay,
+            index_of(&d, Opt::Pass).unwrap(),
+        );
+    }
+    let p = s.turn().active();
+    let opp = s.opponents_of(p).in_seat_order().next().unwrap();
+
+    // Cast the lock creature and choose red as it enters.
+    let lock = to_hand(&t, &mut s, p, "Test Color Lock");
+    let d = decide(&t, &mut s, &mut x);
+    let cast_ix = index_of(&d, cast(lock)).expect("cast lock");
+    apply(&mut s, &t, &mut x, &mut Replay, cast_ix);
+    let d = loop {
+        let d = decide(&t, &mut s, &mut x);
+        if d.kind != DecisionKind::Priority || s.stack().is_empty() {
+            break d;
+        }
+        apply(
+            &mut s,
+            &t,
+            &mut x,
+            &mut Replay,
+            index_of(&d, Opt::Pass).unwrap(),
+        );
+    };
+    let red = index_of(
+        &d,
+        Opt::Number(ChosenValue::<vellum_kernel::Small>::Color(Colors::RED).number()),
+    )
+    .expect("choose red");
+    apply(&mut s, &t, &mut x, &mut Replay, red);
+
+    let opp_red = to_hand(&t, &mut s, opp, "Test Red Instant");
+    let opp_rw = to_hand(&t, &mut s, opp, "Test RW Instant");
+    let opp_blue = to_hand(&t, &mut s, opp, "Test Blue Instant");
+    let my_red = to_hand(&t, &mut s, p, "Test Red Instant");
+    let d = decide(&t, &mut s, &mut x);
+    assert!(index_of(&d, cast(my_red)).is_some());
+    apply(
+        &mut s,
+        &t,
+        &mut x,
+        &mut Replay,
+        index_of(&d, Opt::Pass).unwrap(),
+    );
+    let d = decide(&t, &mut s, &mut x);
+    assert_eq!(d.player, opp);
+    assert!(index_of(&d, cast(opp_red)).is_none());
+    assert!(index_of(&d, cast(opp_rw)).is_none());
+    assert!(index_of(&d, cast(opp_blue)).is_some());
+}
+
+/// "Gets +3/+3 as long as an opponent has no cards in hand" recomputes via `Inputs::HAND`.
+#[test]
+fn fewest_opposing_hand_updates_with_hand_changes() {
+    static SPECTER: CardDef = CardDef {
+        name: "Test Empty Hand Buff",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    Amount::Fewest(
+                        Players::EachOpponent,
+                        &Amount::Count(&Objects::InZoneOf {
+                            zone: Zone::Hand,
+                            players: &Players::You,
+                            filter: Filter::Any,
+                        }),
+                    ),
+                    Comparison::Equal,
+                    Amount::Fixed(0),
+                )),
+                modifications: &[Modification::ModifyPt(3, 3)],
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS: CardTable = CardTable::new(&[&SPECTER]);
+    const DECK: &[(u8, &str)] = &[(40, "Test Empty Hand Buff")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let opp = s.opponents_of(p).in_seat_order().next().unwrap();
+
+    let specter = put_on_battlefield(&t, &mut s, p, "Test Empty Hand Buff");
+    let card = to_hand(&t, &mut s, opp, "Test Empty Hand Buff");
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    assert_eq!((s.power(&t, specter), s.toughness(&t, specter)), (2, 2));
+
+    while let Some(c) = crate::fixture_slots(s.zone(ZoneKey::Of(opp, Zone::Hand))).next() {
+        s.move_object(&mut Sink::off(), c, Zone::Graveyard, Place::Top)
+            .unwrap();
+    }
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    assert_eq!((s.power(&t, specter), s.toughness(&t, specter)), (5, 5));
+
+    s.move_object(&mut Sink::off(), card, Zone::Hand, Place::Top)
+        .unwrap();
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    assert_eq!((s.power(&t, specter), s.toughness(&t, specter)), (2, 2));
+}

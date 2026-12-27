@@ -63,6 +63,9 @@ impl Ctx {
         } else {
             "an opponent"
         };
+        if let Tally::ZoneMoves(moves) = tally {
+            return Some(self.most_moves_compared(who, moves, span_words(span), comparison, n));
+        }
         self.tally_counted(who, false, tally, span, comparison, n)
     }
 

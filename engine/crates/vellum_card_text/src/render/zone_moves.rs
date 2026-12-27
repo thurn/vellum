@@ -198,6 +198,34 @@ impl Ctx {
         let were = if one { "was" } else { "were" };
         format!("{what} {were} put into {place} {when}")
     }
+
+    /// "An opponent had three or more cards put into their graveyard from anywhere this turn":
+    /// the most `moves` any one of `who` ("a player" or "an opponent") had, compared with `n`.
+    pub(super) fn most_moves_compared(
+        &mut self,
+        who: &str,
+        moves: ZoneMoves,
+        when: &str,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let (noun, kind) = self.what_moved(moves);
+        let what = format!("{} {}", how_many(comparison, n), noun.some_of_each(kind));
+        if moves.controlled {
+            return format!("{who} had {what} die under their control {when}");
+        }
+        let zone = if moves.to == Zone::Hand {
+            "hand"
+        } else {
+            "graveyard"
+        };
+        let from = match moves.from {
+            Some(Zone::Library) => "their library",
+            Some(Zone::Hand) => "their hand",
+            other => from_where(other),
+        };
+        format!("{who} had {what} put into their {zone} from {from} {when}")
+    }
 }
 
 /// What is said of cards that you discarded this turn ([`Filter::DiscardedByYouThisTurn`]).

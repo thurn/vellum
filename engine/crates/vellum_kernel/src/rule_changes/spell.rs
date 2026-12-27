@@ -131,6 +131,8 @@ pub(super) fn of_casting(
         true
     } else if when == When::Never && filter.is_of_chosen_mana_value() {
         of_chosen_mana_value(filter)
+    } else if when == When::Never && filter.is_of_chosen_color() {
+        of_chosen_color(filter)
     } else if when == When::Never && filter.has_mana_value_parity() {
         of_mana_value_parity(filter)
     } else if when == When::Never && filter.has_cast_mana_value_limit() {
@@ -160,6 +162,17 @@ fn of_chosen_mana_value(filter: Filter) -> bool {
         filters.iter().copied().all(of_chosen_mana_value)
     } else {
         filter.is_of_chosen_mana_value() || of_spell_characteristics(filter, ManaValues::None)
+    }
+}
+
+/// "Spells of the chosen color": the color, which the permanent that makes the change chose,
+/// and otherwise only what a spell is by its own characteristics (the rules'
+/// `rule_change::cast_limit`).
+fn of_chosen_color(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().copied().all(of_chosen_color)
+    } else {
+        filter.is_of_chosen_color() || of_spell_characteristics(filter, ManaValues::None)
     }
 }
 
