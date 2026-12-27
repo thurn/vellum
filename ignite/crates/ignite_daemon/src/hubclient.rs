@@ -98,6 +98,7 @@ pub struct HubClient {
     /// The part each split listing was last found to lack, shared by the client's clones (see
     /// [`listing_parts`]).
     missing_parts: listing_parts::MissingParts,
+    complete_listings: listing_parts::CompleteListings,
 }
 
 /// A response the hub sent, with its status.
@@ -129,6 +130,7 @@ impl HubClient {
             restart_window: RESTART_WINDOW,
             agent: ureq::Agent::new_with_config(config),
             missing_parts: listing_parts::MissingParts::default(),
+            complete_listings: listing_parts::CompleteListings::default(),
         }
     }
 
@@ -197,6 +199,7 @@ impl HubClient {
         let request = ListingLookup {
             keys: keys.to_vec(),
             presence_only: false,
+            digests: false,
         };
         // The hub sends several separately stored listings in one reply. Give that reply as
         // much room as the hub allows for an upload so the HTTP client's default cap doesn't
@@ -732,6 +735,7 @@ impl Hub for HubClient {
         let request = ListingLookup {
             keys: keys.to_vec(),
             presence_only: true,
+            digests: false,
         };
         let reply: ListingReply = self.post("/listings/lookup", &request)?;
         Ok(reply.listings.iter().map(Option::is_some).collect())

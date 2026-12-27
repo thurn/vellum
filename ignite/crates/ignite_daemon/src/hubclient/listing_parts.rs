@@ -10,14 +10,15 @@
 //! A listing that lacks a part is useless, but each later lookup of it, such as a landing's next
 //! pass, downloaded every other part again, up to [`PART_BYTES`] each, only to discard them. So
 //! a lookup stops at the first missing part, and the client remembers which one it was and asks
-//! for it first the next time. No text of a part is kept: a part that has come back, or changed,
-//! is read from the hub.
+//! for it first the next time. After a complete read, the client can reuse the assembled text
+//! if a single digest lookup confirms every part still exists and its text is unchanged.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use ignite_core::protocol::hub::{ListingKey, StoredListing};
+use ignite_core::protocol::hub::{ListingKey, ListingLookup, ListingReply, StoredListing};
 use ignite_core::traits::Result;
+use ignite_store::hub::listings::digest;
 
 use super::HubClient;
 
@@ -33,6 +34,65 @@ const HEAD: &str = "ignite-listing-parts ";
 
 /// The index of the part that each split listing was last found to lack.
 pub(super) type MissingParts = Arc<Mutex<HashMap<ListingKey, usize>>>;
+
+/// Keep at most this much assembled text across the client's clones.
+const COMPLETE_BYTES: usize = 4 * PART_BYTES;
+
+#[derive(Debug)]
+struct Complete {
+    text: String,
+    digests: Vec<String>,
+}
+
+type CompleteEntries = VecDeque<(ListingKey, Arc<Complete>)>;
+
+#[derive(Clone, Default)]
+pub(super) struct CompleteListings(Arc<Mutex<CompleteEntries>>);
+
+impl std::fmt::Debug for CompleteListings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CompleteListings").finish_non_exhaustive()
+    }
+}
+
+impl CompleteListings {
+    fn get(&self, key: &ListingKey, count: usize) -> Option<Arc<Complete>> {
+        let entries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        entries
+            .iter()
+            .find(|(held, complete)| held == key && complete.digests.len() == count)
+            .map(|(_, complete)| Arc::clone(complete))
+    }
+
+    fn forget(&self, key: &ListingKey) {
+        let mut entries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        entries.retain(|(held, _)| held != key);
+    }
+
+    fn remember(&self, key: &ListingKey, text: &str, digests: Vec<String>) {
+        if text.is_empty() || text.len() > COMPLETE_BYTES {
+            return;
+        }
+        let mut entries = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        entries.retain(|(held, _)| held != key);
+        let kept: usize = entries
+            .iter()
+            .map(|(_, complete)| complete.text.len())
+            .sum();
+        let mut total = kept + text.len();
+        while total > COMPLETE_BYTES {
+            let Some((_, expired)) = entries.pop_front() else {
+                break;
+            };
+            total -= expired.text.len();
+        }
+        let complete = Complete {
+            text: text.to_owned(),
+            digests,
+        };
+        entries.push_back((key.clone(), Arc::new(complete)));
+    }
+}
 
 fn part_key(key: &ListingKey, index: usize) -> ListingKey {
     ListingKey {
@@ -65,6 +125,7 @@ fn split(text: &str, size: usize) -> Vec<&str> {
 impl HubClient {
     /// Stores `stored`, in parts of at most `size` bytes if it is larger than that.
     pub(crate) fn store_listing_in_parts(&self, stored: &StoredListing, size: usize) -> Result<()> {
+        self.complete_listings.forget(&stored.key);
         if stored.listing.len() <= size {
             let _: serde_json::Value = self.post("/listings/store", stored)?;
             return Ok(());
@@ -115,6 +176,32 @@ impl HubClient {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
         };
+        if let Some(complete) = self.complete_listings.get(key, count) {
+            let request = ListingLookup {
+                keys: (0..count).map(|index| part_key(key, index)).collect(),
+                // An older hub will answer with empty strings for present parts. They do
+                // not match a digest, so the reader goes back to fetching the part texts.
+                presence_only: true,
+                digests: true,
+            };
+            let reply: ListingReply = self.post("/listings/lookup", &request)?;
+            if reply.listings.len() == count {
+                if let Some(index) = reply.listings.iter().position(Option::is_none) {
+                    self.complete_listings.forget(key);
+                    missing().insert(key.clone(), index);
+                    return Ok(None);
+                }
+                if reply
+                    .listings
+                    .iter()
+                    .map(Option::as_ref)
+                    .eq(complete.digests.iter().map(Some))
+                {
+                    return Ok(Some(complete.text.clone()));
+                }
+            }
+            self.complete_listings.forget(key);
+        }
         let lacked = missing().get(key).copied().filter(|&index| index < count);
         let mut read_first = None;
         if let Some(index) = lacked {
@@ -124,6 +211,7 @@ impl HubClient {
             read_first = Some((index, text));
         }
         let mut whole = String::new();
+        let mut digests = Vec::new();
         for index in 0..count {
             let text = match read_first.take_if(|(first, _)| *first == index) {
                 Some((_, text)) => Some(text),
@@ -133,9 +221,13 @@ impl HubClient {
                 missing().insert(key.clone(), index);
                 return Ok(None);
             };
+            if whole.len() + text.len() <= COMPLETE_BYTES {
+                digests.push(digest(&text));
+            }
             whole.push_str(&text);
         }
         missing().remove(key);
+        self.complete_listings.remember(key, &whole, digests);
         Ok(Some(whole))
     }
 }

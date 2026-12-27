@@ -51,7 +51,9 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
                 .keys
                 .iter()
                 .map(|key| {
-                    if lookup.presence_only {
+                    if lookup.presence_only && lookup.digests {
+                        listings::stored_digest(conn, &key.family, key.hash.as_str())
+                    } else if lookup.presence_only {
                         listings::contains(conn, &key.family, key.hash.as_str())
                             .map(|present| present.then(String::new))
                     } else {
@@ -121,15 +123,17 @@ mod tests {
         let lookup = ListingLookup {
             keys: vec![key("unit"), key("other")],
             presence_only: false,
+            digests: false,
         };
         let found = handle(&mut conn, &request("/listings/lookup", &lookup, false), now).unwrap();
         assert_eq!(found.status, 200);
         let reply: ListingReply = serde_json::from_slice(&found.body).unwrap();
-        assert_eq!(reply.listings, [Some(stored.listing), None]);
+        assert_eq!(reply.listings, [Some(stored.listing.clone()), None]);
         assert!(handle(&mut conn, &request("/results/lookup", &lookup, false), now).is_none());
 
         let presence = ListingLookup {
             presence_only: true,
+            digests: false,
             ..lookup
         };
         let found = handle(
@@ -140,5 +144,21 @@ mod tests {
         .unwrap();
         let reply: ListingReply = serde_json::from_slice(&found.body).unwrap();
         assert_eq!(reply.listings, [Some(String::new()), None]);
+
+        let digests = ListingLookup {
+            digests: true,
+            ..presence
+        };
+        let found = handle(
+            &mut conn,
+            &request("/listings/lookup", &digests, false),
+            now,
+        )
+        .unwrap();
+        let reply: ListingReply = serde_json::from_slice(&found.body).unwrap();
+        assert_eq!(
+            reply.listings,
+            [Some(listings::digest(&stored.listing)), None]
+        );
     }
 }

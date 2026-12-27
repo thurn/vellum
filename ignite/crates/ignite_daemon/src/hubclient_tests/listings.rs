@@ -156,8 +156,18 @@ fn a_repeated_lookup_of_a_listing_that_lacks_a_part_asks_for_that_part_alone() {
             (200, r#"{"ok": true}"#.to_owned())
         } else {
             let lookup: ListingLookup = serde_json::from_str(body).unwrap();
-            let listings = lookup.keys.iter().map(|k| held.get(&k.family).cloned());
-            let listings = listings.collect();
+            let listings = lookup
+                .keys
+                .iter()
+                .map(|k| {
+                    let text = held.get(&k.family)?;
+                    Some(if lookup.digests {
+                        ignite_store::hub::listings::digest(text)
+                    } else {
+                        text.clone()
+                    })
+                })
+                .collect();
             (
                 200,
                 serde_json::to_string(&ListingReply { listings }).unwrap(),
@@ -191,13 +201,153 @@ fn a_repeated_lookup_of_a_listing_that_lacks_a_part_asks_for_that_part_alone() {
 
     held.lock().unwrap().insert("unit#part2".to_owned(), pruned);
     let whole = Some("aaaabbbbccccdddd".to_owned());
-    assert_eq!(look_up(), (5, vec![whole]));
+    assert_eq!(look_up(), (5, vec![whole.clone()]));
+    assert_eq!(look_up(), (2, vec![whole]));
 
-    store("eeeeffffgggghhhh");
-    let changed = Some("eeeeffffgggghhhh".to_owned());
-    assert_eq!(look_up(), (5, vec![changed]));
+    // Another writer replaces a part under the same listing key and part count.
+    held.lock()
+        .unwrap()
+        .insert("unit#part2".to_owned(), "EEEE".to_owned());
+    let changed = Some("aaaabbbbEEEEdddd".to_owned());
+    assert_eq!(look_up(), (6, vec![changed.clone()]));
+    assert_eq!(look_up(), (2, vec![changed.clone()]));
 
-    // Another part goes missing than the one remembered.
-    held.lock().unwrap().remove("unit#part0");
+    // Pruning a part of the successful listing now makes it unavailable.
+    let pruned = held.lock().unwrap().remove("unit#part0").unwrap();
     assert_eq!(look_up(), (2, vec![None]));
+    assert_eq!(look_up(), (2, vec![None]));
+    held.lock().unwrap().insert("unit#part0".to_owned(), pruned);
+    assert_eq!(look_up(), (5, vec![changed]));
+}
+
+fn multipart_hub(
+    listing: &'static str,
+    digest_status: Arc<std::sync::atomic::AtomicU16>,
+    presence_only: Arc<std::sync::atomic::AtomicBool>,
+) -> FakeHttpHub {
+    use std::sync::atomic::Ordering;
+
+    use ignite_core::protocol::hub::{LookupReply, LookupRequest};
+
+    let chunks = [&listing[..16], &listing[16..32], &listing[32..]];
+    FakeHttpHub::start(move |_, url, body| {
+        if url.ends_with("/results/lookup") {
+            let query: LookupRequest = serde_json::from_str(body).unwrap();
+            let reply = LookupReply {
+                results: vec![None; query.keys.len()],
+            };
+            return (200, serde_json::to_string(&reply).unwrap());
+        }
+        assert!(url.ends_with("/listings/lookup"), "{url}");
+        let query: ListingLookup = serde_json::from_str(body).unwrap();
+        let status = digest_status.load(Ordering::SeqCst);
+        if query.digests && status != 200 {
+            return (status, "{}".to_owned());
+        }
+        let listings = query
+            .keys
+            .iter()
+            .map(|key| {
+                let text = match key.family.as_str() {
+                    "unit" => "ignite-listing-parts 3",
+                    "unit#part0" => chunks[0],
+                    "unit#part1" => chunks[1],
+                    "unit#part2" => chunks[2],
+                    _ => return None,
+                };
+                Some(if query.digests && !presence_only.load(Ordering::SeqCst) {
+                    ignite_store::hub::listings::digest(text)
+                } else if query.presence_only {
+                    String::new()
+                } else {
+                    text.to_owned()
+                })
+            })
+            .collect();
+        (
+            200,
+            serde_json::to_string(&ListingReply { listings }).unwrap(),
+        )
+    })
+}
+
+#[test]
+fn rechecking_the_same_multipart_listing_sends_fewer_listing_requests() {
+    use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
+
+    use ignite_core::protocol::hub::LookupRequest;
+
+    let status = Arc::new(AtomicU16::new(200));
+    let legacy = Arc::new(AtomicBool::new(false));
+    let listing = concat!(
+        r#"{"sources":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","#,
+        r#""checks":[{"check":"unit:one"},{"check":"unit:two"}]}"#,
+    );
+    let hub = multipart_hub(listing, Arc::clone(&status), Arc::clone(&legacy));
+    let hash = ignite_core::ids::InputHash::new("b".repeat(64)).unwrap();
+    let key = ListingKey {
+        family: "unit".to_owned(),
+        hash: hash.clone(),
+    };
+    let results = ["unit:one", "unit:two"].map(|name| ResultKey {
+        check: name.parse().unwrap(),
+        hash: hash.clone(),
+        platform: None,
+    });
+
+    let keys = [
+        key,
+        ListingKey {
+            family: "missing".to_owned(),
+            hash,
+        },
+    ];
+    let client = hub.client();
+    for expected in [4, 2] {
+        let before = hub.seen().len();
+        let found = client.listings(&keys).unwrap();
+        assert_eq!(found, [Some(listing.to_owned()), None]);
+        let kept: crate::checks::listings::Kept =
+            serde_json::from_str(found[0].as_deref().unwrap()).unwrap();
+        assert!(
+            kept.checks
+                .iter()
+                .map(|check| &check.check)
+                .eq(results.iter().map(|key| &key.check))
+        );
+        assert_eq!(client.lookup(&results).unwrap(), [None, None]);
+
+        let seen = hub.seen();
+        let requests = &seen[before..];
+        assert_eq!(requests.len(), expected + 1);
+        let (verdict, listing_reads) = requests.split_last().unwrap();
+        assert!(
+            listing_reads
+                .iter()
+                .all(|r| r.url.ends_with("/listings/lookup"))
+        );
+        assert!(verdict.url.ends_with("/results/lookup"));
+        let query: LookupRequest = serde_json::from_str(&verdict.body).unwrap();
+        assert_eq!(query.keys, results);
+    }
+
+    status.store(503, Ordering::SeqCst);
+    assert!(client.listings(&keys).is_err());
+    status.store(200, Ordering::SeqCst);
+    assert_eq!(
+        client.listings(&keys).unwrap(),
+        [Some(listing.to_owned()), None]
+    );
+
+    legacy.store(true, Ordering::SeqCst);
+    let before = hub.seen().len();
+    assert_eq!(
+        client.listings(&keys).unwrap(),
+        [Some(listing.to_owned()), None]
+    );
+    assert_eq!(
+        hub.seen().len() - before,
+        5,
+        "legacy presence plus three full parts"
+    );
 }

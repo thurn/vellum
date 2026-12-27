@@ -45,6 +45,25 @@ pub fn contains(conn: &Connection, family: &str, hash: &str) -> Result<bool> {
     )?)
 }
 
+/// The identity of a stored listing text, without loading it. Legacy listings return
+/// an empty string so readers can tell that the row exists but must fetch its text.
+pub fn stored_digest(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
+    Ok(conn
+        .query_row(
+            "SELECT coalesce(l.digest, '') FROM listings l
+             LEFT JOIN listing_texts t ON t.digest = l.digest
+             WHERE l.family = ?1 AND l.hash = ?2 AND (l.digest IS NULL OR t.digest IS NOT NULL)",
+            params![family, hash],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// The identity of listing text on the hub and in its readers.
+pub fn digest(text: &str) -> String {
+    super::tokens::hash(text)
+}
+
 /// Stores a listing `machine` made, replacing one under the same family and hash. The text is
 /// written only when no listing has stored the same text before, so storing a listing other
 /// machines already sent writes one short row. Older listings are forgotten by [`prune`].
@@ -56,7 +75,7 @@ pub fn put(
     machine: &str,
     at: &str,
 ) -> Result<()> {
-    let digest = super::tokens::hash(listing);
+    let digest = digest(listing);
     // One transaction, so that `prune` never sees the text before the row that names it.
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     tx.execute(

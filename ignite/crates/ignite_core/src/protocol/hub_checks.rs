@@ -593,6 +593,9 @@ pub struct ListingLookup {
     /// Return an empty string for each stored listing when the caller only needs to know it exists.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub presence_only: bool,
+    /// With `presence_only`, return each stored text's digest when available.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub digests: bool,
 }
 
 /// The stored listing of each key asked for, or `None` where the hub has none. A listing is

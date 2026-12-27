@@ -350,7 +350,8 @@ impl Checks {
 
     /// The kept listing of each family in `hashes` that has one under its listing hash, with
     /// its key. Memory is asked first, then the local database and the hub, in one request for
-    /// all the families memory lacks.
+    /// all the families memory lacks. The gate validates the sources and keys the checks
+    /// before it asks for their cached verdicts.
     pub(crate) fn kept_for(
         &self,
         hashes: HashMap<String, InputHash>,

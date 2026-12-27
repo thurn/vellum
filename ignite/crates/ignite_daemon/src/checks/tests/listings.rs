@@ -215,7 +215,14 @@ fn a_kept_listing_whose_checks_own_inputs_changed_is_made_again() {
     world
         .git
         .set_object("data", Oid::new("e".repeat(40)).unwrap());
-    run(&world, &["unit:a"]);
+    world
+        .git
+        .set_object("data/core.json", Oid::new("f".repeat(40)).unwrap());
+    let changed = run(&world, &["unit:a"]);
+    assert_eq!(
+        changed.from_cache, 0,
+        "the old verdict does not cover the changed input"
+    );
     assert_eq!(world.launcher.commands("lister").len(), 2, "listed again");
     run(&world, &["unit:a"]);
     assert_eq!(world.launcher.commands("lister").len(), 2, "and kept again");
