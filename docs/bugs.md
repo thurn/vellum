@@ -142,8 +142,8 @@ was not found and fixed in the same session. Newest first.
   each records for itself. Guard: none; a shared door for exiling a permanent
   would be needed, and review found this one before it landed.
 - Tempest Efreet and Timmerian Fiends could give away the wrong card once their
-  own card had moved again before the ability resolved. The engine looked for the
-  sacrificed card in its slot, but a shuffle deals cards anew among slots. A
+  own card had moved again before the ability resolved. The engine looked for
+  the sacrificed card in its slot, but a shuffle deals cards anew among slots. A
   merged creature also gave away only one of its cards. The ante store now
   follows the cards themselves (`State::follow_cards_of`). Guard: the scenarios
   "Fiends that a shuffle and a search put back onto the battlefield are found",
