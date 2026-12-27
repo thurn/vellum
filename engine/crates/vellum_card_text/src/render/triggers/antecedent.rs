@@ -3,6 +3,7 @@
 
 use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
 use crate::ids::Zone;
+use crate::render::Ctx;
 use crate::trigger::{Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
 /// Whether the ability destroys an Aura's creature for being dealt damage: "When enchanted
@@ -99,4 +100,24 @@ pub(in crate::render) fn names_itself_again(
             },
         )
     )
+}
+
+impl Ctx {
+    /// Render just the first instruction with the trigger's antecedent. Later instructions
+    /// can follow a phrase that introduced a different object.
+    pub(in crate::render) fn first_trigger_instruction(
+        &mut self,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        let (Some(trigger), Some(ability)) = (self.trigger, self.ability) else {
+            return None;
+        };
+        let crate::Behavior::Data(Effect::Sequence([first, ..])) = ability.body() else {
+            return None;
+        };
+        if !std::ptr::eq(first, effect) || !names_itself_again(trigger, &ability, effect) {
+            return None;
+        }
+        Some(self.effect_on_it(effect))
+    }
 }

@@ -32,6 +32,7 @@ mod target;
 mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
+pub(super) use target::enters_counting;
 use zone::in_stack;
 pub(super) use zone::zone_of;
 

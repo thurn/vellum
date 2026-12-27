@@ -21,26 +21,11 @@ use super::designations::roman;
 use super::filters::{Kind, need_not_be_creature};
 use super::words::step_name;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::TurnStep;
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
-    /// Render just the first instruction with the trigger's antecedent. Later instructions
-    /// can follow a phrase that introduced a different object.
-    pub(super) fn first_trigger_instruction(&mut self, effect: &Effect) -> Option<Vec<String>> {
-        let (Some(trigger), Some(ability)) = (self.trigger, self.ability) else {
-            return None;
-        };
-        let crate::Behavior::Data(Effect::Sequence([first, ..])) = ability.body() else {
-            return None;
-        };
-        if !std::ptr::eq(first, effect) || !names_itself_again(trigger, &ability, effect) {
-            return None;
-        }
-        Some(self.effect_on_it(effect))
-    }
-
     /// An intervening condition becomes part of the trigger's introductory clause.
     pub(super) fn trigger_condition(
         &mut self,
@@ -146,6 +131,7 @@ impl Ctx {
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
@@ -560,6 +546,7 @@ impl Ctx {
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesTotalingPower
@@ -675,6 +662,7 @@ impl Ctx {
                 format!("{enters}, if {which} entered from {from} or was cast from {from}")
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
+            TriggerEvent::EntersCounting(kind) => super::filters::enters_counting(kind),
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)

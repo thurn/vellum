@@ -6772,9 +6772,16 @@ public final class VellumForgeHarness {
                     sa.getParamOrDefault("CharmNum", "1"), sa);
         }
 
-        /** Whether `host` is the effect that a card named `name` left in the command zone. */
+        /**
+         * Whether `host` is the effect that a card named `name` left in the command zone. Vellum
+         * names an emblem for the card that gives it, as "Ob Nixilis Reignited Emblem".
+         */
         private static boolean madeBy(Card host, String name) {
-            return host.isImmutable() && host.getEffectSource() != null && Run.named(host.getEffectSource(), name);
+            if (!host.isImmutable() || host.getEffectSource() == null) {
+                return false;
+            }
+            String maker = name.endsWith(" Emblem") ? name.substring(0, name.length() - " Emblem".length()) : name;
+            return Run.named(host.getEffectSource(), maker);
         }
 
         /**

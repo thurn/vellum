@@ -113,6 +113,8 @@ class Position:
     pairs_entering: bool = False
     mana_choices_remaining: int | None = None
     mode_max: int | None = None
+    # At the number of targets of "up to that many", that many.
+    target_most: int | None = None
     # The additional mana costs of a costed prompt's modes (spree), in printed order.
     mode_costs: list[str] = field(default_factory=list)
     # The pawprints of each mode, in printed order, where `mode_max` is a budget of them.
@@ -263,6 +265,7 @@ class Position:
             pairs_entering=cast(bool, t.get("pairs_entering", False)),
             mana_choices_remaining=cast("int | None", t.get("mana_choices_remaining")),
             mode_max=cast("int | None", t.get("mode_max")),
+            target_most=cast("int | None", t.get("target_most")),
             mode_costs=cast("list[str]", t.get("mode_costs", [])),
             mode_pawprints=cast("list[int]", t.get("mode_pawprints", [])),
             modes_gone=cast("list[int]", t.get("modes_gone", [])),

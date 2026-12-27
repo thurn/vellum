@@ -25,3 +25,10 @@ def test_a_later_spec_of_several_targets_gives_the_count() -> None:
 def test_single_targets_give_the_first_count() -> None:
     cards = cast(Cards, OneAbility([{"count": 1}, {"count": 1}]))
     assert xmage_guards.most_targets(cards, "Homesickness", None, None) == 1
+
+
+def test_up_to_that_many_gives_the_number_carried() -> None:
+    # Quarantine Field: "for each isolation counter on it, exile up to one target".
+    cards = cast(Cards, OneAbility([{"count": 1}]))
+    assert xmage_guards.most_targets(cards, "Quarantine Field", None, 1, 2) == 2
+    assert xmage_guards.most_targets(cards, "Quarantine Field", None, 1, 0) == 0

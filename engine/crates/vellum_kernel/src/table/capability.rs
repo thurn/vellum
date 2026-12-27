@@ -635,4 +635,8 @@ with_first_capabilities! {
     /// A card has cipher ([`vellum_card::KeywordEffect::Cipher`]), so combat damage dealt to a player
     /// looks for cards in exile that are encoded on its source ([`crate::Memo::EncodedOn`]).
     HasCipher = 284,
+    /// An ability that triggers as its permanent enters carries the counters on it
+    /// ([`vellum_card::TriggerEvent::EntersCounting`]), which are counted again as the ability is
+    /// put on the stack.
+    CountsCountersEntered = 285,
 }

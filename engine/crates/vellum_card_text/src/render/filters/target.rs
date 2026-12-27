@@ -6,16 +6,29 @@ use super::super::words::{colors, number, types as type_names};
 use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::effect::{Amount, Players, Quality};
-use crate::{ChosenKind, PerPlayer, Types};
+use crate::{ChosenKind, CounterKind, PerPlayer, TriggerEvent, Types};
 
 const INSTANT_OR_SORCERY: Types = Types::INSTANT.union(Types::SORCERY);
 
 impl Ctx {
+    /// The target of "when this enters, for each isolation counter on it, exile up to one target
+    /// nonland permanent": the trigger has said how many ([`enters_counting`]), so each is "up to
+    /// one".
+    fn for_each_one(&self, spec: TargetSpec) -> TargetSpec {
+        let counted = (self.trigger)
+            .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::EntersCounting(_)));
+        TargetSpec {
+            up_to_carried: spec.up_to_carried && !counted,
+            ..spec
+        }
+    }
+
     /// What one instance of the word "target" says, such as "target creature", "up to one
     /// other target nonland permanent" or "two target players"
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
     #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     pub(in crate::render) fn target_phrase(&mut self, spec: TargetSpec) -> String {
+        let spec = self.for_each_one(spec);
         let (kind, prefix) = match spec.kind {
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
@@ -473,6 +486,12 @@ impl Noun {
             None => self.before_zone("with different mana values".to_owned()),
         }
     }
+}
+
+/// "Enters, for each isolation counter on it": what a permanent does whose ability has a target for
+/// each of its counters ([`TriggerEvent::EntersCounting`]).
+pub(in crate::render) fn enters_counting(kind: CounterKind) -> String {
+    format!("enters, for each {} counter on it", kind.name())
 }
 
 /// "Creature cards with different names from your graveyard" ([`TargetSpec::different`]).

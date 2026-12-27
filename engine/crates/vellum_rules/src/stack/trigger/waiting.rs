@@ -264,6 +264,9 @@ pub fn put_on_stack<L: Layout>(
         s.take_trigger(idx)
     };
     let mut tr = tr;
+    if t.can(Capability::CountsCountersEntered) {
+        super::entered::count_again(s, t, &mut tr);
+    }
     let entering = t.can(Capability::AbilityTriggers) && tr.of.controller.take_entering();
     if !s.triggers().is_empty() {
         crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);

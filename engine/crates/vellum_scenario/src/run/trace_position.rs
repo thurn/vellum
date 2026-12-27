@@ -264,6 +264,10 @@ impl<L: Layout> Runner<L> {
             mode_max: prompt
                 .filter(|p| p.purpose == Purpose::Modes)
                 .map(|p| u8::try_from(p.count).unwrap_or(u8::MAX)),
+            target_most: match step {
+                Step::Decide(d) => self.target_most(d),
+                Step::Over(_) => None,
+            },
             mode_costs,
             offer: self.offer(step),
             mode_pawprints,

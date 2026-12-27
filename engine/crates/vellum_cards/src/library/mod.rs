@@ -131,6 +131,7 @@ mod entered_together;
 pub mod entering_copies;
 pub mod entering_ways;
 pub mod entry_choices;
+mod entry_counters;
 pub mod equip_costs;
 pub mod escalate;
 mod excepted_copies;
@@ -715,6 +716,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
     linked_emblems_and_wishes::BY_CARD,
+    entry_counters::BY_CARD,
     linked_search_and_attached::BY_CARD,
     looked_casts_and_shares::BY_CARD,
     different_names_exiled::BY_CARD,

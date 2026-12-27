@@ -4,12 +4,12 @@
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
 use vellum_card::definition::Shape;
-use vellum_card::{Amount, FaceIx, Node, Objects};
+use vellum_card::{Amount, FaceIx, Node, Objects, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
 use crate::layout::Layout;
-use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility, Zone};
+use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
 
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for
@@ -49,6 +49,35 @@ pub(super) fn entered_amount<L: Layout>(
         squad_amount(s, t, of, object)
     } else {
         s.x_of(object.slot)
+    }
+}
+
+/// Has an ability that triggered as its permanent entered carry the counters that are on the
+/// permanent now, as the ability is put on the stack
+/// ([`TriggerEvent::EntersCounting`]): the effect that put the permanent onto the battlefield may
+/// have changed them since the ability triggered. Its targets are chosen now, as a spell's are (see
+/// CR 603.3d), so this is when their number is determined (see [CR 601.2c]): "Once the number of
+/// targets the spell has is determined, that number doesn't change, even if the information used to
+/// determine the number of targets does." A permanent that has left by now is counted as it last
+/// was (see CR 608.2h).
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+#[cold]
+#[inline(never)]
+pub(super) fn count_again<L: Layout>(s: &State<L>, t: &GameTable, tr: &mut PendingTrigger<L>) {
+    let Some(TriggerEvent::EntersCounting(kind)) = super::ability(t, &tr.of)
+        .trigger()
+        .map(|trigger| trigger.event)
+    else {
+        return;
+    };
+    let Some(object) = tr.info.object else {
+        return;
+    };
+    if s.is_current(object) {
+        tr.info.amount = s.counters_of(object.slot, kind);
+    } else if let Some(known) = s.last_known(object) {
+        tr.info.amount = known.counters.get(kind);
     }
 }
 

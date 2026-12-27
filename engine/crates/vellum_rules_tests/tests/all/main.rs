@@ -110,6 +110,7 @@ mod copy_durations;
 mod cost_slots;
 mod costly_mana;
 mod countdowns;
+mod counted_entries;
 mod counter_durations;
 mod counter_growth;
 mod counter_mana;

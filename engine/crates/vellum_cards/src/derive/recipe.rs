@@ -229,6 +229,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
     match event.event {
         TriggerEvent::Enters
         | TriggerEvent::EntersUntapped
+        | TriggerEvent::EntersCounting(_)
         | TriggerEvent::EntersOrTransformsInto
         | TriggerEvent::Casts
         | TriggerEvent::CastsFrom(Zone::Hand)
@@ -239,7 +240,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             let mut recipes = vec![Recipe::PlaySource];
             if matches!(
                 event.event,
-                TriggerEvent::Enters | TriggerEvent::EntersUntapped
+                TriggerEvent::Enters
+                    | TriggerEvent::EntersUntapped
+                    | TriggerEvent::EntersCounting(_)
             ) {
                 recipes.push(Recipe::PlayLand(P0, Filter::Any));
             }
@@ -441,6 +444,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::BecomesTargetOfAbilityOf(_)
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
+        // Every one is of "this", which the first arm takes.
+        | TriggerEvent::EntersCounting(_)
         | TriggerEvent::CastsFrom(_)
         | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive

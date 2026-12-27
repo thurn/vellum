@@ -583,8 +583,10 @@ def queue_answer(
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
+        counted = cast("int | None", action.get("target_most", p.target_most))
+        x = exporter.announced_x
         most = xmage_guards.most_targets(
-            exporter.cards, source or "", exporter.mode_picked, exporter.announced_x
+            exporter.cards, source or "", exporter.mode_picked, x, counted
         )
         if (
             n == 0
@@ -597,8 +599,9 @@ def queue_answer(
             pass
         elif xmage_piles.one_per_opponent(exporter, who, source, n, action):
             pass
-        # XMage removes the target of "up to X target" when X is 0, so it asks nothing.
-        elif n == 0 and (most > 0 or exporter.announced_x != 0):
+        # XMage removes the target of "up to X target" or "up to that many target" when the number
+        # is 0, so it asks nothing.
+        elif n == 0 and counted != 0 and (most > 0 or exporter.announced_x != 0):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         elif n < most:
             exporter.targets_short = exporter.targets_announced = n
