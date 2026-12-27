@@ -12,23 +12,18 @@
 
 use crate::prelude::*;
 
-/// The cards in one player's hand, counted for each player in turn.
-const OWN_HAND: Objects = hand_of(&Players::You);
-
-/// The greatest number is found before any hand is discarded. In the shared-deck format a
-/// graveyard has no owner of its own, so the hands are counted and not the discarded cards.
+/// The number is that of cards discarded, counted by the hand each left, so a player who can't
+/// be made to discard adds nothing to it.
 pub static CARD: CardDef = Printed::WhisperingMadness
     .abilities(&[Ability::spell().effect(&sequence(&[
-        with_saved_count(
-            &Amount::Most(Players::EachPlayer, &Amount::Count(&OWN_HAND)),
-            &sequence(&[
-                discard_cards(hand_of(&each_player())),
-                Effect::Draw {
-                    player: each_player(),
-                    count: Amount::Carried,
-                },
-            ]),
-        ),
+        discard_cards(hand_of(&each_player())),
+        Effect::Draw {
+            player: each_player(),
+            count: Amount::Most(
+                Players::EachPlayer,
+                &Amount::DiscardedThisWayBy(Players::You),
+            ),
+        },
         cipher(),
     ]))])
     .card();

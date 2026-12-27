@@ -186,7 +186,8 @@ pub(crate) fn for_each<L: Layout>(
         ),
         EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard
-        | EntryAction::ExileOneFromYourGraveyard => {
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::ExileAnyFromYourGraveyard => {
             (Prompt::new(Purpose::ExileCost), Bitboard::single(m.slot))
         }
         EntryAction::ReturnToHand => (
@@ -197,7 +198,9 @@ pub(crate) fn for_each<L: Layout>(
     };
     // How many it may choose in all.
     let limit = match action {
-        EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
+        EntryAction::Sacrifice
+        | EntryAction::RevealFromHand
+        | EntryAction::ExileAnyFromYourGraveyard => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
         EntryAction::ExileOneFromAnyGraveyard
         | EntryAction::ExileOneFromYourGraveyard
@@ -286,7 +289,8 @@ pub(crate) fn for_each<L: Layout>(
         }
         EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard
-        | EntryAction::ExileOneFromYourGraveyard => {
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::ExileAnyFromYourGraveyard => {
             exile(s, t, sink, m.slot, player, picked)?;
             let exiled = picked & s.in_zone(Zone::Exile);
             chosen = exiled.count();
@@ -474,7 +478,9 @@ fn candidates<L: Layout>(
             })
             .collect(),
         EntryAction::Process(n) => processing::candidates(s, slot, player, n, batch),
-        EntryAction::ExileFromGraveyard | EntryAction::ExileOneFromYourGraveyard => {
+        EntryAction::ExileFromGraveyard
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::ExileAnyFromYourGraveyard => {
             let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
             graveyard.filter(|card| {
                 card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)

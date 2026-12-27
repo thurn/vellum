@@ -696,7 +696,9 @@ impl Ctx {
                     let them = if destroyed { that } else { it };
                     format!("{put} {them} onto the battlefield tapped")
                 }
-                Found::OntoBattlefieldAttachedToThis | Found::OntoBattlefieldAttachedToPlayer(_) => {
+                Found::OntoBattlefieldAttachedToThis
+                | Found::OntoBattlefieldAttachedToTarget
+                | Found::OntoBattlefieldAttachedToPlayer(_) => {
                     c.attached(found, put, (that, it))
                 }
                 Found::DifferentNamesExileWithThis => {

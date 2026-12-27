@@ -279,6 +279,13 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        // The choice for other permanents.
+        ChoiceEffect::ControlAtRandom(permanents) => {
+            let random = |objects| Effect::Choice(ChoiceEffect::ControlAtRandom(objects));
+            for (name, objects) in objects_in(permanents, &random) {
+                add(Kind::EffectObjects, name, random(objects));
+            }
+        }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
             let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));

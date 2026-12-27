@@ -38,6 +38,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::PutOrRemoveCounter { .. }
         | ChoiceEffect::ReturnEitherFace(_)
+        | ChoiceEffect::ControlAtRandom(_)
         | ChoiceEffect::PutEachKindAmong { .. }
         | ChoiceEffect::AdjustEachCounterKind { .. }
         | ChoiceEffect::AddEachCounterKind { .. }

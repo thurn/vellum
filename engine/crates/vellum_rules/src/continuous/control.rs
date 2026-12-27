@@ -8,16 +8,18 @@ use vellum_kernel::reference::{Permanent, Permanents, Spell};
 
 use super::{bound, control_changes, layers, start};
 use crate::bitboard::Bitboard;
+use crate::casting::targets::random::below;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Continuous, Duration, LayerChange};
 use crate::table::Capability;
 use crate::zones::tokens::stack::split_permanent;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The controller of what is resolving gains control of a permanent
 /// (see [CR 613.1b](https://yawgatog.com/resources/magic-rules/#R6131b)): a layer-2 effect.
@@ -113,6 +115,80 @@ pub(super) fn change_control<L: Layout>(
         control_changes::changed(run.game())?;
     }
     Ok(true)
+}
+
+/// [`ChoiceEffect::ControlAtRandom`](vellum_card::ChoiceEffect::ControlAtRandom): "for each
+/// [of the permanents], choose a player at random. Then each player gains control of each
+/// permanent for which they were chosen." Every player is chosen first, and the permanents then
+/// change hands together, indefinitely (see CR 611.2a). A stack of tokens is taken apart, since
+/// each token is a permanent of its own. The outcome is every permanent a player was chosen for.
+///
+/// The body's record of random outcomes is short, and a board can hold far more permanents than
+/// it has room for. So two dice make a seed, and each permanent's player is derived from the
+/// seed and its place in game order.
+#[cold]
+#[inline(never)]
+pub(crate) fn at_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let slots = run.permanents(objects).slots();
+    let roller = run.resolution().entry.controller();
+    let game = run.game();
+    let order = game.state.in_game_order(game.table, slots)?;
+    let players: Vec<Seat> = game.state.players().in_seat_order().collect();
+    let count = u32::try_from(players.len()).unwrap_or(1);
+    let seed = u64::from(below(game.state, game.sink, roller, SEED_SIDES)?) * u64::from(SEED_SIDES)
+        + u64::from(below(game.state, game.sink, roller, SEED_SIDES)?);
+    let mut chosen = Vec::new();
+    let mut all = Bitboard::EMPTY;
+    for &slot in order.iter() {
+        let Some(mut permanent) = game.state.permanent_at(slot) else {
+            continue;
+        };
+        loop {
+            let stacked = L::Multiplicity::SUPPORTED && game.state.multiplicity(slot) > 1;
+            if stacked {
+                permanent = split_permanent(game.state, game.sink, permanent)?;
+            }
+            let at = mixed(seed + chosen.len() as u64) % u64::from(count.max(1));
+            chosen.push((
+                permanent,
+                players[usize::try_from(at).map_err(|_| Full::here())?],
+            ));
+            all.insert(permanent.slot());
+            if !stacked {
+                break;
+            }
+            let Some(rest) = game.state.permanent_at(slot) else {
+                break;
+            };
+            permanent = rest;
+        }
+    }
+    for (permanent, player) in chosen {
+        let (game, resolution) = run.resolving();
+        give_control(
+            game,
+            resolution,
+            permanent,
+            player,
+            (Duration::Indefinite, None),
+        )?;
+    }
+    control_changes::changed(run.game())?;
+    Ok(Outcome::acted_on(run.state(), all))
+}
+
+/// The faces of each of the two dice that make [`at_random`]'s seed: the most one die has.
+const SEED_SIDES: u32 = u8::MAX as u32;
+
+/// `n` scrambled so that neighboring numbers give unrelated results (the `SplitMix64` finalizer).
+const fn mixed(n: u64) -> u64 {
+    let mut z = n.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
 }
 
 /// The two objects whose control an effect exchanges, controlled by different players.

@@ -635,6 +635,9 @@ impl Ctx {
             Amount::NontokensExiledThisWay => {
                 "the number of nontoken permanents exiled this way".to_owned()
             }
+            Amount::Most(Players::EachPlayer, &Amount::DiscardedThisWayBy(Players::You)) => {
+                "the greatest number of cards a player discarded this way".to_owned()
+            }
             Amount::DiscardedThisWayBy(players) => {
                 let who = self.player(players);
                 format!("the number of cards {who} discarded this way")

@@ -573,6 +573,7 @@ impl Effect {
                 | ChoiceEffect::PutOrRemoveCounter { on, .. }
                 | ChoiceEffect::AdjustEachCounterKind { on }
                 | ChoiceEffect::ReturnEitherFace(on)
+                | ChoiceEffect::ControlAtRandom(on)
                 | ChoiceEffect::ModifyOneOf { objects: on, .. },
             ) => Operands::of_objects(on),
             Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {

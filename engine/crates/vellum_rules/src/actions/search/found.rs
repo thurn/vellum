@@ -41,6 +41,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::RevealToHand
         | Found::OntoBattlefield
         | Found::OntoBattlefieldAttachedToThis
+        | Found::OntoBattlefieldAttachedToTarget
         | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ThatCardOntoBattlefield
         | Found::OntoBattlefieldTapped
@@ -79,6 +80,26 @@ pub(super) fn attach_to_player<L: Layout>(
     let host = run.scene().players(to).in_seat_order().next();
     if let Some(host) = host {
         let host = Attachment::Player(host);
+        zones::put_onto_battlefield_attached(run.game(), player, cards, host)?;
+    }
+    Ok(())
+}
+
+/// [`Found::OntoBattlefieldAttachedToTarget`]: each card found enters attached to the permanent
+/// the ability's first target names. With none, the cards stay where they are.
+#[cold]
+#[inline(never)]
+pub(super) fn attach_to_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    let host = run
+        .permanents(vellum_card::Objects::Target(vellum_card::SpecIx::new(0)))
+        .slots()
+        .sole();
+    if let Some(host) = host {
+        let host = Attachment::Object(host);
         zones::put_onto_battlefield_attached(run.game(), player, cards, host)?;
     }
     Ok(())

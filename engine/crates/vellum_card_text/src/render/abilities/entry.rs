@@ -224,6 +224,12 @@ impl Ctx {
     ) -> Vec<String> {
         let kind = Kind::Card(Some(crate::Zone::Graveyard));
         let noun = self.noun(filter, kind);
+        if action == crate::EntryAction::ExileAnyFromYourGraveyard {
+            let several = noun.plural(kind);
+            return vec![format!(
+                "as {this} enters, exile any number of {several} from your graveyard"
+            )];
+        }
         if action != crate::EntryAction::ExileFromGraveyard {
             let one = noun.indefinite(kind);
             let whose = if action == crate::EntryAction::ExileOneFromAnyGraveyard {

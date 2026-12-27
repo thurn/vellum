@@ -358,6 +358,19 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
                 assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
             }
+            // Exiling cards from a graveyard as something enters: the question is about the
+            // entering object, and each offered card is in the chooser's graveyard.
+            (Shape::Pick, Part::Pick)
+                if d.prompt.purpose == Purpose::ExileCost
+                    && d.about.count() == 1
+                    && (offered(d) & d.about).is_empty() =>
+            {
+                let graveyard = state.zone(ZoneKey::Of(d.player, Zone::Graveyard));
+                assert!(
+                    (offered(d) & !graveyard).is_empty(),
+                    "candidate is not in the chooser's graveyard: {at}"
+                );
+            }
             // Cipher: `about` is the spell card being encoded, and each offered permanent is a
             // creature on the battlefield under the chooser's control.
             (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {

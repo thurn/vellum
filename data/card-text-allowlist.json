@@ -10798,13 +10798,9 @@
   },
   "Whispering Madness": {
     "reason": "wording",
-    "note": "The greatest number of cards in any hand is found before the discards and every player draws that many, which is the greatest number of cards a player discarded this way.",
-    "missing": [
-      "discarded",
-      "greatest"
-    ],
-    "extra": [
-      "many"
+    "note": "The draw is said as its own sentence: each player still discards their hand and then draws that greatest number of cards.",
+    "diff": [
+      "Whispering Madness: each player discards their hand [-, then-] {+. each player+} draws {+a number of+} cards equal to the greatest number of cards a player discarded this way ."
     ]
   },
   "Ravenous Demon // Archdemon of Greed": {

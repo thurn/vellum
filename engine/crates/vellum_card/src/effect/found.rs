@@ -69,6 +69,10 @@ pub enum Found {
     /// Emperor's Voice does with an Aura. An Aura that can't be attached to the source, or a
     /// source that has left the battlefield, leaves the card where it is (see CR 303.4i).
     OntoBattlefieldAttachedToThis,
+    /// "Put it onto the battlefield attached to target creature": attached to the ability's
+    /// first target. An Aura that can't be attached to it stays where it is (see CR 303.4i).
+    /// Arachnus Spinner.
+    OntoBattlefieldAttachedToTarget,
     /// "Put it onto the battlefield attached to that player, then shuffle", as Curse of
     /// Misfortunes does with a Curse. An Aura that can't be attached to the player, or with no
     /// such player, leaves the card where it is (see CR 303.4i).
@@ -250,6 +254,7 @@ impl Found {
                 | Found::MayEnterTappedIfElseHand(_)
                 | Found::MayEnterInsteadOfHandIf(_)
                 | Found::OntoBattlefieldAttachedToThis
+                | Found::OntoBattlefieldAttachedToTarget
                 | Found::OntoBattlefieldAttachedToPlayer(_)
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped

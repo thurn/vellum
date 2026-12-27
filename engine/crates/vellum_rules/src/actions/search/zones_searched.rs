@@ -5,7 +5,7 @@
 
 use vellum_card::{Amount, Found, Players, prompt};
 
-use super::found::{exile_face_down_with_source, exile_with_source};
+use super::found::{attach_to_target, exile_face_down_with_source, exile_with_source};
 use super::placed::{exile_counting, shuffle_then_put_on_top, split};
 use super::{each_fills_a_place, opponent_shuffles_in, searched, with_different_names, within};
 use crate::actions::{reveal, shuffle};
@@ -125,6 +125,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::KeepWithoutShuffle
         | Found::DifferentNamesOpponentShuffle { .. }
         | Found::OntoBattlefieldAttachedToThis
+        | Found::OntoBattlefieldAttachedToTarget
         | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ToHand
         | Found::ItToHand
@@ -170,12 +171,17 @@ pub(crate) fn zones_instruction<L: Layout>(
     if let Found::DifferentNamesOpponentShuffle { to_library } = found {
         opponent_shuffles_in(run, searcher, cards, to_library)?;
     }
+    if found == Found::OntoBattlefieldAttachedToTarget {
+        attach_to_target(run, searcher, cards)?;
+    }
     let (game, resolution) = run.resolving();
     match found {
-        // The first was done above, before the library is shuffled below. With
+        // The first and the last were done above, before the library is shuffled below. With
         // `KeepWithoutShuffle` the cards stay where they were found, and the instructions after
         // move them and shuffle, as Sphinx Ambassador's "Then that player shuffles" does.
-        Found::DifferentNamesOpponentShuffle { .. } | Found::KeepWithoutShuffle => {}
+        Found::DifferentNamesOpponentShuffle { .. }
+        | Found::KeepWithoutShuffle
+        | Found::OntoBattlefieldAttachedToTarget => {}
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped

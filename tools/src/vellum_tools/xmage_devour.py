@@ -131,7 +131,7 @@ def exiles_as_it_enters(exporter: Exporter, action: Json, p: Position) -> bool:
     if action.get("purpose", p.purpose) != "exile-cost" or not p.stack:
         return False
     text = exporter.faces.oracle.get(cast(str, p.stack[-1]["name"]), "")
-    return re.search(r"\benters, exile (up to X|an?) ", text) is not None
+    return re.search(r"\benters, exile (up to X|any number of|an?) ", text) is not None
 
 
 def entry_exile_answer(exporter: Exporter, who: str, action: Json) -> None:
