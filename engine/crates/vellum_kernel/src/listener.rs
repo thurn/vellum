@@ -643,6 +643,9 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         {
             Ok(None)
         }
+        // "Until your next turn, whenever a creature deals combat damage to [this]": offered each
+        // source's damage on its own.
+        EventKind::DealtDamage if !once && raised::damages_its_source(trigger) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters

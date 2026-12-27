@@ -587,6 +587,11 @@ impl Ctx {
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
                 ..
+            }
+            // Only a creature deals combat damage, so its source is one.
+            | TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentBySource,
+                dealing: crate::Dealing::Combat,
             } => "that creature",
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

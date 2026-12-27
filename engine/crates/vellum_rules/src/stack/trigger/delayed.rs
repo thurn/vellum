@@ -47,7 +47,12 @@ use crate::table::{Capability, GameTable};
 /// dealt: "exile that many cards". A permanent that left the battlefield and returned is a new
 /// object, so it is not watched (see CR 400.7). One about a
 /// carried player, "whenever a creature you control deals combat damage to that player this
-/// turn", matches only damage dealt to them, and is about the event's object and player.
+/// turn", matches only damage dealt to them, and is about the event's object and player. One about
+/// the permanent that made it, "until your next turn, whenever a creature deals combat damage to
+/// [this]", matches only damage dealt to that object, and is about each source of it.
+///
+/// Damage is offered as its recipient sees it once for each source and once for the total, so only
+/// the abilities that `takes` accepts are matched against `e`.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
@@ -58,6 +63,7 @@ pub(super) fn match_delayed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     e: &MatchedEvent<L>,
+    takes: &dyn Fn(&Trigger) -> bool,
 ) -> Result<(), Full> {
     // An entry causes a waiting ability to trigger no more than a permanent's own.
     if let MatchedEvent::Enters { object, .. } = *e
@@ -86,7 +92,7 @@ pub(super) fn match_delayed<L: Layout>(
                     .map(|classified| (event, classified))
             })
         });
-        let Some((trigger, classified)) = joined else {
+        let Some((trigger, classified)) = joined.filter(|&(trigger, _)| takes(trigger)) else {
             i += 1;
             continue;
         };
@@ -94,7 +100,7 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         }
-        let Some(watched) = watching(trigger, d.info, e) else {
+        let Some(watched) = watching(trigger, &d, e) else {
             i += 1;
             continue;
         };
@@ -181,8 +187,15 @@ pub(super) fn match_delayed<L: Layout>(
                 d.info
             };
             // Each token of a stack that deals damage triggers it, with its own share, and so does
-            // each token of a stack that is dealt damage.
+            // each token of a stack that is dealt damage. In combat each token of a stack that
+            // damages a permanent is a source of its own too.
+            let each_source = matches!(e, MatchedEvent::DealtDamage { combat: true, .. })
+                && super::damage::counts_each_source(trigger);
             let stack = if let MatchedEvent::Damage { source, .. } = *e {
+                Some(source)
+            } else if let MatchedEvent::DealtDamage { source, .. } = *e
+                && each_source
+            {
                 Some(source)
             } else if let MatchedEvent::DealtDamage {
                 to: Recipient::Permanent(object),
@@ -198,7 +211,7 @@ pub(super) fn match_delayed<L: Layout>(
                 .map_or(1, |stack| s.multiplicity(stack.slot));
             if members > 1
                 && (!carried || of_the_damage)
-                && matches!(e, MatchedEvent::Damage { .. })
+                && (each_source || matches!(e, MatchedEvent::Damage { .. }))
             {
                 info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
                     .ok_or_else(Full::here)?;
@@ -276,12 +289,15 @@ const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bo
 /// watches one creature. No subject filter reads a carried object, so once the source is that
 /// object the trigger accepts any subject. It is `None` too if `e` is damage dealt to anything
 /// but the player an ability is about ([`is_about_a_player`]); once it is dealt to that player,
-/// the trigger accepts any player.
+/// the trigger accepts any player. An ability about damage dealt to the permanent that made it is
+/// matched the same way with that permanent, since a permanent that left and returned is a new
+/// object (see CR 400.7).
 fn watching<L: Layout>(
     trigger: &Trigger,
-    carried: TriggerInfo<L>,
+    waiting: &DelayedTrigger<L>,
     e: &MatchedEvent<L>,
 ) -> Option<Trigger> {
+    let carried = waiting.info;
     if is_about_a_player(trigger) {
         let &MatchedEvent::Damage {
             to: Recipient::Player(player),
@@ -292,6 +308,15 @@ fn watching<L: Layout>(
         };
         return (player == carried.player()).then_some(Trigger {
             whose: Players::EachPlayer,
+            ..*trigger
+        });
+    }
+    if matches!(trigger.subject, Subject::This)
+        && let MatchedEvent::DealtDamage { to, .. } = *e
+    {
+        let its_source = waiting.of.source.map(Recipient::Permanent);
+        return (its_source == Some(to)).then_some(Trigger {
+            subject: Subject::A(Filter::Any),
             ..*trigger
         });
     }

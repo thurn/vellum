@@ -21,17 +21,20 @@ pub(super) fn counts_paid(a: &Ability) -> usize {
 }
 
 /// Whether every reference of `a` to what a cost took asks what kind of object it was
-/// ([`Condition::Is`]): "If the discarded card was a Zombie card".
-pub(super) fn asks_only_what_kind(a: &Ability) -> bool {
-    let (mut references, mut kinds) = (0usize, 0usize);
+/// ([`Condition::Is`]), "If the discarded card was a Zombie card", or its mana value
+/// ([`Amount::ManaValue`]), "damage equal to the discarded card's mana value". Both are read from
+/// what was kept of the object as it left.
+pub(super) fn asks_only_what_it_was(a: &Ability) -> bool {
+    let (mut references, mut answered) = (0usize, 0usize);
     a.walk(&mut |node| {
         references += usize::from(matches!(node, Node::Objects(Objects::Paid(_))));
-        kinds += usize::from(matches!(
+        answered += usize::from(matches!(
             node,
             Node::Condition(Condition::Is(Objects::Paid(_), _))
+                | Node::Amount(Amount::ManaValue(Objects::Paid(_)))
         ));
     });
-    references == kinds
+    references == answered
 }
 
 /// Whether `a` reads the total power of what a cost sacrificed ([`Amount::TotalPowerPaid`]), which

@@ -243,8 +243,8 @@ static REMEMBERER: CardDef = CardDef {
     }],
     tokens: &[],
 };
-/// "Discard a creature card: You gain life equal to the discarded card's mana value.": of a
-/// discarded card an activated ability may ask only what kind of card it was.
+/// "Discard a creature card: You gain life equal to the discarded card's power.": of a discarded
+/// card an activated ability may ask only what kind of card it was and its mana value.
 static DISCARDER: CardDef = CardDef {
     name: "Discarder",
     shape: vellum_card::definition::Shape::Single,
@@ -260,7 +260,7 @@ static DISCARDER: CardDef = CardDef {
         )]))
         .effect(&Effect::GainLife {
             player: Players::You,
-            amount: Amount::ManaValue(Objects::Paid(CostAction::Discard)),
+            amount: Amount::Power(Objects::Paid(CostAction::Discard)),
         })],
         ..Face::EMPTY
     }],
@@ -672,8 +672,8 @@ fn a_table_refuses_an_effect_that_names_what_a_cost_took() {
     assert_eq!(table("Discarder").err(), Some(refused));
 }
 
-/// "If the discarded card was a creature card" is kept of the one card a player chose to discard,
-/// and of no other discard: two cards, or X of them.
+/// "If the discarded card was a creature card" and "the discarded card's mana value" are kept of the
+/// one card a player chose to discard, and of no other discard: two cards, or X of them.
 #[test]
 fn an_ability_asks_what_kind_of_card_one_discard_took() {
     const DISCARDED: Objects = Objects::Paid(CostAction::Discard);
@@ -695,6 +695,7 @@ fn an_ability_asks_what_kind_of_card_one_discard_took() {
         otherwise: None,
     };
     static VALUE: Effect = gains(Amount::ManaValue(DISCARDED));
+    static POWER: Effect = gains(Amount::Power(DISCARDED));
     static OTHER_ACTION: Effect = Effect::If {
         condition: Condition::Is(SACRIFICED, CREATURE),
         then: &ONE_LIFE,
@@ -702,10 +703,13 @@ fn an_ability_asks_what_kind_of_card_one_discard_took() {
     };
     let of = |cost, effect| ability(&activated(cost).effect(effect));
     assert_eq!(of(ONE, &KIND), Ok(()));
-    assert_eq!(of(ONE, &VALUE), Err(Unpayable::Named));
+    assert_eq!(of(ONE, &VALUE), Ok(()));
+    assert_eq!(of(ONE, &POWER), Err(Unpayable::Named));
     assert_eq!(of(ONE, &OTHER_ACTION), Err(Unpayable::Named));
-    assert_eq!(of(TWO, &KIND), Err(Unpayable::Named));
-    assert_eq!(of(X, &KIND), Err(Unpayable::Named));
+    for effect in [&KIND, &VALUE] {
+        assert_eq!(of(TWO, effect), Err(Unpayable::Named));
+        assert_eq!(of(X, effect), Err(Unpayable::Named));
+    }
 }
 
 const SACRIFICED: Objects = Objects::Paid(CostAction::Sacrifice);

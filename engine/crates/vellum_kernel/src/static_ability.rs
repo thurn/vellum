@@ -284,7 +284,7 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself or on its host, its controller's speed and the dungeons its controller has
+/// permanent itself or on its host, its host's colors, its controller's speed and the dungeons its controller has
 /// completed are read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
@@ -297,6 +297,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
             vellum_card::Node::Amount(
                 Amount::Counters(Objects::This, _)
                     | Amount::AllCounters(_)
+                    | Amount::ColorsOf(_)
                     | Amount::Speed(_)
                     | Amount::CompletedDungeonsDistinct(_)
             )
@@ -466,7 +467,10 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // "For each counter on it", of the permanent that the one with the ability is attached
         // to: no layer changes its counters, and a change of them or of the attachment marks the
         // results stale ([`Inputs::ANY_COUNTERS`]).
-        | Amount::AllCounters(Objects::AttachedTo) => Ok(()),
+        | Amount::AllCounters(Objects::AttachedTo)
+        // "For each of its colors", of that permanent: layer 5 has settled them by layer 7, and
+        // the attachment marks the results stale.
+        | Amount::ColorsOf(Objects::AttachedTo) => Ok(()),
         // "Each other creature you control with the same name as that creature", "each Equipment
         // attached to it", "the number of other Skeletons you control".
         Amount::Count(objects)

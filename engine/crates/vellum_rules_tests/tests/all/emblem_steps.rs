@@ -9,7 +9,8 @@
 use vellum_card::ObjectAbility;
 use vellum_card::effect::build::{get_emblem, permanents, you, yours};
 use vellum_card::prelude::{
-    Ability, CardDef, Cost, Face, Governed, Objects, Players, RuleChange, Types, When, card,
+    Ability, CardDef, Cost, Face, Governed, LayerSpec, Modification, Objects, Players, RuleChange,
+    Types, When, card,
 };
 use vellum_kernel::static_ability::Unapplied;
 use vellum_kernel::table::TableError;
@@ -68,9 +69,24 @@ static ITSELF_GIVER: CardDef = card(
 )
 .creating(&[&ITSELF]);
 
-static CARDS: CardTable = CardTable::new(&[&GIVER, &LAND]);
+/// 'Enchanted land has "Untap this land during each other player's untap step."'
+static BURGEONING: CardDef = card(
+    "Test Burgeoning",
+    &[Face {
+        grants: &[Ability::rule_change(&untaps(Objects::This))],
+        ..Face::EMPTY
+            .types(Types::ARTIFACT)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::AttachedTo,
+                condition: None,
+                modifications: &[Modification::grant(0)],
+            })])
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&GIVER, &LAND, &BURGEONING]);
 static REFUSED: CardTable = CardTable::new(&[&ITSELF_GIVER, &LAND]);
-const DECK: &Decklist = &[(2, GIVER.name), (30, LAND.name)];
+const DECK: &Decklist = &[(2, GIVER.name), (30, LAND.name), (1, BURGEONING.name)];
 
 /// The cards in `player`'s hand.
 fn hand(g: &Game, player: crate::facade::ids::Seat) -> u32 {
@@ -105,6 +121,33 @@ fn emblems_untap_and_draw_in_the_opponents_steps() {
     advance_to(&g.t, &mut g.s, &mut g.x, me, TurnStep::PrecombatMain);
     assert!(g.s.object(theirs).is_tapped());
     assert_eq!(hand(&g, me), 3);
+}
+
+/// The land has the ability, so "each other player" is each player but the land's controller,
+/// whoever controls what gave it (see CR 109.5).
+#[test]
+fn a_land_given_the_ability_untaps_in_the_steps_of_its_controllers_opponents() {
+    for on_mine in [true, false] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let (me, them) = (g.me, g.them);
+        let aura = g.give(me, BURGEONING.name, Zone::Battlefield);
+        let (holder, other) = if on_mine { (me, them) } else { (them, me) };
+        let [land, plain] = [0, 1].map(|_| g.give(holder, LAND.name, Zone::Battlefield));
+        let [attachment, host] = [aura, land].map(|slot| {
+            let object = g.s.object_ref(slot);
+            g.s.permanent(object).unwrap()
+        });
+        g.s.attach(attachment, host);
+        if !on_mine {
+            advance_to(&g.t, &mut g.s, &mut g.x, them, TurnStep::PrecombatMain);
+        }
+        for slot in [land, plain] {
+            g.s.board().set_tapped(slot, true);
+        }
+        advance_to(&g.t, &mut g.s, &mut g.x, other, TurnStep::PrecombatMain);
+        assert!(!g.s.object(land).is_tapped(), "on mine: {on_mine}");
+        assert!(g.s.object(plain).is_tapped(), "on mine: {on_mine}");
+    }
 }
 
 /// The table refuses an emblem that says "this" would untap.

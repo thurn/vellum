@@ -236,6 +236,12 @@ pub(super) fn defined<L: Layout>(
             .and_then(|at| s.object(s.battlefield()[at]).attached_to())
             .filter(|&host| s.battlefield_position(host).is_some())
             .map_or(0, |host| s.all_counters_on_each(host)),
+        // "For each of its colors", of the permanent that the one with the ability is attached to,
+        // as layer 5 left it (see CR 105.2). The bonus applies in layer 7c (see CR 613.4c).
+        Amount::ColorsOf(Objects::AttachedTo) => (by.at)
+            .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+            .and_then(|host| s.battlefield_position(host))
+            .map_or(0, |host| s.rows()[host].colors.0.count_ones() as usize),
         // "The number of cards you own in exile" and "the number of cards with flashback you own
         // in exile", of the controller as layer 2 left the permanent.
         Amount::Count(objects) if let Some(quality) = static_ability::exiled_you_own(objects) => {

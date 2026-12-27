@@ -216,7 +216,12 @@ impl Ctx {
         let damage = super::damage::damage_phrase(dealing);
         if to == DamageTaker::PermanentBySource {
             let subject = self.damaged_permanent(trigger.subject);
-            return format!("whenever a source deals {damage} to {subject}");
+            // Only a creature deals combat damage (CR 510.1).
+            let source = match dealing {
+                Dealing::Combat => "a creature",
+                Dealing::Any | Dealing::Noncombat => "a source",
+            };
+            return format!("whenever {source} deals {damage} to {subject}");
         }
         if !matches!(
             to,

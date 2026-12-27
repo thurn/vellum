@@ -35,8 +35,22 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
     }
 }
 
-/// Whether `trigger` counts each source of the damage a recipient is dealt at one time. The
-/// delayed-trigger store is offered each recipient once, so no ability that waits there may.
+/// Whether `trigger` is on each source that deals damage to the permanent with the ability:
+/// "whenever a creature deals combat damage to [this]". The delayed-trigger store compares the
+/// permanent dealt the damage with the ability's source, as the object it was.
+pub(super) const fn damages_its_source(trigger: &Trigger) -> bool {
+    matches!(
+        trigger.event,
+        TriggerEvent::IsDealtDamage {
+            to: vellum_card::DamageTaker::PermanentBySource,
+            ..
+        }
+    ) && matches!(trigger.subject, vellum_card::Subject::This)
+}
+
+/// Whether `trigger` counts each source of the damage a recipient is dealt at one time. Of the
+/// abilities in the delayed-trigger store, only one with a duration about its own source may
+/// ([`damages_its_source`]).
 pub(super) const fn counts_each_source(trigger: &Trigger) -> bool {
     matches!(trigger.event, TriggerEvent::IsDealtDamage { to, .. } if to.by_source())
 }
