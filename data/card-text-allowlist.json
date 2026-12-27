@@ -11666,5 +11666,24 @@
       "otherwise"
     ],
     "order": "sacrifice, lose, sacrifice, tap, lose 7 -> sacrifice, lose, tap, lose 7"
+  },
+  "Foul Renewal": {
+    "reason": "wording",
+    "note": "Amount::Toughness(those()) is the toughness of the card the first instruction returned, which is what \"of the card returned this way\" says.",
+    "missing": [
+      "returned"
+    ],
+    "extra": []
+  },
+  "Profaner of the Dead": {
+    "reason": "wording",
+    "note": "Creatures an opponent controls are each opponent's, and Toughness(TriggeredOn) is the toughness of the exploited creature.",
+    "missing": [
+      "every-opponent",
+      "exploited"
+    ],
+    "extra": [
+      "opponent"
+    ]
   }
 }
