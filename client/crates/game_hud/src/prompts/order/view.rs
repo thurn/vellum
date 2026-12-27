@@ -238,11 +238,14 @@ pub(crate) fn row_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
         return None;
     };
     let tray = (input.profile.order_tray(), input.window.size);
+    let area = tray_area(tray.0, tray.1);
+    let ends_width = area.width.min(size::ORDER_ENDS_MOST / per_point(tray));
+    let ends_left = area.x + (area.width - ends_width) / 2.0;
     let (mut left, mut top, mut right, mut bottom) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
     for cell in cells(items.len(), tray) {
-        left = left.min(cell.x);
+        left = left.min(cell.x).min(ends_left);
         top = top.min(cell.y);
-        right = right.max(cell.right());
+        right = right.max(cell.right()).max(ends_left + ends_width);
         // The words' type grows with the font scale.
         let words = (ENDS_GAP + ENDS_SIZE * input.font_scale) / per_point(tray);
         bottom = bottom.max(cell.bottom() + words);
