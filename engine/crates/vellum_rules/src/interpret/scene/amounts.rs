@@ -238,13 +238,12 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ChosenNumber => {
                 let chosen = match self.registers.chosen {
                     Some(vellum_kernel::chosen::ChosenValue::Number(n)) => Some(n),
-                    _ => self
-                        .source()
-                        .filter(|&source| self.s.is_current(source))
-                        .and_then(|source| match self.s.chosen(source.slot) {
+                    _ => {
+                        (self.subject.of.source).and_then(|source| match self.s.chosen_by(source) {
                             Some(vellum_kernel::chosen::ChosenValue::Number(n)) => Some(n),
                             _ => None,
-                        }),
+                        })
+                    }
                 };
                 i64::from(chosen.unwrap_or(0))
             }

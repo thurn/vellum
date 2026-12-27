@@ -305,16 +305,15 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
         }
-        // "That spell's colors" read after the spell left the stack: the kernel keeps them
-        // as it leaves (see CR 608.2h).
-        // "If that spell is a Lesson" reads the same row.
-        Node::Amount(
-            Amount::ColorsOf(Objects::TriggeredOn) | Amount::ChosenColorsOf(Objects::TriggeredOn),
-        )
+        // "That spell's colors", "if it is a Lesson": kept as it leaves the stack (see CR 608.2h).
+        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn))
         | Node::Condition(Condition::Is(
             Objects::TriggeredOn,
             Filter::SubtypeWord(_) | Filter::HasMutate,
         )) => Capability::ReadsDepartedTriggeringSpell.bit(),
+        Node::Amount(Amount::ChosenColorsOf(_)) => {
+            Capability::ReadsChosen.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
+        }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
         Node::Condition(Condition::PowerBecameThisWay(_)) => Capability::AsksPowerBefore.bit(),
         Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
@@ -532,7 +531,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_) | Filter::ChosenNumberIs(_))
-        | Node::Players(Players::Chosen) => Capability::ReadsChosen.bit(),
+        | Node::Players(Players::Chosen)
+        | Node::Amount(Amount::ChosenNumber) => Capability::ReadsChosen.bit(),
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(
             Players::ControllerOf(Objects::TriggeredOn)

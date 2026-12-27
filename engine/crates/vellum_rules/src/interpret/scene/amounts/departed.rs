@@ -11,12 +11,12 @@ use super::{Layout, Scene, color_count, known_mana_value};
 impl<L: Layout> Scene<'_, L> {
     /// [`vellum_card::Amount::ChosenColorsOf`]: how many of the two colors the source chose as
     /// it entered `objects` are, a spell that has left the stack as it last was there
-    /// (see CR 608.2h). Zero once the source has left, as for any chosen value.
+    /// (see CR 608.2h). The source is read even once it has left ([`vellum_kernel::State::chosen_by`]).
     #[cold]
     #[inline(never)]
     pub(super) fn chosen_colors_of(&self, objects: Objects) -> i64 {
         let Some(ChosenValue::Color(chosen)) =
-            (self.source()).and_then(|source| self.s.chosen(source.slot))
+            (self.subject.of.source).and_then(|source| self.s.chosen_by(source))
         else {
             return 0;
         };

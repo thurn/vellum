@@ -40,6 +40,9 @@ pub(super) fn keep<L: Layout>(
     if t.can(Capability::ReadsDepartedHost) {
         keep_hosts(s, t, leaving.clone())?;
     }
+    if t.can(Capability::ReadsChosen) {
+        keep_choosers(s, leaving.clone())?;
+    }
     if t.can(Capability::ExploresAfterLeaving) {
         keep_explorers(s, t, leaving.clone())?;
     }
@@ -264,6 +267,33 @@ fn keep_source_stats<L: Layout>(
             if State::<L>::KEEPS_ANTE && t.for_ante() {
                 s.follow_cards_of(permanent);
             }
+        }
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of each departing permanent that chose a value as it entered,
+/// such as a color or a player, and is the source of an ability waiting, delayed or on the stack,
+/// which may read that value (see [CR 608.2h]): "if it's no longer in that zone ... the effect
+/// uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn keep_choosers<L: Layout>(
+    s: &mut State<L>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot).filter(|_| s.chosen(slot).is_some()) else {
+            continue;
+        };
+        let source = Some(permanent.into());
+        if s.stack().iter().any(|entry| entry.source() == source)
+            || (s.triggers().iter()).any(|pending| pending.of.source == source)
+            || (s.delayed().iter()).any(|delayed| delayed.of.source == source)
+        {
+            s.record_last_known(permanent)?;
         }
     }
     Ok(())

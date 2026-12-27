@@ -6,6 +6,7 @@ use super::{Kinds, Layout, Memo, State};
 use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::object::ObjectRef;
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Filter};
 
@@ -23,6 +24,20 @@ impl<L: Layout> State<L> {
             }
         };
         self.memos.find(Kinds::CHOSEN, slot, chosen)
+    }
+
+    /// The value `object` chose as it entered, also once it has left the battlefield (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information." In a game with [`Capability::ReadsChosen`] a permanent that chose a value has
+    /// a row whenever an ability of it was waiting or on the stack as it left.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub fn chosen_by(&self, object: ObjectRef<L>) -> Option<ChosenValue<L>> {
+        if self.is_current(object) {
+            self.chosen(object.slot)
+        } else {
+            self.last_known(object)?.chosen.value()
+        }
     }
 
     /// Has the permanent in `slot` remember `value` as the one it chose, in place of any it
@@ -49,7 +64,18 @@ impl<L: Layout> State<L> {
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     #[inline]
     pub fn chosen_player(&self, slot: L::Slot) -> Option<Seat> {
-        let seat = self.chosen(slot)?.player()?;
+        self.still_playing(self.chosen(slot))
+    }
+
+    /// [`State::chosen_player`] of `object`, also once it has left the battlefield
+    /// ([`State::chosen_by`]).
+    pub fn player_chosen_by(&self, object: ObjectRef<L>) -> Option<Seat> {
+        self.still_playing(self.chosen_by(object))
+    }
+
+    #[inline]
+    fn still_playing(&self, chosen: Option<ChosenValue<L>>) -> Option<Seat> {
+        let seat = chosen?.player()?;
         self.players().contains(seat).then_some(seat)
     }
 
@@ -92,13 +118,23 @@ impl<L: Layout> State<L> {
         if !t.can(Capability::ReadsChosen) || !filter.reads_chosen() {
             return 0;
         }
-        self.chosen_x_slow(slot, filter)
+        self.chosen_x_slow(self.chosen(slot), filter)
+    }
+
+    /// [`State::chosen_x`] for `source`, the source of an ability, also once it has left the
+    /// battlefield ([`State::chosen_by`]).
+    #[inline]
+    pub fn chosen_x_by(&self, t: &GameTable, source: ObjectRef<L>, filter: &Filter) -> u32 {
+        if !t.can(Capability::ReadsChosen) || !filter.reads_chosen() {
+            return 0;
+        }
+        self.chosen_x_slow(self.chosen_by(source), filter)
     }
 
     #[cold]
     #[inline(never)]
-    fn chosen_x_slow(&self, slot: L::Slot, filter: &Filter) -> u32 {
-        let Some(value) = self.chosen(slot) else {
+    fn chosen_x_slow(&self, chosen: Option<ChosenValue<L>>, filter: &Filter) -> u32 {
+        let Some(value) = chosen else {
             return 0;
         };
         let reads = match filter.chosen_kind() {
