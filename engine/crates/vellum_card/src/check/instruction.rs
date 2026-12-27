@@ -1,5 +1,6 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+mod operands;
 mod stack_targets;
 
 use self::stack_targets::{change_targets_ok, targets_a_spell};
@@ -9,7 +10,7 @@ use super::modifications::one_keyword_each;
 use super::trigger::counts_damage;
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
-use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
+use crate::effect::{Amount, DividedTotal, Effect, Objects, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
 use crate::{Filter, PickLimit, TurnStep};
@@ -793,69 +794,5 @@ impl Scope<'_> {
         } else {
             Err(Malformed::Target)
         }
-    }
-
-    pub(super) const fn operands(self, operands: Operands) -> Checked {
-        let players = match operands.players {
-            Some(players) => self.players(players),
-            None => Ok(()),
-        };
-        let others = match operands.others {
-            Some(players) => self.players(players),
-            None => Ok(()),
-        };
-        let objects = match operands.objects {
-            Some(objects) => self.objects(objects),
-            None => Ok(()),
-        };
-        let to = match operands.to {
-            Some(objects) => self.objects(objects),
-            None => Ok(()),
-        };
-        let amount = match operands.amount {
-            Some(amount) => self.amount(amount),
-            None => Ok(()),
-        };
-        let size = match operands.size {
-            Some(amount) => self.amount(amount),
-            None => Ok(()),
-        };
-        let filter = match operands.filter {
-            Some(filter) => self.filter(filter),
-            None => Ok(()),
-        };
-        let filter = match operands.also {
-            Some(also) => both(filter, self.filter(also)),
-            None => filter,
-        };
-        let condition = match operands.condition {
-            Some(condition) => self.condition(condition),
-            None => Ok(()),
-        };
-        let mut parts = Ok(());
-        let mut i = 0;
-        while i < operands.parts.len() {
-            let (to, amount) = &operands.parts[i];
-            parts = both(
-                parts,
-                both(
-                    self.operands(to.operands()),
-                    // Each player dealt damage is "that player" in the amount they are dealt.
-                    Scope {
-                        for_a_player: self.for_a_player || matches!(to, Recipients::Players(_)),
-                        ..self
-                    }
-                    .amount(amount),
-                ),
-            );
-            i += 1;
-        }
-        both(
-            both(both(players, others), parts),
-            both(
-                both(objects, to),
-                both(both(both(amount, size), filter), condition),
-            ),
-        )
     }
 }
