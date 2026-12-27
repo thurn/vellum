@@ -77,6 +77,20 @@ was not found and fixed in the same session. Newest first.
   the trigger" in `engine/crates/vellum_cards/src/library/cipher.rs`, and the
   reference calculation of grants, which now includes encoded cards.
 
+- When a player left a game of three or more, each creature card in their
+  graveyard triggered an opponent's Erebos's Titan, because the cards leave the
+  game through the ordinary zone move. `graveyard::departure` now ignores the
+  cards of a player who has left. Guard: "Erebos's Titan ignores the graveyard
+  of an opponent who leaves the game" in
+  `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+- In the shared-deck format, an ability that triggers when a card leaves an
+  opponent's graveyard (Erebos's Titan) never triggered. `graveyard::departure`
+  asked `graveyard::owner(..., leaving = true)`, which always returned
+  `Some(you)` for a card leaving the shared graveyard, so
+  `Players::EachOpponent` never matched. `graveyard::departure` now checks
+  whether any seated player matches `whose` in a game with a shared graveyard.
+  Guard: "Erebos's Titan triggers when a creature card leaves a shared
+  graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the

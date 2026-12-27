@@ -10419,5 +10419,18 @@
     "extra": [
       "owner"
     ]
+  },
+  "Kothophed, Soul Hoarder": {
+    "reason": "wording",
+    "note": "In a game of Magic, another player is an opponent, so a permanent an opponent owns is a permanent owned by another player.",
+    "missing": [
+      "another",
+      "owned",
+      "player"
+    ],
+    "extra": [
+      "opponent",
+      "own"
+    ]
   }
 }

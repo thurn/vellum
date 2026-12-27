@@ -55,6 +55,17 @@ pub(super) fn arrival<L: Layout>(
 
 /// Matches a card that is leaving a graveyard, before it moves (see CR 603.10a). See CR 111.6: "A
 /// token isn't a card".
+///
+/// In the shared-deck format a card in the shared graveyard has no owner, and leaving it leaves
+/// every player's graveyard ("Anything referring to 'your' graveyard or library is referencing
+/// the shared zone"), so it matches once: for the ability's controller if `whose` names them,
+/// and otherwise for the first seated player it names.
+///
+/// The cards of a player who has left the game match nothing as they leave with that player
+/// (see CR 800.4a). A ruling on Erebos's Titan says so: "In a multiplayer game, the last ability
+/// won't trigger when a player with a creature card in their graveyard leaves the game."
+#[cold]
+#[inline(never)]
 pub(super) fn departure<L: Layout>(
     s: &State<L>,
     object: ObjectRef<L>,
@@ -62,11 +73,17 @@ pub(super) fn departure<L: Layout>(
     subject: &MatchSubject<'_, L>,
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    owner(s, object, subject.controller, true)
-        .filter(|&player| {
-            is_for(whose, player, subject.controller)
-                && !s.object(object.slot).is_token()
-                && subject.matches(object, words)
+    let player = if s.shares_zones() {
+        let named = |player: &Seat| is_for(whose, *player, subject.controller);
+        Some(subject.controller)
+            .filter(named)
+            .or_else(|| s.players().in_seat_order().find(named))
+    } else {
+        s.object(object.slot).owner().filter(|&player| {
+            is_for(whose, player, subject.controller) && s.players().contains(player)
         })
+    };
+    player
+        .filter(|_| !s.object(object.slot).is_token() && subject.matches(object, words))
         .map(|player| TriggerInfo::new(Some(object), player, L::Count::ZERO))
 }

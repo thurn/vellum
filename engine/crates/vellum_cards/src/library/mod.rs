@@ -359,6 +359,7 @@ mod uncycled_cards;
 mod unpreventable_instruction;
 mod used_modes;
 mod vehicle_history;
+pub mod watch_clauses;
 pub mod watched_player;
 mod winning_and_losing;
 pub mod x_costs;
@@ -761,6 +762,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     scry_and_triggers::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
+    watch_clauses::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed
