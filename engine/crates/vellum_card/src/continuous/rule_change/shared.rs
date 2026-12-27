@@ -45,7 +45,7 @@ const fn never(players: Players, what: Governed) -> RuleChange {
 
 /// "[Spell] can't be countered", said of one spell ([`Governed::Counter`]): what
 /// [`crate::KeywordEffect::NextSpellCantBeCountered`] marks a player with, and then starts on the
-/// spell they cast.
+/// spell they cast, and what [`crate::KeywordEffect::CantBeCountered`] starts on a spell at once.
 pub static CANT_BE_COUNTERED: RuleChange = RuleChange {
     players: Players::EachPlayer,
     what: Governed::Counter(Objects::This),

@@ -130,6 +130,7 @@ impl Ctx {
             (None, Limit::Once) => text.push_str(" Activate only once."),
             (None, _) => {}
         }
+        text.push_str(super::paid::no_more_than(ability.limit()));
         if !reduced_first {
             self.reduction_sentence(ability, text);
         }
@@ -206,6 +207,7 @@ impl Ctx {
         if once {
             text.push_str(" Activate only once each turn.");
         }
+        text.push_str(super::paid::no_more_than(ability.limit()));
         if ability.timing() == Timing::Sorcery {
             text.push_str(" Activate only as a sorcery.");
         }
@@ -230,6 +232,7 @@ impl Ctx {
             | Limit::OnceEachTurn
             | Limit::FirstTimeEachTurn
             | Limit::TwiceEachTurn
+            | Limit::ThriceEachTurn
             | Limit::DoOnceEachTurn
             | Limit::Once => return,
         };
@@ -588,6 +591,7 @@ impl Ctx {
             Measure::CardTypes(n) => format!(" with {} or more card types among them", number(n)),
             Measure::TotalManaValue(n) => format!(" with total mana value {n} or greater"),
             Measure::TotalManaValueX => " with total mana value X".to_owned(),
+            Measure::SharedColor(_) => " that share a color".to_owned(),
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
@@ -711,7 +715,10 @@ impl Ctx {
             Measure::Count(n) if chosen.other => {
                 format!("{} other {}", number(n), noun.plural(kind))
             }
-            Measure::Count(n) => counted(n, &noun.singular(kind), &noun.plural(kind)),
+            // That they share a color is said after the hand they come from.
+            Measure::Count(n) | Measure::SharedColor(n) => {
+                counted(n, &noun.singular(kind), &noun.plural(kind))
+            }
             Measure::TotalPower(n) => format!(
                 "any number of {}untapped {} with total power {n} or more",
                 if chosen.other { "other " } else { "" },

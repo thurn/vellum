@@ -193,7 +193,10 @@ fn cancel_cost<L: Layout>(
         || purpose == Purpose::Discard
         || purpose == Purpose::Choose
             && own_hand
-            && vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
+            && (vellum_engine::objects_being_chosen(table.shown, table.t).is_some()
+                || vellum_engine::chosen_cost_being_paid(table.shown, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::SharedColor(_)),
+                ));
     (decision.cancellable && cost).then(|| decision.prompt.words.cancel.clone())
 }
 

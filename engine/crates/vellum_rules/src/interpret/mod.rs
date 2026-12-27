@@ -16,6 +16,8 @@ pub(crate) mod entering;
 mod fight;
 mod instead;
 mod keyword;
+mod mana_for_chosen;
+pub(crate) use mana_for_chosen::mana_for_chosen;
 mod may;
 mod modal;
 pub(crate) mod named;
@@ -174,7 +176,16 @@ pub(crate) fn mana_ability<L: Layout>(
         return layers::refresh(s, t, sink);
     }
     // A mana ability has no targets (see CR 605.1a). Its body may ask a choice.
-    resolve_mana(s, t, sink, activation(), ability, words, Some(color))
+    resolve_mana(
+        s,
+        t,
+        sink,
+        activation(),
+        ability,
+        words,
+        Some(color),
+        resolve,
+    )
 }
 
 /// Resolves the remaining instructions after the caller adds the ability's mana.
@@ -191,9 +202,25 @@ pub(crate) fn after_mana<L: Layout>(
     if ability.after_mana().is_empty() {
         return layers::refresh(s, t, sink);
     }
-    resolve_mana(s, t, sink, activation, ability, words, None)
+    resolve_mana(
+        s,
+        t,
+        sink,
+        activation,
+        ability,
+        words,
+        None,
+        |game, resolution| {
+            let mut run = Run::new(game, resolution);
+            ability
+                .after_mana()
+                .iter()
+                .try_for_each(|effect| run.carry_out(effect))
+        },
+    )
 }
 
+/// Resolves a mana ability, whose instructions `carry_out` follows.
 #[allow(clippy::too_many_arguments)]
 fn resolve_mana<L: Layout>(
     s: &mut State<L>,
@@ -203,6 +230,7 @@ fn resolve_mana<L: Layout>(
     ability: &'static Ability,
     words: Option<Words>,
     color: Option<ManaColor>,
+    carry_out: impl for<'a> FnOnce(&mut Game<'a, L>, &mut Resolution<'a, L>) -> Flow,
 ) -> Result<(), Full> {
     let mut resolution = Resolution::of_trigger(&activation, ability);
     if let Some(color) = color {
@@ -217,15 +245,7 @@ fn resolve_mana<L: Layout>(
     // Nor of a spell that resolves meanwhile, whose controller pays with it.
     let spell = sink.resolving_spell.take();
     let mut game = Game::new(s, t, sink);
-    let flow = if color.is_some() {
-        resolve(&mut game, &mut resolution)
-    } else {
-        let mut run = Run::new(&mut game, &mut resolution);
-        ability
-            .after_mana()
-            .iter()
-            .try_for_each(|effect| run.carry_out(effect))
-    };
+    let flow = carry_out(&mut game, &mut resolution);
     let done = if let Some(question) = resolution.question.take() {
         // An answer is needed by the enclosing transaction, which shares the sink's record
         // with this ability. Unwind back to it the same way a replacement choice does.

@@ -545,8 +545,8 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::reveal_mana(a).is_some() {
         found |= Capability::ManaReplacementOrder.bit() | Capability::HandMana.bit();
     }
-    // So is a color that each plan of the term chose for itself.
-    if a.product().iter().any(|term| term.asks_color_as_paid()) {
+    // So is a color that each plan of the term chose for itself, and the player who gets the mana.
+    if a.is_for_chosen_player() || a.product().iter().any(|term| term.asks_color_as_paid()) {
         found |= Capability::ManaReplacementOrder.bit();
     }
     // How many counters to remove is asked as the activation runs too.

@@ -572,6 +572,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec
             .shares_card_type_with
             .is_none_or(|of| restricted::shares_type_with_chosen(s, t, entry, of, r.slot))
+        // "With equal or lesser mana value" (see CR 608.2b).
+        && spec
+            .mana_value_at_most_target
+            .is_none_or(|of| restricted::at_most_chosen_mana_value(s, t, entry, of, r.slot))
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different

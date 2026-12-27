@@ -183,7 +183,10 @@ impl Ctx {
         });
         // Nor is an opponent's permanent "another" than one of yours.
         let apart = follows_player
-            || spec.shares_card_type_with.is_some_and(|of| {
+            || (spec
+                .shares_card_type_with
+                .or(spec.mana_value_at_most_target))
+            .is_some_and(|of| {
                 (self.targets.get(usize::from(of))).is_some_and(|first| {
                     is_whose(first.filter, &Players::You)
                         && is_whose(spec.filter, &Players::EachOpponent)
@@ -257,6 +260,8 @@ impl Ctx {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.shares_card_type_with.is_some() {
             format!("{named} that shares a card type with it")
+        } else if spec.mana_value_at_most_target.is_some() {
+            format!("{named} with equal or lesser mana value")
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {

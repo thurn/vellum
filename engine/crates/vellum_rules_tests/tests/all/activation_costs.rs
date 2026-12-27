@@ -2,13 +2,17 @@
 
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
+use vellum_card::prelude::mana_value_is_x;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostPart, CounterKind, Effect, Face, Filter, ManaColor,
-    ObjectAbility, Objects, Players, Purpose, Supertypes, Types, mana,
+    Ability, AbilityCost, AbilitySources, Amount, CardDef, Cost, CostPart, CostedAbilities,
+    CounterKind, Effect, Face, Filter, ManaColor, ObjectAbility, Objects, Players, Purpose,
+    Recipients, RuleChange, SpecIx, Supertypes, TargetSpec, Types, mana,
 };
 
 use super::LAND;
 use super::cast::{BEAR, Game, ISLAND, index_of, object_index};
+use super::hand_mana::GUIDE;
+use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
@@ -285,4 +289,176 @@ fn dynamic_reduction_only_removes_generic_mana() {
         }
         assert_eq!(game.s.player(game.me).life(), 21);
     }
+}
+
+/// "{X}, Discard a card with mana value X: This enchantment deals X damage to any target."
+static INVOCATION: CardDef = card(
+    "Test Invocation",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::activated(Cost::of(
+            mana("{X}"),
+            &[CostPart::discard(mana_value_is_x())],
+        ))
+        .x_from_cost()
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::DealDamage {
+            to: Recipients::target(SpecIx::new(0)),
+            amount: Amount::X,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Activated abilities you activate cost {1} more to activate."
+static TAX: CardDef = card(
+    "Test Activation Tax",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange::ability_costs(
+            Players::You,
+            AbilityCost {
+                sources: AbilitySources::Any,
+                mana_abilities: false,
+                less: 0,
+                min_mana: 0,
+                more: 1,
+                only: CostedAbilities::Any,
+                targeting: None,
+            },
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+const fn costing(cost: &str) -> Face {
+    Face {
+        types: Types::CREATURE,
+        cost: mana(cost),
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+static TWO_DROP: CardDef = card("Test Two Drop", &[costing("{2}")]);
+static FIVE_DROP: CardDef = card("Test Five Drop", &[costing("{5}")]);
+
+static INVOKING_CARDS: CardTable = CardTable::new(&[
+    &INVOCATION,
+    &TAX,
+    &TWO_DROP,
+    &FIVE_DROP,
+    &GUIDE,
+    &LAND,
+    &ISLAND,
+]);
+const INVOKING_DECK: &Decklist = &[
+    (2, INVOCATION.name),
+    (2, TAX.name),
+    (4, TWO_DROP.name),
+    (4, FIVE_DROP.name),
+    (4, GUIDE.name),
+    (10, LAND.name),
+    (14, ISLAND.name),
+];
+
+/// A game with the Invocation, `islands` untapped Islands and the cards of `hand`.
+fn invoking(islands: usize, hand: &[&CardDef]) -> (Game, Opt, Vec<Slot>) {
+    let mut game = Game::with(&INVOKING_CARDS, INVOKING_DECK, Profile::EXACT);
+    let slot = game.give(game.me, INVOCATION.name, Zone::Battlefield);
+    for _ in 0..islands {
+        game.give(game.me, ISLAND.name, Zone::Battlefield);
+    }
+    let hand = (hand.iter())
+        .map(|def| game.give(game.me, def.name, Zone::Hand))
+        .collect();
+    let activate = Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    };
+    (game, activate, hand)
+}
+
+/// Aims the announced activation at the opponent, pays for it and lets it resolve.
+fn aim_at_them(game: &mut Game) {
+    let them = game.them;
+    game.pick(Opt::Player(them));
+    while game.current().kind != DecisionKind::Priority {
+        game.choose(crate::facade::Choice(0));
+    }
+    game.pass_both();
+}
+
+/// X is announced by picking the card (CR 601.2b), so only a card whose mana value can be paid
+/// as X is offered. The card is discarded once the target is chosen.
+#[test]
+fn only_a_card_whose_mana_value_can_be_paid_is_offered() {
+    let (mut game, activate, hand) = invoking(3, &[&TWO_DROP, &FIVE_DROP, &LAND]);
+    game.pick(activate);
+    let picking = game.current();
+    assert_eq!(picking.kind, DecisionKind::ChooseObject);
+    assert_eq!(picking.prompt.purpose, Purpose::Discard);
+    assert_eq!(picking.len(), 2);
+    assert!(object_index(&picking, hand[0]).is_some());
+    assert!(object_index(&picking, hand[2]).is_some());
+    game.pick_object(hand[0]);
+    assert_eq!(game.current().kind, DecisionKind::Target);
+    assert_eq!(game.s.object(hand[0]).zone(), Zone::Hand);
+    aim_at_them(&mut game);
+    assert_eq!(game.s.object(hand[0]).zone(), Zone::Graveyard);
+    assert_eq!(game.s.player(game.them).life(), 18);
+}
+
+#[test]
+fn it_is_not_offered_when_no_card_can_be_paid_for() {
+    let (mut game, activate, _) = invoking(3, &[]);
+    assert!(index_of(&game.current(), activate).is_none());
+    let (mut game, activate, _) = invoking(3, &[&FIVE_DROP]);
+    assert!(index_of(&game.current(), activate).is_none());
+    for _ in 0..2 {
+        game.give(game.me, ISLAND.name, Zone::Battlefield);
+    }
+    assert!(index_of(&game.current(), activate).is_some());
+}
+
+/// A land has mana value 0: X is 0, and the ability is legal and deals no damage.
+#[test]
+fn discarding_a_land_makes_x_zero() {
+    let (mut game, activate, hand) = invoking(0, &[&LAND]);
+    game.pick(activate);
+    aim_at_them(&mut game);
+    assert_eq!(game.s.object(hand[0]).zone(), Zone::Graveyard);
+    assert_eq!(game.s.player(game.them).life(), 20);
+}
+
+/// A cost increase is part of what has to be paid (CR 601.2f).
+#[test]
+fn a_tax_on_the_activation_counts_against_the_mana() {
+    let (mut game, activate, _) = invoking(2, &[&TWO_DROP]);
+    assert!(index_of(&game.current(), activate).is_some());
+    game.give(game.me, TAX.name, Zone::Battlefield);
+    assert!(index_of(&game.current(), activate).is_none());
+    game.give(game.me, ISLAND.name, Zone::Battlefield);
+    assert!(index_of(&game.current(), activate).is_some());
+}
+
+/// The card to be discarded can't also be exiled from the hand for mana.
+#[test]
+fn the_discarded_card_is_no_source_of_the_mana() {
+    let (mut game, activate, _) = invoking(2, &[&GUIDE]);
+    assert!(index_of(&game.current(), activate).is_none());
+    // A second Guide can make the third mana for the first.
+    let (mut game, activate, hand) = invoking(2, &[&GUIDE, &GUIDE]);
+    game.pick(activate);
+    if game.current().kind == DecisionKind::ChooseObject {
+        game.choose(crate::facade::Choice(0));
+    }
+    aim_at_them(&mut game);
+    let mut zones: Vec<Zone> = hand.iter().map(|&s| game.s.object(s).zone()).collect();
+    zones.sort_by_key(|&zone| zone != Zone::Graveyard);
+    assert_eq!(zones, [Zone::Graveyard, Zone::Exile]);
+    assert_eq!(game.s.player(game.them).life(), 17);
 }

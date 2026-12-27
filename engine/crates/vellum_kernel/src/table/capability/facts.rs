@@ -202,6 +202,7 @@ fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
         Limit::None
         | Limit::OnceEachTurn
         | Limit::TwiceEachTurn
+        | Limit::ThriceEachTurn
         | Limit::DoOnceEachTurn
         | Limit::Exhaust
         | Limit::Once => used,

@@ -333,7 +333,7 @@ fn activations<L: Layout>(
                 let has = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
                 let mut n = has / u64::from(each);
                 if limited {
-                    n = n.min(1);
+                    n = n.min(super::limits::left(s, t, slot, ability, a).into());
                 }
                 if n == 0 {
                     continue;
@@ -414,9 +414,10 @@ fn activations<L: Layout>(
                     continue;
                 }
                 // A cost of mana alone leaves the permanent's other abilities: another permanent
-                // here, once, as its limit says (see CR 602.5b).
+                // here, as often as its limit says (see CR 602.5b).
                 if bare {
-                    let copies = s.multiplicity(slot);
+                    let left = super::limits::left(s, t, slot, ability, a);
+                    let copies = s.multiplicity(slot) * u64::from(left);
                     if copies > UNITS as u64 {
                         return None;
                     }

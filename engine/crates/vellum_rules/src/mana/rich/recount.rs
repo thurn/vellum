@@ -139,7 +139,7 @@ pub(super) fn settle<L: Layout>(
                     }
                 }
                 Op::Step(at) => {
-                    let slot = slots.step(&seq.steps[at]);
+                    let slot = slots.step(s, t, sink, sources, &seq.steps[at])?;
                     let step = &mut seq.steps[at];
                     let act = &sources.extras[usize::from(step.extra)].activations[step.activation];
                     let held = s.player(player).mana().amounts();

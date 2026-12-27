@@ -23,15 +23,18 @@ pub(super) struct Key<L: Layout> {
     itself: Option<L::Slot>,
     /// Its card types, where a later target must share one with it.
     types: Types,
+    /// Its mana value, where a later target's is compared with it.
+    mana_value: Option<u64>,
 }
 
 impl<L: Layout> Key<L> {
-    /// `typed` is the game's table where a spec compares card types, and None where none does.
+    /// `compared` is the game's table where a spec compares card types or mana values, and None
+    /// where none does.
     pub(super) fn of(
         s: &State<L>,
         target: Target<L>,
         hosts: bool,
-        typed: Option<&GameTable>,
+        compared: Option<&GameTable>,
     ) -> Self {
         let object = target.as_object().map(|object| object.slot);
         Self {
@@ -39,7 +42,8 @@ impl<L: Layout> Key<L> {
             controller: controller(s, target),
             host: object.and_then(|slot| s.object(slot).attached_to()),
             itself: object.filter(|_| hosts),
-            types: (typed.zip(object)).map_or(Types::NONE, |(t, slot)| s.types(t, slot)),
+            types: (compared.zip(object)).map_or(Types::NONE, |(t, slot)| s.types(t, slot)),
+            mana_value: (compared.zip(object)).map(|(t, slot)| s.mana_value(t, slot)),
         }
     }
 }
@@ -106,6 +110,10 @@ pub(super) fn stands<L: Layout>(
         && spec.shares_card_type_with.is_none_or(|n| {
             let types = |target: Target<L>| target.as_object().map(|r| s.types(t, r.slot));
             (of(n).and_then(types).zip(types(target))).is_some_and(|(a, b)| a.intersects(b))
+        })
+        && spec.mana_value_at_most_target.is_none_or(|n| {
+            let value = |target: Target<L>| target.as_object().map(|r| s.mana_value(t, r.slot));
+            (of(n).and_then(value).zip(value(target))).is_some_and(|(most, own)| own <= most)
         })
 }
 

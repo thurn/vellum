@@ -107,12 +107,13 @@ pub(crate) fn begin_activate<L: Layout>(
     let mana = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a);
     let step = if pays_nothing {
         CastStep::TargetCount
-    } else if a.cost().announces_x() || mana.x > 0 {
-        CastStep::X
     } else if (t.can(Capability::XTargets) && a.takes_x_from_cost())
         || (t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost())
     {
+        // The object chosen says what X is, that of an {X} in the mana cost too.
         CastStep::Reduced
+    } else if a.cost().announces_x() || mana.x > 0 {
+        CastStep::X
     } else if t.can(Capability::Phyrexian) && phyrexian::symbols(s, t, top(s), false) > 0 {
         CastStep::Phyrexian
     } else if a.modes().is_some() {

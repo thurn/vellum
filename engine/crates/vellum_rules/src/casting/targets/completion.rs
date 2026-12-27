@@ -110,8 +110,9 @@ pub(super) struct Completions<'a, 'p, L: Layout> {
     restricted: bool,
     /// Whether one takes only permanents attached to another target.
     hosts: bool,
-    /// Whether one takes only permanents that share a card type with another target.
-    typed: bool,
+    /// Whether one takes only permanents that share a card type with another target, or have at
+    /// most its mana value.
+    compared: bool,
     sets: Vec<TargetSet<L>>,
     /// The members of each of `sets`.
     candidates: Vec<Vec<Candidate<L>>>,
@@ -148,14 +149,17 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         }
         let restricted = needs.iter().any(|need| beside::restricts(need.spec));
         let hosts = (needs.iter()).any(|need| need.spec.attached_to_target.is_some());
-        let typed = (needs.iter()).any(|need| need.spec.shares_card_type_with.is_some());
+        let compared = needs.iter().any(|need| {
+            need.spec.shares_card_type_with.is_some()
+                || need.spec.mana_value_at_most_target.is_some()
+        });
         let mut search = Self {
             s,
             t,
             prices,
             restricted,
             hosts,
-            typed,
+            compared,
             needs,
             sets,
             candidates: Vec::new(),
@@ -219,8 +223,8 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             answers: self.prices.answers(target),
             fits: self.sets.iter().map(|set| set.holds(target)).collect(),
             key: self.restricted.then(|| {
-                let typed = self.typed.then_some(self.t);
-                Key::of(self.s, target, self.hosts, typed)
+                let compared = self.compared.then_some(self.t);
+                Key::of(self.s, target, self.hosts, compared)
             }),
         };
         self.classes

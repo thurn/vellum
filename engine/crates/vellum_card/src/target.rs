@@ -305,17 +305,16 @@ pub struct TargetSpec {
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).
     pub owned_by_target: Option<u8>,
-    /// "Attached to that creature": only permanents attached to the object chosen for the spec
-    /// at this index ([`TargetSpec::attached_to_target`]).
+    /// "Attached to that creature" ([`TargetSpec::attached_to_target`]).
     pub attached_to_target: Option<u8>,
     /// "That player controls", after an earlier target permanent or player: only permanents
-    /// controlled by that player, or by the controller of the object chosen for the spec at
-    /// this index ([`TargetSpec::controlled_by_target`],
-    /// [`TargetSpec::controlled_with_target`]).
+    /// controlled by that player, or by the controller of the object chosen for the spec at this
+    /// index ([`TargetSpec::controlled_by_target`], [`TargetSpec::controlled_with_target`]).
     pub controlled_by_target: Option<u8>,
-    /// "That shares a card type with it": only permanents that have a card type of the object
-    /// chosen for the spec at this index ([`TargetSpec::sharing_card_type_with`]).
+    /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
+    /// "With equal or lesser mana value" ([`TargetSpec::with_mana_value_at_most_target`]).
+    pub mana_value_at_most_target: Option<u8>,
     /// "Chosen at random": the game draws this target instead of its controller choosing it
     /// ([`TargetSpec::at_random`]).
     pub random: bool,
@@ -353,6 +352,7 @@ impl TargetSpec {
             attached_to_target: None,
             controlled_by_target: None,
             shares_card_type_with: None,
+            mana_value_at_most_target: None,
             random: false,
         }
     }

@@ -435,9 +435,9 @@ fn keep_causes<L: Layout>(
     Ok(())
 }
 
-/// Whether a later spec of `entry`'s ability says "that player controls" or "that shares a card
-/// type with it" of the target of the spec `ix`, whose controller or card types are then read
-/// after it has left.
+/// Whether a later spec of `entry`'s ability says "that player controls", "that shares a card
+/// type with it" or "with equal or lesser mana value" of the target of the spec `ix`, whose
+/// controller, card types or mana value are then read after it has left.
 fn followed<L: Layout>(t: &GameTable, entry: &StackEntry<L>, ix: SpecIx) -> bool {
     let specs = entry.ability_in(t).map(Ability::targets);
     specs.is_some_and(|specs| {

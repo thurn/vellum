@@ -46,6 +46,11 @@ pub enum Limit {
     /// Of a triggered ability, "This ability triggers only twice each turn."
     /// ([`Ability::triggers_twice_each_turn`]), as the one Nadu, Winged Wisdom gives.
     TwiceEachTurn,
+    /// "Activate no more than three times each turn." ([CR 602.5b]), as Manaforge Cinder says
+    /// ([`Ability::activate_three_times_each_turn`]).
+    ///
+    /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
+    ThriceEachTurn,
 }
 
 impl Limit {
@@ -61,6 +66,7 @@ impl Limit {
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
             | Limit::TwiceEachTurn
+            | Limit::ThriceEachTurn
             | Limit::Once => None,
         }
     }
@@ -84,6 +90,26 @@ impl Limit {
             | Limit::PowerUp
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
+            | Limit::ThriceEachTurn
+            | Limit::Once => None,
+        }
+    }
+
+    /// The most times an activated ability with this limit is activated in a turn, where it says
+    /// so and nothing else about when: "Activate only once each turn" or "Activate no more than
+    /// three times each turn".
+    #[inline]
+    pub const fn most_activations(self) -> Option<u8> {
+        match self {
+            Limit::OnceEachTurn => Some(1),
+            Limit::ThriceEachTurn => Some(3),
+            Limit::None
+            | Limit::Boast
+            | Limit::Exhaust
+            | Limit::PowerUp
+            | Limit::FirstTimeEachTurn
+            | Limit::DoOnceEachTurn
+            | Limit::TwiceEachTurn
             | Limit::Once => None,
         }
     }
@@ -101,6 +127,22 @@ impl Ability {
             "only an activated or mana ability is activated once each turn"
         );
         self.limited(Limit::OnceEachTurn)
+    }
+
+    /// "Activate no more than three times each turn." of an activated or a mana ability
+    /// ([`Limit::ThriceEachTurn`]). The count belongs to this ability of this permanent, also once
+    /// another player controls it, and a new object starts again.
+    ///
+    /// # Panics
+    ///
+    /// If this is neither an activated nor a mana ability.
+    #[must_use]
+    pub const fn activate_three_times_each_turn(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Mana),
+            "only an activated or mana ability is activated three times each turn"
+        );
+        self.limited(Limit::ThriceEachTurn)
     }
 
     /// "Activate only once." ([`Limit::Once`]); with [`Ability::only_if`], "Activate only if
@@ -260,11 +302,14 @@ impl Ability {
         self.limited(Limit::PowerUp)
     }
 
-    /// This ability with "triggers only once each turn" in place of "only twice each turn": the
-    /// neighbouring value that a mutation test tells from it.
+    /// This ability with "only once each turn" in place of "only twice each turn" or "no more than
+    /// three times each turn": the value that a mutation test tells from it.
     #[must_use]
-    pub const fn once_instead_of_twice(self) -> Ability {
-        assert!(matches!(self.limit, Limit::TwiceEachTurn));
+    pub const fn once_instead_of_several(self) -> Ability {
+        assert!(matches!(
+            self.limit,
+            Limit::TwiceEachTurn | Limit::ThriceEachTurn
+        ));
         Ability {
             limit: Limit::OnceEachTurn,
             ..self

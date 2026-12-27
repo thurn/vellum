@@ -118,6 +118,7 @@ pub(super) fn pay_with_object<L: Layout>(
         Measure::Count(_)
         | Measure::DifferentNames(_)
         | Measure::SameName(_)
+        | Measure::SharedColor(_)
         | Measure::UpTo(_)
         | Measure::ExactlyX
         | Measure::EachOf(_) => {

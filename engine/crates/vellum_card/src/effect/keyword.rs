@@ -354,6 +354,9 @@ pub enum KeywordEffect {
     ///
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     NextSpellCantBeCountered(Players),
+    /// "[Spell] can't be countered": puts each spell among the objects under
+    /// [`crate::CANT_BE_COUNTERED`] until it leaves the stack. Vexing Shusher.
+    CantBeCountered(Objects),
     /// "The next spell [player] casts this turn has improvise" (or delve, or convoke): until end
     /// of turn or until they cast a spell, the player is under the rule change of
     /// [`crate::NEXT_SPELL_HAS`] for the keyword, so that it applies while that spell is paid
@@ -500,6 +503,7 @@ impl KeywordEffect {
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
@@ -582,6 +586,7 @@ impl KeywordEffect {
             | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
             | KeywordEffect::GrantSpellAbility(super::CardGrant { cards: objects, .. })
             | KeywordEffect::BecomeSaddled(objects)
+            | KeywordEffect::CantBeCountered(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
                 objects: Some(objects),
                 ..Operands::NONE
@@ -672,6 +677,7 @@ impl KeywordEffect {
     /// The rule change it starts ([`Effect::started_rule`]).
     pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
         if let KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::CantBeCountered(_)
         | KeywordEffect::NextSpellMayFlash(super::NextSpellFlash {
             cant_be_countered: true,
             ..
@@ -742,6 +748,7 @@ impl KeywordEffect {
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
@@ -808,6 +815,7 @@ impl KeywordEffect {
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).

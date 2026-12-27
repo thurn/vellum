@@ -109,6 +109,22 @@ static SHARES_WITH_A_PLAYER: [Ability; 1] = [Ability::spell()
 static SHARES_WITH_NONE: [Ability; 1] = [Ability::spell()
     .targeting(&[UP_TO_ONE, C.sharing_card_type_with(0)])
     .effect(&TAP_SECOND)];
+static AT_MOST: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, C.with_mana_value_at_most_target(0)])
+    .effect(&TAP_SECOND)];
+static AT_MOST_ITSELF: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, C.with_mana_value_at_most_target(1)])
+    .effect(&TAP_SECOND)];
+static AT_MOST_A_PLAYER: [Ability; 1] = [Ability::spell()
+    .targeting(&[TargetSpec::player(), C.with_mana_value_at_most_target(0)])
+    .effect(&TAP_SECOND)];
+static LINKED_TWICE: [Ability; 1] = [Ability::spell()
+    .targeting(&[
+        C,
+        C.sharing_card_type_with(0)
+            .with_mana_value_at_most_target(0),
+    ])
+    .effect(&TAP_SECOND)];
 static SHARES_BY_FILTER: [Ability; 1] = [Ability::spell()
     .targeting(&[
         C,
@@ -129,6 +145,15 @@ fn a_spec_may_share_a_card_type_with_one_earlier_permanent() {
         &SHARES_WITH_NONE,
         &SHARES_BY_FILTER,
     ] {
+        assert_eq!(checked(refused), Err(Malformed::TargetsTogether));
+    }
+}
+
+/// The mana value is that of one earlier permanent, and a spec is compared in one way.
+#[test]
+fn a_spec_may_be_limited_by_the_mana_value_of_one_earlier_permanent() {
+    assert_eq!(checked(&AT_MOST), Ok(()));
+    for refused in [&AT_MOST_ITSELF, &AT_MOST_A_PLAYER, &LINKED_TWICE] {
         assert_eq!(checked(refused), Err(Malformed::TargetsTogether));
     }
 }

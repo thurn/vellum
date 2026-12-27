@@ -11,9 +11,11 @@ use vellum_kernel::listener::{Unmatched, listens_to};
 
 use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, operands};
 
+mod built;
 mod events;
 mod modes;
 mod same;
+use built::{for_chosen_player, limit_neighbour};
 use events::{event_filter_flips, neighbour_event};
 use modes::mode_neighbours;
 
@@ -151,6 +153,7 @@ fn own_neighbours(
                     with_cost_or_product(ability, cost, ability.produces()),
                 );
             }
+            limit_neighbour(ability, &mut add);
             if ability.kind() == AbilityKind::Mana {
                 let found = at_node(at_ability, || {
                     effects::mana_products(ability, siblings, face, valid)
@@ -259,19 +262,6 @@ fn copyable_neighbour(
     if ability.refuses_copies() {
         let copied = "that can be copied".to_owned();
         add("spell", Kind::EffectObjects, copied, ability.copyable());
-    }
-}
-
-/// "This ability triggers only once each turn" for an ability that triggers twice.
-fn limit_neighbour(ability: &Ability, add: &mut impl FnMut(&'static str, Kind, String, Ability)) {
-    if ability.limit() == vellum_card::Limit::TwiceEachTurn {
-        let once = ability.once_instead_of_twice();
-        add(
-            "limit",
-            Kind::TriggerCondition,
-            "once each turn".to_owned(),
-            once,
-        );
     }
 }
 
@@ -410,6 +400,8 @@ pub(super) fn mana_ability(
         Ability::mana_of_then(cost, ability.product(), body)
     } else if ability.produces() == ManaSet::NONE {
         Ability::mana_of(cost, ability.product())
+    } else if ability.is_for_chosen_player() {
+        for_chosen_player(cost, product)
     } else if rest.is_empty() {
         Ability::mana(cost, product)
     } else {
@@ -488,6 +480,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     changed = changed.in_zones(ability.zones());
     if ability.kind() == AbilityKind::Mana && ability.limit() == vellum_card::Limit::Exhaust {
         changed = changed.exhaust();
+    }
+    if ability.limit() == vellum_card::Limit::ThriceEachTurn {
+        changed = changed.activate_three_times_each_turn();
     }
     changed = match ability.timing() {
         Timing::YourTurn => changed.during_your_turn(),

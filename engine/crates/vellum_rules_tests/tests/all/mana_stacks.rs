@@ -78,8 +78,31 @@ static TWO_MANA_SPELL: CardDef = card(
         .types(Types::SORCERY)],
 );
 
+/// "{1}: Add {B}. Activate no more than three times each turn."
+static THRICE: CardDef = card(
+    "Test Stack Thrice",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::mana(
+            Cost::mana(vellum_card::mana("{1}")),
+            ManaSet::one(ManaColor::Black),
+        )
+        .activate_three_times_each_turn()])],
+);
+
+/// "{B}{B}{B}{B}{B}" sorcery with no effect.
+static FIVE_BLACK: CardDef = card(
+    "Test Stack Five Black",
+    &[Face::EMPTY
+        .cost(vellum_card::mana("{B}{B}{B}{B}{B}"))
+        .types(Types::SORCERY)],
+);
+
 static TABLE: CardTable = CardTable::new(&[
     &LAND,
+    &THRICE,
+    &FIVE_BLACK,
     &X_ARTIFACT,
     &ROCK,
     &TREASURE,
@@ -96,7 +119,9 @@ static DECK: &Decklist = &[
     (1, PAIR_TAPPER.name),
     (1, CREATURE.name),
     (1, TWO_MANA_SPELL.name),
-    (33, "Test Land"),
+    (1, THRICE.name),
+    (1, FIVE_BLACK.name),
+    (31, "Test Land"),
 ];
 
 /// Puts a stack of `count` tokens of `def` onto the battlefield under `owner`'s control.
@@ -345,5 +370,37 @@ fn a_stack_of_tokens_pays_a_spell_through_two_activations() {
             .map(|&slot| large.multiplicity(slot))
             .sum();
         assert_eq!(tapped, 4, "{count} tokens");
+    }
+}
+
+/// Each token of a stack may be activated three times each turn, so two of them make the five black
+/// mana of a spell from five colorless, and one doesn't.
+#[test]
+fn each_token_of_a_stack_makes_mana_three_times() {
+    for (count, castable) in [(1, false), (2, true)] {
+        let mut g = Game::with(&TABLE, DECK, Profile::EXACT);
+        let me = g.me;
+        let spell = g.give(me, FIVE_BLACK.name, Zone::Hand);
+        let mut large = g.s.widen();
+        let spell: LargeSlot = spell.to().unwrap();
+        token_stack(&g.t, &mut large, me, &THRICE, count);
+        token_stack(&g.t, &mut large, me, &ROCK, 5);
+        let mut x = Scratch::<Large>::new();
+        let Step::Decide(d) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+            panic!("expected priority");
+        };
+        let cast = (0..d.candidates.len()).map(|i| Choice(i as u16)).find(
+            |&i| matches!(d.candidates.option(i), Some(Opt::Cast { slot, .. }) if slot == spell),
+        );
+        assert_eq!(cast.is_some(), castable, "{count} tokens");
+        let Some(cast) = cast else { continue };
+        apply(&mut large, &g.t, &mut x, &mut Replay, cast);
+        while large.object(spell).zone() != Zone::Graveyard {
+            let Step::Decide(_) = next(&mut large, &g.t, &mut x, &mut Replay) else {
+                panic!("the spell resolves");
+            };
+            apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0));
+        }
+        assert_eq!(large.player(me).mana().amounts(), [0; 6]);
     }
 }

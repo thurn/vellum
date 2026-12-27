@@ -1,4 +1,4 @@
-//! The parts of a cost paid with several objects whose names are compared.
+//! The parts of a cost paid with several objects whose names or colors are compared.
 
 use super::{Chosen, CostAction, CostPart, Measure};
 use crate::filter::Filter;
@@ -31,6 +31,22 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::SameName(n),
+            },
+        )
+    }
+
+    /// "Reveal `n` [filter]s from your hand that share a color" ([`Measure::SharedColor`]), for `n`
+    /// of 2 or more: one color that all of them have. They stay in the hand, shown to every player.
+    /// Illuminated Folio.
+    pub const fn reveal_sharing_color(filter: Filter, n: u8) -> CostPart {
+        assert!(n >= 2, "one card shares a color with no other");
+        CostPart::Chosen(
+            CostAction::Reveal,
+            Chosen {
+                zone: Zone::Hand,
+                filter,
+                other: false,
+                measure: Measure::SharedColor(n),
             },
         )
     }

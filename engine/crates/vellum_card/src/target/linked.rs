@@ -1,6 +1,7 @@
 //! Targets tied to an earlier target. "Another target creature that player controls" and "up to
 //! one target creature that player or that planeswalker's controller controls" read who controls
-//! the earlier one, and "target permanent that shares a card type with it" reads its card types.
+//! the earlier one, "target permanent that shares a card type with it" reads its card types, and
+//! "target permanent with equal or lesser mana value" reads its mana value.
 
 use super::TargetSpec;
 
@@ -76,14 +77,43 @@ impl TargetSpec {
         }
     }
 
+    /// The same spec for "[target permanent] with equal or lesser mana value" after an earlier
+    /// target permanent: this one's mana value must be at most the mana value that the permanent
+    /// chosen for the earlier spec at `earlier` has now. A permanent with no mana cost has mana
+    /// value 0 ([CR 202.3a]): "The mana value of an object with no mana cost is 0, unless that
+    /// object is the back face of a nonmodal double-faced permanent or spell, or it is a melded
+    /// permanent."
+    ///
+    /// It is part of what makes a target legal, so it is tested as targets are chosen
+    /// ([CR 601.2c]) and again as the ability resolves ([CR 608.2b]), as
+    /// [`TargetSpec::sharing_card_type_with`] is. The earlier spec is offered only permanents that
+    /// leave this one a choice, and the two are different permanents
+    /// ([`TargetSpec::distinct`]). Puca's Mischief.
+    ///
+    /// [CR 202.3a]: https://yawgatog.com/resources/magic-rules/#R2023a
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn with_mana_value_at_most_target(self, earlier: u8) -> TargetSpec {
+        TargetSpec {
+            mana_value_at_most_target: Some(earlier),
+            distinct: true,
+            ..self
+        }
+    }
+
     /// The earlier spec whose target says which permanents this one may choose, by who controls
-    /// them ([`TargetSpec::controlled_by_target`]) or by their card types
-    /// ([`TargetSpec::sharing_card_type_with`]). The load check lets a spec have only one of the
-    /// two.
+    /// them ([`TargetSpec::controlled_by_target`]), by their card types
+    /// ([`TargetSpec::sharing_card_type_with`]) or by their mana value
+    /// ([`TargetSpec::with_mana_value_at_most_target`]). The load check lets a spec have only one
+    /// of the three.
     pub const fn follows(&self) -> Option<u8> {
-        match self.controlled_by_target {
-            Some(of) => Some(of),
-            None => self.shares_card_type_with,
+        if self.controlled_by_target.is_some() {
+            self.controlled_by_target
+        } else if self.shares_card_type_with.is_some() {
+            self.shares_card_type_with
+        } else {
+            self.mana_value_at_most_target
         }
     }
 }

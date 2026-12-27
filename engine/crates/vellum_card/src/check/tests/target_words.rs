@@ -167,6 +167,11 @@ fn a_cost_that_settles_x_and_its_ability_go_together() {
         ManaCost::generic(1),
         &[CostPart::sacrifice(mana_value_is_x())],
     );
+    const X_DISCARDS: Cost = Cost::of(ManaCost::X, &[CostPart::discard(mana_value_is_x())]);
+    const X_SACRIFICES: Cost = Cost::of(ManaCost::X, &[CostPart::sacrifice(mana_value_is_x())]);
+    static SAME_X: [Ability; 1] = [Ability::activated(X_DISCARDS).x_from_cost()];
+    static SAME_X_UNSAID: [Ability; 1] = [Ability::activated(X_DISCARDS)];
+    static SACRIFICED_X: [Ability; 1] = [Ability::activated(X_SACRIFICES).x_from_cost()];
     static BOTH: [Ability; 1] = [Ability::activated(SETTLES).x_from_cost()];
     static UNSAID: [Ability; 1] = [Ability::activated(SETTLES)];
     static UNSETTLED: [Ability; 1] = [Ability::activated(PLAIN).x_from_cost()];
@@ -175,6 +180,10 @@ fn a_cost_that_settles_x_and_its_ability_go_together() {
     assert_eq!(checked(&UNSAID), Err(Malformed::XFromCost));
     assert_eq!(checked(&UNSETTLED), Err(Malformed::XFromCost));
     assert_eq!(checked(&WITH_MANA), Err(Malformed::XFromCost));
+    // The card discarded says what the {X} of the mana cost is, and a sacrifice does not yet.
+    assert_eq!(checked(&SAME_X), Ok(()));
+    assert_eq!(checked(&SAME_X_UNSAID), Err(Malformed::XFromCost));
+    assert_eq!(checked(&SACRIFICED_X), Err(Malformed::XFromCost));
 }
 
 /// The number of players says how many targets "for each player, choose target permanent that

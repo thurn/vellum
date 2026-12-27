@@ -208,6 +208,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Reveal two cards from your hand that share a color".
+        | CostPart::Chosen(
+            CostAction::Reveal,
+            Chosen {
+                zone: Zone::Hand,
+                measure: Measure::SharedColor(2..),
+                ..
+            },
+        )
         // "Untap two tapped creatures you control" (see CR 701.26b).
         | CostPart::Chosen(
             CostAction::Untap,
@@ -525,6 +534,10 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Err(Unpayable::Part(part));
     }
     if a.names_paid() && !keeps_paid_object(a) {
+        return Err(Unpayable::Named);
+    }
+    // No payment plans the mana of a player its controller chooses, which only an outlet's can be.
+    if a.is_for_chosen_player() && !is_outlet_mana(a) {
         return Err(Unpayable::Named);
     }
     activation::check(a)

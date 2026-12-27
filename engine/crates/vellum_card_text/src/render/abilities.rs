@@ -171,7 +171,11 @@ impl Ctx {
             AbilityKind::Mana => {
                 let cost = self.cost_text(ability.cost());
                 let prefix = limit_keyword(ability.limit());
-                let mut text = format!("{prefix}{cost}: {}", sentences(&self.body(ability.body())));
+                let mut said = sentences(&self.body(ability.body()));
+                if ability.is_for_chosen_player() {
+                    said = said.replace("The chosen player", "That player");
+                }
+                let mut text = format!("{prefix}{cost}: {said}");
                 self.mana_activation_instructions(ability, &mut text);
                 self.limit_reminder(ability, &mut text);
                 return text;

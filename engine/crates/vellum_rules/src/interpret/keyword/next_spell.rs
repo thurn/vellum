@@ -18,7 +18,7 @@
 
 use vellum_card::{
     CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, Keywords, NEXT_SPELL_COSTS_LESS,
-    NEXT_SPELL_HAS, NextSpellFlash, Players, SpellCost,
+    NEXT_SPELL_HAS, NextSpellFlash, Objects, Players, SpellCost,
 };
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Spell;
@@ -50,6 +50,41 @@ pub(super) fn instruction<L: Layout>(
     let rule = protection(run.game().table)
         .expect("the card table numbers the rule change of every ability that protects a spell");
     mark(run, players, |player| Continuous::Rule(player, rule))
+}
+
+/// [`KeywordEffect::CantBeCountered`](vellum_card::KeywordEffect::CantBeCountered): puts each of
+/// `spells` that is still on the stack under [`CANT_BE_COUNTERED`]. The effect has no duration
+/// of its own (see [CR 611.2a]): "If no duration is stated, it lasts until the end of the game."
+/// It ends all the same as the spell leaves the stack, since it is about that object alone
+/// (see [CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+/// memory of, or relation to, its previous existence." A copy of the spell is another object, and
+/// is not under it.
+///
+/// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+#[cold]
+#[inline(never)]
+pub(super) fn protect_now<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spells: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let rule = protection(run.game().table)
+        .expect("the card table numbers the rule change of every ability that protects a spell");
+    let named = run.scene().objects(spells);
+    for slot in named.sorted(|slot| slot) {
+        if run.state().object(slot).zone() != Zone::Stack {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let source = resolution.entry.card();
+        let subject = Subject::Object(game.state.object_ref(slot));
+        (game.state).start_effect(
+            source,
+            Continuous::Rule(subject, rule),
+            Duration::Indefinite,
+        )?;
+    }
+    Ok(run.outcome())
 }
 
 /// [`KeywordEffect::NextSpellHas`](vellum_card::KeywordEffect::NextSpellHas): each player

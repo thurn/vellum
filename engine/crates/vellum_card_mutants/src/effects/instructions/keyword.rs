@@ -111,6 +111,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
         }
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
+        KeywordEffect::CantBeCountered(_) => {
+            add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
         KeywordEffect::NextSpellMayFlash(next) => super::next_spell::flash(next, add),

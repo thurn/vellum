@@ -5,12 +5,13 @@
 use vellum_card::CounterKind;
 use vellum_kernel::UnsignedNumber;
 
+use super::super::limits::uses_left;
 use super::super::max_extras;
 use super::super::remembered::Paying;
 use super::super::toll::Toll;
 use super::{Extra, RichActivation};
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Limit};
+use crate::card::{Ability, Limit, ObjectAbility};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -48,19 +49,20 @@ pub(super) fn life_or_unlimited<L: Layout>(
 }
 
 /// How often the counters on the permanent in `slot` pay for a mana ability of its that removes
-/// `n` of `kind` and can be activated as `limit` says: at most once where it has a limit (see
-/// CR 602.5b).
+/// `n` of `kind` and can be activated as `limit` says: at most as often as a limit it has leaves
+/// this turn (see CR 602.5b).
 pub(super) fn counter_repeats<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     slot: L::Slot,
-    limit: Limit,
+    (ability, limit): (ObjectAbility, Limit),
     (kind, n): (CounterKind, u8),
 ) -> u64 {
     let times = s.counters_of(slot, kind).to_u64() / u64::from(n);
     if limit == Limit::None {
         times
     } else {
-        times.min(1)
+        times.min(uses_left(s, t, slot, ability, limit))
     }
 }
 

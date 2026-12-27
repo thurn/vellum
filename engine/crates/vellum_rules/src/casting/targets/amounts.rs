@@ -102,7 +102,11 @@ pub(super) fn compared<L: Layout>(
 
 /// The mana value of `that`, or of what it was as it left: a spell from the row kept as it left
 /// the stack, with the X it was cast for, a permanent from its last-known row (see CR 608.2h).
-fn mana_value_of<L: Layout>(s: &State<L>, t: &GameTable, that: ObjectRef<L>) -> Option<u64> {
+pub(super) fn mana_value_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    that: ObjectRef<L>,
+) -> Option<u64> {
     if s.is_current(that) {
         return Some(s.mana_value(t, that.slot));
     }

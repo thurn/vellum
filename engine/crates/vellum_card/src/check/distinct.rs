@@ -54,6 +54,14 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                         "a target that shares a card type with another in a mode",
                     ));
                 }
+                if modal.modes[i].targets[j]
+                    .mana_value_at_most_target
+                    .is_some()
+                {
+                    return Err(Malformed::NotYet(
+                        "a target compared with the mana value of another in a mode",
+                    ));
+                }
                 j += 1;
             }
             // The last known information of a spell keeps its modes or a chosen type.
@@ -237,12 +245,15 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
-        // "That shares a card type with it" names the one permanent an earlier target chose, for
-        // one other permanent.
-        if let Some(of) = targets[i].shares_card_type_with
+        // "That shares a card type with it" and "with equal or lesser mana value" name the one
+        // permanent an earlier target chose, for one other permanent.
+        let compares = targets[i].shares_card_type_with.is_some()
+            || targets[i].mana_value_at_most_target.is_some();
+        if compares
+            && let Some(of) = targets[i].follows()
             && !((of as usize) < i
                 && targets[i].distinct
-                && targets[i].controlled_by_target.is_none()
+                && !links_twice(&targets[i])
                 && one_permanent(&targets[i])
                 && one_permanent(&targets[of as usize]))
         {
@@ -281,6 +292,15 @@ const fn compares_card_types(filter: &Filter) -> bool {
         }
     }
     matches!(filter, Filter::SharesCardTypeWith(_))
+}
+
+/// Whether `spec` is compared with an earlier target in two ways of which [`TargetSpec::follows`]
+/// says one: whose it is, its card types and its mana value.
+const fn links_twice(spec: &TargetSpec) -> bool {
+    spec.controlled_by_target.is_some() as u8
+        + spec.shares_card_type_with.is_some() as u8
+        + spec.mana_value_at_most_target.is_some() as u8
+        > 1
 }
 
 /// Whether `spec` asks for exactly one target permanent.

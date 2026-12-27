@@ -11501,5 +11501,11 @@
     "card": "Everbark Shaman",
     "scenario": "generated 3: activate ability 0 on the battlefield with graveyard payment",
     "gap": "The script that pays for exiling a Treefolk card from the graveyard names a target, and XMage counts its targets differently."
+  },
+  {
+    "oracle": "forge",
+    "card": "Knollspine Invocation",
+    "scenario": "generated 11: activate ability 0 on the battlefield with a shield counter",
+    "gap": "The script discards the card that settles X and never announces X itself, which Forge asks for first, so Forge takes X as 0 and offers only cards with mana value 0."
   }
 ]

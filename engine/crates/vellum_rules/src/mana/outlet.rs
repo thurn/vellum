@@ -30,6 +30,7 @@ use vellum_kernel::reference::Permanent;
 mod evidence;
 pub(super) use evidence::enough;
 use evidence::evidence_question;
+mod for_chosen;
 pub(crate) use evidence::{evidence_options, evidence_question as outlet_evidence, evidence_sets};
 
 use super::KINDS;
@@ -741,6 +742,12 @@ fn activate_outlet_whole<L: Layout>(
         ..PendingTrigger::default()
     };
     let color = made.color;
+    if printed.is_for_chosen_player() {
+        let (activation, made) = (activation(), (color, amount));
+        return for_chosen::add(
+            s, t, sink, activation, printed, words, made, changed, watched,
+        );
+    }
     if let Some(mut units) = units(printed, made, amount) {
         // An effect may make the ability add other mana than it says.
         if let Some(mana) = changed.as_ref().and_then(|(_, product)| product.mana) {

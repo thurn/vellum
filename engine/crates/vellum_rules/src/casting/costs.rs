@@ -763,7 +763,12 @@ pub(super) fn spent_by_entry<L: Layout>(
     match source_of(entry) {
         Some(source) => {
             let ability = entry.ability_in(t).expect("an ability's entry");
-            let spent = spent_by_cost(s, t, source, ability);
+            let mut spent = spent_by_cost(s, t, source, ability);
+            if t.can(Capability::XTargets)
+                && let Some(card) = super::x_from_cost::to_discard(s, ability, entry)
+            {
+                spent.insert(card);
+            }
             if t.can(Capability::ReadsGranter) {
                 keep_granter(s, t, entry, ability, spent)
             } else {

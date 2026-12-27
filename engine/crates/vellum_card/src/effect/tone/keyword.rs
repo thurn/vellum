@@ -80,6 +80,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::LinkExiled { .. }
         | KeywordEffect::DigBothAndFight { .. }
         | KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::CantBeCountered(_)
         | KeywordEffect::NextSpellHas(..)
         | KeywordEffect::NextSpellCostsLess(..)
         | KeywordEffect::NextSpellMayFlash(_)

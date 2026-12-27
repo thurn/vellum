@@ -76,6 +76,14 @@ was not found and fixed in the same session. Newest first.
   such a condition. Guard:
   `a_condition_on_x_reads_the_x_of_the_spell_that_enters` in
   `engine/crates/vellum_rules_tests/tests/all/entry_conditions.rs`.
+- A stack of identical tokens with "Activate no more than three times each turn"
+  was planned for three mana from each token, but the payment took a new token
+  off the stack for every activation and used each once. Two tokens could then
+  be asked for a fifth activation that neither had left. A token taken off a
+  stack is now used until its limit is reached before the next one is taken.
+  Guard: `each_token_of_a_stack_makes_mana_three_times` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_stacks.rs`, and
+  `State::mark_limited_use` asserts that a use is left.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

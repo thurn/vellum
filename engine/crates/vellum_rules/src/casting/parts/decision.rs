@@ -90,6 +90,10 @@ pub(super) fn choices<L: Layout>(
         let able = super::same_name::next(s, t, able, picked);
         return Ok(collapse(s, able));
     }
+    if let Measure::SharedColor(_) = chosen.measure {
+        let able = super::shared_color::next(s, t, able, picked, left);
+        return Ok(collapse(s, able));
+    }
     if let Measure::EachOf(kinds) = chosen.measure {
         let (player, itself, words) = (c.player, itself(entry), s.entry_words(entry));
         let kinds =
@@ -312,6 +316,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         Measure::Count(_)
         | Measure::DifferentNames(_)
         | Measure::SameName(_)
+        | Measure::SharedColor(_)
         | Measure::ExactlyX
         | Measure::UpTo(_)
         | Measure::EachOf(_) => (

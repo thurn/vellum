@@ -738,7 +738,9 @@ impl Ability {
     /// sacrificed after them, as the cost is paid ([CR 602.2b]): "The remainder of the process
     /// for activating an ability is identical to the process for casting a spell listed in rules
     /// 601.2b–i." The cost has one part that sacrifices one permanent, whose filter says "with
-    /// [characteristic] X" ([`crate::Filter::equal_to_x`]), and no mana.
+    /// [characteristic] X" ([`crate::Filter::equal_to_x`]), and no mana. A cost that discards the
+    /// card may have one {X} in its mana, which is then that X: "{X}, Discard a card with mana value
+    /// X" (Knollspine Invocation).
     ///
     /// Of a spell ability, the part is in the face's additional cost, as in "As an additional
     /// cost to cast this spell, sacrifice an artifact or creature with mana value X." (Nahiri's

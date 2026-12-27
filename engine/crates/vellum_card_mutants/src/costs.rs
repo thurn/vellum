@@ -394,6 +394,12 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         let any = vellum_card::Chosen { measure, ..chosen };
         out.push(("any names".to_owned(), CostPart::Chosen(action, any)));
     }
+    // As many, with no word of their colors.
+    if let Measure::SharedColor(n) = chosen.measure {
+        let measure = Measure::Count(n);
+        let any = vellum_card::Chosen { measure, ..chosen };
+        out.push(("any colors".to_owned(), CostPart::Chosen(action, any)));
+    }
     let measure_count: Option<MeasureSpec> = match chosen.measure {
         Measure::Count(n) => Some((n, Measure::Count)),
         Measure::TotalPower(n) => Some((n, Measure::TotalPower)),
@@ -402,6 +408,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::TotalManaValue(n) => Some((n, Measure::TotalManaValue)),
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
         Measure::DifferentNames(n) => Some((n, Measure::DifferentNames)),
+        Measure::SharedColor(n) => Some((n, Measure::SharedColor)),
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
         Measure::ForGenericX

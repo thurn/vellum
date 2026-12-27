@@ -65,6 +65,8 @@ pub(super) enum Limit {
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's names: every card picked shares one with those picked before it.
     OneName(Vec<(ObjectId, [Option<&'static str>; 2])>),
+    /// Each card's colors, a bit for each: one color is common to all the cards picked.
+    OneColor(Vec<(ObjectId, u8)>),
     /// Each card's power or mana value: every card picked has another.
     Values(Vec<(ObjectId, i64)>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
@@ -188,6 +190,18 @@ impl Limit {
                         .collect(),
                 )
             }
+            // "Reveal two cards from your hand that share a color."
+            Purpose::Choose
+                if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::SharedColor(_)),
+                ) =>
+            {
+                Self::OneColor(
+                    cards
+                        .map(|(id, slot)| (id, s.colors(table.t, slot).0))
+                        .collect(),
+                )
+            }
             Purpose::SearchDifferentNames => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
@@ -246,6 +260,7 @@ impl Limit {
             | Self::Power(..)
             | Self::Names(_)
             | Self::OneName(_)
+            | Self::OneColor(_)
             | Self::Values(_)
             | Self::Seats(..) => eligible.len(),
             Self::Kinds(kinds) => {
@@ -412,6 +427,14 @@ impl Limit {
         } else {
             &[]
         };
+        let colors = if let Self::OneColor(list) = self {
+            list.as_slice()
+        } else {
+            &[]
+        };
+        let common = (colors.iter())
+            .filter(|(id, _)| picked.contains(&card(*id)))
+            .fold(u8::MAX, |common, (_, own)| common & own);
         let values = if let Self::Values(list) = self {
             list.as_slice()
         } else {
@@ -457,6 +480,10 @@ impl Limit {
                                 .any(|name| other_names.contains(&Some(name)))
                     }))
                 .then_some(id)
+            }))
+            .chain(colors.iter().filter_map(move |&(id, own)| {
+                (!picked.is_empty() && !picked.contains(&card(id)) && common & own == 0)
+                    .then_some(id)
             }))
             .chain(kinds.iter().filter_map(move |&(id, mask, _)| {
                 let first = picked.is_empty() || picked.contains(&card(id));

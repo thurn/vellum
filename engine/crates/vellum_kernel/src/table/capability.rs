@@ -194,7 +194,8 @@ with_first_capabilities! {
     /// and two grants of it are two candidates.
     ReadsGranter = 143,
     /// A target spec compares its targets' creature types ([`vellum_card::TargetSpec::sharing`]),
-    /// card types ([`vellum_card::TargetSpec::sharing_card_type_with`])
+    /// card types ([`vellum_card::TargetSpec::sharing_card_type_with`]), mana values
+    /// ([`vellum_card::TargetSpec::with_mana_value_at_most_target`])
     /// or controllers ([`vellum_card::TargetSpec::different`]) with each other, so a target of
     /// one that leaves the battlefield keeps its last-known information.
     SharingTargets = 144,

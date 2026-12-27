@@ -3,9 +3,10 @@
 //!
 //! Implements: none. Carries out the plans the parent module makes.
 
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number, UnsignedNumber};
 
-use crate::card::{AbilityIx, ManaColor, ObjectAbility};
+use crate::card::{AbilityIx, Limit, ManaColor, ObjectAbility};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -66,7 +67,7 @@ pub(in crate::mana) fn pay<L: Layout>(
         match op {
             Op::Step(at) => {
                 let step = &seq.steps[at];
-                let slot = slots.step(step);
+                let slot = slots.step(s, t, sink, sources, step)?;
                 steps.carry_out(s, t, sink, player, slot, paying, step)?;
             }
             Op::Plain(at) => {
@@ -110,6 +111,9 @@ pub(super) struct Slots<L: Layout> {
     class_used: Vec<usize>,
     extra: Vec<Vec<L::Slot>>,
     extra_used: Vec<usize>,
+    /// Of each extra, the token last taken off a stack for an ability that each token may activate
+    /// several times ([`Slots::with_uses`]).
+    peeled: Vec<Option<L::Slot>>,
 }
 
 impl<L: Layout> Slots<L> {
@@ -156,6 +160,7 @@ impl<L: Layout> Slots<L> {
         Ok(Self {
             class_used: vec![0; class.len()],
             extra_used: vec![0; extra.len()],
+            peeled: vec![None; extra.len()],
             class,
             extra,
         })
@@ -167,11 +172,54 @@ impl<L: Layout> Slots<L> {
         slot
     }
 
-    pub(super) fn step(&mut self, step: &Step<L::Mana>) -> L::Slot {
+    pub(super) fn step(
+        &mut self,
+        s: &mut State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        sources: &Sources<L>,
+        step: &Step<L::Mana>,
+    ) -> Result<L::Slot, Full> {
         let ei = usize::from(step.extra);
         let slot = self.extra[ei][self.extra_used[ei]];
         self.extra_used[ei] += 1;
-        slot
+        let extra = &sources.extras[ei];
+        if L::Multiplicity::SUPPORTED && extra.repeats && !extra.unlimited {
+            return self.with_uses(s, t, sink, ei, slot, &extra.activations[step.activation]);
+        }
+        Ok(slot)
+    }
+
+    /// The permanent that makes one more activation of the extra `ei`, planned for `slot`. A stack
+    /// of tokens whose ability may be activated three times each turn is planned for three
+    /// activations of each token, so a token taken off the stack makes all of its own before
+    /// another is taken off.
+    #[cold]
+    #[inline(never)]
+    fn with_uses(
+        &mut self,
+        s: &mut State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        ei: usize,
+        slot: L::Slot,
+        act: &RichActivation<L::Mana>,
+    ) -> Result<L::Slot, Full> {
+        let limit = Limit::ThriceEachTurn;
+        let limited = act
+            .ability
+            .filter(|&id| (s.abilities(t, slot)).any(|(own, a)| own == id && a.limit() == limit));
+        let Some(ability) = limited else {
+            return Ok(slot);
+        };
+        if let Some(one) = self.peeled[ei]
+            && s.uses_left_this_turn(t, one, limit, ability) != Some(0)
+        {
+            return Ok(one);
+        }
+        let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+        self.peeled[ei] = (one != slot).then_some(one);
+        Ok(one)
     }
 }
 

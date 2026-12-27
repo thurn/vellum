@@ -6,7 +6,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, Amount, CostAction, ManaCost};
+use crate::card::{AbilityKind, Amount, CostAction, Limit, ManaCost};
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
@@ -133,11 +133,17 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
             Some(removed) if !a.cost().does(CostAction::Tap) => {
                 let n = super::repeats::counter_repeats(
                     s,
+                    t,
                     slot,
-                    s.activation_limit(t, ability, a),
+                    (ability, s.activation_limit(t, ability, a)),
                     removed,
                 );
                 repeated = repeated.saturating_add(made.saturating_mul(n));
+            }
+            // One activated up to three times each turn leaves the others too.
+            _ if a.limit() == Limit::ThriceEachTurn && !a.cost().does(CostAction::Tap) => {
+                let left = super::super::limits::uses_left(s, t, slot, ability, a.limit());
+                repeated = repeated.saturating_add(made.saturating_mul(left));
             }
             _ => most = most.max(made),
         }

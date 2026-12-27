@@ -757,6 +757,15 @@ fn chooses_creature<L: Layout>(t: &GameTable, obs: Observation<'_, L>, d: &Decis
 /// Only a pick confined to the hand is always a reveal. A mixed cost still
 /// asks which object to choose, including its battlefield alternative.
 fn choice_cost_title<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<Msg> {
+    // "Reveal two cards that share a color.", as the cost says it.
+    if let Some((_, chosen, words)) = vellum_engine::chosen_cost_being_paid(obs.shown(), t)
+        && let vellum_card::Measure::SharedColor(_) = chosen.measure
+    {
+        let cards = vellum_card_text::render_cost_cards(*chosen, &words)?;
+        return Some(Msg::prompt_reveal_cost_pick(format!(
+            "{cards} that share a color"
+        )));
+    }
     let (objects, words) = vellum_engine::objects_being_chosen(obs.shown(), t)?;
     let what = vellum_card_text::render_choosable(*objects, &words)?;
     Some(match objects {

@@ -36,11 +36,28 @@ impl<L: Layout> State<L> {
 
     /// How many times this turn the object in `slot` used `ability`, one it has now: 0 or 1, or 2
     /// for a boast ability that an effect let its creature activate again
-    /// ([`vellum_card::PermanentRule::BoastTwice`]).
+    /// ([`vellum_card::PermanentRule::BoastTwice`]), or up to 3 for one that may be activated three
+    /// times each turn ([`Limit::ThriceEachTurn`]).
     #[cold]
     #[inline(never)]
     pub fn uses_this_turn(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> u64 {
         self.memos_name_uses(slot, false, self.name_of(t, ability).as_slice())
+    }
+
+    /// How many more times this turn the object in `slot` may activate `ability`, one it has now
+    /// that `limit` limits to a number of activations each turn ([`Limit::most_activations`]). `None`
+    /// for any other limit.
+    #[cold]
+    #[inline(never)]
+    pub fn uses_left_this_turn(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        limit: Limit,
+        ability: ObjectAbility,
+    ) -> Option<u64> {
+        let most = u64::from(limit.most_activations()?);
+        Some(most.saturating_sub(self.uses_this_turn(t, slot, ability)))
     }
 
     /// Whether the object in `slot` has used `ability`, one it has now that can be activated only
@@ -79,8 +96,14 @@ impl<L: Layout> State<L> {
         if once && self.used_once(t, slot, ability) {
             return Ok(());
         }
-        // A second boast, as an effect may allow, has memos of its own ([`State::uses_this_turn`]).
-        debug_assert!(once || limit == Limit::Boast || !self.used_this_turn(t, slot, ability));
+        // A second boast, as an effect may allow, has memos of its own ([`State::uses_this_turn`]),
+        // and so have the second and third uses of an ability that allows three.
+        debug_assert!(
+            once || limit == Limit::Boast
+                || (limit == Limit::ThriceEachTurn
+                    && self.uses_left_this_turn(t, slot, limit, ability) > Some(0))
+                || !self.used_this_turn(t, slot, ability)
+        );
         for &key in self.name_of(t, ability).as_slice() {
             let memo = if once {
                 Memo::AbilityUsedOnce(key)

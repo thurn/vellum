@@ -174,7 +174,9 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 out.amount = Some(i16::from(n));
             }
             match chosen.measure {
-                Measure::Count(n) | Measure::SameName(n) => out.count = Some(n),
+                Measure::Count(n) | Measure::SameName(n) | Measure::SharedColor(n) => {
+                    out.count = Some(n);
+                }
                 Measure::EachOf(kinds) => out.count = u8::try_from(kinds.len()).ok(),
                 Measure::AtLeast(n) => out.at_least = Some(n),
                 Measure::DifferentNames(n) => out.different_names = Some(n),

@@ -55,6 +55,7 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
         cost.parts()
     };
     let mut settled = 0;
+    let mut discards = false;
     let mut chosen = 0;
     let mut i = 0;
     while i < parts.len() {
@@ -73,6 +74,7 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
             && filter.equal_to_x().is_some()
         {
             settled += 1;
+            discards = matches!(action, CostAction::Discard);
         }
         if matches!(
             part,
@@ -91,7 +93,7 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
             && (if spell {
                 face.cost.x == 0 && face.casting.is_empty() && parts.len() == 1
             } else {
-                no_mana(cost)
+                no_mana(cost) || discards && one_x(&cost.mana)
             })
             && !cost.pays_x_life()
             && cost.pays_x_counters().is_none()
@@ -104,4 +106,14 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
     } else {
         Err(Malformed::XFromCost)
     }
+}
+
+/// Whether the mana cost `mana` has {X} once and no Phyrexian symbol, which is paid with life or
+/// mana as its player says once X is announced. The card that such a cost also discards says what
+/// X is ([CR 601.2b]): "If the spell has a variable cost that will be paid as it's being cast (such
+/// as an {X} in its mana cost; see rule 107.3), the player announces the value of that variable."
+///
+/// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+const fn one_x(mana: &crate::ManaCost) -> bool {
+    mana.x == 1 && mana.hybrid.phyrexian() == 0
 }

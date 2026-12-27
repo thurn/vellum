@@ -241,7 +241,10 @@ impl<L: Layout> ActivationPayment<L> {
                 }
             }),
             discard: cost.parts().iter().find_map(|part| {
-                if let CostPart::Chosen(CostAction::Discard, chosen) = part {
+                // The card that settles X was chosen already, and is among `exclude`.
+                if let CostPart::Chosen(CostAction::Discard, chosen) = part
+                    && !ability.takes_x_from_cost()
+                {
                     Some((chosen, words))
                 } else {
                     None

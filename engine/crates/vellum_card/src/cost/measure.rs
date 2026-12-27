@@ -115,6 +115,14 @@ pub enum Measure {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameName(u8),
+    /// Exactly this many, with one color that all of them have, as Illuminated Folio's "Reveal two
+    /// cards from your hand that share a color" ([CR 105.2]): "An object can be one or more of the
+    /// five colors, or it can be no color at all." A multicolored card shares any of its colors, and
+    /// a colorless one shares none. Only a reveal of cards from the hand in an activated ability's
+    /// cost has it ([`CostPart::reveal_sharing_color`]).
+    ///
+    /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+    SharedColor(u8),
 }
 
 impl Measure {

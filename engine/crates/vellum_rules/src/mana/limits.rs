@@ -72,7 +72,7 @@ fn restrictions_met<L: Layout>(
 /// means '[Cost]: [Effect]. Activate only once.'", or only once each turn, and it was activated
 /// this turn (see [CR 602.5b]): "If an activated ability has a restriction on its use (for
 /// example, 'Activate only once each turn'), the restriction continues to apply to that object
-/// even if its controller changes." A mana ability with a limit is planned in sequence
+/// even if its controller changes." So does one that allows three activations each turn. A mana ability with a limit is planned in sequence
 /// (`crate::table::is_planned`), never a plain source. The use is kept under the
 /// ability's [`AbilityKey`], so a limited ability the permanent was granted, has from a card
 /// under it or was lent is limited as its own is, and apart from its own at the same index.
@@ -97,8 +97,28 @@ pub(super) fn used_up<L: Layout>(
         s.used_once(t, slot, ability) && !again(s, t, slot)
     } else if limit.is_once() {
         s.used_once(t, slot, ability)
+    } else if limit == Limit::ThriceEachTurn {
+        s.uses_left_this_turn(t, slot, limit, ability) == Some(0)
     } else {
         s.used_this_turn(t, slot, ability)
+    }
+}
+
+/// How often one payment may activate `ability` of the permanent in `slot`, which `limit` limits
+/// and which has not reached that limit ([`used_up`]): as often as it has uses left this turn, and
+/// once for a limit that is no number of uses each turn.
+#[inline]
+pub(super) fn uses_left<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    limit: Limit,
+) -> u64 {
+    if limit == Limit::ThriceEachTurn {
+        s.uses_left_this_turn(t, slot, limit, ability).unwrap_or(1)
+    } else {
+        1
     }
 }
 

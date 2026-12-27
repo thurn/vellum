@@ -374,12 +374,13 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         // A cost that removes counters can be paid only while the source has that many (see
         // CR 118.3). Without {T}, it can be paid that often, so the ability is an extra of its
         // own that the payment may activate that many times.
-        let counters = removed_counter(a).map(|removed| counter_repeats(s, slot, limit, removed));
+        let counters = removed_counter(a)
+            .map(|removed| counter_repeats(s, t, slot, (obj_ability, limit), removed));
         if counters == Some(0) {
             continue;
         }
-        // One whose whole cost is mana is an extra of its own too, once for each permanent of
-        // the slot: tapping the permanent for another ability leaves it (see CR 602.5b for its
+        // One whose whole cost is mana is an extra of its own too, as often for each permanent of
+        // the slot as its limit leaves: tapping the permanent for another ability leaves it (see CR 602.5b for its
         // limit), and so is one whose whole cost is life. One that takes life or energy, or has no
         // limit, is only in a game that says so.
         let mut unlimited = false;
@@ -391,7 +392,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                 unlimited = true;
                 Some(n)
             } else if limit != Limit::None && pays_beside_tap(a) {
-                Some(s.multiplicity(slot))
+                let left = super::super::limits::uses_left(s, t, slot, obj_ability, limit);
+                Some(s.multiplicity(slot).saturating_mul(left))
             } else {
                 counters.filter(|_| !a.cost().does(CostAction::Tap))
             };

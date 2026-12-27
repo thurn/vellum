@@ -117,6 +117,7 @@ pub(super) fn limit_keyword(limit: crate::Limit) -> &'static str {
         | crate::Limit::OnceEachTurn
         | crate::Limit::FirstTimeEachTurn
         | crate::Limit::TwiceEachTurn
+        | crate::Limit::ThriceEachTurn
         | crate::Limit::DoOnceEachTurn => "",
     }
 }

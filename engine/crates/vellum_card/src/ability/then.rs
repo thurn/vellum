@@ -1,10 +1,11 @@
 //! A mana ability that does something more than add its mana, as "{T}: Add {C}{C}. This land
-//! deals 2 damage to you." says.
+//! deals 2 damage to you." says, and one whose mana goes to a player its controller chooses.
 
 use super::{Ability, AbilityKind, Behavior};
+use crate::ChosenKind;
 use crate::cost::Cost;
 use crate::effect::{Amount, Effect, Players};
-use crate::mana::{Kinds, Term};
+use crate::mana::{Kinds, ManaSet, Term};
 
 /// The builder and reader of a mana ability's instructions after its mana.
 impl Ability {
@@ -89,6 +90,70 @@ impl Ability {
             body: Behavior::Data(body),
             ..Ability::mana_of(cost, terms)
         }
+    }
+
+    /// "[Cost]: Choose a player. That player adds [mana]." It is a mana ability though the mana may
+    /// go to another player ([CR 605.1a]): "it could add mana to a player’s mana pool when it
+    /// resolves". It has no target. The player is chosen as it resolves, which is at once
+    /// ([CR 605.3b]): "it resolves immediately after it is activated."
+    ///
+    /// `produces` is the mana, of one kind, and `effect` the whole of what the ability does:
+    /// [`choose_value`](crate::effect::build::choose_value) of a player by
+    /// [`you`](crate::effect::build::you), then [`Effect::AddManaOfKind`] of the same mana for
+    /// [`Players::Chosen`]. A const fn cannot make a reference to a sequence it builds from an
+    /// argument, so the card writes both. No payment activates it. Valleymaker.
+    ///
+    /// # Panics
+    ///
+    /// As the definition compiles, if `effect` is anything else.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+    pub const fn mana_for_chosen_player(
+        cost: Cost,
+        produces: ManaSet,
+        effect: &'static Effect,
+    ) -> Ability {
+        let ability = Ability {
+            body: Behavior::Data(effect),
+            ..Ability::mana(cost, produces)
+        };
+        assert!(
+            ability.is_for_chosen_player(),
+            "it chooses a player, who then adds a fixed amount of one kind of mana"
+        );
+        let Effect::Sequence([_, Effect::AddManaOfKind { kind, amount, .. }]) = effect else {
+            panic!("it chooses a player, who then adds the mana");
+        };
+        assert!(
+            produces.colors == 1 << *kind as u8
+                && matches!(amount, Amount::Fixed(n) if *n == produces.amount),
+            "the ability produces the mana that its effect adds"
+        );
+        ability
+    }
+
+    /// Whether this is a mana ability whose mana goes to a player its controller chooses
+    /// ([`Ability::mana_for_chosen_player`]).
+    #[inline]
+    pub const fn is_for_chosen_player(&self) -> bool {
+        matches!(self.kind, AbilityKind::Mana)
+            && matches!(
+                self.body,
+                Behavior::Data(Effect::Sequence([
+                    Effect::ChooseValue {
+                        player: Players::You,
+                        kind: ChosenKind::Player,
+                        among: None,
+                    },
+                    Effect::AddManaOfKind {
+                        player: Players::Chosen,
+                        amount: Amount::Fixed(_),
+                        spent_only: None,
+                        ..
+                    },
+                ]))
+            )
     }
 
     /// Of a mana ability [`Ability::mana_then`] or [`Ability::mana_of_then`] makes, the instructions after its mana, which

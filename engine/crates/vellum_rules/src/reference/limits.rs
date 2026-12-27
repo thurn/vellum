@@ -32,6 +32,25 @@ pub(super) fn used_up<L: Layout>(
         | Limit::FirstTimeEachTurn
         | Limit::DoOnceEachTurn
         | Limit::TwiceEachTurn => s.used_this_turn(t, slot, ability),
+        Limit::ThriceEachTurn => s.uses_this_turn(t, slot, ability) >= 3,
+    }
+}
+
+/// How many activations the limit of `ability`, one that has not reached it ([`used_up`]), leaves
+/// this turn: three at most for "no more than three times each turn", and one for every other
+/// limit.
+pub(super) fn left<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> u8 {
+    if s.activation_limit(t, ability, a) == Limit::ThriceEachTurn {
+        let used = s.uses_this_turn(t, slot, ability);
+        3 - u8::try_from(used.min(3)).expect("at most three")
+    } else {
+        1
     }
 }
 

@@ -417,7 +417,8 @@ fn number_for(
         // total cost is found (the rules' `spell_cost::own`).
         (false, false) if of_a_permitted_spell(ability, rule) => Ok(Replaces::NONE),
         // "The next spell you cast this turn can't be countered": started on that spell as it
-        // becomes cast (the rules' `interpret::protect_next_spell`).
+        // becomes cast (the rules' `interpret::protect_next_spell`). "Target spell can't be
+        // countered": started on that spell at once.
         (false, false) if std::ptr::eq(rule, &raw const CANT_BE_COUNTERED) => Ok(Replaces::NONE),
         (false, false) => Err(Unchecked::Rule),
     }

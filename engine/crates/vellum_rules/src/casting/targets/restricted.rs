@@ -2,7 +2,8 @@
 //! them: "up to two target cards from a single graveyard" ([`TargetSpec::same_owner`]) and
 //! "for each opponent, up to one target ... that player controls" ([`TargetSpec::per`]). Also by
 //! the card types of an earlier target: "that shares a card type with it"
-//! ([`TargetSpec::shares_card_type_with`]). Each is part of what makes a target legal, so it is
+//! ([`TargetSpec::shares_card_type_with`]), and by its mana value: "with equal or lesser mana
+//! value" ([`TargetSpec::mana_value_at_most_target`]). Each is part of what makes a target legal, so it is
 //! applied as each target is chosen (see [CR 601.2c]).
 //!
 //! Everything here is out of line and runs only for a spec with such a restriction.
@@ -13,6 +14,7 @@
 //! [`TargetSpec::same_owner`]: vellum_card::TargetSpec::same_owner
 //! [`TargetSpec::per`]: vellum_card::TargetSpec::per
 //! [`TargetSpec::shares_card_type_with`]: vellum_card::TargetSpec::shares_card_type_with
+//! [`TargetSpec::mana_value_at_most_target`]: vellum_card::TargetSpec::mana_value_at_most_target
 
 use vellum_card::{PerPlayer, Players, SpecIx, TargetSpec, Types};
 
@@ -122,6 +124,28 @@ pub(super) fn shares_type_with_chosen<L: Layout>(
     types.is_none_or(|types| s.types(t, object).intersects(types))
 }
 
+/// Whether the mana value of the permanent `object` is at most that of the permanent chosen for
+/// the spec `of` ([`TargetSpec::mana_value_at_most_target`]), as that permanent is now, or as it
+/// last existed once it has left (see CR 608.2h). True where nothing says what that was.
+///
+/// See CR 608.2b: "Other changes to the game state may cause a target to no longer be legal; for
+/// example, its characteristics may have changed".
+#[cold]
+#[inline(never)]
+pub(super) fn at_most_chosen_mana_value<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+) -> bool {
+    let chosen = placed(entry.targets.as_slice())
+        .find(|&(_, target)| target.spec().index() == usize::from(of))
+        .and_then(|(_, target)| target.as_object());
+    let most = chosen.and_then(|chosen| super::amounts::mana_value_of(s, t, chosen));
+    most.is_none_or(|most| s.mana_value(t, object) <= most)
+}
+
 /// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
 /// for a later spec of "that player controls" ([`TargetSpec::controlled_by_target`]), and the
 /// permanents that leave a later spec that follows this one ([`TargetSpec::follows`]) nothing
@@ -154,8 +178,8 @@ fn controls<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, player: Seat) ->
 }
 
 /// Whether `others`, the options of `spec`, has a permanent that `spec` can choose once the
-/// spec it follows ([`TargetSpec::follows`]) has chosen `slot`: one with the same controller, or
-/// one that shares a card type with it, and a different one where it says "another target".
+/// spec it follows ([`TargetSpec::follows`]) has chosen `slot`: one with the same controller,
+/// one that shares a card type with it or one with at most its mana value, and a different one where it says "another target".
 fn pairs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -166,6 +190,9 @@ fn pairs<L: Layout>(
     let mut same = if spec.shares_card_type_with.is_some() {
         let types = s.types(t, slot);
         others.filter(|other| s.types(t, other).intersects(types))
+    } else if spec.mana_value_at_most_target.is_some() {
+        let most = s.mana_value(t, slot);
+        others.filter(|other| s.mana_value(t, other) <= most)
     } else {
         others.filter(|other| s.controller(other) == s.controller(slot))
     };
@@ -206,7 +233,8 @@ pub(super) fn pairable<L: Layout>(
 /// a later target could not follow it (see CR 115.7a). While "that player controls" is chosen,
 /// that is a player, or the controller of a permanent, with nothing for the later spec, one of
 /// `candidates`, and while something "that shares a card type with it" is, a permanent with no
-/// card type of that one. While something "attached to" it is chosen, it is every permanent but the
+/// card type of that one, or while something "with equal or lesser mana value" is, a permanent
+/// with less mana value than that one. While something "attached to" it is chosen, it is every permanent but the
 /// current one and those with a legal permanent of the later spec attached.
 #[cold]
 #[inline(never)]
@@ -243,6 +271,11 @@ pub(super) fn narrow_host<L: Layout>(
                         set.objects = set
                             .objects
                             .filter(|slot| s.types(t, slot).intersects(types));
+                    } else if let Some(object) = current
+                        && spec.mana_value_at_most_target.is_some()
+                    {
+                        let least = s.mana_value(t, object.slot);
+                        set.objects = set.objects.filter(|slot| s.mana_value(t, slot) >= least);
                     } else if let Some(object) = current {
                         let theirs = s.controller(object.slot);
                         set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
@@ -448,6 +481,11 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| shares_type_with_chosen(s, t, entry, of, slot));
     }
+    if let Some(of) = spec.mana_value_at_most_target {
+        set.objects = set
+            .objects
+            .filter(|slot| at_most_chosen_mana_value(s, t, entry, of, slot));
+    }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
         let own = except
@@ -557,6 +595,12 @@ pub(crate) fn may_keep<L: Layout>(
             .as_object()
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| shares_type_with_chosen(s, t, entry, of, object.slot));
+    }
+    if let Some(of) = spec.mana_value_at_most_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| at_most_chosen_mana_value(s, t, entry, of, object.slot));
     }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;

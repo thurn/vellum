@@ -261,6 +261,9 @@ impl Ctx {
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 vec![format!("{} can't be countered", self.next_spell(player))]
             }
+            KeywordEffect::CantBeCountered(spells) => {
+                vec![format!("{} can't be countered", self.objects(spells))]
+            }
             KeywordEffect::ExtraTurn(extra) => {
                 let mut clauses = self.extra_turn(extra.player, extra.delayed);
                 let changed = self.rule_change(extra.rule);

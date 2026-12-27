@@ -61,6 +61,7 @@ impl Total {
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
+            | Measure::SharedColor(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX

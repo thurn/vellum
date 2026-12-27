@@ -152,6 +152,7 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
+        KeywordEffect::CantBeCountered(spells) => next_spell::protect_now(run, spells),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),
         KeywordEffect::NextSpellCostsLess(players, less) => {
             next_spell::costs_less(run, players, less)

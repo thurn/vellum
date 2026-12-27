@@ -253,9 +253,7 @@ pub(crate) fn perform<L: Layout>(
         }
         CastStep::Reduced if settles_x(s, t, &c) => {
             super::super::x_from_cost::choose(s, t, sink, option, object)?;
-            if c.kind != CastKind::Activation {
-                super::super::costs::lock_reduction(s, t, &mut c)?;
-            }
+            super::super::costs::lock_reduction(s, t, &mut c)?;
             c.step = phyrexian::after_x(s, t, top(s), c.free());
             settle_optional_payment(s, t, &mut c)?;
         }

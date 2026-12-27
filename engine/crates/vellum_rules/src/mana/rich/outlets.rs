@@ -161,6 +161,11 @@ pub(crate) fn outlets<L: Layout>(
             let Some(cost) = outlet_part(a) else {
                 continue;
             };
+            // Whoever wants the mana of "Choose a player. That player adds {G}{G}{G}." for a spell
+            // activates the ability before they cast it.
+            if a.is_for_chosen_player() {
+                continue;
+            }
             let taps_self = a.cost().does(CostAction::Tap);
             // One with a mana price, of its own or that a static ability gives it, is activated at
             // priority alone, where the price is paid first.

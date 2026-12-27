@@ -16,6 +16,10 @@
 //! the permanent is sacrificed. So the mana payment must leave the permanent chosen
 //! ([`spell_part_payable`]), and one that would have to make that mana is not offered.
 //!
+//! An activated ability that discards the card may have {X} in its mana cost too: "{X}, Discard a
+//! card with mana value X". Its player is offered only the cards whose mana value they can pay for
+//! as X, with the card itself kept from making that mana ([`to_discard`]).
+//!
 //! [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
 //! [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 
@@ -33,8 +37,9 @@ use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
-use super::costs::{Payability, total_cost};
-use super::legal::Failure;
+use super::activation_payment::ActivationPayment;
+use super::costs::{Payability, activation_mana_at, total_cost};
+use super::legal::{Failure, spent_by_cost};
 use super::parts;
 use super::steps::top;
 use super::targets::{Itself, targetable_through};
@@ -147,6 +152,55 @@ pub(super) fn spell_part_payable<L: Layout>(
     !choices(s, t, player, slot, part, words, false).is_empty()
 }
 
+/// The card in a hand that was chosen to settle the X of the activation `entry` of `ability`, while
+/// it is still to be discarded. No mana ability of the same payment may exile, discard or reveal
+/// it (see [CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
+/// fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn to_discard<L: Layout>(
+    s: &State<L>,
+    ability: &Ability,
+    entry: &StackEntry<L>,
+) -> Option<L::Slot> {
+    let StackItem::Activated {
+        paid: Some(paid), ..
+    } = entry.item
+    else {
+        return None;
+    };
+    (ability.takes_x_from_cost()
+        && s.current(paid).is_some()
+        && s.object(paid.slot).zone() == Zone::Hand)
+        .then_some(paid.slot)
+}
+
+/// Whether `player` can pay the mana of `ability` of the object in `slot`, one with {X} in its mana
+/// cost, once they discard `card`, whose mana value is that X. What raises or lowers the cost is
+/// counted, and the card makes none of the mana.
+fn covers_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+    words: Words,
+    (card, x): (L::Slot, u64),
+) -> Result<bool, Full> {
+    let cost = activation_mana_at(s, t, player, slot, ability, x, 0)?;
+    if cost.is_zero() {
+        return Ok(true);
+    }
+    let mut spent = spent_by_cost(s, t, slot, ability);
+    spent.insert(card);
+    let cost = (cost.map_generic(L::Mana::from).try_map_symbols()).ok_or(Full::here())?;
+    ActivationPayment::new(s.object_ref(slot), player, spent, ability, words)
+        .with_x(x)
+        .payable(s, t, cost)
+}
+
 /// The X that the object in `slot` gives the part `chosen`: its characteristic that the part
 /// compares with X. None for a negative number, which no X is.
 fn x_of<L: Layout>(s: &State<L>, t: &GameTable, chosen: &Chosen, slot: L::Slot) -> Option<u64> {
@@ -209,6 +263,8 @@ pub(super) fn failure<L: Layout>(
     };
     if none(false) {
         Some(Failure::Cost)
+    } else if ability.cost().mana.x > 0 {
+        mana_failure(s, t, player, slot, ability, words, aimed)
     } else if aimed && none(true) {
         Some(Failure::Target)
     } else {
@@ -216,8 +272,39 @@ pub(super) fn failure<L: Layout>(
     }
 }
 
-/// The question that settles X: which permanent to sacrifice or card to discard. A spell leaves out a permanent
-/// without which its mana can't be paid.
+/// [`failure`] of an ability with {X} in its mana cost, whose player has a card to discard: whether
+/// they can pay for the X of one, and, if `aimed`, the ability has a legal target with that X.
+fn mana_failure<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+    words: Words,
+    aimed: bool,
+) -> Option<Failure> {
+    let (action, chosen) = part(ability)?;
+    let part = (ability, action, chosen);
+    let covered = |aimed| {
+        choices(s, t, player, slot, part, words, aimed).any(|card| {
+            x_of(s, t, chosen, card).is_some_and(|x| {
+                // One too large to count is tried again in a larger layout.
+                covers_with(s, t, player, slot, ability, words, (card, x)).unwrap_or(true)
+            })
+        })
+    };
+    if !covered(false) {
+        Some(Failure::Mana)
+    } else if aimed && !covered(true) {
+        Some(Failure::Target)
+    } else {
+        None
+    }
+}
+
+/// The question that settles X: which permanent to sacrifice or card to discard. A spell leaves out
+/// a permanent without which its mana can't be paid, and an ability with {X} in its mana cost a card
+/// whose mana value can't be paid for.
 pub(super) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -249,6 +336,18 @@ pub(super) fn decision<L: Layout>(
             let entry = top(&after);
             if !Payability::of(&after, t, entry).covers(&after, t, c, entry, cost)? {
                 able.remove(slot);
+            }
+        }
+    }
+    if let (Some((ability, _, chosen)), Some(source)) = (part, source)
+        && spell.is_none()
+        && ability.cost().mana.x > 0
+    {
+        let words = s.entry_words(entry);
+        for card in able.sorted(|card| card) {
+            let x = x_of(s, t, chosen, card).expect("an object offered gives an X");
+            if !covers_with(s, t, c.player, source, ability, words, (card, x))? {
+                able.remove(card);
             }
         }
     }
@@ -284,8 +383,8 @@ pub(super) fn choose<L: Layout>(
 }
 
 /// Sacrifices or discards the object chosen for the ability or spell on top of the stack, as its
-/// cost is paid. It is still there: an ability's cost has no mana, and a spell's mana payment leaves it
-/// ([`spell_part_payable`]).
+/// cost is paid. It is still there: an ability's mana payment leaves it ([`to_discard`]), and so does
+/// a spell's ([`spell_part_payable`]).
 #[cold]
 #[inline(never)]
 pub(super) fn pay<L: Layout>(

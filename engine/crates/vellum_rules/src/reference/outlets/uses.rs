@@ -10,7 +10,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 /// What one of the search's counts says is left of a permanent: counters its mana abilities
-/// remove, or the activation a limit allows ("Activate only once each turn.", see CR 602.5b).
+/// remove, or the activations a limit allows ("Activate only once each turn.", see CR 602.5b).
 #[derive(Clone, Copy)]
 pub(super) enum Uses {
     Counters(CounterKind),
@@ -25,7 +25,11 @@ impl Uses {
                 vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind))
             }
             Uses::Limit(ability, a) => {
-                u64::from(!crate::reference::limits::used_up(s, t, slot, ability, a))
+                if crate::reference::limits::used_up(s, t, slot, ability, a) {
+                    0
+                } else {
+                    crate::reference::limits::left(s, t, slot, ability, a).into()
+                }
             }
         }
     }

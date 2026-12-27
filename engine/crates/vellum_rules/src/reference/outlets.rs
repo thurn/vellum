@@ -462,6 +462,7 @@ fn permanent<L: Layout>(
     for (ability, a) in s.abilities(t, slot) {
         let words = s.ability_words(t, slot, ability);
         if a.kind() != AbilityKind::Mana
+            || a.is_for_chosen_player()
             || (a.cost().does(CostAction::Sacrifice)
                 && crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot))
             || is_graveyard_mana(a)
@@ -511,7 +512,7 @@ fn permanent<L: Layout>(
         }
         if limited {
             removes.push((counters.len(), 1));
-            counters.push(1);
+            counters.push(crate::reference::limits::left(s, t, slot, ability, a));
             counter_owners.push((owner, Uses::Limit(ability, a)));
         }
         // It reads neither life, energy, an X nor an ability activated any number of times.

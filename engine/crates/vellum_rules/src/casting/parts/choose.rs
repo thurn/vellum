@@ -71,7 +71,7 @@ pub(super) fn payable<L: Layout>(
     !candidates(s, t, player, itself, objects, s.words_of(itself)).is_empty()
 }
 
-/// Shows every player the one card among `chosen` that lies in `player`'s hand, if one does
+/// Shows every player each card among `chosen` that lies in `player`'s hand
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
 /// show that card to all players for a brief time." A permanent and a card in exile are seen
 /// already.
@@ -81,9 +81,9 @@ pub(super) fn reveal_chosen<L: Layout>(
     player: Seat,
     chosen: Bitboard<L::Slot>,
 ) {
-    if let Some(slot) = chosen.sole()
-        && s.object(slot).zone() == Zone::Hand
-    {
-        s.reveal(sink, player, slot);
+    for slot in chosen.sorted(|slot| slot) {
+        if s.object(slot).zone() == Zone::Hand {
+            s.reveal(sink, player, slot);
+        }
     }
 }
