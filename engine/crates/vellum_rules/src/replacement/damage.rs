@@ -280,6 +280,9 @@ enum Change {
     /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
     /// that amount ([`prevented`]). It applies only to damage that can be prevented.
     PreventForTrigger { then: AbilityIx },
+    /// Prevents all of it, and then does this for the damage prevented ([`prevented`]). It applies
+    /// only to damage that can be prevented, as it counts only what was "prevented this way".
+    PreventAndThen(Follows),
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
     /// milled all the same (see CR 615.12). With `exiles` set the cards are exiled from the top of
@@ -295,6 +298,19 @@ enum Change {
     /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
     /// CR 615.12).
     PreventForDraw { prevents: bool },
+}
+
+/// What an ability does for each 1 damage that it prevented.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Follows {
+    /// Its controller gains 1 life ([`vellum_card::Rewrite::PreventAndGainLife`]).
+    GainLife,
+    /// A counter of this kind goes on the permanent that would be dealt the damage
+    /// ([`vellum_card::Rewrite::PreventAndAddCountersToDamaged`]).
+    Counters(CounterKind),
+    /// Its controller creates one of this token
+    /// ([`vellum_card::Rewrite::PreventAndCreateTokens`]).
+    Tokens(vellum_card::AddedToken),
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -431,6 +447,12 @@ fn rewritten<L: Layout>(
             Change::PreventForTrigger { then } => {
                 if let Key::Ability(by, ability) = c.key {
                     counters.trigger(game, (by, ability), then, (p.amount, p.combat))?;
+                }
+                L::Count::default()
+            }
+            Change::PreventAndThen(follows) => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.follow(game, (by, ability), follows, &p)?;
                 }
                 L::Count::default()
             }

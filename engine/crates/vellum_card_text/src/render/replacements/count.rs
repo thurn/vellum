@@ -18,6 +18,7 @@ pub(in crate::render) enum Count {
 impl Count {
     /// The count `rewrite` makes: a `Plus` of 0 for a rewrite of no number, which no caller
     /// passes.
+    #[allow(clippy::too_many_lines, reason = "every rewrite is listed explicitly")]
     pub(in crate::render) fn of(rewrite: Rewrite) -> Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
@@ -91,6 +92,10 @@ impl Count {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndGainLife
+            | Rewrite::PreventAndAddCountersToDamaged(_)
+            | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventAllBut(_)

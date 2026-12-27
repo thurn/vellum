@@ -475,6 +475,11 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
+            // The player who controls what would counter the spell is offered the card at once, so
+            // the runs of a game with one must be able to wait for the answer.
+            (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree) => {
+                mask = mask | ReplacementKind::Countering;
+            }
             (Replaced::SearchLibrary(players), Rewrite::SearchTop(1..)) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::SearchLibrary;
@@ -511,6 +516,8 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndCreateTokens(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
@@ -530,8 +537,12 @@ fn kinds(
                 mask = mask | ReplacementKind::Damage;
             }
             // Counters go on a permanent the damage would be dealt to, and only a player mills.
-            (Replaced::Damage(matching), Rewrite::AsCounters(_) | Rewrite::InsteadDamagedPlayerMills)
-                if damage::given_to_recipient(matching, rewrite) =>
+            (
+                Replaced::Damage(matching),
+                Rewrite::AsCounters(_)
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::InsteadDamagedPlayerMills,
+            ) if damage::given_to_recipient(matching, rewrite) =>
             {
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
@@ -717,6 +728,7 @@ fn kinds(
                 | Replaced::Proliferate(_)
                 | Replaced::Surveil(_)
                 | Replaced::SearchLibrary(_)
+                | Replaced::CounteredByYou
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -793,6 +805,10 @@ fn kinds(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndGainLife
+                | Rewrite::PreventAndAddCountersToDamaged(_)
+                | Rewrite::PreventAndCreateTokens(_)
+                | Rewrite::ExileAndMayPlayFree
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

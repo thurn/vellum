@@ -12721,5 +12721,46 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hostility",
+    "scenario": "Damage that can't be prevented is dealt and creates nothing",
+    "reason": [
+      "The effect replaces the damage event whether or not the prevention ",
+      "took effect, so damage that can't be prevented is not dealt."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/h/Hostility.java#HostilityEffect.replaceEvent"
+    ],
+    "cr": [
+      "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some ",
+      "effects state that damage 'can't be prevented.' If unpreventable ",
+      "damage would be dealt, any applicable prevention effects are still ",
+      "applied to it. Those effects won't prevent any damage, but any ",
+      "additional effects they have will take place. Existing damage ",
+      "prevention shields won't be reduced by damage that can't be ",
+      "prevented.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Guile",
+    "scenario": "Swan Song still gives the spell's controller a Bird",
+    "reason": [
+      "XMage finds the controller of the target by the spell's ID after the ",
+      "free cast, which has put the same card on the stack under Guile's ",
+      "controller, so that player creates the Bird."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/targetpointer/TargetPointerImpl.java",
+      "#getControllerOfFirstTargetOrLKI"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

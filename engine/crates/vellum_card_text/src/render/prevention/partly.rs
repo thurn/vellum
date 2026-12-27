@@ -1,14 +1,71 @@
 //! Prevention of part of the damage, and prevention after which something else happens.
 
 use super::super::Ctx;
-use super::super::filters::Kind;
-use super::super::words::number;
+use super::super::filters::{Kind, zone_of};
+use super::super::words::{number, with_article};
 use super::damage_kind;
-use crate::continuous::DamageMatch;
-use crate::effect::Players;
+use crate::continuous::{DamageMatch, Rewrite};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
+    /// What a rewrite of the damage `matching` accepts says where it prevents all of it and then
+    /// does something for each damage, one clause for each sentence. None for any other rewrite.
+    pub(in crate::render) fn prevented_and_then(
+        &mut self,
+        matching: DamageMatch,
+        rewrite: Rewrite,
+    ) -> Option<Vec<String>> {
+        if rewrite == Rewrite::PreventAndExileTop {
+            return Some(vec![self.prevented_to_exile(matching)]);
+        }
+        if let Rewrite::PreventAndMill(players) = rewrite {
+            return Some(vec![self.prevented_to_mill(matching, players, 1)]);
+        }
+        if let Rewrite::PreventAndMillTimes { players, times } = rewrite {
+            return Some(vec![self.prevented_to_mill(matching, players, times)]);
+        }
+        let then = if rewrite == Rewrite::PreventAndGainLife {
+            "you gain life equal to the damage prevented this way".to_owned()
+        } else if let Rewrite::PreventAndAddCountersToDamaged(kind) = rewrite {
+            let counter = with_article(&format!("{} counter", kind.name()));
+            format!("put {counter} on that creature for each 1 damage prevented this way")
+        } else if let Rewrite::PreventAndCreateTokens(token) = rewrite {
+            let token = self.tokens(token.0, Amount::Fixed(1));
+            format!("create {token} for each 1 damage prevented this way")
+        } else {
+            return None;
+        };
+        Some(vec![self.all_prevented(matching), then])
+    }
+
+    /// "If noncombat damage would be dealt to you, prevent that damage", "if a spell you control
+    /// would deal damage to an opponent, prevent that damage".
+    fn all_prevented(&mut self, matching: DamageMatch) -> String {
+        let damage = damage_kind(matching.combat);
+        let to = match matching.to {
+            None => "a permanent or player".to_owned(),
+            // One of them is dealt it: "another creature you control".
+            Some(Recipients::Permanents(Objects::Other(&Objects::All { filter, .. }))) => {
+                let one = self.noun(filter, Kind::Permanent);
+                format!("another {}", one.singular(Kind::Permanent))
+            }
+            Some(to) => self.one_recipient(to),
+        };
+        if matching.source == Filter::Any {
+            return format!("if {damage} would be dealt to {to}, prevent that damage");
+        }
+        // "A spell you control", and "a source you control" of anything else.
+        let kind = if zone_of(matching.source) == Some(Zone::Stack) {
+            Kind::Spell
+        } else {
+            Kind::Source
+        };
+        let source = self.noun(matching.source, kind).indefinite(kind);
+        format!("if {source} would deal {damage} to {to}, prevent that damage")
+    }
+
     /// "If a source would deal damage to you or a permanent you control, prevent half that damage,
     /// rounded up" ([`crate::Rewrite::PreventHalfRoundedUp`]).
     pub(in crate::render) fn half_prevented(&mut self, matching: DamageMatch) -> String {

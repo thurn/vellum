@@ -454,6 +454,9 @@ vellum_card::bit_kinds! {
         /// A permanent gives another a creature type as it enters, before other filters
         /// read its types. These abilities also replace [`ReplacementKind::Counters`].
         EntersWithType,
+        /// A spell being countered by a spell or ability of the permanent's controller
+        /// (`vellum_card`'s `Replaced::CounteredByYou`).
+        Countering,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

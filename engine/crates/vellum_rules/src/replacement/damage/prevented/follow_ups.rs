@@ -1,4 +1,5 @@
-//! What happens at once after damage is prevented: cards exiled, or damage a spell deals.
+//! What happens at once after damage is prevented: life gained, tokens created, cards exiled, or
+//! damage a spell deals.
 //!
 //! Implements: none. Part of the prevention effects that its parent module applies.
 
@@ -8,10 +9,12 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::replacement::event::Recipient;
-use crate::state::ObjectRef;
-use crate::state::Zone;
+use crate::state::{CounterKind, ObjectRef, Zone};
+use crate::zones::counters::{self, Putter};
+use crate::zones::tokens::stack::split_one;
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::reference::Permanent;
 
 use super::{Cards, On, Prevented};
 use crate::bitboard::Bitboard;
@@ -29,6 +32,94 @@ pub(super) fn exile_top<L: Layout>(
     let count = u32::try_from(amount.to_u64()).unwrap_or(u32::MAX).min(held);
     let top = crate::zones::library::top(game.state, player, count);
     crate::zones::move_all_by(game, player, top, Zone::Exile, Reason::Effect)
+}
+
+/// Puts `amount` counters of `kind` in all on the tokens of the stack `tokens` for combat damage
+/// that was prevented, `lethal` of which would have killed each: that many on each token it could
+/// have killed, and the rest on one more, or on one of them where it could have killed them all.
+#[cold]
+#[inline(never)]
+pub(super) fn spread_counters<L: Layout>(
+    game: &mut Game<'_, L>,
+    tokens: Permanent<L>,
+    (kind, amount): (CounterKind, L::Count),
+    lethal: u64,
+    you: Seat,
+) -> Result<(), Full> {
+    let count = |n| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let (stack, total) = (tokens.slot(), amount.to_u64());
+    let size = game.state.multiplicity(stack);
+    let killed = size.min(total / lethal);
+    let rest = total - killed * lethal;
+    // The groups of tokens that get counters, and how many each of a group gets.
+    let mut groups = Vec::new();
+    if rest > 0 {
+        let one = split_one(game.state, game.sink, stack)?;
+        let each = if killed == size { lethal } else { 0 };
+        groups.push((one, each + rest));
+    }
+    let full = killed - u64::from(rest > 0 && killed == size);
+    if full > 0 {
+        let left = game.state.multiplicity(stack);
+        let slot = if full < left {
+            game.state.split_token_stack(game.sink, stack, full)?
+        } else {
+            stack
+        };
+        groups.push((slot, lethal));
+    }
+    for (slot, each) in groups {
+        let token = game.state.permanent_at(slot);
+        let token = token.expect("a token split from a stack on the battlefield");
+        counters::add(game, token, kind, count(each)?, Putter::effect(you))?;
+    }
+    Ok(())
+}
+
+/// The controller of the permanent with the ability gains life equal to the damage prevented, even
+/// if that permanent has left since.
+pub(super) fn gain_life<L: Layout>(game: &mut Game<'_, L>, row: &Cards<L>) -> Result<(), Full> {
+    let amount = row.amount.to_layout().ok_or_else(Full::here)?;
+    by_the_permanent(game, row, |game| {
+        crate::game::life::gain(game, row.you, amount)
+    })
+}
+
+/// The controller of the permanent with the ability creates one `token` for each 1 damage
+/// prevented, all at the same time, even if that permanent has left since.
+pub(super) fn create_tokens<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    token: vellum_card::AddedToken,
+) -> Result<(), Full> {
+    use crate::zones::tokens;
+    let what = tokens::predefined(game.table, token.0);
+    by_the_permanent(game, row, |game| {
+        tokens::create(
+            game,
+            row.you,
+            what,
+            row.amount,
+            tokens::TokenEntry::default(),
+        )
+        .map(|_| ())
+    })
+}
+
+/// Does what follows for `row` as something the permanent with the ability causes.
+fn by_the_permanent<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    does: impl FnOnce(&mut Game<'_, L>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    if let Some(by) = row.by {
+        game.sink.enter_source(|| by);
+    }
+    let done = does(game);
+    if row.by.is_some() {
+        game.sink.leave();
+    }
+    done
 }
 
 /// The spell deals new damage immediately after the prevention (CR 615.5), and is itself the

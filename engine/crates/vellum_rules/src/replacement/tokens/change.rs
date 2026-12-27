@@ -70,6 +70,7 @@ impl Change {
     }
 
     /// The change a rewrite of a number makes, if it is one.
+    #[allow(clippy::too_many_lines, reason = "every rewrite is listed explicitly")]
     pub(in crate::replacement) fn of(rewrite: Rewrite) -> Option<Change> {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
@@ -153,6 +154,10 @@ impl Change {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndGainLife
+            | Rewrite::PreventAndAddCountersToDamaged(_)
+            | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

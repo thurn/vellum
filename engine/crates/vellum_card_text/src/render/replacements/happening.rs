@@ -73,6 +73,11 @@ impl Ctx {
                     number(n)
                 )
             }
+            (Replaced::CounteredByYou, Rewrite::ExileAndMayPlayFree) => {
+                "if a spell or ability you control would counter a spell, instead exile that spell \
+                 and you may play that card without paying its mana cost"
+                    .to_owned()
+            }
             (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
                 "if a spell or ability an opponent controls causes you to discard a card, you may \
                  reveal that card and put it on top of your library instead of putting it \

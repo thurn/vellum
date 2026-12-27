@@ -17,6 +17,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
 use crate::observation::Observation;
 use crate::profile::Stops;
+use crate::replacement::event::ReplacementKind;
 use crate::state::{
     ObjectRef, PendingTrigger, Shares, StackEntry, StackItem, Target, TargetPlace, TargetPlaces,
     TriggerInfo, hidden_pick_answer, hidden_pick_of,
@@ -255,8 +256,12 @@ impl<'a, L: Layout> Resolution<'a, L> {
         d: &Decision<L>,
         ask_lone: bool,
     ) -> Result<Choice, Stop> {
+        // A body that counters a spell asks nothing itself, but a permanent may have it offer the
+        // card, and in a game with one every resolution can pause
+        // ([`crate::replacement::may_ask`]).
         debug_assert!(
-            self.ability.asks(),
+            self.ability.asks()
+                || (game.table.replaces_any()).replaces(ReplacementKind::Countering),
             "a body asked a question without declaring that it pauses"
         );
         debug_assert!(!d.is_empty(), "a question with no answer");

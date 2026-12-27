@@ -2,14 +2,19 @@
 //!
 //! Implements: none. The parent module declares casting during a resolution.
 
-use vellum_card::CastTerms;
+use vellum_card::{CastFace, CastTerms};
 use vellum_kernel::reference::Spell;
 
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::resolution::Resolution;
 use crate::state::{Continuous, CostChange, Duration, SpendAs, State};
 
-use super::begin_stated;
+use super::{begin_stated, offer_spell};
 
 /// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
 /// The definition check holds them to those an offer can say: without paying the mana cost,
@@ -39,4 +44,24 @@ impl<L: Layout> Offered<L> {
         let replacement = crate::casting::terms::replacement(&self.terms);
         begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
     }
+}
+
+/// Offers `player` to play `card` without paying its mana cost, a land as a land play and anything
+/// else as a spell ([`CastFace::Played`]), while an effect resolves (see CR 608.2g).
+///
+/// # Errors
+///
+/// Returns [`Stop::Pause`] for an unanswered choice and [`Stop::Full`] at a capacity limit.
+pub(crate) fn offer_play_free<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    card: L::Slot,
+    player: Seat,
+) -> Result<(), Stop> {
+    let cards = Bitboard::single(card);
+    let (terms, face) = (CastTerms::FREE, CastFace::Played);
+    offer_spell(
+        game, resolution, cards, player, terms, None, false, face, None, 0,
+    )
+    .map(|_| ())
 }

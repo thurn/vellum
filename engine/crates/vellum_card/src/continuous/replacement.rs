@@ -13,6 +13,7 @@ use crate::index::{AbilityIx, ExceptIx};
 
 mod as_copy;
 mod chosen_kind;
+mod countered;
 mod created;
 mod damage_match;
 mod dealt_to;
@@ -429,6 +430,27 @@ pub enum Rewrite {
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     PreventAndExileTop,
+    /// "Prevent that damage. You gain life equal to the damage prevented this way", "you" being the
+    /// controller of the permanent with the ability ([`Replacement::prevents_damage_to_gain_life`]).
+    /// As with [`Rewrite::PreventAndAddCounters`], the life is gained immediately after the damage
+    /// would have been dealt (see CR 615.5), once for all the damage dealt at that time. Damage
+    /// that can't be prevented is dealt, and gains no life, as none of it was "prevented this way".
+    PreventAndGainLife,
+    /// "Prevent that damage. Put a [kind] counter on that creature for each 1 damage prevented
+    /// this way": on the permanent that would be dealt the damage, not the one with the ability
+    /// ([`Replacement::prevents_damage_for_counters_on_damaged`]). When and for which damage is as
+    /// [`Rewrite::PreventAndGainLife`] says.
+    PreventAndAddCountersToDamaged(CounterKind),
+    /// "Prevent that damage. Create a [token] for each 1 damage prevented this way", under the
+    /// control of the controller of the permanent with the ability
+    /// ([`Replacement::prevents_damage_for_tokens`]). When and for which damage is as
+    /// [`Rewrite::PreventAndGainLife`] says.
+    PreventAndCreateTokens(AddedToken),
+    /// "Instead exile that spell and you may play that card without paying its mana cost"
+    /// ([`Replaced::CounteredByYou`]). The controller of the permanent with the ability is offered
+    /// the card at once, while what would have countered the spell is still resolving, whatever the
+    /// card's timing. A card not played stays in exile.
+    ExileAndMayPlayFree,
     /// Prevents all of the damage ([`Replaced::Damage`]) that the permanent with the ability would
     /// deal to a player, and its controller and that player each draw half that many cards,
     /// rounded down ([`Replacement::prevents_damage_and_both_draw_half`]). As with

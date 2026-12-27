@@ -421,6 +421,10 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndGainLife
+            | Rewrite::PreventAndAddCountersToDamaged(_)
+            | Rewrite::PreventAndCreateTokens(_)
+            | Rewrite::ExileAndMayPlayFree
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

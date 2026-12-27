@@ -25,6 +25,23 @@ pub(super) fn attacker_count<L: Layout>(s: &State<L>, slot: L::Slot) -> Result<L
     }
 }
 
+/// How much damage is lethal to each token of the stack in `slot`: 1 from a source with
+/// `deathtouch` (see CR 702.2c), and otherwise what is left of its toughness, but at least 1.
+pub(crate) fn lethal_per_token<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    deathtouch: bool,
+) -> u64 {
+    if deathtouch {
+        return 1;
+    }
+    let toughness = s.derived(slot).toughness;
+    let total = crate::continuous::rule_change::lethal_total(s, t, slot, toughness);
+    let left = total - s.object(slot).damage().to_i64();
+    u64::try_from(left.max(1)).expect("at least 1")
+}
+
 /// Whether `attack_decision` should offer [`crate::decision::Opt::AttackAll`] for `slot`:
 /// always for a stacked token (`multiplicity > 1`), or for an interchangeable class when
 /// `groups` is enabled.

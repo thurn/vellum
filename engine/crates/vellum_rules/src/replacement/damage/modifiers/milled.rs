@@ -7,6 +7,7 @@
 //! Implements: none. Reads the rewrites that its parent module gathers.
 
 use super::super::{Candidate, Change, Damage};
+use super::followed::gives_tokens;
 use crate::PlayerSet;
 use crate::card::Rewrite;
 use crate::filter::is_for;
@@ -45,14 +46,18 @@ pub(super) fn change<L: Layout>(
     })
 }
 
-/// The first effect of `found` that has players mill for the damage, and the first that has others
+/// The first effect of `found` that has players mill for the damage, or gives another player tokens
+/// for it ([`super::followed::gives_tokens`]), and the first that has others
 /// mill, or another number of cards, where the order of the two matters: one of them takes the
 /// damage away from the other. Two that leave the damage meet it in either order alike.
 pub(super) fn offered<S: Copy>(
     found: &(impl Iterator<Item = Candidate<S>> + Clone),
 ) -> [Option<Candidate<S>>; 2] {
-    let takes_away = |change| matches!(change, Change::PreventForMill { prevents: true, .. });
-    let mut mills = (found.clone()).filter(|c| matches!(c.change, Change::PreventForMill { .. }));
+    let takes_away = |change| {
+        matches!(change, Change::PreventForMill { prevents: true, .. }) || gives_tokens(change)
+    };
+    let mut mills = (found.clone())
+        .filter(|c| matches!(c.change, Change::PreventForMill { .. }) || gives_tokens(c.change));
     let first = mills.next();
     let other = first.and_then(|first| {
         mills.find(|c| {
