@@ -6932,6 +6932,7 @@ outland-liberator/stops-their-end
 outland-liberator/the-back-faces-sacrifice-ability-lets-the-artifact-regenerate
 outland-liberator/two-spells-by-the-active-player-make-it-day-again
 outland-liberator/two-spells-by-the-active-player-make-it-day-again-pass
+outlast-payment
 overlord-of-the-balemurk/balemurk-cast-for-impending-loses-its-time-counters
 overlord-of-the-balemurk/balemurk-cast-for-impending-loses-its-time-counters-0
 overlord-of-the-balemurk/balemurk-cast-normally-returns-a-creature

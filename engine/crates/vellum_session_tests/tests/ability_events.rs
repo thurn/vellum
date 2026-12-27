@@ -236,6 +236,29 @@ fn an_unanswered_nontargeted_trigger_is_announced() {
 }
 
 #[test]
+fn both_seats_see_the_outlast_keyword_and_cost_while_the_opponent_can_respond() {
+    const ENVOY: &str = names::ENVOY_OF_THE_ANCESTORS;
+    const OUTLAST: Scenario = Scenario::new("Envoy of the Ancestors activates outlast")
+        .battlefield(P0, &[ENVOY, names::PLAINS])
+        .battlefield(P1, &[names::ISLAND])
+        .hand(P1, &[names::STIFLE])
+        .actions(&[ME.activates(ENVOY, 0), Resolve]);
+
+    let views = crate::common::views(&OUTLAST, |_, _, _| {});
+    let response = views
+        .iter()
+        .find(|pair| !pair[1].stack.is_empty())
+        .expect("the opponent can respond to outlast");
+    for view in response {
+        let [StackItem::Ability { name, text, .. }] = view.stack.as_slice() else {
+            panic!("expected one activated ability, got {:?}", view.stack);
+        };
+        assert_eq!(name, ENVOY);
+        assert_eq!(text.as_deref(), Some("Outlast {W}"));
+    }
+}
+
+#[test]
 fn a_granted_ability_carries_its_rules_text() {
     // Swift Reconfiguration grants crew 5 to the permanent it enchants, whose printed text
     // has no paragraph for it, so the stack item says the ability in words.

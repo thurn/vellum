@@ -980,6 +980,13 @@
       "until": "first priority decision for seat 0 from turn 5"
     },
     {
+      "name": "outlast-payment",
+      "board": "outlast-payment",
+      "stops": { "autoTap": false },
+      "until": "first priority decision for seat 0",
+      "clicks": ["Envoy of the Ancestors", "press auto"]
+    },
+    {
       "name": "pay-default",
       "stops": { "fullControl": true },
       "board": "pay-default",

@@ -244,6 +244,8 @@ pub(super) fn stack_item_cast<L: Layout>(
         && let Some(label) = vellum_card_text::mobilize_trigger_label(face, index)
     {
         Some(label)
+    } else if let Some(label) = vellum_card_text::outlast_label(ability) {
+        Some(label)
     } else if chapter.is_some() || ability.room_of().is_some() {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
         let mut text = vellum_card_text::render_ability_of_read(def, up, ability, &words);

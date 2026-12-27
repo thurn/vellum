@@ -217,3 +217,36 @@ fn a_convoke_payment_can_be_cancelled() {
         assert_eq!(tapped(&play, WATCHWOLF), 0);
     }
 }
+
+#[test]
+fn cancelling_mana_payment_untaps_the_source_and_restores_priority() {
+    use vellum_cards::names::ENVOY_OF_THE_ANCESTORS as ENVOY;
+    use vellum_session::StopsSetting;
+
+    let board = Scenario::new("A player takes back outlast before paying for it")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ENVOY, PLAINS])
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6]);
+    let stops = StopsSetting {
+        auto_tap: false,
+        ..StopsSetting::SMART
+    };
+    let mut play = Play::with(&board, None, stops);
+    let envoy = play.named(ENVOY, ZoneName::Battlefield, Side::YOU)[0];
+    play.on(envoy);
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::Mana));
+    assert!(
+        prompt
+            .buttons
+            .iter()
+            .any(|button| button.id == ButtonId::Cancel && button.enabled)
+    );
+    assert_eq!(tapped(&play, ENVOY), 1);
+    play.view = play.game.cancel().unwrap();
+    assert!(play.decision().prompt.is(Purpose::Priority));
+    assert!(play.view.stack.is_empty());
+    assert_eq!(tapped(&play, ENVOY), 0);
+    assert_eq!(tapped(&play, PLAINS), 0);
+}

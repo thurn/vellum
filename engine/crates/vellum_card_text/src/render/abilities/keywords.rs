@@ -314,6 +314,12 @@ impl Ctx {
     }
 }
 
+/// Arena shows just the keyword and mana cost on the stack (`K4pLirrqGmg` 51:11 and
+/// `5gOyVPr9K7s` 52:28.5). The card keeps the reminder text.
+pub fn outlast_label(ability: &Ability) -> Option<String> {
+    outlast(ability, false)
+}
+
 /// Outlast's whole ability ([CR 702.107a](https://yawgatog.com/resources/magic-rules/#R702107a)):
 /// "“Outlast [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a
 /// sorcery.”"

@@ -17,7 +17,7 @@ pub use taps::forced_convoke;
 
 use vellum_card::{Amount, Condition, Node};
 use vellum_engine::card::{ManaCost, Part, Purpose};
-use vellum_engine::state::Pending;
+use vellum_engine::state::{Pending, StackItem};
 use vellum_engine::{Decision, GameTable, Layout, Opt, SlotId as _, State};
 use vellum_messages::Msg;
 
@@ -138,6 +138,14 @@ impl Pay {
             _ => Vec::new(),
         };
         let manual_convoke = matches!(&how, How::Taps(due) if due.manual_convoke());
+        // An activation can already have tapped its source when the player is asked for
+        // mana. Let them take the activation back before they commit the payment.
+        let activation = purpose == Purpose::Mana
+            && table
+                .s
+                .stack()
+                .last()
+                .is_some_and(|entry| matches!(entry.item, StackItem::Activated { .. }));
         Some(Pay {
             how,
             picked: Vec::new(),
@@ -153,7 +161,8 @@ impl Pay {
             snow,
             // Permanents that must be tapped can leave Auto Pay disabled, so a player who
             // would rather keep them needs a way out of the cast.
-            cancel: ((pays_power(purpose)
+            cancel: ((activation
+                || pays_power(purpose)
                 || matches!(
                     purpose,
                     Purpose::Waterbend | Purpose::Convoke | Purpose::Improvise
