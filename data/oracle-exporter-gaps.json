@@ -9130,5 +9130,65 @@
     "card": "Alhammarret, High Arbiter",
     "scenario": "Alhammarret names one half of a revealed split card",
     "gap": "XMage takes the revealed split card and stops spells with the name of the whole card. It never asks for one half, so the script has no command for the second choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Not Forgotten",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks its player to choose the top or the bottom as a yes-or-no question. The exporter answers Vellum's one-of choice another way, so XMage's test player refuses the unused choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Not Forgotten",
+    "scenario": "generated 3: cast from hand",
+    "gap": "XMage asks its player to choose the top or the bottom as a yes-or-no question. The exporter answers Vellum's one-of choice another way, so XMage's test player refuses the unused choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Not Forgotten",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge does not ask whether the card goes on the top or the bottom as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Not Forgotten",
+    "scenario": "generated 3: cast from hand",
+    "gap": "Forge does not ask whether the card goes on the top or the bottom as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pieces of the Puzzle",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks for a card to put into hand that the script does not answer, so XMage's test player reports a missing target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vessel of Nascency",
+    "scenario": "generated 10: activate ability 0 on the battlefield with a planeswalker in graveyard",
+    "gap": "Forge asks only which of the looked-at cards to take. The script answers Vellum's yes-or-no question about taking one first, and the game ends before the card is picked."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vessel of Nascency",
+    "scenario": "generated 14: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge asks only which of the looked-at cards to take. The script answers Vellum's yes-or-no question about taking one first, and the game ends before the card is picked."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vessel of Nascency",
+    "scenario": "generated 31: take the last of 4 cards looked at on the battlefield",
+    "gap": "Forge asks only which of the looked-at cards to take. The script answers Vellum's yes-or-no question about taking one first, and the game ends before the card is picked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Not Forgotten",
+    "scenario": "Not Forgotten puts an opponent's card on top of their library and its caster gets the Spirit",
+    "gap": "XMage asks its player to choose the top or the bottom as a yes-or-no question. The exporter does not answer it from Vellum's one-of choice, so XMage's test player puts the card on the bottom."
+  },
+  {
+    "oracle": "forge",
+    "card": "Not Forgotten",
+    "scenario": "Not Forgotten puts an opponent's card on top of their library and its caster gets the Spirit",
+    "gap": "Forge does not ask whether the card goes on the top or the bottom as the one-of choice that the script answers."
   }
 ]

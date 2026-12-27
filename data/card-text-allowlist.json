@@ -9639,5 +9639,58 @@
       "amount"
     ],
     "extra": []
+  },
+  "Compelling Deterrence": {
+    "reason": "wording",
+    "note": "The renderer states the Zombie condition before the discard and calls \"that player\" the returned permanent's owner, who is the same player.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Corrupted Grafstone": {
+    "reason": "wording",
+    "note": "Adding one mana of any color among the cards in your graveyard is choosing a color of one of them and adding mana of it.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any"
+    ]
+  },
+  "Not Forgotten": {
+    "reason": "wording",
+    "note": "The caster chooses, as the spell resolves, between putting the card on top and putting it on the bottom of its owner's library, which is putting it on their choice of the two.",
+    "diff": [
+      "Not Forgotten: put target card from a graveyard on [-your choice-] {+top+} of {+its owner's library or put it on+} the [-top or-] bottom of its owner's library . create a 1/1 white Spirit creature token with flying ."
+    ]
+  },
+  "Startled Awake // Persistent Nightmare": {
+    "reason": "wording",
+    "note": "Returning this card from your graveyard to the battlefield transformed under its owner's control is putting it from your graveyard onto the battlefield transformed: only its owner can activate the ability there.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Traverse the Ulvenwald": {
+    "reason": "wording",
+    "note": "The renderer says the Delirium search first and the basic land search after \"otherwise\". Each casting does exactly one of the two searches under the same condition as \"instead\".",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Vessel of Malignity": {
+    "reason": "wording",
+    "note": "The target opponent chooses two cards in their hand and exiles them, which is exiling two cards from their hand.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
   }
 }
