@@ -595,6 +595,7 @@ impl Ctx {
                 )
             }
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
+            Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()
@@ -708,6 +709,7 @@ impl Ctx {
             Amount::UnspentMana(players) => {
                 format!("the amount of unspent mana {} has", self.player(players))
             }
+            Amount::UnspentManaOf(players, color) => self.unspent_of(players, color),
             Amount::Party(players) => {
                 format!(
                     "the number of creatures in {} party",

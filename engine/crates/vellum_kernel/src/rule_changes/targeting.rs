@@ -55,7 +55,10 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
         };
     }
     if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
-        return if of_battlefield_or_graveyard(objects) || matches!(objects, Objects::Target(_)) {
+        // "This creature" and "enchanted creature" are one permanent, and ask nothing of it.
+        return if matches!(objects, Objects::This | Objects::AttachedTo | Objects::Target(_))
+            || of_battlefield_or_graveyard(objects)
+        {
             Ok(RuleKind::CantBeTargeted)
         } else {
             Err(Unchecked::Filter)

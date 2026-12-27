@@ -200,6 +200,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -232,6 +233,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
@@ -294,6 +296,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -329,6 +332,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
@@ -446,6 +450,7 @@ impl Ctx {
                         | Amount::Divided { .. }
                         | Amount::PlayersAttacked
                         | Amount::UnspentMana(_)
+                        | Amount::UnspentManaOf(..)
                         | Amount::ExcessDamage(_)
                         | Amount::GreatestSharingCreatureType(_)
                         | Amount::AbilitiesAmong(..)
@@ -476,6 +481,7 @@ impl Ctx {
                         | Amount::ChosenNumber
                         | Amount::TimesReplicated
                         | Amount::TimesKicked
+                        | Amount::TimesKickedOf(_)
                         | Amount::DamageTakenThisTurn(_)
                         | Amount::DamageBySourceThisTurn(_)
                         | Amount::AttacksThisTurn(_)
@@ -737,90 +743,10 @@ impl Ctx {
         permanents: Objects,
     ) -> Vec<String> {
         vec![self.clause(player, ("untap", "untaps"), |c| {
-            let many = match count {
-                Amount::Fixed(n) => number(n),
-                other @ (Amount::X
-                | Amount::ThatMany
-                | Amount::CountersPaid
-                | Amount::TotalPowerPaid
-                | Amount::KeptOnTop
-                | Amount::NontokensExiledThisWay
-                | Amount::DestroyedThisWay
-                | Amount::Carried
-                | Amount::ThoseOf(_)
-                | Amount::ShuffledFor(_)
-                | Amount::DiscardedThisWayBy(_)
-                | Amount::Count(_)
-                | Amount::Times(..)
-                | Amount::DividedBy { .. }
-                | Amount::Half { .. }
-                | Amount::Fraction { .. }
-                | Amount::Plus(..)
-                | Amount::Difference(..)
-                | Amount::Sum(..)
-                | Amount::Greatest(..)
-                | Amount::Least(..)
-                | Amount::Distinct(..)
-                | Amount::Party(_)
-                | Amount::Power(_)
-                | Amount::Toughness(_)
-                | Amount::Devoured(_)
-                | Amount::DevouredMatching(..)
-                | Amount::TimesMutated(_)
-                | Amount::Divided { .. }
-                | Amount::PlayersAttacked
-                | Amount::UnspentMana(_)
-                | Amount::ExcessDamage(_)
-                | Amount::GreatestSharingCreatureType(_)
-                | Amount::AbilitiesAmong(..)
-                | Amount::UnlockedDoors(_)
-                | Amount::ManaValue(_)
-                | Amount::TotalToxic(_)
-                | Amount::ColorsOf(_)
-                | Amount::ChosenColorsOf(_)
-                | Amount::CreatureTypesOf(_)
-                | Amount::AtMost(..)
-                | Amount::Counters(..)
-                | Amount::AllCounters(_)
-                | Amount::BasePower(_)
-                | Amount::OfEach(_)
-                | Amount::PlayerCounters(..)
-                | Amount::Life(_)
-                | Amount::Most(..)
-                | Amount::Fewest(..)
-                | Amount::PlayersWithMore(..)
-                | Amount::PlayersWho(..)
-                | Amount::Devotion { .. }
-                | Amount::If { .. }
-                | Amount::Speed(_)
-                | Amount::CompletedDungeonsDistinct(_)
-                | Amount::PlayerCount(_)
-                | Amount::NotedLifeTotal(_)
-                | Amount::StartingLife(_)
-                | Amount::Tally(..)
-                | Amount::TimesResolvedThisTurn
-                | Amount::SpellsCastBefore
-                | Amount::YourInstantsAndSorceriesCastBefore
-                | Amount::ModesChosen
-                | Amount::ChosenNumber
-                | Amount::TimesReplicated
-                | Amount::TimesKicked
-                | Amount::DamageTakenThisTurn(_)
-                | Amount::DamageBySourceThisTurn(_)
-                | Amount::AttacksThisTurn(_)
-                | Amount::DamageDealtByThisToPlayerThisTurn(_)
-                | Amount::AsCast(_)
-                | Amount::CrewersThisTurn
-                | Amount::ColorsSpent
-                | Amount::ColorsSpentOf(_)
-                | Amount::ActivationColorsSpent
-                | Amount::ManaSpentFrom { .. }
-                | Amount::ManaSpentFromType { .. }
-                | Amount::SnowManaSpent
-                | Amount::ManaSpentOnEntrants
-                | Amount::WereAttached(_)
-                | Amount::ColorSpent(..)
-                | Amount::ManaSpent(_)) => c.amount(other),
+            let many = if let Amount::Fixed(n) = count {
+                number(n)
+            } else {
+                c.amount(count)
             };
             format!("up to {many} {}", c.counted_objects(permanents))
         })]

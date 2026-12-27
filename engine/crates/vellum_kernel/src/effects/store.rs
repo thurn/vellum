@@ -52,8 +52,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Kinds::DAMAGE_SOURCE;
         self.of(NAMING)
             .iter()
-            .filter_map(|entry| {
-                if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
+            .flat_map(|entry| {
+                let one = if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
                     trigger.source
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
@@ -63,9 +63,11 @@ impl<L: Layout> Store<L> for Effects<L> {
                 {
                     Some(source)
                 } else {
-                    entry.chosen_shield_source()
-                }
+                    return entry.objects_of_shield();
+                };
+                [one, None]
             })
+            .flatten()
             .map(|source| source.slot)
             .collect()
     }

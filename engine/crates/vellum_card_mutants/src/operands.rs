@@ -8,6 +8,7 @@ use vellum_card::{
 mod amounts;
 mod conditions;
 mod effects;
+mod mana;
 pub(super) use amounts::{amounts, amounts_matching, other_amounts};
 pub(super) use conditions::conditions_matching;
 pub(super) use effects::{instruction_players, objects_of, player_count, preparation};

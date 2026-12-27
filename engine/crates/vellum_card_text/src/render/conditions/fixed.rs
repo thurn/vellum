@@ -381,6 +381,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
@@ -415,6 +416,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)

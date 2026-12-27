@@ -77,6 +77,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -107,6 +108,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)

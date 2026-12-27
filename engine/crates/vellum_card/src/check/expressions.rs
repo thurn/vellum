@@ -158,6 +158,7 @@ impl Scope<'_> {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
@@ -231,6 +232,22 @@ impl Scope<'_> {
             // multikicker costs, and squad's trigger those of its squad cost.
             Amount::TimesKicked if self.face.counts_kicks() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
+            // "The number of times that spell was kicked" is read of the spell on the stack, or
+            // from the row kept as it left.
+            Amount::TimesKickedOf(Objects::TriggeredOn)
+                if matches!(
+                    self.ability.trigger(),
+                    Some(Trigger {
+                        event: TriggerEvent::Casts,
+                        ..
+                    })
+                ) =>
+            {
+                Ok(())
+            }
+            Amount::TimesKickedOf(_) => Err(Malformed::NotYet(
+                "Amount::TimesKickedOf of anything but the spell a cast trigger is about",
+            )),
             // Of an object that may have left its zone, nothing keeps the creature types yet.
             Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(
                 "Amount::CreatureTypesOf of anything but the permanents a static ability affects",
@@ -455,6 +472,7 @@ impl Scope<'_> {
             }
             Amount::Life(players)
             | Amount::UnspentMana(players)
+            | Amount::UnspentManaOf(players, _)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)

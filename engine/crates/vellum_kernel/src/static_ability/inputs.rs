@@ -57,7 +57,7 @@ impl Inputs {
     /// turn ([`vellum_card::Condition::EnteredThisTurn`]).
     pub const TURN: Inputs = Inputs(128);
     /// How much unspent mana a player has, which an "as long as" compares
-    /// ([`vellum_card::Amount::UnspentMana`]): "as long as you have six or more unspent mana".
+    /// ([`vellum_card::Amount::UnspentMana`]) or a power counts ([`Amount::UnspentManaOf`]).
     pub const UNSPENT_MANA: Inputs = Inputs(256);
     /// The cards in exile, which an amount counts: "power is equal to the number of cards you
     /// own in exile".
@@ -238,6 +238,9 @@ impl Inputs {
         };
         if amounts().any(|amount| amount_mentions(amount, mentions_tapped)) {
             inputs = inputs.union(Inputs::TAPPED);
+        }
+        if amounts().any(super::player_totals::reads_unspent_mana) {
+            inputs = inputs.union(Inputs::UNSPENT_MANA);
         }
         if amounts().any(|amount| {
             amount_mentions(amount, mentions_counter) || counts_others_counters(amount)
@@ -428,6 +431,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
@@ -445,6 +449,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -514,6 +519,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -546,6 +552,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
@@ -601,6 +608,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -635,6 +643,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
@@ -695,6 +704,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -729,6 +739,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
@@ -828,26 +839,5 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(crate) fn layers_read_libraries(&self) -> bool {
         self.layer_inputs.contains(Inputs::LIBRARY)
-    }
-
-    /// Whether a card joining or leaving the cards exiled with a permanent can change a layer
-    /// result ([`Inputs::LINKED`]).
-    #[inline]
-    pub(crate) fn layers_read_linked(&self) -> bool {
-        self.layer_inputs.contains(Inputs::LINKED)
-    }
-
-    /// Whether a card entering exile can change a layer result ([`Inputs::EXILE`]). A card is
-    /// linked to the permanent that exiled it afterwards.
-    #[inline]
-    pub(crate) fn layers_read_exile(&self) -> bool {
-        self.layer_inputs.contains(Inputs::EXILE)
-    }
-
-    /// Whether a card leaving exile can change a layer result: a permanent counts the cards in
-    /// exile, or reads those exiled with it.
-    #[inline]
-    pub(crate) fn layers_read_leaving_exile(&self) -> bool {
-        self.layer_inputs.0 & Inputs::EXILE.union(Inputs::LINKED).0 != 0
     }
 }

@@ -138,9 +138,9 @@ pub(crate) struct Cards<L: Layout> {
     amount: L::Count,
 }
 
-/// The counters to put, and the cards to mill or draw, for damage dealt at one time. The damage of several sources is one
-/// event (see CR 510.2), so each ability puts one total once all of it has been dealt or
-/// prevented ([`Prevented::put`]), and a replacement of counters applies to that total once.
+/// The counters to put, and the cards to mill or draw, for damage dealt at one time. The damage of
+/// several sources is one event (see CR 510.2), so each ability puts one total once all of it is
+/// dealt or prevented ([`Prevented::put`]), and a replacement of counters applies to it once.
 pub(crate) struct Prevented<L: Layout> {
     rows: L::Queue<Option<Row<L>>, MOST>,
     cards: L::Queue<Option<Cards<L>>, MOST>,
@@ -220,8 +220,7 @@ impl<L: Layout> Prevented<L> {
         matches!(to, Recipient::Permanent(r) if self.shielded.contains(r.slot))
     }
 
-    /// Adds `amount` damage that `ability` of the permanent `on` applied to. Damage that can't
-    /// be prevented counts too (see CR 615.12).
+    /// Adds `amount` damage that `ability` of `on` applied to, preventable or not (see CR 615.12).
     pub(super) fn add(
         &mut self,
         on: ObjectRef<L>,
@@ -417,6 +416,8 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::Permanents(_)
             | ShieldFilter::Sources(_)
             | ShieldFilter::Linked(_)
+            | ShieldFilter::SourceDealsTo(_)
+            | ShieldFilter::SourceDealsToPlayer(_)
             | ShieldFilter::OfColor(_) => return Ok(()),
         };
         let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);

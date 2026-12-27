@@ -274,6 +274,31 @@ pub const fn prevent_next_amount_to_yours_then(amount: &'static Amount, then: u8
     }
 }
 
+/// "Prevent the next [amount] damage that a source of your choice would deal to you and/or permanents
+/// you control this turn. If damage is prevented this way, [this spell] deals that much damage to any
+/// target", as Refraction Trap says. The controller chooses one source as the spell resolves, which
+/// is no target (see CR 609.7a), and damage from any other is dealt as usual. A permanent spell that
+/// was chosen is still the source once it is a permanent (see CR 400.7c). The rest is as for
+/// [`prevent_next_amount_to_yours_then`]: one shield, one target, and `then` the place on the face of
+/// [`deals_prevented_damage_to_target`], which must be the only ability of the card that deals
+/// prevented damage.
+pub const fn prevent_next_to_yours_from_chosen_source_then(amount: u8, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Both(
+            Players::You,
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: Filter::Whose(&Players::You),
+            },
+        ),
+        prevention: Prevention::Next(amount),
+        from: Some(&Filter::Any),
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
 /// [`deals_prevented_damage`] of a spell whose only target is the "any target": the effect of the
 /// ability that [`prevent_next_amount_to_yours_then`] names.
 pub const fn deals_prevented_damage_to_target() -> Effect {

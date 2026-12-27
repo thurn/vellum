@@ -411,6 +411,7 @@ impl Ctx {
         // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
         if let Prevention::All | Prevention::Next(_) = prevention
             && side == PreventSide::To
+            && !to.is_you_and_yours()
             && let Some(source) = &source
         {
             let most = match prevention {

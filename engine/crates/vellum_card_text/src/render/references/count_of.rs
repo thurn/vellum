@@ -333,6 +333,7 @@ impl Ctx {
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
             | Amount::UnlockedDoors(_)) => {
@@ -400,6 +401,7 @@ impl Ctx {
             | Amount::DestroyedThisWay
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
+            | Amount::TimesKickedOf(_)
             | Amount::ManaSpent(_)) => {
                 // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
                 // but "draw a number of cards equal to the number of ...".

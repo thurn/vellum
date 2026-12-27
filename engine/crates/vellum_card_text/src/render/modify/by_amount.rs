@@ -224,6 +224,13 @@ impl Ctx {
                 self.possessive(players)
             );
         }
+        // "+1/+1 for each unspent green mana you have".
+        if let Amount::UnspentManaOf(Players::You, color) = power {
+            return format!(
+                "+1/+1 for each unspent {} mana you have",
+                crate::naming::mana_color(color)
+            );
+        }
         // "+2/+2 for each differently named dungeon you've completed".
         let (n, one) = match power {
             Amount::Times(n, of) => (n, *of),

@@ -67,6 +67,7 @@ mod one_at_a_time;
 mod one_of;
 mod players_who;
 mod prevention;
+pub(crate) use prevention::deals_to_spells_target;
 mod protections;
 mod replacement;
 mod rooms;
@@ -120,7 +121,10 @@ impl CardDef {
         }
         if let Err(malformed) = both(
             doors::card(self),
-            both(one_of::card(self), disturb::card(self)),
+            both(
+                prevention::card(self),
+                both(one_of::card(self), disturb::card(self)),
+            ),
         ) {
             return Err(malformed);
         }

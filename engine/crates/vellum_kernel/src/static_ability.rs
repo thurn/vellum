@@ -295,8 +295,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself or on its host, its own mana value, what a host is, its controller's speed and the dungeons its
-/// controller has completed are read only by the layers. The test
+/// permanent itself or on its host, its own mana value, what a host is, its controller's speed and
+/// unspent mana and the dungeons its controller has completed are read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -312,6 +312,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::ColorsOf(_)
                     | Amount::ChosenColorsOf(_)
                     | Amount::Speed(_)
+                    | Amount::UnspentManaOf(..)
                     | Amount::CompletedDungeonsDistinct(_)
             )
         ) && !matches!(node, vellum_card::Node::Filter(filter) if attached_to_a(*filter).is_some());
@@ -467,6 +468,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // ([`Inputs::ANY_COUNTERS`]) or that permanent leaves.
         | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _)
         | Amount::Life(vellum_card::Players::You)
+        // No layer changes a player's mana, and adding or spending some marks the results stale
+        // ([`Inputs::UNSPENT_MANA`]).
+        | Amount::UnspentManaOf(vellum_card::Players::You, _)
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
@@ -557,6 +561,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -591,6 +596,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)

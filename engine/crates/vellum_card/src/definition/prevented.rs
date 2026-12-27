@@ -1,0 +1,35 @@
+//! The ability of a card that deals the damage its shield prevents.
+
+use crate::check::deals_to_spells_target;
+use crate::index::AbilityIx;
+
+use super::{CardDef, Face, FaceIx};
+
+impl Face {
+    /// How many of the face's abilities are "if damage is prevented this way, [this] deals that
+    /// much damage to any target" ([`crate::effect::build::deals_prevented_damage_to_target`]).
+    pub(crate) const fn deals_prevented(&self) -> usize {
+        let mut found = 0;
+        let mut i = 0;
+        while i < self.abilities.len() {
+            if deals_to_spells_target(&self.abilities[i]) {
+                found += 1;
+            }
+            i += 1;
+        }
+        found
+    }
+}
+
+impl CardDef {
+    /// The one ability of the card that is "if damage is prevented this way, [this] deals that much
+    /// damage to any target". A shield against a chosen source does not say which it is, so the
+    /// check of [`crate::effect::build::prevent_next_to_yours_from_chosen_source_then`] asks that
+    /// the card have no other.
+    pub fn deals_prevented(&self) -> Option<(FaceIx, AbilityIx)> {
+        self.faces.iter().zip(0..).find_map(|(face, at)| {
+            let ability = face.abilities.iter().position(deals_to_spells_target)?;
+            Some((FaceIx(at), AbilityIx::new(u8::try_from(ability).ok()?)))
+        })
+    }
+}

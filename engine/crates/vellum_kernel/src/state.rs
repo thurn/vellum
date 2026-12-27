@@ -14,7 +14,7 @@ pub use crate::effects::{
     Instead, LastingReplacement, LastingReplacementAt, LayerChange, LinkedRider, LockedIn,
     ManaEffect, MoveReplacement, NextDraw, NextDrawAt, Payload, Permanents, Permission, Permitted,
     PlayerRider, Plays, ReturnRider, SETS, Shield, ShieldAt, ShieldFilter, ShieldLimit,
-    ShieldRider, ShieldScope, SpendAs, Subject, read_layer,
+    ShieldRider, ShieldScope, SourcePlayerRider, SourceRider, SpendAs, Subject, read_layer,
 };
 pub use crate::last_known::{DEPARTED_SPELLS, DepartedSpell, KnownFlags, LAST_KNOWN, LastKnown};
 pub use crate::memos::{AbilityKey, Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};
@@ -335,7 +335,7 @@ pub struct State<L: Layout = Small> {
 
 // Large-only fields occupy no space in Small.
 const _: () = {
-    assert!(size_of::<State<Small>>() == 21_352);
+    assert!(size_of::<State<Small>>() == 21_360);
     assert!(size_of::<<Small as Layout>::Outer>() == 0);
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);

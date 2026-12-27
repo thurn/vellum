@@ -320,6 +320,9 @@ pub struct DepartedSpell<L: Layout = Small> {
     /// The mana spent to cast the spell ([`crate::Memo::ManaSpent`]), if a cast trigger can
     /// read it, as Prompto Argentum's "if at least four mana was spent to cast it".
     pub mana_spent: L::Count,
+    /// The payments of the spell's multikicker cost ([`State::times_kicked`]), if a cast trigger
+    /// can read them, as "the number of times that spell was kicked" does.
+    pub times_kicked: L::Count,
     /// The modes, or the creature type for its targets, announced as the spell was cast (see
     /// CR 707.10).
     pub announced: Announced,
@@ -339,6 +342,9 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
         }
         if self.mana_spent != L::Count::default() {
             self.mana_spent.hash(h);
+        }
+        if self.times_kicked != L::Count::default() {
+            self.times_kicked.hash(h);
         }
         self.announced.hash(h);
         if !self.damage_shares.is_empty() {
@@ -559,6 +565,11 @@ impl<L: Layout> State<L> {
             mana_spent: if triggering {
                 L::Count::try_from_u64(u64::from(self.mana_spent(spell.slot())))
                     .ok_or(Full::here())?
+            } else {
+                L::Count::default()
+            },
+            times_kicked: if triggering {
+                self.times_kicked(spell.slot())
             } else {
                 L::Count::default()
             },
