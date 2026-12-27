@@ -8,6 +8,7 @@ use crate::mana::{ManaSet, Term};
 use crate::target::TargetSpec;
 use crate::trigger::Trigger;
 
+mod absorb;
 mod accessors;
 mod activation_paid;
 mod attack_keywords;
@@ -38,8 +39,9 @@ mod speed;
 mod then;
 mod zones;
 
+pub use absorb::ABSORB_MOST;
 pub use behavior::{Behavior, Custom, Says};
-pub use block_keywords::{BUSHIDO_MOST, RAMPAGE_MOST};
+pub use block_keywords::{BUSHIDO_MOST, FRENZY_MOST, RAMPAGE_MOST};
 pub use combat_triggers::{AFFLICT_MOST, POISONOUS_MOST};
 pub use commander::CommanderKeyword;
 pub use companion::{DeckCondition, DeckRule};

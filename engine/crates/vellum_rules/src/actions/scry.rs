@@ -34,31 +34,10 @@ pub fn scry<L: Layout>(
     player: Seat,
     n: u32,
 ) -> Flow {
-    let mut left = library::top(game.state, player, n);
+    let left = library::top(game.state, player, n);
     let looked = left.count();
-    // One prompt: the cards for the bottom, at most all of them, then the order of the
-    // rest on top.
-    let scry = Prompt::new(Purpose::Scry)
-        .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
-        .places(prompt::Place::Bottom, prompt::Place::Top);
     game.state.look(game.sink, player, left);
-    let mut bottom = 0u32;
-    while !left.is_empty() {
-        let bottom_pick = scry
-            .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
-            .part(Part::First);
-        let Some(slot) = choices::pick_or_end(game, resolution, player, left, bottom_pick)? else {
-            break;
-        };
-        let s = &mut *game.state;
-        let card = s
-            .card_in(s.object_ref(slot), Library)
-            .expect("a card selected from the library");
-        s.reorder_library(card, Place::Bottom)?;
-        left.remove(slot);
-        bottom += 1;
-    }
-    let top = order_on_top(game, resolution, player, left, scry)?;
+    let (top, bottom) = split(game, resolution, player, left)?;
     if n > 0 {
         let bottom = L::Count::try_from_i64(i64::from(bottom)).ok_or(Full::here())?;
         game.sink.note(Event::Scry {
@@ -95,6 +74,39 @@ pub fn scry<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Has `player` deal out the cards `left`, the top of a library, between its bottom and its top
+/// in one prompt: the cards for the bottom, at most all of them, then the order of the rest on
+/// top ([`scry`]). The library may be another player's, as a fateseal's is. Returns how many
+/// cards went on top and how many on the bottom.
+pub(super) fn split<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    mut left: Bitboard<L::Slot>,
+) -> Result<(L::Count, u32), Stop> {
+    let scry = Prompt::new(Purpose::Scry)
+        .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
+        .places(prompt::Place::Bottom, prompt::Place::Top);
+    let mut bottom = 0u32;
+    while !left.is_empty() {
+        let bottom_pick = scry
+            .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
+            .part(Part::First);
+        let Some(slot) = choices::pick_or_end(game, resolution, player, left, bottom_pick)? else {
+            break;
+        };
+        let s = &mut *game.state;
+        let card = s
+            .card_in(s.object_ref(slot), Library)
+            .expect("a card selected from the library");
+        s.reorder_library(card, Place::Bottom)?;
+        left.remove(slot);
+        bottom += 1;
+    }
+    let top = order_on_top(game, resolution, player, left, scry)?;
+    Ok((top, bottom))
 }
 
 /// Asks for the cards still in the library from the top down, then puts them in that order.

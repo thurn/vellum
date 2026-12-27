@@ -18,8 +18,7 @@
 //! definitions that `EQUIVALENT` argues always do the same.
 //!
 //! A mutant that the definition check ([`CardDef::check`]) refuses makes no mutant either: no
-//! card could be written that way, and the engine may assume what the check guarantees, such
-//! as a fateseal of exactly one card.
+//! card could be written that way, and the engine may assume what the check guarantees.
 //!
 //! A node the code makes no mutant for lands unchecked, so [`unmutated`] lists each one: every
 //! place that asks for the neighbours of one node passes them through [`site`], each

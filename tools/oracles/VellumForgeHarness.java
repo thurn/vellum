@@ -6314,6 +6314,10 @@ public final class VellumForgeHarness {
             // onto the last, so its list runs from the bottom up.
             boolean topOfLibrary = source != null && (
                     source.getApi() == ApiType.RearrangeTopOfLibrary
+                    // What a fateseal of several cards leaves on top.
+                    || (destination == ZoneType.Library && source.getApi() == ApiType.Dig
+                        && "Any".equals(source.getParam("ChangeNum"))
+                        && "0".equals(source.getParam("LibraryPosition2")))
                     || (destination == ZoneType.Library && source.getApi() == ApiType.ChangeZone
                         && "0".equals(source.getParamOrDefault("LibraryPosition", "0"))));
             if (topOfLibrary && cards.size() > 1) {

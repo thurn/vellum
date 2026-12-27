@@ -11,12 +11,8 @@ use crate::render::words::{capitalized, counted, supertypes};
 
 impl Ctx {
     pub(super) fn keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
-        if let Some(&Replacement {
-            rewrite: Rewrite::Dredge(n),
-            ..
-        }) = ability.replacement()
-        {
-            return Some(format!("Dredge {n}"));
+        if let Some(line) = replacement_keyword(ability, reminder) {
+            return Some(line);
         }
         if let Some((quality, cost)) = ability.splice() {
             return Some(self.splice(quality, cost, reminder));
@@ -279,7 +275,7 @@ impl Ctx {
         format!("Affinity for {quality} (This spell costs {{1}} less to cast for each {each}.)")
     }
 
-    /// Flanking's, rampage's, provoke's or bushido's line. A card that spells bushido out,
+    /// Flanking's, rampage's, frenzy's, provoke's or bushido's line. A card that spells bushido out,
     /// calling its creature "it", keeps its words.
     fn block_keyword_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
         let spelled_out = ability.bushido_n().is_some()
@@ -406,6 +402,27 @@ fn pay_to_ignore(ability: &Ability) -> Option<String> {
             "Any player may pay {} for that player to ignore this effect until end of turn.",
             mana_text(ability.cost().mana)
         )
+    })
+}
+
+/// The keyword lines of replacement and prevention effects: dredge, and absorb's whole ability
+/// (CR 702.64a) with Oracle's reminder text.
+fn replacement_keyword(ability: &Ability, reminder: bool) -> Option<String> {
+    if let Some(&Replacement {
+        rewrite: Rewrite::Dredge(n),
+        ..
+    }) = ability.replacement()
+    {
+        return Some(format!("Dredge {n}"));
+    }
+    let n = ability.absorb_n()?;
+    Some(if reminder {
+        format!(
+            "Absorb {n} (If a source would deal damage to this creature, prevent {n} of that \
+             damage.)"
+        )
+    } else {
+        format!("Absorb {n}")
     })
 }
 

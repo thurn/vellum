@@ -316,7 +316,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     };
     // Exalted's and battle cry's plates say only their keyword, "Exalted"
     // (`krskVfn2v5Q 32:38.0`, `IACoyoys7w8 21:19.0`) and "Battle cry" (`3sEoP_s4DQE 57:20.5`).
-    // Flanking and bushido, not in the recordings, follow them.
+    // Flanking, bushido and frenzy, not in the recordings, follow them.
     // Equipment triggers likewise read "For Mirrodin!" (UrGalw_f35w 39:07.0) or
     // "Living weapon" (0VsYGs88NXA 18:30.5), without the reminder.
     // Firebending's says "Firebending 2" (`Z7v8MeRXmR0 9:25.5`).

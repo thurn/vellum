@@ -830,10 +830,10 @@ pub(crate) fn choose_opponent<L: Layout>(
     }
 }
 
-/// Asks the controller which of several opponents to make the choice.
+/// Asks the controller which of several players, `first` or one of `rest`, the effect is about.
 #[cold]
 #[inline(never)]
-fn ask_opponent<L: Layout>(
+pub(crate) fn ask_opponent<L: Layout>(
     run: &mut super::Run<'_, '_, L>,
     you: Seat,
     first: Seat,

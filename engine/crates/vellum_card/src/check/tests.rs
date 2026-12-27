@@ -430,18 +430,6 @@ fn a_cost_the_engine_cannot_take_as_an_effect_resolves_is_refused() {
     assert_eq!(checked(ONE_PERMANENT), Ok(()));
 }
 
-#[test]
-fn a_fateseal_of_more_than_one_card_is_refused() {
-    const TWO: &[Ability] = &[Ability::spell().effect(&Effect::Fateseal {
-        player: you(),
-        library: Players::EachOpponent,
-        count: Amount::Fixed(2),
-    })];
-    const ONE: &[Ability] = &[Ability::spell().effect(&fateseal(you(), Players::EachOpponent))];
-    assert_eq!(checked(TWO), Err(Malformed::Fateseal));
-    assert_eq!(checked(ONE), Ok(()));
-}
-
 /// Only a resolving effect can count spells from when it begins, and only for its controller.
 #[test]
 fn a_number_of_further_spells_is_for_a_resolving_effect_of_yours() {

@@ -1792,7 +1792,7 @@ def test_a_returning_cards_copy_choice_is_queued_for_xmage() -> None:
     ]
 
 
-def scry_answers(*picks: card_facts.Json) -> list[str]:
+def scry_answers(*picks: card_facts.Json, does: str = "Scry") -> list[str]:
     """The commands the exporter queues for `picks`, Vellum's answers to Battlewise Valor's
     scry on the stack, followed by the end of the scry."""
     entry: card_facts.Json = {
@@ -1807,7 +1807,7 @@ def scry_answers(*picks: card_facts.Json) -> list[str]:
                             {
                                 "index": "Own 0",
                                 "kind": "Spell",
-                                "instructions": [{"kind": "Scry", "player": "You"}],
+                                "instructions": [{"kind": does, "player": "You"}],
                             }
                         ],
                     }
@@ -1848,6 +1848,18 @@ def test_a_scry_that_puts_its_card_on_the_bottom_names_the_card_for_xmage() -> N
 def test_a_scry_that_keeps_its_card_skips_xmages_bottom_pick() -> None:
     done: card_facts.Json = {"pick": "Done"}
     assert scry_answers(done) == ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]
+
+
+def test_xmage_takes_a_fateseals_bottom_pick_as_a_choice() -> None:
+    done: card_facts.Json = {"pick": "Done"}
+    bottom: card_facts.Json = {"pick": "Card", "card": "Island"}
+    assert scry_answers(bottom, done, does="Fateseal") == [
+        'setChoice(playerA, "Island");',
+        "setChoice(playerA, TestPlayer.CHOICE_SKIP);",
+    ]
+    assert scry_answers(done, does="Fateseal") == [
+        "setChoice(playerA, TestPlayer.CHOICE_SKIP);"
+    ]
 
 
 def test_a_may_beside_an_optional_choice_is_answered_as_a_yes_or_no() -> None:

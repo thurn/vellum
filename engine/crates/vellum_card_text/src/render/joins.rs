@@ -412,6 +412,13 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::DiscardAtRandom { .. }
                 | Effect::Keyword(KeywordEffect::Players(PlayersEffect::ReorderGraveyard(_)))
         ) | (
+            // "Put target creature on top of its owner's library, then fateseal 2."
+            Effect::PutIntoLibrary { .. },
+            Effect::Fateseal {
+                library: Players::EachOpponent,
+                ..
+            }
+        ) | (
             // "Exile target creature, then proliferate", "counter target spell, then proliferate".
             Effect::Exile(_) | Effect::AddCounters { .. } | Effect::Counter(_),
             Effect::Proliferate

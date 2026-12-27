@@ -398,11 +398,6 @@ impl Scope<'_> {
             Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. } => super::prevention::damage(effect),
-            Effect::Fateseal {
-                count: Amount::Fixed(1),
-                ..
-            } => Ok(()),
-            Effect::Fateseal { .. } => Err(Malformed::Fateseal),
             Effect::Delay {
                 ability,
                 carrying,
@@ -614,6 +609,7 @@ impl Scope<'_> {
             | Effect::DiscardAtRandom { .. }
             | Effect::Mill { .. }
             | Effect::Manifest(_)
+            | Effect::Fateseal { .. }
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)

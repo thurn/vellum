@@ -1,5 +1,6 @@
 //! Keyword abilities about blocks: flanking, bushido N and rampage N, which trigger on
-//! blocking pairs, and provoke, which makes a blocking requirement as its creature attacks.
+//! blocking pairs, frenzy N, which triggers where there is none, and provoke, which makes a
+//! blocking requirement as its creature attacks.
 
 use crate::characteristics::{Keywords, Types};
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
@@ -140,6 +141,40 @@ static RAMPAGE: [Effect; RAMPAGE_MOST as usize + 1] = {
     effects
 };
 
+/// The largest N of [`Ability::frenzy`]: no printed card's is above 1.
+pub const FRENZY_MOST: u8 = 3;
+
+/// Frenzy's modification by N, "+N/+0" (CR 702.68a), as bushido's are held.
+static FRENZY_BONUS: [[Modification; 1]; FRENZY_MOST as usize + 1] = {
+    let mut bonuses = [[Modification::ModifyPt(0, 0)]; FRENZY_MOST as usize + 1];
+    let mut n: u8 = 1;
+    while n <= FRENZY_MOST {
+        bonuses[n as usize] = [Modification::ModifyPt(n.cast_signed(), 0)];
+        n += 1;
+    }
+    bonuses
+};
+
+/// Frenzy's effects by N, "it gets +N/+0 until end of turn" (CR 702.68a); the entry at 0 is
+/// never used.
+static FRENZY: [Effect; FRENZY_MOST as usize + 1] = {
+    let mut effects = [Effect::Modify {
+        objects: Objects::This,
+        modifications: &FRENZY_BONUS[0],
+        duration: Duration::EndOfTurn,
+    }; FRENZY_MOST as usize + 1];
+    let mut n = 1;
+    while n <= FRENZY_MOST as usize {
+        effects[n] = Effect::Modify {
+            objects: Objects::This,
+            modifications: &FRENZY_BONUS[n],
+            duration: Duration::EndOfTurn,
+        };
+        n += 1;
+    }
+    effects
+};
+
 /// Provoke's target: "target creature defending player controls" (CR 702.39a), chosen as the
 /// ability is put on the stack.
 static PROVOKE_TARGET: [TargetSpec; 1] = [TargetSpec::creature().that_player_controls()];
@@ -214,6 +249,21 @@ impl Ability {
         Ability::triggered(&BECOMES_BLOCKED).effect(&RAMPAGE[n as usize])
     }
 
+    /// Frenzy N ([CR 702.68a]): "'Frenzy N' means 'Whenever this creature attacks and isn't
+    /// blocked, it gets +N/+0 until end of turn.'" Each instance triggers separately
+    /// ([CR 702.68b]). Frenzy Sliver grants it.
+    ///
+    /// # Panics
+    ///
+    /// If `n` is 0 or above [`FRENZY_MOST`].
+    ///
+    /// [CR 702.68a]: https://yawgatog.com/resources/magic-rules/#R70268a
+    /// [CR 702.68b]: https://yawgatog.com/resources/magic-rules/#R70268b
+    pub const fn frenzy(n: u8) -> Ability {
+        assert!(n >= 1 && n <= FRENZY_MOST, "frenzy runs from 1 to 3");
+        Ability::triggered(&Trigger::ATTACKS_AND_ISNT_BLOCKED).effect(&FRENZY[n as usize])
+    }
+
     /// Provoke ([CR 702.39a]): "'Provoke' means 'Whenever this creature attacks, you may
     /// choose to have target creature defending player controls block this creature this
     /// combat if able. If you do, untap that creature.'" The target is chosen as the ability
@@ -240,6 +290,22 @@ impl Ability {
             return None;
         };
         (1..=RAMPAGE_MOST).find(|&n| std::ptr::eq(effect, &raw const RAMPAGE[n as usize]))
+    }
+
+    /// N, when this is [`Ability::frenzy`]: its trigger and its effect are frenzy's.
+    pub fn frenzy_n(&self) -> Option<u8> {
+        if !matches!(self.kind(), AbilityKind::Triggered)
+            || !self.trigger().is_some_and(|trigger| {
+                trigger.is_this(TriggerEvent::AttacksAndIsntBlocked)
+                    && trigger.whose == Players::EachPlayer
+            })
+        {
+            return None;
+        }
+        let Behavior::Data(effect) = self.body() else {
+            return None;
+        };
+        (1..=FRENZY_MOST).find(|&n| std::ptr::eq(effect, &raw const FRENZY[n as usize]))
     }
 
     /// Whether this is [`Ability::PROVOKE`]: its trigger, target and effect are provoke's.
