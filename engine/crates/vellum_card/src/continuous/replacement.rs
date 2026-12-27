@@ -1,7 +1,7 @@
 //! Replacement effects a static ability makes: what event they replace and what happens
 //! instead.
 
-use crate::Amount;
+use crate::{Amount, Subtype};
 use crate::characteristics::Keywords;
 use crate::continuous::Duration;
 use crate::cost::CostPart;
