@@ -11202,5 +11202,24 @@
       "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
       "or other effects that replace destruction can't affect this action.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "To the Slaughter",
+    "scenario": [
+      "A planeswalker that is a creature does not save the other creature"
+    ],
+    "reason": [
+      "XMage sacrifices the creature and then the planeswalker with two ",
+      "separate effects, and the first offers a permanent that is both. A ",
+      "player who picks it has no planeswalker left and keeps the other ",
+      "creature, although they could have sacrificed two permanents."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ToTheSlaughter.java#ToTheSlaughter",
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

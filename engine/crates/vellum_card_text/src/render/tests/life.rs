@@ -170,3 +170,16 @@ fn a_count_of_other_creatures_renders_without_a_second_each() {
         "You gain 1 life for each other creature you control."
     );
 }
+
+#[test]
+fn the_most_life_any_player_has_is_the_highest_life_total() {
+    static MOST: Amount = Amount::Most(Players::EachPlayer, &Amount::Life(Players::You));
+    static EFFECT: Effect = Effect::GainLife {
+        player: Players::You,
+        amount: MOST,
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EFFECT)),
+        "You gain life equal to the highest life total among all players."
+    );
+}
