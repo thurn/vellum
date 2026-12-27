@@ -188,10 +188,6 @@ fn a_reduction_by_a_count_renders_its_count() {
             .types(Types::CREATURE)
             .abilities(&[Ability::rule_change(&ELEMENTAL_RULE)])],
     );
-    assert_eq!(
-        render(&ACT),
-        "This spell costs {1} less to cast for each creature on the battlefield."
-    );
     static TYPES: Amount = Amount::Distinct(
         crate::Quality::CardType,
         &crate::effect::build::graveyard_of(&Players::You),
@@ -202,6 +198,10 @@ fn a_reduction_by_a_count_renders_its_count() {
         &[Face::EMPTY
             .types(Types::SORCERY)
             .abilities(&[Ability::rule_change(&TYPES_RULE).on_the_stack()])],
+    );
+    assert_eq!(
+        render(&ACT),
+        "This spell costs {1} less to cast for each creature on the battlefield."
     );
     assert_eq!(
         render(&DELIRIOUS),
