@@ -19,7 +19,7 @@ use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    ChosenKind, DamageMatch, Filter, Governed, Objects, Prompt, Recipients, Types, Words,
+    ChosenKind, DamageMatch, Filter, Governed, Objects, Players, Prompt, Recipients, Types, Words,
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -250,7 +250,14 @@ fn accepts<L: Layout>(
         (
             Recipients::Players(players) | Recipients::Both(players, _),
             Recipient::Player(player),
-        ) => crate::filter::is_for(&players, player, you),
+        ) => {
+            // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
+            if players == Players::Enchanted {
+                s.object(slot).enchanted_player() == Some(player)
+            } else {
+                crate::filter::is_for(&players, player, you)
+            }
+        }
         (
             Recipients::Permanents(objects) | Recipients::Both(_, objects),
             Recipient::Permanent(r),

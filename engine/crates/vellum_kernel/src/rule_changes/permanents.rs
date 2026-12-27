@@ -7,6 +7,33 @@ use vellum_card::{Filter, Objects, PermanentRule, Players, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
+/// The kind of "can't transform": of the permanent that says it, of the one that is attached to, or
+/// of those on the battlefield a filter accepts, read for the controller of the one that says it
+/// ("Non-Human Werewolves you control can't transform").
+pub(super) fn of_transforming(permanents: Objects) -> Result<RuleKind, Unchecked> {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = permanents
+        && !of_a_permanent(filter)
+    {
+        return Err(Unchecked::Filter);
+    }
+    if matches!(
+        permanents,
+        Objects::This
+            | Objects::AttachedTo
+            | Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }
+    ) {
+        Ok(RuleKind::CantTransform)
+    } else {
+        Err(Unchecked::Rule)
+    }
+}
+
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.
 pub(super) fn of_permanents(
     permanents: Objects,

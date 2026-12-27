@@ -733,7 +733,9 @@ impl Ctx {
         );
         let that = match matching.to {
             None => " to that permanent or player",
-            Some(Recipients::Players(Players::EachPlayer)) => " to that player",
+            Some(Recipients::Players(Players::EachPlayer | Players::Enchanted)) => {
+                " to that player"
+            }
             Some(_) => "",
         };
         // "If a red source you control would deal an amount of noncombat damage less than Ojer

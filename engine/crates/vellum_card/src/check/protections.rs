@@ -38,19 +38,27 @@ impl Scope<'_> {
         }
     }
 
-    /// A player's protection from a quality ([`crate::Governed::PlayerProtection`]) is read off
-    /// the permanent whose static ability gives it, so no resolving effect gives one, and it
-    /// spares no Aura.
+    /// A player's protection from a quality ([`crate::Governed::PlayerProtection`]) spares no
+    /// Aura. It is read off the permanent whose static ability gives it. A resolving effect leaves
+    /// no permanent to read, and keeps the colors it settled as it began, so colors are the one
+    /// quality it gives.
     pub(super) const fn player_protection(self, protection: &Protection, when: When) -> Checked {
-        if !matches!(self.ability.kind(), crate::AbilityKind::Static) {
-            return Err(Malformed::NotYet(
-                "a resolving effect that gives a player protection from a quality",
-            ));
-        }
         if !matches!(when, When::AsUsual) || matches!(protection, Protection::Sparing(..)) {
             return Err(Malformed::Rules);
         }
-        self.static_protection(protection)
+        if matches!(self.ability.kind(), crate::AbilityKind::Static) {
+            return self.static_protection(protection);
+        }
+        if matches!(
+            protection,
+            Protection::ChosenColor | Protection::ColorWords(_)
+        ) {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "a resolving effect that gives a player protection from a quality other than colors",
+            ))
+        }
     }
 
     /// Protection that a resolving spell or ability gives. It has no permanent of its

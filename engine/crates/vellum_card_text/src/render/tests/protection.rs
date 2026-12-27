@@ -1,6 +1,7 @@
 use crate::prelude::{
-    Ability, ChosenKind, Colors, Filter, LayerSpec, Modification, Objects, Players, Protection,
-    SparedAuras, Subtype, Supertypes, Types, Zone, mana_value_at_least, permanents, this,
+    Ability, ChosenKind, Colors, Duration, Effect, Filter, Governed, LayerSpec, Modification,
+    Objects, Players, Protection, RuleChange, SparedAuras, Subtype, Supertypes, Types, When, Zone,
+    change_rule, mana_value_at_least, modify, permanents, sequence, this,
 };
 use crate::render::render_ability;
 
@@ -157,4 +158,50 @@ fn protection_from_a_quality_that_changes_is_a_sentence() {
         let said = render_ability(ability);
         assert!(said.contains(words), "{said}");
     }
+}
+
+/// Faith's Shield: a resolving effect gives a player protection, alone or with their permanents.
+#[test]
+fn a_player_gains_protection_from_a_chosen_color() {
+    static GAIN: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::PlayerProtection(Protection::ChosenColor),
+        when: When::AsUsual,
+    };
+    static ALONE: Effect = change_rule(&GAIN, Duration::EndOfTurn);
+    static TOGETHER: Effect = sequence(&[
+        change_rule(&GAIN, Duration::EndOfTurn),
+        modify(
+            permanents(Filter::Whose(&Players::You)),
+            &[Modification::AddProtection(Protection::ChosenColor)],
+            Duration::EndOfTurn,
+        ),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&ALONE)),
+        "You gain protection from the color of your choice until end of turn."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&TOGETHER)),
+        "You and each permanent you control gain protection from the color of your choice until \
+         end of turn."
+    );
+}
+
+/// Immerwolf: a rule about the permanents a filter accepts.
+#[test]
+fn permanents_a_filter_accepts_cant_transform() {
+    static STAYS: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::Transform(permanents(Filter::All(&[
+            Filter::Not(&Filter::Subtype(Subtype::Human)),
+            Filter::Subtype(Subtype::Werewolf),
+            Filter::Whose(&Players::You),
+        ]))),
+        when: When::Never,
+    };
+    assert_eq!(
+        render_ability(&Ability::rule_change(&STAYS)),
+        "Non-Human Werewolves you control can't transform."
+    );
 }

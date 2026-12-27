@@ -23,6 +23,7 @@ mod number;
 mod permanents;
 mod set;
 mod spell;
+mod spell_cap;
 mod targeting;
 mod unchecked;
 pub(crate) use number::number;

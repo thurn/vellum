@@ -7,6 +7,7 @@ use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::Permanents;
 
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
@@ -42,6 +43,7 @@ pub(super) fn colors<L: Layout>(
     if let Protection::ColorsOf(&objects) = from {
         return Ok(Protections::from_colors(run.scene().colors_of(objects)));
     }
+    let chosen = run.chosen_value();
     let you = run.resolution().entry.controller();
     let (game, resolution) = run.resolving();
     if matches!(from, Protection::From(Filter::Chosen(ChosenKind::CardType))) {
@@ -56,6 +58,13 @@ pub(super) fn colors<L: Layout>(
             unreachable!("a card type is chosen as a card type")
         };
         return Ok(Protections::from_types(CARD_TYPES[usize::from(n)].0));
+    }
+    // "You and each permanent you control gain protection from the color of your choice": one
+    // color, which the change to the player chose just before.
+    if from == Protection::ChosenColor
+        && let Some(ChosenValue::Color(color)) = chosen
+    {
+        return Ok(Protections::from_colors(color));
     }
     let kind = if from == Protection::ColorlessOrChosenColor {
         ChosenKind::ColorOrColorless
@@ -72,6 +81,39 @@ pub(super) fn colors<L: Layout>(
     } else {
         Protections::from_colors(color)
     })
+}
+
+/// Has the controller of what is resolving choose the color that a player gains protection from,
+/// unless this resolution chose one (see CR 608.2d), and keeps it for the change to the player and
+/// for the instructions after it.
+#[cold]
+#[inline(never)]
+pub(super) fn choose_for_players<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<(), Stop> {
+    if matches!(run.chosen_value(), Some(ChosenValue::Color(_))) {
+        return Ok(());
+    }
+    let you = run.resolution().entry.controller();
+    let (game, resolution) = run.resolving();
+    let color = choices::catalog(game, resolution, you, ChosenKind::Color, Bitboard::EMPTY)?;
+    run.remember_chosen(color);
+    Ok(())
+}
+
+/// The colors that `from` names for a player as a resolving effect gives them protection
+/// ([`vellum_card::Governed::PlayerProtection`]): the one chosen by [`choose_for_players`], or
+/// those its words name. The card table refuses an effect that gives any other quality.
+#[cold]
+#[inline(never)]
+pub(super) fn of_players<L: Layout>(run: &mut Run<'_, '_, L>, from: Protection) -> Colors {
+    if let Protection::ColorWords(colors) = from {
+        let (game, resolution) = run.resolving();
+        return colors.read(&resolution.words(game));
+    }
+    if let Some(ChosenValue::Color(color)) = run.chosen_value() {
+        color
+    } else {
+        Colors::NONE
+    }
 }
 
 impl<L: Layout> crate::interpret::Scene<'_, L> {

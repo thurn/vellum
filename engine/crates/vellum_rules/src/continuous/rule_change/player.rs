@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{Governed, HandSize, ManaColor, PlayerRules, Protection, UnspentMana};
+use vellum_card::{Colors, Governed, HandSize, ManaColor, PlayerRules, Protection, UnspentMana};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::{maker_of, merged_rules, object_rules, own_condition_holds};
@@ -141,6 +141,20 @@ pub(crate) fn player_protection_maker<L: Layout>(
     found.map(|(slot, _)| slot)
 }
 
+/// The colors that each resolved effect in force gives `player` protection from, which it settled
+/// as it began ([`vellum_kernel::effects::Continuous::RuleBy`]), with the card of the effect.
+#[cold]
+#[inline(never)]
+pub(crate) fn started_protections<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> impl Iterator<Item = (L::Card, Colors)> {
+    // Of the changes to players themselves, only protection keeps a number.
+    s.started_rule_sources(player, t.rules_of(RuleKind::Player))
+        .map(|(card, colors)| (card, u8::try_from(colors).map_or(Colors::NONE, Colors)))
+}
+
 /// What gives `player` the protection from `threat`, which `by` controls, that
 /// [`protected_from`] finds:
 /// the first permanent whose static ability does, or else (as the error) the card of the first
@@ -172,11 +186,11 @@ pub(crate) fn protection_giver<L: Layout>(
                 && own_condition_holds(s, t, slot, id)
         })
     });
-    let permanent = permanent
-        .map(|(slot, _)| slot)
+    let found = permanent
+        .map(|(slot, _)| Ok(slot))
         .or_else(|| player_protection_giver(s, t, player, threat));
-    if let Some(slot) = permanent {
-        return Some(Ok(slot));
+    if found.is_some() {
+        return found;
     }
     s.effects()
         .iter()

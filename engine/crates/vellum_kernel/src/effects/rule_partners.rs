@@ -67,6 +67,27 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The card that started each resolved effect that makes one of `among` for `player` now and
+    /// keeps a number ([`Continuous::RuleBy`]), with that number: the colors, as a set of
+    /// [`vellum_card::Colors`], of each "you gain protection from the color of your choice".
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
+    #[cold]
+    #[inline(never)]
+    pub fn started_rule_sources(
+        &self,
+        player: Seat,
+        among: Rules,
+    ) -> impl Iterator<Item = (L::Card, u32)> + '_ {
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| {
+            let Payload::RuleBy(_, by) = e.payload else {
+                return None;
+            };
+            let (whose, rule) = e.player_rule()?;
+            (whose == player && among.contains(rule)).then_some((e.source, by))
+        })
+    }
+
     /// The number that the last effect to begin of those that make one of `among` for `player`
     /// began with ([`Continuous::RuleBy`]), or `None` while no effect makes one: of two effects
     /// that each say who chooses how a player's creatures block, the later one is obeyed.

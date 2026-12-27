@@ -8,6 +8,7 @@ use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
 use super::super::rule_change::{Spelled, accepts_spelled, total_after};
+use super::super::settled_protection;
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, would_be_the_nth};
 use crate::fixed::Full;
@@ -54,7 +55,8 @@ pub(super) fn add<L: Layout>(
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
 /// as that spell"), or the number of the card name just chosen, whose spells it stops
 /// ([`Named::SpellChosen`]), or the spells that its controller may have cast this turn in all
-/// ([`Governed::MoreSpellsThisTurn`]), or the number that the creatures it stops from blocking are
+/// ([`Governed::MoreSpellsThisTurn`]), or the colors that a player gains protection from
+/// ([`Governed::PlayerProtection`]), or the number that the creatures it stops from blocking are
 /// compared with ("with power less than or equal to that number"). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
 /// effect requires information from the game (such as the number of creatures on the battlefield),
@@ -84,6 +86,10 @@ pub(in super::super) fn amount<L: Layout>(
     } else if let Governed::ChooseBlocks(chooser) = rule.what {
         // The seat of the player who chooses, which `combat::chooser` reads.
         return Ok(run.one(chooser).map(|player| u32::from(player.get()) + 1));
+    } else if let Governed::PlayerProtection(from) = rule.what {
+        // The colors, as a set, which `replacement::protection` reads.
+        let colors = settled_protection::of_players(run, from);
+        return Ok(Some(colors.0.into()));
     } else if let Governed::CastSpells(filter) = rule.what
         && filter.is_mana_value_of_that_spell()
     {

@@ -48,18 +48,7 @@ impl RuleKind {
                 for_players(RuleKind::CantEnterFromZone)
             }
             (Governed::SpellCap { spells, limit }, When::Never) => {
-                if spells == Filter::Any
-                    || matches!(spells, Filter::Not(&Filter::Types(types))
-                        if types == vellum_card::Types::CREATURE && limit <= 1)
-                    || matches!(
-                        spells,
-                        Filter::SubtypeWord(_) | Filter::Not(&Filter::SubtypeWord(_))
-                    )
-                {
-                    for_players(RuleKind::SpellCap)
-                } else {
-                    Err(Unchecked::Filter)
-                }
+                super::spell_cap::of_spell_cap(rule.players, spells, limit)
             }
             // A resolving effect may say it of the player it targets, "Target player can't cast
             // spells this turn", of the one an event named, or of its target's owner. A static ability may say it of
@@ -228,8 +217,8 @@ impl RuleKind {
             (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantCrew)
             }
-            (Governed::Transform(Objects::This | Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantTransform)
+            (Governed::Transform(permanents), When::Never) => {
+                super::permanents::of_transforming(permanents).and_then(for_controller)
             }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {

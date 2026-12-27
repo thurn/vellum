@@ -2,12 +2,15 @@
 //! value 3 or greater", "protection from each of your opponents".
 
 use super::Ctx;
-use super::words::{colors_in_pair_order, list, plural, supertypes, types};
+use super::filters::Kind;
+use super::words::{colors_in_pair_order, duration_suffix, list, plural, supertypes, types};
 use crate::ability::Ability;
 use crate::characteristics::{Colors, Keywords, Subtype};
 use crate::continuous::ChosenKind;
-use crate::continuous::{Governed, Modification, PlayerRules, Protection, SparedAuras};
-use crate::effect::{Comparison, Objects, Players};
+use crate::continuous::{
+    Duration, Governed, Modification, PlayerRules, Protection, RuleChange, SparedAuras,
+};
+use crate::effect::{Comparison, Effect, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 
@@ -79,6 +82,64 @@ impl Ctx {
         let have = if who == "you" { "have" } else { "has" };
         let protection = self.protection(from, SaidBy::Static);
         format!("{who} {have} {protection}")
+    }
+
+    /// "You gain protection from the color of your choice until end of turn": of a resolving effect.
+    pub(super) fn gained_protection(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        let Governed::PlayerProtection(from) = rule.what else {
+            return None;
+        };
+        let who = self.player(rule.players);
+        let gain = if who == "you" { "gain" } else { "gains" };
+        let protection = self.protection(from, SaidBy::Resolving);
+        let suffix = duration_suffix(duration, &self.this);
+        Some(format!("{who} {gain} {protection}{suffix}"))
+    }
+
+    /// "You and each permanent you control gain protection from the color of your choice until end
+    /// of turn": the change to the player and the one to the permanents share one color.
+    pub(super) fn gain_protection_together(
+        &mut self,
+        first: &Effect,
+        second: &Effect,
+    ) -> Option<String> {
+        let Effect::ChangeRule {
+            rule:
+                RuleChange {
+                    players: Players::You,
+                    what: Governed::PlayerProtection(from),
+                    ..
+                },
+            duration,
+        } = *first
+        else {
+            return None;
+        };
+        let Effect::Modify {
+            objects:
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+            modifications: [Modification::AddProtection(given)],
+            duration: as_long,
+        } = *second
+        else {
+            return None;
+        };
+        if given != from || duration != as_long {
+            return None;
+        }
+        let permanent = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        let protection = self.protection(*from, SaidBy::Resolving);
+        let suffix = duration_suffix(duration, &self.this);
+        Some(format!(
+            "you and each {permanent} gain {protection}{suffix}"
+        ))
     }
 
     /// "You and creatures you control have protection from the chosen card type." and "You and
@@ -194,9 +255,7 @@ impl Ctx {
                 Comparison::LessThan => format!("mana value less than {n}"),
                 Comparison::Prime => "prime mana values".to_owned(),
             },
-            other => self
-                .noun(other, super::filters::Kind::Permanent)
-                .plural(super::filters::Kind::Permanent),
+            other => self.noun(other, Kind::Permanent).plural(Kind::Permanent),
         }
     }
 }

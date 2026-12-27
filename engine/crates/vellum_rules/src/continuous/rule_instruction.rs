@@ -2,10 +2,11 @@
 //!
 //! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
-use vellum_card::{Governed, Named, Objects, Players, RuleChange};
+use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::filter;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -14,12 +15,29 @@ use crate::state::{Continuous, Duration};
 
 use super::rule_change::named;
 use super::{
-    bound, change_rule_about, change_rule_by, chosen, combat_rules, lasting, spell_cost, start,
+    bound, change_rule_about, change_rule_by, chosen, combat_rules, lasting, settled_protection,
+    spell_cost, start,
 };
 
 /// [`Effect::ChangeRule`](vellum_card::Effect::ChangeRule): "[Rule change] [duration]"
 /// (see CR 613.11): [`change_rule`], for as long as the card says. The outcome is that it did.
+/// "You gain protection from the color of your choice" has its controller choose first.
 pub(crate) fn change_rule_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    duration: vellum_card::Duration,
+) -> Result<Outcome<L>, Stop> {
+    if matches!(
+        rule.what,
+        Governed::PlayerProtection(Protection::ChosenColor)
+    ) {
+        settled_protection::choose_for_players(run)?;
+    }
+    Ok(started(run, rule, duration)?)
+}
+
+/// [`change_rule_instruction`] once what its controller chooses is chosen.
+fn started<L: Layout>(
     run: &mut Run<'_, '_, L>,
     rule: &'static RuleChange,
     duration: vellum_card::Duration,

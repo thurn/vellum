@@ -1,0 +1,172 @@
+//! What an Aura that enchants a player says of that player: "If a source would deal damage to
+//! enchanted player, it deals double that damage to that player instead", as Curse of Bloodletting
+//! does, and "Enchanted player can't cast more than one spell each turn", as Curse of Exhaustion
+//! does. "Enchanted player" is whoever the Aura is attached to (see CR 303.4b), whoever controls it.
+
+use vellum_card::prelude::{
+    Ability, CardDef, DamageMatch, Face, Filter, Governed, ManaCost, Players, Recipients,
+    RuleChange, Subtype, Subtypes, TargetSpec, Types, When, card, damage_times,
+};
+
+use super::LAND;
+use super::cast::{Game, cast};
+use crate::facade::ids::{Seat, Slot};
+use crate::facade::replacement::event::Recipient;
+use crate::facade::state::Zone;
+use crate::facade::{CardTable, Decklist, Opt, Profile};
+
+static TO_ENCHANTED_PLAYER: DamageMatch = DamageMatch {
+    to: Some(Recipients::Players(Players::Enchanted)),
+    ..DamageMatch::ANY
+};
+
+const CURSE: Face = Face::EMPTY
+    .cost(ManaCost::NONE)
+    .types(Types::ENCHANTMENT)
+    .subtypes(Subtypes::of(&[Subtype::Aura]));
+
+static DOUBLES: CardDef = card(
+    "Test Doubling Curse",
+    &[CURSE.abilities(&[
+        Ability::spell().target(&TargetSpec::player()),
+        Ability::replacing(&damage_times(&TO_ENCHANTED_PLAYER, 2)),
+    ])],
+);
+
+static CAPS: CardDef = card(
+    "Test Capping Curse",
+    &[CURSE.abilities(&[
+        Ability::spell().target(&TargetSpec::player()),
+        Ability::rule_change(&RuleChange {
+            players: Players::Enchanted,
+            what: Governed::SpellCap {
+                spells: Filter::Any,
+                limit: 1,
+            },
+            when: When::Never,
+        }),
+    ])],
+);
+
+static BEAR: CardDef = card(
+    "Test Free Bear",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)],
+);
+
+static SPARK: CardDef = card(
+    "Test Spark",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DOUBLES, &CAPS, &BEAR, &SPARK]);
+
+const DECK: &Decklist = &[
+    (20, LAND.name),
+    (3, DOUBLES.name),
+    (2, CAPS.name),
+    (4, BEAR.name),
+    (4, SPARK.name),
+];
+
+fn game() -> Game {
+    Game::with(&CARDS, DECK, Profile::EXACT)
+}
+
+/// The active player casts `curse` on `player`, and it resolves.
+fn enchant(g: &mut Game, curse: &CardDef, player: Seat) -> Slot {
+    let caster = g.s.turn().active();
+    let slot = g.give(caster, curse.name, Zone::Hand);
+    g.pick(cast(slot));
+    g.pick(Opt::Player(player));
+    g.pass_both();
+    assert_eq!(g.s.object(slot).enchanted_player(), Some(player));
+    slot
+}
+
+/// How much `amount` damage from `source` to `to` outside combat comes to.
+fn deal(g: &mut Game, source: Slot, to: Recipient, amount: u8) -> u8 {
+    let source = g.s.object_ref(source);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::combat::damage::deal(&mut game, source, to, amount, false).unwrap()
+}
+
+/// `player` casts a free instant, which resolves.
+fn spark(g: &mut Game, player: Seat) {
+    let slot = g.give(player, SPARK.name, Zone::Hand);
+    g.pick(cast(slot));
+    g.pass_both();
+}
+
+#[test]
+fn damage_to_the_enchanted_player_alone_is_doubled() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, BEAR.name, Zone::Battlefield);
+    let theirs = g.give(them, BEAR.name, Zone::Battlefield);
+    let curse = enchant(&mut g, &DOUBLES, them);
+    // Whoever controls the source.
+    assert_eq!(deal(&mut g, mine, Recipient::Player(them), 3), 6);
+    assert_eq!(deal(&mut g, theirs, Recipient::Player(them), 1), 2);
+    // Neither the Aura's controller nor the enchanted player's permanents.
+    assert_eq!(deal(&mut g, theirs, Recipient::Player(me), 3), 3);
+    let bear = Recipient::Permanent(g.s.object_ref(theirs));
+    assert_eq!(deal(&mut g, mine, bear, 1), 1);
+    g.s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        curse,
+        Zone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    assert_eq!(deal(&mut g, mine, Recipient::Player(them), 3), 3);
+}
+
+/// See CR 616.1: each of the two applies in turn, so together they quadruple.
+#[test]
+fn two_curses_on_one_player_quadruple_damage() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(me, BEAR.name, Zone::Battlefield);
+    enchant(&mut g, &DOUBLES, them);
+    enchant(&mut g, &DOUBLES, them);
+    enchant(&mut g, &DOUBLES, me);
+    assert_eq!(deal(&mut g, bear, Recipient::Player(them), 2), 8);
+    assert_eq!(deal(&mut g, bear, Recipient::Player(me), 2), 4);
+}
+
+#[test]
+fn the_enchanted_player_alone_casts_one_spell_each_turn() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    enchant(&mut g, &CAPS, them);
+    // The Aura's controller goes on casting spells.
+    spark(&mut g, me);
+    spark(&mut g, me);
+    g.main(them);
+    let (first, second) = (
+        g.give(them, SPARK.name, Zone::Hand),
+        g.give(them, BEAR.name, Zone::Hand),
+    );
+    assert!(g.offers_cast(first) && g.offers_cast(second));
+    g.pick(cast(first));
+    g.pass_both();
+    assert!(!g.offers_cast(second));
+}
+
+/// A spell cast earlier in the turn counts, though the Aura was not on the battlefield then.
+#[test]
+fn a_spell_cast_before_the_aura_entered_counts() {
+    let mut g = game();
+    let me = g.me;
+    spark(&mut g, me);
+    enchant(&mut g, &CAPS, me);
+    let next = g.give(me, SPARK.name, Zone::Hand);
+    assert!(!g.offers_cast(next));
+}
