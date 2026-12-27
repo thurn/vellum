@@ -24,7 +24,7 @@ pub(super) struct SavedVerdict {
 #[derive(Default)]
 pub(super) struct Owes {
     /// For each check, how many seconds after its last recheck began it was done.
-    took: HashMap<CheckName, f64>,
+    pub(super) took: HashMap<CheckName, f64>,
     /// Whether some checks have never been timed, because no recheck has run to its end.
     untimed: bool,
     /// Whether only the landing's first recheck has been timed, and its checks had begun. Its time
@@ -110,6 +110,28 @@ impl Turns {
     ) {
         for check in checks {
             self.owes.took.remove(check);
+        }
+    }
+
+    /// Notes that no later pass runs `checks`, which the gate had left to the replay and which are
+    /// now cleared. The time they took then says nothing about the next recheck: when nothing
+    /// else is owed, the next pass only pushes, and may keep the lease for that. On December 27,
+    /// 2026 passes were refused a turn for the 271 seconds of checks that had cost them the tip.
+    pub(in crate::land) fn settled<'a>(&mut self, checks: impl Iterator<Item = &'a CheckName>) {
+        let mut any = false;
+        for check in checks {
+            any = true;
+            self.owes.took.remove(check);
+            self.verdicts.remove(check);
+        }
+        if !any {
+            return;
+        }
+        let rest = self.owes.took.values().copied().reduce(f64::max);
+        self.recheck_s = Some(rest.unwrap_or(0.0));
+        if rest.is_none() {
+            self.outlasted = false;
+            self.cut_off = false;
         }
     }
 

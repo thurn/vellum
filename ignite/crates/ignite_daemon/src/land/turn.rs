@@ -99,10 +99,7 @@
 //! passes again, unless the turn was cut off at its limit (see above).
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::thread;
 use std::time::Duration;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
@@ -122,7 +119,6 @@ use super::turn_cores::Marked;
 use super::{Landing, Stop, line, stop};
 use crate::checks::GateRun;
 use crate::server::Context;
-use crate::steps;
 
 /// The passes a landing loses before it takes a turn, unless [`Turns::lost_passes`] says fewer.
 const LOST_PASSES: u32 = 2;
@@ -622,50 +618,6 @@ impl Turns {
             TURN_LIMIT_S / 60.0
         )
     }
-
-    /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches its
-    /// limit. `Ok(None)` when it was stopped so; the turn has then ended. Without a
-    /// turn, or on a thread no activity runs, which cannot be stopped, `work` just runs. Work
-    /// that ends the turn itself (see [`Turns::end`]) is not stopped after that.
-    pub(super) fn limited<T, E>(
-        &self,
-        ctx: &Context,
-        work: impl FnOnce() -> std::result::Result<T, E>,
-    ) -> std::result::Result<Option<T>, E> {
-        let Some(activity) = steps::current().filter(|_| self.has_turn()) else {
-            return work().map(Some);
-        };
-        let over = AtomicBool::new(false);
-        let (done, ended) = mpsc::channel::<()>();
-        let (watched, slot) = (&*activity, &over);
-        let result = thread::scope(|scope| {
-            scope.spawn(move || {
-                while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
-                    if watched.stop_requested() {
-                        return;
-                    }
-                    let turn = self.turn();
-                    let Some(began) = turn.as_ref().map(|turn| turn.began) else {
-                        return;
-                    };
-                    if ctx.clock.now().seconds_since(began) >= TURN_LIMIT_S {
-                        slot.store(watched.stop_itself(), Ordering::SeqCst);
-                        return;
-                    }
-                }
-            });
-            let result = work();
-            drop(done);
-            result
-        });
-        // A stop that someone else asked for stays, and the landing answers as stopped. Work
-        // that finished before it saw the stop counts.
-        if over.load(Ordering::SeqCst) && activity.withdraw_own_stop() && result.is_err() {
-            self.end();
-            return Ok(None);
-        }
-        result.map(Some)
-    }
 }
 
 impl Landing {
@@ -788,6 +740,8 @@ impl Landing {
 }
 
 mod begin;
+mod limited;
 pub(in crate::land) mod read;
+pub(super) use limited::AtLimit;
 #[cfg(test)]
 mod tests;

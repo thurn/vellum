@@ -4785,5 +4785,10 @@
     "label": "The `engine-scenario` and `engine-cli` build products now declare `grows = true` so Cargo starts immediately on available cores and expands through its jobserver, and every set crate (`cards_*`) compiles with `codegen-units = 1` in `[profile.test]` instead of splitting each of the 44 parallel set crates into 16 ThinLTO units. On paired `-j 4` rebuilds of all 44 set crates plus `vellum_cards` and `vellum_scenario` (136 units), build time dropped from 70.70 s wall / 231.36 CPU-s (234.99 s wall under contention without `grows`) to 65.71 s wall / 226.02 CPU-s (60.31 s wall / 194.50 CPU-s unloaded), with `vellum_cards` compile+link dropping from 13.8 s to 8.2 s and identical `vellum_scenario sources` output.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing's recheck of only the checks that its gate left to the replay runs to its end when `staging` moves, and frees the lease instead of stopping when it outlasts a turn. The next pass then only pushes, so one landing no longer compiles the scenario runner again in each lost pass.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

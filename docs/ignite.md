@@ -4043,6 +4043,19 @@ pass waits for the lease, although it has lost only one pass and another landing
 may hold the lease. Any other landing asks for a turn after one lost pass only
 when the lease is free.
 
+A check that the gate left to the replay because it could not judge it at its
+older base is different: the landing drops it once it passes on any replay. So a
+recheck of only such checks, once begun, runs to its end although `staging`
+moves, and the next pass only pushes, with the lease of the lost push. If the
+recheck outlasts the landing's turn, the lease is freed at 4 minutes and the
+recheck goes on without it. The time such a check took rules no later turn out.
+These rechecks used to be ended like the others. On December 27, 2026, while a
+card reached `staging` every few minutes, one landing lost seven passes. Five of
+those rechecks were ended or cut off, and each compiled the scenario runner
+again, before one finished and found that the check failed on `staging` too. A
+repair, a held check, a check of `recheck_on_overlap` and a build family are
+still judged on the commit that is pushed.
+
 No landing by verdict takes a turn for its first pass, although most lost passes
 are first passes: 23 of the 35 that cloud landings lost from 11:30 AM to 2:40 PM
 Pacific on 2026-12-23 were lost before a turn was allowed, against 10 while

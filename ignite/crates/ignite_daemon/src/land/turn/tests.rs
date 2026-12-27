@@ -131,3 +131,31 @@ fn a_recheck_ended_after_its_listing_is_a_lost_pass_without_a_measure_twice_in_a
     turns.note_recheck(200.0);
     assert!(turns.may_skip());
 }
+
+/// A check that a later pass does not run again rules no turn out, but one that is still owed does.
+#[test]
+fn settled_checks_say_nothing_about_the_next_recheck() {
+    let check = |name: &str| name.parse::<CheckName>().unwrap();
+    let mut turns = Turns::default();
+    // The time of a first recheck alone rules nothing out.
+    turns.note_recheck(500.0);
+    turns.note_recheck(500.0);
+    turns.over_limit("recheck");
+    turns.owes.took.insert(check("unit:left"), 500.0);
+    turns.owes.took.insert(check("unit:owed"), 300.0);
+    turns.settled([check("unit:left")].iter());
+    assert_eq!(turns.recheck_limit(), Limit::TooLong(300.0));
+    turns.settled([check("unit:owed")].iter());
+    assert_eq!(turns.recheck_limit(), Limit::Turn);
+    assert_eq!(turns.lost_passes(), 1);
+}
+
+#[test]
+fn only_checks_that_have_to_run_on_the_pushed_commit_are_ended_for_a_moved_tip() {
+    let turns = Turns::default();
+    let stops = (Heeds::Always, true, AtLimit::Stops);
+    assert_eq!(turns.rules(true, false), stops);
+    let goes_on = (Heeds::BeforeItBegins, false, AtLimit::FreesLease);
+    assert_eq!(turns.rules(true, true), goes_on);
+    assert_eq!(turns.rules(false, false).0, Heeds::Nothing);
+}

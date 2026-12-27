@@ -6,8 +6,11 @@ use ignite_core::protocol::client::Exit;
 use super::super::world_with_checks;
 use super::rebased::judged;
 use super::recheck::{free_landing_tree, landing_tree_busy_for};
+use super::turn::{LONG_S, other_lands};
 use super::{World, base_of, broken_b, in_verdict_mode};
 use crate::land::env::LandTrees as _;
+use crate::land::tests::watch::in_activity;
+use crate::steps;
 
 /// The check is fixed at the tip, so it passes on the replay. Nothing is filed against the old
 /// base, and the rest of the gate is not run at another commit.
@@ -313,6 +316,132 @@ fn a_check_left_to_the_replay_is_not_run_again_after_passing_on_a_replay() {
         "unit:both passed on pass 1's replay and must not run again on pass 2: {ran:?}"
     );
     assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// The checks each recheck ran.
+fn rechecks(world: &World) -> Vec<Vec<String>> {
+    let runs = world.gate.checks_runs.lock().unwrap();
+    runs.iter().map(|(_, ran)| ran.clone()).collect()
+}
+
+/// `staging` changes an input of the check in every recheck, and each takes longer than a turn.
+/// A pass of the check on any replay counts, so the first recheck is not ended, and the second
+/// pass runs nothing. It begins with the lease of the lost push, so it cannot lose the tip again.
+#[test]
+fn a_long_recheck_of_checks_left_to_the_replay_is_not_ended_for_a_moved_tip() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let runs = std::sync::atomic::AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        let n = runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        assert!(other_lands(&hub, &git, n));
+        clock.advance(LONG_S);
+        let activity = steps::current().expect("the landing's activity");
+        // A watcher that is wrong stops the recheck within this time.
+        assert!(!activity.wait_stop_requested(std::time::Duration::from_millis(500)));
+    });
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!activity.stop_requested());
+    assert_eq!(rechecks(&world), [["unit:both"]], "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    let last = world.hub.acquired.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((&last["turn"], &last["lost"]), (&true.into(), &1.into()));
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// Listing such a check can build for minutes. The check then begins although `staging` has
+/// changed what it reads, because the next pass would have to build again to get as far.
+#[test]
+fn a_check_left_to_the_replay_begins_although_staging_moved_during_its_listing() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    // Only the first of these happens, because the second pass has nothing to list.
+    let mut hooks = world.gate.on_replay_listing.lock().unwrap();
+    for n in [1, 2] {
+        let (clock, git, hub) = (world.clock.clone(), world.git.clone(), world.hub.clone());
+        hooks.push_back(Box::new(move || {
+            clock.advance(60.0);
+            assert!(other_lands(&hub, &git, n));
+        }));
+    }
+    drop(hooks);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(rechecks(&world), [["unit:both"]], "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+}
+
+/// Two passes are lost to an overlap check, so the third is the landing's turn. The check left to
+/// the replay outlasts it. The lease is free again at the limit, and the check still finishes.
+#[test]
+fn a_check_left_to_the_replay_that_outlasts_a_turn_frees_the_lease_and_goes_on() {
+    let mut world = in_verdict_mode(world_with_checks(vec![
+        ("unit:both", vec!["a.txt", "b.txt"]),
+        ("lint:size", vec!["d.txt", "c.txt"]),
+    ]));
+    world.ctx.config.land.recheck_on_overlap = vec!["lint:size".parse().unwrap()];
+    let incomplete = ("unit:both", "b.txt", "no-calibration");
+    world.gate.incomplete_by.lock().unwrap().push(incomplete);
+    world
+        .git
+        .land_other(&[("b.txt", "no-calibration"), ("d.txt", "old")]);
+    world.hold("tree-01", "t.1", "local_a", &[("d.txt", "mine")]);
+    world
+        .git
+        .land_other(&[("b.txt", "fixed"), ("d.txt", "theirs")]);
+    let merged =
+        std::iter::repeat_with(|| super::super::repo::edits(&[("d.txt", "both")])).take(20);
+    let mut repo = world.git.repo.lock().unwrap();
+    repo.replay_merges.extend(merged);
+    drop(repo);
+    let mut hooks = world.gate.on_replay_listing.lock().unwrap();
+    for n in ["1", "2"] {
+        let (git, hub) = (world.git.clone(), world.hub.clone());
+        hooks.push_back(Box::new(move || {
+            assert!(hub.other_takes("staging", || {
+                git.land_other(&[("c.txt", n)]);
+            }));
+        }));
+    }
+    drop(hooks);
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let runs = std::sync::atomic::AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        // The overlap check runs first in the turn, and then the check left to the replay.
+        if runs.fetch_add(1, std::sync::atomic::Ordering::SeqCst) != 1 {
+            return;
+        }
+        assert_eq!(hub.turns_taken(), 1);
+        // The lease has also expired by then, so the hub may note its release as one of a holder
+        // that has left.
+        let freed = || {
+            let own = |list: &[String]| list.iter().filter(|holder| *holder == "m-1:t.1").count();
+            own(&hub.released.lock().unwrap()) + own(&hub.left.lock().unwrap())
+        };
+        let before = freed();
+        clock.advance(LONG_S);
+        while freed() == before {
+            std::thread::yield_now();
+        }
+        let activity = steps::current().expect("the landing's activity");
+        assert!(!activity.stop_requested());
+        assert!(other_lands(&hub, &git, 3));
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let ran = rechecks(&world).concat();
+    let left = ran.iter().filter(|check| *check == "unit:both").count();
+    assert_eq!(left, 1, "{ran:?}: {}", reply.text);
+    assert!(reply.text.contains("in pass 4 ("), "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
 }
 
 /// The check cannot run on the replayed commit either, so nothing says that the change is right

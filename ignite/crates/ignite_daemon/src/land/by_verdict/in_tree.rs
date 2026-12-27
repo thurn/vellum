@@ -58,7 +58,9 @@ impl Landing {
     /// kept tree ends first, so that the lease is not held for a cold build. The held checks run
     /// first, and nothing else runs when one of them did not pass. A run on the replayed commit
     /// outside a turn gives up when `staging` has moved before it begins, or moves during it in a
-    /// way that makes it useless (see [`stale`]). `Ok(Err)` says why the pass ended first.
+    /// way that makes it useless (see [`stale`]). Checks whose pass counts on any tip
+    /// ([`Recheck::counts_on_any_tip`]) run to their end once begun. When they outlast a turn,
+    /// the lease is freed and they go on. `Ok(Err)` says why the pass ended first.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn verdicts_at(
         &self,
@@ -82,16 +84,14 @@ impl Landing {
         } else {
             TREE_WAIT_S
         };
-        let heeds = if *commit == candidate.head {
-            turns.heeds()
-        } else {
-            Heeds::Nothing
-        };
-        let skips = turns.may_skip();
+        let counts = *commit == candidate.head
+            && recheck.counts_on_any_tip(&ctx.config.land.recheck_on_overlap);
+        let (heeds, skips, at_limit) = turns.rules(*commit == candidate.head, counts);
+        let in_turn = turns.has_turn();
         let mut families = recheck.tree_families.to_vec();
         families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let mut partial_verdicts = Vec::new();
-        let ran = turns.limited(ctx, || {
+        let ran = turns.limited(ctx, at_limit, || {
             let mut moved = None;
             let replay = self
                 .wait_for_tree_at(ctx, &holder, &families, limit_s, |polls| {
@@ -131,6 +131,9 @@ impl Landing {
             }
             replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
         })?;
+        if counts && in_turn && !turns.has_turn() {
+            turns.still_due();
+        }
         match ran {
             None => {
                 turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);

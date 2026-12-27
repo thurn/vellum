@@ -118,6 +118,7 @@ use ignite_core::protocol::hub::{Landed, Reservation};
 use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::traits::{Error, Push, Rebase};
 
+use self::turn::AtLimit;
 use crate::checks::verbs::render;
 use crate::checks::{GateRun, RunOptions};
 use crate::server::{Context, Verb, error_reply};
@@ -470,7 +471,7 @@ impl Landing {
                 if set_aside {
                     let restore = off.checks_to_restore();
                     let judge = || self.judge_set_aside(ctx, &pass, &turns, &restore);
-                    let Some((judged, seconds)) = turns.limited(ctx, judge)? else {
+                    let Some((judged, seconds)) = turns.limited(ctx, AtLimit::Stops, judge)? else {
                         last_cause = turns.over_limit("checks");
                         continue;
                     };
@@ -543,7 +544,7 @@ impl Landing {
                     }
                     Ok(gated)
                 };
-                let gated = match turns.limited(ctx, gate)? {
+                let gated = match turns.limited(ctx, AtLimit::Stops, gate)? {
                     None => {
                         // What it set aside is still left out, so the next pass must judge it.
                         aside.end_pass(&mut turns);
@@ -603,7 +604,7 @@ impl Landing {
             // release family if the gate did not, so nothing but a push is left after the
             // landing's own push (see `release`).
             let mut gated = gated;
-            let judged = turns.limited(ctx, || {
+            let judged = turns.limited(ctx, AtLimit::Stops, || {
                 self.require_repairs(ctx, &gate_tree, &options, &repairs, &gated)?;
                 let history = expressed.is_none().then_some(&gate_history);
                 let verdict =

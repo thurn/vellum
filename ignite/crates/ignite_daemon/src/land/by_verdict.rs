@@ -639,6 +639,7 @@ impl Landing {
                         }
                     })? {
                     recheck::Checked::Ready(lines, passes, cleared) => {
+                        turns.settled(left_to_replay.iter().filter(|c| cleared.contains(c)));
                         left_to_replay.retain(|check| !cleared.contains(check));
                         (replay_lines, replay_passes) = (lines, passes);
                     }

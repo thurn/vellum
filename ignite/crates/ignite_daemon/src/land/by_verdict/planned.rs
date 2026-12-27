@@ -46,6 +46,23 @@ impl Recheck<'_> {
         self.held.is_empty() && self.judges_nothing()
     }
 
+    /// Whether a pass of every check it runs counts wherever `staging` is by then.
+    ///
+    /// The gate left these checks to the replay because it could not judge them at its older base.
+    /// The landing drops each one that passes on any replay, so a commit that lands meanwhile
+    /// sends none of them back. A check of `overlap` (`recheck_on_overlap`), a repair, a held
+    /// check and a build family are all judged on the commit that is pushed.
+    pub(super) fn counts_on_any_tip(&self, overlap: &[CheckName]) -> bool {
+        !self.checks.is_empty()
+            && self.families.is_empty()
+            && self.held.is_empty()
+            && self.repairs.is_empty()
+            && self
+                .checks
+                .iter()
+                .all(|check| self.left.contains(check) && !overlap.contains(check))
+    }
+
     /// Whether only the held checks run.
     pub(super) fn judges_nothing(&self) -> bool {
         self.checks.is_empty() && self.families.is_empty()
