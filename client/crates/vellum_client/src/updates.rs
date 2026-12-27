@@ -39,6 +39,9 @@ pub(crate) fn start(
     wake: Option<Wakeup>,
     in_game_replays: Option<PathBuf>,
 ) -> Option<(Updater, SwapWatch)> {
+    if cfg!(feature = "test-no-updater") {
+        return None;
+    }
     let base = if data_dir.as_os_str().is_empty() {
         vellum_update::installed_base()?
     } else {
