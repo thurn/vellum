@@ -446,10 +446,11 @@ pub(super) fn specs_fillable<L: Layout>(
     }) && distinct::linked(specs).is_none_or(|n| {
         let words = printed_on(s, itself, source);
         distinct::fillable(s, t, specs, n, you, itself, x, source, words)
-            && restricted::pairable(s, t, specs, |spec| {
-                candidates_through(s, t, spec, you, itself, x, source, words)
-            })
-    })
+    }) && (!restricted::followed(specs)
+        || restricted::pairable(s, t, specs, |spec| {
+            let words = printed_on(s, itself, source);
+            candidates_through(s, t, spec, you, itself, x, source, words)
+        }))
 }
 
 /// The objects `ability` of the object in `slot`, which has one target, may target for `you`.
@@ -487,10 +488,10 @@ pub(super) fn targetable_through<L: Layout>(
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
         }) && distinct::linked(specs).is_none_or(|n| {
             distinct::fillable(s, t, specs, n, you, itself, x, source, words())
-                && restricted::pairable(s, t, specs, |spec| {
-                    candidates_through(s, t, spec, you, itself, x, source, words())
-                })
-        })
+        }) && (!restricted::followed(specs)
+            || restricted::pairable(s, t, specs, |spec| {
+                candidates_through(s, t, spec, you, itself, x, source, words())
+            }))
     })
 }
 
@@ -721,10 +722,12 @@ pub(super) fn options_with_limit<L: Layout>(
     let mut limit = u64::MAX;
     if spec.distinct || later {
         limit = distinct::announce(s, t, entry, c, itself, &mut set);
-        if let Some(Ok(specs)) = entry.ability_in(t).map(Ability::targets_or_modes) {
-            let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
-            restricted::narrow_shared(s, t, specs, c.spec.index(), candidates, &mut set);
-        }
+    }
+    if let Some(Ok(specs)) = entry.ability_in(t).map(Ability::targets_or_modes)
+        && (spec.distinct || later || restricted::followed(specs))
+    {
+        let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
+        restricted::narrow_shared(s, t, specs, c.spec.index(), candidates, &mut set);
     }
     if of_mode
         && let Some(modal) = entry

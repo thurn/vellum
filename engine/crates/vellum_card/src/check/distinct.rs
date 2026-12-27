@@ -4,7 +4,8 @@
 //! ([`TargetSpec::exactly_x`]).
 
 use super::{Checked, Malformed};
-use crate::ChosenKind;
+use crate::definition::Face;
+use crate::{CastingOption, ChosenKind};
 use crate::ability::{Ability, AbilityKind};
 use crate::effect::{Amount, Quality};
 use crate::filter::Filter;
@@ -38,6 +39,13 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
             while j < modal.modes[i].targets.len() {
                 if modal.modes[i].targets[j].one_each() {
                     return Err(ONE_EACH);
+                }
+                // A mode's targets are paired only where one is "another target".
+                let spec = &modal.modes[i].targets[j];
+                if spec.controlled_by_target.is_some() && !spec.distinct && !spec.optional {
+                    return Err(Malformed::NotYet(
+                        "a required target of that player's in a mode",
+                    ));
                 }
                 // The specs of all the chosen modes are numbered in one list, and this names a
                 // spec by its place in its own mode.
@@ -115,6 +123,49 @@ const fn chosen_values(targets: &[TargetSpec]) -> usize {
     values
 }
 
+/// Whether "another target for each time this spell was kicked" ([`TargetSpec::counts_kicks`])
+/// is said only where the rules read it: as the only target of a spell with multikicker, whose
+/// payments are announced before its targets.
+pub(super) const fn kicked_targets(face: &Face, ability: &Ability) -> Checked {
+    let mut multikicker = false;
+    let mut i = 0;
+    while i < face.casting.len() {
+        multikicker |= matches!(face.casting[i], CastingOption::Multikicker(_));
+        i += 1;
+    }
+    let allowed = multikicker && matches!(ability.kind(), AbilityKind::Spell);
+    if let Some(modal) = ability.modes() {
+        let mut mode = 0;
+        while mode < modal.modes.len() {
+            if any_counts_kicks(modal.modes[mode].targets) {
+                return Err(KICKED_TARGETS);
+            }
+            mode += 1;
+        }
+        return Ok(());
+    }
+    let targets = ability.targets();
+    if any_counts_kicks(targets) && !(allowed && targets.len() == 1) {
+        return Err(KICKED_TARGETS);
+    }
+    Ok(())
+}
+
+const KICKED_TARGETS: Malformed = Malformed::NotYet(
+    "a target for each kick anywhere but as the only target of a spell with multikicker",
+);
+
+const fn any_counts_kicks(targets: &[TargetSpec]) -> bool {
+    let mut i = 0;
+    while i < targets.len() {
+        if targets[i].counts_kicks() {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
 /// spell's own or one of its modes', those of an activated ability whose cost has {X} or a part
 /// paid with X objects, or those of "When this enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
@@ -177,11 +228,11 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
             return Err(Malformed::TargetsTogether);
         }
         // "That player controls" names the one player an earlier target chose, or the
-        // controller of the one permanent it chose, for one other permanent or for up to one.
+        // controller of the one permanent it chose, for one permanent or for up to one. A
+        // required one that is not "another" may be the earlier target's permanent again.
         if let Some(of) = targets[i].controlled_by_target
             && !((of as usize) < i
-                && (targets[i].distinct && one_permanent(&targets[i])
-                    || up_to_one_permanent(&targets[i]))
+                && (one_permanent(&targets[i]) || up_to_one_permanent(&targets[i]))
                 && names_one_player(&targets[of as usize]))
         {
             return Err(Malformed::TargetsTogether);

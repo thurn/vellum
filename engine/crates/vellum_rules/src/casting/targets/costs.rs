@@ -705,6 +705,21 @@ pub(in crate::casting) fn payable_counts<L: Layout>(
     Ok(counts)
 }
 
+/// Whether the spell on top of the stack can have `count` targets for its `spec`th target, chosen
+/// so that its cost is payable: where its kicks say how many targets it has, a number of kicks is
+/// no answer unless that many can be paid for (see CR 601.2c, see CR 601.2f).
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn payable_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    count: u8,
+) -> Result<bool, Full> {
+    completes_with(s, t, c, entry, Current::Exactly(count))
+}
+
 /// Whether the targets of the spell `entry` from its `spec`th on, with as many for that one as
 /// `current` says, can be chosen so that its cost is payable.
 #[allow(

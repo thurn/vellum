@@ -57,7 +57,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, total_cost};
 use super::steps::top;
-use super::targets::costs as target_costs;
+use super::targets::{costs as target_costs, target_options};
 
 /// The step after Phyrexian payment (or after X if there are no Phyrexian symbols): choosing
 /// how many times to pay replicate or multikicker, where the spell has such an option in a
@@ -309,13 +309,17 @@ fn max_replicates<L: Layout>(
     c: &Casting<L>,
 ) -> Result<L::Count, Full> {
     let entry = top(s);
-    let counter_limit = counter_limit(s, t, entry);
+    let targets = target_limit(s, t, c);
+    let limit = [counter_limit(s, t, entry), targets]
+        .into_iter()
+        .flatten()
+        .min();
     let payability = Payability::of(s, t, entry);
     let option_limit = <L::Queue<Opt<L>, OPTIONS> as Queue<_>>::CAPACITY
         .saturating_sub(1)
         .min(usize::from(u16::MAX));
     for count in 1..=option_limit as u64 + 1 {
-        if counter_limit.is_some_and(|limit| count > limit) {
+        if limit.is_some_and(|limit| count > limit) {
             return L::Count::try_from_u64(count - 1).ok_or_else(Full::here);
         }
         let chosen = Casting {
@@ -333,12 +337,46 @@ fn max_replicates<L: Layout>(
             }
             Err(full) => return Err(full),
         };
+        // Where the kicks say how many targets there are, those may cost more than one does.
+        let payable = payable
+            && (targets.is_none()
+                || !target_costs::priced(t)
+                || target_costs::payable_with(
+                    s,
+                    t,
+                    &chosen,
+                    entry,
+                    u8::try_from(count + 1).unwrap_or(u8::MAX),
+                )?);
         if !payable {
             return L::Count::try_from_u64(count - 1).ok_or_else(Full::here);
         }
     }
     // The next payment is affordable, but the decision cannot hold all the answers.
     Err(Full::here())
+}
+
+/// How often a spell with "another target for each time this spell was kicked" can be kicked:
+/// once less than it has legal targets, as each is different
+/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c), see CR 601.2b): "The same
+/// target can't be chosen multiple times for any one instance of the word “target” on the
+/// spell." `None` for every other spell.
+#[cold]
+#[inline(never)]
+fn target_limit<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Option<u64> {
+    let spec = super::steps::target_spec(s, t, top(s), c.spec)?;
+    if !spec.counts_kicks() {
+        return None;
+    }
+    Some(target_options(s, t, c).count(s).saturating_sub(1))
+}
+
+/// The targets a spell of `spec` kicked `times` times chooses, where the kicks say how many, so
+/// no number is asked ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c), see
+/// CR 601.2b).
+pub(super) fn kicked_targets(spec: &vellum_card::TargetSpec, times: u64) -> Option<u8> {
+    spec.counts_kicks()
+        .then(|| u8::try_from(times).map_or(u8::MAX, |times| times.saturating_add(1)))
 }
 
 /// How often the caster's counters pay `entry`'s replicate cost, if it is one of counters

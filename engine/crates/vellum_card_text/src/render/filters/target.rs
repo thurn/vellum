@@ -23,6 +23,36 @@ impl Ctx {
         }
     }
 
+    /// The clauses of `effect`, after "choose any target, then choose another target for each
+    /// time this spell was kicked" where its one target is such
+    /// ([`TargetSpec::counts_kicks`]). The effect then says "them".
+    pub(in crate::render) fn effect_after_choosing(&mut self, effect: &crate::Effect) -> Vec<String> {
+        let spec = match self.targets[..] {
+            [spec] if spec.counts_kicks() => spec,
+            _ => return self.effect(effect),
+        };
+        let noun = if spec.kind == TargetKind::PermanentOrPlayer
+            && spec.filter == TargetSpec::any_target().filter
+        {
+            "target".to_owned()
+        } else {
+            self.noun(spec.filter, Kind::Permanent)
+                .singular(Kind::Permanent)
+        };
+        let (first, another) = if noun == "target" {
+            ("any target".to_owned(), "another target".to_owned())
+        } else {
+            (format!("target {noun}"), format!("another target {noun}"))
+        };
+        self.mentioned[0] = true;
+        let mut clauses = self.effect(effect);
+        clauses.insert(
+            0,
+            format!("choose {first}, then choose {another} for each time this spell was kicked"),
+        );
+        clauses
+    }
+
     /// What one instance of the word "target" says, such as "target creature", "up to one
     /// other target nonland permanent" or "two target players"
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).

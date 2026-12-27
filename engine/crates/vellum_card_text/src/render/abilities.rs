@@ -278,7 +278,7 @@ impl Ctx {
     /// Rust body, which has no text to render.
     pub(super) fn body(&mut self, body: Behavior) -> Vec<String> {
         match body {
-            Behavior::Data(effect) => self.effect(effect),
+            Behavior::Data(effect) => self.effect_after_choosing(effect),
             Behavior::Custom(_) => vec!["[custom ability]".to_owned()],
         }
     }

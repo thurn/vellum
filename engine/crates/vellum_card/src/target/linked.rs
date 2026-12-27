@@ -36,8 +36,10 @@ impl TargetSpec {
     /// chosen again ([CR 115.3]): "If the spell or ability uses the word “target” in multiple
     /// places, the same object or player can be chosen once for each instance of the word
     /// “target” (as long as it fits the targeting criteria)." So a planeswalker that is also a
-    /// creature may be both. The spec must be optional ([`TargetSpec::up_to_one`]), so the earlier
-    /// target may be one that leaves it no choice. Chandra, Pyromaster and Soul of Shandalar.
+    /// creature may be both. With an optional spec ([`TargetSpec::up_to_one`]) the earlier target
+    /// may be one that leaves it no choice (Chandra, Pyromaster and Soul of Shandalar). With a
+    /// required one, only players who leave it a choice are offered, and their planeswalkers
+    /// (Searing Blaze).
     ///
     /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
     #[must_use]

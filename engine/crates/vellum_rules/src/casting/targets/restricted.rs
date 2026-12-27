@@ -36,6 +36,15 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
         || spec.follows().is_some()
 }
 
+/// Whether one of `specs` must be chosen and follows another ([`TargetSpec::follows`]), so that
+/// the earlier one is offered only what leaves it a choice ([`pairable`], [`narrow_shared`]).
+/// The two need not be "another target": Searing Blaze's creature may be the planeswalker.
+#[inline]
+pub(super) fn followed(specs: &[TargetSpec]) -> bool {
+    specs.len() > 1
+        && (specs.iter()).any(|spec| spec.follows().is_some() && spec.required() > 0)
+}
+
 /// The object chosen for the spec `of` of `entry`, while it is still that object.
 fn chosen_object<L: Layout>(s: &State<L>, entry: &StackEntry<L>, of: u8) -> Option<L::Slot> {
     placed(entry.targets.as_slice())
