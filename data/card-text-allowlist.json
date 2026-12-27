@@ -13095,5 +13095,24 @@
       "dealt"
     ],
     "order": "deal, deal -> deal"
+  },
+  "Trickbind": {
+    "reason": "wording",
+    "note": "\"That permanent's activated abilities\" names the sources of the countered ability, which exist only if a permanent's ability was countered.",
+    "missing": [
+      "countered",
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Tromp the Domains": {
+    "reason": "wording",
+    "note": "\"+X/+X, where X is the number of basic land types\" is the same bonus as +1/+1 for each one.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "+x/+x"
+    ]
   }
 }
