@@ -358,7 +358,13 @@ impl Ctx {
             .filter(|&(i, _)| colors.0 & (1 << i) != 0)
             .map(|(_, &color)| symbol(color).to_owned())
             .collect();
-        if let Amount::Count(objects) = amount {
+        if amount == Amount::DestroyedThisWay {
+            let words = format!(
+                "{} for each permanent destroyed this way",
+                list(&symbols, "or")
+            );
+            vec![self.clause(player, ("add", "adds"), |_| words)]
+        } else if let Amount::Count(objects) = amount {
             vec![self.clause(player, ("add", "adds"), |c| {
                 let each = c.one_of_counted(*objects);
                 format!("{} for each {each}", list(&symbols, "or"))

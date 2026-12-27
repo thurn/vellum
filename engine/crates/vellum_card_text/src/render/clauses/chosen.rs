@@ -328,7 +328,7 @@ impl Ctx {
     }
 
     /// "Destroy all creatures and enchantments. Draw a card for each permanent destroyed
-    /// this way": "that many" right after the destruction counts what it destroyed.
+    /// this way", of the permanents the destruction just before destroyed.
     pub(super) fn drawn_for_destroyed(
         &mut self,
         previous: Option<&Effect>,
@@ -346,7 +346,7 @@ impl Ctx {
             }),
             &Effect::Draw {
                 player: Players::You,
-                count: Amount::ThatMany,
+                count: Amount::DestroyedThisWay,
             },
         ) = (previous, draw)
         else {
