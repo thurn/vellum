@@ -162,22 +162,20 @@ pub(in crate::mana) fn source_unless_changed<L: Layout>(
     if mana == ManaFace::Not && card_mana() {
         return None;
     }
-    let tappable = can_tap(s, t, player, slot, d);
-    // A change that asks for no tap applies to a source that is sacrificed without one, too.
-    let changed = changes_mana(facts);
-    if !tappable {
-        if changed {
-            return None;
-        }
-        return if t.can(Capability::SacrificeAlternative) && d.controller == player {
-            sacrifice_without_tap(s, t, player, slot)
-                .map(|(_, made)| (made.colors, made.amount, false, true))
-        } else {
-            None
-        };
-    }
-    if changed {
+    let without_tap = if can_tap(s, t, player, slot, d) {
+        None
+    } else if t.can(Capability::SacrificeAlternative) && d.controller == player {
+        Some(sacrifice_without_tap(s, t, player, slot)?.1)
+    } else {
         return None;
+    };
+    // A change that asks for no tap applies to a source that is sacrificed without one, too. One
+    // call for both kinds of source, or the compiler puts this scan out of line.
+    if changes_mana(facts) {
+        return None;
+    }
+    if let Some(made) = without_tap {
+        return Some((made.colors, made.amount, false, true));
     }
     if mana == ManaFace::Not
         && !t.can_either(Capability::PricedMana, Capability::ManaChanges)

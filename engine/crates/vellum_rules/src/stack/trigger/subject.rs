@@ -289,14 +289,19 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// [`MatchSubject::matches`] for a permanent that entered, which a filter may ask for a name in
     /// common with a card exiled with the source ([`Filter::is_named_as_exiled`]): "whenever a land
     /// an opponent controls with the same name as the exiled card enters". One AND in a game with
-    /// no filter that compares names.
-    #[inline]
+    /// no such filter.
+    #[expect(
+        clippy::inline_always,
+        reason = "every enters trigger asks it, and with two callers the compiler called it out of \
+                  line"
+    )]
+    #[inline(always)]
     pub(super) fn matches_entering(
         &self,
         entered: ObjectRef<L>,
         words: impl FnOnce() -> Words,
     ) -> bool {
-        if self.table.can(Capability::SameName)
+        if self.table.can(Capability::NamesExiledCards)
             && let Subject::A(filter) = self.subject
             && filter.is_named_as_exiled()
         {

@@ -698,4 +698,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SameNameAsSpellCastThisTurn`]), so the names of each spell are noted
     /// as it is cast ([`crate::State::note_spell_names`]).
     TracksSpellNamesCastThisTurn = 298,
+    /// A filter asks for a name in common with a card exiled with its source
+    /// ([`vellum_card::Filter::SameNameAs`] of [`vellum_card::Objects::ExiledWithThis`]), so the
+    /// matcher of an entering permanent looks for one that does.
+    NamesExiledCards = 299,
 }

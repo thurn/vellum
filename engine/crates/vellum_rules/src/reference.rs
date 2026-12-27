@@ -391,7 +391,7 @@ fn check_spell_payments<L: Layout>(
             continue;
         };
         for face in def.face_ixs() {
-            let paying = Paying::casting(s, t, slot, face).cast_by(s, player);
+            let paying = Paying::casting(s, t, slot, face).cast_by(s, t, player);
             // X is announced before payment, as 0 here.
             let cost = ManaCost {
                 x: 0,

@@ -2,28 +2,28 @@
 //!
 //! Implements: CR 702.102a, CR 702.138a, CR 702.81a
 
-use vellum_card::{Governed, When};
-
 use crate::bitboard::Bitboard;
 use crate::card::{
     CardDef, CastingOption, Castings, Face, FaceIx, KeyedGrants, ManaCost, OptionKind,
 };
-use crate::continuous::{rule_change, spell_cost};
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::keywords::flashback;
 use crate::layout::Layout;
-use crate::state::{Permitted, RuleKind, Rules, State, Zone, ZoneKey};
+use crate::state::{Permitted, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capabilities, Capability, GameTable};
 
 use super::super::costs::{From, Only, option_sets};
 use super::super::start;
 use super::super::{commander, graveyard, land};
-use super::{cast_condition_holds, copies, library_top};
+use super::{copies, library_top};
 
 pub(super) mod added;
+mod by_rule;
 mod granted;
 mod printed;
 
+pub(super) use by_rule::{free_as_instant, free_at_instant_speed, free_by_rule};
 use granted::Granted;
 pub(in crate::casting) use granted::hit_granted;
 pub use printed::only_aftermath_from_graveyard;
@@ -453,132 +453,6 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
     }
 }
 
-/// Whether a rule change in force for `player` lets them cast `face` of the card in `slot`
-/// from where it is without paying its mana cost, as Omniscience's "You may cast spells from
-/// your hand without paying their mana costs." does: the filter reads the spell's own
-/// characteristics, and "your hand" is the player's own. Out of line: only a game with such a
-/// rule comes here ([`Ways::may_be_free`]).
-#[cold]
-#[inline(never)]
-pub(super) fn free_by_rule<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-) -> bool {
-    free_by_rule_mode::<L, false>(s, t, player, slot, face)
-}
-
-/// Whether an applicable rule gives both the free cost and permission to cast as an instant.
-#[cold]
-#[inline(never)]
-pub(super) fn free_as_instant<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-) -> bool {
-    t.can(Capability::AlternativeCostRule) && free_by_rule_mode::<L, true>(s, t, player, slot, face)
-}
-
-/// The cards of `cards` with a face that a free alternative cost lets `player` cast now although
-/// its own timing does not. Which rule changes can do so is the same for every card, and in
-/// most decisions there is none, so they are found before any card is read.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
-pub(super) fn free_at_instant_speed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-) -> Bitboard<L::Slot> {
-    let rules = free_rules::<L, true>(s, t, player);
-    if rules.is_empty() {
-        return Bitboard::EMPTY;
-    }
-    cards.filter(|slot| {
-        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
-            def.face_ixs().any(|f| {
-                let face = def.face(f);
-                face.playable()
-                    && free_under(s, t, player, slot, face, rules)
-                    && cast_condition_holds(s, t, player, slot, face)
-            })
-        })
-    })
-}
-
-fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-) -> bool {
-    let rules = free_rules::<L, AS_INSTANT>(s, t, player);
-    !rules.is_empty() && free_under(s, t, player, slot, face, rules)
-}
-
-/// The rule changes in force that let `player` cast some spell free now, whatever the spell:
-/// with `AS_INSTANT`, only those that also let it be cast as an instant.
-#[inline]
-fn free_rules<L: Layout, const AS_INSTANT: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> Rules {
-    let in_force = s
-        .rules_for(player)
-        .common(t.rules_of(RuleKind::AlternativeCost));
-    in_force.iter().fold(in_force, |kept, id| {
-        let rule = t.rule(id);
-        let Governed::AlternativeCost { nth, own_turn, .. } = rule.what else {
-            unreachable!("a rule of kind AlternativeCost");
-        };
-        let applies = (!AS_INSTANT || rule.when == When::AsInstant)
-            && (!own_turn || s.turn().active() == player)
-            && (nth.is_none() || spell_cost::would_be_the_nth(s, t, id, player));
-        if applies {
-            kept
-        } else {
-            kept.without(Rules::NONE.with(id))
-        }
-    })
-}
-
-/// Whether one of `rules`, which [`free_rules`] found, lets `player` cast `face` of the card in
-/// `slot` from where it is.
-#[expect(
-    clippy::inline_always,
-    reason = "[`free_at_instant_speed`] asks it of every card in hand at every priority, and with \
-              three callers the compiler called it out of line"
-)]
-#[inline(always)]
-fn free_under<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-    rules: Rules,
-) -> bool {
-    let (zone, owner) = (s.object(slot).zone(), s.object(slot).owner());
-    let own = zone != Zone::Hand || owner == Some(player);
-    rules.iter().any(|id| {
-        let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
-            unreachable!("a rule of kind AlternativeCost");
-        };
-        from.is_none_or(|from| own && from == zone)
-            && rule_change::accepts_free(s, player, spells, face)
-    })
-}
-
 /// Whether the face's own permission to cast it from its graveyard using the casting option of
 /// kind `kind` ("You may cast this card from your graveyard using its blitz ability.") is what
 /// a cast for that option relies on; notes the permission as done ([`crate::coverage`]).
@@ -751,7 +625,9 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if !t.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty() {
         cards |= super::their_library::spells(s, t, player);
     }
-    cards |= super::their_hand::spells(s, t, player);
+    if t.can(Capability::PlaysFromTheirHand) {
+        cards |= super::their_hand::spells(s, t, player);
+    }
     cards | super::super::exiled::spells_in_exile(s, t, player)
 }
 

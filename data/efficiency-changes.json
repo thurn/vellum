@@ -4805,5 +4805,10 @@
     "label": "just count-gate links one benchmark program instead of three, leaves the scenario checks out of its build, turns off Callgrind's cache simulation and counts as many pairings at the same time as it has cores. From an empty target on 2 cores of a cloud container it took 768 s and 1,405 CPU-seconds instead of 1,410 s and 2,645, and the count differed by 1,008 of 830,650,920 instructions.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The champion looks for effects that change a permanent's mana only once the permanent is known to make mana, and reads whose hand a card is cast from and whether an enters trigger names an exiled card only in games where a card asks.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

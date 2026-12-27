@@ -674,7 +674,7 @@ pub fn card_pays<L: Layout>(
         player,
         index,
         ForObjects::as_printed(cost),
-        mana::Paying::casting(s, t, slot, face).cast_by(s, player),
+        mana::Paying::casting(s, t, slot, face).cast_by(s, t, player),
         Bitboard::EMPTY,
     )))
 }

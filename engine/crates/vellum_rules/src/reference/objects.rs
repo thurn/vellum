@@ -110,7 +110,7 @@ pub fn reference_pays_with_objects<L: Layout>(
         len += 1;
     }
     let objects = &objects[..len];
-    let paying = Paying::casting(s, t, slot, face).cast_by(s, player);
+    let paying = Paying::casting(s, t, slot, face).cast_by(s, t, player);
     let rich = uses_sequences(t);
     // In a game with priced mana abilities or abilities that change mana, an object with no mana
     // ability is always tapped: it only adds to what pays, and the sequences are slow to try.

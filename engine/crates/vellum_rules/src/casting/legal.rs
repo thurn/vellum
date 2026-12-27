@@ -343,7 +343,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                         cost,
                         slot,
                         mana::Paying::casting(s, t, slot, face_index)
-                            .cast_by(s, player)
+                            .cast_by(s, t, player)
                             .for_costs(t, face, costs, free),
                     ))
             {

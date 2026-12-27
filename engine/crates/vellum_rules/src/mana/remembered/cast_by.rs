@@ -7,6 +7,7 @@ use crate::continuous::rule_change::played_from;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{State, Zone};
+use crate::table::{Capability, GameTable};
 
 use super::Paying;
 
@@ -14,13 +15,20 @@ impl<L: Layout> Paying<L> {
     /// The same payment by `player`, for whom a card in another player's hand is cast "from anywhere
     /// other than your hand" ([`played_from`]).
     #[inline]
-    pub(crate) fn cast_by(self, s: &State<L>, player: Seat) -> Self {
-        match (self.from, self.card_at) {
-            (Some(Zone::Hand), Some(slot)) => Paying {
-                from: Some(played_from(s, player, slot)),
-                ..self
-            },
-            _ => self,
+    pub(crate) fn cast_by(mut self, s: &State<L>, t: &GameTable, player: Seat) -> Self {
+        self.set_caster(s, t, player);
+        self
+    }
+
+    /// [`Paying::cast_by`] in place, for the search's main path: a payment is large to copy.
+    #[inline]
+    pub(crate) fn set_caster(&mut self, s: &State<L>, t: &GameTable, player: Seat) {
+        // Only mana that asks where a spell is cast from reads it.
+        if t.can(Capability::RemembersCastZone)
+            && self.from == Some(Zone::Hand)
+            && let Some(slot) = self.card_at
+        {
+            self.from = Some(played_from(s, player, slot));
         }
     }
 }
