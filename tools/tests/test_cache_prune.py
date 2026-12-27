@@ -400,12 +400,12 @@ def test_hourly_prune_limits_oracle_cds_archives_per_engine_and_leaves_unrelated
 
     dry = cache_prune.prune(tmp_path, 10**9, now=NOW, dry_run=True)
     assert {e.path for e in dry} == {forge[4], forge[5], xmage[4], xmage[5]}
-    assert all(path.exists() for path in (*forge, *xmage))
+    assert all(path.exists() for path in forge + xmage)
 
     removed = cache_prune.prune_hourly(tmp_path, now=NOW)
     assert removed is not None
     assert {e.path for e in removed} == {forge[4], forge[5], xmage[4], xmage[5]}
-    assert all(path.exists() for path in (*forge[:4], *xmage[:4]))
+    assert all(path.exists() for path in forge[:4] + xmage[:4])
     assert all(not path.exists() for path in (forge[4], forge[5], xmage[4], xmage[5]))
     assert oracle_m2.exists() and dir_entry.is_dir()
     assert all(path.exists() for path in unrelated)
