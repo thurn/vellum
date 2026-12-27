@@ -13055,5 +13055,13 @@
       "power",
       "toughness"
     ]
+  },
+  "Epochrasite": {
+    "reason": "wording",
+    "note": "The card is exiled and then gets its three time counters and gains suspend if it lacks it, all during one resolution with no chance to act between, and Epochrasite never has suspend as it dies.",
+    "missing": [],
+    "extra": [
+      "not"
+    ]
   }
 }

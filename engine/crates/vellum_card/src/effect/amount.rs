@@ -626,6 +626,15 @@ impl Amount {
         otherwise: &Amount::SpellsCast(Players::You),
     };
 
+    /// "Each other spell cast this turn", by any player, counted as a permanent enters. The
+    /// permanent's own spell is left out if it was cast, spells cast while it was on the stack
+    /// count, and a copy that was not cast does not.
+    pub const OTHER_SPELLS_CAST_BY_ANYONE: Amount = Amount::If {
+        condition: &crate::Condition::Cast(Objects::This),
+        then: &Amount::Difference(&Amount::SpellsCast(Players::EachPlayer), &Amount::Fixed(1)),
+        otherwise: &Amount::SpellsCast(Players::EachPlayer),
+    };
+
     /// "The number of different powers among [objects]", what coven compares.
     #[allow(non_snake_case, reason = "it keeps the name of the amount it became")]
     pub const fn DifferentPowers(objects: &'static Objects) -> Amount {

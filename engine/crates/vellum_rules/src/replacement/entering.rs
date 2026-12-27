@@ -273,6 +273,8 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Most(..)
                 | Amount::Times(..)
                 | Amount::Sum(..)
+                // "Each other spell cast this turn": one less if this permanent's was cast.
+                | Amount::If { .. }
                 | Amount::DividedBy { .. }
                 | Amount::Distinct(..)
                 // A life total below zero counts as none (see CR 107.1b).

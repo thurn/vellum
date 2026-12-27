@@ -30,6 +30,9 @@ impl Ctx {
             let activate = if third { "activates" } else { "activate" };
             return format!("whenever {who} {activate} {}'s outlast ability", self.this);
         }
+        if acts.is_only(Act::PaysEcho) && matches!(trigger.subject, Subject::This) {
+            return format!("when {}'s echo cost is paid", self.this);
+        }
         if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {

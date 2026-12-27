@@ -22,6 +22,12 @@ impl Ctx {
         n: Amount,
     ) -> String {
         let singular = format!("{} counter", kind.name());
+        if n == Amount::OTHER_SPELLS_CAST_BY_ANYONE {
+            return format!(
+                "{this} enters with {} on it for each other spell cast this turn",
+                with_article(&singular)
+            );
+        }
         if let Some((times, group)) = super::super::words::spent_groups(n) {
             let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
             return format!(

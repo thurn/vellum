@@ -50,6 +50,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::PlayedLandThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)

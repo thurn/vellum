@@ -84,7 +84,7 @@ impl Ctx {
             return Some(line);
         }
         if ability.is_split_second() {
-            return Some(split_second(reminder));
+            return Some(self.split_second(ability, reminder));
         }
         if (ability.rule()).is_some_and(|rule| matches!(rule.what, Governed::UmbraArmor(_)))
             && ability.condition().is_none()
@@ -278,6 +278,25 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// Split second's whole ability (CR 702.61a), with Oracle's reminder text, after "if
+    /// [condition]" where it has one.
+    fn split_second(&mut self, ability: &Ability, reminder: bool) -> String {
+        let said = match ability.condition() {
+            Some(&condition) => {
+                format!("If {}, it has split second.", self.condition(condition))
+            }
+            None => "Split second".to_owned(),
+        };
+        if reminder {
+            format!(
+                "{said} (As long as this spell is on the stack, players can't cast spells or \
+                     activate abilities that aren't mana abilities.)"
+            )
+        } else {
+            said
+        }
+    }
+
     /// Splice's keyword line ([CR 702.47a]), "Splice onto Arcane {1}{R}", with Oracle's
     /// reminder text. The quality is said as the spell's adjectives, as Oracle says "Arcane".
     ///
@@ -553,17 +572,6 @@ fn umbra_armor(reminder: bool) -> String {
             .to_owned()
     } else {
         "Umbra armor".to_owned()
-    }
-}
-
-/// Split second's whole ability (CR 702.61a), with Oracle's reminder text.
-fn split_second(reminder: bool) -> String {
-    if reminder {
-        "Split second (As long as this spell is on the stack, players can't cast spells or \
-         activate abilities that aren't mana abilities.)"
-            .to_owned()
-    } else {
-        "Split second".to_owned()
     }
 }
 

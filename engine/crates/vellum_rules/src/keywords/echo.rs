@@ -19,7 +19,9 @@
 //! [`KeywordEffect::Echo`]: vellum_card::KeywordEffect::Echo
 //! [`Purpose::UnlessPays`]: vellum_card::Purpose::UnlessPays
 
-use vellum_card::{Effect, Objects, Players};
+use crate::replacement::event::EventKind;
+use vellum_card::{Act, Effect, Objects, Players};
+use vellum_kernel::Seat;
 use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::reference::Permanent;
 
@@ -29,6 +31,7 @@ use crate::casting::payment;
 use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::Layout;
+use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -60,7 +63,31 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flow {
     } else {
         payment::may_pay_instruction(run, Players::You, *cost)?.did
     };
+    if paid {
+        paid_echo(run, player)?;
+    }
     run.carry_out_or_nothing((!paid).then_some(&SACRIFICE))
+}
+
+/// Tells the "when this creature's echo cost is paid" triggers of the permanent whose echo
+/// `player` just paid. Only in a game with a card that listens for acts.
+fn paid_echo<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<(), Full> {
+    if !run
+        .resolving()
+        .0
+        .table
+        .listens_anywhere()
+        .hears(EventKind::Acted)
+    {
+        return Ok(());
+    }
+    let permanents = run.permanents(Objects::This);
+    let (game, _) = run.resolving();
+    for slot in permanents.slots().sorted(|slot| slot) {
+        let paid_for = game.state.object_ref(slot);
+        trigger::permanent_acted(game.state, game.table, player, Act::PaysEcho, paid_for)?;
+    }
+    Ok(())
 }
 
 /// Marks `permanent`, which just entered the battlefield, as owing its echo cost if it has echo:

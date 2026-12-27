@@ -684,6 +684,12 @@ pub enum Condition {
     /// "If any of those results was [n] or higher" (CR 706.2): whether the triggering die-rolling
     /// event had a non-ignored final result of at least `n`. Farideh, Devil's Chosen.
     RolledAtLeast(u8),
+    /// "If you played a land this turn" (River of Tears): the ability's controller has played at
+    /// least one land this turn ([CR 305.2a]). A land an effect put onto the battlefield was not
+    /// played.
+    ///
+    /// [CR 305.2a]: https://yawgatog.com/resources/magic-rules/#R3052a
+    PlayedLandThisTurn,
 }
 
 impl Condition {
@@ -718,6 +724,7 @@ impl Condition {
             | Condition::CastAnotherOfThisName
             | Condition::CastAnother(_)
             | Condition::EchoDue
+            | Condition::PlayedLandThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer

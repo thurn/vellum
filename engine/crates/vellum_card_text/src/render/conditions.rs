@@ -250,6 +250,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
+            Condition::PlayedLandThisTurn => "you played a land this turn".to_owned(),
             Condition::IsExtraTurn => "it's an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
@@ -593,6 +594,7 @@ impl Ctx {
                 self.player(players)
             ),
             Condition::TurnOf(players) => format!("it isn't {} turn", self.possessive(players)),
+            Condition::PlayedLandThisTurn => "you didn't play a land this turn".to_owned(),
             Condition::IsExtraTurn => "it isn't an extra turn".to_owned(),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, true),
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
@@ -754,6 +756,15 @@ impl Ctx {
         }
         if let Some(phrase) = self.compared_in_their_words(left, comparison, right) {
             return phrase;
+        }
+        // "If you control fewer creatures than each opponent": yours against the fewest any of
+        // them has.
+        if let Amount::Fewest(Players::EachOpponent, inner) = right
+            && *inner == left
+            && comparison == Comparison::LessThan
+            && let Some((verb, noun)) = self.holding(left)
+        {
+            return format!("you {verb} fewer {noun} than each opponent");
         }
         // "An opponent controls more lands than you": the most any of them has against
         // yours.
