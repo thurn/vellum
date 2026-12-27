@@ -23,7 +23,7 @@ pub fn probe_daemon(socket: &Path) -> bool {
     let request = Request {
         verb: crate::doctor::ALIVE_VERB.to_owned(),
         args: Vec::new(),
-        cwd: socket.parent().map(PathBuf::from).unwrap_or_default(),
+        cwd: socket.parent().map_or_default(PathBuf::from),
         session: None,
         wait_s: PROBE_TIMEOUT.as_secs() as u32,
         pid: Some(std::process::id()),

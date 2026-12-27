@@ -100,19 +100,6 @@ pub fn total_memory_bytes() -> io::Result<u64> {
     Ok(status.ullTotalPhys)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_temporary_directory_has_free_space_and_the_machine_has_memory() {
-        let space = disk_space(&ignite_core::test_files::temp_dir()).unwrap();
-        assert!(space.available > 0 && space.total >= space.available);
-        assert!(total_memory_bytes().unwrap() > 1 << 30);
-        assert!(booted_at_millis().unwrap() > 1_600_000_000_000);
-    }
-}
-
 /// The local time's offset from UTC now, in minutes east of UTC: the local clock's reading
 /// minus the UTC clock's, rounded to the minute.
 pub fn local_offset_minutes() -> i32 {
@@ -135,5 +122,18 @@ pub fn local_offset_minutes() -> i32 {
     match (seconds(&local), seconds(&utc)) {
         (Some(local), Some(utc)) => ((local - utc) / 60.0).round() as i32,
         _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_temporary_directory_has_free_space_and_the_machine_has_memory() {
+        let space = disk_space(&ignite_core::test_files::temp_dir()).unwrap();
+        assert!(space.available > 0 && space.total >= space.available);
+        assert!(total_memory_bytes().unwrap() > 1 << 30);
+        assert!(booted_at_millis().unwrap() > 1_600_000_000_000);
     }
 }

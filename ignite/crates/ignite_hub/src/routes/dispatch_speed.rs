@@ -110,8 +110,7 @@ impl Fastest {
         }
         if !fastest.train_repairs.is_empty() {
             fastest.verifiers = candidate_round::policy(conn)?
-                .map(|policy| policy.train_verifiers().into_values().collect())
-                .unwrap_or_default();
+                .map_or_default(|policy| policy.train_verifiers().into_values().collect());
         }
         fastest.speeds = machine_speeds::speeds(conn, settings)?;
         let reports = capacity::latest(conn, now)?;

@@ -75,8 +75,7 @@ impl TipVerifier {
             let output = verdicts
                 .get(&check.key)
                 .and_then(|run| run.output.as_deref())
-                .map(|output| tail(output, &self.own_outputs))
-                .unwrap_or_default();
+                .map_or_default(|output| tail(output, &self.own_outputs));
             let failure = LandingRegression {
                 report: RegressionReport {
                     check: check.check.clone(),
@@ -149,8 +148,7 @@ impl TipVerifier {
                     let output = verdicts
                         .get(&check.key)
                         .and_then(|r| r.output.as_deref())
-                        .map(|o| tail(o, &self.own_outputs))
-                        .unwrap_or_default();
+                        .map_or_default(|o| tail(o, &self.own_outputs));
                     let why = "This check was flaky or had only non-product repairs in the last 30 days. \
                                Its ticket keeps the failure visible while the check is off.";
                     let report = RegressionReport {

@@ -57,8 +57,8 @@ impl Occupants for Native {
     }
 
     fn process(&self, pid: u32) -> Option<ProcessInfo> {
-        // `started` counts from 1601, this many seconds before 1970.
-        const BEFORE_UNIX: Duration = Duration::from_secs(11_644_473_600);
+        // `started` counts from 1601, this long before 1970.
+        const BEFORE_UNIX: Duration = Duration::from_hours(3_234_576);
         let ticks = started(pid)?;
         let since_1601 = Duration::from_micros(ticks / 10);
         let now = SystemTime::now()

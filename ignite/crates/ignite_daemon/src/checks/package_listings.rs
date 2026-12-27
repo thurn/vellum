@@ -225,8 +225,7 @@ impl Checks {
         let reads = listing
             .reads
             .as_ref()
-            .map(|reads| observed::tracked_only(reads, &tree.tracked))
-            .unwrap_or_default();
+            .map_or_default(|reads| observed::tracked_only(reads, &tree.tracked));
         // A newest listing can also come from a different key or an older manifest.
         // Never let this fallback bypass a changed declaration or an unreadable file.
         let declared = if !ctx.config.gate.zero_extra_builds || family.list_inputs.is_empty() {

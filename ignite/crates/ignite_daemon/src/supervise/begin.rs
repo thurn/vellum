@@ -342,8 +342,7 @@ impl SupervisedLauncher {
         let placing = self
             .agent_priority
             .as_ref()
-            .map(|priority| priority.place(spec))
-            .unwrap_or_default();
+            .map_or_default(|priority| priority.place(spec));
         let (reserve, beside) = reserve_of(spec);
         let request = GrantRequest {
             class: placing.class.unwrap_or(spec.class),

@@ -776,8 +776,7 @@ fn invalid_entry(check: &CheckName, error: &Error) -> Failure {
 pub(crate) fn base_env(ctx: &Context) -> Vec<(String, String)> {
     ctx.git
         .tip(&ctx.config.repository.staging)
-        .map(|base| vec![("IGNITE_BASE".to_owned(), base.to_string())])
-        .unwrap_or_default()
+        .map_or_default(|base| vec![("IGNITE_BASE".to_owned(), base.to_string())])
 }
 
 fn path_text(path: &Path) -> String {

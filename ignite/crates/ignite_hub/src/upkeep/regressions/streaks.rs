@@ -207,8 +207,7 @@ fn obstacle_inputs(conn: &Connection, check: &str) -> Result<Vec<String>> {
                 .into_iter()
                 .find(|obstacle| obstacle.check.as_str() == check)
         })
-        .map(|obstacle| obstacle.inputs)
-        .unwrap_or_default())
+        .map_or_default(|obstacle| obstacle.inputs))
 }
 
 pub(super) fn tip_seen(conn: &Connection, commit: &Commit) -> Result<Option<Timestamp>> {

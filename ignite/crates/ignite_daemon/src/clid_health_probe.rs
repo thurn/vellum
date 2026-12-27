@@ -119,9 +119,8 @@ impl Health {
         apps: &[(&'a str, &'a dyn CliApp)],
         now: Timestamp,
     ) -> Vec<(&'a str, &'a dyn CliApp)> {
-        let providers = crate::fleet_notice::current(&self.pool)
-            .map(|notice| notice.providers)
-            .unwrap_or_default();
+        let providers =
+            crate::fleet_notice::current(&self.pool).map_or_default(|notice| notice.providers);
         let usage_holds = crate::dispatchd::usage_holds(&self.pool, now);
         let takes_work = |name: &str| {
             providers

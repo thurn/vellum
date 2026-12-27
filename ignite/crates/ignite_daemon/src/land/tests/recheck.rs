@@ -52,7 +52,7 @@ fn refused_then_edited(world: &World, text: &str) {
 /// The checks the last `run_checks` ran, not answered from the cache.
 fn last_checks_run(world: &World) -> Vec<String> {
     let runs = world.gate.checks_runs.lock().unwrap();
-    runs.last().map(|(_, ran)| ran.clone()).unwrap_or_default()
+    runs.last().map_or_default(|(_, ran)| ran.clone())
 }
 
 #[test]

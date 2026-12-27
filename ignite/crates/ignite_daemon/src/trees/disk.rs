@@ -657,15 +657,13 @@ fn children(dir: &Path) -> Vec<PathBuf> {
     if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
         return Vec::new();
     }
-    fs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(io::Result::ok)
-                .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-                .map(|entry| entry.path())
-                .collect()
-        })
-        .unwrap_or_default()
+    fs::read_dir(dir).map_or_default(|entries| {
+        entries
+            .filter_map(io::Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+            .map(|entry| entry.path())
+            .collect()
+    })
 }
 
 pub(super) fn is_artifact_profile(dir: &Path) -> bool {

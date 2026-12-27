@@ -429,11 +429,7 @@ fn close(conn: &mut Connection, issue: &Incident, now: Timestamp) -> Result<()> 
         && let Some(ticket) = tickets::load(conn, id)?
         && ticket.status != Status::Closed
     {
-        let reason = issue
-            .timeline
-            .last()
-            .map(|e| e.action.clone())
-            .unwrap_or_default();
+        let reason = issue.timeline.last().map_or_default(|e| e.action.clone());
         let ops = vec![
             clearing::meta(
                 id,

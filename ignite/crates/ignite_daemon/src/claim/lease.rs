@@ -46,17 +46,13 @@ impl BuildChoice {
     ) -> Self {
         Self {
             compiles,
-            files: detail
-                .map(|d| super::brief::named_files(&d.ticket))
-                .unwrap_or_default(),
-            families: detail
-                .map(|d| {
-                    ignite_hub::routes::dispatch::explicit_check_families(&d.ticket)
-                        .into_iter()
-                        .collect()
-                })
-                .unwrap_or_default(),
-            warm: detail.map(|d| d.warm_products.clone()).unwrap_or_default(),
+            files: detail.map_or_default(|d| super::brief::named_files(&d.ticket)),
+            families: detail.map_or_default(|d| {
+                ignite_hub::routes::dispatch::explicit_check_families(&d.ticket)
+                    .into_iter()
+                    .collect()
+            }),
+            warm: detail.map_or_default(|d| d.warm_products.clone()),
             verifies_staging: detail
                 .is_some_and(|d| ignite_hub::routes::checks::verifies_staging(&d.ticket)),
         }

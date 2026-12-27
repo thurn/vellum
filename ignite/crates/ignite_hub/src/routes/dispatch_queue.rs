@@ -679,13 +679,12 @@ fn saved_files(ticket: &Ticket) -> Vec<String> {
         .metadata
         .get(super::SAVED_FILES)
         .and_then(serde_json::Value::as_array)
-        .map(|files| {
+        .map_or_default(|files| {
             files
                 .iter()
                 .filter_map(|file| file.as_str().map(str::to_owned))
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// The ticket `id` as dispatch sees it when it could offer it to `machine`, or `None` when it

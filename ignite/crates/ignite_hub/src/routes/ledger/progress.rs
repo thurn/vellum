@@ -384,8 +384,8 @@ fn summary(
             *sources.entry(source).or_default() += 1;
         }
     }
-    let rate = |count: u64| (staffed > 0.0).then(|| count as f64 / staffed);
-    let per_100 = (mature > 0).then(|| 100.0 * escaped as f64 / mature as f64);
+    let rate = |count: u64| (staffed > 0.0).then_some(count as f64 / staffed);
+    let per_100 = (mature > 0).then_some(100.0 * escaped as f64 / mature as f64);
     let show = |n: Option<f64>| n.map_or_else(|| "n/a".to_owned(), |x| format!("{x:.2}"));
     let raw = work.raw.len() as u64;
     let waived = work.waived.len();

@@ -300,7 +300,7 @@ impl Graphs<'_> {
             return "0".to_owned();
         };
         let mut path = chain.iter().rev();
-        let first = path.next().map(|id| spelled(id)).unwrap_or_default();
+        let first = path.next().map_or_default(|id| spelled(id));
         let rest: Vec<String> = path.map(|id| self.short(id)).collect();
         let tail = rest.iter().fold(String::new(), |mut tail, id| {
             tail.push_str(" > ");

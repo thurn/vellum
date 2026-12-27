@@ -562,7 +562,7 @@ fn portable_platform(snapshot: &Snapshot, machines: &[TipMachine]) -> String {
             best = Some((m.platform.as_str(), n));
         }
     }
-    best.map(|(p, _)| p.to_owned()).unwrap_or_default()
+    best.map_or_default(|(p, _)| p.to_owned())
 }
 
 /// Each check's last run before the warm-up, from the snapshot's `check_days`, as the module

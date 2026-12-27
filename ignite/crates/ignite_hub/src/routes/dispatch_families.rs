@@ -204,8 +204,7 @@ pub(crate) fn platforms(conn: &Connection) -> Result<BTreeMap<String, Platforms>
 pub fn family_products(conn: &Connection, family: &str) -> Result<Vec<String>> {
     Ok(declarations(conn)?
         .remove(family)
-        .map(|d| d.products.into_iter().collect())
-        .unwrap_or_default())
+        .map_or_default(|d| d.products.into_iter().collect()))
 }
 
 fn declarations(conn: &Connection) -> Result<BTreeMap<String, Declaration>> {

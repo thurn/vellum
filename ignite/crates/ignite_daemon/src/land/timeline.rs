@@ -290,9 +290,7 @@ impl Timeline {
 
     /// The same account as JSON.
     pub(super) fn json(&self, now: Timestamp) -> Value {
-        let mut waits = steps::current()
-            .map(|activity| activity.wait_intervals())
-            .unwrap_or_default();
+        let mut waits = steps::current().map_or_default(|activity| activity.wait_intervals());
         json!({
             "took_s": now.seconds_since(self.began).max(0.0),
             "cut_off_s": self.cut_off_s.unwrap_or(0.0),

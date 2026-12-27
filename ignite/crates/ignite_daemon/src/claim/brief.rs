@@ -393,8 +393,7 @@ fn reverted_line(ticket: &Ticket) -> Option<String> {
     let checks: Vec<&str> = reverted
         .get("checks")
         .and_then(Value::as_array)
-        .map(|checks| checks.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
+        .map_or_default(|checks| checks.iter().filter_map(Value::as_str).collect());
     if reverted["retained"] == true {
         return Some(format!(
             "The release train excluded this landing after {} failed. Repair it in place on staging. Do not reapply the commits.",

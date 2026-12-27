@@ -335,15 +335,14 @@ pub(super) fn states(
         let states = value
             .get("machines")
             .and_then(Value::as_object)
-            .map(|machines| {
+            .map_or_default(|machines| {
                 machines
                     .iter()
                     .filter_map(|(name, m)| {
                         Some((name.clone(), m.get("state")?.as_str()?.to_owned()))
                     })
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         settings.push((time(&at)?, states));
     }
     let warm = src.args.warmup_from;

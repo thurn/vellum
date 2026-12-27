@@ -127,7 +127,7 @@ fn allocation_property(
     fallback: &str,
     view: &str,
 ) -> String {
-    let raw = local.map(|n| n.to_string()).unwrap_or_default();
+    let raw = local.map_or_default(|n| n.to_string());
     let view = format!(
         "{view}<template class=\"c-edit-inherited\">{}</template>",
         esc(fallback)

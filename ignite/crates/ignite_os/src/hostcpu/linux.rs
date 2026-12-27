@@ -184,7 +184,7 @@ fn parse_cpu_ticks(stat: &str) -> Option<Ticks> {
 fn busy_fraction(before: Ticks, now: Ticks) -> Option<f64> {
     let busy = now.busy.wrapping_sub(before.busy);
     let total = busy + now.idle.wrapping_sub(before.idle);
-    (total != 0).then(|| busy as f64 / total as f64)
+    (total != 0).then_some(busy as f64 / total as f64)
 }
 
 #[cfg(test)]

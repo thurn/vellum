@@ -495,8 +495,7 @@ fn round_row(root: &str, round: &Round, now: Timestamp) -> String {
     let note = round
         .close_reason
         .as_deref()
-        .map(|reason| format!("<br>{}", esc(reason)))
-        .unwrap_or_default();
+        .map_or_default(|reason| format!("<br>{}", esc(reason)));
     let when = round.closed_at.as_deref().or(round.claimed_at.as_deref());
     c::row(
         &format!(

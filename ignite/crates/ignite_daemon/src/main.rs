@@ -626,8 +626,7 @@ pub(crate) fn toolchain(repo: &Path) -> String {
         .output()
         .ok()
         .filter(|out| out.status.success())
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
-        .unwrap_or_default()
+        .map_or_default(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
 pub(crate) fn read_config(repo: &Path) -> Result<Config> {

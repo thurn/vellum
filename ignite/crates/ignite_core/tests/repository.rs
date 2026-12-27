@@ -125,8 +125,7 @@ fn listing_excludes_names_the_packages_each_filterset_leaves_out() {
         let left_out: Vec<&str> = list
             .split_once(" -E !(package(")
             .and_then(|(_, rest)| rest.split_once("))"))
-            .map(|(group, _)| group.split(")|package(").collect())
-            .unwrap_or_default();
+            .map_or_default(|(group, _)| group.split(")|package(").collect());
         assert_eq!(family.listing_excludes, left_out, "{name}");
     }
 }

@@ -308,8 +308,7 @@ impl TreeConfig {
                     .then_with(|| b.2.cmp(&a.2))
                     .then_with(|| b.3.cmp(&a.3))
             })
-            .map(|(product, ..)| vec![product])
-            .unwrap_or_default()
+            .map_or_default(|(product, ..)| vec![product])
     }
 
     fn prebuild_ranks(&self, files: &[String]) -> BTreeMap<String, u8> {

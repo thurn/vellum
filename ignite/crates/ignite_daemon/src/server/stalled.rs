@@ -257,10 +257,10 @@ fn current_progress(shared: &Shared, handle: &Handle, log: &Path) -> (Progress, 
         Progress {
             step,
             step_at,
-            waits: activity.map(Activity::waits).unwrap_or_default(),
+            waits: activity.map_or_default(Activity::waits),
             log_len: std::fs::metadata(log).map_or(0, |m| m.len()),
         },
-        activity.map(Activity::admission_waits).unwrap_or_default(),
+        activity.map_or_default(Activity::admission_waits),
     )
 }
 

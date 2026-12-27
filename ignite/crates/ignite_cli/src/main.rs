@@ -351,10 +351,7 @@ fn config_above(
     let (file, text) = ticket::http::find_config(cwd)?;
     let config = ignite_core::config::Config::parse(&file.display().to_string(), &text)
         .map_err(ticket::http::usage)?;
-    let repo = file
-        .parent()
-        .map(std::path::Path::to_path_buf)
-        .unwrap_or_default();
+    let repo = file.parent().map_or_default(std::path::Path::to_path_buf);
     Ok((repo, config))
 }
 

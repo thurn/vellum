@@ -156,7 +156,7 @@ fn send(
     body: Option<&Value>,
     headers: &[String],
 ) -> Reply {
-    let payload = body.map(Value::to_string).unwrap_or_default();
+    let payload = body.map_or_default(Value::to_string);
     let extra: String = headers
         .iter()
         .flat_map(|line| [line.as_str(), "\r\n"])

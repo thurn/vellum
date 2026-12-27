@@ -61,12 +61,11 @@ fn moved(ticket: &Ticket) -> Vec<String> {
         .metadata
         .get(MOVED_FIXES_KEY)
         .and_then(|value| value.as_array())
-        .map(|list| {
+        .map_or_default(|list| {
             list.iter()
                 .filter_map(|item| item.as_str().map(str::to_owned))
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 #[cfg(test)]

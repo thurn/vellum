@@ -261,7 +261,7 @@ impl Landing {
         Some(Found {
             verdict,
             on: Some(base),
-            left: noted.kept.map(|kept| kept.left).unwrap_or_default(),
+            left: noted.kept.map_or_default(|kept| kept.left),
         })
     }
 
@@ -282,7 +282,7 @@ impl Landing {
         let repatched = ctx.git.repatched(tree, before, (&at.onto, &at.head)).ok()?;
         let moved = ctx.git.changed(before.0, &at.onto).ok()?;
         let since = noted.oldest_base().clone();
-        let left = noted.kept.map(|kept| kept.left).unwrap_or_default();
+        let left = noted.kept.map_or_default(|kept| kept.left);
         let mut families = verdict.families;
         families.retain(|family| left.iter().all(|check| check.family() != family));
         let gated = GateRun {

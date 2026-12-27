@@ -106,11 +106,7 @@ pub fn file(
             fields: TicketFields {
                 title: Some(format!(
                     "Reverted: {}",
-                    report
-                        .checks
-                        .first()
-                        .map(ToString::to_string)
-                        .unwrap_or_default()
+                    report.checks.first().map_or_default(ToString::to_string)
                 )),
                 // Released at once, like a regression: the tip is already reverted, and the
                 // work waits for whoever picks this up.

@@ -116,8 +116,7 @@ impl BuildManager {
         super::lock(&self.state)
             .growth
             .get(product)
-            .map(|samples| samples.iter().map(|sample| sample.bytes).collect())
-            .unwrap_or_default()
+            .map_or_default(|samples| samples.iter().map(|sample| sample.bytes).collect())
     }
 
     /// How many builds in flight wait for room, for tests.

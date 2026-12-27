@@ -74,9 +74,15 @@ windows-sys = { version = "0.61.2", features = [
 [workspace.lints.rust]
 unsafe_code = "deny"
 warnings = "deny"
+# This workspace lands apart from the repository's `rust-toolchain.toml`, so a lint that a newer
+# compiler adds is set here before that compiler is in use, when the older one does not know it.
+unknown_lints = "allow"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
+# `assert!(list.is_empty())` says what it checks. Clippy 1.101 asks for a comparison with an empty
+# list instead, whose failure prints the list, but about 2,300 assertions are written the first way.
+assert_is_empty = "allow"
 cast_possible_truncation = "allow"
 cast_possible_wrap = "allow"
 cast_precision_loss = "allow"

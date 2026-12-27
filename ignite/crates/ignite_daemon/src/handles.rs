@@ -201,11 +201,7 @@ impl Handles {
         // One counter numbers every verb's handles, so start above every stored number.
         state.next = highest + 1;
         for (orphan, (tree, session)) in orphans.iter().zip(trees) {
-            let args = orphan
-                .request
-                .as_ref()
-                .map(|r| r.args.clone())
-                .unwrap_or_default();
+            let args = orphan.request.as_ref().map_or_default(|r| r.args.clone());
             state.replies.insert(
                 orphan.handle.clone(),
                 Entry::running(&orphan.verb, tree, session, args),
@@ -255,7 +251,7 @@ impl Handles {
                 verb,
                 tree.cloned(),
                 session.cloned(),
-                request.map(|r| r.args.clone()).unwrap_or_default(),
+                request.map_or_default(|r| r.args.clone()),
             ),
         );
         self.save(&rows::Handle {

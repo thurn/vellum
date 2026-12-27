@@ -131,8 +131,7 @@ impl Checks {
             .needs
             .first()
             .and_then(|n| self.settings.manifest.products.get(n))
-            .map(|p| crate::build::whole_exclude(p, graph))
-            .unwrap_or_default()
+            .map_or_default(|p| crate::build::whole_exclude(p, graph))
     }
 
     /// Explain the planner's original request, even if the build manager

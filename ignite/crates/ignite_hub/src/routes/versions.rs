@@ -36,8 +36,7 @@ pub fn running_daemons(
     within_s: f64,
 ) -> Vec<crate::delegations::Daemon> {
     versions(conn)
-        .map(|fleet| fleet.machines)
-        .unwrap_or_default()
+        .map_or_default(|fleet| fleet.machines)
         .into_iter()
         .filter(|m| now.seconds_since(m.last_seen) < within_s)
         .map(|m| crate::delegations::Daemon {

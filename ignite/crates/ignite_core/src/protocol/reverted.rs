@@ -37,13 +37,12 @@ impl Mark {
         let landed = value
             .get("landed")
             .and_then(Value::as_array)
-            .map(|all| {
+            .map_or_default(|all| {
                 all.iter()
                     .filter_map(Value::as_str)
                     .filter_map(|sha| Commit::new(sha).ok())
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         Some(Mark {
             revert,
             range: value.get("range").and_then(Value::as_bool) == Some(true),

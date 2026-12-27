@@ -162,8 +162,7 @@ impl Base {
         Self {
             version,
             candidates: theme_block(&lines, theme)
-                .map(|(start, end)| lines[start..end].to_vec())
-                .unwrap_or_default(),
+                .map_or_default(|(start, end)| lines[start..end].to_vec()),
             cursors: cursors(&lines),
         }
     }
@@ -195,8 +194,7 @@ impl RoundResult {
         let candidates = lines
             .iter()
             .position(|line| line.trim() == CANDIDATES)
-            .map(|start| capped(&lines[start + 1..]))
-            .unwrap_or_default();
+            .map_or_default(|start| capped(&lines[start + 1..]));
         Ok(Self {
             round,
             cursors: cursors(&lines),

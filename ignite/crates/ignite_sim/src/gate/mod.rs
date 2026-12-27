@@ -468,9 +468,8 @@ impl Gate {
             let mut failed_here = false;
             for (check, billions) in &family.checks {
                 let failing = ctx.defects.failing(state, subject, check);
-                let inherited = base
-                    .map(|b| ctx.defects.failing(state, Subject::Commit(b), check))
-                    .unwrap_or_default();
+                let inherited =
+                    base.map_or_default(|b| ctx.defects.failing(state, Subject::Commit(b), check));
                 let fresh: Vec<_> = failing.iter().filter(|d| !inherited.contains(d)).collect();
                 let broken =
                     !fresh.is_empty() && ctx.defects.run(now, found_in, subject, check, state, fx);

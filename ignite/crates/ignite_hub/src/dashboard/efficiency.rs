@@ -143,8 +143,7 @@ pub(crate) fn options(
     };
     let metrics: Vec<Metric> = report["metrics"]
         .as_array()
-        .map(|all| all.iter().filter_map(Metric::read).collect())
-        .unwrap_or_default();
+        .map_or_default(|all| all.iter().filter_map(Metric::read).collect());
     let posted = Timestamp::parse(&at).ok();
     let stale = posted.is_some_and(|then| now.seconds_since(then) > STALE_SECONDS);
     let note = format!(

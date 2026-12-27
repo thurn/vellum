@@ -697,7 +697,7 @@ fn identity(
             os: facts.os,
             cores: facts.logical_cores,
             memory_mb: facts.memory_mb,
-            families: families.map(<[String]>::to_vec).unwrap_or_default(),
+            families: families.map_or_default(<[String]>::to_vec),
             version: options.version.clone(),
         })
         .map_err(explain_refused_registration)?;

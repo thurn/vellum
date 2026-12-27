@@ -101,8 +101,7 @@ pub fn grid(attachments: &[Attachment], private: bool) -> String {
             let caption = attachment
                 .caption
                 .as_deref()
-                .map(|text| format!("<span>{}</span>", esc(text)))
-                .unwrap_or_default();
+                .map_or_default(|text| format!("<span>{}</span>", esc(text)));
             format!(
                 "<figure class=\"c-attachment-card\">{picture}<figcaption>\
                  <span class=\"c-mono\">{}</span>\

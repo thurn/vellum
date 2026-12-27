@@ -84,11 +84,10 @@ impl RebootPolicy {
     pub fn of(config: &Config, hostname: &str) -> RebootPolicy {
         config
             .machine(hostname)
-            .map(|machine| RebootPolicy {
+            .map_or_default(|machine| RebootPolicy {
                 after_s: machine.stuck_storage_reboot_after_s,
                 force: machine.stuck_storage_force_command.clone(),
             })
-            .unwrap_or_default()
     }
 }
 
@@ -172,8 +171,7 @@ pub fn roots(home: &Home) -> Vec<PathBuf> {
     fs::read(roots_file(home))
         .ok()
         .and_then(|bytes| serde_json::from_slice::<Roots>(&bytes).ok())
-        .map(|recorded| recorded.roots)
-        .unwrap_or_default()
+        .map_or_default(|recorded| recorded.roots)
 }
 
 /// Records `roots` for the monitor, writing only when they changed.

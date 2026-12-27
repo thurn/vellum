@@ -125,14 +125,13 @@ fn reverted_prompt(detail: &TicketDetail, reserved: &Reserved) -> String {
         .get(REVERTED_KEY)
         .and_then(|m| m.get("checks"))
         .and_then(serde_json::Value::as_array)
-        .map(|checks| {
+        .map_or_default(|checks| {
             checks
                 .iter()
                 .filter_map(serde_json::Value::as_str)
                 .collect::<Vec<_>>()
                 .join(", ")
-        })
-        .unwrap_or_default();
+        });
     if detail.ticket.metadata[REVERTED_KEY]["retained"] == true {
         return format!(
             "The release train excluded your landing of {} after {checks} failed. Repair it in place on staging. Run `ignite start {}`",

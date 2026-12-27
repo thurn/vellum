@@ -77,7 +77,7 @@ impl Repo {
     pub fn commit(&mut self, parent: Option<&Commit>, edits: &BTreeMap<String, Oid>) -> Commit {
         self.next += 1;
         let commit = Commit::new(format!("{:040x}", self.next)).unwrap();
-        let mut files = parent.map(|p| self.files[p].clone()).unwrap_or_default();
+        let mut files = parent.map_or_default(|p| self.files[p].clone());
         files.extend(edits.clone());
         self.files.insert(commit.clone(), files);
         if let Some(parent) = parent {

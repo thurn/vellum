@@ -307,9 +307,7 @@ fn entries_of(row: &HistoryRow) -> Vec<Entry> {
         entries.sort_by(|left, right| right.at.cmp(&left.at));
         return entries;
     }
-    let object = serde_json::from_str::<Ordered>(&row.change)
-        .map(|object| object.0)
-        .unwrap_or_default();
+    let object = serde_json::from_str::<Ordered>(&row.change).map_or_default(|object| object.0);
     vec![describe(&row.actor, &row.at, &object, None)]
 }
 

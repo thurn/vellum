@@ -364,11 +364,7 @@ impl Server {
             steps: self.steps.clone(),
             db: self.db.clone(),
             host: self.processes.as_ref().map(|p| p.host.clone()),
-            home: self
-                .processes
-                .as_ref()
-                .map(|p| p.home.clone())
-                .unwrap_or_default(),
+            home: self.processes.as_ref().map_or_default(|p| p.home.clone()),
             watch: self
                 .processes
                 .as_ref()

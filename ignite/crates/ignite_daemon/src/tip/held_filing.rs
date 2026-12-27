@@ -159,8 +159,7 @@ impl TipVerifier {
             let output = run
                 .output
                 .as_deref()
-                .map(|output| tail(output, &HashSet::from([output.to_owned()])))
-                .unwrap_or_default();
+                .map_or_default(|output| tail(output, &HashSet::from([output.to_owned()])));
             let failure = LandingRegression {
                 report: RegressionReport {
                     check: check.check.clone(),

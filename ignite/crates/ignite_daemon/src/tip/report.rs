@@ -80,8 +80,7 @@ impl TipVerifier {
                 let output = run
                     .output
                     .as_deref()
-                    .map(|o| tail(o, &self.own_outputs))
-                    .unwrap_or_default();
+                    .map_or_default(|o| tail(o, &self.own_outputs));
                 causes.push(Cause::new(group, output));
                 causes.len() - 1
             };

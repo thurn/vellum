@@ -346,13 +346,11 @@ fn subdirectories(dir: &Path) -> Vec<PathBuf> {
 
 /// The names of the entries in `dir`.
 fn names(dir: &Path) -> Vec<String> {
-    fs::read_dir(dir)
-        .map(|entries| {
-            entries
-                .filter_map(|e| e.ok()?.file_name().into_string().ok())
-                .collect()
-        })
-        .unwrap_or_default()
+    fs::read_dir(dir).map_or_default(|entries| {
+        entries
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .collect()
+    })
 }
 
 /// Whether `rest` starts with a 16-digit hexadecimal Cargo metadata hash.

@@ -556,9 +556,7 @@ pub(super) fn inherited_worker_share(
 
 /// The members of a JSON object in the order they were written; empty if it is not one.
 pub fn ordered_object(text: &str) -> Vec<(String, Value)> {
-    serde_json::from_str::<super::history::Ordered>(text)
-        .map(|object| object.0)
-        .unwrap_or_default()
+    serde_json::from_str::<super::history::Ordered>(text).map_or_default(|object| object.0)
 }
 
 /// The cards of the tickets `ids` that exist, by ID.

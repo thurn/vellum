@@ -178,8 +178,7 @@ impl Account {
             .is_some_and(|report| report.providers.iter().any(|p| p.name == provider));
         let offer = report
             .as_ref()
-            .map(provider_mix::offers)
-            .unwrap_or_default()
+            .map_or_default(provider_mix::offers)
             .into_iter()
             .find(|offer| offer.name == provider);
         let offer = match offer {

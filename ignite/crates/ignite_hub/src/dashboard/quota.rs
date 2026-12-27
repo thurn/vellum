@@ -222,8 +222,7 @@ fn icon(name: &str) -> String {
         let initial: String = name
             .chars()
             .next()
-            .map(|first| first.to_uppercase().collect())
-            .unwrap_or_default();
+            .map_or_default(|first| first.to_uppercase().collect());
         return format!(
             "<span class=\"c-quota-icon c-quota-initial\" aria-hidden=\"true\">{}</span>",
             esc(&initial)

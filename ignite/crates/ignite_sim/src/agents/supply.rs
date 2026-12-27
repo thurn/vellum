@@ -528,8 +528,7 @@ impl Book {
         };
         let files = original
             .and_then(|o| self.infos.get(&o))
-            .map(|i| i.files.clone())
-            .unwrap_or_default();
+            .map_or_default(|i| i.files.clone());
         self.infos.insert(
             ticket,
             Info {

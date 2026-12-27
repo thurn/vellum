@@ -372,8 +372,7 @@ impl Agents {
         let seen: Vec<_> = state
             .gate_reports
             .get(&s)
-            .map(|r| r.failures.iter().filter(|f| f.at <= now).cloned().collect())
-            .unwrap_or_default();
+            .map_or_default(|r| r.failures.iter().filter(|f| f.at <= now).cloned().collect());
         let mut families: Vec<&str> = Vec::new();
         for f in &seen {
             if !families.contains(&f.family.as_str()) {
@@ -411,11 +410,7 @@ impl Agents {
         };
         state.sessions.remove(&s);
         state.gate_reports.remove(&s);
-        let files = self
-            .book
-            .info(w.ticket)
-            .map(|i| i.files.clone())
-            .unwrap_or_default();
+        let files = self.book.info(w.ticket).map_or_default(|i| i.files.clone());
         if let Some(slot) = self
             .slots
             .get_mut(&w.machine)

@@ -257,8 +257,7 @@ fn providers_run(conn: &Connection, machine: &str, now: &Room) -> Result<Room> {
     let mut room = now.clone();
     let asked = machine_asks::latest(conn, machine)?
         .and_then(|ask| ask.free.room)
-        .map(|asked| asked.providers)
-        .unwrap_or_default();
+        .map_or_default(|asked| asked.providers);
     for offer in asked {
         if !room.providers.iter().any(|known| known.name == offer.name) {
             room.providers.push(offer);

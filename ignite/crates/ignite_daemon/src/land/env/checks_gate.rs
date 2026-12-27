@@ -246,8 +246,7 @@ impl LandGate for ChecksGate {
                 failed,
                 baseline,
             )
-            .map(|op| op.failures.into_iter().collect())
-            .unwrap_or_default()
+            .map_or_default(|op| op.failures.into_iter().collect())
     }
 
     fn run(

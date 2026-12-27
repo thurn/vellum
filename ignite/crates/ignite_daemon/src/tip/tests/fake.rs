@@ -259,7 +259,7 @@ impl FakeWork {
             n.edited.keys().cloned().collect()
         });
         let off = self.off.lock().unwrap();
-        let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
+        let off = off.get(at).map_or_default(Vec::as_slice);
         let builds: HashSet<String> = listed
             .iter()
             .chain(off)
@@ -455,7 +455,7 @@ impl TipWork for FakeWork {
             .lock()
             .unwrap()
             .as_ref()
-            .map(|scoring| {
+            .map_or_default(|scoring| {
                 scoring
                     .checks
                     .iter()
@@ -463,7 +463,6 @@ impl TipWork for FakeWork {
                     .map(|record| record.check.family().to_owned())
                     .collect()
             })
-            .unwrap_or_default()
     }
 
     fn edited_checks(

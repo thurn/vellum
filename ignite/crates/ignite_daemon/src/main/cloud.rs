@@ -462,8 +462,7 @@ fn repack_paths(config: &ignite_core::config::Config) -> Vec<String> {
         .pool
         .cloud
         .as_ref()
-        .map(|cloud| cloud.repack_paths.clone())
-        .unwrap_or_default()
+        .map_or_default(|cloud| cloud.repack_paths.clone())
 }
 
 /// What the cloud session's daemon is: the configuration, the session's machine (Linux, with

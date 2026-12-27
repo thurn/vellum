@@ -228,7 +228,7 @@ impl Gate {
                     family_median_cost: Cost::Billions(family_median * share),
                     share: None,
                     family_startup: Cost::CpuSeconds(startup),
-                    needs: facts.map(|f| f.needs.clone()).unwrap_or_default(),
+                    needs: facts.map_or_default(|f| f.needs.clone()),
                     group: None,
                     regression: state
                         .regressions
@@ -250,14 +250,12 @@ impl Gate {
                 .collect(),
             None => BTreeSet::new(),
         };
-        let paid: BTreeSet<CheckName> = earned
-            .map(|e| {
-                e.scored
-                    .iter()
-                    .filter_map(|c| CheckName::new(c.as_str()).ok())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let paid: BTreeSet<CheckName> = earned.map_or_default(|e| {
+            e.scored
+                .iter()
+                .filter_map(|c| CheckName::new(c.as_str()).ok())
+                .collect()
+        });
         let recent = recent_catches(defects, state, req, now);
         let no_deleted = BTreeSet::new();
         let input = GateInput {

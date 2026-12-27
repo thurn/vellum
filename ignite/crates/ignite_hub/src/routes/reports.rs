@@ -372,14 +372,13 @@ fn format_body(
         lines.push(format!("- Page title: {title}"));
     }
     if let Some(vp) = &payload.viewport {
-        let dpr = vp.dpr.map(|d| format!(" @{d:.2}x")).unwrap_or_default();
+        let dpr = vp.dpr.map_or_default(|d| format!(" @{d:.2}x"));
         let theme = payload
             .theme
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(|t| format!(" ({t} theme)"))
-            .unwrap_or_default();
+            .map_or_default(|t| format!(" ({t} theme)"));
         lines.push(format!(
             "- Viewport: {}×{}{dpr}{theme}",
             vp.width, vp.height

@@ -630,8 +630,7 @@ impl TipVerifier {
             let output = verdicts
                 .get(&check.key)
                 .and_then(|run| run.output.as_deref())
-                .map(|output| tail(output, &self.own_outputs))
-                .unwrap_or_default();
+                .map_or_default(|output| tail(output, &self.own_outputs));
             let report = RegressionReport {
                 check: check.check.clone(),
                 first_bad: master.clone(),

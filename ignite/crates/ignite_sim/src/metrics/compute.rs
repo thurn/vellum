@@ -542,10 +542,7 @@ pub fn measure_with(log: &[LogRow], from: SimTime, to: SimTime, facts: &Facts) -
         if b <= a {
             continue;
         }
-        let spans = command_spans
-            .get(ticket)
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+        let spans = command_spans.get(ticket).map_or_default(Vec::as_slice);
         let on_commands = covered(spans, a, b);
         let free = gaps(spans, a, b);
         let gate = first_gate.get(ticket).map_or(f64::INFINITY, |g| secs(*g));

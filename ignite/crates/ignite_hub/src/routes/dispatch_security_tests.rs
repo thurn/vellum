@@ -33,8 +33,7 @@ fn register_as(
         }),
         body: serde_json::to_vec(&registration(machine)).unwrap(),
         headers: authorization
-            .map(|value| vec![("authorization".to_owned(), value.to_owned())])
-            .unwrap_or_default(),
+            .map_or_default(|value| vec![("authorization".to_owned(), value.to_owned())]),
     };
     let response = handle(conn, &request, start(), &[]).unwrap();
     (

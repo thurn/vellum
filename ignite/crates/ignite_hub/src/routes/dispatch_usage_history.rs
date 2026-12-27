@@ -48,7 +48,7 @@ pub(super) fn history(conn: &Connection, machine: &str) -> Result<Vec<Worked>> {
         };
         history.push(Worked {
             landed_at,
-            areas: areas(&work.map(|w| w.files).unwrap_or_default()),
+            areas: areas(&work.map_or_default(|w| w.files)),
             core_minutes: cpu_s / 60.0,
             minutes: landed_at.seconds_since(claimed_at) / 60.0,
         });

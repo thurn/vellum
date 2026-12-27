@@ -701,8 +701,7 @@ impl TipRound {
         ) + &self
             .budget
             .as_ref()
-            .map(|budget| format!("; {}", budget.summary()))
-            .unwrap_or_default()
+            .map_or_default(|budget| format!("; {}", budget.summary()))
     }
 }
 

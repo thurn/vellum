@@ -100,12 +100,11 @@ impl Drill {
         };
         statement
             .query_map([], |row| row.get::<_, i64>(0))
-            .map(|rows| {
+            .map_or_default(|rows| {
                 rows.filter_map(Result::ok)
                     .filter_map(|pid| u32::try_from(pid).ok())
                     .collect()
             })
-            .unwrap_or_default()
     }
 }
 

@@ -59,7 +59,7 @@ fn matching_pass<'a>(check: &Check, passes: &'a [ResultKey]) -> Option<&'a Resul
             && check
                 .platform
                 .as_deref()
-                .is_none_or(|platform| platform == key.platform.map(Os::as_str).unwrap_or_default())
+                .is_none_or(|platform| platform == key.platform.map_or_default(Os::as_str))
     })
 }
 
@@ -195,7 +195,7 @@ impl Passing {
                 params![
                     key.check.as_str(),
                     key.hash.as_str(),
-                    key.platform.map(Os::as_str).unwrap_or_default(),
+                    key.platform.map_or_default(Os::as_str),
                     self.since.to_string(),
                     self.verified
                 ],

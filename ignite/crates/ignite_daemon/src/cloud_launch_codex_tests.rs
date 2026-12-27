@@ -749,8 +749,7 @@ fn offered_providers(rig: &Rig) -> Vec<String> {
     lock(&rig.hub.asks)
         .last()
         .and_then(|ask| ask.room.as_ref())
-        .map(|room| room.providers.iter().map(|p| p.name.clone()).collect())
-        .unwrap_or_default()
+        .map_or_default(|room| room.providers.iter().map(|p| p.name.clone()).collect())
 }
 
 /// Consecutive pre-claim Codex failures back off exponentially (2m, 5m, 15m), open a 1-hour

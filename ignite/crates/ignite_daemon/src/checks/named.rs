@@ -343,8 +343,7 @@ pub(crate) fn test_families<'a>(
         located.get_or_init(|| {
             let searching = Stopwatch::start(ctx);
             let found = located::packages_naming(tree, &bare)
-                .map(|naming| located::family_packages(checks, tree, &all, &naming))
-                .unwrap_or_default();
+                .map_or_default(|naming| located::family_packages(checks, tree, &all, &naming));
             run.slow(ctx, "searching the tree for the names", searching);
             found
         })

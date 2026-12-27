@@ -439,7 +439,7 @@ pub fn page(
         let label = "Max workers";
         let value = ticket.max_workers;
         let view = value.map_or_else(|| c::muted("None"), |n| esc(&n.to_string()));
-        let raw = value.map(|n| n.to_string()).unwrap_or_default();
+        let raw = value.map_or_default(|n| n.to_string());
         properties.push((
             label.into(),
             editable_value("max_workers", label, "count", view, &raw),

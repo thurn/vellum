@@ -33,7 +33,7 @@ fn hold_until_line_then_stay_alive() {
     if let Some(root) = std::env::var_os(HOME_VARIABLE) {
         let lock = hold(&Home { root: root.into() }).unwrap();
         println!("{HELD}");
-        let mut stdin = BufReader::new(std::io::stdin());
+        let mut stdin = std::io::stdin().lock();
         let mut line = String::new();
         let _ = stdin.read_line(&mut line);
         drop(lock);

@@ -80,8 +80,7 @@ fn update(
             .is_some_and(|c| c.holder == *holder && c.machine == machine);
     let waiters = current
         .as_ref()
-        .map(|c| live_waiters(&c.waiters, now))
-        .unwrap_or_default();
+        .map_or_default(|c| live_waiters(&c.waiters, now));
     let caller = |waiter: &LeaseWaiter| {
         waiter.holder == *holder && waiter.machine.as_deref().unwrap_or(machine) == machine
     };
@@ -280,7 +279,7 @@ fn not_held(current: Option<Lease>) -> LeaseBusy {
         expires_at: current.as_ref().map(|c| c.expires_at),
         position: None,
         seq: None,
-        payload: current.map(|c| c.payload).unwrap_or_default(),
+        payload: current.map_or_default(|c| c.payload),
     }
 }
 

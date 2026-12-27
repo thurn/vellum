@@ -412,9 +412,7 @@ impl Trees {
     fn donors(&self, tree: &TreeId, tip: &Commit, built: Option<&Commit>) -> Result<Vec<Donor>> {
         let rows = store::all(&self.lock().db).map_err(|e| store_error(&e))?;
         let own_row = rows.iter().find(|row| row.id == tree.as_str());
-        let own_dirs = own_row
-            .map(|row| self.cargo_dirs(Path::new(&row.path)))
-            .unwrap_or_default();
+        let own_dirs = own_row.map_or_default(|row| self.cargo_dirs(Path::new(&row.path)));
         let has_protected = own_row.is_some_and(|row| {
             !portable::protected_dirs(Path::new(&row.path), &own_dirs).is_empty()
         });
@@ -719,8 +717,7 @@ pub(super) fn rewrite_target(target: &Path, pairs: &[(Vec<u8>, Vec<u8>)]) -> io:
 
 fn read_dir_paths(dir: &Path) -> Vec<PathBuf> {
     fs::read_dir(dir)
-        .map(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
-        .unwrap_or_default()
+        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
 }
 
 /// Writes `data` to `file`, keeping its modification time: Cargo compares a dependency file's

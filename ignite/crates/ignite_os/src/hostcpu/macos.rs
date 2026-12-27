@@ -306,7 +306,7 @@ fn busy_fraction(before: [u64; 4], now: [u64; 4]) -> Option<f64> {
     let busy =
         delta(libc::CPU_STATE_USER) + delta(libc::CPU_STATE_SYSTEM) + delta(libc::CPU_STATE_NICE);
     let total = idle + busy;
-    (total != 0).then(|| busy as f64 / total as f64)
+    (total != 0).then_some(busy as f64 / total as f64)
 }
 
 #[cfg(test)]

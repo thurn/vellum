@@ -49,13 +49,12 @@ impl TicketScope {
             .metadata
             .get(SAVED_FILES_KEY)
             .and_then(Value::as_array)
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|v| v.as_str().map(str::to_owned))
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         Self {
             named,
             saved,

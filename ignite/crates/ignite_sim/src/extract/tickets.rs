@@ -571,10 +571,7 @@ fn fill(claim: &mut Claim, change: &Change, src: &Source<'_>) {
             .unwrap_or_default();
     }
     if claim.machine.is_empty() {
-        claim.machine = change
-            .text("machine")
-            .map(|m| src.name(&m))
-            .unwrap_or_default();
+        claim.machine = change.text("machine").map_or_default(|m| src.name(&m));
     }
     if claim.provider.is_empty() {
         claim.provider = change.text("provider").unwrap_or_default();

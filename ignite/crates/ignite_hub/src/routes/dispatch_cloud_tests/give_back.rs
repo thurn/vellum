@@ -37,7 +37,7 @@ fn saved_and_note(conn: &Connection, ticket: &TicketId) -> (Option<Value>, Strin
     let comments = hub::tickets::comments(conn, ticket.as_str()).unwrap();
     (
         loaded.metadata.get("saved_branch").cloned(),
-        comments.last().map(|c| c.text.clone()).unwrap_or_default(),
+        comments.last().map_or_default(|c| c.text.clone()),
     )
 }
 

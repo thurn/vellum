@@ -236,14 +236,12 @@ pub(crate) fn options(
     let sort = query
         .iter()
         .find(|(key, _)| key == "sort")
-        .map(|(_, value)| format!("&sort={}", percent_encode(value)))
-        .unwrap_or_default();
+        .map_or_default(|(_, value)| format!("&sort={}", percent_encode(value)));
     // Likewise the tip-round section's timeline is of the round that `round` names.
     let round = query
         .iter()
         .find(|(key, value)| key == "round" && value.parse::<i64>().is_ok())
-        .map(|(_, value)| format!("&round={}", percent_encode(value)))
-        .unwrap_or_default();
+        .map_or_default(|(_, value)| format!("&round={}", percent_encode(value)));
     let sections: String = SECTIONS
         .iter()
         .map(|(id, question, _)| {

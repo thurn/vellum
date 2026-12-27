@@ -92,7 +92,7 @@ pub struct FamilyRow {
 impl FamilyRow {
     /// Core-hours spent per bug caught; `None` when it caught none.
     pub fn core_h_per_bug(&self) -> Option<f64> {
-        (self.bugs > 0).then(|| self.core_h / self.bugs as f64)
+        (self.bugs > 0).then_some(self.core_h / self.bugs as f64)
     }
 
     /// It caught nothing and costs more than [`COSTLY_CORE_H_WEEK`] a week.

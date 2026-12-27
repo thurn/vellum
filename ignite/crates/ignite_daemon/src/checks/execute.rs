@@ -774,9 +774,8 @@ impl Checks {
             ctx.launcher.run(&spec)
         };
         // The units the command's test processes and compiles recorded, if it was set up to.
-        let (units, span, tests) = units::env_units_file(&spec_env)
-            .map(|file| units::take(&file))
-            .unwrap_or_default();
+        let (units, span, tests) =
+            units::env_units_file(&spec_env).map_or_default(|file| units::take(&file));
         let outcome = (result.exit == Some(0) && !result.hung).then_some(Outcome::Pass);
         if outcome.is_some() {
             self.cache.note_pass(name, command, result.usage.wall_s);

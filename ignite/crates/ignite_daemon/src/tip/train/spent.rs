@@ -260,7 +260,7 @@ impl super::Attempt {
 }
 
 #[cfg(test)]
-#[expect(clippy::float_cmp, reason = "the arithmetic is exact in these cases")]
+#[allow(clippy::float_cmp, reason = "the arithmetic is exact in these cases")]
 mod tests {
     use super::*;
 

@@ -237,7 +237,7 @@ impl Offer<'_> {
         let regression = filed == Some(FiledKind::Regression)
             || self.state.regressions.iter().any(|r| r.ticket == ticket)
             || info.is_some_and(|i| i.regression);
-        let mut labels = info.map(|i| i.labels.clone()).unwrap_or_default();
+        let mut labels = info.map_or_default(|i| i.labels.clone());
         if matches!(filed, Some(FiledKind::Justiciar | FiledKind::MasterMover)) {
             labels.push(dispatch::JUSTICIAR.to_owned());
         }
@@ -273,7 +273,7 @@ impl Offer<'_> {
             needs_build_slot: false,
             families: Vec::new(),
             explicit_families: false,
-            files: info.map(|i| i.files.clone()).unwrap_or_default(),
+            files: info.map_or_default(|i| i.files.clone()),
             saved_files: Vec::new(),
             saving: None,
             pins: Pins::default(),

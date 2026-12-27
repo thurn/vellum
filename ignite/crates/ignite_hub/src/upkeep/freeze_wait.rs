@@ -141,7 +141,7 @@ pub(crate) fn note_reproduction(conn: &Connection, landed: &Landed) -> Result<()
             params![
                 key.check.as_str(),
                 key.hash.as_str(),
-                key.platform.map(Os::as_str).unwrap_or_default(),
+                key.platform.map_or_default(Os::as_str),
                 landed.ticket.as_str(),
                 landed.session.as_str(),
                 report.commit.as_str(),
@@ -467,7 +467,7 @@ fn failures_accounted_for(
                     key.check.as_str(),
                     tips::OPEN,
                     tips::REOPENED,
-                    key.platform.map(Os::as_str).unwrap_or_default()
+                    key.platform.map_or_default(Os::as_str)
                 ],
                 |row| row.get(0),
             )

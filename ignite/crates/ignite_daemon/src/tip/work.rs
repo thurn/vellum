@@ -582,7 +582,7 @@ impl TipWork for CheckTipWork {
         let ran = if let Some(tree) = target.tree {
             Ok(run(tree))
         } else {
-            let products = needs.get(family).map(Vec::as_slice).unwrap_or_default();
+            let products = needs.get(family).map_or_default(Vec::as_slice);
             self.at_for(
                 ctx,
                 &format!("tip {} {family}", target.commit),
@@ -861,10 +861,7 @@ pub(super) fn tip_runs(
         .map(|key| (&key.check, key))
         .collect();
     let build_of = |check: &CheckName| -> Option<(String, String)> {
-        let products = needs
-            .get(check.family())
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+        let products = needs.get(check.family()).map_or_default(Vec::as_slice);
         let found = products
             .iter()
             .find_map(|p| run.build_failures.iter().find(|(failed, _)| failed == p));

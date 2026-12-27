@@ -154,7 +154,7 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let mut run = CheckRun::default();
     // Without the changed paths nothing can be left out of scope.
     let read = worktree_changes(checks, ctx, tree);
-    let mut changes = read.as_ref().map(GateChanges::from).unwrap_or_default();
+    let mut changes = read.as_ref().map_or_default(GateChanges::from);
     changes.remove_deleted_paths(tree);
     changes.rules = checks.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
     let catches =

@@ -73,8 +73,7 @@ pub(in crate::routes::dispatch) fn candidate_for_chain(
         None => fleet::workers(conn, machine.as_str())?
             .into_iter()
             .find(|worker| worker.session == session.as_str())
-            .map(|worker| worker.app)
-            .unwrap_or_default(),
+            .map_or_default(|worker| worker.app),
     };
     let Some(next) = dispatch::chain_next(lane, &ready) else {
         return Ok(None);

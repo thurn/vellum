@@ -492,8 +492,7 @@ fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
             .build_failures
             .iter()
             .find(|(name, _)| name == product)
-            .map(|(_, output)| said(output))
-            .unwrap_or_default();
+            .map_or_default(|(_, output)| said(output));
         return Some(format!("the listing's build of `{product}` failed{detail}"));
     }
     if let Some((product, output)) = run.build_failures.first() {
@@ -513,9 +512,7 @@ fn unfinished(run: &CheckRun, family: &str) -> Option<String> {
 }
 
 fn said(path: &Path) -> String {
-    std::fs::read_to_string(path)
-        .map(|text| detail(&text))
-        .unwrap_or_default()
+    std::fs::read_to_string(path).map_or_default(|text| detail(&text))
 }
 
 /// Cargo can write pages of fingerprint tracing after the compiler error. Prefer the
@@ -539,8 +536,7 @@ fn detail(text: &str) -> String {
     }
     summary
         .or(last)
-        .map(|line| format!(": {}", line.chars().take(300).collect::<String>()))
-        .unwrap_or_default()
+        .map_or_default(|line| format!(": {}", line.chars().take(300).collect::<String>()))
 }
 
 fn diagnostic(failure: &Failure) -> String {

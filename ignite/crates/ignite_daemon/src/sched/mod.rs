@@ -505,7 +505,7 @@ impl Scheduler {
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         let mut roots = vec![daemon];
-        for root in listed.map(|list| list()).unwrap_or_default() {
+        for root in listed.map_or_default(|list| list()) {
             if !roots.contains(&root) {
                 roots.push(root);
             }

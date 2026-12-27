@@ -154,7 +154,7 @@ pub fn list(conn: &Connection, settings: &FleetSettings) -> Result<Vec<QueueMemb
                         .map(str::to_owned),
                     None => Some("no such ticket".to_owned()),
                 },
-                title: state.map(|state| state.title).unwrap_or_default(),
+                title: state.map_or_default(|state| state.title),
                 place: place.map(|place| place.place),
                 weight,
             });

@@ -381,18 +381,15 @@ impl LoopTicker {
             let report = &mut state.report;
             let elapsed = awake_finished.seconds_since(started);
             if elapsed > report.stall_after_s {
-                let details = phases
-                    .as_ref()
-                    .map(|(_, phases)| {
-                        phases
-                            .iter()
-                            .map(|(name, (count, longest))| {
-                                format!("{name}: {count} calls, longest {}", span(*longest))
-                            })
-                            .collect::<Vec<_>>()
-                            .join("; ")
-                    })
-                    .unwrap_or_default();
+                let details = phases.as_ref().map_or_default(|(_, phases)| {
+                    phases
+                        .iter()
+                        .map(|(name, (count, longest))| {
+                            format!("{name}: {count} calls, longest {}", span(*longest))
+                        })
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                });
                 let diagnostic = format!("slow round ({}): {details}", span(elapsed));
                 report.last_slow_round = Some(diagnostic.clone());
                 slow_diagnostic = Some(diagnostic);

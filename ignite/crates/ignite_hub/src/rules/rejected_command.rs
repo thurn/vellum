@@ -64,8 +64,7 @@ impl Rule for RejectedCommand {
             let suggestion = tries
                 .suggestion
                 .as_ref()
-                .map(|suggestion| format!(" The parser suggested `{suggestion}`."))
-                .unwrap_or_default();
+                .map_or_default(|suggestion| format!(" The parser suggested `{suggestion}`."));
             found.push(Finding {
                 rule: NAME.to_owned(),
                 subject: verb.clone(),

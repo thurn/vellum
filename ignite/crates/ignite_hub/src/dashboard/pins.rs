@@ -129,9 +129,7 @@ fn property(
             .filter(|name| name.starts_with(&prefix))
             .map(String::as_str)
             .collect();
-        let raw = own
-            .map(|name| format!("{prefix}{name}"))
-            .unwrap_or_default();
+        let raw = own.map_or_default(|name| format!("{prefix}{name}"));
         let mut options = vec![(String::new(), "None".to_owned())];
         options.extend(
             names

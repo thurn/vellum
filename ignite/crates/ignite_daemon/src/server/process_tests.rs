@@ -201,8 +201,7 @@ impl RunStarter for Commands {
             .env
             .iter()
             .find(|(name, _)| name == REQUEST_VARIABLE)
-            .map(|(_, value)| value.clone())
-            .unwrap_or_default();
+            .map_or_default(|(_, value)| value.clone());
         begun.push((request, dir.clone()));
         lock(&self.locks).insert(dir.clone(), held);
         Ok(Some(dir))

@@ -605,13 +605,12 @@ pub fn strings(metadata: &BTreeMap<String, Value>, key: &str) -> Vec<String> {
     metadata
         .get(key)
         .and_then(Value::as_array)
-        .map(|items| {
+        .map_or_default(|items| {
             items
                 .iter()
                 .filter_map(|item| item.as_str().map(str::to_owned))
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// `list` with each of `more` it does not already hold added at the end.
@@ -663,8 +662,7 @@ fn sighting_meta(
         .fields
         .metadata
         .as_ref()
-        .map(|meta| strings(meta, CHECKS_KEY))
-        .unwrap_or_default();
+        .map_or_default(|meta| strings(meta, CHECKS_KEY));
     if !checks.is_empty() || ticket.metadata.contains_key(CHECKS_KEY) {
         let checks = union(strings(&ticket.metadata, CHECKS_KEY), checks);
         meta.insert(CHECKS_KEY.to_owned(), Value::from(checks));

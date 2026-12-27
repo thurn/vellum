@@ -91,7 +91,7 @@ impl TestHub {
 
     /// One HTTP request; returns the status and the decoded JSON body.
     fn send(&self, method: &str, path: &str, body: Option<&Value>, token: bool) -> (u16, Value) {
-        let payload = body.map(Value::to_string).unwrap_or_default();
+        let payload = body.map_or_default(Value::to_string);
         let auth = if token {
             "Authorization: Bearer t\r\n"
         } else {

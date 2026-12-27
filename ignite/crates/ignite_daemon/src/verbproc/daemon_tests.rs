@@ -65,8 +65,7 @@ impl RunStarter for Finisher {
             .env
             .iter()
             .find(|(name, _)| name == "IGNITE_REQUEST")
-            .map(|(_, value)| value.clone())
-            .unwrap_or_default();
+            .map_or_default(|(_, value)| value.clone());
         started.push((request, dir.clone()));
         Ok(Some(dir))
     }

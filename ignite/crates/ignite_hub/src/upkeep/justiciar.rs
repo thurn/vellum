@@ -429,8 +429,7 @@ pub fn released_repeatedly(
     let evidence = releases
         .releases
         .last()
-        .map(|release| release.session.clone())
-        .unwrap_or_default();
+        .map_or_default(|release| release.session.clone());
     let filing = Filing {
         signature: Signature::of_subject(&format!("{RELEASED_SUBJECT}:{ticket}"), LABEL),
         evidence,

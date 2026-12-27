@@ -313,8 +313,7 @@ pub fn sync(conn: &mut Connection, now: Timestamp) -> Result<usize> {
             if ended_now {
                 ended += 1;
                 let note = tickets::load(conn, blocker)?
-                    .map(|ticket| super::triage::owner_work_note(&ticket))
-                    .unwrap_or_default();
+                    .map_or_default(|ticket| super::triage::owner_work_note(&ticket));
                 let mut text = format!(
                     "{blocker} closed, so the hold from \
                      `ignite release --hold-until {blocker}` ended."

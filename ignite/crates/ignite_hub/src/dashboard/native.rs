@@ -74,8 +74,7 @@ fn train_lines(
 ) -> Result<Vec<String>, ReadError> {
     let report = ignite_store::hub::train::report(conn, Some(&status.policy), now)?;
     let mut lines: Vec<String> = report
-        .map(|report| report.lines())
-        .unwrap_or_default()
+        .map_or_default(|report| report.lines())
         .iter()
         .map(|line| esc(line.trim_start()))
         .collect();

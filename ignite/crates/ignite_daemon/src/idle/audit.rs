@@ -155,7 +155,7 @@ impl Idle {
                 rerun_record: rerun_record.unwrap_or(RecordId(0)),
                 rerun_machine: ctx.machine.clone(),
                 commit: hit.commit.clone(),
-                output: said.map(|said| output_text(&said)).unwrap_or_default(),
+                output: said.map_or_default(|said| output_text(&said)),
             });
             self.update(|state| {
                 if let Some(day) = state.hits.get_mut(&day)

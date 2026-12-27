@@ -364,10 +364,7 @@ pub(crate) fn start_daemon(
 ) -> ignite_core::traits::Result<ignite_daemon::main::CloudDaemon> {
     let (file, _) = crate::ticket::http::find_config(cwd)
         .map_err(|failure| ignite_core::traits::Error::Invalid(failure.into_reply().text))?;
-    let checkout = file
-        .parent()
-        .map(std::path::Path::to_path_buf)
-        .unwrap_or_default();
+    let checkout = file.parent().map_or_default(std::path::Path::to_path_buf);
     let repo = ignite_daemon::update::main_checkout(&checkout);
     let ignite = std::env::current_exe()
         .and_then(ignite_os::paths::canonicalize)

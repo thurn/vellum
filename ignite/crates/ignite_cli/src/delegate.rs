@@ -69,11 +69,7 @@ fn delegate(name: &str) -> Result<Delegate, Box<Reply>> {
         crate::ticket::http::find_config(&cwd).map_err(|f| Box::new(f.into_reply()))?;
     let config = ignite_core::config::Config::parse(&file.display().to_string(), &text)
         .map_err(|error| Box::new(Reply::text(Exit::Usage, format!("failed   {error}"))))?;
-    let delegates = config
-        .pool
-        .cloud
-        .map(|cloud| cloud.delegates)
-        .unwrap_or_default();
+    let delegates = config.pool.cloud.map_or_default(|cloud| cloud.delegates);
     let names = delegates.keys().cloned().collect::<Vec<_>>().join(" ");
     delegates.get(name).cloned().ok_or_else(|| {
         Box::new(Reply::text(

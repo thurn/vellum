@@ -486,7 +486,7 @@ impl TipVerifier {
                             && other.search_bad == plan.search_bad
                             && !probe_cache
                                 .get(&(at.clone(), other.entry.check.check.clone()))
-                                .is_some_and(&answers)
+                                .is_some_and(answers)
                     })
                     .map(|other| other.entry.check.check.clone())
                     .collect();
@@ -580,8 +580,7 @@ impl TipVerifier {
         let output = plan
             .entry
             .output
-            .map(|o| tail(o, &self.own_outputs))
-            .unwrap_or_default();
+            .map_or_default(|o| tail(o, &self.own_outputs));
         RegressionReport {
             check: check.check.clone(),
             first_bad: plan.search_bad.clone(),

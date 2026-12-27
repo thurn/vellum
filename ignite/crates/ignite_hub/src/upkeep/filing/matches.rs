@@ -334,8 +334,7 @@ pub(super) fn reopen(
         .fields
         .metadata
         .as_ref()
-        .map(|fields_meta| strings(fields_meta, CHECKS_KEY))
-        .unwrap_or_default();
+        .map_or_default(|fields_meta| strings(fields_meta, CHECKS_KEY));
     if checks.is_empty() {
         meta.remove(CHECKS_KEY);
         if ticket.metadata.contains_key(CHECKS_KEY) {
@@ -348,8 +347,7 @@ pub(super) fn reopen(
         .fields
         .metadata
         .as_ref()
-        .map(|fields_meta| strings(fields_meta, BLOCKED_TIPS_KEY))
-        .unwrap_or_default();
+        .map_or_default(|fields_meta| strings(fields_meta, BLOCKED_TIPS_KEY));
     if blocked_tips.is_empty() {
         meta.remove(BLOCKED_TIPS_KEY);
         if ticket.metadata.contains_key(BLOCKED_TIPS_KEY) {

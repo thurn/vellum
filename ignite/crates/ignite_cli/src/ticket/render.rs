@@ -16,8 +16,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 fn line(ticket: &Value) -> String {
     let labels: Vec<&str> = ticket["labels"]
         .as_array()
-        .map(|labels| labels.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
+        .map_or_default(|labels| labels.iter().filter_map(Value::as_str).collect());
     let suffix = if labels.is_empty() {
         String::new()
     } else {
@@ -251,7 +250,7 @@ pub fn dependencies(value: &Value) -> String {
 /// `ticket children --open`: one line per child, then its assignee, blockers and last comment
 /// indented under it.
 pub fn open_children(children: &Value) -> String {
-    let rows = children.as_array().map(Vec::as_slice).unwrap_or_default();
+    let rows = children.as_array().map_or_default(Vec::as_slice);
     if rows.is_empty() {
         return "no open children".to_owned();
     }
@@ -277,8 +276,7 @@ pub fn open_children(children: &Value) -> String {
 pub fn written(verb: &str, reply: &Value) -> String {
     let existing: Vec<&str> = reply[EXISTING_TICKETS]
         .as_array()
-        .map(|ids| ids.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
+        .map_or_default(|ids| ids.iter().filter_map(Value::as_str).collect());
     if !existing.is_empty() {
         return format!(
             "nothing changed: this session sent the same batch before, so these tickets \
@@ -288,8 +286,7 @@ pub fn written(verb: &str, reply: &Value) -> String {
     }
     let ids: Vec<&str> = reply["results"]
         .as_array()
-        .map(|rows| rows.iter().map(|row| text(row, "id")).collect())
-        .unwrap_or_default();
+        .map_or_default(|rows| rows.iter().map(|row| text(row, "id")).collect());
     let mut out = format!("{verb} {}", ids.join(", "));
     let listed = |key: &str| -> Vec<&str> {
         reply["results"]
@@ -358,8 +355,7 @@ pub fn maintenance_context(context: &Value) -> String {
     for work in context["active"].as_array().into_iter().flatten() {
         let paths: Vec<&str> = work["paths"]
             .as_array()
-            .map(|paths| paths.iter().filter_map(Value::as_str).collect())
-            .unwrap_or_default();
+            .map_or_default(|paths| paths.iter().filter_map(Value::as_str).collect());
         let _ = writeln!(
             out,
             "{}  {}  [{}]",
@@ -405,8 +401,7 @@ pub fn maintenance_applied(applied: &Value) -> String {
     }
     let kept: Vec<&str> = applied["kept_cursors"]
         .as_array()
-        .map(|kept| kept.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default();
+        .map_or_default(|kept| kept.iter().filter_map(Value::as_str).collect());
     if !kept.is_empty() {
         let _ = write!(
             out,

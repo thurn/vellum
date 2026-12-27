@@ -239,9 +239,7 @@ impl TipVerifier {
         } else {
             self.host.clone()
         };
-        let output = output
-            .map(|o| tail(o, &self.own_outputs))
-            .unwrap_or_default();
+        let output = output.map_or_default(|o| tail(o, &self.own_outputs));
         for undone in &undone {
             self.reverted.push((undone.commits.clone(), revert.clone()));
             // A later landing was undone only because it uses what the culprit added, so its
@@ -623,13 +621,7 @@ impl TipVerifier {
 /// The landing's ticket, or its first commit when no landing recorded it.
 fn landing_name(landing: &TipLanding) -> String {
     landing.ticket.as_ref().map_or_else(
-        || {
-            landing
-                .commits
-                .first()
-                .map(ToString::to_string)
-                .unwrap_or_default()
-        },
+        || landing.commits.first().map_or_default(ToString::to_string),
         TicketId::to_string,
     )
 }

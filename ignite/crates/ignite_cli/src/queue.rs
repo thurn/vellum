@@ -152,8 +152,7 @@ impl Edit {
             Self::Set { name, numbers } => {
                 let (level, places) = queues
                     .remove(name)
-                    .map(|queue| (queue.level, queue.places))
-                    .unwrap_or_default();
+                    .map_or_default(|queue| (queue.level, queue.places));
                 let queue = EpicQueue {
                     level,
                     places,
