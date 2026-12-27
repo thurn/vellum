@@ -10217,5 +10217,37 @@
     "extra": [
       "owner"
     ]
+  },
+  "Devout Invocation": {
+    "reason": "wording",
+    "note": "The player chooses the untapped creatures as the spell resolves, taps them and gets one Angel for each; the renderer says the choice, the tap and the count as three steps.",
+    "missing": [
+      "tapped"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Grim Return": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"that was put there from the battlefield this turn\", which the target's filter still requires.",
+    "missing": [
+      "turn",
+      "was"
+    ],
+    "extra": []
+  },
+  "Pay No Heed": {
+    "reason": "wording",
+    "note": "Preventing what the chosen source would deal to each permanent and each player is preventing all damage it would deal.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt",
+      "permanent",
+      "player"
+    ],
+    "order": "deal -> "
   }
 }
