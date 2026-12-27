@@ -348,7 +348,6 @@ fn amount(count: Amount) -> i16 {
     }
 }
 
-/// A token's worth in [`CardFeatures::tokens`]: a creature token's power plus toughness, at
 /// Total creature stats of the tokens this instruction creates for its controller.
 fn token_body(instruction: &Effect) -> i16 {
     instruction
@@ -359,6 +358,7 @@ fn token_body(instruction: &Effect) -> i16 {
         })
 }
 
+/// A token's worth in [`CardFeatures::tokens`]: a creature token's power plus toughness, at
 /// least 1, and 0 for a token that is no creature, such as a Treasure.
 #[allow(clippy::disallowed_methods, reason = "a token has one face")]
 fn creature_body(token: &CardDef) -> i16 {
