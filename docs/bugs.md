@@ -22,6 +22,7 @@ was not found and fixed in the same session. Newest first.
   carries out the effect. It now also asks the controller of the spell where
   each card is offered to opponents to pay for. Guard: the card's scenario "its
   controller orders the cards". The fault came in with the card, in e5cbdd8.
+
 - A target "with power less than this creature's power" was compared with the
   wrong power when the creature left the battlefield and came back before its
   ability resolved. The power was looked up by the creature's place in the game
@@ -173,6 +174,7 @@ was not found and fixed in the same session. Newest first.
   filter that names an object in the resolution. Guard: the scenario "the target
   can't be the permanent that its controller sacrifices" in Torment of Venom's
   card file.
+
 - A merged permanent that had lost all its abilities still triggered for the
   cards under its top card, and a copy still triggered for an ability that the
   copy effect gave it. What a permanent lost is kept by the place of each
@@ -10183,10 +10185,9 @@ was not found and fixed in the same session. Newest first.
   chosen. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
   checks the draw. checks the draw. draw. color is chosen. checks the draw.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
-  checks the draw. draw. draw.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  color is chosen. checks the draw. color is chosen. checks the draw. draw.
+  draw. chosen. checks the draw. color is chosen. draw. color is chosen. checks
+  the draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen.
 
