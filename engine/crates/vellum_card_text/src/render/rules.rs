@@ -681,6 +681,9 @@ impl Ctx {
         } else {
             format!("{their} controller's")
         };
+        if plural && (self.wording).is_some_and(|wording| wording.names_each_controller()) {
+            return format!("{subject} {verb} untap during their controllers' next untap steps");
+        }
         format!("{subject} {verb} untap during {whose} next untap step")
     }
 

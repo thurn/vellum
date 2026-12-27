@@ -8,8 +8,8 @@ use super::words::{number, plural};
 use crate::ability::Ability;
 use crate::characteristics::{Supertypes, Types};
 use crate::continuous::{BlockedBy, Governed};
-use crate::effect::Objects;
-use crate::filter::Filter;
+use crate::effect::{Comparison, Objects};
+use crate::filter::{Filter, Stat, StatValue};
 
 /// The lands of "nonbasic landwalk" (see CR 702.14c).
 const NONBASIC_LAND: Filter = Filter::All(&[
@@ -80,6 +80,19 @@ impl Ctx {
             return format!(
                 "{attackers} can't be blocked{when} as long as defending player controls {controlled}"
             );
+        }
+        // "Creatures with power less than the number of Islands you control can't block this
+        // creature.": a power below a counted number is said of the blockers.
+        if let BlockedBy::Matching(
+            &filter @ Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::LessThan,
+                value: StatValue::Amount(_),
+            },
+        ) = by
+        {
+            let blockers = self.creatures_matching(filter);
+            return format!("{blockers} can't block {attackers}{when}");
         }
         let blockers = match by {
             // "Walls": a creature type alone is its plural.

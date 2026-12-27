@@ -9,12 +9,14 @@
 //!
 //! Implements: none. Reads the restrictions for the declaration of blockers.
 
-use vellum_card::{BlockedBy, Governed, Words};
+use vellum_card::{BlockedBy, Comparison, Filter, Governed, Stat, StatValue, Words};
+use vellum_kernel::Number as _;
 
 use super::any_rule_in_force;
 use crate::card::Types;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
+use crate::interpret::amount_for;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
@@ -61,6 +63,14 @@ fn refused_in_force<L: Layout>(
                 let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
                 (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
             }
+            // "Creatures with power less than the number of Islands you control": the number
+            // is counted as blockers are declared, with the rule's "you" (see CR 509.1b).
+            BlockedBy::Matching(&Filter::Stat {
+                stat: Stat::Power,
+                cmp: Comparison::LessThan,
+                value: StatValue::Amount(amount),
+            }) => amount_for(s, t, maker.unwrap_or(attacker), you, *amount)
+                .is_ok_and(|count| s.power(t, blocker).to_i64() < i64::from(count)),
             BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
             BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
             BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),

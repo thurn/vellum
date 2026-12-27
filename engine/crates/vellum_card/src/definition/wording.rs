@@ -103,6 +103,10 @@ pub struct Wording {
     if_destroyed: bool,
     keywords_follow: bool,
     second_target: bool,
+    chooses_color: bool,
+    each_controller: bool,
+    shuffle_apart: bool,
+    owner_shuffles: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -130,6 +134,10 @@ impl Wording {
             if_destroyed: false,
             keywords_follow: false,
             second_target: false,
+            chooses_color: false,
+            each_controller: false,
+            shuffle_apart: false,
+            owner_shuffles: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -206,6 +214,62 @@ impl Wording {
     /// Whether the text says "a second target" ([`Wording::says_second_target`]).
     pub const fn calls_it_second(&self) -> bool {
         self.second_target
+    }
+
+    /// "Choose a color. Add one mana of that color for each charge counter on this artifact",
+    /// where another card says "Add X mana of any one color, where X is ...".
+    #[must_use]
+    pub const fn chooses_the_color(self) -> Wording {
+        Wording {
+            chooses_color: true,
+            ..self
+        }
+    }
+
+    pub const fn asks_to_choose_the_color(&self) -> bool {
+        self.chooses_color
+    }
+
+    /// "Those creatures don't untap during their controllers' next untap steps", where another
+    /// card says "their controller's next untap step".
+    #[must_use]
+    pub const fn says_each_controller(self) -> Wording {
+        Wording {
+            each_controller: true,
+            ..self
+        }
+    }
+
+    pub const fn names_each_controller(&self) -> bool {
+        self.each_controller
+    }
+
+    /// A split search that says "reveal those cards, and put ..." and then "Shuffle" as an
+    /// instruction of its own, which the next one can join: "Shuffle, then scry 1."
+    #[must_use]
+    pub const fn says_shuffle_apart(self) -> Wording {
+        Wording {
+            shuffle_apart: true,
+            ..self
+        }
+    }
+
+    pub const fn shuffles_apart(&self) -> bool {
+        self.shuffle_apart
+    }
+
+    /// "Choose target artifact or enchantment. Its owner shuffles it into their library.",
+    /// where another card says "Shuffle target permanent into its owner's library".
+    #[must_use]
+    pub const fn says_owner_shuffles(self) -> Wording {
+        Wording {
+            owner_shuffles: true,
+            ..self
+        }
+    }
+
+    pub const fn names_owner_shuffling(&self) -> bool {
+        self.owner_shuffles
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a
