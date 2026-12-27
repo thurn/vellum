@@ -18,7 +18,8 @@ impl Scope<'_> {
     /// ([`crate::DamageMatch::players_and_kind`]), and the end is one that no object bounds. An amount
     /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d). Or it deals
     /// the damage to permanents of a kind to the one chosen just before instead
-    /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9).
+    /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9), or the next few damage
+    /// to you and your permanents to one target ([`crate::Rewrite::RedirectNext`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -53,6 +54,24 @@ impl Scope<'_> {
             } else {
                 Err(Malformed::NotYet(
                     "a lasting redirection of damage other than of permanents of a kind to those chosen",
+                ))
+            };
+        }
+        // "The next 2 damage that a source of your choice would deal to you and/or permanents you
+        // control this turn is dealt to any target instead."
+        if let crate::Rewrite::RedirectNext { amount, to, .. } = rewrite {
+            return if *amount > 0
+                && to_you_and_yours(matching)
+                && matches!(
+                    to,
+                    Recipients::Players(Players::You | Players::Target(_))
+                        | Recipients::Permanents(Objects::Target(_))
+                        | Recipients::Both(Players::Target(_), Objects::Target(_))
+                ) {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "a redirection of the next damage other than from you and permanents you control to you or a target",
                 ))
             };
         }

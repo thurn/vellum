@@ -403,6 +403,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
+            | Rewrite::RedirectNext { .. }
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndPutCounter(_)

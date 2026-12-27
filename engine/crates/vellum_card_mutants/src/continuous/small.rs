@@ -137,6 +137,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             Governed::Player(PlayerRules::LOOK_AT_TOP_OF_LIBRARY),
         )
     });
+    // Another thing the player shows to everyone.
+    let hand = (changes == PlayerRules::HAND_REVEALED).then(|| {
+        (
+            "the top of the library revealed".to_owned(),
+            Governed::Player(PlayerRules::TOP_CARD_REVEALED),
+        )
+    });
     bits.into_iter()
         .enumerate()
         .filter(|&(_, bit)| changes.contains(bit))
@@ -156,6 +163,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         .chain(exhausts)
         .chain(foretells)
         .chain(looks)
+        .chain(hand)
         .chain(from_opponents.into_iter().flatten())
         .collect()
 }

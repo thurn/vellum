@@ -1,6 +1,6 @@
 //! Describing the original and new recipients of redirected damage.
 
-use super::{Ctx, DamageMatch, Filter, Kind, Objects, Recipients};
+use super::{Ctx, DamageMatch, Duration, Filter, Kind, Objects, Recipients, Rewrite};
 
 impl Ctx {
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
@@ -42,5 +42,51 @@ impl Ctx {
             Some(false) => "noncombat damage",
         };
         format!("all {damage} that would be dealt to {whom}{source} is dealt to {instead} instead")
+    }
+
+    /// "The next 2 damage that a source of your choice would deal to you and/or permanents you
+    /// control this turn is dealt to any target instead" ([`Rewrite::RedirectNext`]), or nothing
+    /// for another rewrite.
+    pub(super) fn redirected_next(
+        &mut self,
+        matching: DamageMatch,
+        rewrite: Rewrite,
+        duration: Duration,
+    ) -> String {
+        let Rewrite::RedirectNext {
+            amount,
+            to,
+            choose_source,
+        } = rewrite
+        else {
+            return String::new();
+        };
+        let damage = super::damage_kind(matching.combat);
+        let whom = match matching.to {
+            Some(Recipients::Both(players, objects)) => {
+                let permanents = self.counted_objects(objects);
+                format!("{} and/or {permanents}", self.player(players))
+            }
+            Some(to) => self.recipients(to),
+            None => "players and/or permanents".to_owned(),
+        };
+        let dealt = if choose_source {
+            let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+            format!("that {source} of your choice would deal to {whom}")
+        } else {
+            format!("that would be dealt to {whom}")
+        };
+        let instead = self.recipients(to);
+        let clause = if duration == Duration::EndOfTurn {
+            format!("{dealt} this turn")
+        } else {
+            dealt
+        };
+        let prefix = if duration == Duration::EndOfTurn {
+            String::new()
+        } else {
+            self.duration_prefix(duration)
+        };
+        format!("{prefix}the next {amount} {damage} {clause} is dealt to {instead} instead")
     }
 }

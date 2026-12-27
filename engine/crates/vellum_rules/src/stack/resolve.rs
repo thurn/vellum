@@ -722,7 +722,7 @@ pub(super) fn enter_battlefield<L: Layout>(
     if how.attacking.is_some() {
         crate::zones::leave_noncreatures(&mut Game::new(s, t, sink), entered)?;
     }
-    if s.has_prevention_shields()
+    if s.has_damage_effects()
         && let Some(permanent) = s.permanent_at(spell.slot)
     {
         s.carry_spell_shields(spell, permanent);

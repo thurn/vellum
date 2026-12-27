@@ -400,6 +400,7 @@ impl Ability {
                 | Rewrite::Compleated
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
+                | Rewrite::RedirectNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp

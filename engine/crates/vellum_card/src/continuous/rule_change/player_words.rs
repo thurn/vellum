@@ -39,6 +39,7 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             PlayerRules::FORETELL_ANY_TURN,
             "leave to foretell on any player's turn",
         ),
+        (PlayerRules::HAND_REVEALED, "a revealed hand"),
         (PlayerRules::HEXPROOF, "hexproof"),
         (PlayerRules::SHROUD, "shroud"),
         (

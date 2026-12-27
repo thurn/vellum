@@ -1,14 +1,14 @@
 //! Looking at something any time: before a decision is built, each player a rule change lets
 //! look at their library's top card or at their opponents' face-down creatures learns them,
-//! and each player playing with their top card revealed reveals it to every player.
+//! and each player playing with their top card or their hand revealed shows it to every player.
 //!
-//! Implements: none. Keeps what players know (see CR 401.5 and see CR 708.5).
+//! Implements: none. Keeps what players know (see CR 401.5, see CR 701.20a and see CR 708.5).
 
 use crate::bitboard::Bitboard;
 use crate::card::Types;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State, Zone};
 use crate::table::GameTable;
@@ -39,6 +39,9 @@ pub(super) fn look_any_time<L: Layout>(
     }
     if t.looks_at_exiled_with_this() {
         look_at_exiled_with_this(s, t, sink)?;
+    }
+    if t.reveals_hands() {
+        reveal_hands(s, t, sink);
     }
     Ok(s.is_derived_stale())
 }
@@ -79,6 +82,34 @@ fn look_at_exiled_with_this<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Shows every player the hand of each player under [`PlayerRules::HAND_REVEALED`]
+/// (see [CR 701.20a]): "To reveal a card, show that card to all players for a brief time. If an effect
+/// causes a card to be revealed, it remains revealed for as long as necessary to complete the parts
+/// of the effect that card is relevant to." A card seen this way stays known once the rule has
+/// ended, for as long as it stays in the hand, and one drawn later is not. No event tells of it,
+/// since nothing happens to the cards: each is seen where it lies.
+///
+/// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+#[cold]
+#[inline(never)]
+fn reveal_hands<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
+    let changing = t.rules_of(RuleKind::Player);
+    for player in s.players().in_seat_order() {
+        let reveals = s.rules_for(player).common(changing).iter().any(|id| {
+            matches!(t.rule(id).what, Governed::Player(changes)
+                if changes.contains(PlayerRules::HAND_REVEALED))
+        });
+        if !reveals {
+            continue;
+        }
+        for &slot in s.hand_by_definition(player).iter() {
+            if !s.players().in_seat_order().all(|p| s.knows(p, slot)) {
+                s.show_to_all(sink, slot);
+            }
+        }
+    }
 }
 
 /// Has each player under [`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`] look at the face-down

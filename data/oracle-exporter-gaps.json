@@ -10503,5 +10503,11 @@
     "card": "Wolfhunter's Quiver",
     "scenario": "generated 17: equip creature and activate granted ability on the battlefield",
     "gap": "Both granted abilities start with {T}:, and our script cannot tell Forge which of the two to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Harm's Way",
+    "scenario": "Damage to two creatures at once is redirected only up to two in all",
+    "gap": "Forge asks the player how to divide the 2 redirected damage between the two creatures. The script does not answer that question, so none is redirected."
   }
 ]

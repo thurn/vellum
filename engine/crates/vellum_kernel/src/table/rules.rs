@@ -102,17 +102,27 @@ impl GameTable {
         !self.rules_of(RuleKind::LookAtExiledWithThis).is_empty()
     }
 
+    /// Whether a card of the game can have players play with their hands revealed
+    /// ([`vellum_card::PlayerRules::HAND_REVEALED`]).
+    #[inline]
+    pub fn reveals_hands(&self) -> bool {
+        self.rule_changes
+            .changes_players(vellum_card::PlayerRules::HAND_REVEALED)
+    }
+
     /// Whether a rule for players a card of the game can make lets them look at something any
     /// time: a library's top card ([`GameTable::looks_at_library_top`]), the face-down
     /// creatures of their opponents
-    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]), or the face-down cards
-    /// exiled with a permanent ([`vellum_card::Governed::LookAtExiledWithThis`]).
+    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]), a revealed hand
+    /// ([`GameTable::reveals_hands`]), or the face-down cards exiled with a permanent
+    /// ([`vellum_card::Governed::LookAtExiledWithThis`]).
     #[inline]
     pub fn looks_any_time(&self) -> bool {
         use vellum_card::PlayerRules;
         const LOOKS: PlayerRules = PlayerRules::LOOK_AT_TOP_OF_LIBRARY
             .union(PlayerRules::TOP_CARD_REVEALED)
-            .union(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN);
+            .union(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN)
+            .union(PlayerRules::HAND_REVEALED);
         self.rule_changes.changes_players(LOOKS)
             || !self.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty()
             || !self.rules_of(RuleKind::LookAtExiledWithThis).is_empty()

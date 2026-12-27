@@ -216,6 +216,13 @@ impl PlayerRules {
     /// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
     pub const DAMAGE_AS_INFECT: PlayerRules = PlayerRules(1 << 33);
 
+    /// "Play with your hand revealed" ([CR 701.20a]): "To reveal a card, show that card to all
+    /// players for a brief time." Every player sees each card in the hand for as long as the rule
+    /// lasts, and each card put there later. As Telepathy says of your opponents.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    pub const HAND_REVEALED: PlayerRules = PlayerRules(1 << 34);
+
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {
         PlayerRules(((colors.0 & 0x1f) as u64) << 5)

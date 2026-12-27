@@ -344,25 +344,9 @@ impl Effect {
                 ..Operands::of_objects(from)
             },
             Effect::DamageTargetAndCreatures { index, .. } => attached::target_and_creatures(*index),
-            // The permanents are the same player's, or of a kind that asks only what they are, as
-            // the definition check requires, so no filter of theirs is listed.
-            Effect::ReplaceDamage { matching, .. } => match &matching.to {
-                Some(
-                    Recipients::Players(players)
-                    | Recipients::Both(players, _)
-                    | Recipients::PlayersWho(players, _),
-                ) => Operands {
-                    players: Some(players),
-                    ..Operands::NONE
-                },
-                Some(
-                    Recipients::Permanents(_)
-                    | Recipients::AttackedBy(_)
-                    | Recipients::TargetAndCreatures(_),
-                )
-                | None => Operands::NONE,
-            }
-            .filter(Some(&matching.source)),
+            Effect::ReplaceDamage {
+                matching, rewrite, ..
+            } => attached::replaced_damage(matching, rewrite),
             Effect::ReplaceUntil { replacement, .. } => Operands {
                 objects: replacement.lasting_original(),
                 ..Operands::NONE

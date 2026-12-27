@@ -667,7 +667,7 @@ impl Ctx {
                 let prefix = self.duration_prefix(duration);
                 return format!("{prefix}{clause}");
             }
-            _ => return String::new(),
+            _ => return self.redirected_next(*matching, rewrite, duration),
         };
         let clause = self.replaced_damage(*matching, dealt);
         if (matching.to.is_none() || matching.players_and_kind().is_some())

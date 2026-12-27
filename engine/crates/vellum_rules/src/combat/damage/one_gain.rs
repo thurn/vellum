@@ -6,6 +6,8 @@ use vellum_kernel::Number as _;
 
 use super::excess::{Excess, Lethal};
 use super::{Gathered, Recipient, dealt, dealt_gaining};
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
@@ -165,8 +167,7 @@ impl<L: Layout> OneGain<L> {
             (dealt, to)
         };
         if self.totals {
-            let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
-            total.add(to, dealt)?;
+            self.add_total(source, to, dealt)?;
         }
         Ok((dealt, to))
     }
@@ -190,10 +191,33 @@ impl<L: Layout> OneGain<L> {
             self.deal_keeping(game, source, to, amount, false)?
         };
         if self.totals {
-            let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
-            total.add(to, dealt)?;
+            self.add_total(source, to, dealt)?;
         }
         Ok((dealt, to))
+    }
+
+    /// Adds `dealt` damage to what the source dealt in all.
+    #[cold]
+    #[inline(never)]
+    fn add_total(
+        &mut self,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        dealt: L::Count,
+    ) -> Result<(), Full> {
+        let total = self.total.get_or_insert_with(|| SourceTotal::new(source));
+        match &self.gathered {
+            Some(gathered) => gathered.note_total(total, to, dealt),
+            None => total.add(to, dealt),
+        }
+    }
+
+    /// [`Gathered::note_parted`], where the damage was gathered.
+    #[inline]
+    pub(crate) fn note_parted(&self, damaged: &mut Bitboard<L::Slot>, players: &mut PlayerSet) {
+        if let Some(gathered) = &self.gathered {
+            gathered.note_parted(damaged, players);
+        }
     }
 
     #[cold]

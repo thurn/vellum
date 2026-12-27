@@ -167,6 +167,7 @@ fn deal<L: Layout>(
         let damage = u32::try_from(damage.to_u64()).map_err(|_| Full::here())?;
         dealt = dealt.checked_add(damage).ok_or(Full::here())?;
     }
+    gain.note_parted(&mut damaged, &mut to_players);
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     run.dealt_to_players(to_players);
