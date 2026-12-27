@@ -97,6 +97,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(THUNDER),
                 ME.x(1),
+                ME.target_count(1),
                 ME.targets(BEAR),
                 THEM.casts(Prop::Removal),
                 THEM.targets(BEAR),
