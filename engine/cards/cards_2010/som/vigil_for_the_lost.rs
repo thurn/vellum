@@ -8,9 +8,18 @@
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
-pub static CARD: CardDef = Printed::VigilForTheLost.abilities(&[
-    Ability::triggered(&const { Trigger::of(TriggerEvent::Dies, Subject::A(creature_you_control())) }).effect(&sequence(&[
+pub static CARD: CardDef = Printed::VigilForTheLost
+    .abilities(&[Ability::triggered(
+        &const { Trigger::of(TriggerEvent::Dies, Subject::A(creature_you_control())) },
+    )
+    .effect(&sequence(&[
         may_pay(you(), mana("{X}")),
-        if_then(if_you_do(), &Effect::GainLife { player: you(), amount: Amount::ThatMany }),
-    ])),
-]).card();
+        if_then(
+            if_you_do(),
+            &Effect::GainLife {
+                player: you(),
+                amount: Amount::ThatMany,
+            },
+        ),
+    ]))])
+    .card();

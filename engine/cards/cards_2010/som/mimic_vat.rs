@@ -11,16 +11,31 @@
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
-const NONTOKEN_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::A(Filter::All(&[creature(), Filter::Not(&Filter::Token)])));
-pub static CARD: CardDef = Printed::MimicVat.abilities(&[
-    Ability::triggered(&NONTOKEN_DIES).effect(&sequence(&[
-        may(you(), &exile_linked(that_card_where_it_went())),
-        if_then(if_you_do(), &put_into_graveyard(Objects::ExceptThose(&Objects::ExiledWithThis))),
-    ])).imprint(),
-    Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP])).effect(&sequence(&[
-        create_copy(you(), exiled_with_this()),
-        modify(those(), &[Modification::AddKeywords(Keywords::HASTE)], Duration::Indefinite),
-        delay_with(2, those()),
-    ])),
-    Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next()).effect(&exile(Objects::Carried)),
-]).card();
+const NONTOKEN_DIES: Trigger = Trigger::of(
+    TriggerEvent::Dies,
+    Subject::A(Filter::All(&[creature(), Filter::Not(&Filter::Token)])),
+);
+pub static CARD: CardDef = Printed::MimicVat
+    .abilities(&[
+        Ability::triggered(&NONTOKEN_DIES)
+            .effect(&sequence(&[
+                may(you(), &exile_linked(that_card_where_it_went())),
+                if_then(
+                    if_you_do(),
+                    &put_into_graveyard(Objects::ExceptThose(&Objects::ExiledWithThis)),
+                ),
+            ]))
+            .imprint(),
+        Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP])).effect(&sequence(&[
+            create_copy(you(), exiled_with_this()),
+            modify(
+                those(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::Indefinite,
+            ),
+            delay_with(2, those()),
+        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+            .effect(&exile(Objects::Carried)),
+    ])
+    .card();

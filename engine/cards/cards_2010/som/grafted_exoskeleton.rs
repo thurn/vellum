@@ -11,10 +11,24 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::GraftedExoskeleton.abilities(&[
-    Ability::static_ability(&LayerSpec { affected: Objects::AttachedTo, condition: None, modifications: &[Modification::ModifyPt(2, 2), Modification::AddKeywords(Keywords::INFECT)] }),
-    // "That permanent" only if you still control it (CR 701.21a: a player can't sacrifice a
-    // permanent they don't control).
-    Ability::triggered(&Trigger::becomes_unattached(vellum_card::Subject::This)).effect(&if_then(Condition::Is(Objects::TriggeredOn, yours()), &sacrifice(Objects::TriggeredOn))),
-    Ability::equip(mana("{2}")),
-]).card();
+pub static CARD: CardDef = Printed::GraftedExoskeleton
+    .abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddKeywords(Keywords::INFECT),
+            ],
+        }),
+        // "That permanent" only if you still control it (CR 701.21a: a player can't sacrifice a
+        // permanent they don't control).
+        Ability::triggered(&Trigger::becomes_unattached(vellum_card::Subject::This)).effect(
+            &if_then(
+                Condition::Is(Objects::TriggeredOn, yours()),
+                &sacrifice(Objects::TriggeredOn),
+            ),
+        ),
+        Ability::equip(mana("{2}")),
+    ])
+    .card();
