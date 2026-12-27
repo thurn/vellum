@@ -11086,5 +11086,29 @@
     ],
     "extra": [],
     "order": "activate -> "
+  },
+  "Singe-Mind Ogre": {
+    "reason": "wording",
+    "note": "\"That player\" after a full stop is the targeted player who revealed the card, who loses the life after the reveal, as \", then\" says.",
+    "diff": [
+      "Singe-Mind Ogre: whenever ~ enters , target player reveals a card at random from their hand [-, then-] {+. that player+} loses life equal to that card's mana value ."
+    ]
+  },
+  "Tainted Sigil": {
+    "reason": "wording",
+    "note": "The amount of life each player lost this turn, summed over the players, is the total life lost by all players this turn.",
+    "missing": [
+      "total"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Finest Hour": {
+    "reason": "wording",
+    "note": "\"It\" is the creature that attacked alone, the only creature the ability has named, so it is \"that creature\".",
+    "diff": [
+      "Finest Hour: whenever a creature you control attacks alone , if it's the first combat phase of the turn , untap [-that creature-] {+it+} . after this phase , there is an additional combat phase ."
+    ]
   }
 }
