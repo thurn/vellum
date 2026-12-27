@@ -10369,5 +10369,35 @@
     "card": "Haunting Echoes",
     "scenario": "generated 4: cast from hand",
     "gap": "XMage asks for targets among the library cards although none can be found there, and the exported script gives no answer. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Entreat the Angels",
+    "scenario": "generated 6: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gang of Devils",
+    "scenario": "generated 6: attack on the battlefield",
+    "gap": "XMage is still waiting for the amounts of the divided damage when the script gives its next answer ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reforge the Soul",
+    "scenario": "generated 2: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Revenge of the Hunted",
+    "scenario": "generated 11: cast and on to the next upkeep from hand with filter partners",
+    "gap": "Vellum declares the only legal block without asking, and the harness's blockAsRequired does not handle 'All creatures able to block CARDNAME do so.', so Forge's game has no block."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reforge the Soul",
+    "scenario": "generated 3: draw and cast for miracle option 0 from hand",
+    "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
   }
 ]
