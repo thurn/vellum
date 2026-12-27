@@ -9371,5 +9371,17 @@
     "card": "Oath of Gideon",
     "scenario": "generated 10: play another permanent beside enters trigger on the battlefield",
     "gap": "XMage applies Oath of Gideon's added loyalty counter to a planeswalker while setting up the starting battlefield, which already states the planeswalker's counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dimensional Infiltrator",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "XMage reports \"Can't find ability to activate command: Dimensional Infiltrator\\t{1}{C}: Target opponent exiles\" when driving the activated ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dimensional Infiltrator",
+    "scenario": "generated 3: activate ability 0 on the battlefield",
+    "gap": "XMage reports \"Can't find ability to activate command: Dimensional Infiltrator\\t{1}{C}: Target opponent exiles\" when driving the activated ability."
   }
 ]
