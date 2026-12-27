@@ -447,12 +447,13 @@ impl<L: Layout> Runner<L> {
             .collect()
     }
 
-    /// The names of the face-down permanents, and of those among them cast as morphs.
+    /// The names of the face-down permanents, and of those among them that were not manifested,
+    /// which turn up for their morph cost alone.
     fn face_down_names(&self) -> (Vec<&'static str>, Vec<&'static str>) {
         let face_down = (self.s.battlefield().iter())
             .filter(|&&slot| self.s.object(slot).face().is_face_down());
         let morphed = (face_down.clone())
-            .filter(|&&slot| self.s.morphed(slot))
+            .filter(|&&slot| self.s.morphed(slot) || self.s.turned_face_down(slot))
             .map(|&slot| self.name(slot))
             .collect();
         (face_down.map(|&slot| self.name(slot)).collect(), morphed)

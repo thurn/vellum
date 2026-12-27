@@ -237,6 +237,11 @@ prompt-candidate-unlock = Unlock
 prompt-candidate-unlock-door = Unlock { $door }
 # Composed: the same choice, for a door it locks, as "Lock Meat Locker".
 prompt-candidate-lock-door = Lock { $door }
+# Composed: which way up a card returns to the battlefield (Deathmist Raptor), under the card
+# itself and under "Face Down Card".
+prompt-candidate-return-face-up = Face up
+# Composed: as `prompt-candidate-return-face-up`.
+prompt-candidate-return-face-down = Face down
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand

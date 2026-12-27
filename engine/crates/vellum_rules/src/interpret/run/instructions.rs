@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 608.2f
 
-use vellum_card::{Amount, Arrival, Effect, Objects};
+use vellum_card::{Amount, Arrival, ChoiceEffect, Effect, Objects};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
@@ -785,6 +785,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
+            | Effect::Choice(ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
             | Effect::PutIntoLibrary { .. }

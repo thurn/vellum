@@ -563,17 +563,16 @@ impl Effect {
             Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among }) =>
                 Operands::NONE.filter(Some(among)),
             Effect::Choice(
-                ChoiceEffect::RemoveAnyCountersAmong { among, .. }
-                | ChoiceEffect::FlipCoinForEach { among },
-            ) => Operands::of_objects(among),
+                ChoiceEffect::RemoveAnyCountersAmong { among: on, .. }
+                | ChoiceEffect::FlipCoinForEach { among: on }
+                | ChoiceEffect::PutOrRemoveCounter { on, .. }
+                | ChoiceEffect::AdjustEachCounterKind { on }
+                | ChoiceEffect::ReturnEitherFace(on)
+                | ChoiceEffect::ModifyOneOf { objects: on, .. },
+            ) => Operands::of_objects(on),
             Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }
-            Effect::Choice(
-                ChoiceEffect::PutOrRemoveCounter { on, .. }
-                | ChoiceEffect::AdjustEachCounterKind { on }
-                | ChoiceEffect::ModifyOneOf { objects: on, .. },
-            ) => Operands::of_objects(on),
             Effect::Choice(ChoiceEffect::SeparatePermanents {
                 whose,
                 among,

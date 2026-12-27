@@ -64,7 +64,9 @@ pub(super) fn returns_itself(body: Behavior) -> bool {
     }
     matches!(
         effect,
-        Effect::ReturnToHand(Objects::This) | Effect::ReturnToBattlefield { .. }
+        Effect::ReturnToHand(Objects::This)
+            | Effect::ReturnToBattlefield { .. }
+            | Effect::Choice(crate::ChoiceEffect::ReturnEitherFace(_))
     )
 }
 

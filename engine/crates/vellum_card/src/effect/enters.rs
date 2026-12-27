@@ -163,6 +163,7 @@ impl Effect {
             )
             | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
+            | Effect::Choice(super::ChoiceEffect::ReturnEitherFace(_))
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }

@@ -67,6 +67,7 @@ pub(super) fn instruction<L: Layout>(
             duration,
             options,
         } => modify_one_of(run, objects, duration, options),
+        ChoiceEffect::ReturnEitherFace(cards) => return_either_face(run, cards),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
         ChoiceEffect::PutEachKindAmong { among, onto } => {
             counters::each_kind::instruction(run, among, onto)
@@ -351,6 +352,29 @@ fn modify_one_of<L: Layout>(
     let place = choices::number_among(game, resolution, you, places, Prompt::new(Purpose::OneOf))?;
     let chosen = options[usize::from(place)];
     continuous::instruction(run, objects, chosen, duration)
+}
+
+/// "Return this card from your graveyard to the battlefield face up or face down." The ability's
+/// controller chooses as the instruction is reached (see [CR 608.2d]), face up as option 0 and
+/// face down as option 1, and the cards return that way. A card that has left the zone it was in
+/// is another object (see CR 400.7), so with none left nothing is asked.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn return_either_face<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Objects,
+) -> Result<Outcome<L>, Stop> {
+    if run.elsewhere_than(cards, Zone::Battlefield).is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let place = choices::number_among(game, resolution, you, 0..2, Prompt::new(Purpose::OneOf))?;
+    if place == 0 {
+        Ok(crate::zones::return_instruction(run, cards)?)
+    } else {
+        crate::actions::return_face_down::instruction(run, cards)
+    }
 }
 
 /// "Put a lore counter on target Saga you control or remove one from it." The ability's

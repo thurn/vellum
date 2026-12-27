@@ -42,14 +42,49 @@ pub(crate) fn choice_label<L: Layout>(
             let half = face_name(t, obs, slot, door.face());
             Some(Msg::prompt_candidate_lock_door(card_arg(half)))
         }
-        Opt::Number(place) if d.prompt.purpose == Purpose::OneOf => instruction(
-            t,
-            obs,
-            vellum_engine::UnsignedNumber::to_u8_saturating(place),
-        )
-        .map(Msg::literal),
+        Opt::Number(place) if d.prompt.purpose == Purpose::OneOf => {
+            let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
+            if returned_either_face(t, obs).is_some() {
+                return Some(match place {
+                    0 => Msg::prompt_candidate_return_face_up(),
+                    _ => Msg::prompt_candidate_return_face_down(),
+                });
+            }
+            instruction(t, obs, place).map(Msg::literal)
+        }
         _ => None,
     }
+}
+
+/// The cards that the resolving ability asks whether to return face up or face down
+/// ([`vellum_card::ChoiceEffect::ReturnEitherFace`]), if it asks that.
+fn returned_either_face<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+) -> Option<vellum_card::Objects> {
+    obs.resolving_ability(t)?.returned_either_face()
+}
+
+/// What the chooser shows for option `o` of `d` where it asks whether to return an ability's own
+/// card face up or face down: the card's name for face up, or that it is face down.
+pub(crate) fn returned_face<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    o: Opt<L>,
+) -> (Option<Box<str>>, bool) {
+    let (Purpose::OneOf, Opt::Number(place)) = (d.prompt.purpose, o) else {
+        return (None, false);
+    };
+    let Some(cards) = returned_either_face(t, obs) else {
+        return (None, false);
+    };
+    if vellum_engine::UnsignedNumber::to_u8_saturating(place) != 0 {
+        return (None, true);
+    }
+    let own = (cards == vellum_card::Objects::This).then(|| obs.resolving_entry());
+    let name = own.flatten().map(|entry| t.def(entry.card()).name.into());
+    (name, false)
 }
 
 /// Whether the special action is called by the name of the half: where the player can unlock

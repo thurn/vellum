@@ -103,6 +103,7 @@ impl Effect {
             }
             Effect::ReturnTransformedAttached(how) => attached::returned(how, target),
             Effect::ReturnToBattlefield(objects)
+            | Effect::Choice(crate::ChoiceEffect::ReturnEitherFace(objects))
             | Effect::ReturnTransformed { cards: objects, .. }
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)

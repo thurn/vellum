@@ -2348,6 +2348,12 @@ recordings do not show them.
   cards off its ends: a row shrinks its cards far enough that it scrolls only on
   a board far larger than any game reaches. On a phone a crowded row collapses
   into one pile instead ("A crowded row on a phone").
+- **A card returned face up or face down.** "You may return this card from your
+  graveyard to the battlefield face up or face down" (Deathmist Raptor) asks its
+  yes or no first. A yes opens "Choose One" with the card itself at the left and
+  "Face Down Card" at the right, a 2/2 creature with no cost, as the chooser of
+  a card with disguise shows it. Only the way up that was chosen is shown to the
+  other player.
 - **A card whose art is still loading.** Arena downloads its art before a match,
   so its recordings never show a card waiting for it. Until a card's scan
   arrives, the card shows the stand-in picture with the opponent's thinking

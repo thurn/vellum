@@ -186,9 +186,22 @@ fn commander(generator: &mut Generator<'_>) {
 
 /// Turn up the source or a manifested creature while a sorcery targets
 /// a creature with four power. Both the spell and its target are then
-/// available to triggers that need them. Leave the rest to the normal walk.
+/// available to triggers that need them. A source whose ability works in its owner's graveyard
+/// starts there. Leave the rest to the normal walk.
 fn turn_up(def: &'static CardDef, this: bool) -> Opening {
-    let (card, permanents, label) = if this {
+    let in_graveyard = !this
+        && def.front().abilities.iter().any(|a| {
+            a.trigger()
+                .is_some_and(|t| t.event == TriggerEvent::TurnedFaceUp)
+                && a.zones().contains(Zone::Graveyard)
+        });
+    let (card, permanents, label) = if in_graveyard {
+        (
+            Prop::GreenCreature,
+            vec![Permanent::new(Prop::GreenCreature).manifested()],
+            "turn a creature face up with the source in the graveyard",
+        )
+    } else if this {
         (
             def.name,
             vec![Permanent::new(def.name).face_down()],
@@ -204,8 +217,14 @@ fn turn_up(def: &'static CardDef, this: bool) -> Opening {
             "turn another creature face up",
         )
     };
+    let graveyard: &[&str] = if in_graveyard {
+        Vec::leak(vec![def.name])
+    } else {
+        &[]
+    };
     let start = Scenario::new("")
         .at(2, P1, TurnStep::PrecombatMain)
+        .graveyard(P0, graveyard)
         .permanents(P0, Vec::leak(permanents))
         .battlefield(
             P0,
@@ -228,7 +247,11 @@ fn turn_up(def: &'static CardDef, this: bool) -> Opening {
     Opening {
         label: label.to_owned(),
         start,
-        place: Place::Battlefield(FaceIx::FRONT),
+        place: if in_graveyard {
+            Place::Graveyard
+        } else {
+            Place::Battlefield(FaceIx::FRONT)
+        },
         stimuli: vec![
             Stimulus::Keep,
             Stimulus::Act(THEM.casts(Prop::Sorcery)),

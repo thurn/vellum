@@ -494,6 +494,7 @@ fn show_modes<L: Layout>(
                     name: mode.label.map(str::to_owned),
                     pawprints: (mode.pawprints != 0).then_some(mode.pawprints),
                     token_printing: None,
+                    face_down: false,
                 })
                 .collect(),
             spree,
@@ -527,13 +528,15 @@ fn show_choices<L: Layout>(
             let index = u16::try_from(i).ok()?;
             let option = d.candidates.option(Choice(index))?;
             if let Some(label) = crate::protocol::choice_label(t, obs, d, option) {
+                let (token_printing, face_down) = crate::protocol::returned_face(t, obs, d, option);
                 return Some(ModeOption {
                     label,
                     candidate: Some(index),
                     additional_cost: None,
                     name: None,
                     pawprints: None,
-                    token_printing: None,
+                    token_printing,
+                    face_down,
                 });
             }
             let Opt::Number(room) = option else {
@@ -602,6 +605,7 @@ fn show_choices<L: Layout>(
                         token_record_key(t.cards(), token)
                     }
                 }),
+                face_down: false,
             })
         })
         .collect();
@@ -641,6 +645,7 @@ fn show_counters_or_tokens<L: Layout>(
                 name: None,
                 pawprints: None,
                 token_printing: None,
+                face_down: false,
             })
         })
         .collect();

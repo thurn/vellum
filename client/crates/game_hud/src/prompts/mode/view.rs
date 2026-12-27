@@ -128,6 +128,9 @@ pub(in crate::prompts) fn modal_faces(
             if let Some(token) = option.token_printing.as_deref() {
                 return faces.find(token);
             }
+            if option.face_down {
+                return faces.face_down_option();
+            }
             match venture_card(prompt, option, input) {
                 Some((dungeon, _)) => faces.find(dungeon),
                 None => faces.mode_face(input.view?, prompt, source?, option, input.words),
