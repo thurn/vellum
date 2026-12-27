@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   the engine applies the layers and checks the state-based actions before it
   goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
   `library_top_condition.rs` reach.
+
 - "You may sacrifice it" sacrificed the triggering permanent even when another
   player had gained control of it in response, so Gorbag of Minas Morgul's
   controller got a card for a creature an opponent then controlled. The
@@ -10394,9 +10395,8 @@ was not found and fixed in the same session. Newest first.
   draw. draw. draw. chosen. checks the draw. color is chosen. draw. draw.
   chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen. draw. draw.
-  chosen. checks the draw. color is chosen. draw.
-  draw.
+  chosen. checks the draw. color is chosen. draw. draw. chosen. checks the draw.
+  color is chosen. draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
