@@ -7,7 +7,7 @@ use crate::ability::{Ability, Behavior};
 use crate::continuous::{AbilitySources, Governed, Replaced, Replacement, Rewrite, When};
 use crate::cost::CastingKind;
 use crate::effect::Effect;
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
 
 /// Two abilities printed as one paragraph: two triggered abilities of the object with one
@@ -339,6 +339,22 @@ fn and_with_haste(ability: &Ability, lines: &mut [String]) -> bool {
     haste && counters
 }
 
+/// Whether the two triggers are of one event, of the object and of what it is attached to.
+fn is_this_or_host(first: &Trigger, second: &Trigger) -> bool {
+    first.event == second.event
+        && matches!(
+            (first.subject, second.subject),
+            (Subject::This, Subject::AttachedTo)
+        )
+}
+
+/// "Whenever this creature or enchanted creature deals combat damage to a player".
+fn this_or_host_lead(ctx: &mut Ctx, first: &Trigger) -> String {
+    let host = ctx.attached_to();
+    let verb = ctx.event_verb(first);
+    format!("whenever {} or {host} {verb}", ctx.this)
+}
+
 /// Two triggered abilities of the object with one effect.
 fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     let (Some(first), Some(second)) = (before.trigger(), ability.trigger()) else {
@@ -387,6 +403,7 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
     // "Whenever you cast a black spell or a Swamp you control enters": two events of different
     // things that the card says in one paragraph.
     let either = !same_other && !enters_and_later && !of_this && ability.shares_paragraph();
+    let this_or_host = either && is_this_or_host(first, second);
     if !same_other && !enters_and_later && !of_this && !either {
         return None;
     }
@@ -406,6 +423,8 @@ fn merged_triggers(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option
         };
         let (one, other) = (ctx.event_verb(first), ctx.event_verb(second));
         format!("{word} {} {one} or {other}", ctx.this)
+    } else if this_or_host {
+        this_or_host_lead(ctx, first)
     } else if either {
         let second = ctx.trigger_text(second);
         let second = second.strip_prefix("whenever ")?;

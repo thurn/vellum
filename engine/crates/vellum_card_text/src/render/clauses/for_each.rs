@@ -25,7 +25,11 @@ impl Ctx {
             self.each = saved;
             return clauses;
         }
-        let (each, reference) = self.for_each_named(objects);
+        let exiled = self.exiled_targets_replaced(objects, effect);
+        let (each, reference) = match exiled {
+            Some(each) => (each, "it"),
+            None => self.for_each_named(objects),
+        };
         // Cards revealed from your own library are "that card", put into your hand.
         let revealed = objects == Objects::Those && self.revealed_yours;
         let saved = self.each.replace(EachObject {
@@ -51,6 +55,29 @@ impl Ctx {
         self.each = saved;
         prefix(&mut clauses, &format!("for each {each}, "));
         clauses
+    }
+
+    /// "For each creature exiled this way, its controller creates ...": the targets that the
+    /// instruction before exiled, each replaced by a token of its controller's.
+    fn exiled_targets_replaced(&mut self, objects: Objects, effect: &Effect) -> Option<String> {
+        let (
+            Objects::Those,
+            &Effect::CreateTokens {
+                player: Players::ControllerOf(Objects::Each),
+                ..
+            },
+            [target],
+        ) = (objects, effect, self.targets)
+        else {
+            return None;
+        };
+        if self.done_this_way != Some("exiled") {
+            return None;
+        }
+        let filter = target.filter;
+        let kind = Kind::Permanent;
+        let noun = self.noun(filter, kind).singular(kind);
+        Some(format!("{noun} exiled this way"))
     }
 
     /// What "for each" says of `objects`, and what one of them is called after it.

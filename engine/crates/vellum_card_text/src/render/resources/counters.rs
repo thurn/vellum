@@ -66,11 +66,13 @@ impl Ctx {
                 &format!("{name} counters"),
             )
         };
-        // "Put a number of +1/+1 counters on it equal to the amount of mana this creature produced."
+        // "Put a number of +1/+1 counters on it equal to the amount of mana this creature produced",
+        // and "... equal to your devotion to green".
         let mut equal = String::new();
-        let counters = if count == Amount::Carried
-            && (self.ability.and_then(|ability| ability.trigger()))
-                .is_some_and(|t| t.event == TriggerEvent::ManaAbilityResolves)
+        let counters = if matches!(count, Amount::Devotion { .. })
+            || count == Amount::Carried
+                && (self.ability.and_then(|ability| ability.trigger()))
+                    .is_some_and(|t| t.event == TriggerEvent::ManaAbilityResolves)
         {
             equal = format!(" equal to {}", self.amount(count));
             format!("a number of {name} counters")
