@@ -376,7 +376,9 @@ def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
     card_oracle = exporter.cards.oracle.get(exporter.cards.printed_name(card), "")
     paid = exporter.payment()
     no_mana_paid = paid is None or (not paid.taps and not paid.mana)
-    has_mana_cycling = bool(re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle))
+    has_mana_cycling = bool(
+        re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle)
+    )
     has_free_cycling = any(
         "pay {0} rather than pay the cycling cost" in o.lower()
         for o in exporter.cards.oracle.values()
