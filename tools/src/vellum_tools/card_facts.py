@@ -689,7 +689,12 @@ class Cards:
             i["kind"] in CHOICES_AS_TARGETS
             or i.get("pick_limit") == "MostOfEach"
             or i["kind"] == "SearchZones"
-            and "search your library for" in self.oracle.get(card, "").lower()
+            and (
+                "search your library for" in self.oracle.get(card, "").lower()
+                # Sphinx Ambassador searches another player's library and leaves the card
+                # there, which XMage takes from the target queue too.
+                or i.get("rest") == "KeepWithoutShuffle"
+            )
             for i in self.instructions(card)
         ) or any(not i.get("optional") for i in self.hand_exile_choices(card))
 

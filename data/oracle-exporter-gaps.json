@@ -10800,5 +10800,17 @@
     "card": "Narset, Enlightened Master",
     "scenario": "only noncreature spells are cast, at their usual times, until end of turn",
     "gap": "The script casts an exiled sorcery in the second main phase of the turn Narset attacked, and Forge offers no castable spell for it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Warp World",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The generated board leaves instants among the shuffled cards, so which cards Warp World reveals depends on the shuffle, and the exporter cannot give XMage Vellum's library order."
+  },
+  {
+    "oracle": "forge",
+    "card": "Warp World",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The generated board leaves instants among the shuffled cards, so which cards Warp World reveals depends on the shuffle, and the exporter cannot give Forge Vellum's library order."
   }
 ]

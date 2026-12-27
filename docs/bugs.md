@@ -52,6 +52,10 @@ was not found and fixed in the same session. Newest first.
   definitions now create the kinds together, and a rules-library scenario checks
   that Mascot Exhibition triggers only one draw.
 
+- Marneus Calgar drew a card for every kind of token in one instruction. Card
+  definitions now create the kinds together, and a rules-library scenario checks
+  that Mascot Exhibition triggers only one draw.
+
 - A shield from a spell for "creatures other than target creature" prevented
   nothing. It was recorded by the ability's index, which a spell's stack entry
   does not have, so it returned without starting a shield. It now finds the
@@ -11100,3 +11104,14 @@ was not found and fixed in the same session. Newest first.
   It now reads `Amount::DestroyedThisWay`, which counts permanents. Guard: its
   scenario that destroys a mutated creature. No lint stops another card from
   reading `ThatMany` after a destroy. The fault was found before it landed.
+- `Sphinx Ambassador` put onto the battlefield a creature card whose name the
+  opponent had chosen: the test for the chosen name read only cards in public
+  zones, and the card a search had found was still in the library. That card is
+  now read there. Guard: the card's two scenarios, one naming the found
+  creature. The fault was found before it landed.
+
+- "Each creature tapped this way deals damage equal to its power" dealt one
+  token's damage for a whole stack of identical tokens, because only sources
+  named by a filter counted every token. Creatures tapped this way now count
+  them too. Guard: `Master of the Wild Hunt`'s scenario with two Wolf tokens.
+  The fault was found before it landed.

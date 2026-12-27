@@ -4670,6 +4670,17 @@ def test_a_search_of_only_your_library_takes_targets(text: str, targets: bool) -
     assert station == "setChoice"
 
 
+def test_a_search_that_leaves_the_found_card_in_a_library_takes_targets() -> None:
+    search: card_facts.Json = {"kind": "SearchZones", "rest": "KeepWithoutShuffle"}
+    faces: list[card_facts.Json] = [
+        {"name": "Searcher", "abilities": [{"instructions": [search]}]}
+    ]
+    described: card_facts.Json = {"Searcher": {"shape": "Single", "faces": faces}}
+    text = "search that player's library for a card"
+    cards = card_facts.Cards(described, {"Searcher": text})
+    assert cards.choices_as_targets("Searcher")
+
+
 @pytest.mark.parametrize(
     ("asks", "card", "lines"),
     [

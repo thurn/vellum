@@ -53,7 +53,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
-        | ChoiceEffect::ChooseByTypeSacrificeRest { .. } => Ok(()),
+        | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+        | ChoiceEffect::DealDividedDamage { .. } => Ok(()),
         // One type has no order to choose.
         ChoiceEffect::SacrificeInChosenOrder { filters, .. } => orders_card_types(filters),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.

@@ -11526,5 +11526,59 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Master of the Wild Hunt": {
+    "reason": "wording",
+    "note": "Tapping every Wolf creature you control turns only the untapped ones, and \"tapped this way\" names only those, so the text that leaves out \"untapped\" says the same.",
+    "missing": [
+      "untapped",
+      "wolve"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Sphinx Ambassador": {
+    "reason": "wording",
+    "note": "The search finds one card, so \"for each of those cards\" is that card, and \"the card is a creature card without that name\" is \"you searched for a creature card that doesn't have that name\".",
+    "missing": [
+      "searched"
+    ],
+    "extra": [
+      "chosen",
+      "true"
+    ]
+  },
+  "Warp World": {
+    "reason": "wording",
+    "note": "Shuffling moves each permanent to its owner's library, and each player then reveals as many cards as they owned among them. The cards revealed that are still in a library are those that didn't enter.",
+    "missing": [
+      "many",
+      "own",
+      "same",
+      "weren't"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "owner",
+      "shuffled"
+    ]
+  },
+  "Mirror of Fate": {
+    "reason": "wording",
+    "note": "The chosen cards are put on top before the rest of the library is exiled from under them, which leaves the library and exile as exiling the library first would. They were chosen from the face-up cards you own in exile.",
+    "missing": [
+      "chosen",
+      "exiled"
+    ],
+    "extra": [
+      "among",
+      "any",
+      "order",
+      "other",
+      "owner"
+    ],
+    "order": "sacrifice, exile -> sacrifice, exile, exile"
   }
 }

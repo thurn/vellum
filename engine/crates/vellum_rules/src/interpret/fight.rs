@@ -462,9 +462,10 @@ fn deal_from_each<L: Layout>(
         };
         let to = Recipient::Permanent(target.into());
         let game = run.game();
-        // A set named by a filter takes in every token of a stack. An ability's own "this"
-        // is one token, though the whole stack stands for it.
-        let tokens = if matches!(from, Objects::All { .. }) {
+        // A set named by a filter takes in every token of a stack, as do the creatures tapped
+        // this way, since a stack is tapped whole. An ability's own "this" is one token,
+        // though the whole stack stands for it.
+        let tokens = if matches!(from, Objects::All { .. } | Objects::Tapped) {
             damage::tokens_of(game.state, source.into())
         } else {
             1
@@ -646,6 +647,73 @@ fn deal_from_to_any<L: Layout>(
         dealt.did
     };
     Ok(Outcome { did, ..dealt })
+}
+
+/// `source` deals each of `shares` to its permanent, all at the same time (see
+/// [CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)): "Damage may be dealt as an
+/// effect of a spell or ability. The spell or ability will specify which object deals that
+/// damage." It is one source, so lifelink gains its life once for all of it. The outcome is the
+/// permanents dealt damage and how much.
+pub(crate) fn deal_shares<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: ObjectRef<L>,
+    shares: &[(ObjectRef<L>, L::Count)],
+) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    damage::keep_counters(game.state, game.sink);
+    let done = deal_each_share(run, source, shares);
+    damage::put_kept_counters(run.game(), done)
+}
+
+/// [`deal_shares`], but for the counters that infect and wither put, which it keeps.
+#[cold]
+#[inline(never)]
+fn deal_each_share<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: ObjectRef<L>,
+    shares: &[(ObjectRef<L>, L::Count)],
+) -> Result<Outcome<L>, Full> {
+    let mut total = L::Count::default();
+    let mut damaged = Bitboard::EMPTY;
+    let mut at_once = begin_at_once(run, 1);
+    // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
+    let notes = !run.game().table.can(Capability::GatherDamage);
+    let mut gain = OneGain::new(run.game());
+    for &(permanent, n) in shares {
+        let to = Recipient::Permanent(permanent);
+        let game = run.game();
+        if notes {
+            at_once.before(game.state, game.table, source, to);
+        }
+        let (dealt, to) = gain.deal(game, source, to, n)?;
+        if notes {
+            let game = run.game();
+            at_once.add(game.state, game.table, source, to, dealt)?;
+        }
+        if let Recipient::Permanent(permanent) = to
+            && !dealt.is_zero()
+        {
+            damaged.insert(permanent.slot);
+        }
+        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+    }
+    let prevented = gain.take_prevented();
+    let gathered = gain.take_gathered(run.game().table);
+    let totals: Vec<_> = if gathered.is_some() {
+        gain.take_total().into_iter().collect()
+    } else {
+        Vec::new()
+    };
+    let mut excess = Excess::new(run.game().table);
+    gain.gain(run.game(), &mut excess)?;
+    if let Some(mut gathered) = gathered {
+        deal_gathered(run, &mut gathered, totals, &mut at_once)?;
+    }
+    if let Some(prevented) = prevented {
+        prevented.put(run.game())?;
+    }
+    offer_at_once(run, at_once)?;
+    Ok(Outcome::of_count(damaged, total))
 }
 
 /// Begins the damage that `sources` sources deal at once ([`AtOnce`]).
