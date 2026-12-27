@@ -528,6 +528,16 @@ impl<L: Layout> Runner<L> {
         })
     }
 
+    /// The most targets that `d` lets an ability with "up to that many" targets have, whether or
+    /// not there are so many to choose from.
+    pub(super) fn target_most(&self, d: &Decision<L>) -> Option<u16> {
+        let carried = d.kind == DecisionKind::TargetCount
+            && (self.s.stack().last())
+                .and_then(|entry| entry.ability_in(&self.t))
+                .is_some_and(|ability| ability.targets().iter().any(|spec| spec.up_to_carried));
+        carried.then_some(d.prompt.most)
+    }
+
     pub(super) fn record_forced(&mut self, d: &Decision<L>, pick: Pick) {
         let turn = self.s.turn();
         let mode_cost = match pick {
@@ -560,6 +570,7 @@ impl<L: Layout> Runner<L> {
             enter_as_copy: self.enter_as_copy,
             mode_max: (d.prompt.purpose == Purpose::Modes)
                 .then(|| u8::try_from(d.prompt.count).unwrap_or(u8::MAX)),
+            target_most: self.target_most(d),
             mode_cost,
             modes_gone: super::with_scratch(&mut self.events, |x| {
                 modes_gone(view(&self.s, &self.t, x), &self.t, Some(d.prompt.purpose))

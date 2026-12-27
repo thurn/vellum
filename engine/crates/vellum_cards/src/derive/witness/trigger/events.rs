@@ -104,6 +104,7 @@ fn enters_this_contrast(def: &'static CardDef, place: Place, face: &Face, out: &
                     t.event,
                     TriggerEvent::Enters
                         | TriggerEvent::EntersUntapped
+                        | TriggerEvent::EntersCounting(_)
                         | TriggerEvent::EntersOrTransformsInto
                 )
         })

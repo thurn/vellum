@@ -2,7 +2,8 @@
 
 use crate::prelude::{
     Ability, Amount, CounterKind, Filter, Found, LayerSpec, ManaCost, Modification, Objects,
-    Players, Replacement, TargetKind, TargetSpec, Types, Zone, return_to_hand, search, target, you,
+    Players, Replacement, TargetKind, TargetSpec, Trigger, Types, Zone, exile_until_this_leaves,
+    return_to_hand, search, target, you,
 };
 use crate::render::render_ability;
 
@@ -155,5 +156,22 @@ fn an_exact_number_of_targets_is_not_offered_as_a_range() {
     assert_eq!(
         crate::render::render_divided_recipients(each, 3, &crate::Words::NONE, true),
         "three target permanents"
+    );
+}
+
+/// A target for each counter that a permanent entered with, which Quarantine Field counts out.
+#[test]
+fn a_target_for_each_counter_renders_as_up_to_one() {
+    static FIELD: Ability =
+        Ability::triggered(&const { Trigger::enters_counting(CounterKind::Isolation) })
+            .target(&TargetSpec::up_to_carried(
+                TargetKind::Permanent,
+                Filter::Types(Types::ARTIFACT),
+            ))
+            .effect(&exile_until_this_leaves(target()));
+    assert_eq!(
+        render_ability(&FIELD),
+        "When this permanent enters, for each isolation counter on it, exile up to one target \
+         artifact until this permanent leaves the battlefield."
     );
 }

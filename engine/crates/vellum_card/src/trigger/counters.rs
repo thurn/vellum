@@ -7,6 +7,20 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Trigger {
+    /// "When this enters, for each [kind] counter on it, ... up to one target ..."
+    /// ([`TriggerEvent::EntersCounting`]), with [`crate::TargetSpec::up_to_carried`] as its
+    /// target: the ability carries how many counters of the kind are on the permanent as it is put
+    /// on the stack, whatever X its spell had. Counters that a replacement effect added count, and
+    /// a permanent with none lets no target be chosen. Changing the counters later changes nothing
+    /// ([CR 601.2c]): "Once the number of targets the spell has is determined, that number doesn't
+    /// change, even if the information used to determine the number of targets does." Quarantine
+    /// Field.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    pub const fn enters_counting(kind: CounterKind) -> Trigger {
+        Trigger::of(TriggerEvent::EntersCounting(kind), Subject::This)
+    }
+
     /// "Whenever one or more [kind] counters are removed from [subject]"
     /// ([`TriggerEvent::CountersRemoved`]), as a cost, by an effect, or for loyalty counters by
     /// damage ([CR 306.8]): "Damage dealt to a planeswalker results in that many loyalty counters

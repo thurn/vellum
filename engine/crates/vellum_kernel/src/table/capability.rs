@@ -629,4 +629,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), so all damage dealt is added up for its
     /// source ([`crate::State::note_damage_by`]).
     DamageBySource = 283,
+    /// An ability that triggers as its permanent enters carries the counters on it
+    /// ([`vellum_card::TriggerEvent::EntersCounting`]), which are counted again as the ability is
+    /// put on the stack.
+    CountsCountersEntered = 284,
 }

@@ -105,6 +105,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::BlocksOrBecomesBlocked { by: a } => {
                 matches!(other, TriggerEvent::BlocksOrBecomesBlocked { by: b } if a == b)
             }
+            TriggerEvent::EntersCounting(a) => {
+                matches!(other, TriggerEvent::EntersCounting(b) if a == b)
+            }
             TriggerEvent::LastCounterRemoved(a) => {
                 matches!(other, TriggerEvent::LastCounterRemoved(b) if a == b)
             }
@@ -267,6 +270,7 @@ impl std::hash::Hash for TriggerEvent {
                 by.hash(h);
             }
             TriggerEvent::LastCounterRemoved(kind)
+            | TriggerEvent::EntersCounting(kind)
             | TriggerEvent::CountersRemoved(kind)
             | TriggerEvent::GetsCounters(kind) => {
                 kind.hash(h);

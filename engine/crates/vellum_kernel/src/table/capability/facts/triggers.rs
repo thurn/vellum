@@ -77,6 +77,16 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,
     ) | Capabilities::when(activations, Capability::WatchesActivations)
+        // The counters of a permanent that left before its ability was put on the stack are read
+        // from its last-known information, which this second capability has the rules keep.
+        | Capabilities::when(
+            matches!(event, TriggerEvent::EntersCounting(_)),
+            Capability::CountsCountersEntered,
+        )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::EntersCounting(_)),
+            Capability::ReadsSourceStats,
+        )
         | Capabilities::when(
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
             Capability::WatchesManaActivations,

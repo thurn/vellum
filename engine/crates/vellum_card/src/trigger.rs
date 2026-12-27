@@ -58,6 +58,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
     EntersFromOrCastFrom(Zone),
+    /// "When this enters, for each [kind] counter on it, ..." ([`Trigger::enters_counting`]): the
+    /// permanent enters, and the ability carries how many counters of the kind are on it.
+    EntersCounting(CounterKind),
     /// "Whenever [whose] play [subject]", a land: a player plays a land
     /// ([CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)): "Playing a land is a
     /// special action ... the player simply puts the land onto the battlefield." Only a land

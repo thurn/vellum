@@ -146,6 +146,7 @@ impl Ctx {
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
@@ -560,6 +561,7 @@ impl Ctx {
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersCounting(_)
             | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesTotalingPower
@@ -671,6 +673,7 @@ impl Ctx {
                 format!("{enters}, if {which} entered from {from} or was cast from {from}")
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
+            TriggerEvent::EntersCounting(kind) => super::filters::enters_counting(kind),
             TriggerEvent::EntersAttacking => "enters attacking".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::This)

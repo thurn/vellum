@@ -22,6 +22,8 @@ pub enum EntersTrigger {
     /// Entered from the zone, or was cast from it ([`TriggerEvent::EntersFromOrCastFrom`]).
     EntersFromOrCastFrom(Zone),
     EntersUntapped,
+    /// Entered, carrying its counters of the kind ([`TriggerEvent::EntersCounting`]).
+    EntersCounting(CounterKind),
     /// Entered attacking ([`TriggerEvent::EntersAttacking`]).
     EntersAttacking,
     PlaysLand,
@@ -356,6 +358,7 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
+            TriggerEvent::EntersCounting(kind) => Self::Enters(EntersTrigger::EntersCounting(kind)),
             TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
             TriggerEvent::Dies | TriggerEvent::DiesTotalingPower => Self::Dies,

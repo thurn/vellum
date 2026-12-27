@@ -580,8 +580,13 @@ def queue_answer(
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
-        most = xmage_guards.most_targets(
-            exporter.cards, source or "", exporter.mode_picked, exporter.announced_x
+        counted = cast("int | None", action.get("target_most", p.target_most))
+        most = (
+            xmage_guards.most_targets(
+                exporter.cards, source or "", exporter.mode_picked, exporter.announced_x
+            )
+            if counted is None
+            else counted
         )
         if (
             n == 0
@@ -591,6 +596,9 @@ def queue_answer(
         ):
             # Vellum answered silently because there is no target. XMage's `canChoose` then
             # says no even for "up to one", so XMage drops the trigger without asking.
+            pass
+        elif counted == 0:
+            # "Up to that many" of none: XMage's ability has no target to ask for.
             pass
         elif xmage_piles.one_per_opponent(exporter, who, source, n, action):
             pass

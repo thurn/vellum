@@ -123,6 +123,11 @@ pub struct Position {
     /// The maximum number of modes the open modal spell allows when cast.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode_max: Option<u8>,
+    /// At the number of targets of an ability that allows "up to that many"
+    /// (`TargetSpec::up_to_carried`), that many: an oracle asks for more targets until it has
+    /// them, and asks for none where it is 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_most: Option<u16>,
     /// The additional mana costs of a costed prompt's modes, in printed order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mode_costs: Vec<String>,
@@ -382,6 +387,11 @@ pub struct Forced {
     /// The maximum number of modes the modal spell allows when this forced pick is made.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode_max: Option<u8>,
+    /// At the number of targets of an ability that allows "up to that many"
+    /// (`TargetSpec::up_to_carried`), that many: an oracle asks for more targets until it has
+    /// them, and asks for none where it is 0.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_most: Option<u16>,
     /// The additional mana cost of a mode the runner picked without asking.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mode_cost: Option<String>,
