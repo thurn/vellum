@@ -121,6 +121,15 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// The copiable values that the card in `slot` has in any zone but the battlefield and the stack,
+    /// wherever it is now: its front face's (see CR 712.8a), or both halves' of a split card (see
+    /// CR 709.4), and nothing of a copy effect that the permanent it was or became is under (see
+    /// CR 400.7).
+    #[inline]
+    pub fn copiable_of_card(&self, slot: L::Slot) -> Copiable<L> {
+        Copiable::of_card(self.card_really_is(slot)).with_other_half()
+    }
+
     /// The name of the permanent in `slot`: the one an effect sets ([`State::name_set`]), or else
     /// the one among its copiable values ([`Copiable::name`]), which is its face's unless a copy
     /// effect's exception changes it. A game with neither costs two tests more than its face.

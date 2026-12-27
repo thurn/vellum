@@ -28,6 +28,16 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         TriggerEvent::IsDealtDamage { .. } | TriggerEvent::IsDealtDamageAtLeast(_)
     ) {
         Some(EventKind::DealtDamage)
+    } else if matches!(
+        event,
+        TriggerEvent::GainsLife | TriggerEvent::GainsLifeFromSpell(_)
+    ) {
+        Some(EventKind::LifeGained)
+    } else if matches!(
+        event,
+        TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+    ) {
+        Some(EventKind::PutIntoGraveyard)
     } else if matches!(event, TriggerEvent::PlaysFrom { lands: true, .. }) {
         Some(EventKind::Played)
     } else if matches!(

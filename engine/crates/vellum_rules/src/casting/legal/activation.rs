@@ -38,7 +38,7 @@ mod exact_total;
 mod phyrexian;
 pub(super) use phyrexian::activation_life as phyrexian_activation_life;
 mod some_x;
-use some_x::{least_x_payable, some_x_has_targets};
+use some_x::{least_counters_there, least_x_payable, some_x_has_targets};
 mod untapped;
 use untapped::{can_untap, granter_payable, spent_with_granter};
 
@@ -210,6 +210,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             && rule_change::cant_sacrifice_to_pay(s, t, player, slot))
         || (t.can(Capability::SecretChoices) && nothing_to_reveal(s, player, slot, a))
         || rule_change::costs_a_barred_counter(s, t, slot, a)
+        || (a.least_x() > 0 && !pays_nothing && !least_counters_there(s, t, player, slot, a))
     {
         return Some(Failure::Cost);
     }

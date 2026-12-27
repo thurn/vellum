@@ -87,6 +87,24 @@ pub(super) fn least_x_payable<L: Layout>(
     })
 }
 
+/// Whether the permanent in `slot` has the counters for the least X of `a`, where its cost removes
+/// "one or more" of them ([CR 118.3]): "A player can't pay a cost without having the necessary
+/// resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn least_counters_there<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    a.cost().removes_x().is_none()
+        || resources_cover_x(s, t, player, Some(slot), a.cost(), a.least_x().into())
+}
+
 /// The permanents that the cost of `a`, the `ability` of the object in `slot`, may tap for the part
 /// that taps a number of them, and that number with `x` as its X. None without such a part.
 #[inline]

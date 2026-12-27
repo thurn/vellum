@@ -71,7 +71,7 @@ impl Scope<'_> {
             Players::EachOther(players) => self.players(players),
             Players::ThatPlayer if self.for_a_player => Ok(()),
             Players::ThatPlayer => match self.ability.trigger() {
-                Some(trigger) if trigger.event.names_a_player() => Ok(()),
+                Some(trigger) if trigger.names_a_player() => Ok(()),
                 // "Attacks an opponent" records that opponent as the player attacked (see CR
                 // 508.3a).
                 Some(trigger)

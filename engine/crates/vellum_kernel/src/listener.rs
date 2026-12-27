@@ -641,8 +641,10 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
             Ok(None)
         }
         // "Whenever a creature dies this turn": offered each permanent as it leaves, before it
-        // moves (see CR 603.10a).
-        EventKind::Dies | EventKind::Leaves
+        // moves (see CR 603.10a). "Whenever a card is put into an opponent's graveyard from anywhere
+        // this turn": offered each card once it has arrived. "One or more" are matched together
+        // elsewhere.
+        EventKind::Dies | EventKind::Leaves | EventKind::PutIntoGraveyard
             if !once && !trigger.batched && matches!(trigger.subject, Subject::A(_)) =>
         {
             Ok(None)
@@ -669,6 +671,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::CombatDamageBatch
         | EventKind::Acted
         | EventKind::DealtDamage
+        | EventKind::LifeGained
             if !matches!(trigger.subject, Subject::This | Subject::AttachedTo)
                 && !raised::counts_each_source(trigger) =>
         {

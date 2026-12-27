@@ -135,3 +135,18 @@ impl TriggerEvent {
             || matches!(self, Self::PlaysFrom { from, .. } if from.contains(origin))
     }
 }
+
+impl super::Trigger {
+    /// Whether the effect may refer to a player as "that player": the one its event names, or the one
+    /// whose graveyard a card was put into, "Whenever a card is put into an opponent's graveyard from
+    /// anywhere this turn, that player loses 1 life." An ability about "one or more" such cards
+    /// records no player. Duskmantle Guildmage.
+    pub const fn names_a_player(&self) -> bool {
+        self.event.names_a_player()
+            || !self.batched
+                && matches!(
+                    self.event,
+                    TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::PutIntoGraveyardFrom(_)
+                )
+    }
+}

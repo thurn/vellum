@@ -11,6 +11,7 @@ use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
+use super::batches::token_share;
 use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
 use super::times::{self, times};
@@ -215,6 +216,13 @@ pub(super) fn match_delayed<L: Layout>(
             {
                 info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
                     .ok_or_else(Full::here)?;
+            }
+            // A token stack's lifelink gains life in an event for each token (see CR 702.15e).
+            if !carried
+                && matches!(e, MatchedEvent::LifeGained { .. })
+                && let Some(share) = token_share(s, e, info.amount)
+            {
+                info.amount = share;
             }
             let batch = L::Batch::of(members, false).unwrap_or_default();
             let times = if once { 1 } else { times(s, t, trigger, e) };

@@ -461,6 +461,12 @@ impl Filter {
         }
     }
 
+    /// Whether this is "other than [target]", which a ban on blocking may say of the creatures it
+    /// is about ([`crate::Governed::spared_target`]).
+    pub const fn spares_a_target(&self) -> bool {
+        matches!(self, Filter::Not(Filter::OneOf(crate::Objects::Target(_))))
+    }
+
     /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],
     /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter

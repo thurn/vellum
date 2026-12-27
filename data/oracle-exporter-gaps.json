@@ -9707,5 +9707,11 @@
     "card": "Bruna, Light of Alabaster",
     "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
     "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Simic Manipulator",
+    "scenario": "generated 3: activate ability 1 in response to Wetland Sambar on the battlefield after a 5/5 creature entered",
+    "gap": "XMage doesn't ask how many counters to remove when the creature has only one and the cost removes one or more, so the script's answer of 1 is left unused."
   }
 ]

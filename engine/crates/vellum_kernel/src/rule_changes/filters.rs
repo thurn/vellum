@@ -164,6 +164,17 @@ pub(super) fn of_a_permanent_or_an_amount(filter: Filter) -> bool {
     }
 }
 
+/// Whether `filter` is [`of_a_permanent`] but for leaving out a target
+/// ([`Filter::spares_a_target`]), which the effect that starts the rule keeps with it
+/// ([`crate::effects::Continuous::PlayerRuleWith`]).
+pub(super) fn of_a_permanent_beside_a_target(filter: Filter) -> bool {
+    let Filter::All(filters) = filter else {
+        return false;
+    };
+    filters.iter().any(Filter::spares_a_target)
+        && (filters.iter()).all(|filter| filter.spares_a_target() || of_a_permanent(*filter))
+}
+
 /// Whether a block filter needs the controller (see CR 109.5) or rules text (see CR 612.1)
 /// of the object that makes it. A rule on another object keeps only its number.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]

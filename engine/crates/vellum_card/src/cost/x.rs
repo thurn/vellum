@@ -49,6 +49,14 @@ impl Cost {
             || self.exactly_x().is_some()
     }
 
+    /// Whether an ability with this cost may say that X can't be 0
+    /// ([`crate::Ability::x_not_zero`]): its X is in its mana cost or is how many counters it
+    /// removes from its permanent.
+    #[inline]
+    pub const fn may_refuse_zero(&self) -> bool {
+        self.mana.x > 0 || self.removes_x().is_some()
+    }
+
     /// Whether the cost contains the mana symbol {X}, whatever is announced for it: "{X}, {T}:"
     /// does, and "−X:" and "Pay X life:" do not.
     #[inline]

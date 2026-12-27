@@ -50,7 +50,7 @@ use crate::interpret::{Outcome, Run, no_primitive};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Event, Impact};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, LayerChange, Subject};
+use crate::state::{Continuous, Duration, LayerChange, Subject, Zone};
 use crate::table::Capability;
 use vellum_kernel::store::{SeatBound, SeatBoundKind};
 
@@ -651,6 +651,9 @@ pub fn change_rule_about<L: Layout>(
 /// ([`Objects::Those`]), as "you may choose a creature card from among them" does. Or it is the
 /// spell the ability triggered on ([`triggering_spell`]), as "becomes a copy of that spell" says, or
 /// the permanent it triggered on, as it last was if it has left (see CR 608.2h).
+/// Or it is the card the ability triggered on as it was put into a graveyard
+/// ([`Objects::TriggeredOnIn`]), as it last was there: no copy effect reached it there, so its
+/// values are its card's wherever it has gone since.
 /// With none of them, nothing happens. The exception at `except` of the resolving ability's face
 /// goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
@@ -682,7 +685,6 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             of,
             Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
         ) {
-            use crate::state::Zone;
             let s = run.state();
             // A card revealed on top of a library is copied there (see CR 701.20a).
             let elsewhere =
@@ -692,6 +694,16 @@ pub(crate) fn become_copy_instruction<L: Layout>(
                 return Ok(Outcome::NOTHING);
             };
             of_object(run.state(), card)
+        } else if matches!(of, Objects::TriggeredOnIn(Zone::Graveyard)) {
+            let Some(card) = run.resolution().entry.info().and_then(|info| info.object) else {
+                return Ok(Outcome::NOTHING);
+            };
+            // The card left the game with its owner, and a token took its place.
+            if run.state().object(card.slot).is_token() {
+                return Ok(Outcome::NOTHING);
+            }
+            let values = run.state().copiable_of_card(card.slot);
+            (values, Inherited::NOTHING)
         } else if matches!(of, Objects::TriggeredOn) {
             let left = (scene.departed_triggered_on_row())
                 .filter(|row| row.was_permanent())

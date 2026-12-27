@@ -11,7 +11,7 @@ use crate::filter;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::{Continuous, Duration};
+use crate::state::{Continuous, Duration, Subject};
 
 use super::rule_change::named;
 use super::{
@@ -111,6 +111,9 @@ fn started<L: Layout>(
     if let Governed::CastNamed(Named::FirstTarget) = rule.what {
         return named::stop_the_targets_names(run, rule, players, duration);
     }
+    if let Some(target) = rule.what.spared_target() {
+        return beside_target(run, rule, target, players, duration);
+    }
     let by = spell_cost::started::amount(run, rule)?;
     let (game, resolution) = run.resolving();
     change_rule_by(game, resolution, rule, by, players, duration)?;
@@ -118,18 +121,48 @@ fn started<L: Layout>(
 }
 
 /// The players `rule` is for as its effect begins. Those read for the controller are found without
-/// a scene, which only a rule change on a target, a target's owner or "that player" needs.
+/// a scene, which only a rule change on a target, its owner or controller or "that player" needs.
 #[inline]
 fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerSet {
     if matches!(
         rule.players,
-        Players::Target(_) | Players::OwnerOf(_) | Players::ThatPlayer
+        Players::Target(_) | Players::OwnerOf(_) | Players::ControllerOf(_) | Players::ThatPlayer
     ) {
         run.scene().players(rule.players)
     } else {
         let you = run.resolution().entry.controller();
         (run.state().players()).filter(|player| filter::is_for(&rule.players, player, you))
     }
+}
+
+/// "Other creatures that player controls can't block this turn." Which creature is left out and
+/// who the player is are settled as the effect begins, and the creatures are read as blockers are
+/// declared, those that arrive later among them (see [CR 611.2c]): "A continuous effect generated
+/// by the resolution of a spell or ability that doesn't modify the characteristics or change the
+/// controller of any objects modifies the rules of the game, so it can affect objects that weren't
+/// affected when that continuous effect began."
+///
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+#[cold]
+#[inline(never)]
+fn beside_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+    target: Objects,
+    players: PlayerSet,
+    duration: Duration,
+) -> Result<Outcome<L>, Full> {
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    let mut permanents = run.permanents(target);
+    let spared = run.state().next_permanent(&mut permanents);
+    let (game, resolution) = run.resolving();
+    for player in game.state.players_in_turn_order(players) {
+        let change = spared.map_or(Continuous::Rule(Subject::Player(player), id), |spared| {
+            Continuous::PlayerRuleWith(player, id, spared.into())
+        });
+        start(game, resolution, change, duration)?;
+    }
+    Outcome::of(Bitboard::EMPTY, 1)
 }
 
 /// "Each opponent can't cast [spells] during that player's next turn" (see [CR 611.2a]): "A

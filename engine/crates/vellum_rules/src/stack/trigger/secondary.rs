@@ -7,7 +7,7 @@
 
 use vellum_kernel::Number as _;
 
-use super::match_kind;
+use super::{match_delayed_event, match_kind};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -40,6 +40,10 @@ pub(super) fn secondary<L: Layout>(
         && t.listens_anywhere().hears(m.kind())
     {
         match_kind(s, t, &m)?;
+        // "Whenever you gain life this turn" waits in the state (see CR 603.7).
+        if !s.delayed().is_empty() {
+            match_delayed_event(s, t, &m)?;
+        }
         if let MatchedEvent::CountersPut {
             object,
             kind,
