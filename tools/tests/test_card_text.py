@@ -1099,6 +1099,8 @@ def test_cycling_or_dying_said_two_ways_has_the_same_words() -> None:
     assert not card_words.difference(
         compared(oracle, rendered.replace(" or dies", ""))
     ).same
+
+
 def test_treefolk_and_kithkin_are_their_own_plurals() -> None:
     assert card_words.spoken("Other Treefolk you control.") == card_words.spoken(
         "Other Treefolks you control."
