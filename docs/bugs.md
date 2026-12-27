@@ -14,6 +14,13 @@ was not found and fixed in the same session. Newest first.
   `pay_with_all` for `CostAction::Exile` as well; copying the exiled card
   already falls back to the last-known copiable values in `zones/tokens.rs`.
   Guard: the Tarmogoyf scenario in `library/costs_that_read_payment.rs`.
+- Sword-Point Diplomacy asked opponents about its three revealed cards in the
+  order the engine held them, so its controller could not choose which card was
+  asked about first, as its ruling of September 29, 2017 allows.
+  `Effect::ForEachObject` offered an order only where each object's controller
+  carries out the effect. It now also asks the controller of the spell where
+  each card is offered to opponents to pay for. Guard: the card's scenario "its
+  controller orders the cards". The fault came in with the card, in e5cbdd8.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could

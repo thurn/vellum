@@ -430,6 +430,21 @@ pub(crate) fn unless<L: Layout>(run: &mut Run<'_, '_, L>, instruction: &'static 
     unless_instruction(run, effect, player, cost)
 }
 
+/// Whether any of `players` might pay `cost` to an [`Effect::UnlessAny`]. Only a cost of life
+/// alone is judged; any other is taken to be payable.
+pub(crate) fn any_may_pay<L: Layout>(run: &mut Run<'_, '_, L>, players: Players, cost: Cost) -> bool {
+    let [CostPart::Life(n)] = cost.parts() else {
+        return true;
+    };
+    let table = run.game().table;
+    let state = run.state();
+    !cost.mana.is_zero()
+        || run.in_turn_order(players).into_iter().any(|player| {
+            !has_left(state, player)
+                && life::can_pay_total(state, table, player, L::Life::from(*n))
+        })
+}
+
 /// [`Effect::UnlessAny`]: "[Effect] unless any opponent pays [cost]". Each of `players` is
 /// offered the cost in turn order, as "that player", until one pays
 /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)); a player who can't pay

@@ -8782,5 +8782,29 @@
     "card": "Yahenni's Expertise",
     "scenario": "generated 14: cast and on to the next upkeep from hand with a large creature against -3 toughness",
     "gap": "XMage casts from hand for free by asking which card to cast when two or more are castable, and asks nothing when at most one is. The exporter writes a yes-or-no refusal for the declined cast, so XMage stops with 'Found wrong choice command'. Forge passes the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "Sword-Point Diplomacy: its controller orders the cards",
+    "gap": "XMage asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "forge",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "Sword-Point Diplomacy: its controller orders the cards",
+    "gap": "Forge asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "forge",
+    "card": "Sword-Point Diplomacy",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge asks about the revealed cards in its own order and never asks the spell's controller to choose it"
   }
 ]
