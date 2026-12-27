@@ -86,6 +86,7 @@ pub fn lay(
     if let Some(timing) = lead {
         cursor.place(timing, at, (f64::NEG_INFINITY, None), passed);
     }
+    let mut has_flip = false;
     for (i, step) in beat.iter().enumerate() {
         let timing = &timings[i];
         // When each thing a step of the beat moves has come to rest: the latest end of the
@@ -105,6 +106,20 @@ pub fn lay(
         let held = timing
             .hold
             .and_then(|hold| whole(&step.act).map(|since| since + hold));
+        // A count carries the entire new face. Showing it before the flip's midpoint
+        // reveals the card early, then the flip replaces it with the pre-counter record.
+        // Only the permanent turning over needs to wait (UI Conventions, "A card turning face up").
+        if has_flip
+            && matches!(step.act, Act::Count { .. })
+            && let Some(changed) = step.act.object()
+            && let Some(index) = beat[..i].iter().rposition(|earlier| {
+                matches!(&earlier.act, Act::Flip { object } if object.slot == changed.slot)
+            })
+        {
+            let flip = steps[index];
+            cursor.from = cursor.from.max(flip.from.midpoint(flip.to));
+        }
+        has_flip |= matches!(step.act, Act::Flip { .. });
         steps[i] = cursor.place(timing, at, (after, held), passed);
     }
     cursor.end

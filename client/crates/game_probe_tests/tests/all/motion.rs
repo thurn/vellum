@@ -8,8 +8,8 @@
 use game_play::beat::{Laid, Opens, beat};
 use game_play::named_curve;
 use kit_base::pose::Curve;
-use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
-use vellum_protocol::script::{Act, Curve as Named, Step, StepTiming, Subject};
+use vellum_protocol::protocol::{Counter, CounterAction, CounterView, ObjectId, Side, ZoneName};
+use vellum_protocol::script::{Act, Curve as Named, Step, StepTiming, Subject, Tally};
 use vellum_protocol::testing::{object, step};
 
 #[test]
@@ -287,5 +287,52 @@ fn a_leading_step_is_laid_out_first_in_its_beat() {
         (without, with),
         (570.0, 800.0),
         "the beat lasts until the 300 ms let-go is over"
+    );
+}
+
+/// A count carries the whole card record. The motion checks cannot tell if it gives away
+/// the new face before the flip or if the flip then overwrites the counter.
+#[test]
+fn a_counter_waits_for_its_own_permanent_to_turn_face_up() {
+    let permanent = |slot| {
+        object(
+            ObjectId(slot),
+            ZoneName::Battlefield,
+            Side::OPPONENT,
+            Some("Card"),
+        )
+    };
+    let count = |slot| {
+        let mut object = permanent(slot);
+        object.counters.push(CounterView {
+            kind: Counter::PlusOne,
+            count: 1,
+        });
+        step(Act::Count {
+            tally: Tally::Counters {
+                counter: Counter::PlusOne,
+                object,
+                action: CounterAction::Plain,
+            },
+        })
+    };
+    let steps = [
+        step(Act::Flip {
+            object: permanent(1),
+        }),
+        count(2),
+        count(1),
+    ];
+    let timings = [
+        timing(|t| (t.delay, t.duration) = (50.0, 440.0)),
+        timing(|_| {}),
+        timing(|_| {}),
+    ];
+    let mut laid = Vec::new();
+    beat(&steps, &timings, 100.0, |_| None, 100.0, &mut laid);
+    assert_eq!(laid[1].from, 150.0, "the other permanent need not wait");
+    assert_eq!(
+        laid[2].from, 370.0,
+        "the new face and its counter appear together"
     );
 }
