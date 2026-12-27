@@ -2,12 +2,17 @@
 //!
 //! Implements: none. The run module owns the order of an effect's instructions.
 
-use vellum_card::{Amount, Arrival, CardDef, Effect, Objects, Players, Prompt, Purpose};
+use vellum_card::{Amount, Arrival, CardDef, CostPart, Effect, Objects, Players, Prompt, Purpose};
+
+use vellum_kernel::Number as _;
+use vellum_kernel::event::Event;
 
 use super::Run;
+use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::payment;
+use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, choices};
 use crate::layout::{Layout, Table};
@@ -64,6 +69,15 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             return self.tokens_for_each(left, player, token, count);
         }
+        if let Effect::Unless {
+            effect: &Effect::Sacrifice(Objects::Each),
+            player: Players::ControllerOf(Objects::Each),
+            cost,
+        } = *effect
+            && let [CostPart::LifeFor(amount)] = cost.parts()
+        {
+            return self.sacrifice_unless_paid(left, **amount);
+        }
         if by_controllers {
             left = self.one_for_each_permanent(left);
         }
@@ -113,6 +127,63 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.each = outer;
         self.registers.outcome = together;
         self.registers.controlled = controlled;
+        Ok(())
+    }
+
+    /// "For each creature, its controller sacrifices it unless they pay X life" (Killing Wave):
+    /// each player, in turn order, chooses for each permanent of `objects` they control whether
+    /// to pay `amount` life for it. Then each pays their total and those not paid for are all
+    /// sacrificed at once
+    /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active player
+    /// ... makes any choices required, then the next player in turn order ... Then the actions
+    /// happen simultaneously." Nobody is offered more than their life covers, counting what
+    /// they have already chosen to pay
+    /// (see [CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)). The question is about
+    /// the permanent the payment keeps.
+    #[cold]
+    #[inline(never)]
+    fn sacrifice_unless_paid(&mut self, objects: Bitboard<L::Slot>, amount: Amount) -> Flow {
+        let life = self.scene().amount(amount)?.to_i64();
+        let count = u16::try_from(life).map_err(|_| crate::fixed::Full::here())?;
+        let life = L::Life::try_from_i64(life).ok_or(crate::fixed::Full::here())?;
+        let mut unpaid = Bitboard::EMPTY;
+        let mut paying = Vec::new();
+        let everyone = self.state().players();
+        let order: Vec<Seat> = self.state().players_in_turn_order(everyone).collect();
+        for player in order {
+            let mut owed: Option<L::Life> = None;
+            let mut theirs = objects.filter(|slot| self.state().controller(slot) == player);
+            while let Some(first) = theirs.min(|slot| slot) {
+                let one =
+                    crate::zones::tokens::stack::split_one(self.game.state, self.game.sink, first)?;
+                // The rest of a stack of tokens stays to be asked about.
+                if one == first {
+                    theirs.remove(first);
+                }
+                let (game, resolution) = self.resolving();
+                let total = owed.map_or(life, |owed| owed + life);
+                let prompt = payment::UNLESS_LIFE.count(count);
+                let about = Bitboard::single(one);
+                if life::can_pay_total(game.state, game.table, player, total)
+                    && choices::yes_no(game, resolution, player, prompt, about)?
+                {
+                    owed = Some(total);
+                } else {
+                    unpaid.insert(one);
+                }
+            }
+            paying.extend(owed.map(|owed| (player, owed)));
+        }
+        for (player, owed) in paying {
+            let (game, resolution) = self.resolving();
+            life::pay(game, player, owed)?;
+            game.sink.note(Event::ResolutionPayment {
+                player,
+                item: resolution.entry.clone(),
+            });
+        }
+        let permanents = self.state().permanents_in(unpaid);
+        self.registers.outcome = sacrifice::carry_out(self, permanents)?;
         Ok(())
     }
 

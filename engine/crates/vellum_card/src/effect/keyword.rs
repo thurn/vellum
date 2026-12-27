@@ -22,6 +22,12 @@ use crate::ids::Zone;
 /// cards say, kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
+    /// "The creature [objects] is paired with" ([CR 702.95b]): the permanents paired by soulbond
+    /// with those of `objects`, if any, become [`Objects::Those`] for the next instruction. Joint
+    /// Assault's "If it's paired with a creature, that creature also gets +2/+2".
+    ///
+    /// [CR 702.95b]: https://yawgatog.com/resources/magic-rules/#R70295b
+    PairedWith(Objects),
     /// "[Player] bolsters [count]" (CR 701.39a): the player chooses a creature they control
     /// with the least toughness among creatures they control, or tied for it, as the
     /// instruction resolves, and puts `count` +1/+1 counters on it. The choice is not a
@@ -469,6 +475,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. } => true,
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
@@ -556,6 +563,7 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::ExileFaceDown(objects)
+            | KeywordEffect::PairedWith(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::CloakShuffled(objects)
             | KeywordEffect::CloakShuffledTapped(objects)
@@ -701,6 +709,7 @@ impl KeywordEffect {
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
@@ -759,6 +768,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }

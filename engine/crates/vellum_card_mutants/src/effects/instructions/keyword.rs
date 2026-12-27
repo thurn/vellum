@@ -114,6 +114,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
         KeywordEffect::NextSpellMayFlash(next) => super::next_spell::flash(next, add),
+        KeywordEffect::PairedWith(_) => {
+            add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);

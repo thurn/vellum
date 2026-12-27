@@ -97,3 +97,21 @@ fn unpaired_creature_of<L: Layout>(game: &Game<'_, L>, player: Seat, slot: L::Sl
         && s.controller(slot) == player
         && s.paired_with(slot).is_none()
 }
+
+/// [`KeywordEffect::PairedWith`](vellum_card::KeywordEffect::PairedWith): the creatures paired
+/// with those `objects` names, for the next instruction to act on. Who is paired is read now, as
+/// the instruction is reached (see CR 608.2h), so a pair that forms or breaks afterwards changes
+/// nothing.
+#[cold]
+#[inline(never)]
+pub(super) fn partners<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Outcome<L> {
+    let mut left = run.scene().objects(objects);
+    let mut partners = Bitboard::EMPTY;
+    while let Some(slot) = left.min(|slot| slot) {
+        left.remove(slot);
+        if let Some(partner) = run.state().paired_with(slot) {
+            partners.insert(partner);
+        }
+    }
+    Outcome::acted_on(run.state(), partners)
+}

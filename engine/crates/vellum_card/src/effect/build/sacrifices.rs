@@ -80,3 +80,9 @@ pub const fn sacrifice_one_of_each_type(player: Players, types: Types) -> Effect
         other: false,
     }
 }
+
+/// [`crate::ChoiceEffect::SacrificeInChosenOrder`]: "Choose an order for the types of [filters]. Each [player]
+/// sacrifices one of the first type, two of the second, ...".
+pub const fn sacrifice_in_chosen_order(players: Players, filters: &'static [Filter]) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::SacrificeInChosenOrder { players, filters })
+}

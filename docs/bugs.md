@@ -36,6 +36,17 @@ was not found and fixed in the same session. Newest first.
   definitions now create the kinds together, and a rules-library scenario checks
   that Mascot Exhibition triggers only one draw.
 
+- A shield from a spell for "creatures other than target creature" prevented
+  nothing. It was recorded by the ability's index, which a spell's stack entry
+  does not have, so it returned without starting a shield. It now finds the
+  resolving ability among its face's own. Guard: the Terrifying Presence
+  scenario attacks into the shield.
+
+- Killing Wave paid life once for each creature kept, so "whenever an opponent
+  loses life" triggered once per creature. Each player now pays their total
+  after everyone has chosen. Guard: none; no card here counts those triggers in
+  a scenario with it.
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of

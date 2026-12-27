@@ -11435,5 +11435,13 @@
     "extra": [
       "much"
     ]
+  },
+  "Vexing Devil": {
+    "reason": "wording",
+    "note": "The renderer says \"may ~ deals 4 damage to that player\" for \"may have it deal 4 damage to them\": each opponent in turn is asked and takes the damage from this creature.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

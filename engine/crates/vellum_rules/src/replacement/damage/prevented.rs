@@ -351,11 +351,12 @@ impl<L: Layout> Prevented<L> {
     /// CR 615.5). A second shield from the same card has its own timestamp.
     pub(super) fn prevented_by(
         &mut self,
-        s: &State<L>,
+        game: &Game<'_, L>,
         shield: crate::state::ShieldAt<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
         use crate::state::ShieldFilter;
+        let s = game.state();
         let on = |face, ability| On {
             card: shield.source,
             face,
@@ -365,7 +366,9 @@ impl<L: Layout> Prevented<L> {
             ShieldFilter::Then(rider) => {
                 return self.shield_rider((shield.source, rider), amount);
             }
-            ShieldFilter::Linked(link) => {
+            ShieldFilter::Linked(link)
+                if super::shields::other_than(game.table, shield.source, link).is_none() =>
+            {
                 let on = on(link.face, link.ability);
                 (
                     link.spell(),
@@ -395,6 +398,7 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::FromObject(_)
             | ShieldFilter::Permanents(_)
             | ShieldFilter::Sources(_)
+            | ShieldFilter::Linked(_)
             | ShieldFilter::OfColor(_) => return Ok(()),
         };
         let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);

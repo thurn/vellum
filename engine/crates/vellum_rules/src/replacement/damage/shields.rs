@@ -14,7 +14,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldScope, State, Zone, ZoneKey,
+    FilterAt, LinkedRider, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldScope, State, Zone,
+    ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -48,6 +49,14 @@ pub(super) fn applies<L: Layout>(
         | ShieldFilter::Then(_)
         | ShieldFilter::DealsTo(_)
         | ShieldFilter::DealsToPlayer(_) => true,
+        ShieldFilter::Linked(link) if let Some(filter) = other_than(t, shield.source, link) => {
+            // "Creatures other than target creature" (see CR 611.2c).
+            shield.player.is_some_and(|you| {
+                p.source != link.target()
+                    && shield.shield.scope.matches(false, true, p.combat)
+                    && dealt_by(s, t, p.source, filter, you, &Words::NONE)
+            })
+        }
         ShieldFilter::Linked(_) => {
             // See CR 611.2c. Both controllers are read anew for every damage event.
             // The card check requires the source filter "you don't control".
@@ -226,6 +235,36 @@ fn named_players_filter(
     }
 }
 
+/// The two halves of "creatures other than target creature", as a prevention instruction on
+/// damage that permanents would deal says it: those the first filter accepts, but not the one
+/// target the second names. The target can't be read once the spell has left the stack, so such a
+/// shield keeps it as it begins.
+pub(crate) fn but_one(to: Recipients) -> Option<(&'static Filter, Objects)> {
+    if let Recipients::Permanents(Objects::All {
+        filter: Filter::All([base, Filter::Not(Filter::OneOf(excluded))]),
+        ..
+    }) = to
+        && matches!(excluded, Objects::Target(_))
+    {
+        Some((base, **excluded))
+    } else {
+        None
+    }
+}
+
+/// The filter of the permanents whose damage `link`'s shield prevents, but for the one it
+/// keeps, where its instruction says "other than" ([`but_one`]).
+pub(super) fn other_than<L: Layout>(
+    t: &GameTable,
+    card: L::Card,
+    link: LinkedRider<L>,
+) -> Option<&'static Filter> {
+    let ability = Some(vellum_card::FaceAbility::Own(link.ability));
+    prevention_filter(body_of(t, card, link.face, ability)?, |to, _, _| {
+        but_one(*to).map(|(base, _)| base)
+    })
+}
+
 /// The filter of a shield of the card `card`, which `read` finds in the prevention
 /// instruction of the ability that made it.
 fn filter_at<L: Layout>(
@@ -286,7 +325,8 @@ pub(super) fn candidate<L: Layout>(
     use crate::state::ShieldLimit;
     let (change, shown) = match shield.shield.filter {
         ShieldFilter::Linked(link) | ShieldFilter::DealsTo(link)
-            if s.permanent(link.target()).is_some() =>
+            if s.permanent(link.target()).is_some()
+                && other_than(t, shield.source, link).is_none() =>
         {
             (Change::PreventLinked, Some(link.target().slot))
         }

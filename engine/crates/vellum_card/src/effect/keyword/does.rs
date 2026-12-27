@@ -11,6 +11,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
@@ -71,6 +72,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }

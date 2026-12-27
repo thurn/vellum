@@ -26,6 +26,7 @@ pub(crate) mod lasting;
 mod modifiers;
 mod prevented;
 mod shields;
+pub(crate) use shields::but_one;
 
 pub(crate) use modifiers::{accepts_source, redirects};
 pub(crate) use prevented::{Prevented, Removal, puts_counters};
@@ -470,7 +471,7 @@ fn prevented_by_shield<L: Layout>(
     let Some(shield) = shield else {
         return Ok(prevented);
     };
-    counters.prevented_by(game.state(), shield, prevented)?;
+    counters.prevented_by(game, shield, prevented)?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()
     {

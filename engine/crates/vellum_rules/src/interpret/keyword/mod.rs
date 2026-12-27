@@ -127,6 +127,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Fabricate { count, token } => fabricate::instruction(run, count, token),
         KeywordEffect::BecomeRenowned(objects) => Ok(renown::instruction(run, objects)?),
         KeywordEffect::Pair { with } => pair::instruction(run, with),
+        KeywordEffect::PairedWith(objects) => Ok(pair::partners(run, objects)),
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),

@@ -487,3 +487,24 @@ const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         Err(Malformed::PreventionRider)
     }
 }
+
+/// Whether `effect` prevents the damage of "creatures other than target creature": the shield
+/// keeps the target as it begins, so its filter never reads the target later.
+pub(super) const fn keeps_its_target(effect: &crate::Effect) -> bool {
+    matches!(
+        effect,
+        crate::Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::All {
+                filter: crate::Filter::All(
+                    [base, crate::Filter::Not(crate::Filter::OneOf(Objects::Target(_)))]
+                ),
+                ..
+            }),
+            side: crate::PreventSide::By,
+            prevention: Prevention::All,
+            from: None,
+            then: None,
+            ..
+        } if !base.needs_a_resolution()
+    )
+}

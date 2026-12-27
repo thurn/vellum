@@ -54,6 +54,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipPair { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. } => Ok(()),
+        // One type has no order to choose.
+        ChoiceEffect::SacrificeInChosenOrder { filters, .. } => orders_card_types(filters),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.
         ChoiceEffect::SacrificeByFilters { filters, .. } => {
             if filters.len() == 2 {
@@ -254,5 +256,27 @@ const fn chooses_secretly(effect: &Effect) -> bool {
         | Branches::Table(..)
         | Branches::Flips(_)
         | Branches::Single => false,
+    }
+}
+
+/// Whether `filters` are two or more card types to choose an order for, each named once. One
+/// type has no order to choose.
+const fn orders_card_types(filters: &[crate::Filter]) -> Checked {
+    let mut types = 0;
+    let mut i = 0;
+    while i < filters.len() {
+        let crate::Filter::Types(one) = filters[i] else {
+            return Err(Malformed::Chosen);
+        };
+        if !one.0.is_power_of_two() || types & one.0 != 0 {
+            return Err(Malformed::Chosen);
+        }
+        types |= one.0;
+        i += 1;
+    }
+    if i > 1 {
+        Ok(())
+    } else {
+        Err(Malformed::Chosen)
     }
 }

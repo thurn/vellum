@@ -10647,5 +10647,53 @@
     "card": "Myr Battlesphere",
     "scenario": "generated 67: attack and on to the next upkeep on the battlefield with filter partners",
     "gap": "Forge asks for the \"may\" and pays the tapped Myr as an X cost. The exporter scripts only Vellum's pick, and Forge's game ends early."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Killing Wave",
+    "scenario": "generated 11: cast from hand",
+    "gap": "XMage asks nothing when X is 0, so a player there cannot decline to pay 0 life and have the creature sacrificed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Killing Wave",
+    "scenario": "generated 11: cast from hand",
+    "gap": "The script declines to pay 0 life for one creature only, and Forge sacrifices both."
+  },
+  {
+    "oracle": "forge",
+    "card": "Killing Wave",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge asks which creature to decide about before asking whether to pay, a question our script has no answer for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Killing Wave",
+    "scenario": "Killing Wave offers no more life than a player has",
+    "gap": "Forge asks which creature to decide about before asking whether to pay, a question our script has no answer for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rite of Ruin",
+    "scenario": "Rite of Ruin sacrifices each type before the next",
+    "gap": "Our script names the card type Artifact, and XMage's choice offers Artifacts."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rite of Ruin",
+    "scenario": "Rite of Ruin sacrifices each type before the next",
+    "gap": "Forge asks for the whole order of the three types at once, and our script answers one type."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rite of Ruin",
+    "scenario": "generated 10: cast from hand with names apart",
+    "gap": "Our script names the card type Artifact, and XMage's choice offers Artifacts."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rite of Ruin",
+    "scenario": "generated 10: cast from hand with names apart",
+    "gap": "Forge asks for the whole order of the three types at once, and our script answers one type."
   }
 ]

@@ -352,6 +352,19 @@ pub enum ChoiceEffect {
         among: Filter,
         types: &'static [Types],
     },
+    /// "Choose an order for artifacts, creatures, and lands. Each player sacrifices one
+    /// permanent of their choice of the first type, sacrifices two of their choice of the second
+    /// type, then sacrifices three of their choice of the third type": the ability's controller
+    /// orders the card types of `filters`, each a [`Filter::Types`] of one type, as the instruction is reached ([CR 608.2d]), choosing each but the last.
+    /// Then for the nth type, each of `players` chooses n permanents of it in turn order and all
+    /// are sacrificed at once ([CR 101.4]), before the next type. Rite of Ruin.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    SacrificeInChosenOrder {
+        players: Players,
+        filters: &'static [Filter],
+    },
 }
 
 impl ChoiceEffect {

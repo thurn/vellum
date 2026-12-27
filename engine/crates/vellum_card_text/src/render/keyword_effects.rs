@@ -109,6 +109,10 @@ impl Ctx {
     )]
     pub(super) fn keyword_effect(&mut self, effect: &KeywordEffect) -> Vec<String> {
         match *effect {
+            KeywordEffect::PairedWith(objects) => {
+                let of = self.objects(objects);
+                vec![format!("if {of} is paired with a creature")]
+            }
             KeywordEffect::Bolster { player, count } => vec![self.bolster(player, count)],
             KeywordEffect::Blight { player, count } => vec![self.blight(player, count)],
             KeywordEffect::Behold { filter } => {

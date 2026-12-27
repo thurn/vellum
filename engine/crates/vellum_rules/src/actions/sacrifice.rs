@@ -3,8 +3,11 @@
 //! Implements: CR 701.21
 
 use vellum_card::{
-    Amount, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose, Seat, Types,
+    Amount, ChosenKind, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose, Seat,
+    Types,
 };
+use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
+use vellum_kernel::event::Event;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::PlayerSet;
@@ -333,6 +336,62 @@ pub(crate) fn chosen_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     Ok(carry_out(run, permanents)?)
+}
+
+/// [`ChoiceEffect::SacrificeInChosenOrder`](vellum_card::ChoiceEffect::SacrificeInChosenOrder):
+/// the controller orders the card types of `filters` (see [CR 608.2d]), then for the nth type each player, in turn
+/// order, chooses n permanents of it, which are sacrificed at once (see CR 101.4 and CR 701.21a)
+/// before anyone chooses for the next type. The outcome is every permanent that left the
+/// battlefield.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+pub(crate) fn in_chosen_order<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    filters: &'static [Filter],
+) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    let mut left = filters.iter().fold(Types::NONE, |all, filter| {
+        if let Filter::Types(one) = filter {
+            all.union(*one)
+        } else {
+            all
+        }
+    });
+    let mut order = Vec::new();
+    while left.0.count_ones() > 1 {
+        let (game, resolution) = run.resolving();
+        let value = choices::catalog_among(
+            game,
+            resolution,
+            you,
+            ChosenKind::CardType,
+            Prompt::new(Purpose::CardType),
+            Bitboard::EMPTY,
+            |n| left.intersects(CARD_TYPES[usize::from(n)].0),
+        )?;
+        let ChosenValue::CardType(n) = value else {
+            unreachable!("a card type was asked for");
+        };
+        game.sink.note(Event::ValueChosen { player: you, value });
+        let chosen = CARD_TYPES[usize::from(n)].0;
+        order.push(chosen);
+        left = Types(left.0 & !chosen.0);
+    }
+    order.push(left);
+    let mut together = Outcome::NOTHING;
+    for (nth, card_type) in (1u8..).zip(order) {
+        // The ability's own filter, so that the question names the type it takes.
+        let filter = (filters.iter().copied())
+            .find(|&filter| filter == Filter::Types(card_type))
+            .unwrap_or(Filter::Any);
+        let count = Amount::Fixed(nth);
+        let sacrificed = chosen_instruction(run, players, filter, count, Types::NONE, false)?;
+        together = together.with(sacrificed)?;
+    }
+    Ok(together)
 }
 
 /// [`ChoiceEffect::SacrificeByFilters`](vellum_card::ChoiceEffect::SacrificeByFilters): each

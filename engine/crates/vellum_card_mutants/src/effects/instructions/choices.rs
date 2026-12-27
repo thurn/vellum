@@ -133,6 +133,12 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, name, Effect::Choice(changed));
             }
         }
+        ChoiceEffect::SacrificeInChosenOrder { players, filters } => {
+            for (name, players) in chooser(players) {
+                let changed = ChoiceEffect::SacrificeInChosenOrder { players, filters };
+                add(Kind::EffectPlayers, name, Effect::Choice(changed));
+            }
+        }
         // By other players, and with each filter changed in turn.
         ChoiceEffect::SacrificeByFilters { players, filters } => {
             let build = |players, filters| {

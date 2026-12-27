@@ -651,15 +651,16 @@ impl Scope<'_> {
         match cost.parts() {
             [] if cost.mana.x > 0 && !self.announces_x() => Err(Malformed::UnlessX),
             [] => Ok(()),
-            // The amount is read as the instruction's operand is ([`Effect::operands`]).
-            [CostPart::GenericFor(_) | CostPart::PayCountersFor(..)] if no_mana(cost) => Ok(()),
+            // The amount is read as the instruction's operand is ([`Effect::operands`]). "Unless
+            // they pay X life" may be 0 (see CR 119.4b). "Unless you remove two oil counters
+            // from it".
+            [
+                CostPart::GenericFor(_)
+                | CostPart::PayCountersFor(..)
+                | CostPart::LifeFor(_)
+                | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..))),
+            ] if no_mana(cost) => Ok(()),
             [CostPart::Life(n) | CostPart::PayCounters(_, n)] if *n > 0 && no_mana(cost) => Ok(()),
-            // "Unless you remove two oil counters from it".
-            [CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))]
-                if no_mana(cost) =>
-            {
-                Ok(())
-            }
             [
                 CostPart::Chosen(
                     action,

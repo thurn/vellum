@@ -42,6 +42,7 @@ pub(in crate::interpret) use own::exile_times;
 /// card that chooses so never comes here.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm for each choice")]
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     choice: ChoiceEffect,
@@ -137,6 +138,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::RevealForDestroyed { matching } => destroyed::reveal_for_each(run, matching),
         ChoiceEffect::SacrificeByFilters { players, filters } => {
             sacrifice::by_filters(run, players, filters)
+        }
+        ChoiceEffect::SacrificeInChosenOrder { players, filters } => {
+            sacrifice::in_chosen_order(run, players, filters)
         }
         ChoiceEffect::ChooseByTypeSacrificeRest {
             players,
