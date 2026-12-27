@@ -45,7 +45,7 @@ pub(super) fn writer(
         match lock.try_lock() {
             Ok(()) => {
                 let program = args.first().map_or("", |word| program(word));
-                let record = holders::record(path, program, &[], &[], true, || None);
+                let record = holders::record(path, program, &[], &Use::Replace, true, || None);
                 return Ok(Some(Writer {
                     _record: record,
                     _lock: lock,

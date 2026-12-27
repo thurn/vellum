@@ -378,7 +378,7 @@ impl Trees {
         else {
             return Ok(());
         };
-        let Some(_unused) = try_outputs(&path, Some(&name), Use::Replace)? else {
+        let Some(_unused) = try_outputs(&path, Some(&name), &Use::Replace)? else {
             return Ok(());
         };
         let Some(_no_cargo) = tree_locks(&disk::profile_dirs(&dir))? else {

@@ -21,10 +21,10 @@ fn wait_behind_a_test(name: &str, session: &str, files: &str) -> String {
     };
     let outputs = names(&["target"]);
     let test = command("test", session, "T-1");
-    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let reader = hold_outputs(&f.dir, &outputs, &Use::Read).unwrap();
     let record = {
         let _entered = test.enter();
-        holders::record(&f.dir, "rust", &outputs, &[], false, || {
+        holders::record(&f.dir, "rust", &outputs, &Use::Read, false, || {
             Some("old".to_owned())
         })
     };
@@ -279,10 +279,10 @@ fn a_build_waiting_for_cores_leaves_its_outputs_to_a_reader() {
     f.launcher.wait_for(|s| s.queued == 1);
 
     let outputs = names(&["app/out"]);
-    let locks = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let locks = hold_outputs(&f.dir, &outputs, &Use::Read).unwrap();
     let record = {
         let _entered = reader.enter();
-        holders::record(&f.dir, "script", &outputs, &[], false, || None)
+        holders::record(&f.dir, "script", &outputs, &Use::Read, false, || None)
     };
     f.launcher.with(|s| {
         s.cores_busy = false;
@@ -445,11 +445,46 @@ fn a_check_waits_for_other_readers_before_it_clears_shared_crates() {
     let free = || {
         let tried = std::cell::Cell::new(false);
         let (once, none) = (|| tried.replace(true), || None);
-        crate::build::hold_outputs_saying(&f.dir, Some(&units), Use::Read, "probe", &none, &once)
+        crate::build::hold_outputs_saying(&f.dir, Some(&units), &Use::Read, "probe", &none, &once)
             .is_ok()
     };
     assert!(!free());
     finish.send(()).unwrap();
     clearing.join().unwrap();
     assert!(free());
+}
+
+/// A landing's warm Nextest run shares its programs with live readers. A writer
+/// still waits, without pinning a reader or a build in another profile.
+#[test]
+fn a_current_landing_shares_live_programs_while_a_writer_waits() {
+    let (f, _, steps) = sharing_units("landing-live-readers");
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    manifest.products.get_mut("lint").unwrap().outputs = names(&["app/lint"]);
+    f.manager.settings.manifest.set(manifest);
+    f.launcher.with(|s| s.cores_busy = false);
+    let reader = landing(&steps, "L-1");
+    let writer = landing(&steps, "L-2");
+    let other = landing(&steps, "L-3");
+    let profile = names(&["app/out"]);
+    let check = {
+        let _entered = reader.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    let build = ensure(&f, &writer, "tests");
+    until_said(&writer, "land L-1 (rust");
+    let probe = |how| crate::build::try_outputs(&f.dir, Some(&profile), &how).unwrap();
+    let live = probe(Use::Read).expect("live readers share the program");
+    assert!(probe(Use::Cargo(names(&["units"]))).is_none());
+    assert!(probe(Use::Replace).is_none());
+    let lint = ensure(&f, &other, "lint");
+    f.launcher.wait_for(|s| s.active == 1);
+    f.launcher.release_one();
+    assert!(matches!(lint.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(other.waited_for("build-outputs"), None);
+    drop(check);
+    assert!(probe(Use::Replace).is_none());
+    drop(live);
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
 }

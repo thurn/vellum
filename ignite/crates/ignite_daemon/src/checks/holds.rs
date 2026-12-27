@@ -22,8 +22,7 @@ pub(crate) struct Products {
 /// The output directories a command holds.
 struct HeldOutputs {
     directories: Vec<String>,
-    /// Those it may replace. It shares the others with commands that only read them.
-    replaces: Vec<String>,
+    how: Use,
     /// Whether it holds the whole tree alone.
     alone: bool,
 }
@@ -67,10 +66,10 @@ impl Products {
         let Some(held) = &mut self.held else {
             return Ok(());
         };
-        if held.alone || held.replaces.is_empty() || held.replaces == held.directories {
+        if matches!(held.how, Use::Read | Use::Replace) {
             return Ok(());
         }
-        held.replaces.clone_from(&held.directories);
+        held.how = Use::Replace;
         let all = held.directories.clone();
         self.record = None;
         self.outputs = None;
@@ -78,7 +77,7 @@ impl Products {
         self.outputs = Some(hold_outputs_saying(
             tree,
             Some(&all),
-            how,
+            &how,
             family,
             files,
             stopped,
@@ -96,8 +95,14 @@ impl Products {
         files: impl FnOnce() -> Option<String>,
     ) {
         if let Some(held) = &self.held {
-            let (all, replaces) = (&held.directories, &held.replaces);
-            self.record = holders::record(tree, family, all, replaces, held.alone, files);
+            self.record = holders::record(
+                tree,
+                family,
+                &held.directories,
+                &held.how,
+                held.alone,
+                files,
+            );
         }
     }
 }
@@ -121,25 +126,17 @@ fn hold_access(
 ) -> io::Result<Taken> {
     let mut snapshots = Vec::new();
     let mut held = None;
-    let mut acquire = |directories: Option<&[String]>, how: Use<'_>| {
+    let mut acquire = |directories: Option<&[String]>, how: Use| {
         let product = if needs.is_empty() {
             "check".to_owned()
         } else {
             needs.join(", ")
         };
-        let locks = hold_outputs_saying(tree, directories, how, &product, files, stopped)?;
+        let locks = hold_outputs_saying(tree, directories, &how, &product, files, stopped)?;
         let all = directories.unwrap_or_default();
-        let replaces = match how {
-            Use::Read => Vec::new(),
-            Use::Replace => all.to_vec(),
-            Use::ReplaceBut(read) => {
-                let replaced = all.iter().filter(|directory| !read.contains(directory));
-                replaced.cloned().collect()
-            }
-        };
         held = Some(HeldOutputs {
             directories: all.to_vec(),
-            replaces,
+            how,
             alone: directories.is_none(),
         });
         Ok::<_, io::Error>(Some(locks))
@@ -169,7 +166,17 @@ fn hold_access(
         } => {
             let mut locks = None;
             if !crates.is_empty() {
-                locks = acquire(Some(directories), Use::ReplaceBut(crates))?;
+                // A landing runs on fixed inputs. In an editable tree, an edit while
+                // queued for cores could make Cargo replace a live reader's program.
+                let landing = crate::steps::current().is_some_and(|activity| {
+                    matches!(activity.kind(), crate::steps::Kind::Verb(verb) if verb == "land")
+                });
+                let how = if landing {
+                    Use::Cargo(crates.clone())
+                } else {
+                    Use::ReplaceBut(crates.clone())
+                };
+                locks = acquire(Some(directories), how)?;
                 // Asked while the locks keep every build out, so the answer stands.
                 if !current() {
                     locks = None;

@@ -11,7 +11,7 @@
 //! engine's programs. On release train 32 (December 23) the client's build waited three
 //! minutes for the listing of the `oracle` checks, which reads nothing the client builds.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions, TryLockError};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -25,23 +25,35 @@ use super::room::PreparedBuild;
 use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock};
 
 /// How a command uses the output directories it names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Use<'a> {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Use {
     Read,
     Replace,
     /// Replaces the directories it names except these, which it only reads.
-    ReplaceBut(&'a [String]),
+    ReplaceBut(Vec<String>),
+    /// Reads current outputs on a landing, sharing only the named crates with other Cargo runs.
+    Cargo(Vec<String>),
 }
 
-impl Use<'_> {
-    /// The lock names, among those of the directories named, that the command only reads.
-    /// `None` when it reads them all.
-    pub(super) fn only_read(self) -> Option<BTreeSet<String>> {
-        match self {
-            Self::Read => None,
-            Self::Replace => Some(BTreeSet::new()),
-            Self::ReplaceBut(shared) => Some(suffixes(shared)),
+impl Use {
+    /// Each lock name and whether it is exclusive. A landing's current Cargo command
+    /// can run beside live readers. Keep Cargo commands of the same profile serialized
+    /// on a separate lock. Directory suffixes contain no dots after the leading one.
+    pub(super) fn locks(&self, directories: &[String]) -> BTreeMap<String, bool> {
+        let shared = match self {
+            Self::Read | Self::Replace => BTreeSet::new(),
+            Self::ReplaceBut(shared) | Self::Cargo(shared) => suffixes(shared),
+        };
+        let mut locks = BTreeMap::new();
+        for name in suffixes(directories) {
+            let own = !shared.contains(&name);
+            if own && matches!(self, Self::Cargo(_)) {
+                locks.insert(format!(".cargo{name}"), true);
+            }
+            let exclusive = *self == Self::Replace || (own && matches!(self, Self::ReplaceBut(_)));
+            locks.insert(name, exclusive);
         }
+        locks
     }
 }
 
@@ -93,7 +105,7 @@ pub(crate) fn product_lock(tree: &Path) -> io::Result<File> {
 pub(crate) fn hold_outputs(
     tree: &Path,
     directories: &[String],
-    how: Use<'_>,
+    how: &Use,
 ) -> io::Result<OutputLocks> {
     hold_outputs_saying(tree, Some(directories), how, "test", &|| None, &|| false)
 }
@@ -103,7 +115,7 @@ pub(crate) fn hold_outputs(
 pub(crate) fn try_outputs(
     tree: &Path,
     directories: Option<&[String]>,
-    how: Use<'_>,
+    how: &Use,
 ) -> io::Result<Option<OutputLocks>> {
     let whole = product_lock(tree)?;
     let locked = if directories.is_some() {
@@ -115,13 +127,12 @@ pub(crate) fn try_outputs(
         return Ok(None);
     }
     let mut held = Vec::new();
-    let only_read = how.only_read();
-    for suffix in suffixes(directories.unwrap_or_default()) {
+    for (suffix, exclusive) in how.locks(directories.unwrap_or_default()) {
         let file = open(tree, &suffix)?;
-        let locked = if only_read.as_ref().is_none_or(|read| read.contains(&suffix)) {
-            file.try_lock_shared()
-        } else {
+        let locked = if exclusive {
             file.try_lock()
+        } else {
+            file.try_lock_shared()
         };
         if !taken(locked)? {
             return Ok(None);
@@ -138,7 +149,7 @@ pub(crate) fn try_outputs(
 pub(crate) fn hold_outputs_saying(
     tree: &Path,
     directories: Option<&[String]>,
-    how: Use<'_>,
+    how: &Use,
     product: &str,
     files: &dyn Fn() -> Option<String>,
     stopped: &dyn Fn() -> bool,
@@ -154,12 +165,12 @@ pub(crate) fn hold_outputs_saying(
         if let Some(locks) = try_outputs(tree, directories, how)? {
             return Ok(locks);
         }
-        if how != Use::Read {
+        if *how != Use::Read {
             wait.get_or_insert_with(|| {
                 holders::OutputsWait::new(
                     tree,
                     directories,
-                    how,
+                    how.clone(),
                     format!("published products in use before {product}"),
                     files,
                 )
@@ -330,21 +341,21 @@ mod tests {
             .join(format!("stopped-reader-{}", std::process::id()));
         std::fs::create_dir_all(&tree).unwrap();
         let both = ["first".to_owned(), "second".to_owned()];
-        let writer = hold_outputs(&tree, &both[1..], Use::Replace).unwrap();
+        let writer = hold_outputs(&tree, &both[1..], &Use::Replace).unwrap();
         let tried = std::cell::Cell::new(false);
         let stopped = || {
             if !tried.replace(true) {
                 return false;
             }
             assert!(
-                try_outputs(&tree, Some(&both[..1]), Use::Replace)
+                try_outputs(&tree, Some(&both[..1]), &Use::Replace)
                     .unwrap()
                     .is_some()
             );
             true
         };
         let result =
-            hold_outputs_saying(&tree, Some(&both), Use::Read, "checks", &|| None, &stopped);
+            hold_outputs_saying(&tree, Some(&both), &Use::Read, "checks", &|| None, &stopped);
         assert!(matches!(result, Err(error) if error.kind() == io::ErrorKind::Interrupted));
         drop(writer);
         assert!(product_lock(&tree).unwrap().try_lock().is_ok());
@@ -367,13 +378,13 @@ mod tests {
         };
         let whole = || taken(product_lock(&tree).unwrap().try_lock()).unwrap();
         let engine = ["engine/target/debug".to_owned()];
-        let reader = hold_outputs(&tree, &engine, Use::Read).unwrap();
-        let second_reader = hold_outputs(&tree, &engine, Use::Read).unwrap();
+        let reader = hold_outputs(&tree, &engine, &Use::Read).unwrap();
+        let second_reader = hold_outputs(&tree, &engine, &Use::Read).unwrap();
         assert!(!free("engine/target/debug"));
         assert!(!free("Engine/Target/Debug"));
         assert!(!whole());
         let client = ["client/target/debug".to_owned()];
-        let build = hold_outputs(&tree, &client, Use::Replace).unwrap();
+        let build = hold_outputs(&tree, &client, &Use::Replace).unwrap();
         assert!(!free("client/target/debug"));
         drop((reader, second_reader));
         assert!(free("engine/target/debug") && !whole());

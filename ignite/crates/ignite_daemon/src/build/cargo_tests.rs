@@ -403,7 +403,7 @@ fn unions_require_the_same_checkout_toolchain_and_cargo_arguments() {
 fn a_waiting_writer_includes_new_requests_only_after_the_reader_finishes() {
     let f = fixture("consumer-before-union", true);
     let outputs = names(&["target"]);
-    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let reader = hold_outputs(&f.dir, &outputs, &Use::Read).unwrap();
     let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
     let work = steps.begin(
         crate::steps::Kind::Verb("check".to_owned()),
@@ -438,7 +438,7 @@ fn a_waiting_writer_includes_new_requests_only_after_the_reader_finishes() {
     f.launcher.release_one();
     assert!(matches!(a.join().unwrap(), BuildResult::Built { .. }));
     assert!(matches!(b.join().unwrap(), BuildResult::Current));
-    let _next_reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let _next_reader = hold_outputs(&f.dir, &outputs, &Use::Read).unwrap();
     assert!(
         f.manager
             .is_current(&f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap())

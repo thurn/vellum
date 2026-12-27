@@ -402,7 +402,7 @@ fn a_build_that_waits_for_readers_leaves_its_other_directories_to_builds() {
         }
     };
 
-    let reader = hold_outputs(&f.dir, &names(&["app/out"]), Use::Read).unwrap();
+    let reader = hold_outputs(&f.dir, &names(&["app/out"]), &Use::Read).unwrap();
     let (client, engine, also_read) = (check(), check(), check());
     let waiting = ensure(&client, "tests");
     until_said(&client, "published products in use");
@@ -441,7 +441,7 @@ fn a_build_that_waits_for_readers_leaves_its_other_directories_to_builds() {
 fn a_build_that_stands_aside_reserves_nothing() {
     let f = fixture("reader-aside-room", true);
     let outputs = names(&["target"]);
-    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let reader = hold_outputs(&f.dir, &outputs, &Use::Read).unwrap();
     let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
     let work = steps.begin(Kind::Verb("check".to_owned()), Work::default());
     let build = {
@@ -753,7 +753,7 @@ fn a_test_build_of_named_packages_uses_the_larger_build_it_waited_for() {
         BuildResult::Current
     );
     // Nor does a later request wait for a command that reads the finished outputs.
-    let reader = hold_outputs(&f.dir, &names(&["target"]), Use::Read).unwrap();
+    let reader = hold_outputs(&f.dir, &names(&["target"]), &Use::Read).unwrap();
     assert_eq!(
         f.manager.ensure(&tree(), "platform", &[]),
         BuildResult::Current

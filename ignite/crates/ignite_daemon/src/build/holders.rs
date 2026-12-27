@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use ignite_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::output_locks::{Use, suffixes};
+use super::output_locks::Use;
 use crate::steps;
 
 /// How the text of a wait for the session's own command starts. `steps::waited` reads it as the
@@ -41,9 +41,9 @@ struct Record {
     started_ms: i64,
     /// The tree's files when the command listed its checks. A raw run lists none.
     tree_id: Option<String>,
-    /// The lock names of the output directories held.
+    /// The lock names of the output directories and Cargo profiles held.
     directories: Vec<String>,
-    /// Those of `directories` that the command may replace. It only reads the others, so a
+    /// Those of `directories` that the command holds alone. It only reads the others, so a
     /// command that only reads them too does not wait for it.
     #[serde(default)]
     replaces: Vec<String>,
@@ -69,13 +69,13 @@ fn prefix(tree: &Path) -> Option<String> {
     Some(format!(".{}.products.holder-", tree.file_name()?.to_str()?))
 }
 
-/// Records that the calling thread's command holds `directories` of `tree` for `what`, and may
-/// replace those of them in `replaces`. `None` for work no session could name: without a session or a handle.
+/// Records that the calling thread's command holds `directories` of `tree` for `what`.
+/// Returns `None` for work without a session or a handle.
 pub(crate) fn record(
     tree: &Path,
     what: &str,
     directories: &[String],
-    replaces: &[String],
+    how: &Use,
     alone: bool,
     tree_id: impl FnOnce() -> Option<String>,
 ) -> Option<Holding> {
@@ -84,6 +84,7 @@ pub(crate) fn record(
     let steps::Kind::Verb(verb) = activity.kind() else {
         return None;
     };
+    let locks = how.locks(directories);
     let entry = Record {
         handle: activity.handle()?.to_string(),
         session: activity.work().session?.to_string(),
@@ -91,8 +92,11 @@ pub(crate) fn record(
         what: what.to_owned(),
         started_ms: activity.timing().0.millis(),
         tree_id: tree_id(),
-        directories: suffixes(directories).into_iter().collect(),
-        replaces: suffixes(replaces).into_iter().collect(),
+        directories: locks.keys().cloned().collect(),
+        replaces: locks
+            .into_iter()
+            .filter_map(|(name, exclusive)| exclusive.then_some(name))
+            .collect(),
         alone,
     };
     let name = format!(
@@ -158,21 +162,18 @@ struct Blocker {
 
 /// A landing can wait on another family in its own verb. Include it in the timing
 /// record, but never suggest stopping the waiting verb or another session's command.
-fn blockers(tree: &Path, directories: Option<&[String]>, how: Use<'_>) -> Vec<Record> {
-    let wanted = directories.map(suffixes);
-    let only_read = how.only_read();
-    // Two commands that both only read a directory do not wait for each other.
-    let conflicts = |record: &Record, directory: &String| {
-        let reads = only_read.as_ref().is_none_or(|r| r.contains(directory));
-        !reads || record.replaces.contains(directory)
-    };
+fn blockers(tree: &Path, directories: Option<&[String]>, how: &Use) -> Vec<Record> {
+    let wanted = directories.map(|dirs| how.locks(dirs));
     records(tree)
         .into_iter()
         .filter(|record| {
             record.alone
                 || wanted.as_ref().is_none_or(|w| {
                     let mut held = record.directories.iter();
-                    held.any(|d| w.contains(d) && conflicts(record, d))
+                    held.any(|d| {
+                        w.get(d)
+                            .is_some_and(|exclusive| *exclusive || record.replaces.contains(d))
+                    })
                 })
         })
         .collect()
@@ -250,7 +251,7 @@ fn text(blockers: &BTreeMap<String, Blocker>, files: Option<&str>, now: Timestam
 pub(crate) struct OutputsWait<'a> {
     tree: &'a Path,
     directories: Option<&'a [String]>,
-    how: Use<'a>,
+    how: Use,
     /// The text when none of the session's own commands is in the way.
     plain: String,
     files: &'a dyn Fn() -> Option<String>,
@@ -262,7 +263,7 @@ impl<'a> OutputsWait<'a> {
     pub(crate) fn new(
         tree: &'a Path,
         directories: Option<&'a [String]>,
-        how: Use<'a>,
+        how: Use,
         plain: String,
         files: &'a dyn Fn() -> Option<String>,
     ) -> Self {
@@ -283,7 +284,7 @@ impl<'a> OutputsWait<'a> {
             return;
         }
         self.looked = Some(Instant::now());
-        let records = blockers(self.tree, self.directories, self.how);
+        let records = blockers(self.tree, self.directories, &self.how);
         let mut names: Vec<_> = records
             .iter()
             .map(|r| format!("{} {} ({})", r.verb, r.handle, r.what))

@@ -90,8 +90,11 @@ fn a_short_build_without_a_list_deletes_its_incremental_cache() {
 fn a_short_build_passes_over_outputs_that_a_command_uses_and_its_own() {
     let short = short_checkout();
     let used = [PACK[0].to_owned()];
-    let reader =
-        super::super::output_locks::hold_outputs(&short.lease.path, &used, crate::build::Use::Read);
+    let reader = super::super::output_locks::hold_outputs(
+        &short.lease.path,
+        &used,
+        &crate::build::Use::Read,
+    );
     // Another check that runs in the checkout does not keep the unused directories.
     let check = crate::trees::command_lock(&short.lease.path).unwrap();
     check.lock_shared().unwrap();
