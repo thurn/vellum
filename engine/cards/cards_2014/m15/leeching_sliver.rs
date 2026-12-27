@@ -28,6 +28,32 @@ pub mod scenarios {
     const INTIMIDATOR: &str = Card::BoldwyrIntimidator;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Two Leeching Slivers each trigger for both attacking Slivers")
+            .interaction(&[Card::BelligerentSliver, Card::MetallicSliver])
+            .battlefield(
+                P0,
+                &[
+                    LEECHING,
+                    LEECHING,
+                    Card::BelligerentSliver,
+                    Card::MetallicSliver,
+                ],
+            )
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::BelligerentSliver),
+                ME.attacks_with(Card::MetallicSliver),
+                ME.done_attacking(),
+                ME.chooses(DecisionKind::TriggerOrder, LEECHING),
+                ME.chooses(DecisionKind::TriggerOrder, LEECHING),
+                ME.chooses(DecisionKind::TriggerOrder, LEECHING),
+                advance_to(1, TurnStep::DeclareBlockers),
+                THEM.life(16),
+                advance_to(1, TurnStep::PostcombatMain),
+                // Four triggers and three combat damage.
+                THEM.life(13),
+            ]),
         Scenario::new("Leeching Sliver as a Coward triggers for another Sliver's attack alone")
             .interaction(&[INTIMIDATOR, MUSCLE])
             .battlefield(P0, &[LEECHING, MUSCLE])
