@@ -103,14 +103,15 @@ impl Held {
         let forage = Forage::open(&table, purpose, decision).map(Shaped::Forage);
         let shape = match purpose.shape() {
             _ if let Some(forage) = forage => forage,
-            // A search can offer finding and casting the same card. Separate buttons keep
-            // those actions distinct, and the usual search tray handles the picks afterward.
+            // Use separate buttons when a search can find or cast the same card, or a
+            // departed source has no card to click or shares its slot with another choice.
             Shape::Pick
-                if purpose.is_search()
-                    && decision
-                        .candidates
-                        .iter()
-                        .any(|c| matches!(c.option, Candidate::Cast { .. })) =>
+                if (purpose.is_search() || purpose == Purpose::Choose)
+                    && decision.candidates.iter().any(|c| match c.option {
+                        Candidate::Cast { .. } => purpose.is_search(),
+                        Candidate::Number { .. } => purpose == Purpose::Choose,
+                        _ => false,
+                    }) =>
             {
                 Shaped::Mode(Mode::open(purpose, decision))
             }

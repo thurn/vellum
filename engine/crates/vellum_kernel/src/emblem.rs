@@ -127,7 +127,7 @@ impl<L: Layout> State<L> {
     }
 
     /// The slots of the emblems of every player, empty without a scan while nobody has one.
-    pub(crate) fn emblem_slots(&self) -> Bitboard<L::Slot> {
+    pub fn emblem_slots(&self) -> Bitboard<L::Slot> {
         let mut players = self.players.as_slice().iter();
         if players.all(|player| player.emblems.is_empty()) {
             return Bitboard::EMPTY;

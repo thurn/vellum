@@ -9286,5 +9286,24 @@
     "card": "Spell Queller",
     "scenario": "an exiled copy of a spell is not there to cast",
     "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consulate Surveillance",
+    "scenario": "Consulate Surveillance can choose the new Sorcerer while the old one's ability waits",
+    "gap": "The replay chooses Prodigal Sorcerer by name. XMage's TargetSource.addTarget records the source ID for a stack ability, and PreventAllDamageFromChosenSourceToYouEffect.applies compares it to the damage source ID. The replay cannot distinguish the returned permanent from the source of the waiting ability (CR 400.7).",
+    "failure": "Life amounts are not equal for player PlayerA expected:<19> but was:<20>"
+  },
+  {
+    "oracle": "forge",
+    "card": "Consulate Surveillance",
+    "scenario": "Consulate Surveillance can choose the new Sorcerer while the old one's ability waits",
+    "gap": "The replay names Prodigal Sorcerer. The Forge harness resolves the first matching name, with no way to specify an incarnation. Forge prevents the old ability's damage even when the returned permanent is chosen (CR 400.7). Both oracles treat these sources as one, so card diverge cannot record the difference."
+  },
+  {
+    "oracle": "forge",
+    "card": "Consulate Surveillance",
+    "scenario": "Consulate Surveillance can choose the Sorcerer after it returned to hand",
+    "gap": "Vellum offers the departed source by number to avoid exposing a hand slot. Forge lists the ability's source among stack sources, but VellumForgeHarness.resolvePick requires a card name and rejects a Number answer."
   }
 ]

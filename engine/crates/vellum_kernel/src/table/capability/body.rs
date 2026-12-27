@@ -5,8 +5,7 @@
 use core::cell::Cell;
 
 use vellum_card::{
-    Behavior, CostPart, Effect, Filter, Governed, ManaRestriction, Objects, Recipients, Rider,
-    RuleChange,
+    Behavior, CostPart, Effect, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
 };
 
 use super::keywords::keyword_grants;
@@ -191,49 +190,49 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
 
 /// The capability that `instruction` needs by being in the game at all: a card given an ability or
 /// suspend, a creature type noted for its source, or a prevention shield that asks what a source of
-/// damage is, a permanent that has left included. A shield whose chosen source may be anything asks
-/// nothing about it.
+/// damage is, a permanent that has left included. Even an unrestricted choice needs a departed token's
+/// last known name once its slot is empty.
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
         Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
-    ) || matches!(
-        instruction,
-        Effect::PreventDamage { from: Some(filter), .. } if !matches!(**filter, Filter::Any)
-    ) || matches!(
-        // The spell that made the shield is a source of damage after it has left the stack.
-        instruction,
-        Effect::PreventDamage {
-            prevention: vellum_card::Prevention::Next(_) | vellum_card::Prevention::NextAmount(_),
-            then: Some(_),
-            ..
-        }
-    ) || matches!(
-        instruction,
-        Effect::PreventDamage {
-            to: Recipients::Permanents(
-                Objects::All {
-                    zone: vellum_card::Zone::Battlefield,
-                    ..
-                } | Objects::InZoneOf {
-                    zone: vellum_card::Zone::Battlefield,
-                    ..
-                }
-            ) | Recipients::Both(
-                _,
-                Objects::All {
-                    zone: vellum_card::Zone::Battlefield,
-                    ..
-                } | Objects::InZoneOf {
-                    zone: vellum_card::Zone::Battlefield,
-                    ..
-                }
-            ),
-            side: vellum_card::PreventSide::By | vellum_card::PreventSide::ToAndBy,
-            combat_only: false,
-            ..
-        }
-    );
+    ) || matches!(instruction, Effect::PreventDamage { from: Some(_), .. })
+        || matches!(
+            // The spell that made the shield is a source of damage after it has left the stack.
+            instruction,
+            Effect::PreventDamage {
+                prevention: vellum_card::Prevention::Next(_)
+                    | vellum_card::Prevention::NextAmount(_),
+                then: Some(_),
+                ..
+            }
+        )
+        || matches!(
+            instruction,
+            Effect::PreventDamage {
+                to: Recipients::Permanents(
+                    Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    } | Objects::InZoneOf {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }
+                ) | Recipients::Both(
+                    _,
+                    Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    } | Objects::InZoneOf {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }
+                ),
+                side: vellum_card::PreventSide::By | vellum_card::PreventSide::ToAndBy,
+                combat_only: false,
+                ..
+            }
+        );
     let gives_ability = matches!(instruction, Effect::GrantCardAbility(_));
     let gives_suspend = matches!(
         instruction,

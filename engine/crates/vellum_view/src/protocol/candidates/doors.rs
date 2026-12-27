@@ -2,7 +2,9 @@
 //! instructions as an effect resolves.
 
 use vellum_engine::card::{Door, Purpose};
-use vellum_engine::{Decision, GameTable, Layout, Observation, Opt};
+use vellum_engine::{
+    Decision, GameTable, Layout, Number as _, Observation, Opt, UnsignedNumber as _,
+};
 use vellum_messages::{Arg, Msg};
 use vellum_protocol::protocol::DoorSide;
 
@@ -41,6 +43,25 @@ pub(crate) fn choice_label<L: Layout>(
         Opt::Lock { slot, door } => {
             let half = face_name(t, obs, slot, door.face());
             Some(Msg::prompt_candidate_lock_door(card_arg(half)))
+        }
+        Opt::Number(n) if d.prompt.purpose == Purpose::Choose => {
+            // Only the old permanent's public name is safe. Its slot may now be a
+            // different token or a card in a hidden zone.
+            let s = obs.shown();
+            let (_, departed) = s.damage_source_references(obs.resolving_entry());
+            let name = n
+                .to_usize()
+                .checked_sub(1)
+                .and_then(|index| departed.get(index))
+                .and_then(|&object| s.last_known(object))
+                .filter(|row| row.was_permanent())
+                .map(|row| row.copiable.name(t))
+                .filter(|name| !name.is_empty());
+            let number = Arg::Number(n.to_i64());
+            Some(match name {
+                Some(card) => Msg::prompt_candidate_previous_source(card, number),
+                None => Msg::prompt_candidate_previous_object(number),
+            })
         }
         Opt::Number(place) if d.prompt.purpose == Purpose::OneOf => {
             let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);

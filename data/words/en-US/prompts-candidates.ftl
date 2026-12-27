@@ -5,6 +5,12 @@
 ### where the viewer cannot see the card the session passes `prompt-candidate-hidden-card`
 ### instead. Mana symbols (`{W}`, `{2}{U}`) and loyalty costs (`+1`, `−2`) are passed as text.
 
+# Composed: a damage source that left its zone. The reference number distinguishes
+# earlier objects even when the same card left more than once.
+prompt-candidate-previous-source = { $card } (previous source { $number })
+# Composed: as above when no public name is available.
+prompt-candidate-previous-object = Previous source { $number }
+
 # Composed: a card the viewer cannot see, named where a choice names a card.
 prompt-candidate-hidden-card = a hidden card
 

@@ -53,6 +53,12 @@ was not found and fixed in the same session. Newest first.
   asked for one permanent at a time while some combination would break a limit.
   Guard: "the emblem and a nonbasic land limit still untap two permanents" in
   `engine/crates/vellum_cards/src/library/hand_limits_and_untap_emblem.rs`.
+- A player could not choose a sacrificed Mogg Fanatic in response to its
+  ability. The source picker discarded references to objects that had left
+  their zones and overlooked face-up objects in the command zone. It now
+  keeps the exact object a player chose, even when another object occupies
+  its slot. The Consulate Surveillance scenarios cover the sacrifice, a
+  token that ceased to exist and a creature that left and returned.
 
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
