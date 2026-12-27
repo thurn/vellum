@@ -6,12 +6,12 @@ use crate::play;
 
 use play::Play;
 use vellum_cards::names::{
-    COUNTERSPELL, GRIZZLY_BEARS, HILL_GIANT, MOUNTAIN, PLAINS, PROCESSOR_ASSAULT, STOCK_UP,
-    ULAMOGS_DESPOILER,
+    COUNTERSPELL, GRIZZLY_BEARS, HILL_GIANT, INDUCED_AMNESIA, ISLAND, MOUNTAIN, PLAINS,
+    PROCESSOR_ASSAULT, STOCK_UP, ULAMOGS_DESPOILER,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, P2, Scenario};
 use vellum_session::prompt::{ButtonId, ShapeBody};
 use vellum_session::protocol::{Candidate, ObjectId, Side, ZoneName};
 
@@ -33,7 +33,14 @@ fn exiled(play: &Play, name: &str) -> ObjectId {
 /// Casts the spell at the one creature and stands at the choice of the card that pays.
 fn cast() -> Play {
     let mut play = Play::scenario(&TABLE);
-    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    assault(&mut play);
+    play
+}
+
+/// [`cast`] in a game already begun.
+fn assault(play: &mut Play) {
+    let spell = play.named(PROCESSOR_ASSAULT, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == spell));
     if play.decision().prompt.is(Purpose::Target) {
         let giant = play.named(HILL_GIANT, ZoneName::Battlefield, Side::OPPONENT)[0];
         play.on(giant);
@@ -43,7 +50,6 @@ fn cast() -> Play {
         "{}",
         play.prompt()
     );
-    play
 }
 
 #[test]
@@ -51,7 +57,7 @@ fn the_tray_holds_the_cards_opponents_own_in_exile() {
     let play = cast();
     let prompt = &play.decision().prompt;
     assert_eq!(
-        crate::common::english(&prompt.title),
+        crate::common::english(&prompt.subtitle),
         "Put a card an opponent owns from exile into that player’s graveyard."
     );
     let ShapeBody::Pick { tray, .. } = &prompt.body else {
@@ -100,6 +106,103 @@ fn cancel_takes_back_the_cast_and_leaves_the_cards_in_exile() {
     );
 }
 
+/// Nothing happens at the button before a card is picked: the cost can't be paid with none.
+#[test]
+fn an_empty_pick_is_not_submitted() {
+    let mut play = cast();
+    let before = play.prompt();
+    assert_eq!(play.press(ButtonId::Confirm), Some(before));
+    assert!(play.decision().prompt.is(Purpose::Process));
+    exiled(&play, GRIZZLY_BEARS);
+    exiled(&play, COUNTERSPELL);
+}
+
+/// Two cards that the player exiled face down from the opponent's hand, and one face up.
+const PILE: Scenario = Scenario::new("process a pile")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[INDUCED_AMNESIA, PROCESSOR_ASSAULT])
+    .battlefield(P0, &[ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN])
+    .hand(P1, &[GRIZZLY_BEARS, STOCK_UP])
+    .battlefield(P1, &[HILL_GIANT])
+    .exile(P1, &[COUNTERSPELL])
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+/// A face-down pile is one card back in the tray, and it stays unknown when the cast is taken
+/// back. Once the cost is paid, a card of the pile is face up in the graveyard.
+#[test]
+fn a_concealed_pile_is_one_card_back_until_the_cost_is_paid() {
+    let mut play = Play::scenario(&PILE);
+    let amnesia = play.named(INDUCED_AMNESIA, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == amnesia));
+    if play.decision().prompt.is(Purpose::Target) {
+        play.choose(|c| {
+            *c == Candidate::Player {
+                player: Side::OPPONENT,
+            }
+        });
+    }
+    let back = |play: &Play| {
+        let ShapeBody::Pick { tray, .. } = &play.decision().prompt.body else {
+            panic!("{}", play.prompt());
+        };
+        assert_eq!(tray.len(), 2, "{}", play.prompt());
+        let backs: Vec<_> = (tray.iter().copied())
+            .filter(|&slot| play.object(slot).name.is_none())
+            .collect();
+        assert_eq!(backs.len(), 1, "{}", play.prompt());
+        backs[0]
+    };
+    assault(&mut play);
+    let pile = back(&play);
+    play.on(pile);
+    play.view = play.game.cancel().unwrap();
+    let known = |play: &Play, zone| {
+        (play.view.objects.iter())
+            .filter(|o| o.zone == zone && o.owner == Side::OPPONENT)
+            .filter(|o| matches!(o.name.as_deref(), Some(GRIZZLY_BEARS | STOCK_UP)))
+            .count()
+    };
+    assert_eq!(known(&play, ZoneName::Exile), 0);
+    assault(&mut play);
+    let pile = back(&play);
+    play.on(pile);
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert_eq!(known(&play, ZoneName::Graveyard), 1);
+    assert_eq!(known(&play, ZoneName::Exile), 0);
+    exiled(&play, COUNTERSPELL);
+}
+
+/// With cards of two opponents to pick from, each opponent's stand under a label.
+#[test]
+fn cards_of_two_opponents_say_whose_they_are() {
+    const OWNERS: Scenario = Scenario::new("process of two owners")
+        .seats(3)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[PROCESSOR_ASSAULT])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[HILL_GIANT])
+        .exile(P1, &[GRIZZLY_BEARS, COUNTERSPELL])
+        .exile(P2, &[STOCK_UP])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6])
+        .library(P2, &[PLAINS; 6]);
+    let mut play = Play::large(&OWNERS);
+    assault(&mut play);
+    let groups: Vec<_> = (play.decision().prompt.tray_groups.iter())
+        .map(|group| (crate::common::english(&group.label), group.cards.len()))
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("Opponent's Exile".to_owned(), 2),
+            ("Opponent 2's Exile".to_owned(), 1),
+        ]
+    );
+    // One opponent's cards need no label.
+    assert!(cast().decision().prompt.tray_groups.is_empty());
+}
+
 /// The opponent owns one card in exile more than Ulamog's Despoiler takes.
 const ENTRY: Scenario = Scenario::new("process as it enters")
     .at(3, P0, TurnStep::PrecombatMain)
@@ -124,7 +227,7 @@ fn a_permanent_that_enters_asks_first_and_then_for_exactly_two_cards() {
     assert!(play.prompt().contains("Decline"), "{}", play.prompt());
     play.choose(|c| *c == Candidate::Yes);
     assert_eq!(
-        crate::common::english(&play.decision().prompt.title),
+        crate::common::english(&play.decision().prompt.subtitle),
         "Put two cards your opponents own from exile into their owners’ graveyards."
     );
     let (bears, counterspell) = (exiled(&play, GRIZZLY_BEARS), exiled(&play, COUNTERSPELL));

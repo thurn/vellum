@@ -9,19 +9,20 @@ use vellum_card_names::names::{
     ESCAPE_DETECTION, EXTRACT_A_CONFESSION, EZIO_AUDITORE_DA_FIRENZE, FABRICATION_FOUNDRY,
     FATAL_PUSH, FBLTHP_LOST_ON_THE_RANGE, FEED_THE_CYCLE, FIERY_IMPULSE, FORCE_OF_NEGATION,
     FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT,
-    HOOKBLADE_VETERAN, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR, LIFE_AND_LIMB,
-    LIGHTNING_BOLT, LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL,
-    MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN, NIGHT_CLUBBER,
-    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS,
-    PROCESSOR_ASSAULT, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER, SKEWER_THE_CRITICS,
-    SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STOKE_THE_FLAMES,
-    STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, TRIPLICATE_SPIRITS,
-    UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE, WATCHWOLF,
+    HOOKBLADE_VETERAN, INDUCED_AMNESIA, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT,
+    LEONIN_SCIMITAR, LIFE_AND_LIMB, LIGHTNING_BOLT, LONGHORN_SHARPSHOOTER,
+    MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN,
+    NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY,
+    PATH_OF_PERIL, PLAINS, PROCESSOR_ASSAULT, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
+    SKEWER_THE_CRITICS, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP,
+    STOKE_THE_FLAMES, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH,
+    TRIPLICATE_SPIRITS, ULAMOGS_DESPOILER, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
+    WASTESCAPE_BATTLEMAGE, WATCHWOLF,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::prelude::advance_to;
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
 
 use super::shorthand::{FOOD_TOKEN, LANDS, OCTOPUS_TOKEN, SPIRIT_TOKEN, cast_with_option, choose};
 
@@ -460,6 +461,51 @@ pub(super) const COSTS: &[Scenario] = &[
         .exile(P1, &[BRAINSTORM, COUNTERSPELL, STOCK_UP])
         .library(P0, LANDS)
         .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, PROCESSOR_ASSAULT),
+            choose(P0, DecisionKind::Target, HILL_GIANT),
+        ]),
+    // Ulamog's Despoiler takes two of the three cards the opponent owns in exile as it enters.
+    Scenario::new("process-two")
+        .hand(P0, &[ULAMOGS_DESPOILER])
+        .battlefield(P0, &[MOUNTAIN; 6])
+        .battlefield(P1, &[HILL_GIANT])
+        .exile(P0, &[ROD_OF_RUIN])
+        .exile(P1, &[BRAINSTORM, COUNTERSPELL, STOCK_UP])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, ULAMOGS_DESPOILER),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+        ]),
+    // Induced Amnesia exiles the opponent's hand face down, a pile the caster may not look at,
+    // beside one card that lies face up.
+    Scenario::new("process-pile")
+        .hand(P0, &[INDUCED_AMNESIA, PROCESSOR_ASSAULT])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[GRIZZLY_BEARS, STOCK_UP])
+        .battlefield(P1, &[HILL_GIANT, ADELINE_RESPLENDENT_CATHAR])
+        .exile(P1, &[COUNTERSPELL])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, INDUCED_AMNESIA),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::cast(P0, PROCESSOR_ASSAULT),
+            choose(P0, DecisionKind::Target, HILL_GIANT),
+        ]),
+    // Each of two opponents owns two of the exiled cards that can pay.
+    Scenario::new("process-owners")
+        .seats(3)
+        .hand(P0, &[PROCESSOR_ASSAULT])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[HILL_GIANT])
+        .battlefield(P2, &[ADELINE_RESPLENDENT_CATHAR])
+        .exile(P1, &[BRAINSTORM, COUNTERSPELL])
+        .exile(P2, &[STOCK_UP, ROD_OF_RUIN])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .library(P2, LANDS)
         .actions(&[
             Action::cast(P0, PROCESSOR_ASSAULT),
             choose(P0, DecisionKind::Target, HILL_GIANT),

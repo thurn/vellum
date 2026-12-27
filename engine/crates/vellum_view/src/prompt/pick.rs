@@ -375,7 +375,7 @@ impl Objects {
         let whether = prompt.part == PartName::Whether;
         let (offered, eligible) = offered::on_table(table, decision, whether);
         let (at_least, ends) = limits::ends(table, purpose, decision);
-        let tray = if lie_in_sight(table, purpose, &offered) {
+        let mut tray = if lie_in_sight(table, purpose, &offered) {
             Vec::new()
         } else {
             eligible
@@ -385,6 +385,11 @@ impl Objects {
                     _ => None,
                 })
                 .collect()
+        };
+        let owners = if purpose == Purpose::Process {
+            owners::exiled(table, &mut tray)
+        } else {
+            Vec::new()
         };
         let tabs = (purpose == Purpose::EnterAsCopy)
             .then(|| Tabs::both_graveyards(table, &tray, (prompt.title.clone(), Msg::default())))
@@ -410,7 +415,7 @@ impl Objects {
             eligible,
             tray,
             tabs,
-            owners: Vec::new(),
+            owners,
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,

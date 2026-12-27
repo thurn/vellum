@@ -20,6 +20,8 @@
 //! - Drawn cards follow Arena's six-node local draw spline (`draw.local`) and four-node opponent
 //!   draw spline (`draw.opponent`).
 //! - A card milled from a library to a graveyard arcs toward the table's center (`Path::Mill`).
+//!   A card put into a graveyard from the exile pile under it, as on the phone, comes out beside
+//!   the pile and lands on it (`mill::from_beneath`).
 //! - An airbent card is held while the wind circles it, rises up the window and swings down to
 //!   its owner's hand fan or exile pile (`paths.airbend`).
 //! - Other flights (such as spells cast from a graveyard or discards) keep a straight or bowed
@@ -763,7 +765,7 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
                 false,
             )
         }
-        Path::Straight { .. } | Path::Bowed { .. } => None,
+        Path::Straight { .. } | Path::Bowed { .. } => mill::from_beneath(step, from, to),
     };
     let turning = turning_of(step, (from, to));
     if let Some(shape) = spline {

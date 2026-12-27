@@ -244,6 +244,9 @@ impl<'a> Piles<'a> {
                     // (`0VsYGs88NXA 26:50`), never in rows.
                     Kind::RevealPick
                 } else if tabs
+                    // Cards of exile whatever asks for them, though a permanent that asks as it
+                    // enters has no `from`.
+                    || prompt.is(Purpose::Process)
                     || prompt.from.is_some_and(|lies| {
                         (lies.zone == ZoneName::Hand && lies.player != Side::YOU)
                             || (matches!(lies.zone, ZoneName::Exile | ZoneName::Ante)

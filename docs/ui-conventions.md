@@ -3306,21 +3306,24 @@ recordings do not show them.
   prompt, and the copy arrives as any token does. No recording shows populate.
 - **Processing cards from exile.** A cost that puts cards opponents own from
   exile into their graveyards, as Processor Assault's does, asks for them in the
-  chooser of an exile cost, after the targets. The chooser is headed "Put a card
-  an opponent owns from exile into that player’s graveyard.", or for two "Put
-  two cards your opponents own from exile into their owners’ graveyards." It
-  lays out every card in exile that an opponent owns. Cards exiled face down
-  together that the player may not look at are one card back, or as many as
-  could be picked, and picking it takes one of them at random. "Submit" waits
-  for the exact number, a pick can be taken back, and "Cancel" takes back the
-  cast. With one way to pay nothing is asked. Each card then flies from exile to
-  its owner's graveyard before the spell resolves, and one that a replacement
-  keeps in exile stays there. The cost of an ability, as Cryptic Cruiser's, asks
-  the same way. An effect that offers it, as Ulamog's Nullifier's, and a
-  permanent that offers it as it enters, as Ulamog's Despoiler, first ask over
-  "Take Action" and "Decline", only while there are enough cards, and Undo at
-  the chooser goes back to that question. The other players see the spell and
-  those moves alone.
+  chooser of an exile cost, after the targets. The chooser is headed "Choose
+  One" over "Put a card an opponent owns from exile into that player’s
+  graveyard.", or for two "Choose Two" over "Put two cards your opponents own
+  from exile into their owners’ graveyards.", as Arena heads its pick of a card
+  exiled with Currency Converter. It lays out every card in exile that an
+  opponent owns, in a fan. When several opponents own some of them, each owner's
+  cards stand in a labeled box instead, "Opponent's Exile" and "Opponent 2's
+  Exile". Cards exiled face down together that the player may not look at are
+  one card back, or as many as could be picked, and picking it takes one of them
+  at random. "Submit" waits for the exact number, a pick can be taken back, and
+  "Cancel" takes back the cast. With one way to pay nothing is asked. Each card
+  then flies from exile to its owner's graveyard before the spell resolves, and
+  one that a replacement keeps in exile stays there. The cost of an ability, as
+  Cryptic Cruiser's, asks the same way. An effect that offers it, as Ulamog's
+  Nullifier's, and a permanent that offers it as it enters, as Ulamog's
+  Despoiler, first ask over "Take Action" and "Decline", only while there are
+  enough cards, and Undo at the chooser goes back to that question. The other
+  players see the spell and those moves alone.
 - **Proliferate.** Proliferate is a pick of players and permanents with
   counters, built from the multi-pick that sacrifice and discard use: the
   players' avatars and the permanents with counters are highlighted, titled
@@ -3629,48 +3632,50 @@ recordings do not show them.
   band grows for the stack, so a source glides aside while its ability lifts. An
   exiled card rests unseen under its owner's graveyard and is listed in that
   graveyard's sheet under exile's name, while one held by a permanent remains
-  tucked under it. An emblem stands after its controller's other permanents, and
-  its ability lifts from that card. Each player's permanents stand in three rows
-  across the screen: creatures nearest the middle, then other permanents, then
-  lands. The creatures' row takes most of the screen's width, and the other
-  permanents' row runs to its right edge. Crowded rows shrink their cards to
-  fit, as the desktop's do, and past that stand as one pile ("A crowded row on a
-  phone"). Lands are at most 40px wide, less where a short phone has no room for
-  them, and are read by pressing them. Every other card stays at least 40px
-  square to press, and shrinks no further. A hand too large for one row takes
-  further rows above it. Hand rows are centered. An upper row that would cover
-  the viewer's own piles moves beside them so the piles can still be opened. The
-  phone centers a board at most 430px wide and scales a 375px board to fit
-  narrower screens. Sounds follow the same steps. What the desktop shows around
-  its table is composed for the phone from the same pieces. On a phone, Home and
-  its pages fit the same upright card within the safe area. Single Player's deck
-  screens keep the deck choices, AI effort, Fair deal and Start in one scrolling
-  column. When the keyboard opens, the focused field stays visible. The game
-  result shows over the board with its reason and any culprit card centered, and
-  the full-width result buttons stay above the bottom safe area when the result
-  is shown or put aside. The opening shows the coin above two centered rows of
-  cards, with bottom picks in slots beneath the hand and full-width actions
-  above the bottom safe area. The menu button opens the game menu, a card that
-  also holds Log and Report bug. Full control's mark stands at the end of the
-  middle band. The phase icon stands under the menu button, unlit; a touch on it
-  opens both players' stops in a panel under it. A touch outside the panel or on
-  the phase icon closes it. Unspent mana lies beside its player's life total,
-  and the combat damage on its way on the total's rim. A touch on a graveyard,
-  or on a library with a known card, lists its cards; a touch on a card shows it
-  whole, and a touch beside it puts it away. A finger resting on any card shows
-  it whole until the finger lifts or carries the card away. The turn's banner
-  crosses the middle band, a combat step's lies under the opponent's strip and
-  stands down while it would cover what a prompt asks, and a scry's pill beside
-  its player's lands, past the end of their row; a coin is tossed just above the
-  middle band. A prompt picked on the table is the desktop's: the button it puts
-  forward stands in the player's strip where the turn button is, with the one
-  that passes on beside it; what it asks is a pill on the middle band's line, as
-  Arena writes it across the middle of the table, or at the nearest height clear
-  of every card where the stack lies on that line, and over the strip while the
-  table is shaded under cards the prompt holds up; its other buttons are stacked
-  over the turn button. A touch on a card the prompt can use uses it, and one it
-  has no use for shows the card whole; a card in your hand is read by a touch
-  and played by carrying it out of the hand. The Revealed Cards lie in the
+  tucked under it. A card that leaves the exile pile for that graveyard comes
+  out beside the pile and lands on top of it. An emblem stands after its
+  controller's other permanents, and its ability lifts from that card. Each
+  player's permanents stand in three rows across the screen: creatures nearest
+  the middle, then other permanents, then lands. The creatures' row takes most
+  of the screen's width, and the other permanents' row runs to its right edge.
+  Crowded rows shrink their cards to fit, as the desktop's do, and past that
+  stand as one pile ("A crowded row on a phone"). Lands are at most 40px wide,
+  less where a short phone has no room for them, and are read by pressing them.
+  Every other card stays at least 40px square to press, and shrinks no further.
+  A hand too large for one row takes further rows above it. Hand rows are
+  centered. An upper row that would cover the viewer's own piles moves beside
+  them so the piles can still be opened. The phone centers a board at most 430px
+  wide and scales a 375px board to fit narrower screens. Sounds follow the same
+  steps. What the desktop shows around its table is composed for the phone from
+  the same pieces. On a phone, Home and its pages fit the same upright card
+  within the safe area. Single Player's deck screens keep the deck choices, AI
+  effort, Fair deal and Start in one scrolling column. When the keyboard opens,
+  the focused field stays visible. The game result shows over the board with its
+  reason and any culprit card centered, and the full-width result buttons stay
+  above the bottom safe area when the result is shown or put aside. The opening
+  shows the coin above two centered rows of cards, with bottom picks in slots
+  beneath the hand and full-width actions above the bottom safe area. The menu
+  button opens the game menu, a card that also holds Log and Report bug. Full
+  control's mark stands at the end of the middle band. The phase icon stands
+  under the menu button, unlit; a touch on it opens both players' stops in a
+  panel under it. A touch outside the panel or on the phase icon closes it.
+  Unspent mana lies beside its player's life total, and the combat damage on its
+  way on the total's rim. A touch on a graveyard, or on a library with a known
+  card, lists its cards; a touch on a card shows it whole, and a touch beside it
+  puts it away. A finger resting on any card shows it whole until the finger
+  lifts or carries the card away. The turn's banner crosses the middle band, a
+  combat step's lies under the opponent's strip and stands down while it would
+  cover what a prompt asks, and a scry's pill beside its player's lands, past
+  the end of their row; a coin is tossed just above the middle band. A prompt
+  picked on the table is the desktop's: the button it puts forward stands in the
+  player's strip where the turn button is, with the one that passes on beside
+  it; what it asks is a pill on the middle band's line, as Arena writes it
+  across the middle of the table, or at the nearest height clear of every card
+  where the stack lies on that line, and over the strip while the table is
+  shaded under cards the prompt holds up; its other buttons are stacked over the
+  turn button. A touch on a card the prompt can use uses it, and one it has no
+  use for shows the card whole; a card in your hand is read by a touch and
+  played by carrying it out of the hand. The Revealed Cards lie in the
   opponent's strip beside their graveyard, at a pile's size with no pill, and a
   touch opens them as it opens a pile. The bug reporter freezes the whole page
   and saves both that frame and the region the player selects. On a phone, the

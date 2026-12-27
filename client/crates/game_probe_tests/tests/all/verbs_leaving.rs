@@ -3,7 +3,8 @@
 //! jump, every object at its placement and every step played for its time; a vanishing card
 //! fades where it stands, and an emerging ability travels from its source to the stack.
 
-use crate::common::{MS, empty_frame, frame, show};
+use crate::common::{MS, empty_frame, frame, show, window};
+use game_table::table::Table;
 use game_table::table::labels::ABILITY_ROLE;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::protocol::{
@@ -605,5 +606,62 @@ fn an_airbent_card_is_held_then_lifted_and_a_token_fades_in_the_air() {
         if verb == Verb::Vanish {
             assert!(pose(1_300).opacity < 0.5, "the token fades");
         }
+    }
+}
+
+/// On a phone a player's exile pile lies unseen under their graveyard. A card that leaves the one
+/// for the other comes out beside the pile before it lands on top: with nowhere to travel it once
+/// showed only the graveyard's top card changing.
+#[test]
+fn a_card_from_exile_comes_out_beside_a_phones_graveyard() {
+    for side in [Side::YOU, Side::OPPONENT] {
+        let mut builder = ViewBuilder::new();
+        let below = builder.card(ZoneName::Graveyard, side, "Island").slot;
+        let mut card = builder.card(ZoneName::Exile, side, "Grizzly Bears").clone();
+        builder.script(ScriptBuilder::reset().build());
+        let start = builder.update();
+        card.zone = ZoneName::Graveyard;
+        let slot = card.slot;
+        let act = Act::Fly {
+            from: ZoneName::Exile,
+            why: Why::Effect,
+            object: card.clone(),
+            at: None,
+            item: None,
+            origin: None,
+        };
+        let moved = after(&start, act, |view| {
+            view.players.at_mut(side).graveyard.push(slot);
+            let object = view.objects.iter_mut().find(|o| o.slot == slot);
+            *object.expect("the card") = card;
+        });
+        let data = crate::test_data::data();
+        let mut show = Show::new(Table::new(data, window(393.0, 759.0)));
+        let mut buffer = empty_frame();
+        let timings = time_script(
+            moved.view.script.as_ref().expect("a script"),
+            &Played::of(&start.view),
+        );
+        show.push(Box::new(start), Vec::new());
+        frame(&mut show, &mut buffer, 0);
+        show.push(Box::new(moved), timings);
+        let mut farthest = 0.0_f32;
+        let mut wide = 0.0;
+        for tick in 1..200 {
+            let now = tick * 10 * MS;
+            frame(&mut show, &mut buffer, now);
+            let camera = show.table().camera();
+            let pile = show.pose(usize::from(below.0), now).expect("the pile");
+            let (corners, _) = camera.card_box(&pile);
+            wide = (corners[0].x - corners[2].x).abs();
+            if let Some(pose) = show.pose(usize::from(slot.0), now) {
+                let off = camera.to_screen(pose.position) - camera.to_screen(pile.position);
+                farthest = farthest.max(off.x.abs());
+            }
+        }
+        assert!(
+            farthest > wide * 0.9,
+            "{side:?}: {farthest} from a pile {wide} wide"
+        );
     }
 }
