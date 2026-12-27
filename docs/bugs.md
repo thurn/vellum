@@ -29,14 +29,16 @@ was not found and fixed in the same session. Newest first.
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
 
-- A player who chose a source of damage was not offered a spell that had left the
-  stack and that a waiting prevention shield still made deal damage, such as
+- A player who chose a source of damage was not offered a spell that had left
+  the stack and that a waiting prevention shield still made deal damage, such as
+
 - A player who chose a source of damage was not offered a spell that had left
   the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
   Palm can be chosen as a source by another Deflecting Palm".
+
 - A shield on "permanents you control" against "sources of the color of your
   choice" passed the card check, and would have prevented nothing. Such a shield
   reads its filter again as damage would be dealt, and keeps no chosen color.
@@ -10900,6 +10902,7 @@ was not found and fixed in the same session. Newest first.
   boards of `attack_cost/own.rs` in
   `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
   of picks against the enumerating reference. The fault came with 41354347f8.
+
 - A creature card with {X} in its mana cost that gained embalm for "its mana
   cost" asked its player to choose X, and they could pay mana for it. X is 0
   there (see CR 107.3g). `own_mana_cost::found` read the mana cost without
