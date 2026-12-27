@@ -11155,5 +11155,18 @@
     "diff": [
       "Finest Hour: whenever a creature you control attacks alone , if it's the first combat phase of the turn , untap [-that creature-] {+it+} . after this phase , there is an additional combat phase ."
     ]
+  },
+  "Incinerate": {
+    "reason": "wording",
+    "note": "The ban covers what the spell just damaged, and only when the target is a creature, which is the creature dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "card",
+      "least"
+    ]
   }
 }
