@@ -14,8 +14,8 @@ use vellum_engine::{
 };
 use vellum_kernel::format::{DeckRoles, FormatRules, Mulligan, SeatRange, ZoneRule};
 use vellum_search::{
-    Agent, AgentDecision, Budget, DEEP_SEARCHER, DEEP_SEER_UNANCHORED, GameAgent, RandomAgent,
-    deep_family,
+    Agent, AgentDecision, Budget, DEEP_SEARCHER, DEEP_SEER_UNANCHORED, GameAgent, GreedyAgent,
+    RandomAgent, deep_family,
 };
 use vellum_test_files::overlong::{Overlong, in_time};
 
@@ -130,6 +130,12 @@ impl Drop for GameSeed {
 /// A random agent per seat, seeded from the game's seed.
 pub fn agents(seed: u64) -> [RandomAgent; 2] {
     [RandomAgent::new(seed * 2), RandomAgent::new(seed * 2 + 1)]
+}
+
+/// A greedy agent for each of two seats. They are boxed because each holds several kilobytes, and
+/// a pair of them would take more of the stack than Clippy lets one array.
+pub fn greedy_pair(t: &GameTable) -> [Box<GreedyAgent>; 2] {
+    [(); 2].map(|()| Box::new(GreedyAgent::new(t)))
 }
 
 /// A random agent for each of `seats` seats, seeded from the game's seed.

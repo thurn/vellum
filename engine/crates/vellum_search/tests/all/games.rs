@@ -8,7 +8,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use crate::common::widening::{compares_layouts, play_widening};
-use crate::common::{agents, fingerprint, fixed_game, game, games, pairing, play, redeal, seeds};
+use crate::common::{
+    agents, fingerprint, fixed_game, game, games, greedy_pair, pairing, play, redeal, seeds,
+};
 use vellum_cards::decks::{fuzz_deck, test_deck};
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::{CardDef, Colors, FaceIx, Words};
@@ -331,7 +333,7 @@ fn a_table_past_255_cards_is_refused_by_small_and_plays_in_large() {
         // The greedy agent's policy reads its card values by game index; the random one
         // reaches the plays a policy never makes.
         let outcome = if seed == 0 {
-            let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+            let mut agents = greedy_pair(&t);
             play(&t, &mut s, &mut x, &mut agents, watch)
         } else {
             play(&t, &mut s, &mut x, &mut agents(seed), watch)
@@ -881,7 +883,7 @@ fn combat_requirements_rollout_game_plays_to_end() {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).expect("combat req table");
     let mut s: State = State::new(&t, 42, Profile::EXACT).expect("state");
     let mut x = Scratch::new();
-    let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+    let mut agents = greedy_pair(&t);
     let outcome = play(&t, &mut s, &mut x, &mut agents, |s, d| {
         assert!(!d.is_empty(), "empty decision: {d:?}");
         if let Err(v) = vellum_engine::check_references(s, &t) {
@@ -906,7 +908,7 @@ fn a_board_of_identical_creatures_attacks_in_one_pick() {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [memnites, lands]).unwrap();
     let mut s = State::new(&t, 1, Profile::SMART).unwrap();
     let mut x = Scratch::new();
-    let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+    let mut agents = greedy_pair(&t);
     let mut asked = [AgentDecision(0); 2];
     let mut taken = 0;
     let outcome = loop {

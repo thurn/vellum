@@ -11602,3 +11602,14 @@ was not found and fixed in the same session. Newest first.
   for the rest of the cost. Guard:
   `the_champion_keeps_to_its_work_in_a_four_seat_game` in `multiplayer.rs` in
   `vellum_cli` exercises this case.
+
+- The script listing crashed on `The Millennium Calendar`, whose moments reach
+  500 time counters: a recorded condition held a number of counters in a byte,
+  so it could not be read back. The condition now holds the type of the count in
+  the player's view. Guard: `conditions_parse` in `vellum_cli` reads 1,000
+  counters.
+
+- A prompt purpose added in the middle of the list gave 58 later purposes new
+  numbers, which changed the hash of every game state with such a question
+  pending. It is now last. Guard: `purposes_keep_their_numbers` in
+  `vellum_card`, which already existed and found it on the release train.

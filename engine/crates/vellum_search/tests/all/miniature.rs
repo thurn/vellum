@@ -2,15 +2,14 @@
 //! without one, the app's opponent plays the moves `deep_family` plays; with one, it deals the
 //! worlds it names; and either way each decision's phases add up to the steps it spent.
 
-use crate::common::{pairing, play};
+use crate::common::{greedy_pair, pairing, play};
 use vellum_cards::CARDS;
 use vellum_engine::{
     Decision, GameTable, Profile, Replay, Scratch, Small, State, Step, next, observe,
 };
 use vellum_scenario::position;
 use vellum_search::{
-    APP_OPPONENT, Agent, AgentDecision, GameAgent, GreedyAgent, Miniature, Search, deep_family,
-    deep_family_on,
+    APP_OPPONENT, Agent, AgentDecision, GameAgent, Miniature, Search, deep_family, deep_family_on,
 };
 
 const WORK: u64 = 20_000;
@@ -23,7 +22,7 @@ const MINIATURE: Miniature = Miniature {
 /// Late positions of a greedy mirror game with more than two candidates, for short rollouts.
 fn positions(t: &GameTable) -> Vec<(State, Decision)> {
     let mut s = State::new(t, 4, Profile::SMART).unwrap();
-    let mut agents = [GreedyAgent::new(t), GreedyAgent::new(t)];
+    let mut agents = greedy_pair(t);
     let mut all = Vec::new();
     play(t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
         if d.len() > 2 {

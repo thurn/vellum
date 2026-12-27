@@ -2,7 +2,7 @@
 //! threads, the hidden searches decide from their Observation alone, a decision spends
 //! about its budget of engine steps, and every leaf and method plays a game to its end.
 
-use crate::common::{pairing, play, table_of};
+use crate::common::{greedy_pair, pairing, play, table_of};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     Choice, Decision, GameTable, Observation, Profile, Replay, Scratch, Seat, Slot, State, Step,
@@ -17,7 +17,7 @@ use vellum_search::{
 /// decisions before the game's last: late ones, for short rollouts.
 fn positions(t: &GameTable, from_end: &[usize]) -> Vec<(State, Decision)> {
     let mut s = State::new(t, 4, Profile::SMART).unwrap();
-    let mut agents = [GreedyAgent::new(t), GreedyAgent::new(t)];
+    let mut agents = greedy_pair(t);
     let mut all = Vec::new();
     play(t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
         if d.len() > 2 {
@@ -252,7 +252,7 @@ fn fitroll_and_fitroot_take_the_default_from_their_root_values() {
     let mut differ = Vec::new();
     for seed in 0..4 {
         let mut s = State::new(&t, seed, Profile::SMART).unwrap();
-        let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+        let mut agents = greedy_pair(&t);
         play(&t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
             let obs = observe(s, &t, &mut x, d.decider);
             let own_on_top = obs
@@ -303,7 +303,7 @@ fn neither_search_thinks_about_the_order_of_cards_for_the_library_bottom() {
     let mut orders = Vec::new();
     for seed in 0..16 {
         let mut s = State::new(&t, seed, Profile::SMART).unwrap();
-        let mut agents = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
+        let mut agents = greedy_pair(&t);
         play(&t, &mut s, &mut Scratch::new(), &mut agents, |s, d| {
             if d.len() > 1 && d.prompt.orders_library_bottom() {
                 orders.push((*s, *d));
