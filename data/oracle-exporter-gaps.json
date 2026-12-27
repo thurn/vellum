@@ -11755,5 +11755,29 @@
     "card": "Thunderblade Charge",
     "scenario": "Two creatures connecting let it be cast from the graveyard once",
     "gap": "XMage casts the card as soon as the cost is paid, without asking whether to, so the script's answer to the cast offer is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skizzik Surger",
+    "scenario": "generated 72: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The exporter does not tell XMage which two lands pay the echo cost, and XMage sacrifices a different pair than Vellum's payment."
+  },
+  {
+    "oracle": "forge",
+    "card": "Skizzik Surger",
+    "scenario": "generated 72: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The exporter does not tell Forge which two lands pay the echo cost, and Forge sacrifices a different pair than Vellum's payment."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skizzik Surger",
+    "scenario": "Skizzik Surger: its echo is paid by sacrificing two lands",
+    "gap": "The scenario pays echo by choosing the lands. The exporter gives XMage no answer to its question whether to pay, so XMage sacrifices Skizzik Surger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skizzik Surger",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
+    "gap": "The exporter does not drive XMage's payment of the sacrifice-two-lands echo cost as Vellum paid it, so the graveyards differ."
   }
 ]

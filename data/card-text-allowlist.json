@@ -12989,5 +12989,54 @@
       "spell"
     ],
     "order": "play, draw -> draw"
+  },
+  "Coalition Relic": {
+    "reason": "wording",
+    "note": "The first main phase of each of your turns is your first main phase, and X mana in any combination of colors, X being the counters removed, is one mana of any color for each.",
+    "missing": [
+      "1",
+      "removed"
+    ],
+    "extra": [
+      "combination",
+      "many",
+      "turn"
+    ]
+  },
+  "Gibbering Descent": {
+    "reason": "wording",
+    "note": "\"As long as you have no cards in hand\" is the same condition on skipping the step as \"if you have no cards in hand\".",
+    "missing": [],
+    "extra": [
+      "long"
+    ]
+  },
+  "Quagnoth": {
+    "reason": "wording",
+    "note": "The card is in its owner's graveyard and \"you\" is that owner, so its owner's hand is your hand.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Summoner's Pact": {
+    "reason": "wording",
+    "note": "\"Pay {2}{G}{G}. If you don't, you lose the game\" and \"you lose the game unless you pay {2}{G}{G}\" are the same optional payment with the same penalty.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "unless"
+    ]
+  },
+  "Nihilith": {
+    "reason": "wording",
+    "note": "Nihilith has suspend and the ability works only in exile, so it is suspended exactly when it has a time counter on it.",
+    "missing": [
+      "suspended"
+    ],
+    "extra": []
   }
 }
