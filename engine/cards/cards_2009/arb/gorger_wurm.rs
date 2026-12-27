@@ -9,6 +9,4 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::GorgerWurm
-    .abilities(&[Ability::devour(1)])
-    .card();
+pub static CARD: CardDef = Printed::GorgerWurm.abilities(&[Ability::devour(1)]).card();
