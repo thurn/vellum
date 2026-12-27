@@ -4,7 +4,7 @@
 //!
 //! {2}, {T}: You gain 5 life. Shuffle this artifact and your graveyard into their owner's library.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,3 +18,37 @@ pub static CARD: CardDef = Printed::ElixirOfImmortality
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ELIXIR: &str = Card::ElixirOfImmortality;
+    const STEAL: &str = Card::StealArtifact;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Under its non-owner's control, the Elixir goes to its owner's library, and only
+        // its controller's graveyard is shuffled away: its owner's graveyard stays.
+        Scenario::new("a stolen Elixir goes to its owner's library")
+            .interaction(&[STEAL])
+            .hand(P0, &[STEAL])
+            .battlefield(P0, &[Card::Island; 6])
+            .battlefield(P1, &[ELIXIR])
+            .graveyard(P0, &[Card::Forest])
+            .graveyard(P1, &[Prop::Vanilla])
+            .library(P0, &[Card::Island])
+            .library(P1, &[Card::Island])
+            .actions(&[
+                ME.casts(STEAL),
+                Resolve,
+                ME.controls(ELIXIR, 1),
+                ME.activates(ELIXIR, 0),
+                Resolve,
+                ME.life(25),
+                ME.has(Zone::Library, Card::Forest, 1),
+                ME.has(Zone::Graveyard, Card::Forest, 0),
+                THEM.has(Zone::Library, ELIXIR, 1),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+    ];
+}
