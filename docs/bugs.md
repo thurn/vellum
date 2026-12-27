@@ -121,6 +121,7 @@ was not found and fixed in the same session. Newest first.
   on one permanent until then. Each token is now split from the stack and dealt
   its own damage for as long as such a shield lasts (CR 615.7). Guard:
   `a_shared_shield_prevents_damage_to_one_token_after_another`.
+
 - A replay could untap a creature that had just lost its last stun counter. The
   save records the board at upkeep, but a rebuild runs the untap step again. The
   rebuild now marks the active player's tapped permanents to stay tapped for
@@ -134,6 +135,7 @@ was not found and fixed in the same session. Newest first.
   copies only within a run of interchangeable cards. The session test
   `cancelling_a_graveyard_activation_restores_the_selected_copy_in_order` checks
   both sources, cancellation and payment.
+
 - A condition that compares two numbers raised each negative one to 0 first, so
   a creature with 0 power counted as no more powerful than a card with -1 power.
   CR 107.1b has a comparison use the negative value. Guard: the scenario of
