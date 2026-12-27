@@ -10356,5 +10356,24 @@
     "diff": [
       "Revealing Wind: prevent all combat damage that would be dealt this turn . you may look at [-each-] {+all+} face-down [-creature that's-] attacking or blocking {+creatures+} ."
     ]
+  },
+  "Abzan Beastmaster": {
+    "reason": "wording",
+    "note": "Controlling a creature whose toughness is the greatest or tied for it means controlling a creature and having the greatest toughness among yours be at least the greatest among all.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "among",
+      "least"
+    ]
+  },
+  "Hungering Yeti": {
+    "reason": "wording",
+    "note": "\"As long as\" and \"if\" state the same condition of the flash permission, checked as the spell is cast.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
   }
 }
