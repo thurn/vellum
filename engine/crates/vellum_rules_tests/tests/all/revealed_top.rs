@@ -5,17 +5,20 @@
 //! card exposed while casting a spell from the top waits until the spell becomes cast.
 
 use vellum_card::SpecIx;
-use vellum_card::effect::build::{draw, gain_life, lose_life, put_into_library, sequence, shuffle};
+use vellum_card::effect::build::{
+    draw, gain_life, if_then, lose_life, may, put_into_graveyard, put_into_library, reveal,
+    sequence, shuffle, those, top_of_library, you,
+};
 use vellum_card::prelude::{
-    Ability, CardDef, Face, Filter, Governed, LibraryPosition, ManaCost, Objects, PlayerRules,
-    Players, RuleChange, TargetKind, TargetSpec, Types, When, card,
+    Ability, CardDef, Condition, Face, Filter, Governed, LibraryPosition, ManaCost, Objects,
+    PlayerRules, Players, Replacement, RuleChange, TargetKind, TargetSpec, Types, When, card,
 };
 
 use super::LAND;
 use super::cast::{BEAR, Game, cast};
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::state::{Pending, Zone};
-use crate::facade::{CardTable, DecisionKind, Decklist, Profile};
+use crate::facade::state::{Pending, Zone, ZoneKey};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 /// "Play with the top card of your library revealed."
 static REVEALER: CardDef = card(
@@ -126,6 +129,36 @@ static TARGET_CREATURE: CardDef = card(
             .effect(&gain_life(Players::You, 1))])],
 );
 
+/// "Each player reveals the top card of their library. You may put the revealed cards into
+/// their owners' graveyards. If you don't, each player draws a card."
+static REVEAL_GROUP: CardDef = card(
+    "Test Reveal Group",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            reveal(top_of_library(&Players::EachPlayer, 1)),
+            may(you(), &put_into_graveyard(those())),
+            if_then(
+                Condition::Not(&Condition::Did),
+                &draw(Players::EachPlayer, 1),
+            ),
+        ]))])],
+);
+
+/// "If this would be put into a graveyard from anywhere, shuffle it into its owner's
+/// library instead."
+static STAYER: CardDef = card(
+    "Test Stayer",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::replacing(&Replacement::this_shuffled_instead(
+            vellum_card::Zone::Graveyard,
+        ))
+        .everywhere()])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -137,6 +170,8 @@ static CARDS: CardTable = CardTable::new(&[
     &SHUFFLE,
     &PUT_ON_TOP,
     &TARGET_CREATURE,
+    &REVEAL_GROUP,
+    &STAYER,
 ]);
 
 const DECK: &Decklist = &[
@@ -150,6 +185,8 @@ const DECK: &Decklist = &[
     (2, "Test Shuffle"),
     (2, "Test Put On Top"),
     (2, "Test Target Creature"),
+    (2, "Test Reveal Group"),
+    (2, "Test Stayer"),
 ];
 
 fn game() -> Game {
@@ -475,4 +512,25 @@ fn draw_then_lose_life_refreshes_dirty_layers() {
     assert_eq!(g.s.player(me).life(), life_before - 1);
     assert_eq!(g.s.object(drawn).zone(), Zone::Hand);
     assert_eq!(g.s.derived(scaled).power, 2);
+}
+
+#[test]
+fn saying_yes_draws_no_card_though_every_move_is_replaced() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let spell = g.give(me, "Test Reveal Group", Zone::Hand);
+    unknown_on_top(&mut g, me, "Test Stayer");
+    unknown_on_top(&mut g, them, "Test Stayer");
+    g.decide();
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(g.current().kind, DecisionKind::YesNo);
+    g.pick(Opt::Yes);
+
+    for player in [me, them] {
+        assert_eq!(g.s.zone(ZoneKey::Of(player, Zone::Hand)).count(), 0);
+        // Only the resolved sorcery is in a graveyard.
+        let buried = crate::fixture_slots(g.s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+        assert!((buried.into_iter()).all(|slot| g.s.definition_name(&g.t, slot) != "Test Stayer"));
+    }
 }

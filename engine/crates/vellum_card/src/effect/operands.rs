@@ -85,6 +85,7 @@ impl Effect {
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             Effect::Keyword(keyword) => keyword.operands(),
+            Effect::PutIntoLibrary { objects, position } => position.operands(objects),
             // Its rule is the ability's own (`Ability::rule`).
             Effect::Sequence(_)
             | Effect::If { .. }
@@ -289,7 +290,6 @@ impl Effect {
             | Effect::Reveal(objects)
             | Effect::GainGraveyardCast { objects, .. }
             | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
-            | Effect::PutIntoLibrary { objects, .. }
             | Effect::Explore(objects)
             | Effect::Mutate(objects)
             | Effect::ModifyByChoice(crate::effect::ByChoice { objects, .. })

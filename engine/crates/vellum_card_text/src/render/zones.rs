@@ -386,6 +386,8 @@ impl Ctx {
             (clauses, 2)
         } else if let Some(clauses) = self.revealed_top_into_hand(effects) {
             (clauses, 2)
+        } else if let Some(clauses) = self.each_reveals_group(effects) {
+            (clauses, 3)
         } else {
             (self.revealed_hand_choose(effects)?, 3)
         };
@@ -535,6 +537,7 @@ impl Ctx {
                 objects,
                 &format!(" into {library} {} from the top", ordinal(n)),
             )],
+            LibraryPosition::Below(count) => vec![self.beneath_top(objects, &library, *count)],
             LibraryPosition::FromTopOrBottom(n) => {
                 let place = format!("{} from the top or on the bottom", ordinal(n));
                 vec![self.owner_puts(objects, plural, &place)]

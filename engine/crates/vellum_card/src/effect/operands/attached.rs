@@ -58,3 +58,17 @@ impl TransformedAttached {
         }
     }
 }
+
+impl crate::effect::LibraryPosition {
+    /// The expressions of putting `objects` here: the cards, and the count of those above them.
+    pub(super) const fn operands<'a>(
+        &'a self,
+        objects: &'a crate::effect::Objects,
+    ) -> Operands<'a> {
+        let operands = Operands::of_objects(objects);
+        if let Self::Below(count) = self {
+            return operands.amount(count);
+        }
+        operands
+    }
+}
