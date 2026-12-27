@@ -26,6 +26,10 @@ was not found and fixed in the same session. Newest first.
 - Marneus Calgar drew a card for every kind of token in one instruction.
   Card definitions now create the kinds together, and a rules-library scenario
   checks that Mascot Exhibition triggers only one draw.
+- Marneus Calgar drew a card for every kind of token in one instruction. Card
+  definitions now create the kinds together, and a rules-library scenario checks
+  that Mascot Exhibition triggers only one draw.
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of
