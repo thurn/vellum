@@ -23,6 +23,7 @@ mod equip;
 pub mod exile_docs;
 mod exiled;
 mod hand_size;
+pub mod land_docs;
 pub mod life_docs;
 mod named;
 mod of_permanents;
@@ -456,26 +457,12 @@ pub enum Governed {
     CombatCostOn(Objects, ManaCost),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
-    /// "You may play [n] additional lands on each of your turns": more land plays each turn
-    /// for the players it applies to ([CR 305.2]): "A player can normally play one land during
-    /// their turn; however, continuous effects may increase this number." Each permanent that
-    /// makes one adds its `n`, so two that each add one let a player play three lands. Made
-    /// with [`When::AsUsual`] for "you", as Exploration, Azusa, Lost but Seeking and Oracle of
-    /// Mul Daya say it.
-    ///
-    /// [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
+    /// "You may play [n] additional lands on each of your turns".
+    /// [Rules](land_docs#extralandplays).
     ExtraLandPlays(u8),
-    /// "You can't play lands", from any zone, made with [`When::Never`]. Aggressive Mining.
+    /// "You can't play lands", with [`When::Never`]. [Rules](land_docs#playlands).
     PlayLands,
-    /// "You may play lands from your graveyard": lets the players it applies to play land
-    /// cards from the named zone using their normal land plays and timing ([CR 116.2a]): "To
-    /// play a land, a player puts that land onto the battlefield from the zone it was in
-    /// (usually that player's hand)." Made with [`When::AsUsual`] for [`Zone::Graveyard`], as
-    /// Crucible of Worlds, Ramunap Excavator, and Icetill Explorer say it, or for
-    /// [`Zone::Library`], which means the top card of the library: "You may play lands from
-    /// the top of your library", as Augur of Autumn and Courser of Kruphix say it.
-    ///
-    /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
+    /// "You may play lands from your graveyard". [Rules](land_docs#playlandsfrom).
     PlayLandsFrom(Zone),
     /// [`Governed::PlayLandsFrom`] for the lands that a filter accepts, as Crystal Skull, Isu
     /// Spyglass's "you may play historic lands ... from the top of your library".
