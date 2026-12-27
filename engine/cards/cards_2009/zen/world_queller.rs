@@ -15,11 +15,7 @@ pub static CARD: CardDef = Printed::WorldQueller
             you(),
             &sequence(&[
                 choose_value(you(), ChosenKind::CardType),
-                sacrifice_chosen(
-                    Players::EachPlayer,
-                    Filter::Chosen(ChosenKind::CardType),
-                    1,
-                ),
+                sacrifice_chosen(Players::EachPlayer, Filter::Chosen(ChosenKind::CardType), 1),
             ]),
         )),
     ])
