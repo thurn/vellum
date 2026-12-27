@@ -179,7 +179,7 @@ fn every_decision_says_a_prompt_its_shape_and_part_allow() {
 struct CheckPrompt<'a> {
     card: &'a str,
     scenario: &'a str,
-    prev_yes_no: bool,
+    prev_yes_no_purpose: Option<Purpose>,
     prev_yes_no_mana: bool,
     previous_hand: Option<(Seat, u32)>,
     // The card a yes/no asked about and how many events preceded the question.
@@ -197,7 +197,7 @@ impl CheckPrompt<'_> {
         at: &str,
     ) {
         let Self {
-            prev_yes_no,
+            prev_yes_no_purpose,
             prev_yes_no_mana,
             previous_hand,
             previous_card,
@@ -218,14 +218,18 @@ impl CheckPrompt<'_> {
         // (a search is excluded here because declining to search skips the shuffle, and so is the
         // choice of which zones it looks in, which comes first).
         // A trigger announces its targets after the resolving ability asked for payment.
-        // A spell cast during resolution (madness) also asks for its own targets. A copy can
-        // keep the original's target or take a new one once the player has agreed to make it.
+        // A spell cast during resolution (madness) also asks for its own targets, and for X if
+        // its madness cost has X (declining puts it into the graveyard without casting it, so the
+        // yes/no cannot fold into choosing X). A copy can keep the original's target or take a
+        // new one once the player has agreed to make it.
         let asks_for_targets = match state.pending() {
             Pending::Casting(c) => {
                 *prev_resolving && c.triggered() && d.prompt.purpose == Purpose::Target
             }
             Pending::Resolving(_) => {
                 matches!(d.prompt.purpose, Purpose::Target | Purpose::Retarget)
+                    || (*prev_yes_no_purpose == Some(Purpose::Madness)
+                        && d.prompt.purpose == Purpose::X)
             }
             _ => false,
         };
@@ -257,7 +261,7 @@ impl CheckPrompt<'_> {
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         let step = (state.turn().number(), state.turn().step());
         let same_step = previous_step.is_none_or(|prev| prev == step);
-        if *prev_yes_no
+        if prev_yes_no_purpose.is_some()
             && same_player
             && same_step
             && !asks_for_targets
@@ -271,12 +275,13 @@ impl CheckPrompt<'_> {
         {
             panic!("yes/no question followed directly by a choice: {at}");
         }
-        *prev_yes_no = d.kind == DecisionKind::YesNo && d.prompt.shape() == Shape::YesNo;
-        *prev_yes_no_mana = *prev_yes_no && !d.prompt.cost.is_zero();
-        *previous_hand = (*prev_yes_no).then_some((d.player, hand_count));
-        *previous_step = (*prev_yes_no).then_some(step);
+        let is_yes_no = d.kind == DecisionKind::YesNo && d.prompt.shape() == Shape::YesNo;
+        *prev_yes_no_purpose = is_yes_no.then_some(d.prompt.purpose);
+        *prev_yes_no_mana = is_yes_no && !d.prompt.cost.is_zero();
+        *previous_hand = is_yes_no.then_some((d.player, hand_count));
+        *previous_step = is_yes_no.then_some(step);
         *prev_resolving = matches!(state.pending(), Pending::Resolving(_));
-        *previous_card = if *prev_yes_no && *prev_resolving {
+        *previous_card = if is_yes_no && *prev_resolving {
             d.about.sole().map(|slot| {
                 (
                     slot.index(),
