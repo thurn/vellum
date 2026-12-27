@@ -38,6 +38,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
+                | Filter::SpellCastOrdinalThisTurn(_)
                 | Filter::AttachedTo(_)
                 | Filter::AttachedToPlayer(_)
                 | Filter::InCombatWith(..)

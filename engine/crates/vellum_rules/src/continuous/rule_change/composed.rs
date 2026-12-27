@@ -113,6 +113,7 @@ pub(super) fn accepts_composed(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -165,6 +166,7 @@ pub(super) fn accepts_composed(
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility

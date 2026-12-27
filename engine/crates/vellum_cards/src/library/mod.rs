@@ -227,6 +227,7 @@ pub mod names_and_origins;
 mod next_resolves;
 mod no_abilities;
 mod nonmana_abilities;
+pub mod nth_cast;
 mod observed_transforms;
 pub mod odd_costs;
 mod once_names_and_searches;
@@ -548,6 +549,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     counted_casts_and_face_up_exiles::BY_CARD,
     counted_reductions::BY_CARD,
     first_of_turn::BY_CARD,
+    nth_cast::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,
     casting_permits::BY_CARD,

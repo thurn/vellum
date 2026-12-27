@@ -231,6 +231,12 @@ const fn check_abilities(
         ) {
             return Err(malformed);
         }
+        // The rules ask only for a graveyard, so permission from another zone would do nothing.
+        if !matches!(abilities[i].self_cast_zone(), None | Some(Zone::Graveyard)) {
+            return Err(Malformed::NotYet(
+                "`Ability::cast_self_from` another zone than the graveyard (from exile, write `CastingOption::FromExile`)",
+            ));
+        }
         // An equip ability names at most one quality its line can say (see CR 702.6c).
         if abilities[i].equip_qualities().is_some() && !abilities[i].is_equip() {
             return Err(Malformed::EquipQuality);

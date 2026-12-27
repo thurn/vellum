@@ -383,15 +383,16 @@ impl Ctx {
                     format!("that share a creature type with {with}"),
                 );
             }
-            // "One or more other creatures that spell could target".
-            Filter::CouldBeTargetedBy(s) => noun.suffix(self.objects(*s) + " could target"),
+            Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
+            | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_) => noun.suffix(self.which(filter)),
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
             }
             Filter::DealtNoncombatDamageThisTurn => {
                 noun.suffix("that was dealt noncombat damage this turn".to_owned());
             }
-            Filter::WasCast => noun.suffix("that was cast".to_owned()),
             Filter::HasDealtDamage => noun.suffix("that has dealt damage".to_owned()),
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that dealt damage this turn".to_owned());

@@ -10589,3 +10589,18 @@ was not found and fixed in the same session. Newest first.
   both as the card to discard and as a source of the mana. It now offers a card
   only if the mana can still be paid without it. Guard: the two scenarios with
   the Guide in `engine/crates/vellum_cards/src/library/discarded_by.rs`.
+
+- In a game of three or more players, storm made too few copies, and "the second
+  spell cast this turn" named the wrong spell, once a player who had cast a
+  spell that turn had left the game. `cast_before` and the `CastNumber::InTurn`
+  matcher added up the casts of `State::players`, which leaves out those who
+  have left. Both now add up `State::seated`. Guard: "the second spell is still
+  the second after the first's caster leaves the game" in
+  `engine/crates/vellum_cards/src/library/nth_cast.rs`. No lint covers other
+  sums over the turn's history.
+
+- Misthollow Griffin's draft gave it `Ability::cast_self_from(Zone::Exile)`,
+  whose text renders as printed but which no rule reads, so the card could not
+  be dealt into a game. A card that casts itself from exile says
+  `CastingOption::FromExile`. Guard: the definition check now refuses
+  `cast_self_from` with any zone but the graveyard.

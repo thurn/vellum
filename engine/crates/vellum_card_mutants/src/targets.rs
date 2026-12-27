@@ -602,6 +602,15 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 .chain(anyone.map(|role| (format!("{role:?} anything"), role)))
                 .collect()
         }
+        // The spell before it, if there is one, or the one after it.
+        Filter::SpellCastOrdinalThisTurn(n) => [n.saturating_sub(1), n.saturating_add(1)]
+            .into_iter()
+            .filter(|&other| other > 0 && other != n)
+            .map(|other| {
+                let changed = Filter::SpellCastOrdinalThisTurn(other);
+                (format!("spell {other} of the turn"), changed)
+            })
+            .collect(),
         // Attached to anything else, or to nothing.
         Filter::AttachedTo(_) | Filter::AttachedToPlayer(_) => {
             vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))]

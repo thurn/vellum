@@ -7,8 +7,8 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::Ctx;
 use crate::render::conditions::without_you;
-use crate::render::words::number;
 use crate::render::words::with_article;
+use crate::render::words::{number, ordinal};
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -41,6 +41,21 @@ impl Ctx {
             _ => "that permanent",
         }
         .to_owned()
+    }
+
+    /// The clause after the noun of a filter about how a spell was cast, or about what a spell could
+    /// target or an Aura enchant: "one or more other creatures that spell could target", "Aura
+    /// cards that could enchant it", "target spell that's the second spell cast this turn".
+    pub(super) fn which(&mut self, filter: Filter) -> String {
+        if let Filter::CouldBeTargetedBy(&spell) = filter {
+            self.objects(spell) + " could target"
+        } else if let Filter::CouldEnchant(&hosts) = filter {
+            format!("that could enchant {}", self.objects(hosts))
+        } else if let Filter::SpellCastOrdinalThisTurn(n) = filter {
+            format!("that's the {} spell cast this turn", ordinal(n))
+        } else {
+            "that was cast".to_owned()
+        }
     }
 
     /// The permanent a [`Filter::SharesNameWithAnother`] compares names with: "another permanent

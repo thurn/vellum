@@ -210,6 +210,10 @@ impl<L: Layout> Scene<'_, L> {
             Filter::CouldBeTargetedBy(spells) => {
                 crate::objects::copy::could_target(self, *spells, slot)
             }
+            Filter::CouldEnchant(hosts) => {
+                let hosts = self.objects(*hosts);
+                crate::replacement::could_enchant(self.s, self.t, self.you(), slot, hosts)
+            }
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             Filter::AttachedToPlayer(players) => (self.s.object(slot).enchanted_player())
                 .is_some_and(|host| self.players(*players).contains(host)),
@@ -269,6 +273,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)

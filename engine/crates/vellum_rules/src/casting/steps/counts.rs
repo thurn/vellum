@@ -74,6 +74,10 @@ pub(super) fn count_spell<L: Layout>(
     }
     s.count(t, Count::SpellsCast, controller)?;
     s.record_spell_cast_game(t, controller)?;
+    if t.can(Capability::RemembersCastOrdinal) {
+        let nth = cast_before(s, t)?.checked_add(L::Count::from(1_u8));
+        s.remember(object.slot, Memo::CastOrdinal(nth.ok_or(Full::here())?))?;
+    }
     if t.can(Capability::SpellColorsCast) {
         s.note_colors_cast(t, controller, s.colors(t, object.slot));
     }
@@ -195,7 +199,8 @@ pub(crate) fn from_elsewhere<L: Layout>(
 pub(crate) fn cast_before<L: Layout>(s: &State<L>, t: &GameTable) -> Result<L::Count, Full> {
     use vellum_kernel::Number as _;
     let mut total = 0_i64;
-    for p in s.players().in_seat_order() {
+    // Those who have left the game cast theirs all the same.
+    for p in s.seated().in_seat_order() {
         total += s
             .counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, p)
             .to_i64();

@@ -25,6 +25,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x)
+            | Memo::CastOrdinal(x)
             | Memo::Mutated(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
@@ -329,6 +330,7 @@ impl<L: Layout> Memo<L> {
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
             Memo::TargetedBy(player) => Memo::TargetedBy(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
+            Memo::CastOrdinal(nth) => Memo::CastOrdinal(number(nth)),
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::FirstEntryLastTurn(under, kinds) => {

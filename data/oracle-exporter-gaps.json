@@ -9510,5 +9510,17 @@
     "card": "Kozilek, the Great Distortion",
     "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
     "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "Bruna takes Auras from the battlefield, the graveyard and the hand",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
   }
 ]

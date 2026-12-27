@@ -89,6 +89,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
@@ -103,6 +104,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)

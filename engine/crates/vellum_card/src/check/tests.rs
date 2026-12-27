@@ -897,6 +897,7 @@ mod one_at_a_time;
 mod players_who;
 mod ring;
 mod sacrificed;
+mod self_casts;
 mod taps;
 mod target_and_creatures;
 mod target_controllers;

@@ -639,4 +639,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::EntersCounting`]), which are counted again as the ability is
     /// put on the stack.
     CountsCountersEntered = 285,
+    /// A card asks which spell of the turn a spell on the stack was
+    /// ([`vellum_card::Filter::SpellCastOrdinalThisTurn`]), so each spell remembers it as it is cast
+    /// ([`crate::Memo::CastOrdinal`]).
+    RemembersCastOrdinal = 286,
 }

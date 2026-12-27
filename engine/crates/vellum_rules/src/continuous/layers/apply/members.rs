@@ -309,6 +309,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -385,6 +386,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)

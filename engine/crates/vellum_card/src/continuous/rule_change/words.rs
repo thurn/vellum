@@ -278,6 +278,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -300,6 +301,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
@@ -387,9 +389,8 @@ impl RuleChange {
             && matches!(self.what, Governed::CastSpells(filter) if filter.has_cast_mana_value_limit())
     }
 
-    /// The change in words, said of who it applies to, as in "player 1 casting sorceries
-    /// as though they had flash": how a description of a game names it, as a save's record
-    /// of what a checkpoint would lose does.
+    /// The change in words, said of who it applies to, as in "player 1 casting sorceries as though
+    /// they had flash", for a description of a game or a save's record of what it would lose.
     #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     pub fn words(&self) -> String {
         match (self.what, self.when) {

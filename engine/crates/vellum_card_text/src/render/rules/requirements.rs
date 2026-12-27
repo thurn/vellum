@@ -10,6 +10,21 @@ use crate::effect::{Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+/// Whether `effect` requires the objects of the instruction before to attack: after one that dealt
+/// damage they are "each creature dealt damage this way".
+pub(in crate::render) fn makes_those_attack(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::ChangeRule {
+            rule: RuleChange {
+                what: Governed::MustAttack(Objects::Those),
+                ..
+            },
+            ..
+        }
+    )
+}
+
 impl Ctx {
     /// "You choose how those creatures block".
     pub(super) fn chooses_blocks(&mut self, chooser: Players) -> String {
@@ -61,6 +76,9 @@ impl Ctx {
         {
             let creatures = self.banned_creatures(objects);
             return format!("{creatures} attack {what} if able");
+        }
+        if self.dealt_damage_this_way && objects == Objects::Those {
+            return format!("each creature dealt damage this way attacks {what} if able");
         }
         let verb = if self.is_plural(objects) {
             "attack"

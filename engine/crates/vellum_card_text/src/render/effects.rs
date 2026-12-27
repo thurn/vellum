@@ -31,7 +31,9 @@ impl Ctx {
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or two per instruction.
     pub(super) fn effect_clauses(&mut self, effect: &Effect) -> Vec<String> {
         let dealt_damage_before = std::mem::take(&mut self.dealt_damage_this_way);
-        if matches!(effect, Effect::Sequence(_) | Effect::ExiledInstead { .. }) {
+        if matches!(effect, Effect::Sequence(_) | Effect::ExiledInstead { .. })
+            || super::rules::requirements::makes_those_attack(effect)
+        {
             self.dealt_damage_this_way = dealt_damage_before;
         }
         match *effect {

@@ -18,6 +18,30 @@ pub const fn with_any_counter() -> Filter {
     Filter::WithCounter(None)
 }
 
+/// [`Filter::SpellCastOrdinalThisTurn`]: "that's the second spell cast this turn", of 2, as Second
+/// Guess says. The spells of every player count, from 1, each as it becomes cast ([CR 601.2i]), so
+/// one that has been countered since counts still. A copy of a spell was not cast
+/// ([CR 707.10]: "a copy of a spell isn't cast"), so it is none of them and never passes. Nothing
+/// off the stack passes.
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+pub const fn nth_cast_this_turn(n: u8) -> Filter {
+    Filter::SpellCastOrdinalThisTurn(n)
+}
+
+/// [`Filter::CouldEnchant`]: "that could enchant it", as Bruna, Light of Alabaster says of Aura
+/// cards in a graveyard and a hand. It is an Aura whose enchant abilities allow one of `hosts`
+/// ([CR 702.5a]): "The enchant ability restricts what an Aura spell can target and what an Aura
+/// can enchant." Protection from the Aura forbids it, and hexproof and shroud do not, as the host
+/// is no target. A card off the battlefield is asked as it would exist there under your control.
+/// Only the instructions of a resolving spell or ability read it.
+///
+/// [CR 702.5a]: https://yawgatog.com/resources/magic-rules/#R7025a
+pub const fn could_enchant(hosts: &'static crate::Objects) -> Filter {
+    Filter::CouldEnchant(hosts)
+}
+
 /// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
 pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)

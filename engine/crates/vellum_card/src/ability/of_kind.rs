@@ -104,7 +104,8 @@ impl Ability {
         matches!(self.of_kind, OfKind::CantSpendMana)
     }
 
-    /// "You may cast this card from your graveyard" (or the other named zone).
+    /// "You may cast this card from your graveyard". From exile, a face says
+    /// [`crate::CastingOption::FromExile`] instead, and the definition check refuses this.
     /// Cast it using its normal costs and timing. Use [`Ability::only_if`] to restrict the
     /// permission to positions where a condition holds.
     pub const fn cast_self_from(zone: Zone) -> Ability {

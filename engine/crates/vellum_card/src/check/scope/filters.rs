@@ -208,6 +208,7 @@ impl Scope<'_> {
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::OneOf(objects)
+            | Filter::CouldEnchant(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),
             // Only the spell that made the ability trigger is read, on the stack or as it last was.
@@ -225,6 +226,9 @@ impl Scope<'_> {
             | Filter::ControlledByDealtCombatDamageBy { sources: other, .. } => self.met(other),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
+            Filter::SpellCastOrdinalThisTurn(0) => Err(Malformed::NotYet(
+                "a spell cast before the first one of the turn",
+            )),
             // Only amplify's entering choice passes the source it compares with.
             Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
                 "a creature type shared with this outside amplify",
@@ -261,6 +265,7 @@ impl Scope<'_> {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
