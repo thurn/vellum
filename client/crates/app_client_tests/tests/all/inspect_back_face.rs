@@ -1,13 +1,22 @@
 //! The back face that the inspector shows beside a front face that can transform.
 
 use app_client::Input;
+use app_client::driver::{Page, Recording};
 use glam::Vec2;
 use kit_frame::frame::Role;
 use kit_probe::agent::{Context, reachable::reachable, text_overlap::text_overlap};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Size};
-use vellum_card_records::{TokenMakers, card_records_among};
-use vellum_protocol::protocol::{CardType, Side, ZoneName};
+use vellum_card_records::{TokenMakers, card_records_among, fixture_message};
+use vellum_messages::Msg;
+use vellum_protocol::DecisionId;
+use vellum_protocol::ipc::FixtureMessage;
+use vellum_protocol::prompt::{ButtonId, ButtonKind, Marked, PromptButton, Purpose};
+use vellum_protocol::protocol::{
+    Candidate, CandidateView, CardType, DecisionView, Kind, Side, Status, ZoneName,
+};
+use vellum_protocol::script::{Mark, Subject};
+use vellum_protocol::testing;
 
 use crate::common::MS;
 use crate::inspect::{hover, page, page_sized, table};
@@ -146,4 +155,111 @@ fn the_turn_banner_never_crosses_the_back_face() {
         assert!(!drawn("Opponent's Turn"), "frame {step} draws both");
     }
     assert!(shown > 0, "hovering the card shows its back face");
+}
+
+/// A choice prompt such as "Discard a card." draws its question near the middle of the window,
+/// just above the lower half. A back face pushed up above the phase stops must also clear that
+/// question, or move to the other side of the card.
+#[test]
+fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
+    for held in 1..=8 {
+        let mut view = table();
+        for _ in 2..held {
+            view.card(ZoneName::Hand, Side::YOU, "Tithing Blade");
+        }
+        let mut update = view.update();
+        let mut held_slots = Vec::new();
+        for object in &mut update.view.objects {
+            if object.zone == ZoneName::Hand && object.owner == Side::YOU {
+                if held_slots.len() >= held {
+                    object.zone = ZoneName::Library;
+                    continue;
+                }
+                object.name = Some("Tithing Blade".to_owned());
+                object.other_face = Some("Consuming Sepulcher".to_owned());
+                held_slots.push(object.slot);
+            }
+        }
+        let mut prompt = testing::prompt(
+            Purpose::Discard,
+            "Choose a card from your hand to discard.",
+            vec![PromptButton {
+                id: ButtonId::Confirm,
+                label: Msg::literal("Submit 0"),
+                caption: Msg::literal(""),
+                enabled: false,
+                primary: true,
+                kind: ButtonKind::Other,
+            }],
+            testing::one_pick(),
+        );
+        prompt.marks = held_slots
+            .iter()
+            .map(|&slot| Marked {
+                on: Subject::Object { slot },
+                mark: Mark::Eligible,
+            })
+            .collect();
+        update.view.status = Status::Deciding {
+            decision: DecisionView {
+                id: DecisionId {
+                    session: vellum_protocol::SessionId(1),
+                    seq: 1,
+                },
+                kind: Kind::Target,
+                candidates: held_slots
+                    .iter()
+                    .map(|&slot| CandidateView {
+                        label: Msg::literal("Tithing Blade"),
+                        option: Candidate::Object { slot },
+                        payments: Vec::new(),
+                        blocks: Vec::new(),
+                        nth: None,
+                        text: None,
+                        targets: Vec::new(),
+                    })
+                    .collect(),
+                resolving: None,
+                prompt: Box::new(prompt),
+                pass_to: None,
+                pass_on: None,
+                source: None,
+                halt: false,
+                cancellable: false,
+                undo: 0,
+                undo_depth: 0,
+                refused: Vec::new(),
+                acting_for: None,
+                shortcuts: Vec::new(),
+            },
+        };
+        let size = Size {
+            width: 1440.0,
+            height: 900.0,
+        };
+        let mut messages = vec![FixtureMessage::game_update(&update)];
+        messages.insert(0, fixture_message(&messages, TokenMakers::NONE));
+        let mut page = Page::new(
+            crate::test_data::data(),
+            Recording(messages).into(),
+            Side::YOU,
+            size,
+        )
+        .expect("the view can be read");
+        page.still();
+        page.find("text \"Choose a card from your hand to discard.\"");
+        for slot in held_slots {
+            hover(&mut page, &format!("card #{}", slot.0));
+            page.still();
+            page.find(BACK);
+            let context = context(size);
+            let mut faults = reachable(page.frame(), &context);
+            faults.extend(text_overlap(page.frame(), &context));
+            assert!(
+                faults.is_empty(),
+                "{held} held, card #{}: {faults:?}",
+                slot.0
+            );
+        }
+    }
 }

@@ -193,35 +193,49 @@ fn beside(
     // The panel's span from the card's middle. The card has not risen yet, so the panel is
     // taken to start a little inside its raised edge and to end a whole face beyond it.
     let (near, far) = (0.65 * size.x, 2.0 * size.x - space::S); // scene-literals: 0.65 of the face is under half a raised card.
-    let lowest = |toward: f32| {
-        let (near, far) = (x + toward * near, x + toward * far);
-        let span = (near.min(far), near.max(far));
-        let bottom = bottom_over(controls, span, size.y, window.height);
-        (far >= 0.0 && far <= window.width).then_some(bottom)
+    let pick = |min_y: f32| {
+        let lowest = |toward: f32| {
+            let (near, far) = (x + toward * near, x + toward * far);
+            let span = (near.min(far), near.max(far));
+            (far >= 0.0 && far <= window.width)
+                .then(|| bottom_over(controls, span, size.y, (min_y, window.height)))
+                .flatten()
+        };
+        match (lowest(inward), lowest(-inward)) {
+            (Some(near), Some(far)) if far > near => Some(anchor(-inward, far)),
+            (Some(near), _) => Some(anchor(inward, near)),
+            (None, Some(far)) => Some(anchor(-inward, far)),
+            (None, None) => None,
+        }
     };
-    match (lowest(inward), lowest(-inward)) {
-        (near, Some(far)) if near.is_none_or(|near| far > near) => anchor(-inward, far),
-        (near, _) => anchor(inward, near.unwrap_or(window.height)),
-    }
+    // Clear every control when either side has room, so the back face also stays off a centered
+    // prompt heading like "Discard a card.". When a tall chooser leaves no room above it on
+    // either side, fall back to clearing the lower-half controls (phase stops and life).
+    pick(0.0)
+        .or_else(|| pick(window.height / 2.0))
+        .unwrap_or_else(|| anchor(inward, window.height))
 }
 
 /// The lowest bottom edge, no lower than `lowest`, at which a panel `height` tall spanning
-/// `left` to `right` covers none of the `controls` that start in the lower half of the window,
-/// whose bottom is `lowest`: the phase stops and the prompt buttons beside the hand. Those
-/// higher up, such as the cards of a browser, are not stacked over. `lowest` when no such
-/// place is in the window.
-fn bottom_over(controls: &[Rect], (left, right): (f32, f32), height: f32, lowest: f32) -> f32 {
+/// `left` to `right` covers none of the `controls` starting at or below `min_y`. `None` when
+/// no such place fits in the window.
+fn bottom_over(
+    controls: &[Rect],
+    (left, right): (f32, f32),
+    height: f32,
+    (min_y, lowest): (f32, f32),
+) -> Option<f32> {
     let mut bottom = lowest;
     while let Some(top) = controls
         .iter()
-        .filter(|b| b.y > lowest / 2.0 && b.x < right && b.right() > left)
+        .filter(|b| b.y >= min_y && b.x < right && b.right() > left)
         .filter(|b| b.y < bottom && b.bottom() > bottom - height)
         .map(|b| b.y)
         .reduce(f32::min)
     {
         bottom = top - space::S;
     }
-    if bottom < height { lowest } else { bottom }
+    (bottom >= height).then_some(bottom)
 }
 
 /// Adds what the inspector says of an exiled card under its face: when it came to exile and how
