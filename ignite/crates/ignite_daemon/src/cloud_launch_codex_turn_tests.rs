@@ -2,7 +2,7 @@
 //! with or without a start time from the native client, and the progress reports of an attached
 //! `ignite` verb; and how it gives back a thread that has not claimed, over the rig of `cloud_launch_codex_tests.rs`.
 
-use super::codex_tests::Rig;
+use super::codex_tests::{Rig, Submit};
 use super::tests::START;
 use super::*;
 
@@ -199,6 +199,55 @@ fn an_attached_verb_reporting_progress_holds_its_claim_past_two_hours_until_it_g
         "{}",
         released[0].reason
     );
+}
+
+/// A claimed thread whose turn is still running, and silent, two hours after it started, and
+/// which refused the wake message sent then.
+fn refused_wake(name: &str) -> Rig {
+    let rig = Rig::new(name);
+    rig.reserve();
+    rig.launcher.round().unwrap();
+    rig.open();
+    *lock(&rig.codex.turn) = Some(running_since(5.0));
+    rig.submits(&[Submit::FailUnknown, Submit::FailUnknown]);
+    rig.clock.set(at(5.0 + 7200.0));
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.tried().len(), 3, "the prompt, the wake and its retry");
+    rig
+}
+
+/// The ticket prompt never joins a turn that is running, and a wake message does.
+#[test]
+fn a_silent_running_turn_that_refuses_the_wake_loses_its_ticket_30_minutes_later() {
+    let rig = refused_wake("refused-wake");
+    assert_eq!(
+        *lock(&rig.codex.modes),
+        [
+            SubmitMode::StartIfIdle,
+            SubmitMode::Steer,
+            SubmitMode::Steer
+        ]
+    );
+    rig.clock.advance(1799.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.tried().len(), 3, "the refused wake is not sent again");
+    assert!(rig.released().is_empty());
+    rig.clock.advance(1.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.released().len(), 1);
+}
+
+#[test]
+fn a_running_turn_that_refuses_the_wake_and_reports_progress_keeps_its_ticket() {
+    let rig = refused_wake("refused-wake-progress");
+    rig.clock.advance(1200.0);
+    report_progress(&rig, rig.clock.now());
+    rig.clock.advance(600.0);
+    rig.launcher.round().unwrap();
+    rig.clock.advance(1199.0);
+    rig.launcher.round().unwrap();
+    assert!(rig.released().is_empty());
+    assert_eq!(rig.tried().len(), 3, "no wake 30 minutes after the report");
 }
 
 /// Launches a ticket whose worker has not been heard from: the hub holds only the reservation.

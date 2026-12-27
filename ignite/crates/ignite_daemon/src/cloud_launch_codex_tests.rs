@@ -26,7 +26,7 @@ const MODEL: &str = "codex-selected-model";
 
 /// How the fake client answers one submission.
 #[derive(Clone, Copy, Debug)]
-enum Submit {
+pub(super) enum Submit {
     Admit,
     /// Admits the message, then loses the reply.
     LoseReplyAfterAdmission,
@@ -43,6 +43,8 @@ pub(super) struct FakeCodex {
     submits: Mutex<VecDeque<Submit>>,
     /// Every submission tried, as (thread, message ID, text).
     tried: Mutex<Vec<(String, String, String)>>,
+    /// The mode of each submission in `tried`.
+    pub(super) modes: Mutex<Vec<SubmitMode>>,
     /// The message IDs admitted, each once: the service deduplicates by message ID.
     admitted: Mutex<Vec<String>>,
     pub(super) status_fails: Mutex<bool>,
@@ -66,7 +68,9 @@ impl CodexCloud for FakeCodex {
         thread: &CloudSessionId,
         message: &str,
         text: &str,
+        mode: SubmitMode,
     ) -> std::result::Result<(), SubmitError> {
+        lock(&self.modes).push(mode);
         lock(&self.tried).push((thread.to_string(), message.to_owned(), text.to_owned()));
         let admit = |admitted: &Mutex<Vec<String>>| {
             let mut admitted = lock(admitted);
@@ -202,7 +206,7 @@ impl Rig {
         }));
     }
 
-    fn submits(&self, script: &[Submit]) {
+    pub(super) fn submits(&self, script: &[Submit]) {
         lock(&self.codex.submits).extend(script.iter().copied());
     }
 
@@ -584,7 +588,8 @@ fn the_adapter_gets_the_prompt_on_stdin_and_its_errors_are_scrubbed() {
     ];
     let (codex, dir) = adapter("calls", &replies);
     assert_eq!(codex.prewarm(ENVIRONMENT, MODEL).unwrap(), thread());
-    codex.submit(&thread(), "message-1", &prompt).unwrap();
+    let submit = |message: &str, mode| codex.submit(&thread(), message, &prompt, mode);
+    submit("message-1", SubmitMode::StartIfIdle).unwrap();
     let status = codex.status(&thread(), Some("message-1")).unwrap();
     assert_eq!(status.admitted, Some(true));
     assert_eq!(
@@ -593,17 +598,17 @@ fn the_adapter_gets_the_prompt_on_stdin_and_its_errors_are_scrubbed() {
             reason: "no executor".to_owned()
         }
     );
-    let Err(SubmitError::Rejected(rejected)) = codex.submit(&thread(), "message-2", &prompt) else {
+    let Err(SubmitError::Rejected(rejected)) = submit("message-2", SubmitMode::Steer) else {
         panic!("not rejected");
     };
-    let Err(SubmitError::Unknown(unknown)) = codex.submit(&thread(), "message-3", &prompt) else {
+    let Err(SubmitError::Unknown(unknown)) = submit("message-3", SubmitMode::Steer) else {
         panic!("not unknown");
     };
     for error in [&rejected, &unknown] {
         assert!(!error.contains(CODE), "{error}");
         assert!(error.contains("[redacted]"), "{error}");
     }
-    let Err(SubmitError::Unknown(other)) = codex.submit(&thread(), "message-4", &prompt) else {
+    let Err(SubmitError::Unknown(other)) = submit("message-4", SubmitMode::Steer) else {
         panic!("another client's reply was trusted");
     };
     assert!(other.contains("0.172.0"), "{other}");
@@ -624,6 +629,9 @@ fn the_adapter_gets_the_prompt_on_stdin_and_its_errors_are_scrubbed() {
         (&submit["thread"], &submit["message"], &submit["text"]),
         (&json!(THREAD), &json!("message-1"), &json!(prompt))
     );
+    assert_eq!(submit["steer"], false);
+    let steered: serde_json::Value = serde_json::from_str(&read("stdin", 4)).unwrap();
+    assert_eq!(steered["steer"], true);
 }
 
 /// The adapter's status names the running turn's start in Unix seconds, beside timing fields the

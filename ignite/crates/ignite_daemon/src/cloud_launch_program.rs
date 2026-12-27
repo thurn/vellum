@@ -45,7 +45,7 @@ use ignite_core::ids::{CloudSessionId, TicketId};
 use ignite_core::protocol::Class;
 use ignite_core::traits::{CommandSpec, Error, Launcher as _, Result};
 
-use super::{CloudCli, CodexCloud, CodexStatus, CodexTurn, SubmitError};
+use super::{CloudCli, CodexCloud, CodexStatus, CodexTurn, SubmitError, SubmitMode};
 use crate::supervise::{SupervisedLauncher, Unscheduled};
 
 /// Seconds a launch or create turn may run before its supervisor ends it. One takes about ten
@@ -334,8 +334,10 @@ impl CodexCloud for ProgramCodex {
         thread: &CloudSessionId,
         message: &str,
         text: &str,
+        mode: SubmitMode,
     ) -> std::result::Result<(), SubmitError> {
-        let fields = json!({ "thread": thread, "message": message, "text": text });
+        let steer = mode == SubmitMode::Steer;
+        let fields = json!({ "thread": thread, "message": message, "text": text, "steer": steer });
         match self.call("submit", fields, &[text]) {
             Ok(_) => Ok(()),
             Err(CallError::Failed {

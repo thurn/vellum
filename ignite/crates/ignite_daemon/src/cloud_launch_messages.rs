@@ -6,7 +6,7 @@ use ignite_core::ids::CloudSessionId;
 use ignite_core::protocol::tell::told_text;
 use ignite_core::time::Timestamp;
 
-use super::{CloudLauncher, Followed};
+use super::{CloudLauncher, CodexTurn, Followed};
 
 impl CloudLauncher {
     /// Sends `text` to `session`. Returns whether it was sent.
@@ -21,6 +21,24 @@ impl CloudLauncher {
                 eprintln!("ignite: a message to {session} was not sent: {error}");
                 false
             }
+        }
+    }
+
+    /// Sends the silent `session` its wake message, and saves when it was sent.
+    ///
+    /// A running Codex turn that refuses the message counts as woken: that starts the 30
+    /// minutes after which its silence gives the ticket back. Otherwise a turn that hangs would
+    /// keep its ticket until it ends.
+    pub(super) fn wake(&self, session: &Followed, turn: Option<&CodexTurn>, now: Timestamp) {
+        let ticket = session.ticket.as_str();
+        let text = if session.session.is_codex_thread() {
+            cloud::codex_wake_text(ticket)
+        } else {
+            cloud::wake_text(ticket)
+        };
+        let running = matches!(turn, Some(CodexTurn::Running { .. }));
+        if self.message(&session.session, &text) || running {
+            self.change(session, |s| s.woken_at = Some(now));
         }
     }
 

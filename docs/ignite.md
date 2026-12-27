@@ -8945,6 +8945,14 @@ again never extends the window. Past the window, or when the status names no
 running turn or cannot be read, the silence rules above apply: one wake message,
 and the ticket back 30 minutes later.
 
+The launcher sends a wake message or an `ignite tell` in the adapter's `steer`
+mode, which adds the message to the thread's running turn, or starts a turn when
+the thread is idle. The ticket prompt is sent without it, so the service refuses
+the prompt (gRPC code 9) if a turn is already running. A wake message that a
+running turn refuses still starts the last 30 minutes, so a thread that hangs
+inside its turn loses its ticket. A progress report or a transcript line starts
+the count again.
+
 To inspect a Codex worker before it claims, send
 `{"protocol":1,"client":"0.173.0","thread":"<uuid>"}` on standard input to
 `ignite-codex-cloud status` or `ignite-codex-cloud progress`. Status includes

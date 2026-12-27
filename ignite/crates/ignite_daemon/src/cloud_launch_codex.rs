@@ -52,9 +52,19 @@ pub trait CodexCloud: Send + Sync {
         thread: &CloudSessionId,
         message: &str,
         text: &str,
+        mode: SubmitMode,
     ) -> std::result::Result<(), SubmitError>;
     /// The state of `thread`'s latest turn, and whether `message`, when given, was admitted.
     fn status(&self, thread: &CloudSessionId, message: Option<&str>) -> Result<CodexStatus>;
+}
+
+/// What a submission does when the thread's turn is running. On an idle thread both start a turn.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SubmitMode {
+    /// The service refuses the message: for the ticket prompt, which starts the only turn.
+    StartIfIdle,
+    /// The message joins the running turn: for a wake message or a tell.
+    Steer,
 }
 
 /// Why a submission failed.
@@ -301,7 +311,7 @@ impl CloudLauncher {
             driver.worker_env.as_deref(),
             driver.worker_setup.as_deref(),
         );
-        match deliver(codex, thread, &message, &prompt) {
+        match deliver(codex, thread, &message, &prompt, SubmitMode::StartIfIdle) {
             Delivery::Admitted => {
                 self.follow_codex(ticket, thread, launch.code_expires_at);
                 Ok(None)
@@ -402,7 +412,8 @@ impl CloudLauncher {
         }
     }
 
-    /// Sends `text` to the Codex thread `thread` as a new message. Returns whether the launcher
+    /// Sends `text` to the Codex thread `thread` as a new message, which joins the turn it is
+    /// running or starts one when it is idle. Returns whether the launcher
     /// counts it as sent, so that the caller does not send it again.
     ///
     /// A wake message or a tell is sent at most once. Its message ID is not saved, so a message
@@ -413,7 +424,7 @@ impl CloudLauncher {
     pub(super) fn message_codex(&self, thread: &CloudSessionId, text: &str) -> bool {
         let delivery = self.codex().and_then(|(codex, _)| {
             let message = crate::clid::new_uuid().map_err(|error| error.to_string())?;
-            Ok(deliver(codex, thread, &message, text))
+            Ok(deliver(codex, thread, &message, text, SubmitMode::Steer))
         });
         match delivery {
             Ok(Delivery::Admitted) => true,
@@ -434,10 +445,16 @@ impl CloudLauncher {
 
 /// Submits `text` to `thread` under `message`. A failure whose outcome is unknown is reconciled
 /// through the thread's status before the one retry, under the same message ID.
-fn deliver(codex: &dyn CodexCloud, thread: &CloudSessionId, message: &str, text: &str) -> Delivery {
+fn deliver(
+    codex: &dyn CodexCloud,
+    thread: &CloudSessionId,
+    message: &str,
+    text: &str,
+    mode: SubmitMode,
+) -> Delivery {
     let mut retried = false;
     loop {
-        let unknown = match codex.submit(thread, message, text) {
+        let unknown = match codex.submit(thread, message, text, mode) {
             Ok(()) => return Delivery::Admitted,
             Err(SubmitError::Rejected(reason)) => {
                 return Delivery::Refused(format!(

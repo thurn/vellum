@@ -115,7 +115,7 @@ mod tests;
 
 #[cfg(test)]
 use codex::completed_before_claim_reason;
-pub use codex::{CodexCloud, CodexStatus, CodexTurn, PendingCodex, SubmitError};
+pub use codex::{CodexCloud, CodexStatus, CodexTurn, PendingCodex, SubmitError, SubmitMode};
 pub use program::{ProgramCli, ProgramCodex};
 pub use reservations::LaunchDrain;
 pub use stages::LaunchTimes;
@@ -728,17 +728,7 @@ impl CloudLauncher {
                 }
                 return false;
             }
-            Watch::Wake => {
-                let ticket = session.ticket.as_str();
-                let text = if session.session.is_codex_thread() {
-                    cloud::codex_wake_text(ticket)
-                } else {
-                    cloud::wake_text(ticket)
-                };
-                if self.message(&session.session, &text) {
-                    self.change(session, |s| s.woken_at = Some(now));
-                }
-            }
+            Watch::Wake => self.wake(session, turn.as_ref(), now),
             Watch::Wait => {}
         }
         if let Some(started_at) = started_at {
