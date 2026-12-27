@@ -834,15 +834,17 @@ minutes for a landing that changes only a module.**
 | The module's tests, frozen saves and a few seeded games of each mode   | The module, linked to the built core   |
 | The module's stories through the UI checks                             | The module, linked to the built client |
 
-That is the whole gate. The first row reads only the files that changed. The app
-with every module linked, its start-up test, `module-idle` and the core's own
-suites run afterwards, in tip verification and the release train, as they do for
-any landing. A failure there gets a ticket or a revert as usual.
+That is the whole gate. The first row reads only the files that changed, and no
+Python test runs. The app with every module linked, its start-up test,
+`module-idle` and the core's own suites run afterwards, in tip verification and
+the release train, as they do for any landing. A failure there gets a ticket or
+a revert as usual.
 
 ### What this needs
 
-Each of these was checked against the repository as it is. Any one left out
-brings the core back into a module's landing.
+Each of these was checked against the repository as it is. Any one of the first
+seven left out brings the core back into a module's landing. The last two are
+about checks that compile nothing and still take most of two minutes.
 
 1. **No core package depends on a module** ([The registry](#the-registry)). The
    app's `vellum` program is in the same package as the client library today, so
@@ -883,6 +885,25 @@ brings the core back into a module's landing.
 7. **Module checks are families of their own** in `ignite/checks/`, always run
    for a change under `modules/<id>/`. The core's families (`rust`, `clippy` and
    the `client-` ones) never select a package under `modules/`.
+8. **The source rules read only the module's files.** The first version of this
+   document compiled no Rust, and its landing still took 205 seconds. The
+   `source` family spent 90 of them, against a budget of 30, because most of its
+   22 rules read far more than the files that changed. For a one-file change
+   under `modules/`, run one after another, the rules took 38 seconds with the
+   files already in memory. The four that judge only changed files
+   (`landing_changes` in `tools/src/vellum_tools/ignite/rules.py`) took half a
+   second or less each, and `card-names` took nine seconds. Every rule that
+   judges each file by itself should use `landing_changes`. A rule about the
+   engine, the card pool or Phase drafts should not run for a module at all. The
+   full scan still runs at the tip.
+9. **The Python tests stay out of a module's landing.** They test the tools, not
+   modules. Listing them took 29 seconds of that same landing, before any of
+   them ran. For a change that touches only `modules/`, the registry and
+   `Cargo.lock`, the gate should leave out the `pytest` family before listing
+   it. The few tests that read the whole workspace, such as
+   `test_workspace_hack.py` and `test_shared_units.py`, run at the tip. In the
+   landing, `module-boundary` makes the comparison of dependencies that matters
+   to a module.
 
 ### When the core is still compiled
 
@@ -1028,9 +1049,11 @@ use. The work is in this order. Steps 5 and 6 don't depend on each other.
    crates, `module.toml`, the registry, `just module new`, `sync` and `check`,
    and the `module-boundary` and `module-build` checks. Also everything in
    [What this needs](#what-this-needs): the app's program in its own package,
-   the module check families, and the two changes to how `Cargo.lock` is read.
-   Done when a change to an empty module made by `new` lands without compiling a
-   core crate or running a check outside it, and so does adding the module.
+   the module check families, the two changes to how `Cargo.lock` is read, and
+   keeping the source rules and the Python tests to what a module's landing
+   needs. Done when a change to an empty module made by `new` lands in under two
+   minutes without compiling a core crate or running a check outside it. Adding
+   the module must also compile no core crate.
 2. **`Format` as a value** in the kernel, with today's three formats built from
    it. Done when no pinned decision has moved and Dandân's count is within 0.1%.
 3. **Modes by id** in the protocol, the session, replays, rooms and the start
