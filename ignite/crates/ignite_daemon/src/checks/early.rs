@@ -176,6 +176,7 @@ impl Checks {
     }
 }
 
+/// Whether the other part of the gate has asked this one to end.
 fn raised(flag: &Arc<AtomicBool>) -> bool {
     flag.load(Ordering::SeqCst)
 }
