@@ -172,8 +172,10 @@ pub(crate) fn zones_instruction<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     match found {
-        // Done above, before the library is shuffled below.
-        Found::DifferentNamesOpponentShuffle { .. } => {}
+        // The first was done above, before the library is shuffled below. With
+        // `KeepWithoutShuffle` the cards stay where they were found, and the instructions after
+        // move them and shuffle, as Sphinx Ambassador's "Then that player shuffles" does.
+        Found::DifferentNamesOpponentShuffle { .. } | Found::KeepWithoutShuffle => {}
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
@@ -192,9 +194,6 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
-        // The cards stay where they were found, and the instructions after move them and
-        // shuffle, as Sphinx Ambassador's "Then that player shuffles" does.
-        Found::KeepWithoutShuffle => {}
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
         Found::Exile | Found::ExileAll => {
             zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?;
