@@ -1,0 +1,156 @@
+//! Static mode descriptions for the app to select before starting a game.
+//! Only the selected mode goes to the session. The engine receives the resulting position.
+
+mod setup;
+
+pub use setup::{
+    Assign, AssignedDeck, Assignment, BuiltList, Play, Prepare, SeatChoice, Setup, SetupInput,
+};
+pub use vellum_card::{
+    Ability, BasicLandTypes, CardDef, Colors, DeckCondition, DeckRule, Face, Keywords, ManaColor,
+    ManaCost, Seat, Subtype, Subtypes, Supertypes, TurnStep, Types, Zone,
+};
+pub use vellum_card_store::facts::is_legendary_type_line;
+pub use vellum_card_store::{Color, ColorSet, Face as CardFace, Record as CardRecord};
+pub use vellum_kernel::decision::Choice;
+pub use vellum_kernel::format::{
+    DeckRole, FirstDraw, Format, Losses, Mulligan, SeatRange, SimultaneousDraws, StartingPlayer,
+    Teams, ZoneRule,
+};
+pub use vellum_kernel::rng::SplitMix64;
+pub use vellum_messages::{Arg, Msg};
+
+/// A module's directory name, also used to look up its mode in requests and saves.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct ModuleId<'a>(&'a str);
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum IdError {
+    Invalid,
+    Reserved,
+}
+
+impl<'a> ModuleId<'a> {
+    /// Start with a lowercase ASCII letter. Use lowercase letters, digits and single
+    /// hyphens between words, so replacing hyphens with underscores is unambiguous.
+    pub const fn parse(name: &'a str) -> Result<Self, IdError> {
+        match name.as_bytes() {
+            b"constructed" | b"registry" => Err(IdError::Reserved),
+            _ if valid_key(name) => Ok(Self(name)),
+            _ => Err(IdError::Invalid),
+        }
+    }
+
+    pub const fn as_str(self) -> &'a str {
+        self.0
+    }
+}
+
+const fn valid_key(name: &str) -> bool {
+    let bytes = name.as_bytes();
+    let [b'a'..=b'z', ..] = bytes else {
+        return false;
+    };
+    let mut i = 1;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'a'..=b'z' | b'0'..=b'9' => (),
+            b'-' if i + 1 < bytes.len() && bytes[i + 1] != b'-' => (),
+            _ => return false,
+        }
+        i += 1;
+    }
+    true
+}
+
+/// One part of a deck, such as its library or the cards designated as commanders.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DeckList<'a> {
+    pub role: DeckRole,
+    pub cards: &'a [(u8, &'a str)],
+}
+
+/// A deck offered by a mode. Its key is local to the mode.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Deck {
+    pub key: &'static str,
+    pub lists: &'static [DeckList<'static>],
+}
+
+/// The session supplies snapshots with each face's name, type line, power, toughness
+/// and Oracle text, and the card's color identity. Unknown names return `None`.
+pub trait CardFacts {
+    fn card(&self, name: &str) -> Option<CardRecord>;
+}
+
+/// Report every violation together. An empty list means the deck is legal.
+pub type Validate = fn(&[DeckList<'_>], &dyn CardFacts) -> Vec<Msg>;
+
+/// The deck order is the menu order. Only the keys identify a selection.
+#[derive(Clone, Copy, Debug)]
+pub struct Mode {
+    pub id: ModuleId<'static>,
+    pub format: Format,
+    pub decks: &'static [Deck],
+    pub validate: Option<Validate>,
+    pub assign: Option<Assign>,
+    pub prepare: Option<Prepare>,
+}
+
+impl Mode {
+    /// Declare a mode in a static initializer. An invalid id fails constant evaluation.
+    /// For a name read from a file or request use [`ModuleId::parse`].
+    pub const fn new(id: &'static str, format: Format, decks: &'static [Deck]) -> Self {
+        let Ok(id) = ModuleId::parse(id) else {
+            panic!("invalid or reserved module id");
+        };
+        Self {
+            id,
+            format,
+            decks,
+            validate: None,
+            assign: None,
+            prepare: None,
+        }
+    }
+
+    pub fn deck(&self, key: &str) -> Option<&'static Deck> {
+        self.decks.iter().find(|deck| deck.key == key)
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CatalogError {
+    DuplicateMode(ModuleId<'static>),
+    InvalidDeckKey(ModuleId<'static>, &'static str),
+    DuplicateDeck(ModuleId<'static>, &'static str),
+}
+
+/// The app checks registrations once. Looking up a mode never runs a module callback.
+#[derive(Debug)]
+pub struct Modes(&'static [Mode]);
+
+impl Modes {
+    pub fn new(modes: &'static [Mode]) -> Result<Self, CatalogError> {
+        for (i, mode) in modes.iter().enumerate() {
+            let id = mode.id;
+            if modes[..i].iter().any(|other| other.id == id) {
+                return Err(CatalogError::DuplicateMode(id));
+            }
+            for (j, deck) in mode.decks.iter().enumerate() {
+                let key = deck.key;
+                if !valid_key(key) {
+                    return Err(CatalogError::InvalidDeckKey(id, key));
+                }
+                if mode.decks[..j].iter().any(|other| other.key == key) {
+                    return Err(CatalogError::DuplicateDeck(id, key));
+                }
+            }
+        }
+        Ok(Self(modes))
+    }
+
+    pub fn get(&self, id: &str) -> Option<&'static Mode> {
+        self.0.iter().find(|mode| mode.id.as_str() == id)
+    }
+}

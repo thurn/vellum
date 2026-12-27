@@ -275,6 +275,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_messages]
 opt-level = 1
+[profile.dev.package.vellum_module]
+opt-level = 1
 [profile.dev.package.vellum_net]
 opt-level = 1
 [profile.dev.package.vellum_protocol]

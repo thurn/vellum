@@ -8559,6 +8559,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_module"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_card_store",
+ "vellum_kernel",
+ "vellum_messages",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_net"
 version = "0.1.0"
 dependencies = [

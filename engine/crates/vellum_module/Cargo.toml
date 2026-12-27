@@ -1,0 +1,25 @@
+[package]
+name = "vellum_module"
+version = "0.1.0"
+description = "Static game modes and the operations a module can request during setup"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Share vocabulary and format values with the engine without linking the rules.
+vellum_card = { path = "../vellum_card" }
+vellum_kernel = { path = "../vellum_kernel" }
+# A lookup supplies a record. The application decides where the store lives.
+vellum_card_store = { path = "../vellum_card_store", default-features = false }
+# Validators report the same typed messages as the session.
+vellum_messages.workspace = true
+
+[dev-dependencies]
+# Test lookups against the same embedded records as the rest of the engine tests.
+vellum_card_store = { path = "../vellum_card_store" }
+# Match the engine workspace's dependency features when testing this package alone.
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }
