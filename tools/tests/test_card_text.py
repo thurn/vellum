@@ -1020,4 +1020,3 @@ def test_a_casting_restriction_and_a_cost_per_life_lost_said_two_ways() -> None:
         "less to cast, where X is the amount of life each opponent lost this turn."
     )
     assert card_words.difference(compared(oracle, rendered)).same
-

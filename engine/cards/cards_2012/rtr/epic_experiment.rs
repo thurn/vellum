@@ -37,7 +37,10 @@ pub mod scenarios {
     )
     .interaction(&[BOLT])
     .hand(P0, &[EXPERIMENT])
-    .battlefield(P0, &[Card::Island, Card::Island, Card::Mountain, Card::Mountain])
+    .battlefield(
+        P0,
+        &[Card::Island, Card::Island, Card::Mountain, Card::Mountain],
+    )
     .library(P0, &[BOLT, Card::Forest])
     .actions(&[
         ME.casts(EXPERIMENT),
