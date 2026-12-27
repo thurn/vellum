@@ -2,7 +2,9 @@
 //!
 //! Implements: none. The run module owns the order of an effect's instructions.
 
-use vellum_card::{Amount, Arrival, CardDef, CostPart, Effect, Objects, Players, Prompt, Purpose};
+use vellum_card::{
+    Amount, Arrival, CardDef, CostPart, Effect, Found, Objects, Players, Prompt, Purpose,
+};
 
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Event;
@@ -36,7 +38,9 @@ impl<L: Layout> Run<'_, '_, L> {
     /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
     /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]). Where that
     /// effect is only to create tokens, every token enters in one event
-    /// ([`Run::tokens_for_each`]).
+    /// ([`Run::tokens_for_each`]). Where it is only a search that leaves what it finds in the
+    /// library ([`Found::KeepWithoutShuffle`]), [`Objects::Those`] is also what the turns before
+    /// found, which the search doesn't find again.
     #[inline(never)]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
@@ -84,6 +88,8 @@ impl<L: Layout> Run<'_, '_, L> {
         let mut together = Outcome::NOTHING;
         let mut controlled = self.registers.controlled.clone();
         let split = crate::zones::tokens::stack::is_non_uniform_body(effect);
+        // A card that one search leaves in the library is not there for the next one to find.
+        let keeps_found = keeps_found(effect);
         // Each target in `Objects::Target` names a single permanent, never a whole token stack.
         let one_per_target = matches!(objects, Objects::Target(_));
         while let Some(first) = left.min(|slot| slot) {
@@ -121,6 +127,9 @@ impl<L: Layout> Run<'_, '_, L> {
             self.registers.outcome = before;
             self.carry_out(effect)?;
             together = together.with(self.registers.outcome)?;
+            if keeps_found {
+                before = before.with(self.registers.outcome)?;
+            }
             let its = &self.registers.controlled;
             controlled = Table::from_fn(|player| controlled[player] | its[player]);
         }
@@ -273,4 +282,20 @@ impl<L: Layout> Run<'_, '_, L> {
             None => Ok(first),
         }
     }
+}
+
+/// Whether `effect` is only a search that leaves what it finds in the library, or an offer of one.
+#[inline]
+fn keeps_found(effect: &Effect) -> bool {
+    let effect = match effect {
+        Effect::May { effect, .. } => effect,
+        effect => effect,
+    };
+    matches!(
+        effect,
+        Effect::Search {
+            found: Found::KeepWithoutShuffle,
+            ..
+        }
+    )
 }

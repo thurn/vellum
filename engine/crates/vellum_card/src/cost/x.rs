@@ -23,6 +23,14 @@ impl CostPart {
     }
 }
 
+impl crate::Face {
+    /// The only kind of mana that may pay for the {X} of its mana cost
+    /// ([`CostPart::SpendOnlyOnX`]).
+    pub fn x_mana(&self) -> Option<crate::ManaColor> {
+        Cost::of(self.cost, self.additional_cost).spend_only_on_x()
+    }
+}
+
 impl Cost {
     /// The kind of mana that alone may pay for the {X} symbols in this cost.
     pub fn spend_only_on_x(&self) -> Option<crate::ManaColor> {

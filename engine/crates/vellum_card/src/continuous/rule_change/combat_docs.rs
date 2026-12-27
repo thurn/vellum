@@ -261,7 +261,9 @@
 //! that it attacks if some condition is met)." It is obeyed only by attacking one of the
 //! rule change's `players`, read for the creature's owner as "you": the player who made a
 //! token is its owner ([CR 111.2]), so the copies encore makes must attack an opponent of
-//! the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player". Made
+//! the player who activated it (Trove Tracker). [`Players::EachPlayer`] is "a player", and
+//! [`Players::You`] is the player who controls the effect, whoever owns the creatures: "Target
+//! creature an opponent controls attacks you this turn if able." (Alluring Siren). Made
 //! with [`When::AsUsual`] by a resolving effect about the creatures it names. A static ability
 //! says it of the creatures a filter accepts and of the controller of what its permanent is
 //! attached to: "All creatures attack enchanted creature's controller each combat if able."

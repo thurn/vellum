@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With K'rrik, Son of Yawgmoth, a player could be offered a larger X for Crypt
+  Rats than they could pay for, and then be asked to pay more life than the cost
+  has {B} symbols. The mana for an {X} that only black mana pays for is counted
+  as black symbols, and the offers of life took those for {B}. They now leave
+  out the symbols that stand for X (`symbols_of_x`). Guard: the scenarios
+  "K'rrik does not let life pay for the X of Crypt Rats" and "life pays for {B}
+  under K'rrik but not for X".
+
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The

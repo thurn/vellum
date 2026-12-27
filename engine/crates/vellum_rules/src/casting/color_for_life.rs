@@ -43,7 +43,7 @@ use crate::resolution::Resolution;
 use crate::state::{CastStep, Casting, Pending, RuleKind, State};
 use crate::table::GameTable;
 
-use super::costs::{Payability, total_cost};
+use super::costs::{Payability, symbols_of_x, total_cost};
 use super::steps::top;
 
 pub(crate) mod special;
@@ -305,7 +305,9 @@ fn cast_numbers<L: Layout>(
     color: ManaColor,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let entry = top(s);
+    // Life pays for no part of X.
     let cost = total_cost(s, t, entry, c)?;
+    let cost = cost.paying_life_of(color, symbols_of_x(s, t, entry, c, color)?);
     let beside = super::owed::beside(s, t, entry, c);
     let payability = Payability::of(s, t, entry);
     numbers(s, t, c.player, (color, cost), beside, &mut |n, _, _| {
@@ -328,7 +330,9 @@ pub(super) fn decision<L: Layout>(
     };
     let cost = total_cost(s, t, top(s), c)?;
     let numbers = cast_numbers(s, t, c, color)?;
-    let prompt = prompt(color, cost.prompt_cost());
+    let of_x = symbols_of_x(s, t, top(s), c, color)?;
+    let symbols = cost.symbols_of(color).saturating_sub(of_x.into());
+    let prompt = prompt(color, cost.prompt_cost()).most(symbols.try_into().unwrap_or(u16::MAX));
     Ok(Decision::options(
         c.player,
         DecisionKind::Mode,

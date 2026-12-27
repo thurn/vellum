@@ -17,6 +17,9 @@ use crate::names;
 
 const KRRIK: &str = names::KRRIK_SON_OF_YAWGMOTH;
 const SWAMP: &str = names::SWAMP;
+const RATS: &str = names::CRYPT_RATS;
+const FEEDING: &str = names::CRUEL_FEEDING;
+const ISLAND: &str = names::ISLAND;
 const FOREST: &str = names::FOREST;
 const PLAINS: &str = names::PLAINS;
 const FBLTHP: &str = names::FBLTHP_LOST_ON_THE_RANGE;
@@ -306,6 +309,41 @@ const WHOSE: &[Scenario] = &[
         ]),
 ];
 
+/// The {B} that a further target of a strive spell would add, before that target is chosen.
+const STRIVE: &[Scenario] =
+    &[
+        Scenario::new("K'rrik pays life for the {B} that a second target adds to Cruel Feeding")
+            .interaction(&[FEEDING])
+            .battlefield(P0, &[KRRIK, BEARS, ISLAND, ISLAND])
+            .hand(P0, &[FEEDING])
+            .actions(&[
+                ME.casts(FEEDING),
+                ME.targets(KRRIK),
+                ME.targets(BEARS),
+                ME.life(16),
+                ME.tapped(ISLAND, 2),
+                Resolve,
+                Resolve,
+                ME.pt(BEARS, 3, 2),
+            ]),
+    ];
+
+/// "Spend only black mana on X." An {X} is generic mana, so K'rrik's ability about {B} says nothing of
+/// it, though only black mana pays for it.
+const RESTRICTED_X: &[Scenario] =
+    &[
+        Scenario::new("K'rrik does not let life pay for the X of Crypt Rats")
+            .interaction(&[RATS])
+            .battlefield(P0, &[KRRIK, RATS, SWAMP, SWAMP])
+            .actions(&[
+                ME.activates(RATS, 0),
+                ME.deciding(DecisionKind::X, 3),
+                ME.x(2),
+                ME.tapped(SWAMP, 2),
+                ME.life(20),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the rule, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -314,4 +352,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KRRIK, OTHER_COSTS),
     (KRRIK, MANA_PRICE),
     (KRRIK, WHOSE),
+    (KRRIK, RESTRICTED_X),
+    (KRRIK, STRIVE),
 ];

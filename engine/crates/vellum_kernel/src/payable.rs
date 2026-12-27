@@ -20,6 +20,7 @@ mod modes;
 pub(crate) mod outlets;
 mod paid_object;
 mod paid_power;
+mod restricted_x;
 
 use crate::table::{
     is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
@@ -719,7 +720,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             .additional_cost
             .iter()
             .chain(options)
-            .find(|part| !supports(part, CostContext::Spell))
+            .find(|part| !supports(part, CostContext::Spell) && !restricted_x::pays(face, part))
         {
             return Err(Unpayable::Part(*part));
         }

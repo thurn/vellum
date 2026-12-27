@@ -625,6 +625,7 @@ fn only_a_static_ability_makes_creatures_attack_the_enchanted_creatures_controll
     }
     static HOSTS: RuleChange = attack(Players::ControllerOf(Objects::AttachedTo));
     static OPPONENTS: RuleChange = attack(Players::EachOpponent);
+    static YOU: RuleChange = attack(Players::You);
     let numbered = |ability: &Ability| named_by(ability, &mut RuleChanges::default());
     assert_eq!(RuleKind::of(&HOSTS), Ok(RuleKind::AttacksHostsController));
     assert_eq!(numbered(&Ability::rule_change(&HOSTS)), Ok(Replaces::NONE));
@@ -632,6 +633,9 @@ fn only_a_static_ability_makes_creatures_attack_the_enchanted_creatures_controll
         numbered(&Ability::rule_change(&OPPONENTS)),
         Err(Unchecked::Rule)
     );
+    // An effect that resolves keeps the player it calls "you".
+    assert_eq!(RuleKind::of(&YOU), Ok(RuleKind::MustAttack));
+    assert_eq!(numbered(&Ability::rule_change(&YOU)), Err(Unchecked::Rule));
     assert_eq!(
         numbered(&Ability::spell().starting(&HOSTS)),
         Err(Unchecked::Rule)

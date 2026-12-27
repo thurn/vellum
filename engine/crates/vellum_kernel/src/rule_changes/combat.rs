@@ -204,11 +204,13 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         // A requirement to attack some players, which the requirements to attack count with the
         // others. Of the creatures an effect names as it resolves, never of a static ability's
-        // ([`super::number`]), and of players read for the creature's owner.
+        // ([`super::number`]), and of players read for the creature's owner. "You" is the player who
+        // controls the effect ("Target creature an opponent controls attacks you this turn if
+        // able."), whom the effect keeps as it keeps "that player".
         Governed::AttacksPlayerIfAble(_)
             if matches!(
                 rule.players,
-                Players::EachOpponent | Players::EachPlayer | Players::ThatPlayer
+                Players::You | Players::EachOpponent | Players::EachPlayer | Players::ThatPlayer
             ) =>
         {
             Ok(RuleKind::MustAttack)

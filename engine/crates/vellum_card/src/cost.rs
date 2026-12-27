@@ -67,8 +67,8 @@ mod kinds {
 /// One part of a cost that is not mana: what is done, and to what.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CostPart {
-    /// "Spend only black mana on X." This restricts how the player pays for the activation's
-    /// {X} after reductions. The symbol still represents generic mana ([CR 107.4b]).
+    /// "Spend only black mana on X." This restricts how the player pays for the {X} of the
+    /// activation, or of the spell whose additional cost lists it, after reductions. The symbol still represents generic mana ([CR 107.4b]).
     ///
     /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
     SpendOnlyOnX(crate::ManaColor),

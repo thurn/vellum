@@ -39,8 +39,9 @@ pub(crate) fn aimed_rules(t: &GameTable, rules: Rules) -> Rules {
 }
 
 /// How many of the requirements `rules` holds for the creature in `slot` attacking `player`
-/// obeys: each requirement to attack some players that names `player`, read for the
-/// creature's owner as "you" ([`Governed::AttacksPlayerIfAble`]).
+/// obeys: each requirement to attack some players that names `player`
+/// ([`Governed::AttacksPlayerIfAble`]). "That player" and "you" are the player the effect kept as it
+/// began. The other players are read for the creature's owner.
 #[cold]
 #[inline(never)]
 pub(crate) fn obeyed_by<L: Layout>(
@@ -58,7 +59,7 @@ pub(crate) fn obeyed_by<L: Layout>(
     for id in rules.iter() {
         let rule = t.rule(id);
         let one = Rules::NONE.with(id);
-        let count = if rule.players == Players::ThatPlayer {
+        let count = if matches!(rule.players, Players::ThatPlayer | Players::You) {
             let defending = u32::try_from(player.index()).expect("a seat index fits in u32");
             s.object_rule_numbers(object, one)
                 .filter(|&seat| seat == defending)

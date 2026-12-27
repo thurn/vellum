@@ -10788,5 +10788,23 @@
     "card": "Warp World",
     "scenario": "generated 1: cast from hand",
     "gap": "The generated board leaves instants among the shuffled cards, so which cards Warp World reveals depends on the shuffle, and the exporter cannot give Forge Vellum's library order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Consume Spirit",
+    "scenario": "life pays for {B} under K'rrik but not for X",
+    "gap": "XMage asks whether to pay 2 life for {B} as a choice while it pays the cost. Vellum doesn't ask, because only one number of symbols paid with life leaves the Swamp for X, so the exporter scripts no answer (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Doubling Chant",
+    "scenario": "two creatures with one name find two different cards",
+    "gap": "XMage searches once for all the cards. The exporter writes one \"Yes\" and one choice for each creature, as Vellum asks, and XMage leaves both \"Yes\" answers unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Doubling Chant",
+    "scenario": "two creatures with one name find two different cards",
+    "gap": "Forge searches once for all the cards. The script answers one search for each creature, so Forge has finished the spell before the script's search answers."
   }
 ]

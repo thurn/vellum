@@ -63,7 +63,11 @@ pub enum Found {
     OntoBattlefieldTappedWithoutShuffle,
     /// Leave the found card(s) in the library without moving them or shuffling, so a following
     /// instruction can move them (as [`Objects::Those`](crate::Objects::Those)) and then
-    /// shuffle. The player may find nothing (see CR 701.23b).
+    /// shuffle. The player may find nothing (see CR 701.23b). A card that is one of
+    /// [`Objects::Those`](crate::Objects::Those) as the search begins isn't found again. When this
+    /// search, or an offer of it, is all that an [`Effect::ForEachObject`](crate::Effect::ForEachObject) does for each
+    /// object, `Those` holds the cards of the earlier searches too, so "For each creature you control,
+    /// you may search your library for ..." finds a different card each time.
     KeepWithoutShuffle,
     /// "Put that card onto the battlefield attached to [this], then shuffle", as Light-Paws,
     /// Emperor's Voice does with an Aura. An Aura that can't be attached to the source, or a

@@ -7,7 +7,7 @@
 
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Ability, ManaCost};
+use crate::card::{Ability, Cost, ManaCost};
 use crate::casting::own_mana_cost;
 use crate::continuous::{ability_cost, rule_change};
 use crate::fixed::Full;
@@ -359,7 +359,7 @@ fn changed_mana<L: Layout>(
         if t.can(Capability::SpendOnlyOnX)
             && let Some((x, _)) = with
         {
-            restrict_x(&mut cost, ability, x, 0)?;
+            restrict_x(&mut cost, ability.cost(), x, 0)?;
         }
         return Ok(cost);
     }
@@ -386,7 +386,7 @@ fn changed_mana<L: Layout>(
     if t.can(Capability::SpendOnlyOnX)
         && let Some((x, _)) = with
     {
-        restrict_x(&mut cost, ability, x, reduction)?;
+        restrict_x(&mut cost, ability.cost(), x, reduction)?;
     }
     Ok(cost)
 }
@@ -405,14 +405,14 @@ fn changed_mana<L: Layout>(
 #[cold]
 pub(super) fn restrict_x<N: vellum_card::mana::SymbolCount>(
     cost: &mut ManaCost<N, N>,
-    ability: &Ability,
+    printed: &Cost,
     x: u64,
     reduction: u64,
 ) -> Result<(), Full> {
-    let Some(color) = ability.cost().spend_only_on_x() else {
+    let Some(color) = printed.spend_only_on_x() else {
         return Ok(());
     };
-    let announced = x.saturating_mul(ability.cost().mana.x.into());
+    let announced = x.saturating_mul(printed.mana.x.into());
     let needed = announced.saturating_sub(reduction).min(cost.generic.into());
     let symbols = &mut cost.symbols[color.index()];
     let total = (*symbols)

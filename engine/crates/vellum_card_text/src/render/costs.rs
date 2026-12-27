@@ -45,7 +45,10 @@ impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
-        super::words::x_spending_restriction(ability.cost(), text);
+        if let Some(color) = ability.cost().spend_only_on_x() {
+            text.push(' ');
+            text.push_str(&super::words::x_spending_restriction(color));
+        }
         let refuses_zero = ability.least_x() > 0 && !removes_one_or_more(ability);
         text.push_str(match (ability.refuses_copies(), refuses_zero) {
             (true, true) => " This ability can't be copied and X can't be 0.",
