@@ -17,9 +17,9 @@ was not found and fixed in the same session. Newest first.
   Colossus and another nonland card. The discard count skipped the Colossus
   because it had shuffled into the library. The engine now keeps the revealed
   card's characteristics and who discarded it separately from the cards an
-  effect can move. A scenario checks for two Elementals, and the
-  `discarded_by` tests compare the types of two players' discards across a
-  shared library shuffle.
+  effect can move. A scenario checks for two Elementals, and the `discarded_by`
+  tests compare the types of two players' discards across a shared library
+  shuffle.
 
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
