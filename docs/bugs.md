@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   the engine applies the layers and checks the state-based actions before it
   goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
   `library_top_condition.rs` reach.
+
 - "You may sacrifice it" sacrificed the triggering permanent even when another
   player had gained control of it in response, so Gorbag of Minas Morgul's
   controller got a card for a creature an opponent then controlled. The
@@ -25,11 +26,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
   `Objects::This`, because Soul Ransom uses it for "this Aura's controller
   sacrifices it".
+
 - Aberrant Researcher did not transform when it milled several cards and only
   some were instants or sorceries, as under The Water Crystal. The definition
   asked whether every milled card matched (`Condition::Is`), where the card asks
   whether one did. It now counts the matching cards. Guard: the card's Water
   Crystal scenario.
+
 - While "can't be the target of nongreen spells or abilities from nongreen
   sources" was being written, a green creature's ability aimed at Gaea's Revenge
   would have done nothing once that creature died in response. The colors of a
