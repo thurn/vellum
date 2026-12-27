@@ -10294,5 +10294,15 @@
     "extra": [
       "sacrificed"
     ]
+  },
+  "Sylvan Messenger": {
+    "reason": "wording",
+    "note": "The renderer says \"put all Elf cards from among them into your hand, then put the rest\" for \"put all Elf cards revealed this way into your hand and the rest\": the same cards go to the same places.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }
