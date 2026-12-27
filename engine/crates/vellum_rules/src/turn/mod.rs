@@ -35,6 +35,7 @@ use crate::table::{Capability, GameTable};
 use crate::zones::drawing;
 use untap::untap;
 use vellum_card::{RuleChange, TurnPhase};
+use vellum_kernel::effects::Skip;
 use vellum_kernel::mana_memory::Keeps;
 use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::rule_changes::RuleKind;
@@ -453,6 +454,12 @@ fn advance_plan<L: Layout>(
             end::combat_ends(s, t, sink)?;
             still_in_combat = false;
         }
+        if starts_phase && s.skip_next(Skip::Phase(TurnPhase::of(next))) {
+            let _skipped = s.remove_phase(TurnPhase::of(next));
+            // A rule for that phase alone never comes into force.
+            s.end_phase_rules();
+            continue;
+        }
         let mut skip = needs_attackers(next) && !has_attackers(s);
         if next == TurnStep::FirstStrikeDamage && !skip {
             layers::refresh(s, t, sink)?;
@@ -460,7 +467,7 @@ fn advance_plan<L: Layout>(
         }
         // A step that a rule change skips never comes, so an effect on the player's next one
         // still waits (see CR 614.10a).
-        if !skip && !rule_change::skips_step(s, t, sink, next)? && !s.skip_next_step(next) {
+        if !skip && !rule_change::skips_step(s, t, sink, next)? && !s.skip_next(Skip::Step(next)) {
             if t.can(Capability::WaitsForAddedCombat) {
                 crate::stack::delayed_triggers::drop_skipped_phases(s, t);
             }

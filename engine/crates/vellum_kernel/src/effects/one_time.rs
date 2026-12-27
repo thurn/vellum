@@ -8,18 +8,27 @@
 //! Implements: none. Stores, finds and ends the effects, which the rules apply.
 
 use crate::Bitboard;
-use vellum_card::{TurnStep, Types};
+use vellum_card::{TurnPhase, TurnStep, Types};
 
 use super::{Affects, Kinds, Payload};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 
+/// A part of the turn that an effect has a player skip.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Skip {
+    /// One step of that name.
+    Step(TurnStep),
+    /// One phase of that kind, with every step in it.
+    Phase(TurnPhase),
+}
+
 /// What an effect does the next time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OneTime {
-    /// The affected player skips the next such step of theirs.
-    SkipStep(TurnStep),
+    /// The affected player skips the next such step or phase of theirs.
+    Skip(Skip),
     /// The affected player's permanents of these types stay tapped through their next untap
     /// step.
     KeepTapped(Types),
@@ -30,19 +39,19 @@ pub enum OneTime {
 }
 
 impl<L: Layout> State<L> {
-    /// Whether an effect has the active player skip `step`, their next such step, which uses it up
-    /// (see [CR 614.10a]): "If two effects each cause a player to skip their next occurrence, that
+    /// Whether an effect has the active player skip `next`, the step or phase that is about to
+    /// begin, which uses it up (see [CR 614.10a]): "If two effects each cause a player to skip their next occurrence, that
     /// player must skip the next two; one effect will be satisfied in skipping the first
     /// occurrence, while the other will remain until another occurrence can be skipped." So the
     /// first to have begun ends. With no such effect in the game, one AND.
     ///
     /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
     #[inline]
-    pub fn skip_next_step(&mut self, step: TurnStep) -> bool {
+    pub fn skip_next(&mut self, next: Skip) -> bool {
         self.effects.kinds.0 & Kinds::ONE_TIME != 0
             && self.use_up_one_time(
                 Affects::Player(self.turn.active),
-                OneTime::SkipStep(step),
+                OneTime::Skip(next),
                 false,
             )
     }

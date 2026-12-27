@@ -9,7 +9,9 @@ use crate::target::TargetTone;
 /// adapting again helps the creature.
 pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
     match next {
-        NextTime::SkipUntapStep(player) | NextTime::KeepTapped(player, _)
+        NextTime::SkipUntapStep(player)
+        | NextTime::SkipPhase(player, _)
+        | NextTime::KeepTapped(player, _)
             if is_target_player(player, target) =>
         {
             ToneAcc::One(TargetTone::Harmful)
@@ -24,6 +26,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
             ToneAcc::One(TargetTone::Beneficial)
         }
         NextTime::SkipUntapStep(_)
+        | NextTime::SkipPhase(..)
         | NextTime::AdaptAsBare(_)
         | NextTime::KeepTapped(..)
         | NextTime::TapAndSkipUntapOf { .. } => ToneAcc::None,

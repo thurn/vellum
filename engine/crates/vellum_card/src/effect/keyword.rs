@@ -302,6 +302,14 @@ pub enum KeywordEffect {
     ///
     /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
     GainInExile(super::CardGrant),
+    /// "[Spells] gain [ability]" (see [CR 400.7a]): gives each named spell on the stack one of
+    /// the face's [`crate::Face::grants`], a static replacement ability that modifies how the
+    /// permanent the spell becomes enters the battlefield, such as bloodthirst. It ends if the
+    /// spell leaves the stack without entering, and a copy of the spell does not copy the effect
+    /// (see CR 707.2). Bloodlord of Vaasgoth.
+    ///
+    /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+    GrantSpellAbility(super::CardGrant),
     /// Links `cards` in exile to each of the permanents `to`, so that an ability of the permanent
     /// finds them as "the exiled card" ([`Objects::ExiledWithThis`]). The Oracle text doesn't say
     /// it: a token created with "When this token leaves the battlefield, return the exiled card"
@@ -461,6 +469,7 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
@@ -484,7 +493,9 @@ impl KeywordEffect {
             KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
-                NextTime::SkipUntapStep(player) | NextTime::KeepTapped(player, _),
+                NextTime::SkipUntapStep(player)
+                | NextTime::SkipPhase(player, _)
+                | NextTime::KeepTapped(player, _),
             )
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
@@ -539,6 +550,7 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
+            | KeywordEffect::GrantSpellAbility(super::CardGrant { cards: objects, .. })
             | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
                 objects: Some(objects),
@@ -646,7 +658,9 @@ impl KeywordEffect {
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
-            | KeywordEffect::NextTime(NextTime::SkipUntapStep(player))
+            | KeywordEffect::NextTime(
+                NextTime::SkipUntapStep(player) | NextTime::SkipPhase(player, _),
+            )
             | KeywordEffect::Populate { player }
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
@@ -683,6 +697,7 @@ impl KeywordEffect {
             | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
@@ -745,6 +760,7 @@ impl KeywordEffect {
             | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)

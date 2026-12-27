@@ -49,9 +49,8 @@ impl Scope<'_> {
             }
             Effect::Keyword(crate::KeywordEffect::ExtraTurn(extra)) => self.turn_with_rule(extra),
             Effect::Keyword(crate::KeywordEffect::Ante(_)) => self.only_for_ante(),
-            Effect::Keyword(crate::KeywordEffect::GainInExile(given)) => {
-                self.gained_in_exile(given)
-            }
+            Effect::Keyword(crate::KeywordEffect::GainInExile(g)) => self.gained_in_exile(g),
+            Effect::Keyword(crate::KeywordEffect::GrantSpellAbility(g)) => self.gained_by_spell(g),
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)

@@ -208,8 +208,8 @@ impl Ctx {
                      haste.)"
                 )]
             }
-            // "It gains "At the beginning of your upkeep, ...""
-            KeywordEffect::GainInExile(given) => {
+            // "It gains "At the beginning of your upkeep, ..."" or "it gains bloodthirst 3"
+            KeywordEffect::GainInExile(given) | KeywordEffect::GrantSpellAbility(given) => {
                 let what = self.objects(given.cards);
                 let gain = if self.is_plural(given.cards) {
                     "gain"
@@ -245,6 +245,17 @@ impl Ctx {
             KeywordEffect::NextTime(NextTime::SkipUntapStep(player)) => {
                 vec![self.clause(player, ("skip", "skips"), |c| {
                     format!("{} next untap step", c.possessive(player))
+                })]
+            }
+            KeywordEffect::NextTime(NextTime::SkipPhase(player, phase)) => {
+                let phase = match phase {
+                    vellum_card::TurnPhase::Beginning => "beginning phase",
+                    vellum_card::TurnPhase::Main => "main phase",
+                    vellum_card::TurnPhase::Combat => "combat phase",
+                    vellum_card::TurnPhase::Ending => "ending phase",
+                };
+                vec![self.clause(player, ("skip", "skips"), |c| {
+                    format!("{} next {phase}", c.possessive(player))
                 })]
             }
             KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {

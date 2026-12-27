@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange, TurnStep};
+use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -76,7 +76,7 @@ pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
 pub use next_draw::{NextDraw, NextDrawAt};
 pub use on::EffectsOn;
-pub use one_time::OneTime;
+pub use one_time::{OneTime, Skip};
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, Plays, SpendAs};
 pub use prevention::{
     ChosenSource, FilterAt, LinkedRider, PlayerRider, ReturnRider, Shield, ShieldAt, ShieldFilter,
@@ -203,8 +203,8 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing by itself: keeps the copiable values of the permanent chosen as this one
     /// entered, as they were then ([`entry_choice`]).
     EntryChoice(Permanent<L>, Copiable<L>),
-    /// The player skips their next such step ([`State::skip_next_step`]).
-    SkipNextStep(Seat, TurnStep),
+    /// The player skips their next such step or phase ([`State::skip_next`]).
+    SkipNext(Seat, Skip),
     /// Permanents of these types the player controls during their next untap step stay tapped
     /// (see CR 502.3). The effect names the player because control can change before the step.
     KeepTapped(Seat, vellum_card::Types),
@@ -713,7 +713,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Replacing(..)
                 | Continuous::ReplacingAbout(..)
                 | Continuous::NextDraw(..)
-                | Continuous::SkipNextStep(..)
+                | Continuous::SkipNext(..)
                 | Continuous::KeepTapped(..)
                 | Continuous::NextAdaptAsBare(_)
                 | Continuous::KeepObjectTapped(..)

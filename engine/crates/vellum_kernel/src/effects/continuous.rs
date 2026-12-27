@@ -37,7 +37,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Replacing(player, _)
             | Continuous::ReplacingAbout(player, ..)
             | Continuous::NextDraw(player, _)
-            | Continuous::SkipNextStep(player, _)
+            | Continuous::SkipNext(player, _)
             | Continuous::KeepTapped(player, _)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::PlayerRuleWith(player, ..)
@@ -83,7 +83,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
-            Continuous::SkipNextStep(_, step) => Payload::OneTime(OneTime::SkipStep(step)),
+            Continuous::SkipNext(_, skip) => Payload::OneTime(OneTime::Skip(skip)),
             Continuous::KeepTapped(_, types) => Payload::OneTime(OneTime::KeepTapped(types)),
             Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
             Continuous::KeepObjectTapped(_, player) => {

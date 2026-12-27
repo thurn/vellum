@@ -40,3 +40,31 @@ pub(super) fn instruction<L: Layout>(
     }
     Ok(Outcome::acted_on(run.state(), gained))
 }
+
+/// [`KeywordEffect::GrantSpellAbility`](vellum_card::KeywordEffect::GrantSpellAbility): "it gains
+/// [ability]", of each spell that `cards` names on the stack. The permanent the spell becomes
+/// keeps what it gained (see CR 400.7a), so the ability can modify how that permanent enters. The
+/// entry ends as the spell leaves the stack (see CR 400.7), after its entering replacements have
+/// been read (`replacement::entering`). A spell that has already left the stack gains nothing.
+#[cold]
+#[inline(never)]
+pub(super) fn grant_spell<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    CardGrant { cards, grant }: CardGrant,
+) -> Result<Outcome<L>, Full> {
+    let named = run.scene().objects(cards);
+    let mut gained = Bitboard::EMPTY;
+    for slot in named.sorted(|slot| slot) {
+        if run.state().object(slot).zone() != Zone::Stack {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let entry = &resolution.entry;
+        let card = entry.card();
+        let grant = GrantRef::<L>::on_face(game.table, card, entry.face(), grant).grant;
+        let given = Continuous::CardAbility(game.state.object_ref(slot), grant);
+        game.state.start_effect(card, given, Duration::Indefinite)?;
+        gained.insert(slot);
+    }
+    Ok(Outcome::acted_on(run.state(), gained))
+}

@@ -21,10 +21,10 @@ use crate::table::GameTable;
 use super::{Kinds, Payload};
 
 impl<L: Layout> State<L> {
-    /// The grants resolved effects gave the card in `slot`, in the order they began. With none
-    /// live, one AND.
+    /// The grants resolved effects gave the card or spell in `slot`, in the order they began. With
+    /// none live, one AND.
     #[inline]
-    fn resolved_card_grants(&self, slot: L::Slot) -> impl Iterator<Item = GrantRef<L>> + '_ {
+    pub fn resolved_card_grants(&self, slot: L::Slot) -> impl Iterator<Item = GrantRef<L>> + '_ {
         (self.effects.of(Kinds::CARD_ABILITY).iter()).filter_map(move |e| {
             let of = e.affected.as_object()?;
             let Payload::CardAbility(grant) = e.payload else {

@@ -458,3 +458,42 @@ pub(super) fn sunburst<L: Layout>(
     let colors = cast_colors(s, slot);
     (colors > 0).then(|| (kind, colors.into()))
 }
+
+/// Applies static replacement abilities granted to the spell in `slot` while it was on the stack
+/// (see CR 400.7a), such as bloodthirst granted by Bloodlord of Vaasgoth. Only objects entering
+/// from the stack carry spell grants; multiple instances apply independently (see CR 702.54a).
+#[cold]
+#[inline(never)]
+pub(super) fn spell_grants<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    controller: Seat,
+    entry: &mut Entry<L>,
+) -> Result<(), Full> {
+    if s.object(slot).zone() != crate::state::Zone::Stack {
+        return Ok(());
+    }
+    for grant in s.resolved_card_grants(slot) {
+        let ability = grant.ability(t);
+        let Some(replacement) = ability.replacement() else {
+            continue;
+        };
+        if replacement.replaces != Replaced::ThisEnters {
+            continue;
+        }
+        if ability.condition().is_some()
+            && !super::condition::holds(s, t, slot, controller, entry, ability)
+        {
+            continue;
+        }
+        match replacement.rewrite {
+            Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
+                entry.enters_with(kind, n.into())?;
+            }
+            _ => continue,
+        }
+        crate::coverage::hit(ability);
+    }
+    Ok(())
+}
