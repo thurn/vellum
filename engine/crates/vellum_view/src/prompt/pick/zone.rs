@@ -57,8 +57,9 @@ impl Objects {
     ///   ([CR 701.62a](https://yawgatog.com/resources/magic-rules/#R70162a): "Look at the top
     ///   two cards of your library. Manifest one of them").
     ///
-    /// A lone card a look or a search can take opens picked, except an optional exile
-    /// from the player's own hand. The cards of an opening hand that can act open picked
+    /// An optional search starts empty even with a single match. A lone card in a mandatory
+    /// search or a look opens picked, except an optional exile from the player's own hand.
+    /// The cards of an opening hand that can act open picked
     /// all, as Arena's "Opening Hand Actions" says: "You will take all available opening hand
     /// actions unless you deselect them." (`FHDdnadkX70 4:51.5`, `Jid9FrYiQSs 23:25.0`).
     pub(super) fn from_zone<L: Layout>(
@@ -108,13 +109,17 @@ impl Objects {
         let tabs = (searched && !exiles)
             .then(|| Tabs::zones(table, &tray))
             .flatten();
+        let optional = ends || opens == Opens::Whether;
         let optional_hand_exile = own_hand
             && purpose == Purpose::Look
             && table.record.places[0] == Place::Exile
-            && (ends || opens == Opens::Whether);
-        let lone = matches!(purpose, Purpose::Look | Purpose::Search)
-            && takes.len() == 1
-            && !optional_hand_exile;
+            && optional;
+        let lone = takes.len() == 1
+            && match purpose {
+                Purpose::Look => !optional_hand_exile,
+                Purpose::Search => !optional,
+                _ => false,
+            };
         let pile = (opens == Opens::Picks && exile_cost && in_graveyard && types_need.is_none())
             .then(|| Pile::of(table, &cards));
         let type_picks = type_picks(table, purpose, types_need, &takes);
@@ -138,11 +143,7 @@ impl Objects {
             tabs,
             type_picks,
             types_need,
-            least: if ends || opens == Opens::Whether {
-                0
-            } else {
-                most
-            },
+            least: if optional { 0 } else { most },
             most,
             picked: opens_picked(purpose, lone, &takes),
             opens,
