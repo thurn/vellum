@@ -10195,5 +10195,17 @@
     "card": "Nissa, Worldwaker",
     "scenario": "generated 47: untap a tapped permanent on the battlefield",
     "gap": "Vellum picks one of two identical Forests without asking, so the exporter queues no skip, and XMage still asks for up to three more targets. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Council of the Absolute",
+    "scenario": "generated 2: cast a nonmatching spell on the battlefield",
+    "gap": "The scenario starts with Council of the Absolute on the battlefield. XMage asks for its as-enters card name while the board is set up, and the exporter scripts no answer (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Uncovered Clues",
+    "scenario": "generated 28: take the last of 4 cards looked at from hand",
+    "gap": "Vellum takes the one instant among the four cards through an \"up to two\" choice. XMage's class asks for both in one selection, the exporter's single answer does not put the card into XMage's hand, and XMage ends with 3 cards where Vellum has 4. Forge passes the scenario."
   }
 ]

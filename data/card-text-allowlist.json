@@ -10669,5 +10669,55 @@
       "activated",
       "triggered"
     ]
+  },
+  "Boros Battleshaper": {
+    "reason": "wording",
+    "note": "The renderer prints the attack requirement, the block requirement and the restriction as separate sentences that each last until end of combat, which is what \"this combat\" says.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Melek, Izzet Paragon": {
+    "reason": "wording",
+    "note": "A card in your library is one you own, so \"a spell you own from library\" is a spell cast from your library.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
+  },
+  "Ral Zarek": {
+    "reason": "wording",
+    "note": "\"For each flip you win, take an extra turn that many times\" takes one extra turn for each of the five coins that comes up heads, and \"Ral\" is the card's short name.",
+    "missing": [
+      "come",
+      "head",
+      "up"
+    ],
+    "extra": [
+      "many",
+      "ral",
+      "time",
+      "win",
+      "you"
+    ]
+  },
+  "Uncovered Clues": {
+    "reason": "wording",
+    "note": "Choosing up to two cards includes choosing none, which is \"you may reveal up to two\", and the cards put into your hand are the revealed ones.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
+  },
+  "Voice of Resurgence": {
+    "reason": "wording",
+    "note": "The renderer prints the opponent's-spell trigger and the dies trigger as two sentences, each creating the same token.",
+    "missing": [],
+    "extra": [],
+    "order": "create -> create, create"
   }
 }
