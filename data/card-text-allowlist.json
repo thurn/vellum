@@ -12556,5 +12556,79 @@
       "greatest"
     ],
     "order": "look -> look, look"
+  },
+  "Boggart Forager": {
+    "reason": "wording",
+    "note": "A player can shuffle only their own library, so the target player shuffling is shuffling their library.",
+    "missing": [
+      "library"
+    ],
+    "extra": []
+  },
+  "Burrenton Forge-Tender": {
+    "reason": "wording",
+    "note": "Preventing what the chosen red source would deal to each permanent and each player is preventing all damage it would deal.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt",
+      "permanent",
+      "player"
+    ],
+    "order": "sacrifice, deal -> sacrifice"
+  },
+  "Cairn Wanderer": {
+    "reason": "wording",
+    "note": "Landwalk is listed as each basic land type's landwalk, which are all the landwalks the game has.",
+    "missing": [
+      "landwalk"
+    ],
+    "extra": [
+      "forestwalk",
+      "islandwalk",
+      "mountainwalk",
+      "plainswalk",
+      "swampwalk"
+    ]
+  },
+  "Gaddock Teeg": {
+    "reason": "wording",
+    "note": "A rule that each player can't cast a spell is the same as the spell not being able to be cast.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Lairwatch Giant": {
+    "reason": "wording",
+    "note": "Triggering on a block while two or more creatures are blocked by it is triggering when it blocks two or more creatures.",
+    "missing": [],
+    "extra": [
+      "blocked",
+      "while"
+    ]
+  },
+  "Spellstutter Sprite": {
+    "reason": "wording",
+    "note": "Mana value less than or equal to the number of Faeries is mana value X or less, where X is that number.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Thieving Sprite": {
+    "reason": "wording",
+    "note": "The target player picks as many cards from their hand as you control Faeries and reveals them, then you choose one and that player, who owns it, discards it.",
+    "missing": [
+      "faery"
+    ],
+    "extra": [
+      "1",
+      "faerie",
+      "owner"
+    ]
   }
 }
