@@ -67,6 +67,7 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         | Bring::WishOrExile { .. }
         | Bring::ExileUntilCastOne { .. }
         | Bring::SizedTokensArriving(..)
+        | Bring::TokenWithStats { .. }
         | Bring::PlayFromOutsideThisTurn
         | Bring::ExchangeHandAndLibrary(_) => {}
     }

@@ -14,7 +14,7 @@
 //! such thing ([`State::off_board`]), and no game is rebuilt from it.
 
 use serde::{Deserialize, Serialize};
-use vellum_engine::additions::Addition;
+use vellum_engine::additions::{Addition, DefinedStat};
 use vellum_engine::card::{CastingKind, CastingKinds, ExceptIx, Types};
 
 use crate::save::ZoneName;
@@ -246,6 +246,17 @@ pub struct Exception {
     pub face: Face,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub except: Option<u8>,
+    /// A token's defined power or toughness, in place of an exception a card lists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defined: Option<Defined>,
+}
+
+/// A power or toughness that the effect creating a token defined.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Defined {
+    Power(i8),
+    Toughness(i8),
 }
 
 impl Exception {
@@ -253,16 +264,36 @@ impl Exception {
     pub(crate) fn of<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> Vec<Exception> {
         s.copiable(slot)
             .additions()
-            .map(|a| Exception {
-                card: t.def(a.card()).name.to_owned(),
-                face: Face::of(a.face()),
-                except: a.except().map(ExceptIx::get),
+            .map(|a| match a.defined_value() {
+                // It names no card.
+                Some((stat, value)) => Exception {
+                    card: String::new(),
+                    face: Face::default(),
+                    except: None,
+                    defined: Some(match stat {
+                        DefinedStat::Power => Defined::Power(value),
+                        DefinedStat::Toughness => Defined::Toughness(value),
+                    }),
+                },
+                None => Exception {
+                    card: t.def(a.card()).name.to_owned(),
+                    face: Face::of(a.face()),
+                    except: a.except().map(ExceptIx::get),
+                    defined: None,
+                },
             })
             .collect()
     }
 
     /// The addition this names in the game of table `t`.
     fn addition<C: vellum_engine::CardId>(&self, t: &GameTable) -> Result<Addition<C>, String> {
+        if let Some(defined) = self.defined {
+            let (stat, value) = match defined {
+                Defined::Power(value) => (DefinedStat::Power, value),
+                Defined::Toughness(value) => (DefinedStat::Toughness, value),
+            };
+            return Ok(Addition::defined(stat, i64::from(value)));
+        }
         let ix = game_index(t, &self.card)?;
         let face = self.face.ix();
         let lists = t.def(ix).faces.get(usize::from(face.get()));

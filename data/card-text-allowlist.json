@@ -726,6 +726,16 @@
       "1"
     ]
   },
+  "Identity Thief": {
+    "reason": "wording",
+    "note": "The renderer says \"return that card\" for the delayed return, and the card it returns is the one the same ability exiled.",
+    "missing": [
+      "battlefield",
+      "card",
+      "exiled"
+    ],
+    "extra": []
+  },
   "Cloud of Darkness": {
     "reason": "wording",
     "note": "The renderer states the count in place of X: -1/-1 for each permanent card in your graveyard is -X/-X with X that count, fixed as the ability resolves.",

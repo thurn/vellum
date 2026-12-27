@@ -89,6 +89,23 @@ impl Ctx {
         })
     }
 
+    /// "Create a black Zombie creature token with power equal to that card's power and toughness
+    /// equal to that card's toughness" ([`crate::Bring::TokenWithStats`]).
+    pub(in crate::render) fn token_with_stats(
+        &mut self,
+        token: &'static CardDef,
+        from: crate::Objects,
+    ) -> String {
+        // The token's printed size is not the one it gets, so none is said.
+        let token = self.sized_tokens(token, Amount::Fixed(1), "", Some("_"));
+        let token = token.replacen("_ ", "", 1);
+        let card = self.objects(from);
+        format!(
+            "create {token} with power equal to {card}'s power and toughness equal to \
+             {card}'s toughness"
+        )
+    }
+
     /// "A Spellgorger Weird token". CR 111.3: "The spell or ability that creates a token may
     /// define the values of any number of characteristics for the token." A card that says
     /// only its name leaves them to the token the set prints.

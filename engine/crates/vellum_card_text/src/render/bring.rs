@@ -38,6 +38,9 @@ impl Ctx {
             Bring::SizedTokensArriving(sized, arrival) => {
                 vec![self.sized_tokens_arriving(sized, *arrival)]
             }
+            Bring::TokenWithStats { token, from } => {
+                vec![self.token_with_stats(token, from)]
+            }
             Bring::ReturnCountedByType { put, only } => {
                 let returned = self.put_onto(&PutOnto {
                     counters: &[],

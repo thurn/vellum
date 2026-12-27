@@ -4,6 +4,7 @@
 use super::operands::Operands;
 use super::{Arrival, Effect, Objects, Players, PutOnto, SizedTokens};
 use crate::characteristics::Types;
+use crate::definition::CardDef;
 use crate::counter::CounterKind;
 use crate::filter::Filter;
 
@@ -69,6 +70,18 @@ pub enum Bring {
         put: &'static PutOnto,
         only: &'static [(CounterKind, Types)],
     },
+    /// "Create one token with base power and toughness independently read from the specified
+    /// card": "create a black Zombie creature token with power equal to that card's power and
+    /// toughness equal to that card's toughness". The two numbers are read once, from the card as
+    /// it last was where an instruction before moved it from, and are copiable values of the token
+    /// ([CR 111.3]): "The characteristic values defined this way are the token's copiable
+    /// values." Soul Separator.
+    ///
+    /// [CR 111.3]: https://yawgatog.com/resources/magic-rules/#R1113
+    TokenWithStats {
+        token: &'static CardDef,
+        from: Objects,
+    },
 }
 
 impl Bring {
@@ -94,7 +107,8 @@ impl Bring {
             | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
             | Bring::PlayFromOutsideThisTurn
-            | Bring::ExchangeHandAndLibrary(_) => None,
+            | Bring::ExchangeHandAndLibrary(_)
+            | Bring::TokenWithStats { .. } => None,
         }
     }
 
@@ -120,6 +134,7 @@ impl Bring {
                 others: put.under.as_ref(),
                 ..Operands::of_objects(&put.objects)
             },
+            Bring::TokenWithStats { from, .. } => Operands::of_objects(from),
             Bring::ExileUntilLeaves { objects, anchor } => Operands {
                 to: Some(anchor),
                 ..Operands::of_objects(objects)
