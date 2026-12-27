@@ -523,7 +523,7 @@ fn a_stack_item_leaves_every_tapped_creature_under_it_reachable() {
 }
 
 #[test]
-fn opponent_lands_clear_the_graveyard_on_a_phone() {
+fn opponent_lands_clear_the_graveyard_and_accept_presses() {
     let side = Side::OPPONENT;
     for count in [5, 14] {
         let mut view = ViewBuilder::new();
