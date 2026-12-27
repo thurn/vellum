@@ -203,9 +203,8 @@ fn all_pass<L: Layout>(
 /// or sorcery card stays where it is (CR 400.4a). The outcome is the permanents they are.
 ///
 /// A linked instruction has each permanent remember the ability's source
-/// ([`LinkKind::PutOntoBattlefieldWith`]), while that source is still the object whose ability
-/// this is: Animate Dead's "enchant creature put onto the battlefield with this Aura" and
-/// "that creature" read it.
+/// ([`LinkKind::PutOntoBattlefieldWith`]), also once that source has left: Animate Dead's
+/// "enchant creature put onto the battlefield with this Aura" and "that creature" read it.
 ///
 /// With `host`, each card enters attached to a permanent that filter accepts, which the player
 /// chooses before any moves ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached),

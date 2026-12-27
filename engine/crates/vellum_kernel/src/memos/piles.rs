@@ -15,6 +15,38 @@ impl<L: Layout> State<L> {
         self.memos.kinds.0 & Kinds::PART_OF != 0
     }
 
+    /// `objects` with the other cards of each merged or melded permanent among them: what an
+    /// instruction that moves them finds once they have moved (see [CR 713.8c]): "If an effect
+    /// can find the new object that a melded permanent becomes as it leaves the battlefield, it
+    /// finds both cards." The same holds of a merged permanent (see [CR 731.3c]): "it finds all
+    /// of those objects." Read before the move. One AND while no permanent is made of several
+    /// cards.
+    ///
+    /// [CR 713.8c]: https://yawgatog.com/resources/magic-rules/#R7138c
+    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
+    #[inline]
+    pub fn with_piles(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        if self.has_piles() {
+            self.with_piles_now(objects)
+        } else {
+            objects
+        }
+    }
+
+    /// The rare path of [`State::with_piles`], out of line.
+    #[cold]
+    #[inline(never)]
+    fn with_piles_now(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        objects.fold(objects, |found, slot| {
+            if self.object(slot).on_battlefield() {
+                self.pile(slot)
+                    .fold(found, |found, card| found | Bitboard::single(card))
+            } else {
+                found
+            }
+        })
+    }
+
     /// The cards in exile that went there together from one merged or melded permanent,
     /// with the card in `slot` among them ([`Memo::ExiledFromPileOf`]): `slot` alone for any
     /// other card. The permanent's own card is among them only while it is the object that
@@ -25,6 +57,18 @@ impl<L: Layout> State<L> {
             return Bitboard::single(slot);
         }
         self.exiled_together_now(slot)
+    }
+
+    /// `exiled`, cards in exile, with every card that went there together with one of them
+    /// ([`State::exiled_together`]). One AND while no such card is in exile.
+    #[inline]
+    pub fn all_exiled_together(&self, exiled: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_FROM_PILE == 0 {
+            return exiled;
+        }
+        exiled.fold(Bitboard::EMPTY, |all, slot| {
+            all | self.exiled_together_now(slot)
+        })
     }
 
     /// The rare path of [`State::exiled_together`], out of line.

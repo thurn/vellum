@@ -2095,5 +2095,30 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Currency Converter",
+    "scenario": [
+      "a card exiled by an ability whose source has left is exiled with that ",
+      "source"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge's last ability finds no card and makes no Treasure once the ",
+      "Converter was destroyed before the card was exiled. ",
+      "SpellAbilityEffect.handleExiledWith adds a card to its source's list ",
+      "only while that source is in play, but the cause was not traced ",
+      "further."
+    ],
+    "cr": [
+      "CR 607.2a (https://yawgatog.com/resources/magic-rules/#R6072a): \"If ",
+      "an object has an activated or triggered ability printed on it that ",
+      "instructs a player to exile one or more cards and an ability printed ",
+      "on it that refers either to 'the exiled cards' or to cards 'exiled ",
+      "with [this object],' these abilities are linked. The second ability ",
+      "refers only to cards in the exile zone that were put there as a result ",
+      "of an instruction to exile them in the first ability.\""
+    ]
   }
 ]

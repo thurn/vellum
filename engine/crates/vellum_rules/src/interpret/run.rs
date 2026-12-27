@@ -790,37 +790,10 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             .keep_destroyed(self.game.state, destroyed, refs);
     }
 
-    /// `objects` with the other cards of each merged or melded permanent among them: what an
-    /// instruction that moves them finds once they have moved (see [CR 713.8c]): "If an effect
-    /// can find the new object that a melded permanent becomes as it leaves the battlefield, it
-    /// finds both cards." The same holds of a merged permanent (see [CR 731.3c]): "it finds all
-    /// of those objects." Read before the move. One AND while no permanent is made of several
-    /// cards.
-    ///
-    /// [CR 713.8c]: https://yawgatog.com/resources/magic-rules/#R7138c
-    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
+    /// [`State::with_piles`](crate::state::State::with_piles), read before the move.
     #[inline]
     pub(crate) fn with_piles(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-        if self.game.state.has_piles() {
-            self.with_piles_now(objects)
-        } else {
-            objects
-        }
-    }
-
-    /// The rare path of [`Run::with_piles`], out of line.
-    #[cold]
-    #[inline(never)]
-    fn with_piles_now(&self, objects: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
-        let s = &*self.game.state;
-        objects.fold(objects, |found, slot| {
-            if s.object(slot).on_battlefield() {
-                s.pile(slot)
-                    .fold(found, |found, card| found | Bitboard::single(card))
-            } else {
-                found
-            }
-        })
+        self.game.state.with_piles(objects)
     }
 
     /// The outcome of an instruction that moved `permanents` off the battlefield: those that
