@@ -614,6 +614,46 @@ pub(super) fn count_others<L: Layout>(
     count_permanents(s, t, filter, false, by) - usize::from(itself)
 }
 
+/// "The number of [kind] counters on [permanents]": those on each permanent that `filter` accepts,
+/// each token of a stack counted.
+pub(super) fn count_counters<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    filter: Filter,
+    kind: vellum_card::CounterKind,
+    by: Reader,
+) -> usize {
+    (0..s.battlefield().len())
+        .filter(|&i| passes(s, t, filter, i, by))
+        .map(|i| s.counters_on_each(s.battlefield()[i], kind))
+        .fold(0, usize::saturating_add)
+}
+
+/// "The number of [kind] counters on other [permanents]": those on each permanent that the filter
+/// accepts except `that`, or except one token of its stack.
+#[cold]
+#[inline(never)]
+pub(super) fn count_others_counters<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    (filter, kind): (Filter, vellum_card::CounterKind),
+    that: L::Slot,
+    by: Reader,
+) -> usize {
+    (0..s.battlefield().len())
+        .filter(|&i| passes(s, t, filter, i, by))
+        .map(|i| {
+            let slot = s.battlefield()[i];
+            let counters = s.counters_on_each(slot, kind);
+            if slot != that {
+                return counters;
+            }
+            let stacked = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
+            counters - counters / stacked.max(1)
+        })
+        .fold(0, usize::saturating_add)
+}
+
 /// "[Permanents] attached to it": the permanents attached to `host` that every other of `parts`
 /// accepts, each token of a stack counted.
 #[cold]

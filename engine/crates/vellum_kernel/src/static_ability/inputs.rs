@@ -349,18 +349,17 @@ fn amount_mentions(amount: &Amount, mentions: fn(vellum_card::Filter) -> bool) -
 }
 
 /// Whether the layers' reading of `amount` counts the counters on the permanents a filter
-/// accepts ([`Amount::Counters`] of [`Objects::All`]), or those on the permanent that the one
-/// with the ability is attached to ([`Amount::AllCounters`] of [`Objects::AttachedTo`]).
+/// accepts, on each permanent the ability affects or on the one that its own is attached to.
 fn counts_others_counters(amount: &Amount) -> bool {
     let mut found = false;
     amount.walk(&mut |node| {
-        found |= matches!(
-            node,
-            vellum_card::Node::Amount(
-                Amount::Counters(Objects::All { .. } | Objects::Those, _)
-                    | Amount::AllCounters(Objects::AttachedTo)
-            )
-        );
+        use Objects::{All, AttachedTo, ExceptThose, Those};
+        if let vellum_card::Node::Amount(amount) = node {
+            found |= matches!(
+                amount,
+                Amount::Counters(All { .. } | Those | ExceptThose(_), _)
+            ) || matches!(amount, Amount::AllCounters(AttachedTo));
+        }
     });
     found
 }

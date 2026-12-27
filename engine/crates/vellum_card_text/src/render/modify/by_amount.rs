@@ -173,6 +173,11 @@ impl Ctx {
             return format!("+1/+1 {each}");
         }
         if let Amount::Counters(objects, kind) = power {
+            // "+1/+1 for each +1/+1 counter on other creatures you control".
+            if let Objects::ExceptThose(_) = objects {
+                let others = self.counted_objects(objects);
+                return format!("+1/+1 for each {} counter on {others}", kind.name());
+            }
             return format!(
                 "+1/+1 for each {} counter on {}",
                 kind.name(),

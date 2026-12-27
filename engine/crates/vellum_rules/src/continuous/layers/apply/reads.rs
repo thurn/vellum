@@ -88,7 +88,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 | Objects::ExceptThose(&Objects::All { filter, .. })),
             )
             | Amount::UnlockedDoors(&Objects::All { filter, .. })
-            | Amount::Counters(Objects::All { filter, .. }, _)
+            | Amount::Counters(
+                Objects::All { filter, .. } | Objects::ExceptThose(&Objects::All { filter, .. }),
+                _,
+            )
             | Amount::Greatest(
                 Stat::ManaValue,
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),

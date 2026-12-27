@@ -43,7 +43,16 @@ fn amounts_that_the_layers_read_render_as_oracle_text() {
             CounterKind::PlusOne,
         ))],
     );
+    const ON_OTHERS: Amount = Amount::Counters(
+        Objects::ExceptThose(&permanents(Filter::All(&[creature(), yours()]))),
+        CounterKind::PlusOne,
+    );
+    static OTHERS: LayerSpec = this(None, &[Modification::plus_pt_by(&ON_OTHERS, &ON_OTHERS)]);
     let render = |spec| render_ability(&Ability::static_ability(spec));
+    assert_eq!(
+        render(&OTHERS),
+        "This permanent gets +1/+1 for each +1/+1 counter on other creatures you control."
+    );
     assert_eq!(
         render(&EACH),
         "Each creature you control gets +1/+1 for each of its creature types, to a maximum of 10."

@@ -238,10 +238,13 @@ impl Ctx {
                 said = at + count;
                 continue;
             }
-            if let Some((types, start, count)) = &joined {
-                if at == *start {
-                    predicates.push(types.clone());
-                    said = start + count;
+            if let Some(joined) = &joined {
+                if at == joined.start {
+                    predicates.push(joined.text.clone());
+                    said = at + joined.count;
+                    continue;
+                }
+                if joined.says_colors && matches!(modification, Modification::SetColorWords(_)) {
                     continue;
                 }
                 if let Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_)) = modification {
@@ -760,11 +763,16 @@ pub(super) fn sizes_vary(modifications: &[Modification]) -> bool {
 fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
     let has = |part: fn(&Modification) -> bool| modifications.iter().any(part);
     let gains = has(|m| matches!(m, Modification::AddKeywords(_)));
+    // "Until end of turn, target creature you control becomes a blue Dragon Illusion with base
+    // power and toughness 4/4, loses all abilities, and gains flying."
+    let becomes_another = has(|m| matches!(m, Modification::SetSubtypeWord(_)))
+        && has(|m| matches!(m, Modification::SetBasePt(..)))
+        && has(|m| matches!(m, Modification::LoseAllAbilities));
     match duration {
         // "Until end of turn, target creature becomes an artifact ... and gains
         // indestructible" and "Until end of turn, Angels you control gain "{T}: ...""
         Duration::EndOfTurn => {
-            gains && (becomes_a_subtype(modifications)
+            gains && (becomes_another || becomes_a_subtype(modifications)
                 || has(|m| matches!(m, Modification::AddTypes(_))))
                 // "Until end of turn, creatures you control have base power and toughness
                 // X/X, where X is ...".

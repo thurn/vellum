@@ -239,8 +239,9 @@ pub(crate) fn reads_player_counters(spec: &LayerSpec) -> bool {
 /// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
 /// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
 /// affects, and so does "for each other creature you control with the same name as that creature"
-/// ([`namesakes`]), "for each Equipment attached to it" ([`attached_to_it`]) and "the number of
-/// other Skeletons you control" ([`others_than_it`]).
+/// ([`namesakes`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
+/// other Skeletons you control" and "for each +1/+1 counter on other creatures you control"
+/// ([`others_than_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
@@ -367,7 +368,7 @@ fn reads_member(amount: &Amount) -> bool {
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
                 | Amount::AttacksThisTurn(Objects::Those)
-                | Amount::Counters(Objects::Those, _)
+                | Amount::Counters(Objects::Those | Objects::ExceptThose(_), _)
         ) || matches!(amount, Amount::Count(objects) if counted_for_each(objects, &|_| true).is_some())
     }
 }
@@ -418,6 +419,13 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             },
             _,
         ) if read_when(filter, settled) => Ok(()),
+        // "For each +1/+1 counter on other creatures you control", other than the permanent
+        // the ability affects.
+        Amount::Counters(objects, _)
+            if others_than_it(&objects).is_some_and(|filter| read_when(filter, settled)) =>
+        {
+            Ok(())
+        }
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The
         // counters on the permanent with the ability ("for each +1/+1 counter on this

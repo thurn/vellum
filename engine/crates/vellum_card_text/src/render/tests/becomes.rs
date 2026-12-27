@@ -272,3 +272,72 @@ fn an_enchantment_becomes_an_aura_with_the_enchant_ability_it_grants_itself() {
         "{text}"
     );
 }
+
+/// Dance of the Skywise.
+#[test]
+fn a_creature_that_becomes_two_other_types_keeps_its_color_and_size_in_one_phrase() {
+    static FOUR: Amount = Amount::Fixed(4);
+    static ABILITIES: [Ability; 1] =
+        [
+            Ability::activated(crate::Cost::mana(crate::mana::mana("{1}")))
+                .target(&TargetSpec::creature())
+                .effect(&modify(
+                    target(),
+                    &[
+                        Modification::SetColors(Colors::BLUE),
+                        Modification::SetSubtype(Subtype::Dragon),
+                        Modification::AddSubtype(Subtype::Illusion),
+                        Modification::LoseAllAbilities,
+                        Modification::SetBasePt(&FOUR, &FOUR),
+                        Modification::AddKeywords(Keywords::FLYING),
+                    ],
+                    Duration::EndOfTurn,
+                )),
+        ];
+    let said = text(Types::CREATURE, &ABILITIES);
+    assert!(
+        said.ends_with(
+            "Until end of turn, target creature becomes a blue Dragon Illusion with base power \
+             and toughness 4/4, loses all abilities, and gains flying."
+        ),
+        "{said}"
+    );
+}
+
+/// Myth Realized.
+#[test]
+fn an_enchantment_that_becomes_a_creature_gains_its_size_last() {
+    use crate::CounterKind;
+    static LORE: Amount = Amount::Counters(Objects::This, CounterKind::Lore);
+    static ABILITIES: [Ability; 1] =
+        [
+            Ability::activated(crate::Cost::mana(crate::mana::mana("{1}"))).effect(&modify(
+                this(),
+                &[
+                    Modification::AddTypes(Types::CREATURE),
+                    Modification::AddSubtype(Subtype::Monk),
+                    Modification::AddSubtype(Subtype::Avatar),
+                    Modification::grant(0),
+                ],
+                Duration::EndOfTurn,
+            )),
+        ];
+    static SIZE: [Ability; 1] = [Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: &[Modification::SetBasePt(&LORE, &LORE)],
+    })];
+    let face = Box::leak(Box::new([Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&ABILITIES)
+        .grants(&SIZE)]));
+    let said = render(Box::leak(Box::new(one_face("Test Card", face))));
+    assert!(
+        said.ends_with(
+            "Until end of turn, this enchantment becomes a Monk Avatar creature in addition to \
+             its other types and gains \"This creature's power and toughness are each equal to \
+             the number of lore counters on it.\""
+        ),
+        "{said}"
+    );
+}

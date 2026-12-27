@@ -29,6 +29,14 @@ impl Ctx {
                     "it's still a land".to_owned(),
                 ];
             }
+            // "Until end of turn, this enchantment becomes a Monk Avatar creature in addition to its
+            // other types and gains "[ability]"".
+            if duration == Duration::EndOfTurn
+                && text.ends_with('"')
+                && text.contains(" and gains \"")
+            {
+                return vec![format!("until end of turn, {text}")];
+            }
             let still = match (still_land, objects) {
                 (false, _) => "",
                 (true, Objects::Target(_)) => " that's still a land",

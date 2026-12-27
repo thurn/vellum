@@ -9,15 +9,26 @@ use crate::effect::{Amount, Effect, Objects};
 use crate::filter::Filter;
 use crate::{Subtype, TargetKind};
 
+/// What [`Ctx::joined_creature_types`] says, and which modifications it says.
+pub(in crate::render::modify) struct JoinedTypes {
+    pub(in crate::render::modify) text: String,
+    /// Where the creature types start among the modifications, and how many there are.
+    pub(in crate::render::modify) start: usize,
+    pub(in crate::render::modify) count: usize,
+    /// Whether the text also says the colors that the effect sets.
+    pub(in crate::render::modify) says_colors: bool,
+}
+
 impl Ctx {
-    /// "Becomes a 3/2 Human Faerie Rogue": the creature type that replaces the old ones
+    /// "Becomes a 3/2 Human Faerie Rogue", or of what also changes color and loses all abilities
+    /// "becomes a blue Dragon Illusion with base power and toughness 4/4": the creature type
+    /// that replaces the old ones
     /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)) and those added after
-    /// it, with a set base power and toughness before them. Also returns how many
-    /// modifications at the start are the creature types. `None` when no type is added.
+    /// it, with a set base power and toughness. `None` when no type is added.
     pub(in crate::render::modify) fn joined_creature_types(
         &self,
         modifications: &[Modification],
-    ) -> Option<(String, usize, usize)> {
+    ) -> Option<JoinedTypes> {
         let start =
             (modifications.iter()).position(|m| matches!(m, Modification::SetSubtypeWord(_)))?;
         let mut words = Vec::new();
@@ -44,18 +55,42 @@ impl Ctx {
         if count < 2 {
             return None;
         }
-        for modification in modifications {
+        let base = modifications.iter().find_map(|modification| {
             if let Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)) =
                 modification
             {
-                words.insert(0, format!("{power}/{toughness}"));
+                Some(format!("{power}/{toughness}"))
+            } else {
+                None
             }
-        }
-        Some((
-            format!("becomes {}", with_article(&words.join(" "))),
+        });
+        let color = modifications.iter().find_map(|modification| {
+            if let Modification::SetColorWords(set) = modification {
+                Some(color_words(set.read(&self.words)))
+            } else {
+                None
+            }
+        });
+        let says_colors = modifications.contains(&Modification::LoseAllAbilities)
+            && base.is_some()
+            && color.is_some();
+        let text = if says_colors {
+            words.splice(0..0, color);
+            let base = base.unwrap_or_default();
+            format!(
+                "becomes {} with base power and toughness {base}",
+                with_article(&words.join(" "))
+            )
+        } else {
+            words.splice(0..0, base);
+            format!("becomes {}", with_article(&words.join(" ")))
+        };
+        Some(JoinedTypes {
+            text,
             start,
             count,
-        ))
+            says_colors,
+        })
     }
 
     /// A permanent that becomes a creature with a fixed power and toughness, said in one
@@ -255,7 +290,14 @@ impl Ctx {
         if all_types {
             has.push("all creature types".into());
         }
-        if let Some(ix) = granted {
+        // "Becomes a Monk Avatar creature in addition to its other types and gains "This
+        // creature's power and toughness are each equal to ..."": the size is said last.
+        let size = granted
+            .filter(|_| sized && added)
+            .map(|ix| self.granted(ix));
+        if let Some(ix) = granted
+            && size.is_none()
+        {
             has.push(self.granted(ix));
         }
         if !has.is_empty() {
@@ -268,6 +310,10 @@ impl Ctx {
         }
         if added {
             text.push_str(" in addition to its other types");
+        }
+        if let Some(size) = size {
+            text.push_str(" and gains ");
+            text.push_str(&size);
         }
         // A following "it's still a land" says it.
         Some((text, is_land && !said_after))

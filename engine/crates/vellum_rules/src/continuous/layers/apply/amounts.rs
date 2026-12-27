@@ -10,8 +10,8 @@ use vellum_card::{Amount, Stat, Zone};
 
 use super::Reader;
 use super::filtering::{
-    count_attached, count_namesakes, count_others, count_permanents, devotion, greatest_mana_value,
-    party, passes,
+    count_attached, count_counters, count_namesakes, count_others, count_others_counters,
+    count_permanents, devotion, greatest_mana_value, party, passes,
 };
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
@@ -132,10 +132,14 @@ pub(super) fn defined<L: Layout>(
                 filter,
             },
             kind,
-        ) => (0..s.battlefield().len())
-            .filter(|&i| passes(s, t, filter, i, by))
-            .map(|i| s.counters_on_each(s.battlefield()[i], kind))
-            .fold(0, usize::saturating_add),
+        ) => count_counters(s, t, filter, kind, by),
+        // "For each +1/+1 counter on other creatures you control", of each permanent the ability
+        // affects: its own counters are left out.
+        Amount::Counters(objects, kind)
+            if let Some(filter) = static_ability::others_than_it(&objects) =>
+        {
+            count_others_counters(s, t, (filter, kind), read_member(member), by)
+        }
         // "Each color among Allies you control", as layer 5 left them (see [CR 105.2]): "An object
         // can be one or more of the five colors, or it can be no color at all." "Among other
         // legendary permanents you control" leaves out the permanent with the ability. "The number

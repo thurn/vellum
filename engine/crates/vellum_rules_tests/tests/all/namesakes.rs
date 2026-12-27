@@ -49,12 +49,31 @@ static BANNER: CardDef = card(
         })])],
 );
 
+/// "For each +1/+1 counter on other creatures you control", said of each creature that gets the
+/// bonus.
+static COUNTERS_ON_OTHERS: Amount =
+    Amount::Counters(Objects::ExceptThose(&YOUR_CREATURES), CounterKind::PlusOne);
+
+static SHRINE: CardDef = card(
+    "Test Shrine",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: YOUR_CREATURES,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(
+                &COUNTERS_ON_OTHERS,
+                &COUNTERS_ON_OTHERS,
+            )],
+        })])],
+);
+
 static OX: CardDef = card(
     "Test Ox",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR, &BANNER]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR, &BANNER, &SHRINE]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -62,6 +81,7 @@ const DECK: &Decklist = &[
     (4, "Test Ox"),
     (2, "Test Mirror"),
     (1, "Test Banner"),
+    (1, "Test Shrine"),
 ];
 
 /// What the mirrors add to the power of the creature in `slot`, printed with power `printed`.
@@ -128,4 +148,30 @@ fn each_creature_counts_the_other_creatures() {
     assert_eq!(bonus(&mut g, bear, 2), 1);
     assert_eq!(bonus(&mut g, ox, 3), 1);
     assert_eq!(bonus(&mut g, theirs, 2), 0);
+}
+
+/// Each creature that gets the bonus leaves out its own counters and no others, and a counter
+/// put on another creature later counts at once.
+#[test]
+fn each_creature_counts_the_counters_on_the_others() {
+    fn put(g: &mut Game, slot: Slot, count: u8) {
+        let object = g.s.current(g.s.object_ref(slot)).unwrap();
+        let _added = (g.s.add_counters(object, CounterKind::PlusOne, count, false)).unwrap();
+    }
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(me, "Test Bear", Zone::Battlefield);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    let theirs = g.give(them, "Test Bear", Zone::Battlefield);
+    g.give(me, "Test Shrine", Zone::Battlefield);
+    put(&mut g, theirs, 4);
+    put(&mut g, bear, 1);
+    // The counter itself, and none from the ox.
+    assert_eq!(bonus(&mut g, bear, 2), 1);
+    assert_eq!(bonus(&mut g, ox, 3), 1);
+    assert_eq!(bonus(&mut g, theirs, 2), 4);
+    put(&mut g, bear, 1);
+    put(&mut g, ox, 1);
+    assert_eq!(bonus(&mut g, bear, 2), 3);
+    assert_eq!(bonus(&mut g, ox, 3), 3);
 }

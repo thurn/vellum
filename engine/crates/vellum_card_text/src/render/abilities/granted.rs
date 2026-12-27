@@ -39,7 +39,9 @@ impl Ctx {
         {
             return format!(
                 "\"{} power and toughness are each equal to {}.\"",
-                crate::render::words::possessive(crate::render::THIS_CREATURE),
+                crate::render::words::capitalized(&crate::render::words::possessive(
+                    crate::render::THIS_CREATURE
+                )),
                 self.amount(**power)
             );
         }
