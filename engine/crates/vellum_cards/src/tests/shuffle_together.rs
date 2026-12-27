@@ -1,6 +1,6 @@
 //! An unearthed permanent whose replacement effect exiles it instead of leaving the battlefield
 //! for its owner's library ([CR 614.6], [CR 702.84a]) is not shuffled into its owner's library
-//! and does not count toward The Great Aurora's draw count (ruling of June 22, 2015). Both XMage
+//! and does not count toward The Great Aurora's draw count (ruling of June 22, 2015). Both `XMage`
 //! (`TheGreatAurora.java`, `apply`, which counts permanents before moving them) and Forge
 //! (`ChangeZoneAllEffect.java`, `resolve`, which remembers any card that left its origin zone
 //! rather than checking that it reached the library) count the exiled permanent anyway, so no
