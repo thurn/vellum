@@ -4500,5 +4500,10 @@
     "label": "A landing pass resolves an input pattern in time proportional to the files it names, not to their number squared. Resolving the inputs of the `source` family's 22 checks on a tree of 33,000 files fell from 4.1 s to 0.24 s of CPU, and each pass does so several times. The `land:listing` record also stops counting the time of the builds that a listing needs, which the build records already hold, so it falls by more than this change saves.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Ignite's Clippy check keeps its incremental caches on macOS and Linux. In a 4-core cloud container, Clippy after a one-line edit to `ignite_core` took 65 CPU-seconds with them and 171 without.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
