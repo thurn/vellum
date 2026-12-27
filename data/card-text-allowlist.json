@@ -10225,14 +10225,6 @@
       "type"
     ]
   },
-  "Chandra's Fury": {
-    "reason": "wording",
-    "note": "The renderer words the two halves of \"each creature that player or that planeswalker's controller controls\" one after the other. A player target has no controller and a planeswalker target is no player, so each creature named takes 1 damage once.",
-    "missing": [],
-    "extra": [
-      "1"
-    ]
-  },
   "Disciple of Bolas": {
     "reason": "wording",
     "note": "\"Draw X cards, where X is that creature's power\" and \"draw cards equal to the sacrificed creature's power\" draw the same number: that creature is the sacrificed one.",
@@ -10466,6 +10458,15 @@
     "note": "The renderer writes \"the rest\" instead of \"the rest of the revealed cards\"; immediately after revealing the top six cards and choosing from among them, both refer to the same unchosen cards.",
     "missing": [
       "revealed"
+    ],
+    "extra": []
+  },
+  "Tergrid, God of Fright // Tergrid's Lantern": {
+    "reason": "wording",
+    "note": "Either event triggers the ability independently, and the return can move only the card that triggered it while that card is still in a graveyard.",
+    "missing": [
+      "battlefield",
+      "graveyard"
     ],
     "extra": []
   }
