@@ -247,6 +247,7 @@ pub mod owned_deaths;
 pub mod owners_emblems_and_relics;
 mod pack_tactics;
 pub mod paid;
+mod paid_arrivals;
 pub mod paid_instead;
 pub mod party;
 pub mod pawprints;
@@ -765,6 +766,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cipher::BY_CARD,
     watch_clauses::BY_CARD,
     life_gain_loss::BY_CARD,
+    paid_arrivals::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

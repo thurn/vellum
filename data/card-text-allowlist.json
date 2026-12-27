@@ -10452,5 +10452,17 @@
       "control",
       "owner"
     ]
+  },
+  "Torrent Elemental": {
+    "reason": "wording",
+    "note": "The ability is activated by the owner of the exiled card, so returning it under its owner's control is putting it from exile, where it works, onto the battlefield.",
+    "missing": [
+      "exile"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ],
+    "order": "exile, activate -> activate"
   }
 }

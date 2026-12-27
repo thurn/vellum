@@ -261,7 +261,7 @@ impl<L: Layout> Runner<L> {
 
     /// [`Assertion::ActivationAvailable`]: whether `player`'s priority offers an activated
     /// ability, not a mana ability, of a permanent named `card` they control or of a card of that
-    /// name in their graveyard.
+    /// name in their graveyard or exile.
     fn check_activation(
         &self,
         position: &Step<L>,
@@ -297,11 +297,13 @@ impl<L: Layout> Runner<L> {
         }
     }
 
-    /// Whether the object in `slot` is a permanent `player` controls or a card in their
-    /// graveyard.
+    /// Whether the object in `slot` is a permanent `player` controls, a card in their graveyard
+    /// or any card in exile. Whatever their priority offers from exile counts, so that an offer
+    /// of another player's card is seen.
     fn offers_from(&self, slot: L::Slot, player: Seat) -> bool {
         match self.s.object(slot).zone() {
             Zone::Battlefield => self.s.controller(slot) == player,
+            Zone::Exile => true,
             Zone::Graveyard => self
                 .s
                 .object(slot)
@@ -310,7 +312,6 @@ impl<L: Layout> Runner<L> {
             Zone::Library
             | Zone::Hand
             | Zone::Stack
-            | Zone::Exile
             | Zone::Command
             | Zone::Merged
             | Zone::Outside

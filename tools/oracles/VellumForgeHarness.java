@@ -3319,6 +3319,12 @@ public final class VellumForgeHarness {
                                 sources.add(card);
                             }
                         }
+                        // Another player's exiled card too: checkRestrictions says who may.
+                        for (Card card : activator.getGame().getCardsIn(ZoneType.Exile)) {
+                            if (named(card, activated)) {
+                                sources.add(card);
+                            }
+                        }
                         for (Card card : sources) {
                             // Forge asks what stops an activation (CR 602.5) apart from canPlay.
                             if (card.getAllPossibleAbilities(activator, true).stream()
