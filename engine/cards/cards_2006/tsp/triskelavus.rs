@@ -14,11 +14,9 @@ use crate::prelude::*;
 
 static TRISKELAVITE: CardDef = Token::TriskelaviteToken
     .keywords(Keywords::FLYING)
-    .abilities(&[
-        Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
-            .target(&TargetSpec::any_target())
-            .effect(&deal_damage_to_any_target(1)),
-    ])
+    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
+        .target(&TargetSpec::any_target())
+        .effect(&deal_damage_to_any_target(1))])
     .card();
 
 pub static CARD: CardDef = Printed::Triskelavus
