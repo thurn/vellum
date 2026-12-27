@@ -5,7 +5,7 @@
 //! Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block
 //! this turn.
 // End of the generated card header.
-// Provisional (unread b627c5799897, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

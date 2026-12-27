@@ -6,7 +6,7 @@
 //! When this land enters, target creature can't block this turn.
 //! {T}: Add {R}.
 // End of the generated card header.
-// Provisional (unread 215476bd6c07, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
