@@ -8,21 +8,22 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
+use vellum_card::{Subject, TriggerEvent};
 
-static TRIGGER_0: Trigger = Trigger::of(
-    vellum_card::TriggerEvent::Attacks,
-    vellum_card::Subject::A(Filter::All(&[
-        creature(),
+const GROUNDED_ATTACKER: Trigger = Trigger::of(
+    TriggerEvent::Attacks,
+    Subject::A(Filter::All(&[
+        Filter::Types(Types::CREATURE),
         Filter::Not(&Filter::Keywords(Keywords::FLYING)),
         Filter::AttackingYouOrYourPlaneswalkers,
     ])),
 );
 
 pub static CARD: CardDef = Printed::CircleOfFlame
-    .abilities(
-        &[Ability::triggered(&TRIGGER_0).effect(&Effect::DealDamage {
+    .abilities(&[
+        Ability::triggered(&GROUNDED_ATTACKER).effect(&Effect::DealDamage {
             to: Recipients::Permanents(that_card()),
             amount: Amount::Fixed(1),
-        })],
-    )
+        }),
+    ])
     .card();

@@ -11110,5 +11110,26 @@
       "player"
     ],
     "extra": []
+  },
+  "Personal Sanctuary": {
+    "reason": "wording",
+    "note": "\"If it's your turn, prevent all damage\" is the same static replacement as \"During your turn, prevent all damage\": it applies only while it is your turn.",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "during"
+    ]
+  },
+  "Timely Reinforcements": {
+    "reason": "wording",
+    "note": "\"An opponent has more life than you\" is \"you have less life than an opponent\", and \"an opponent controls more creatures than you\" is \"you control fewer creatures than an opponent\".",
+    "missing": [
+      "fewer",
+      "less"
+    ],
+    "extra": [
+      "more"
+    ]
   }
 }
