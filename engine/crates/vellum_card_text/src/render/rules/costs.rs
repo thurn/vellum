@@ -695,6 +695,7 @@ impl Ctx {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }) => {
                 format!("{{X}} less to {action}, where X is {}", self.amount(other))
             }

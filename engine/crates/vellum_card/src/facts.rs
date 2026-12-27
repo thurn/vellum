@@ -693,7 +693,10 @@ fn amount_reads(amount: &Amount) -> Quantities {
     {
         return objects_read(objects);
     }
-    if let Amount::Power(objects) | Amount::Toughness(objects) | Amount::ManaValue(objects) = amount
+    if let Amount::Power(objects)
+    | Amount::Toughness(objects)
+    | Amount::ManaValue(objects)
+    | Amount::ManaSymbols { objects, .. } = amount
     {
         return objects_read(objects);
     }

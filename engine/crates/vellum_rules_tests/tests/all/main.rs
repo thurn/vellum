@@ -316,6 +316,7 @@ mod mana_snow_spells;
 mod mana_sources;
 mod mana_spent;
 mod mana_stacks;
+mod mana_symbols;
 mod manifest;
 mod many_layers;
 mod many_modal_targets;

@@ -5,6 +5,8 @@ use vellum_card::{
     Tally, Types, Zone,
 };
 
+mod symbols;
+
 use super::super::targets::{Scope, filters_in};
 use super::super::{Neighbours, costs, here, leak};
 use super::mana::{read_of, unspent_of};
@@ -335,6 +337,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::ColorsOf(which)))
             .collect(),
+        Amount::ManaSymbols { objects, colors } => symbols::neighbours(objects, colors),
         Amount::TotalToxic(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::TotalToxic(which)))
@@ -484,21 +487,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::UnspentMana(who) => read_of(who, Amount::UnspentMana),
         Amount::UnspentManaOf(who, color) => unspent_of(who, color),
         Amount::Life(who) => read_of(who, Amount::Life),
-        Amount::Devotion {
-            players: who,
-            colors,
-        } => chooser(who)
-            .into_iter()
-            .map(|(name, who)| {
-                (
-                    name,
-                    Amount::Devotion {
-                        players: who,
-                        colors,
-                    },
-                )
-            })
-            .collect(),
+        Amount::Devotion { players, colors } => symbols::devotion(players, colors),
         Amount::PlayerCount(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::PlayerCount(who)))

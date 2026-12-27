@@ -32,6 +32,7 @@ impl Ctx {
 
 /// The one condition of a product whose terms' amounts are each fixed or one of two fixed
 /// amounts under it ([`Amount::If`]); `None` for any other product.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
     let mut found = None;
     for term in terms {
@@ -129,6 +130,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. } => return None,
         }
     }

@@ -20,6 +20,7 @@ use super::{Known, Scene};
 
 mod aggregate;
 mod departed;
+mod symbols;
 mod tally;
 
 use tally::dungeons_named;
@@ -476,6 +477,7 @@ impl<L: Layout> Scene<'_, L> {
                 n
             }
             Amount::Devotion { players, colors } => self.devotion(players, colors),
+            Amount::ManaSymbols { objects, colors } => self.mana_symbols(objects, colors),
             Amount::If { .. } => self.value_if(amount)?,
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." The object an ability triggered on or carries that

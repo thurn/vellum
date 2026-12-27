@@ -56,9 +56,9 @@ pub use graveyards::{
 pub use inputs::Inputs;
 pub use namesakes::{
     SHARES_EXILED_NAME, SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, named_as_exiled, namesakes,
-    others_than_it,
+    others_than_it, permanents_or_others,
 };
-use namesakes::{counted_for_each, counts_named_as_exiled, permanents_or_others};
+use namesakes::{counted_for_each, counts_named_as_exiled};
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.
@@ -363,7 +363,8 @@ pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
         })
 }
 
-/// Whether `amount` is "its mana value", "its creature types" or "its colors", said of each permanent a
+/// Whether `amount` is "its mana value", "its creature types", "its colors" or "each white mana
+/// symbol in its mana cost", said of each permanent a
 /// static ability affects ([`read_amounts`]), or is reckoned from one of them.
 fn reads_member(amount: &Amount) -> bool {
     if let Amount::Times(_, amount)
@@ -382,6 +383,10 @@ fn reads_member(amount: &Amount) -> bool {
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
                 | Amount::ColorsOf(Objects::Those)
+                | Amount::ManaSymbols {
+                    objects: Objects::Those,
+                    ..
+                }
                 | Amount::AttacksThisTurn(Objects::Those)
                 | Amount::Counters(Objects::Those | Objects::ExceptThose(_), _)
         ) || matches!(amount, Amount::Count(objects) if counted_for_each(objects, &|_| true).is_some())
@@ -527,6 +532,14 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         {
             Ok(())
         }
+        // No layer changes a mana cost, and the arms above say when each set of objects is read.
+        Amount::ManaSymbols { ref objects, .. }
+            if *objects == Objects::Those
+                || graveyard_cards(objects).is_some()
+                || permanents_or_others(objects).is_some_and(|f| read_when(f, settled)) =>
+        {
+            Ok(())
+        }
         // Cards in hands: a move into or out of a hand marks the results stale while a permanent
         // reads them ([`Inputs::HAND`]).
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
@@ -583,6 +596,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
+        | Amount::ManaSymbols { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::CompletedDungeonsDistinct(_)

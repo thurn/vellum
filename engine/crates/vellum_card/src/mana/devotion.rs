@@ -1,14 +1,17 @@
-//! Devotion: how many of a mana cost's symbols are of some colors.
+//! Devotion and chroma: how many of a mana cost's symbols are of some colors.
 
 use super::{Hybrid, ManaCost};
 use crate::characteristics::Colors;
 
-/// How many mana symbols of `cost` count toward devotion to `colors` (CR 700.5): "A player's
+/// How many mana symbols of `cost` are of one of `colors`, as devotion and chroma count them.
+/// Chroma ([`crate::Amount::ManaSymbols`]) is an ability word with no rule of its own: Primalcrux's
+/// "the number of green mana symbols in the mana costs of permanents you control". Devotion
+/// ([`crate::Amount::Devotion`]) has CR 700.5: "A player's
 /// devotion to [color 1] and [color 2] is equal to the number of mana symbols among the mana
 /// costs of permanents that player controls that are [color 1], [color 2], or both colors." A
 /// symbol counts once if it is of any of the colors, so a hybrid symbol such as {R/W} counts
-/// once toward devotion to red and white, and {2/W} counts once toward white. A Phyrexian symbol is a symbol of its color, and
-/// generic and colorless symbols are of no color. Heliod, Sun-Crowned's and every Theros God's
+/// once toward red and white, and {2/W} counts once toward white. A Phyrexian symbol
+/// is a symbol of its color, and {X}, generic and colorless symbols are of no color. Heliod, Sun-Crowned's and every Theros God's
 /// "As long as your devotion to [color] is less than [n]", and Gray Merchant of Asphodel's
 /// "where X is your devotion to black".
 pub const fn devotion_symbols(cost: ManaCost, colors: Colors) -> u32 {

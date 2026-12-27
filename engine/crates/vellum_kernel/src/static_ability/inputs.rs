@@ -418,6 +418,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::ColorsSpent
             | Amount::ColorsSpentOf(_)
@@ -538,6 +539,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
+        | Amount::ManaSymbols { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::CompletedDungeonsDistinct(_)
@@ -629,6 +631,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
+        | Amount::ManaSymbols { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
         | Amount::CompletedDungeonsDistinct(_)
@@ -674,6 +677,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         Amount::Count(objects) | Amount::Greatest(vellum_card::Stat::ManaValue, objects) => {
             graveyard_cards(objects).is_some()
         }
+        Amount::ManaSymbols { objects, .. } => graveyard_cards(objects).is_some(),
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).is_some()
         }

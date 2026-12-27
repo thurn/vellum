@@ -207,6 +207,10 @@ impl Ctx {
             };
             return format!("+1/+1 for each counter on {on}");
         }
+        // "+1/+1 for each white mana symbol in its mana cost".
+        if let Amount::ManaSymbols { objects, colors } = power {
+            return format!("+1/+1 for each {}", self.one_mana_symbol(objects, colors));
+        }
         if let Amount::CreatureTypesOf(objects) = power {
             let whose = self.objects_possessive(objects);
             return format!("+1/+1 for each of {whose} creature types");

@@ -131,6 +131,7 @@ impl Ctx {
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
+            | Amount::ManaSymbols { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
             | Amount::CompletedDungeonsDistinct(_)

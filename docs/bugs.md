@@ -11221,3 +11221,11 @@ was not found and fixed in the same session. Newest first.
   it after a destroy. Guard: the text renderer writes "for each ... destroyed
   this way" only for `DestroyedThisWay`, so `card-text` fails a card that reads
   `ThatMany` there. Each of the five also has a mutated-creature scenario.
+
+- A token made by embalm or eternalize counted toward devotion with the mana
+  symbols printed on the card it copied, though the copy has no mana cost. A
+  reader of a mana cost had to ask separately whether the copy's exceptions took
+  it away, and devotion did not. `Copiable::mana_cost` in `vellum_kernel` now
+  answers that a copy has no mana cost itself, so no reader can forget to ask.
+  Guard: `an_embalmed_token_has_no_symbols` in `mana_symbols.rs` in
+  `vellum_rules_tests`.
