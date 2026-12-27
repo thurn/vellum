@@ -39,6 +39,7 @@ pub use chapter::chapter_label;
 pub use division::division_targets;
 pub(crate) use doors::{choice_label, returned_face};
 pub use form::form_label;
+use triggers::cancel_delayed;
 pub(super) use triggers::trigger;
 use worded::{offered_way, worded_option};
 
@@ -310,6 +311,7 @@ pub(super) fn candidate<L: Layout>(
         Opt::Unlock { slot, door } => doors::unlock(id(slot), door.into()),
         Opt::Lock { slot, door } => doors::lock(id(slot), door.into(), named(slot)),
         Opt::Companion => companion(t, obs),
+        Opt::CancelDelayed(at) => cancel_delayed(t, obs, at),
         Opt::PlotTop(slot) => (
             Msg::prompt_candidate_plot(named(slot)),
             Candidate::PlotTop { slot: id(slot) },

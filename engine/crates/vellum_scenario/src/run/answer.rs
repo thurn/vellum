@@ -224,6 +224,9 @@ fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> 
         Action::PlotTop { card, .. } => {
             matches!(o, Opt::PlotTop(slot) if name(slot) == card)
         }
+        Action::CancelDelayed { card, .. } => {
+            matches!(o, Opt::CancelDelayed(at) if s.delayed_card(t, at) == card)
+        }
         _ => false,
     }
 }
@@ -245,6 +248,7 @@ pub(super) fn taking(action: &Action) -> String {
         Action::TurnFaceUp { card, .. } => format!("turning {card} face up"),
         Action::Unlock { card, door, .. } => format!("unlocking {door} of {card}"),
         Action::PlotTop { card, .. } => format!("plotting {card} from the library"),
+        Action::CancelDelayed { card, .. } => format!("paying to stop {card}"),
         Action::Companion { .. } => "putting the companion into hand".to_owned(),
         action => format!("{action:?}"),
     }

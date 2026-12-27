@@ -180,6 +180,7 @@ fn payments<L: Layout>(
                     | Opt::Activate { .. }
                     | Opt::TurnFaceUp(_)
                     | Opt::PlotTop(_)
+                    | Opt::CancelDelayed(_)
                     | Opt::Unlock { .. }
                     | Opt::Lock { .. },
                 ) => Payment::default(),
@@ -270,7 +271,8 @@ fn casting_in_progress<L: Layout>(s: &State<L>, t: &GameTable, scratch: &mut Scr
         Pending::Casting(_)
         | Pending::TurningFaceUp { .. }
         | Pending::UnlockingDoor { .. }
-        | Pending::PlottingTop { .. } => true,
+        | Pending::PlottingTop { .. }
+        | Pending::CancelDelayedPayment { .. } => true,
         Pending::Resolving(_) => {
             matches!(
                 vellum_engine::view(s, t, scratch).pending(),

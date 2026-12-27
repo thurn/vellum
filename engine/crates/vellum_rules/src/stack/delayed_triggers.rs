@@ -150,6 +150,27 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         None
     };
+    // "That player or planeswalker", of a target that may be either ([`Recipients::CARRIED_TARGET`]):
+    // a player is no object, so the ability carries them as the player it is about.
+    let to_player = match object {
+        Some(Objects::Target(spec)) if objects.is_empty() => {
+            run.scene().players(Players::Target(spec)).sole()
+        }
+        _ => None,
+    };
+    // Where that target is illegal by now there is nobody the ability could be about (see
+    // CR 608.2b: "Illegal targets, if any, won't be affected by parts of a resolving spell's effect
+    // for which they're illegal."), so none is created.
+    let table = run.game().table;
+    if to_player.is_none()
+        && objects.is_empty()
+        && let Some(Objects::Target(spec)) = object
+        && (run.resolution().entry.ability_in(table))
+            .and_then(|ability| ability.targets().get(spec.index()))
+            .is_some_and(|spec| spec.kind.permanent_or_player())
+    {
+        return Ok(Outcome::NOTHING);
+    }
     let copied = departed.and_then(|host| departed_x(run, host));
     // "Of that type" ([`Trigger::of_the_chosen_type`]): the ability keeps the type's number.
     let chosen = run.chosen_value();
@@ -207,6 +228,10 @@ pub(crate) fn instruction<L: Layout>(
                 .delay_trigger_on_departed(of, amount, (host, x), turn)?;
             return Ok(run.outcome());
         }
+    }
+    if let Some(player) = to_player {
+        (game.state).delay_trigger_carrying_player(of, player, amount, turn)?;
+        return Ok(run.outcome());
     }
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;

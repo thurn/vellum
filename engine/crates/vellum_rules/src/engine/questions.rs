@@ -13,7 +13,7 @@ use crate::casting::land::{
 use crate::continuous::{land_plays, rule_change};
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{companion, ignoring, plot_top, start};
+use crate::game::{cancel_delayed, companion, plot_top, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -269,6 +269,9 @@ fn decision_of<L: Layout>(
         Pending::CompanionPayment { player, remaining } => {
             companion::payment_decision(s, t, sink, player, remaining)
         }
+        Pending::CancelDelayedPayment {
+            player, remaining, ..
+        } => cancel_delayed::payment_decision(s, t, sink, player, remaining),
         Pending::UnlockingDoor {
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
@@ -330,11 +333,7 @@ pub(crate) fn priority_decision<L: Layout>(
     }
     casting::priority_options(s, t, player, list)?;
     mana::instant_options(s, t, player, list)?;
-    face_down::face_up_options(s, t, player, list)?;
-    companion::options(s, t, player, list)?;
-    room::options(s, t, player, list)?;
-    plot_top::options(s, t, player, list)?;
-    ignoring::options(s, t, player, list)?;
+    super::special_actions::options(s, t, player, list)?;
     // Last, as the options a full list leaves out: the payment taps for itself.
     if s.profile().floats_for(player) {
         mana::standalone_options(s, t, player, list);
@@ -405,68 +404,6 @@ fn changed_lands<L: Layout>(
     let exiled = crate::casting::exiled_lands(s, t, player);
     let theirs = crate::casting::their_library_lands(s, t, player);
     Ok(in_hand | by_rule | self_permitted_lands(s, t, player) | exiled | theirs)
-}
-
-/// Whether `d` is a priority decision whose only action is passing, but for activating mana
-/// abilities on their own: the engine answers it as a lone pass where it would one, as floating
-/// mana that nothing else can spend now changes nothing
-/// (see [CR 106.4](https://yawgatog.com/resources/magic-rules/#R1064): "Each player's mana pool
-/// empties at the end of each step and phase").
-///
-/// So is a priority whose other actions are activations that would do nothing, for the player
-/// offered them quietly ([`crate::profile::Profile::quiet_pointless`]): paying a cost for no effect is
-/// legal (see [CR 602.2](https://yawgatog.com/resources/magic-rules/#R6022)), but no reason to stop.
-pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
-    let floats = s.profile().floats_for(d.player);
-    let quiet = s.profile().quiet_pointless.contains(d.player);
-    if d.kind != DecisionKind::Priority || !(floats || quiet) {
-        return false;
-    }
-    match &d.candidates {
-        Candidates::Options(list) => list.iter().all(|o| match *o {
-            Opt::Pass => true,
-            Opt::Mana { .. } => floats,
-            // A standalone mana ability offered as `Opt::Activate` beside `Opt::Mana`:
-            // a source's sacrifice alternative, or a mana-priced / multi-term mana ability.
-            Opt::Activate { slot, ability }
-                if floats && mana::is_standalone_activate(s, t, slot, ability) =>
-            {
-                true
-            }
-            Opt::Activate { slot, ability } => quiet && casting::pointless(s, t, slot, ability),
-            Opt::PlayLand(_)
-            | Opt::PlayLandFace { .. }
-            | Opt::Play
-            | Opt::Draw
-            | Opt::Keep
-            | Opt::Mulligan
-            | Opt::ConvokeHybrid { .. }
-            | Opt::FreeMulligan
-            | Opt::Trigger(_)
-            | Opt::Yes
-            | Opt::No
-            | Opt::Done
-            | Opt::Attack { .. }
-            | Opt::AttackAll(_)
-            | Opt::Defender(_)
-            | Opt::AttackPlayer(_)
-            | Opt::Block(_)
-            | Opt::Lethal(_)
-            | Opt::Cast { .. }
-            | Opt::Pool(_)
-            | Opt::Number(_)
-            | Opt::Plan(_)
-            | Opt::Player(_)
-            | Opt::Ability(_)
-            | Opt::Object(_)
-            | Opt::TurnFaceUp(_)
-            | Opt::Unlock { .. }
-            | Opt::PlotTop(_)
-            | Opt::Lock { .. }
-            | Opt::Companion => false,
-        }),
-        Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,
-    }
 }
 
 /// Why the viewer may neither cast the card in `slot`, from their hand, nor play it as a land
@@ -574,6 +511,18 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
             let done = companion::pay(s, t, &mut x.events, player, remaining, option);
+            x.events.leave();
+            done
+        }
+        Pending::CancelDelayedPayment {
+            player,
+            delayed,
+            remaining,
+        } => {
+            let option = d.candidates.option(c).expect("a payment");
+            act(s, &mut x.events, d.player, None);
+            let left = (delayed, remaining);
+            let done = cancel_delayed::pay(s, t, &mut x.events, player, left, option);
             x.events.leave();
             done
         }

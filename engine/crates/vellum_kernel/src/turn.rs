@@ -421,8 +421,14 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// The name of the card that made the delayed ability at `index` of [`State::delayed`].
+    pub fn delayed_card(&self, t: &GameTable, index: L::Index) -> &'static str {
+        t.def(self.delayed()[Into::<usize>::into(index)].of.card)
+            .name
+    }
+
     /// Removes the delayed ability at `index` of [`State::delayed`], one that triggered once
-    /// and is done (see CR 603.7b).
+    /// and is done (see CR 603.7b), or one that a player paid to stop (see CR 116.2c).
     pub fn remove_delayed(&mut self, index: usize) {
         self.delayed.remove(index);
     }

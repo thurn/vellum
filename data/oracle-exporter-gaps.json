@@ -10892,5 +10892,17 @@
     "card": "Ajani Steadfast",
     "scenario": "The emblem before Dictate of the Twin Gods leaves 2 damage, and after it 1",
     "gap": "XMage names the emblem \"Emblem Ajani\". The exporter answers the order of the two effects with Vellum's name for it, \"Ajani Steadfast Emblem\", which matches neither effect that XMage offers (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Quenchable Fire",
+    "scenario": "Paying {U} before that upkeep stops the additional damage",
+    "gap": "The script that drives XMage cannot take the special action that pays to stop a delayed triggered ability before it triggers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Quenchable Fire",
+    "scenario": "Paying {U} before that upkeep stops the additional damage",
+    "gap": "The script that drives Forge cannot take the special action that pays to stop a delayed triggered ability before it triggers."
   }
 ]

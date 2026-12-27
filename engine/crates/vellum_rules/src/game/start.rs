@@ -157,6 +157,7 @@ pub(crate) fn declare<L: Layout>(
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
         | Opt::Lock { .. }
+        | Opt::CancelDelayed(_)
         | Opt::Companion => {
             unreachable!("KeepOrMulligan offers only Keep, Mulligan or FreeMulligan")
         }

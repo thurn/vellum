@@ -356,6 +356,9 @@ impl Capability {
             if a.is_companion() {
                 found |= Capability::Companion.bit();
             }
+            if a.trigger().is_some_and(|t| t.cancel_cost.is_some()) {
+                found |= Capability::CancelableDelayed.bit();
+            }
             if a.opening_hand_action().is_some() {
                 found |= Capability::OpeningHand.bit();
             }

@@ -590,4 +590,9 @@ pub enum Candidate {
     },
     /// Pay {3} to put the player's revealed companion from outside the game into their hand.
     Companion,
+    /// Pay to stop a delayed triggered ability from triggering: the one at place `index` among the
+    /// game's waiting ones. The candidate's label names its card and its cost.
+    CancelDelayed {
+        index: u16,
+    },
 }

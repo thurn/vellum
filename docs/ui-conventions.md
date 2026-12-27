@@ -3243,6 +3243,11 @@ recordings do not show them.
 - **Paying from a large counter balance.** Above 128 counters, the counter
   payment stepper also offers five-counter steps. The single steps can reach
   every amount up to the balance.
+- **Paying to stop a delayed ability.** While a player may pay to stop a delayed
+  triggered ability from triggering (Quenchable Fire), a button over the pass
+  button at each of their priorities says the cost and the card, as "Pay {U}:
+  stop Quenchable Fire". Pressing it taps the mana sources and puts nothing on
+  the stack, and the button goes away. Two such abilities have a button each.
 - **Paying untap and mill costs.** Paying {Q} untaps the permanent with the
   existing untap motion as the cost is paid. A mill cost moves the card with the
   existing mill motion after the other costs are paid.

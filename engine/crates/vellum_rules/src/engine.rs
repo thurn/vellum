@@ -8,7 +8,7 @@ use vellum_kernel::format::StartingPlayer;
 use crate::casting::land::play_land;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt, Outcome, StallReason, Step};
 use crate::fixed::Full;
-use crate::game::start;
+use crate::game::{cancel_delayed, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -32,16 +32,18 @@ pub(crate) mod library_top;
 mod mana_action;
 mod paused;
 mod questions;
+mod special_actions;
 
 pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
 pub use each::apply_each;
 pub use paused::{observe, paused_events, view};
 pub use questions::decision;
+use questions::perform_machine;
 pub use questions::refusal;
 pub(crate) use questions::{controlled, playable_lands, priority_decision};
 use questions::{lists_unpriced, unchecked_decision};
-use questions::{only_idle, perform_machine};
+use special_actions::only_idle;
 
 /// `player` concedes, ending the game, unless it is over already
 /// (see [CR 104.3a](https://yawgatog.com/resources/magic-rules/#R1043a)): "A player can concede the
@@ -284,7 +286,7 @@ fn advance<L: Layout>(
                 }
             }
         }
-        if passes_silently(s) {
+        if passes_silently(s, t) {
             x.counts.silent += 1;
             let passes = s.turn().passes();
             stall_if_full(
@@ -315,7 +317,7 @@ fn advance<L: Layout>(
             && (priority || s.profile().stops != Stops::Forced)
             && !profile::asks_lone(s, t, &d)
             || profile::pointless_trigger_target(s, t, &d);
-        let silent = (forced || (priority && !profile::stops_for(s.profile(), s, d.player)))
+        let silent = (forced || (priority && !stops_for(s, t, d.player)))
             && !(priority && s.profile().asks_pass(*s.turn(), d.player));
         // A decision answered silently counts toward the per-turn budget as one offered does,
         // so a run of decisions the engine answers itself with nothing resolving between them
@@ -388,6 +390,13 @@ fn handed_over<L: Layout>(s: &State<L>, passes: u8) -> bool {
         && matches!(s.pending(), Pending::None)
 }
 
+/// Whether `player`'s priority now is a decision: at one of their stops, and in the last end step
+/// in which they can pay to stop a delayed triggered ability, whatever their stops are.
+#[inline]
+fn stops_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    profile::stops_for(s.profile(), s, player) || cancel_delayed::last_chance(s, t, player)
+}
+
 /// Whether the open decision is priority for a player away from a stop, who passes silently
 /// whatever else they could do, so `next` passes without listing their options.
 ///
@@ -395,11 +404,10 @@ fn handed_over<L: Layout>(s: &State<L>, passes: u8) -> bool {
 /// nothing joins the stack (`Profile::passes_identical_triggers`, [`State::yields`]): a pass
 /// is always legal (see [CR 117.3d](https://yawgatog.com/resources/magic-rules/#R1173d)), so
 /// a profile may make it for them.
-fn passes_silently<L: Layout>(s: &State<L>) -> bool {
+fn passes_silently<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     matches!(s.pending(), Pending::None)
         && s.triggers().is_empty()
-        && (!profile::stops_for(s.profile(), s, s.turn().priority())
-            || s.yields(s.turn().priority()))
+        && (!stops_for(s, t, s.turn().priority()) || s.yields(s.turn().priority()))
         && !s.profile().breaks_at(*s.turn())
 }
 
@@ -559,6 +567,7 @@ fn perform_priority<L: Layout>(
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
+        | Opt::CancelDelayed(_)
         | Opt::Companion
         | Opt::Mana { .. } => {
             // An action other than passing: no loop through it is one of mandatory actions
@@ -628,6 +637,7 @@ fn take_action<L: Layout>(
         }
         Opt::Unlock { slot, door } => room::begin(s, t, &mut x.events, player, slot, door),
         Opt::Companion => crate::game::companion::begin(s, t, &mut x.events, player),
+        Opt::CancelDelayed(at) => cancel_delayed::begin(s, t, &mut x.events, player, at),
         Opt::PlotTop(slot) => crate::game::plot_top::begin(s, t, &mut x.events, player, slot),
         Opt::Mana { slot, color } => {
             if let Some(permanent) = s.permanent_at(slot) {
@@ -758,6 +768,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
+            | Opt::CancelDelayed(_)
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),

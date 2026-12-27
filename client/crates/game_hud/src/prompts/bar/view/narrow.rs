@@ -379,14 +379,16 @@ pub(super) fn fit_dock_pair(
 
 /// Like `middle_shifted` at the room's right end, but narrower than `width`: as wide as the
 /// room right of every card whose box crosses it, if that room is at least a button's least
-/// width and less than `width`.
+/// width and less than `width`. Labels too long for the whole band on one line, as "Pay {U}: stop
+/// Quenchable Fire on Jace, the Mind Sculptor" is on a phone, wrap in the room there is.
 pub(super) fn right_middle(
     slots: &PromptSlots,
     (least, width, height): (f32, f32, f32),
     up: bool,
 ) -> Option<Rect> {
+    let widest = width.min(slots.middle_end() - slots.middle_start());
     let top = slots
-        .middle_shifted(slots.middle_end() - width, width, height, up)?
+        .middle_shifted(slots.middle_end() - widest, widest, height, up)?
         .y;
     let overlap = slots.metrics.overlap;
     let occupied = (slots.scene.into_iter())
@@ -412,7 +414,8 @@ pub(super) fn left_middle(
     up: bool,
 ) -> Option<Rect> {
     let start = slots.middle_start();
-    let top = slots.middle_shifted(start, width, height, up)?.y;
+    let widest = width.min(slots.middle_end() - start);
+    let top = slots.middle_shifted(start, widest, height, up)?.y;
     let overlap = slots.metrics.overlap;
     let occupied = slots
         .scene

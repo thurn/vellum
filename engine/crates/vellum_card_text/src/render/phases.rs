@@ -356,6 +356,9 @@ impl Ctx {
                 )
             });
         let clauses = match (ability.trigger(), ability.body()) {
+            (Some(trigger), Behavior::Data(_)) if let Some(cost) = trigger.cancel_cost => {
+                self.cancelable_delay(ability, trigger, cost)
+            }
             // The time belongs to the creation of the copy. Describe how it enters separately.
             (
                 Some(trigger),

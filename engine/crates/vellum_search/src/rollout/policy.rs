@@ -227,6 +227,9 @@ impl<L: Layout> Policy<'_, L> {
             Opt::Unlock { slot, door } => self.cast(slot, door.face(), Castings::NONE),
             // Worth what plotting a card from a hand is ([`Self::activate`]).
             Opt::PlotTop(_) => 3,
+            // Stops something that is about to happen to this player, once nothing better can use
+            // the mana.
+            Opt::CancelDelayed(_) => 2,
             _ => 0,
         }
     }

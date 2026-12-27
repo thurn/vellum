@@ -694,6 +694,9 @@ pub(crate) fn instruction<L: Layout>(
     } else if let Recipients::TargetAndCreatures(spec) = to {
         let (targeted, dealt_to) = run.scene().target_and_creatures(spec);
         (players, among) = (Some(targeted), Some(dealt_to));
+    } else if to == Recipients::CARRIED_TARGET && carries_an_object(run) {
+        // An ability about a permanent is about no player, even once that permanent has left.
+        players = None;
     }
     let amount = run.scene().amount(amount)?;
     deal_to(run, players, among, permanents, amount)
@@ -753,10 +756,19 @@ fn deal_to<L: Layout>(
     })
 }
 
+/// Whether what is resolving is a triggered ability that carries an object.
+fn carries_an_object<L: Layout>(run: &Run<'_, '_, L>) -> bool {
+    (run.resolution().entry.info()).is_some_and(|info| info.object.is_some())
+}
+
 /// Adds what was dealt `damage` to the permanents an instruction dealt damage to, if it is one
 /// and was dealt some.
 #[inline]
-fn note_hit<L: Layout>(damaged: &mut Bitboard<L::Slot>, damage: L::Count, to: Recipient<L>) {
+pub(super) fn note_hit<L: Layout>(
+    damaged: &mut Bitboard<L::Slot>,
+    damage: L::Count,
+    to: Recipient<L>,
+) {
     if let Recipient::Permanent(permanent) = to
         && !damage.is_zero()
     {

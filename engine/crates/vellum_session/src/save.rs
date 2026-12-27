@@ -326,12 +326,12 @@ impl Chosen {
 }
 
 /// `alike`, candidates of `d` that do alike, in the order of the battlefield, of their
-/// graveyards or of the stack, which the rules keep
+/// graveyards, of the stack or of the waiting delayed abilities, which the rules keep
 /// ([CR 613.7](https://yawgatog.com/resources/magic-rules/#R6137) orders permanents by
 /// timestamp; [CR 404.2](https://yawgatog.com/resources/magic-rules/#R4042) keeps a graveyard's
 /// order; [CR 405.2](https://yawgatog.com/resources/magic-rules/#R4052): "Each time an object is
 /// put on the stack, it's put on top of all objects already there"): if there are two or more,
-/// each naming an object in one of those zones. Storm copies alike but for their targets are
+/// each naming an object in one of those zones, or a delayed ability. Storm copies alike but for their targets are
 /// told apart by their places on the stack.
 fn in_order<L: Layout>(
     s: &State<L>,
@@ -342,6 +342,9 @@ fn in_order<L: Layout>(
         return None;
     }
     let place = |c: Choice| {
+        if let Some(Opt::CancelDelayed(at)) = d.candidates.option(c) {
+            return Some((0, at.into()));
+        }
         let slot = d
             .candidates
             .object(c)
@@ -557,6 +560,14 @@ pub enum Act {
     },
     /// Put the revealed companion into its owner's hand.
     Companion,
+    /// Pay to stop the delayed triggered ability made by the card named `card`, about the permanent
+    /// `about` or else about a player. Several alike are told apart by their place among the
+    /// waiting ones ([`Described::nth`]).
+    CancelDelayed {
+        card: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        about: Option<Obj>,
+    },
     /// Plot the top card of the library for its mana cost.
     PlotTop {
         card: Obj,
@@ -777,6 +788,11 @@ impl Act {
                 door: door.into(),
             },
             Opt::Companion => Act::Companion,
+            Opt::CancelDelayed(at) => Act::CancelDelayed {
+                card: s.delayed_card(t, at).to_owned(),
+                about: (s.delayed()[Into::<usize>::into(at)].info.object)
+                    .map(|object| obj(object.slot)),
+            },
             Opt::PlotTop(slot) => Act::PlotTop { card: obj(slot) },
         }
     }

@@ -1,0 +1,55 @@
+//! A delayed triggered ability that a player may pay to stop before it triggers
+//! ([`Trigger::cancelable_by`]).
+
+use super::super::Ctx;
+use super::super::words::{mana_text, uncapitalized};
+use crate::Behavior;
+use crate::effect::Effect;
+use crate::mana::ManaCost;
+use crate::trigger::Trigger;
+
+impl Ctx {
+    /// "It deals an additional 3 damage to that player or planeswalker at the beginning of your next
+    /// upkeep step unless that player or that planeswalker's controller pays {U} before that step."
+    pub(in crate::render) fn cancelable_delay(
+        &mut self,
+        ability: &'static crate::Ability,
+        trigger: &'static Trigger,
+        cost: ManaCost,
+    ) -> Vec<String> {
+        // The instruction before it dealt damage from the same source, so the source is "it" and
+        // this damage is additional.
+        let more = self.follows_damage();
+        let was_it = self.this_is_it;
+        self.this_is_it |= more;
+        let mut clauses = self.body(ability.body());
+        self.this_is_it = was_it;
+        let lead = self.trigger_text(trigger);
+        let step = if lead.ends_with(" step") { "" } else { " step" };
+        if let Some(last) = clauses.last_mut() {
+            if more {
+                *last = last.replacen(" deals ", " deals an additional ", 1);
+            }
+            *last = format!(
+                "{last} {}{step} unless that player or that planeswalker's controller pays {} \
+                 before that step",
+                uncapitalized(&lead),
+                mana_text(cost)
+            );
+        }
+        clauses
+    }
+
+    /// Whether the ability of the face that makes a delayed one deals damage itself.
+    fn follows_damage(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                let Behavior::Data(effect) = ability.body() else {
+                    return false;
+                };
+                effect.any(&|e| matches!(e, Effect::DealDamage { .. }))
+                    && effect.any(&|e| matches!(e, Effect::Delay { .. }))
+            })
+        })
+    }
+}

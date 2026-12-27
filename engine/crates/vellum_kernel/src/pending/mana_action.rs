@@ -22,6 +22,7 @@ pub enum ManaActionStart<L: Layout> {
     Price(L::Slot, ObjectAbility, ManaCost, u8),
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
+    Canceling(Seat, L::Index, ManaCost),
     Attacking(ManaCost<L::Mana>),
     Blocking(ManaCost<L::Mana>, PlayerSet),
     Unlocking(Seat, L::Slot, Door, ManaCost),
@@ -56,6 +57,11 @@ impl<L: Layout> ManaActionStart<L> {
                 payment,
             } => Self::FacingUp(*slot, *cost, *payment),
             &Pending::CompanionPayment { player, remaining } => Self::Companion(player, remaining),
+            &Pending::CancelDelayedPayment {
+                player,
+                delayed,
+                remaining,
+            } => Self::Canceling(player, delayed, remaining),
             &Pending::PayingToAttack { remaining } => Self::Attacking(remaining),
             &Pending::PayingToBlock { remaining, done } => Self::Blocking(remaining, done),
             &Pending::UnlockingDoor {
@@ -128,6 +134,11 @@ impl<L: Layout> ManaActionStart<L> {
             },
             &Self::Discarding(count) => Pending::Discard(count),
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
+            &Self::Canceling(player, delayed, remaining) => Pending::CancelDelayedPayment {
+                player,
+                delayed,
+                remaining,
+            },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
             &Self::ColorForLife(paying) => Pending::ColorForLife(paying),
             &Self::Blocking(remaining, done) => Pending::PayingToBlock { remaining, done },

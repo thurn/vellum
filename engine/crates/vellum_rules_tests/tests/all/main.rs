@@ -63,6 +63,7 @@ mod blocked_by;
 mod boasts;
 mod bolster;
 mod borrowed_protection;
+mod cancel_delayed;
 mod cant_be_sacrificed;
 mod cant_gain_life;
 mod cant_phase_in;

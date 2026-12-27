@@ -194,6 +194,7 @@ impl Trigger {
             chosen_name: false,
             chosen_type: false,
             or_you: false,
+            cancel_cost: None,
         }
     }
 

@@ -255,6 +255,9 @@ impl Ctx {
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))
             }
+            Recipients::Both(Players::ThatPlayer, Objects::Carried) => {
+                "that player or planeswalker".to_owned()
+            }
             Recipients::Both(
                 Players::EachOpponent,
                 Objects::All {

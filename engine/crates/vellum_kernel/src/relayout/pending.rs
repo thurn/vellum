@@ -6,7 +6,7 @@ use crate::layout::{Layout, PaymentCost, Queue};
 use crate::pending::{LethalAssignment, OutletPayment};
 use crate::state::{CastStep, Casting, ManaAction, ManaActionStart, PayingObjects, Pending};
 
-use super::{Relayout, bits, number, queue, slot};
+use super::{Relayout, bits, index, number, queue, slot};
 
 fn payment_cost<L: Layout, M: Layout>(cost: PaymentCost<L>) -> PaymentCost<M> {
     cost.map_generic(number)
@@ -122,6 +122,15 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::CompanionPayment { player, remaining } => {
                 Pending::CompanionPayment { player, remaining }
             }
+            &Pending::CancelDelayedPayment {
+                player,
+                delayed,
+                remaining,
+            } => Pending::CancelDelayedPayment {
+                player,
+                delayed: index::<M>(Into::<usize>::into(delayed)),
+                remaining,
+            },
             &Pending::UnlockingDoor {
                 player,
                 slot: s,

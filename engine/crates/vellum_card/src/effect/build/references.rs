@@ -221,6 +221,22 @@ pub const fn target_and_their_creatures(index: SpecIx) -> Recipients {
     Recipients::TargetAndCreatures(index)
 }
 
+impl Recipients {
+    /// "That player or planeswalker", said by a delayed triggered ability of the target that the
+    /// [`crate::Effect::Delay`] making it carries ([`super::delay_with`] of
+    /// [`Objects::Target`]), which may be a player or a permanent. Only one of the two is there: an
+    /// ability that carries a permanent is about no player, and one that carries a player carries
+    /// no object. Only an [`crate::Effect::DealDamage`] of an amount that is not divided reads it.
+    /// Quenchable Fire.
+    pub const CARRIED_TARGET: Recipients = Recipients::Both(Players::ThatPlayer, Objects::Carried);
+}
+
+/// "That player or planeswalker" in a delayed triggered ability that carries a target which may be
+/// either ([`Recipients::CARRIED_TARGET`]).
+pub const fn carried_target() -> Recipients {
+    Recipients::CARRIED_TARGET
+}
+
 /// "Its controller", of any objects.
 pub const fn controller_of(objects: Objects) -> Players {
     Players::ControllerOf(objects)

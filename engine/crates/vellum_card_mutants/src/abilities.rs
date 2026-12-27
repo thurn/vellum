@@ -740,6 +740,9 @@ fn chosen_value(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigge
     } else if trigger.that_phase {
         any.that_phase = false;
         ("trigger that phase", "the next such phase")
+    } else if trigger.cancel_cost.is_some() {
+        any.cancel_cost = None;
+        ("trigger cancel cost", "never stopped")
     } else {
         return None;
     };

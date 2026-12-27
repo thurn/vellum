@@ -532,6 +532,7 @@ impl<L: Layout> State<L> {
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
+            | Pending::CancelDelayedPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::PlottingTop { .. }
             | Pending::ArrangePiles { .. }

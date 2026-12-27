@@ -335,6 +335,14 @@ pub enum Pending<L: Layout = Small> {
     /// `player` pays for the companion special action (see CR 116.2g): `remaining` is the
     /// mana still to pay, by a payment plan or under manual payment one source at a time.
     CompanionPayment { player: Seat, remaining: ManaCost },
+    /// `player` pays to stop the delayed triggered ability at place `delayed` of
+    /// [`State::delayed`] from triggering (see CR 116.2c): `remaining` is the mana still to pay, as
+    /// for [`Pending::CompanionPayment`].
+    CancelDelayedPayment {
+        player: Seat,
+        delayed: L::Index,
+        remaining: ManaCost,
+    },
     /// The cards of merged or melded permanents that went to their owners' graveyards or
     /// libraries, which each owner may arrange (see [CR 731.3a]): "If a merged permanent is
     /// put into its owner's graveyard or library, that player may arrange the new objects in
@@ -530,6 +538,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
+            | Pending::CancelDelayedPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::ColorForLife(_)
             | Pending::PlottingTop { .. }

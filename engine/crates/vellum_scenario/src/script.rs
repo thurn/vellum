@@ -59,6 +59,10 @@ pub fn script<L: Layout>(
             door: s.copiable(slot).turned(t, door.face()).name(t),
         },
         Opt::Companion => Action::Companion { player },
+        Opt::CancelDelayed(at) => Action::CancelDelayed {
+            player,
+            card: s.delayed_card(t, at),
+        },
         Opt::PlotTop(slot) => Action::PlotTop {
             player,
             card: card(slot),
@@ -293,6 +297,10 @@ pub fn source(action: &Action) -> String {
         ),
         Action::PlotTop { player, card } => format!(
             "Action::PlotTop {{ player: {}, card: {card:?} }}",
+            seat(player)
+        ),
+        Action::CancelDelayed { player, card } => format!(
+            "Action::CancelDelayed {{ player: {}, card: {card:?} }}",
             seat(player)
         ),
         Action::Companion { player } => {

@@ -162,6 +162,14 @@ impl Player {
         Action::Companion { player: self.0 }
     }
 
+    /// Pays to stop the delayed triggered ability that `card` made ([`Action::CancelDelayed`]).
+    pub const fn pays_to_stop(self, card: &'static str) -> Action {
+        Action::CancelDelayed {
+            player: self.0,
+            card,
+        }
+    }
+
     /// Passes priority.
     pub const fn passes(self) -> Action {
         Action::pass(self.0)

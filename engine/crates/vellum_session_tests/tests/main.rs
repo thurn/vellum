@@ -133,6 +133,7 @@ mod stalls;
 mod start_decks;
 mod stop_places;
 mod stopped_games;
+mod stopping;
 mod streaming;
 mod subgame;
 mod target_aim;

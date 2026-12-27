@@ -71,6 +71,7 @@ fn priority_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Player(_)
         | Opt::Ability(_)
         | Opt::Object(_)
+        | Opt::CancelDelayed(_)
         | Opt::Companion => None,
     }
 }
@@ -108,6 +109,7 @@ fn attack_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::Player(_)
         | Opt::Ability(_)
         | Opt::Object(_)
+        | Opt::CancelDelayed(_)
         | Opt::Companion => None,
     }
 }

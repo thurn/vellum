@@ -50,6 +50,7 @@ fn actor(action: &Action) -> Option<Seat> {
         | Action::TurnFaceUp { player, .. }
         | Action::Unlock { player, .. }
         | Action::PlotTop { player, .. }
+        | Action::CancelDelayed { player, .. }
         | Action::Companion { player }
         | Action::Answer { player, .. } => Some(player),
         _ => None,

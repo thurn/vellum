@@ -54,6 +54,11 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = chosen_value(trigger) {
         return Err(malformed);
     }
+    if trigger.cancel_cost.is_some() && !waits_for_a_step(trigger) {
+        return Err(Malformed::NotYet(
+            "`Trigger::cancelable_by` of a trigger other than a delayed one on the next such step",
+        ));
+    }
     // The card is in its owner's graveyard, or exiled instead, once it has been cycled or
     // discarded.
     if matches!(
@@ -530,6 +535,16 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
         ));
     }
     Ok(())
+}
+
+/// Whether `trigger` is a delayed one that happens once, at the beginning of a step.
+const fn waits_for_a_step(trigger: &crate::Trigger) -> bool {
+    trigger.delayed
+        && trigger.until.is_none()
+        && trigger.alternative.is_none()
+        && !trigger.exact_turn
+        && !trigger.that_phase
+        && matches!(trigger.event, TriggerEvent::Step(_))
 }
 
 /// "At the beginning of that combat" is written only as

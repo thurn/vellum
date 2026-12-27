@@ -8,6 +8,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Condition, Players};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone, ZoneSet};
+use crate::mana::ManaCost;
 
 impl Trigger {
     /// "At the beginning of [whose] [step]."
@@ -738,6 +739,22 @@ impl Trigger {
     pub const fn or_you(self) -> Trigger {
         Trigger {
             or_you: true,
+            ..self
+        }
+    }
+
+    /// This delayed trigger "unless that player or that planeswalker's controller pays [cost] before
+    /// that step": while the ability waits, the player it is about, or the controller of the
+    /// permanent it is about, may pay `cost` whenever they have priority to stop it from triggering.
+    /// That is a special action, which doesn't use the stack ([CR 116.2c]). Once the ability has
+    /// triggered it can't be stopped. Its [`crate::Effect::Delay`] carries that player or
+    /// permanent. Quenchable Fire.
+    ///
+    /// [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
+    #[must_use]
+    pub const fn cancelable_by(self, cost: ManaCost) -> Trigger {
+        Trigger {
+            cancel_cost: Some(cost),
             ..self
         }
     }

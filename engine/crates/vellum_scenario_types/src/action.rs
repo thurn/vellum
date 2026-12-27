@@ -43,6 +43,10 @@ pub enum Action {
     /// special action an effect lets them take there (CR 702.170f). Its payment's questions
     /// follow as decisions. A plot ability the card has itself is [`Action::Activate`].
     PlotTop { player: Seat, card: &'static str },
+    /// `player` pays the cost of the delayed triggered ability made by `card` that stops it from
+    /// triggering, at a priority decision, a special action (CR 116.2c). Its payment's questions
+    /// follow as decisions.
+    CancelDelayed { player: Seat, card: &'static str },
     /// Players pass priority until the top of the stack resolves, or until the next decision
     /// is not a priority decision (a question its resolution asks). The game then stops at
     /// the active player's next priority, even where passing is all they can do.

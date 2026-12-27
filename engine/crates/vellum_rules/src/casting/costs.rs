@@ -673,6 +673,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::ManaPrice { .. }
         | Pending::Companion { .. }
         | Pending::CompanionPayment { .. }
+        | Pending::CancelDelayedPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }

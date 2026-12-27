@@ -332,7 +332,7 @@ fn rank(
         Candidate::Mulligan if mulligan => 70,
         Candidate::Keep => 60,
         Candidate::PlayLand { .. } => 50,
-        Candidate::Companion => 48,
+        Candidate::Companion | Candidate::CancelDelayed { .. } => 48,
         Candidate::Cast { face: f, .. } if Some(f) == face => 45,
         // A face-down cast is only ever the keystone's choice: the others would not show the
         // card's face-up states.

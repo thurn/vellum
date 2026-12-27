@@ -315,6 +315,11 @@ pub(crate) enum ActionDef {
         player: Seat,
         card: &'static str,
     },
+    CancelDelayed {
+        #[serde(serialize_with = "seat")]
+        player: Seat,
+        card: &'static str,
+    },
     Resolve,
     Concede {
         #[serde(serialize_with = "seat")]

@@ -312,6 +312,11 @@ impl Hasher {
                 self.seat(player);
                 self.str(card);
             }
+            Action::CancelDelayed { player, card } => {
+                self.u8(12);
+                self.seat(player);
+                self.str(card);
+            }
             Action::Resolve => self.u8(7),
             Action::Concede { player } => {
                 self.u8(8);

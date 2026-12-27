@@ -251,5 +251,12 @@ prompt-candidate-return-face-down = Face down
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand
+# Composed: from the shape of `prompt-candidate-pay-mana-cost`. Paying to stop a delayed triggered
+# ability before it triggers (Quenchable Fire). `$cost` is the mana cost and `$card` the card that
+# made the ability, as "Pay {U}: stop Quenchable Fire".
+prompt-candidate-cancel-delayed = Pay { $cost }: stop { $card }
+# Composed: as `prompt-candidate-cancel-delayed`, where the same card made another such ability that is
+# about something else. `$target` is the permanent this one is about.
+prompt-candidate-cancel-delayed-on = Pay { $cost }: stop { $card } on { $target }
 # Composed: a companion whose name is not known.
 prompt-candidate-companion-unnamed = companion

@@ -648,6 +648,7 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::Lock { .. }
+        | Opt::CancelDelayed(_)
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,

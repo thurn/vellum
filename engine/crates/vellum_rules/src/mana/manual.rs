@@ -92,6 +92,7 @@ impl<L: Layout> ManualOption<L> {
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
+            | Opt::CancelDelayed(_)
             | Opt::Companion => None,
         }
     }

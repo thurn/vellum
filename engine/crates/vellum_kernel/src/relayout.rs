@@ -494,6 +494,7 @@ impl<L: Layout> Relayout for Opt<L> {
                 door,
             },
             Opt::Companion => Opt::Companion,
+            Opt::CancelDelayed(i) => Opt::CancelDelayed(index::<M>(i.into())),
             Opt::PlotTop(s) => Opt::PlotTop(slot(s)),
         }
     }

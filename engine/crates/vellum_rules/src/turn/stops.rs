@@ -319,6 +319,9 @@ pub fn next_step_stop<L: Layout>(
     let active = s.turn().active() == obs.viewer();
     let mut after = after;
     let mut attacking = any_attacking(s);
+    // They are asked in the end step for a delayed ability they can still pay to stop.
+    let asked_at_end = t.can(crate::table::Capability::CancelableDelayed)
+        && crate::game::cancel_delayed::ends_with_a_chance(s, t, obs.viewer());
     for (step, target) in s.later_steps(t.format()) {
         let declares = step == TurnStep::BeginningOfCombat
             && active
@@ -332,7 +335,10 @@ pub fn next_step_stop<L: Layout>(
             }
             continue;
         }
-        if declares || steps.stops_in(step, active, || attacking) {
+        if declares
+            || steps.stops_in(step, active, || attacking)
+            || asked_at_end && step == TurnStep::End
+        {
             return NextStop::Step(step, target);
         }
     }

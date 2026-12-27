@@ -25,6 +25,7 @@ use vellum_kernel::state::{CastStep, Pending};
 mod attack_costs;
 mod per_opponent;
 mod returning;
+mod stopping;
 
 static LEGEND: CardDef = CardDef {
     name: "Test Legend",

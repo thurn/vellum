@@ -19,7 +19,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{ColorForLife, Pending, State, Zone};
+use crate::state::{ColorForLife, DelayedTrigger, Pending, State, Zone};
 use crate::table::GameTable;
 use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 
@@ -33,6 +33,8 @@ pub(super) struct Before<L: Layout> {
     kept: bool,
     /// The question of a casting, which only a casting that goes on is compared with.
     casting: Option<Decision<L>>,
+    /// The delayed ability a player is paying to stop.
+    stopped: Option<DelayedTrigger<L>>,
 }
 
 impl<L: Layout> Before<L> {
@@ -60,6 +62,7 @@ impl<L: Layout> Before<L> {
         let asked = match *s.pending() {
             Pending::Casting(c) => Some(c.player),
             Pending::CompanionPayment { player, .. }
+            | Pending::CancelDelayedPayment { player, .. }
             | Pending::UnlockingDoor { player, .. }
             | Pending::PlottingTop { player, .. } => Some(player),
             Pending::ManaType(choice) => Some(choice.player),
@@ -123,6 +126,7 @@ impl<L: Layout> Before<L> {
                 s.object(slot).owner() == Some(player) && Some(s.controller(slot)) == asked
             }),
             casting,
+            stopped: game::cancel_delayed::being_stopped(s),
         })
     }
 }
@@ -348,6 +352,11 @@ pub(super) fn settle<L: Layout>(
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }
         Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),
+        Pending::CancelDelayedPayment { .. } => {
+            let waits =
+                (before.stopped).is_some_and(|stopped| game::cancel_delayed::follow(s, &stopped));
+            close_unless(s, t, sink, before.kept && !asked_left && waits)
+        }
         Pending::ManaAction(_) => unreachable!("replaced by the question it began from"),
     }
 }

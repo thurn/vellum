@@ -88,6 +88,11 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::CompanionPayment { player, remaining } => {
                 (20_isize, player, remaining).hash(state);
             }
+            Self::CancelDelayedPayment {
+                player,
+                delayed,
+                remaining,
+            } => (41_isize, player, delayed, remaining).hash(state),
             Self::ArrangePiles { group } => (21_isize, group).hash(state),
             Self::ManaType(choice) => (22_isize, choice).hash(state),
             Self::PayingToAttack { remaining } => (23_isize, remaining).hash(state),

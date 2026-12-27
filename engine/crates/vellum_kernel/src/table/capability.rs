@@ -674,4 +674,7 @@ with_first_capabilities! {
     /// A player may get an emblem that prevents all but some of the damage a source would deal
     /// ([`crate::static_ability::limits_damage`]), so damage is matched against the emblems too.
     EmblemLimitsDamage = 292,
+    /// A player may pay to stop a delayed triggered ability from triggering
+    /// ([`vellum_card::Trigger::cancelable_by`]), so each priority looks for one they can pay for.
+    CancelableDelayed = 293,
 }

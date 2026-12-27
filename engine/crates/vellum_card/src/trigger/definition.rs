@@ -3,6 +3,7 @@
 use super::{CastNumber, Subject, TriggerEvent};
 use crate::continuous::Duration;
 use crate::effect::Players;
+use crate::mana::ManaCost;
 
 /// What a triggered ability triggers on
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)): "Whenever a game event
@@ -68,4 +69,7 @@ pub struct Trigger {
     /// beside the permanents the subject accepts, and one spell or ability that targets any
     /// of them triggers it once ([`Trigger::or_you`]). Leyline of Combustion.
     pub or_you: bool,
+    /// What the player this delayed ability is about may pay, any time they have priority before it
+    /// triggers, to stop it from triggering ([`Trigger::cancelable_by`]).
+    pub cancel_cost: Option<ManaCost>,
 }
