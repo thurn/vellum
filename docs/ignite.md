@@ -6084,10 +6084,10 @@ policy it serves, its log names the budget it holds back, and the verifier asks
 the hub which budget to use. Any other change in the same landing applies at
 once. So does a budget that asks for less, because that is how an operator frees
 a train that verifies for too long. On December 26, 2026, a landing published
-full validation 41 minutes after release train 52 was cut. It then
-required 622,553 checks, and later 1,762,847. Under the budget it was cut with,
-which was restored at 11:14 AM the next day, it required 1,218, and it shipped
-at 12:26 PM.
+full validation 41 minutes after release train 52 was cut. It then required
+622,553 checks, and later 1,762,847. Under the budget it was cut with, which was
+restored at 11:14 AM the next day, it required 1,218, and it shipped at 12:26
+PM.
 
 ### The deadline
 
@@ -10666,9 +10666,9 @@ does not dispatch another worker for the stall. A repair ticket owns it only
 once the hub accepts the repair. While `repair_after_verdicts` holds the repair
 for the generation's verdicts, the ticket's worker cannot move the train, so the
 escalation is filed. Release train 52's held repair hid the escalation due at
-2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM. Promotion alone leaves the
-ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
-if newer receipts are waiting.
+2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM.
+Promotion alone leaves the ticket open. Once the train reconciles, upkeep closes
+its unclaimed alert even if newer receipts are waiting.
 
 A train can also stop with nothing failing. Every platform it waits for has
 passed every check it listed, yet the train never ships, because a listing stays
