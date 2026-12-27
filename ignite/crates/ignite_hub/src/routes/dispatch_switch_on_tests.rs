@@ -546,8 +546,8 @@ fn restored_orphan_keeps_a_recorded_failure_or_a_required_host() {
 #[test]
 fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
     let mut conn = disabled_pkg(r#""any""#);
-    previous_regression(&mut conn, None);
-    let restored = restored_owner(&mut conn, None, "");
+    previous_regression(&mut conn, Some("linux"));
+    let restored = restored_owner(&mut conn, None, "linux");
     let owner = restored.as_str();
     assert_eq!(
         post(&mut conn, "/claims", &claim(owner, "local_a"), at(4.0)).0,

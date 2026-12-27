@@ -488,8 +488,8 @@ pub(super) fn switch_on_fixed(
     Ok(())
 }
 
-/// A named pass must belong to the current owner and cover the platform that failed.
-/// A new triage row may have no recorded failure. Use the family's platform in that case.
+/// A named pass must belong to the current owner. Portable families use platformless passes.
+/// For other families, use the recorded failure platform when available.
 fn switch_proven(
     tx: &Transaction,
     ticket: &Ticket,
@@ -517,12 +517,12 @@ fn switch_proven(
     let required = recorded
         .as_deref()
         .or_else(|| ticket.needs_os.map(ignite_core::config::Os::as_str));
-    let matches = match required {
-        Some(os) if !os.is_empty() => key.platform.is_some_and(|p| p.as_str() == os),
-        _ => match families.get(key.check.family()) {
-            Some(family) if !family.is_any() => key.platform.is_some_and(|os| family.supports(os)),
-            _ => key.platform.is_none(),
-        },
+    let family = families.get(key.check.family());
+    let matches = match (family, required) {
+        (Some(family), _) if family.is_any() => key.platform.is_none(),
+        (_, Some(os)) if !os.is_empty() => key.platform.is_some_and(|p| p.as_str() == os),
+        (Some(family), _) => key.platform.is_some_and(|os| family.supports(os)),
+        (None, _) => key.platform.is_none(),
     };
     if matches {
         check_state::switch(tx, switch).map_err(|e| store_failure(&e))?;
