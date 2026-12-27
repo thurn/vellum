@@ -79,8 +79,7 @@ pub(super) fn instruction<L: Layout>(
     }
     // "You may move any number of [kind] counters" (see CR 608.2d): choosing zero already
     // declines, so go straight to the quantity choice instead of asking yes/no first.
-    if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. }))
-        && player == run.you()
+    if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. })) && player == run.you()
     {
         return run.carry_out_or_nothing(Some(effect));
     }
