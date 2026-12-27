@@ -23,11 +23,11 @@ use serde_json::json;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::inputs::ChangedPaths;
-use ignite_core::protocol::client::Reply;
+use ignite_core::protocol::client::{Reply, Request};
 use ignite_core::protocol::hub::BaselineResolution;
 
 use super::replies::{fleet_only_next, stopped};
-use super::{Landing, line};
+use super::{LandArgs, Landing, line};
 use crate::checks::verbs::render;
 use crate::checks::{FleetQuestion, UnfiledRegression};
 use crate::server::Context;
@@ -197,6 +197,23 @@ fn passed_on_fleet(mut refused: Reply, checks: &[CheckName]) -> Reply {
 }
 
 impl Landing {
+    pub(super) fn land(&self, ctx: &Context, req: &Request, args: &LandArgs) -> Reply {
+        let mut waits = 0;
+        loop {
+            let mut current = ctx.clone();
+            crate::manifests::refresh_tip_policy(&mut current);
+            let ctx = &current;
+            self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
+            let landed = self.stacked_or_regular(ctx, req, args);
+            let reply = landed.unwrap_or_else(|stop| *stop);
+            self.note_conflict(ctx, &reply);
+            if let ControlFlow::Break(reply) = self.after_fleet(ctx, reply, &mut waits) {
+                self.records.note_refusal(&reply, ctx.clock.now());
+                return super::timeline::with_waits(reply);
+            }
+        }
+    }
+
     /// What to do after the landing ended with `reply`: `Break` with the reply to give, or
     /// `Continue` to land again, when only checks that the fleet has now answered for refused it.
     /// `waits` counts the times this landing has waited.

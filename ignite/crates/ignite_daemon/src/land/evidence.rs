@@ -6,10 +6,9 @@
 //! there, so that the change was at fault. The hub often knew that already, from a tip round or
 //! the gate of a landed change.
 //!
-//! So a check that passed at a commit of the base's history in the last day, that has no open
-//! regression, and that nobody saw failing on `staging` in the last two hours, refuses the
-//! landing at once. That can be wrong: a commit landed since the pass may have broken the check.
-//! So the hub remembers the refusal, and the ticket's next landing compares the check.
+//! A pass before the base can predate the commit that broke the check. Compare those failures
+//! in the same command. Only a pass at the base itself can refuse the landing without a build.
+//! The hub remembers that refusal so a retry can still demand a comparison.
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -27,8 +26,8 @@ use crate::server::Context;
 pub(super) enum Passes<'a> {
     /// None: `staging` was already seen failing the check.
     Ignored,
-    /// One at the commit compared, or at an ancestor of it.
-    InHistory,
+    /// One at the commit compared.
+    AtBase,
     /// One at a commit landed after this one, the base of a gate that did not fail the check. A
     /// failure on the replay came with the commits since, so an older pass says nothing.
     After(&'a Commit),
@@ -70,10 +69,11 @@ impl Passes<'_> {
         }
         let within = |a: &Commit, b: &Commit| ctx.git.is_ancestor(a, b).unwrap_or(false);
         let counts = |pass: &StagingPass| {
-            within(&pass.commit, onto)
+            pass.ran_on() == onto
+                && within(&pass.commit, onto)
                 && match self {
                     Passes::Ignored => false,
-                    Passes::InHistory => true,
+                    Passes::AtBase => true,
                     Passes::After(base) => pass.ran_on() != base && within(base, pass.ran_on()),
                 }
         };

@@ -558,6 +558,32 @@ fn a_failure_cached_at_the_tip_makes_the_check_known_failing_without_running_it_
 }
 
 #[test]
+fn each_retry_reports_only_the_last_refusal_and_keeps_the_gap_out_of_the_gate() {
+    let world = broken("a.txt", "mine");
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+
+    let first = super::resumed::run(&world, "L-1");
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    for (handle, prior, gap) in [("L-2", "L-1", 620.0), ("L-3", "L-2", 25.0)] {
+        world.clock.advance(gap);
+        let reply = super::resumed::run(&world, handle);
+        assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        assert_eq!(reply.text.matches("retry    ").count(), 1, "{}", reply.text);
+        let landing = &reply.json.unwrap()["landing"];
+        assert_eq!(landing["retry"]["gap_s"], gap);
+        let refusal = &landing["retry"]["refusal"];
+        assert_eq!(refusal["handle"], prior);
+        assert_eq!(refusal["checks"][0], "unit:both");
+        assert!(refusal["reason"].as_str().unwrap().contains("passes at"));
+        assert_eq!(landing["took_s"], 0.0);
+        assert_eq!(landing["verification_waits"], serde_json::json!([]));
+    }
+    assert_eq!(checks_runs(&world).len(), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
 fn a_check_that_passes_at_the_tip_still_refuses_the_landing() {
     let world = broken("a.txt", "mine");
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
