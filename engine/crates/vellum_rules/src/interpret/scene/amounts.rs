@@ -363,6 +363,9 @@ impl<L: Layout> Scene<'_, L> {
             // Of those acted on, the ones each player controlled as it set out (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),
             Amount::ShuffledFor(players) => self.registers.shuffled_for(self.players(players)),
+            Amount::DiscardedThisWayBy(players) => {
+                self.registers.discard_count(self.players(players))
+            }
             // An ability keeps how many permanents its cost took as its X (`casting::parts`).
             Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
             Amount::Count(Objects::Convoked) => self.convokers(),

@@ -9,11 +9,13 @@ use vellum_card::{Amount, Effect};
 use super::Run;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::Outcome;
 use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
 use crate::table::Capability;
+use vellum_kernel::Number;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Runs `discarding`, an instruction to discard, and in a game with a card that reads it keeps
@@ -32,7 +34,7 @@ impl<L: Layout> Run<'_, '_, L> {
         }
         let hands = self.hands();
         let outcome = discarding(self)?;
-        self.keep_discarded(&hands, outcome.objects);
+        self.keep_discarded(&hands, outcome.objects)?;
         Ok(outcome)
     }
 
@@ -49,21 +51,29 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Keeps `discarded`, each a card of one of `hands` before it was discarded, where they are
-    /// now.
+    /// now, and adds to how many each player has discarded in this resolution
+    /// ([`Amount::DiscardedThisWayBy`]). A card that a replacement effect sent elsewhere was
+    /// still discarded (see CR 701.9a: "To discard a card, move it from its owner’s hand to that
+    /// player’s graveyard.").
     #[cold]
     #[inline(never)]
     fn keep_discarded(
         &mut self,
         hands: &[Bitboard<L::Slot>; Seat::MAX],
         discarded: Bitboard<L::Slot>,
-    ) {
+    ) -> Result<(), Stop> {
         let s = &*self.game.state;
         self.registers.discarded.clear();
         for player in s.players_in_turn_order(s.players()) {
             for slot in (discarded & hands[player as usize]).sorted(|slot| slot) {
                 self.registers.discarded.push((player, s.object_ref(slot)));
+                let count = &mut self.registers.discard_counts[player.index()];
+                *count = count
+                    .checked_add(L::Count::from(1_u8))
+                    .ok_or(Full::here())?;
             }
         }
+        Ok(())
     }
 
     /// Carries out `body` with `count`, found now, as what [`Amount::Carried`] reads in it

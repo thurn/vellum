@@ -58,7 +58,10 @@ impl Ctx {
                 };
                 format!("{times} X {plural}")
             }
-            Amount::ThatMany | Amount::Carried | Amount::ShuffledFor(_) => {
+            Amount::ThatMany
+            | Amount::Carried
+            | Amount::ShuffledFor(_)
+            | Amount::DiscardedThisWayBy(_) => {
                 format!("that many {plural}")
             }
             Amount::Times(2, Amount::ThatMany) => format!("twice that many {plural}"),
@@ -153,6 +156,11 @@ impl Ctx {
                 "{} for each {}",
                 counted(n, singular, plural),
                 self.one_of_counted(**objects)
+            ),
+            // "Draws that many cards minus one" (Dark Deal).
+            Amount::Difference(Amount::DiscardedThisWayBy(_), &Amount::Fixed(fewer)) => format!(
+                "that many {plural} minus {}",
+                super::super::words::number(fewer)
             ),
             // "For each creature blocking it beyond the first".
             Amount::Difference(Amount::Count(objects), &Amount::Fixed(first)) => format!(

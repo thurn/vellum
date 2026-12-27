@@ -177,6 +177,7 @@ impl Ctx {
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
+            | Amount::DiscardedThisWayBy(_)
             | Amount::Count(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }

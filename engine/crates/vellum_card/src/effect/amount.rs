@@ -109,6 +109,10 @@ pub enum Amount {
     ThoseOf(Players),
     /// How many hand cards and permanents those players owned in this shuffle.
     ShuffledFor(Players),
+    /// "That many", of each player's own cards: what this player discarded to this resolution's
+    /// instructions to discard, wherever a replacement effect put them
+    /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)). Dark Deal.
+    DiscardedThisWayBy(Players),
     /// "The number of [objects]", "for each [object]".
     Count(&'static Objects),
     /// "[n] for each ...": `n` times an amount, as "you lose 2 life for each card in your
@@ -670,6 +674,7 @@ impl Amount {
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
+            | Amount::DiscardedThisWayBy(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
@@ -804,6 +809,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::ShuffledFor(players)
+            | Amount::DiscardedThisWayBy(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)

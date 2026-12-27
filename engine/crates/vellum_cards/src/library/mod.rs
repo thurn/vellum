@@ -107,6 +107,7 @@ mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
+mod discard_counts;
 mod discarded_by;
 mod discards_and_named_casts;
 mod distinct_names_and_keeps;
@@ -627,6 +628,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     multiplayer::BY_CARD,
     named_groups::BY_CARD,
     mutations_and_cycles::BY_CARD,
+    discard_counts::BY_CARD,
     discarded_by::BY_CARD,
     discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
