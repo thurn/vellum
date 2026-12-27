@@ -55,7 +55,10 @@ impl RuleKind {
                         Filter::SubtypeWord(_) | Filter::Not(&Filter::SubtypeWord(_))
                     )
                 {
-                    for_players(RuleKind::SpellCap)
+                    // The layers find the player an Aura enchants: "Enchanted player can't cast ...".
+                    (supported_players || rule.players == Players::Enchanted)
+                        .then_some(RuleKind::SpellCap)
+                        .ok_or(Unchecked::Players)
                 } else {
                     Err(Unchecked::Filter)
                 }
@@ -227,8 +230,8 @@ impl RuleKind {
             (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantCrew)
             }
-            (Governed::Transform(Objects::This | Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantTransform)
+            (Governed::Transform(permanents), When::Never) => {
+                super::permanents::of_transforming(permanents).and_then(for_controller)
             }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {

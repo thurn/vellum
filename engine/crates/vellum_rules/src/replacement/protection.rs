@@ -36,7 +36,9 @@ mod quality;
 
 use std::cell::OnceCell;
 
-use vellum_card::{AbilityIx, Colors, FaceIx, Modification, Protection, SparedAuras, Types, Zone};
+use vellum_card::{
+    AbilityIx, Colors, FaceIx, Modification, Protection, SparedAuras, Types, Words, Zone,
+};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -44,6 +46,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
@@ -428,14 +431,14 @@ fn unprotected_from_player<L: Layout>(
     })
 }
 
-/// The permanent whose static ability gives `player` protection from a quality of `threat`
-/// (see [CR 702.16a]): "If the quality is a card type, subtype, or supertype, the ability
+/// What gives `player` protection from a quality of `threat`: the permanent whose static ability
+/// does, or else (as the error) the card of the resolved effect that does (see [CR 702.16a]): "If the quality is a card type, subtype, or supertype, the ability
 /// applies to sources that are permanents with that card type, subtype, or supertype and to any
 /// sources not on the battlefield that are of that card type, subtype, or supertype." Such a
 /// player can't be targeted by those sources ([CR 702.16b]) or enchanted by those Auras (see
 /// [CR 702.16c]), and their damage to the player is prevented (see [CR 702.16e]). The words of
 /// the protection are read by the permanent that gives it, so "the chosen card type" is the one
-/// it chose.
+/// it chose. A resolved effect gives protection from the colors it settled as it began.
 ///
 /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
 /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
@@ -448,7 +451,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
     t: &GameTable,
     player: Seat,
     threat: Threat<L>,
-) -> Option<L::Slot> {
+) -> Option<Result<L::Slot, L::Card>> {
     // Who controls a spell or ability that has no object to read a quality from.
     let mut chooser = None;
     let source = match threat {
@@ -465,17 +468,30 @@ pub(crate) fn player_protection_giver<L: Layout>(
         }
     };
     let qualities = OnceCell::new();
-    rule_change::player_protection_maker(s, t, player, |giver, you, from| {
+    let is_from = |from: Protection, reader: &Reader<L>| match source {
+        Some(source) => qualities
+            .get_or_init(|| Qualities::of(s, t, source))
+            .are_in(s, t, from, reader),
+        None => chooser.is_some_and(|by| quality::is_from_player(from, by, reader)),
+    };
+    let permanent = rule_change::player_protection_maker(s, t, player, |giver, you, from| {
         let reader = Reader {
             you,
             words: s.words_of(giver),
             chosen: s.chosen(giver),
         };
-        match source {
-            Some(source) => qualities
-                .get_or_init(|| Qualities::of(s, t, source))
-                .are_in(s, t, from, &reader),
-            None => chooser.is_some_and(|by| quality::is_from_player(from, by, &reader)),
-        }
-    })
+        is_from(from, &reader)
+    });
+    if let Some(giver) = permanent {
+        return Some(Ok(giver));
+    }
+    let (card, _) = rule_change::started_protections(s, t, player).find(|&(_, colors)| {
+        let reader = Reader {
+            you: player,
+            words: Words::default(),
+            chosen: Some(ChosenValue::Color(colors)),
+        };
+        is_from(Protection::ChosenColor, &reader)
+    })?;
+    Some(Err(card))
 }

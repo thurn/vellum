@@ -78,7 +78,8 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     Governed::AttackDespiteDefender(objects) if objects != Objects::This => {
                         out.extend(defender_openings(def, place));
                     }
-                    Governed::SpellCap { spells, limit } => {
+                    // An Aura already on the battlefield enchants no player here.
+                    Governed::SpellCap { spells, limit } if rule.players != Players::Enchanted => {
                         out.extend(spell_cap_openings(def, place, rule.players, spells, limit));
                     }
                     Governed::MustAttack(objects) if objects != Objects::AttachedTo => {

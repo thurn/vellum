@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
-use vellum_card::{DamageMatch, Filter, Objects, Recipients, Zone};
+use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients, Zone};
 
 use super::{Unreplaced, reads_players};
 
@@ -19,9 +19,10 @@ pub(super) fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
 }
 
 /// Whether the rules can read who a damage replacement's damage would be dealt to
-/// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
-/// permanents on the battlefield a filter accepts, the permanent with the ability, or the one it
-/// is attached to ("dealt to enchanted creature"). A division is made by a spell as it is cast,
+/// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, the player it
+/// is attached to ("dealt to enchanted player"), and permanents on the battlefield a filter accepts,
+/// the permanent with the ability, or the one it is attached to ("dealt to enchanted creature"). A
+/// division is made by a spell as it is cast,
 /// which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
@@ -42,17 +43,24 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
             Err(Unreplaced::Rewrite)
         }
     };
+    let players = |players: Players| {
+        if matches!(players, Players::Enchanted) {
+            Ok(())
+        } else {
+            reads_players(players)
+        }
+    };
     match to {
         None => Ok(()),
-        Some(Recipients::Players(players)) => reads_players(players),
+        Some(Recipients::Players(who)) => players(who),
         Some(
             Recipients::PlayersWho(..)
             | Recipients::AttackedBy(_)
             | Recipients::TargetAndCreatures(_),
         ) => Err(Unreplaced::Players),
         Some(Recipients::Permanents(objects)) => permanents(objects),
-        Some(Recipients::Both(players, objects)) => {
-            reads_players(players)?;
+        Some(Recipients::Both(who, objects)) => {
+            players(who)?;
             permanents(objects)
         }
     }

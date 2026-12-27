@@ -100,9 +100,10 @@ impl Ctx {
         format!("{} can't crew Vehicles", self.objects(creatures))
     }
 
-    /// "Enchanted creature can't transform" ([`crate::Governed::Transform`]).
+    /// "Enchanted creature can't transform" and "Non-Human Werewolves you control can't transform"
+    /// ([`crate::Governed::Transform`]).
     pub(super) fn cant_transform(&mut self, permanents: Objects) -> String {
-        format!("{} can't transform", self.objects(permanents))
+        format!("{} can't transform", self.banned_creatures(permanents))
     }
 
     /// "Enchanted permanent can't attack, block, or crew Vehicles." and "Enchanted creature can't

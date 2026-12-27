@@ -46,6 +46,7 @@ impl Ctx {
             .or_else(|| self.discard_up_to_then_draw(effect, next))
             .or_else(|| self.revealed_hand_discard_all(effect, next))
             .or_else(|| self.grant_hexproof_together(effect, next))
+            .or_else(|| self.gain_protection_together(effect, next))
             .or_else(|| self.shuffle_then_mill(effect, next))
             .or_else(|| self.counter_on_one_of_targets(effect, next))
             .or_else(|| self.chosen_then_countered(effect, next))

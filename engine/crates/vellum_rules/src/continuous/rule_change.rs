@@ -101,7 +101,9 @@ pub(crate) use player::{
     draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
     on_any_turn, player_rule_any, settle_for_draws, unspent_mana,
 };
-pub(crate) use player::{player_protection_maker, protected_from, protection_giver};
+pub(crate) use player::{
+    player_protection_maker, protected_from, protection_giver, started_protections,
+};
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{
     cant_be_sacrificed, cant_sacrifice_to_pay, cant_turn_face_up, payment_restricted, sacrificable,

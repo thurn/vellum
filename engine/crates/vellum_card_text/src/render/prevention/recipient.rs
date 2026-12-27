@@ -25,6 +25,8 @@ impl Ctx {
                 "an opponent"
             } else if players == Players::ThatPlayer {
                 "that player"
+            } else if players == Players::Enchanted {
+                "enchanted player"
             } else {
                 "a player"
             }

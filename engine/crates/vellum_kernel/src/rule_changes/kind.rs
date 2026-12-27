@@ -456,7 +456,8 @@ pub enum RuleKind {
     CantCrew,
     /// The permanent this is about can't transform (see [CR 101.2]): "the "can't" effect takes
     /// precedence." Asked of each permanent an instruction, or a daybound or nightbound ability,
-    /// would transform, of its own abilities and those of what is attached to it.
+    /// would transform, of its own abilities, those of what is attached to it, and those of the
+    /// permanents whose filter accepts it.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTransform,

@@ -418,6 +418,9 @@ impl Ctx {
     /// "Until end of turn, [change]", and "you have no maximum hand size for the rest of the
     /// game" of a change to a player's rules that never ends.
     fn lasting_change(&mut self, rule: &RuleChange, duration: Duration) -> String {
+        if let Some(gained) = self.gained_protection(rule, duration) {
+            return gained;
+        }
         let prefix = self.duration_prefix(duration);
         let clause = if let Governed::Player(changes) = rule.what {
             // "Until end of turn, you may look at face-down creatures you don't control any time":
