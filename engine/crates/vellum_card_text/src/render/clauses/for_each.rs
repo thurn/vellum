@@ -25,6 +25,42 @@ impl Ctx {
             self.each = saved;
             return clauses;
         }
+        // "Choose any number of target creatures you control. For each of them, create a token
+        // that's a copy of that creature, ...": name the targets once before copying each.
+        if let Objects::Target(n) = objects
+            && self.mentioned.get(n.index()) != Some(&true)
+            && matches!(
+                effect,
+                Effect::CreateCopies {
+                    of: Objects::Each,
+                    ..
+                }
+            )
+            && let Some(spec) = self.targets.get(n.index()).copied()
+            && spec.kind == TargetKind::Permanent
+            && spec.count > 1
+        {
+            let choose = format!("choose {}", self.objects(objects));
+            let reference = if spec.filter == Filter::Types(Types::CREATURE)
+                || matches!(
+                    spec.filter,
+                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])
+                ) {
+                "that creature"
+            } else {
+                "that permanent"
+            };
+            let saved = self.each.replace(EachObject {
+                yours: false,
+                reference,
+            });
+            let mut clauses = self.effect(effect);
+            self.each = saved;
+            prefix(&mut clauses, "for each of them, ");
+            let mut out = vec![choose];
+            out.extend(clauses);
+            return out;
+        }
         let exiled = self.exiled_targets_replaced(objects, effect);
         let (each, reference) = match exiled {
             Some(each) => (each, "it"),

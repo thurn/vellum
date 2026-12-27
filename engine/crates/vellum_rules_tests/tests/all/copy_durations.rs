@@ -392,3 +392,112 @@ fn token_temporarily_copying_restores_its_original_token_face() {
     assert_eq!(g.s.copiable(token).name(&g.t), SOLDIER_TOKEN.name);
     assert_eq!(g.s.power(&g.t, token), 1);
 }
+
+#[test]
+fn choose_source_copies_hexproof_opponent_creature_and_surviving_targets() {
+    use vellum_card::effect::build::{choose, permanents, sequence, target};
+    use vellum_card::{Keywords, Objects, Players, Prompt, Purpose, TargetKind};
+
+    static HEXPROOF_GIANT: CardDef = CardDef {
+        name: "Test Hexproof Giant",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(5),
+            toughness: Some(5),
+            keywords: Keywords::HEXPROOF,
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static RUSH: CardDef = CardDef {
+        name: "Test Choose Copy Rush",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::INSTANT,
+            abilities: &[Ability::spell()
+                .target(&TargetSpec::up_to(
+                    u8::MAX,
+                    TargetKind::Permanent,
+                    vellum_card::phrases::creature_you_control(),
+                ))
+                .effect(&sequence(&[
+                    choose(
+                        you(),
+                        permanents(vellum_card::effect::build::creature()),
+                        Prompt::new(Purpose::Choose).most(1),
+                    ),
+                    become_copy(target(), Objects::Those, Duration::EndOfTurn),
+                ]))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static RUSH_CARDS: CardTable = CardTable::new(&[&LAND, &BASE, &BEAR, &HEXPROOF_GIANT, &RUSH]);
+
+    let mut g = Game::with(
+        &RUSH_CARDS,
+        &[
+            (17, LAND.name),
+            (2, BASE.name),
+            (2, BEAR.name),
+            (1, HEXPROOF_GIANT.name),
+            (2, RUSH.name),
+        ],
+        Profile::EXACT,
+    );
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    let first = g.give(me, BASE.name, Zone::Battlefield);
+    let second = g.give(me, BEAR.name, Zone::Battlefield);
+    let hexproof = g.give(them, HEXPROOF_GIANT.name, Zone::Battlefield);
+    let rush = g.give(me, RUSH.name, Zone::Hand);
+
+    // Zero targets: resolves cleanly, still chooses a creature, nothing becomes a copy.
+    g.pick(Opt::Cast {
+        slot: rush,
+        face: vellum_card::FaceIx::FRONT,
+        costs: vellum_card::Castings::NONE,
+    });
+    assert_eq!(g.current().kind, DecisionKind::TargetCount);
+    g.pick(Opt::Number(0));
+    g.pass_both();
+    if g.current().kind == DecisionKind::ChooseObject {
+        g.pick_object(hexproof);
+    }
+    check(&g);
+    assert_eq!(g.s.power(&g.t, first), 1);
+    assert_eq!(g.s.power(&g.t, second), 3);
+
+    // Two targets, one dies before resolution, choose opponent's hexproof creature.
+    let rush2 = g.give(me, RUSH.name, Zone::Hand);
+    g.pick(Opt::Cast {
+        slot: rush2,
+        face: vellum_card::FaceIx::FRONT,
+        costs: vellum_card::Castings::NONE,
+    });
+    assert_eq!(g.current().kind, DecisionKind::TargetCount);
+    g.pick(Opt::Number(2));
+    while g.current().kind == DecisionKind::Target {
+        g.choose(Choice(0));
+    }
+    g.s.move_object(&mut Sink::off(), second, Zone::Graveyard, Place::Top)
+        .unwrap();
+    g.pass_both();
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::ChooseObject);
+    g.choose(object_index(&d, hexproof).expect("hexproof creature offered"));
+    check(&g);
+    assert_eq!(g.s.power(&g.t, first), 5);
+    assert_eq!(g.s.copiable(first).name(&g.t), HEXPROOF_GIANT.name);
+    assert!(g.s.keywords(&g.t, first).contains(Keywords::HEXPROOF));
+
+    // At the next turn, the copy effect has ended.
+    advance_to_step(&mut g, them, TurnStep::PrecombatMain);
+    check(&g);
+    assert_eq!(g.s.power(&g.t, first), 1);
+    assert_eq!(g.s.copiable(first).name(&g.t), BASE.name);
+    let _ = Players::You;
+}

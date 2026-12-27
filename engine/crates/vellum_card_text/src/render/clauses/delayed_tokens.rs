@@ -66,6 +66,10 @@ impl Ctx {
             Effect::ForEachPlayer {
                 effect: Effect::CreateCopies { .. } | Effect::CreateTokens { .. },
                 ..
+            }
+            | Effect::ForEachObject {
+                effect: Effect::CreateCopies { .. } | Effect::CreateTokens { .. },
+                ..
             } => Some(self.delay_for_tokens(*ability, Amount::X)),
             _ => None,
         }

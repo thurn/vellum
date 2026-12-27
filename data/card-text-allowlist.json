@@ -10782,5 +10782,13 @@
       "least",
       "poison"
     ]
+  },
+  "Polymorphous Rush": {
+    "reason": "wording",
+    "note": "A creature without a zone means a creature permanent on the battlefield (CR 109.2), and \"become a copy of it\" refers to that same chosen creature.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

@@ -750,8 +750,18 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     if duration == Duration::WhileHolderAttached {
         copies = bound::hosts_of(run, holder, copies);
     }
+    // Each target in `Objects::Target` names a single permanent, never a whole token stack.
+    let one_per_target = matches!(objects, Objects::Target(_));
     let mut became = Bitboard::EMPTY;
-    while let Some(copy) = run.state().next_permanent(&mut copies) {
+    while let Some(mut copy) = run.state().next_permanent(&mut copies) {
+        if one_per_target && run.state().has_stacks() && run.state().multiplicity(copy.slot()) > 1 {
+            let game = run.game();
+            let one = crate::zones::tokens::stack::split_one(game.state, game.sink, copy.slot())?;
+            copy = game
+                .state
+                .permanent_at(one)
+                .expect("split token is a permanent");
+        }
         let game = run.game();
         if let Some(holder) = holder {
             game.state

@@ -70,6 +70,8 @@ impl<L: Layout> Run<'_, '_, L> {
         let mut together = Outcome::NOTHING;
         let mut controlled = self.registers.controlled.clone();
         let split = crate::zones::tokens::stack::is_non_uniform_body(effect);
+        // Each target in `Objects::Target` names a single permanent, never a whole token stack.
+        let one_per_target = matches!(objects, Objects::Target(_));
         while let Some(first) = left.min(|slot| slot) {
             let object = if by_controllers {
                 self.next_of_a_controller(left)?
@@ -80,22 +82,27 @@ impl<L: Layout> Run<'_, '_, L> {
             } else {
                 first
             };
-            let each =
-                if split && self.state().has_stacks() && self.state().multiplicity(object) > 1 {
-                    let one = crate::zones::tokens::stack::split_one(
-                        self.game.state,
-                        self.game.sink,
-                        object,
-                    )?;
-                    // A token taken off a stack that is among "those" is still one of them.
-                    if before.objects.contains(object) {
-                        before.objects.insert(one);
-                    }
-                    one
-                } else {
+            let each = if (split || one_per_target)
+                && self.state().has_stacks()
+                && self.state().multiplicity(object) > 1
+            {
+                let one = crate::zones::tokens::stack::split_one(
+                    self.game.state,
+                    self.game.sink,
+                    object,
+                )?;
+                if one_per_target {
                     left.remove(object);
-                    object
-                };
+                }
+                // A token taken off a stack that is among "those" is still one of them.
+                if before.objects.contains(object) {
+                    before.objects.insert(one);
+                }
+                one
+            } else {
+                left.remove(object);
+                object
+            };
             self.registers.each = Some(each);
             self.registers.outcome = before;
             self.carry_out(effect)?;

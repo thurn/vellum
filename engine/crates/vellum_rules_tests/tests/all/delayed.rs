@@ -384,3 +384,212 @@ fn a_land_played_from_hand_is_not_played_this_way() {
     assert!(g.s.stack().is_empty());
     assert_eq!(hand_size(&g), 0);
 }
+
+static TWINFLAME_TEST: CardDef = CardDef {
+    name: "Test Twinflame",
+    shape: Shape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::INSTANT)
+        .excepts(&[CopyException(&[CopyChange::AddKeywords(Keywords::HASTE)])])
+        .abilities(&[
+            Ability::spell()
+                .target(&TargetSpec::up_to(
+                    u8::MAX,
+                    vellum_card::TargetKind::Permanent,
+                    vellum_card::phrases::creature_you_control(),
+                ))
+                .effect(&vellum_card::effect::build::sequence(&[
+                    vellum_card::effect::build::for_each_object(
+                        target(),
+                        &create_copy_except(you(), Objects::Each, ExceptIx::new(0)),
+                    ),
+                    delay_with(1, those()),
+                ])),
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+                .effect(&exile(Objects::Carried)),
+        ])],
+};
+
+static TRANSFORM_SOURCE: CardDef = CardDef {
+    name: "Test Transform Source",
+    shape: Shape::Transforming,
+    tokens: &[],
+    faces: &[
+        Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .for_shape(Shape::Transforming, FaceIx::FRONT)
+            .types(Types::CREATURE)
+            .power_toughness(1, 1),
+        Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .for_shape(Shape::Transforming, FaceIx::BACK)
+            .types(Types::CREATURE)
+            .power_toughness(4, 4),
+    ],
+};
+
+fn cast_twinflame(g: &mut Game, card: Slot, targets: &[Slot]) {
+    g.pick(Opt::Cast {
+        slot: card,
+        face: FaceIx::FRONT,
+        costs: vellum_card::Castings::NONE,
+    });
+    assert_eq!(g.current().kind, DecisionKind::TargetCount);
+    g.pick(Opt::Number(targets.len() as u8));
+    let mut left = targets.to_vec();
+    while g.current().kind == DecisionKind::Target {
+        let d = g.current();
+        let next = left.remove(0);
+        g.choose(super::cast::object_index(&d, next).expect("target offered"));
+    }
+}
+
+#[test]
+fn twinflame_zero_targets_creates_no_tokens_or_delayed_trigger() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &TWINFLAME_TEST]);
+    let mut g = Game::with(
+        &CARDS,
+        &[(30, "Test Land"), (2, BEAR.name), (2, TWINFLAME_TEST.name)],
+        Profile::EXACT,
+    );
+    g.give(g.me, BEAR.name, Zone::Battlefield);
+    let spell = g.give(g.me, TWINFLAME_TEST.name, Zone::Hand);
+    cast_twinflame(&mut g, spell, &[]);
+    g.pass_both();
+    assert!(g.s.delayed().is_empty());
+    assert!(
+        g.s.battlefield()
+            .iter()
+            .all(|&slot| !g.s.object(slot).is_token())
+    );
+}
+
+#[test]
+fn twinflame_copies_surviving_transformed_and_doubled_and_spares_unrelated_copy() {
+    static COPY: Ability = Ability::activated(Cost::NONE)
+        .target(&TargetSpec::creature())
+        .effect(&create_copy(you(), target()));
+    static CARDS: CardTable =
+        CardTable::new(&[&LAND, &BEAR, &TWINFLAME_TEST, &TRANSFORM_SOURCE, &DOUBLER]);
+    let mut g = Game::with(
+        &CARDS,
+        &[
+            (30, "Test Land"),
+            (2, BEAR.name),
+            (2, TWINFLAME_TEST.name),
+            (2, TRANSFORM_SOURCE.name),
+            (1, DOUBLER.name),
+        ],
+        Profile::EXACT,
+    );
+    for player in [g.me, g.them] {
+        g.give(player, "Test Land", Zone::Hand);
+    }
+    let transformed = g.give(g.me, TRANSFORM_SOURCE.name, Zone::Battlefield);
+    let perm = g.s.permanent_at(transformed).unwrap();
+    g.s.transform_permanent(&g.t, perm, FaceIx::BACK);
+    let doomed = g.give(g.me, BEAR.name, Zone::Battlefield);
+    g.give(g.me, DOUBLER.name, Zone::Battlefield);
+    let spell = g.give(g.me, TWINFLAME_TEST.name, Zone::Hand);
+
+    cast_twinflame(&mut g, spell, &[transformed, doomed]);
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        doomed,
+        Zone::Graveyard,
+        Reason::Effect,
+    )
+    .unwrap();
+    g.pass_both();
+
+    let tokens: Vec<Slot> =
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .filter(|&slot| g.s.object(slot).is_token())
+            .collect();
+    assert_eq!(tokens.len(), 2, "one target doubled into two tokens");
+    assert_eq!(g.s.delayed().len(), 1);
+    for &tok in &tokens {
+        assert_eq!(g.s.power(&g.t, tok), 4);
+        assert!(g.s.keywords(&g.t, tok).contains(Keywords::HASTE));
+    }
+
+    // An unrelated copy of one hasty token keeps haste and is NOT exiled at end step.
+    let source = g.s.object_ref(transformed);
+    let targets = [Target::object(SpecIx::new(0), g.s.object_ref(tokens[0]))];
+    assert!(resolve(&g.t, &mut g.s, &mut g.x, source, &COPY, &targets, &[]).is_none());
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let unrelated: Vec<Slot> =
+        g.s.battlefield()
+            .iter()
+            .copied()
+            .filter(|&slot| g.s.object(slot).is_token() && !tokens.contains(&slot))
+            .collect();
+    assert_eq!(unrelated.len(), 2, "doubler doubled the unrelated copy too");
+    assert!(
+        unrelated
+            .iter()
+            .all(|&slot| g.s.keywords(&g.t, slot).contains(Keywords::HASTE))
+    );
+
+    to_next_turn(&mut g);
+    assert!(g.s.delayed().is_empty());
+    assert!(tokens.iter().all(|&slot| g.s.permanent_at(slot).is_none()));
+    assert!(
+        unrelated
+            .iter()
+            .all(|&slot| g.s.permanent_at(slot).is_some())
+    );
+}
+
+#[test]
+fn twinflame_cast_in_end_step_lasts_until_next_turns_end_step() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &TWINFLAME_TEST]);
+    let mut g = Game::with(
+        &CARDS,
+        &[(30, "Test Land"), (2, BEAR.name), (2, TWINFLAME_TEST.name)],
+        Profile::EXACT,
+    );
+    for player in [g.me, g.them] {
+        g.give(player, "Test Land", Zone::Hand);
+    }
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let spell = g.give(g.me, TWINFLAME_TEST.name, Zone::Hand);
+
+    g.at(g.me, TurnStep::End);
+    assert_eq!(g.decide().kind, DecisionKind::Priority);
+    assert_eq!(g.s.turn().active(), g.me);
+    assert_eq!(g.s.turn().step(), TurnStep::End);
+    cast_twinflame(&mut g, spell, &[bear]);
+    g.pass_both();
+    let token =
+        *g.s.battlefield()
+            .iter()
+            .find(|&&slot| g.s.object(slot).is_token())
+            .expect("token created during end step");
+    assert_eq!(g.s.delayed().len(), 1);
+    let created_turn = g.s.turn().number();
+
+    // Passing out of this end step into the opponent's turn must NOT exile the token yet.
+    to_next_turn(&mut g);
+    assert_eq!(
+        g.s.delayed().len(),
+        1,
+        "delayed trigger gone on turn {} (created on {}), active {:?}, step {:?}",
+        g.s.turn().number(),
+        created_turn,
+        g.s.turn().active(),
+        g.s.turn().step()
+    );
+    assert!(g.s.permanent_at(token).is_some());
+
+    // The opponent's end step exiles it.
+    to_next_turn(&mut g);
+    assert!(g.s.delayed().is_empty());
+    assert!(g.s.permanent_at(token).is_none());
+}
