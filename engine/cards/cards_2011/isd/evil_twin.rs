@@ -15,12 +15,14 @@ pub static CARD: CardDef = Printed::EvilTwin
         Some(ExceptIx::new(0)),
     ))])
     .excepts(&[CopyException(&[CopyChange::Has(GrantIx::new(0))])])
-    .grants(&[Ability::activated(Cost::of(mana("{U}{B}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::SameNameAs(&Objects::This),
-        ])))
-        .effect(&destroy(target()))])
+    .grants(&[
+        Ability::activated(Cost::of(mana("{U}{B}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::SameNameAs(&Objects::This),
+            ])))
+            .effect(&destroy(target())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

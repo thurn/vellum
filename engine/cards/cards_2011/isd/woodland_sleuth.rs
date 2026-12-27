@@ -35,7 +35,16 @@ pub mod scenarios {
         .titled("Woodland Sleuth returns a creature card after a creature died")
         .interaction(&[Card::LightningBolt, Card::SavannahLions])
         .hand(P0, &[Card::LightningBolt, Card::WoodlandSleuth])
-        .battlefield(P0, &[Card::Mountain, Card::Forest, Card::Forest, Card::Forest, Card::Forest])
+        .battlefield(
+            P0,
+            &[
+                Card::Mountain,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+            ],
+        )
         .battlefield(P1, &[Card::SavannahLions])
         .graveyard(P0, &[Card::SavannahLions])
         .actions(&[
