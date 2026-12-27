@@ -703,7 +703,7 @@ impl Ctx {
         });
         let mut clauses = vec![format!("{before}{cast}")];
         clauses.extend(self.costs_more(terms));
-        clauses.extend(super::cast_offer::entering_tapped(terms, several));
+        clauses.extend(super::cast_extras::entering_tapped(terms, several));
         if terms.any_mana {
             super::top_cards::spend_any_mana(&mut clauses, several);
         }
@@ -718,7 +718,7 @@ impl Ctx {
         if terms.bottomed_instead {
             clauses.push(super::cast_offer::BOTTOMED_INSTEAD.to_owned());
         }
-        clauses.extend(super::cast_offer::limited(terms));
+        clauses.extend(super::cast_extras::limited(terms));
         clauses
     }
 
@@ -748,7 +748,8 @@ impl Ctx {
         if within_x || face != CastFace::Up {
             return self.cast_face_down(player, card, terms.free, face, within_x);
         }
-        if copy && let Some(said) = super::cast_offer::cheaper_copy(player, card, terms, free_below)
+        if copy
+            && let Some(said) = super::cast_extras::cheaper_copy(player, card, terms, free_below)
         {
             return said;
         }

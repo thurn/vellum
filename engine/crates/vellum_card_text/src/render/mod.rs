@@ -43,6 +43,7 @@ mod block_keywords;
 mod blocked_by;
 mod bring;
 mod card;
+mod cast_extras;
 mod cast_offer;
 mod choices;
 mod choosable;

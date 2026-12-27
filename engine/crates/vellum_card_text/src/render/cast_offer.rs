@@ -594,6 +594,12 @@ impl Ctx {
             spell: None,
             ..terms
         };
+        // "Noncreature spells from among those cards": as many as the player likes.
+        if cards == Objects::Those && terms.of_noncreatures() && said == CastTerms::FREE {
+            return Some(
+                "noncreature spells from among those cards without paying their mana costs".into(),
+            );
+        }
         let (from, after) = if cards == Objects::Those && said == CastTerms::PLAIN.once() {
             ("those exiled cards", "")
         } else if cards == Objects::ExiledWithThis && said == CastTerms::FREE.once() {
@@ -749,16 +755,6 @@ impl Ctx {
     }
 }
 
-/// How many spells a permission allows, where neither [`Ctx::one_from_among_them`] nor
-/// [`Ctx::so_many_of_them`] says it. No card
-/// says a limit so yet, so the words are Vellum's own.
-pub(super) fn limited(terms: CastTerms) -> Option<String> {
-    let most = super::words::number(terms.max_casts.filter(|_| !terms.played)?);
-    Some(format!(
-        "no more than {most} of those cards may be cast this way"
-    ))
-}
-
 /// The parts of `filter` other than "you own", and whether it has that part.
 fn without_owned(filter: Filter) -> (Vec<Filter>, bool) {
     const YOU_OWN: Filter = Filter::Owned(&Players::You);
@@ -825,36 +821,4 @@ impl Ctx {
             None
         }
     }
-}
-
-/// Whether the permission changes how a land or a permanent spell enters.
-pub(super) fn entering_tapped(terms: CastTerms, several: bool) -> Option<String> {
-    match (terms.permanents_tapped, terms.lands_tapped, several) {
-        (true, _, false) => Some("if you do, it enters tapped".to_owned()),
-        (true, _, true) => Some("each permanent played this way enters tapped".to_owned()),
-        (false, true, _) => Some("each land played this way enters tapped".to_owned()),
-        (false, false, _) => None,
-    }
-}
-
-/// "Copy that card and you may cast the copy. That copy costs {2} less to cast", of the card a
-/// trigger is about, where `terms` say nothing else.
-pub(super) fn cheaper_copy(
-    player: Players,
-    card: Objects,
-    terms: CastTerms,
-    free_below: Option<Amount>,
-) -> Option<Vec<String>> {
-    let less = terms.costs_less;
-    let said = player == Players::You
-        && card == Objects::TriggeredOn
-        && free_below.is_none()
-        && less > 0
-        && terms == CastTerms::PLAIN.costing_less(less);
-    said.then(|| {
-        vec![
-            "copy that card and you may cast the copy".to_owned(),
-            format!("that copy costs {{{less}}} less to cast"),
-        ]
-    })
 }
