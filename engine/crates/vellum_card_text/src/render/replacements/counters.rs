@@ -95,6 +95,16 @@ impl Ctx {
                 with_article(&singular)
             );
         }
+        // Unbreathing Horde's "for each other Zombie you control and each Zombie card in your
+        // graveyard".
+        if let Amount::Sum(&Amount::Count(first), &Amount::Count(second)) = n {
+            let first = self.one_of_counted(*first);
+            let second = self.one_of_counted(*second);
+            return format!(
+                "{this} enters with {} on it for each {first} and each {second}",
+                with_article(&singular)
+            );
+        }
         if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
             let lands = self.lands_entered(players);
             return format!(

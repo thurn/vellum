@@ -205,6 +205,13 @@ impl Ctx {
                      instead create that many tokens that are copies of {what}"
                 )]
             }
+            // The card that says it is in the graveyard, so there is no "other".
+            (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n))
+                if ability.zones() == crate::ids::ZoneSet::GRAVEYARD =>
+            {
+                let each = self.each_enters_with_counters(*objects, kind, *n);
+                vec![format!("as long as {this} is in your graveyard, {each}")]
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.others_enter_with_counters(*objects, kind, *n)]
             }
@@ -435,6 +442,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndMillTimes { players, times }) => {
                 vec![self.prevented_to_mill(*matching, players, times)]
             }
+            (Replaced::Damage(matching), Rewrite::InsteadDamagedPlayerMills) => {
+                vec![self.damaged_player_mills(*matching)]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
                 vec![self.prevented_and_both_draw(*matching)]
             }
@@ -489,6 +499,13 @@ impl Ctx {
                 vec![format!(
                     "if damage would be dealt to {this} while it has a {name} counter on it, \
                      prevent that damage and remove a {name} counter from it"
+                )]
+            }
+            (Replaced::DamageToThis, Rewrite::PreventAlwaysAndRemoveOneCounter(kind)) => {
+                let counter = with_article(&format!("{} counter", kind.name()));
+                vec![format!(
+                    "if {this} would be dealt damage, prevent that damage and remove {counter} \
+                     from it"
                 )]
             }
             (Replaced::DamageToThis, Rewrite::PreventAndRemoveCounters(kind, then)) => {
@@ -617,6 +634,8 @@ impl Ctx {
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+                | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)

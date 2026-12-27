@@ -296,6 +296,13 @@ impl super::Ctx {
         if action == CostAction::Choose && self.face.is_some_and(reveals) {
             return "the creature you chose or the card you revealed".to_owned();
         }
+        // "Exile a creature card from your graveyard and pay its mana cost: Create a token that's a
+        // copy of that card."
+        if action == CostAction::Exile
+            && (self.ability).is_some_and(|ability| ability.cost().is_paid_card_mana_cost())
+        {
+            return "that card".to_owned();
+        }
         let filter = self.ability.and_then(|ability| {
             // A replacement as a spell's permanent enters reads what the spell's own keyword
             // cost took: web-slinging's "the returned creature".

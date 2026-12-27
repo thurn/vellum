@@ -25,6 +25,7 @@ use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Candidate, Change, Key};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::fixed::Full;
@@ -62,7 +63,8 @@ pub(crate) struct Row<L: Layout> {
 /// How many counters the damage that an ability prevents removes from its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Removal {
-    /// One for the whole event ([`Rewrite::PreventAndRemoveOneCounter`]).
+    /// One for the whole event ([`Rewrite::PreventAndRemoveOneCounter`],
+    /// [`Rewrite::PreventAlwaysAndRemoveOneCounter`]).
     One,
     /// One for each damage. The reflexive ability at this place of the same face, if there is one,
     /// triggers for the number removed ([`Rewrite::PreventAndRemoveCounters`]).
@@ -90,8 +92,8 @@ struct On<L: Layout> {
 /// What follows for the damage an ability or a shield prevented.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Then<L: Layout> {
-    /// These players each mill that many, "you" being the permanent's controller.
-    Mill(Players),
+    /// These players each mill that many.
+    Mill(PlayerSet),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
     /// This reflexive ability triggers and carries that much, as "When damage is prevented
@@ -288,7 +290,7 @@ impl<L: Layout> Prevented<L> {
         &mut self,
         (by, you): (ObjectRef<L>, Seat),
         ability: ObjectAbility,
-        (players, times): (Players, u8),
+        (players, times): (PlayerSet, u8),
         amount: L::Count,
     ) -> Result<(), Full> {
         let amount = amount.checked_mul(times.into()).ok_or_else(Full::here)?;
@@ -539,9 +541,7 @@ impl<L: Layout> Prevented<L> {
             }
             for player in game.state.players_in_turn_order(game.state.players()) {
                 let times = match cards.then {
-                    Then::Mill(players) => {
-                        u8::from(crate::filter::is_for(&players, player, cards.you))
-                    }
+                    Then::Mill(players) => u8::from(players.contains(player)),
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
@@ -774,6 +774,7 @@ fn of<'a, L: Layout>(
                 rewrite @ (Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)),
         } if slot == to.slot
@@ -822,7 +823,9 @@ pub(super) fn candidates<L: Layout>(
                 removes: (kind, Removal::ThatMany(then)),
                 prevents,
             }
-        } else if let Rewrite::PreventAndRemoveOneCounter(kind) = rewrite {
+        } else if let Rewrite::PreventAndRemoveOneCounter(kind)
+        | Rewrite::PreventAlwaysAndRemoveOneCounter(kind) = rewrite
+        {
             Change::PreventForRemoval {
                 removes: (kind, Removal::One),
                 prevents,

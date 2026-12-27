@@ -103,6 +103,17 @@ impl Scope<'_> {
                         },
                         _,
                     )
+                    // "For each other Zombie you control and each Zombie card in your graveyard".
+                    | Amount::Sum(
+                        Amount::Count(Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        })),
+                        Amount::Count(Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            ..
+                        }),
+                    )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
                     | Amount::Tally(
                         crate::Players::You,
@@ -177,6 +188,8 @@ impl Scope<'_> {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+                | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)

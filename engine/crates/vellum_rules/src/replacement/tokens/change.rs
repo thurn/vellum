@@ -136,6 +136,8 @@ impl Change {
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndPutCounter(_)
             | Rewrite::PreventAndRemoveOneCounter(_)
+            | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+            | Rewrite::InsteadDamagedPlayerMills
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)

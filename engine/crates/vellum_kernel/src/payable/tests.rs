@@ -648,8 +648,9 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     // These steps can exile cards from a player's hand or graveyard.
     assert!(!activation(&CostPart::This(CostAction::Exile)));
     assert!(activation(&CostPart::This(CostAction::Reveal)));
-    // Only a morph cost shows a chosen card alone ([`turns_up_by_reveal`]).
-    assert!(!activation(&REVEAL) && !spell(&REVEAL));
+    // A spell's additional cost may reveal a card its caster chooses, and so may a morph cost
+    // ([`turns_up_by_reveal`]). No activated ability's does.
+    assert!(!activation(&REVEAL) && spell(&REVEAL));
     let morph = CastingOption::Morph(Cost::part(&REVEAL));
     assert!(turns_up_by_reveal(&morph, &REVEAL));
     let evoke = CastingOption::Evoke {

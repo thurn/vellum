@@ -15,6 +15,7 @@ use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipient
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
+mod milled;
 mod recipient;
 mod redirect;
 mod rider;

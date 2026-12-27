@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
-use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients, Zone};
+use vellum_card::{DamageMatch, Filter, Objects, Players, Recipients, Rewrite, Zone};
 
 use super::{Unreplaced, reads_players};
 
@@ -16,6 +16,16 @@ pub(super) fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
         return Err(Unreplaced::Rewrite);
     }
     damage_recipients(matching.to)
+}
+
+/// Whether each recipient of the damage `matching` is about can be given what `rewrite` puts in
+/// place of it: counters are put on a permanent, and a player mills cards.
+pub(super) fn given_to_recipient(matching: &DamageMatch, rewrite: Rewrite) -> bool {
+    if rewrite == Rewrite::InsteadDamagedPlayerMills {
+        matches!(matching.to, Some(Recipients::Players(_)))
+    } else {
+        matches!(matching.to, Some(Recipients::Permanents(_)))
+    }
 }
 
 /// Whether the rules can read who a damage replacement's damage would be dealt to

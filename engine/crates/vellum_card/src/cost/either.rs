@@ -29,6 +29,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)
             | Self::Behold(_) => &[],

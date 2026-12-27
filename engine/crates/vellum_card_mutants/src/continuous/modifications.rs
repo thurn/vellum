@@ -291,6 +291,9 @@ pub(super) fn counter_rewrites(
         Rewrite::PreventAndRemoveOneCounter(kind) => {
             change_kind(kind, &Rewrite::PreventAndRemoveOneCounter);
         }
+        Rewrite::PreventAlwaysAndRemoveOneCounter(kind) => {
+            change_kind(kind, &Rewrite::PreventAlwaysAndRemoveOneCounter);
+        }
         Rewrite::PreventAndRemoveCounters(kind, then) => {
             change_kind(kind, &|other| {
                 Rewrite::PreventAndRemoveCounters(other, then)
@@ -501,7 +504,10 @@ pub(super) fn other_rewrites(
         // Beside tokens of every kind.
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
-        Rewrite::PreventAndMill(_) => ("milling nothing", Rewrite::PreventAll),
+        // The damage is gone, and nobody mills for it.
+        Rewrite::PreventAndMill(_) | Rewrite::InsteadDamagedPlayerMills => {
+            ("milling nothing", Rewrite::PreventAll)
+        }
         // As many cards as there was damage.
         Rewrite::PreventAndMillTimes { players, .. } => {
             ("milling that many", Rewrite::PreventAndMill(players))

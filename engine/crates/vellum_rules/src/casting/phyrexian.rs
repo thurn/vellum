@@ -99,7 +99,7 @@ pub(super) fn symbols<L: Layout>(
         }
         (_, Some(ability)) => {
             let ability = face.ability(ability);
-            let mana = super::own_mana_cost::of(s, t, entry.controller(), entry.source(), ability);
+            let mana = super::own_mana_cost::of_entry(s, t, entry, ability);
             (mana.phyrexian(), mana.phyrexian_color())
         }
         (_, None) => (0, None),

@@ -558,6 +558,10 @@ pub fn chosen_cost_being_paid<L: Layout>(
     }
     let entry = top(s);
     if matches!(c.step, CastStep::Reduced) {
+        if super::parts::paid_card::of_entry(t, entry) {
+            let (action, chosen) = super::parts::paid_card::part(entry.ability_in(t)?)?;
+            return Some((action, chosen, s.entry_words(entry)));
+        }
         let (action, chosen) = super::x_from_cost::part_of(t, entry)?;
         return Some((action, chosen, s.entry_words(entry)));
     }

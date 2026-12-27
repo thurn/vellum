@@ -8,8 +8,8 @@
 //! Implements: none. Names the abilities and says which the rules apply.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Condition, Face, Filter, LayerSpec, Modification,
-    Objects, Players, Zone, ZoneSet,
+    Ability, AbilityKind, Amount, CardDef, Condition, CounterKind, Face, Filter, LayerSpec,
+    Modification, Objects, Players, Replaced, Replacement, Rewrite, Zone, ZoneSet,
 };
 
 use crate::event::{EventKind, Listens};
@@ -25,6 +25,27 @@ fn only_in(ability: &Ability, zones: ZoneSet) -> Option<&'static LayerSpec> {
 /// The continuous effect of a static ability that works only in its card's graveyard.
 pub fn in_graveyard(ability: &Ability) -> Option<&'static LayerSpec> {
     only_in(ability, ZoneSet::GRAVEYARD)
+}
+
+/// The filter, the kind of counter and the number of an ability that works only in its card's
+/// graveyard and has permanents enter with counters: "As long as this card is in your graveyard,
+/// each Human creature you control enters with an additional +1/+1 counter on it." None of one
+/// with an amount, which would have to be read for a card that is no permanent.
+pub fn enters_with_counters(ability: &Ability) -> Option<(&'static Filter, CounterKind, u8)> {
+    if ability.kind() != AbilityKind::Replacement || ability.zones() != ZoneSet::GRAVEYARD {
+        return None;
+    }
+    match *ability.replacement()? {
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n @ 1..)),
+        } => Some((objects, kind, n)),
+        _ => None,
+    }
 }
 
 /// The continuous effect of a static ability that works only while its object is a spell, which

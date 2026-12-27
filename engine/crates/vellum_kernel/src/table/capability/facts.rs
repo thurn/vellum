@@ -844,7 +844,7 @@ pub(super) fn is_counter_payment(part: &CostPart) -> bool {
 fn mana_facts(ability: &Ability) -> Capabilities {
     let cost = ability.cost();
     Capabilities::when(
-        cost.generic_amounts().next().is_some(),
+        cost.generic_amounts().next().is_some() || cost.is_paid_card_mana_cost(),
         Capability::GivesCardAbilities,
     ) | Capabilities::when(
         cost.mana.snow() > 0 || spends_snow_as_any_color(ability),

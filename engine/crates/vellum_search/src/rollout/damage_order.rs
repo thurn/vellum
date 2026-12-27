@@ -55,8 +55,10 @@ impl<L: Layout> Policy<'_, L> {
                 Some(
                     Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
+                    | Rewrite::InsteadDamagedPlayerMills
                     | Rewrite::PreventAndPutCounter(_)
                     | Rewrite::PreventAndRemoveOneCounter(_)
+                    | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                     | Rewrite::PreventAndRemoveCounters(..)
                     // Or it puts a counter for each damage a shield left, which a multiplier or
                     // an addition before it would make more.
@@ -96,6 +98,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAllBut(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
+                    | Rewrite::InsteadDamagedPlayerMills
                     | Rewrite::PreventAndBothDrawHalf
                     | Rewrite::PreventAndPutCounter(_)),
                 )
@@ -107,6 +110,7 @@ impl<L: Layout> Policy<'_, L> {
                     Replaced::DamageToThis,
                     rewrite @ (Rewrite::PreventAndAddCounters(_)
                     | Rewrite::PreventAndRemoveOneCounter(_)
+                    | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndTrigger(_)),
                 )

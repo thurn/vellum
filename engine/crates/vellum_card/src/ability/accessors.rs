@@ -28,6 +28,19 @@ impl Ability {
         self
     }
 
+    /// Copies the ability with `mana` as its whole cost, but for a {T} it has: what is left to ask
+    /// about once a card is exiled for its mana cost ([`crate::CostPart::PaidCardManaCost`]).
+    #[must_use]
+    pub fn with_paid_card_mana(mut self, mana: crate::ManaCost) -> Self {
+        let taps: &[crate::CostPart] = if self.cost.does(crate::CostAction::Tap) {
+            &[crate::CostPart::TAP]
+        } else {
+            &[]
+        };
+        self.cost = Cost::of(mana, taps);
+        self
+    }
+
     #[inline]
     pub const fn timing(&self) -> Timing {
         self.timing

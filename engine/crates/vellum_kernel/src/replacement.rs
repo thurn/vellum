@@ -14,7 +14,7 @@
 
 use vellum_card::{
     Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
-    Replaced, Replacement, Rewrite, Types, Zone,
+    Replaced, Replacement, Rewrite, Types, Zone, ZoneSet,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -174,6 +174,12 @@ fn kinds(
         let Some(&Replacement { replaces, rewrite }) = ability.replacement() else {
             continue;
         };
+        // Read from its card's graveyard as each permanent enters, so it adds no kind either
+        // ([`crate::table::Capability::GraveyardEntersCounters`]).
+        if matches!(replaces, Replaced::Enters { .. }) && ability.zones() == ZoneSet::GRAVEYARD {
+            crate::elsewhere::enters_with_counters(ability).ok_or(Unreplaced::Rewrite)?;
+            continue;
+        }
         match (replaces, rewrite.explicit_counter_count()) {
             // Its controller looks at one opponent's hand as it enters, or names a card of the hands
             // each reveals. A land being played asks what it chooses before it moves
@@ -564,9 +570,9 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            // Counters go on a permanent the damage would be dealt to, and never on a player.
-            (Replaced::Damage(matching), Rewrite::AsCounters(_))
-                if matches!(matching.to, Some(Recipients::Permanents(_))) =>
+            // Counters go on a permanent the damage would be dealt to, and only a player mills.
+            (Replaced::Damage(matching), Rewrite::AsCounters(_) | Rewrite::InsteadDamagedPlayerMills)
+                if damage::given_to_recipient(matching, rewrite) =>
             {
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
@@ -602,6 +608,7 @@ fn kinds(
                 Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_),
             )
@@ -810,6 +817,8 @@ fn kinds(
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndRemoveOneCounter(_)
+                | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
+                | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
