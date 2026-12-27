@@ -9779,5 +9779,53 @@
       "your",
       "zone"
     ]
+  },
+  "Anger of the Gods": {
+    "reason": "wording",
+    "note": "The renderer calls each creature that the instruction before dealt damage to \"it\", which is the \"creature dealt damage this way\".",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Bow of Nylea": {
+    "reason": "wording",
+    "note": "Putting up to four target cards from your graveyard on the bottom of your library uses LibraryPosition::BottomAnyOrder, which lets their owner put them in any order.",
+    "missing": [
+      "any",
+      "order"
+    ],
+    "extra": []
+  },
+  "Meletis Charlatan": {
+    "reason": "wording",
+    "note": "\"Target instant or sorcery spell's controller\" and \"the controller of target instant or sorcery spell\" name the same player, and \"they\" refers to that player.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Pyxis of Pandemonium": {
+    "reason": "wording",
+    "note": "Turning every card exiled with Pyxis of Pandemonium face up and returning the permanent cards among them to the battlefield under their owners' control does the same thing as each player turning up and putting onto the battlefield their own cards.",
+    "missing": [
+      "own",
+      "player"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Triton Tactics": {
+    "reason": "wording",
+    "note": "The renderer prints the delayed end-of-combat tap and skip-next-untap on creatures blocked by the targeted creatures with different clause order and plural phrasing, which says the same thing.",
+    "missing": [
+      "1",
+      "was"
+    ],
+    "extra": [
+      "were"
+    ]
   }
 }

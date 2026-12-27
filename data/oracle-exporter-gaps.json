@@ -9286,5 +9286,29 @@
     "card": "Spell Queller",
     "scenario": "an exiled copy of a spell is not there to cast",
     "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bow of Nylea",
+    "scenario": "generated 11: activate ability 1 on the battlefield with a creature of one's own",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bow of Nylea",
+    "scenario": "generated 46: activate ability 1 on the battlefield with no targets",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bow of Nylea",
+    "scenario": "generated 47: activate ability 1 on the battlefield with no targets",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bow of Nylea",
+    "scenario": "generated 61: observable 2 damage on Ornithopter",
+    "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
   }
 ]
