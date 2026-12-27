@@ -65,6 +65,7 @@ was not found and fixed in the same session. Newest first.
   scenarios in `engine/cards/cards_2023_h2/woe/twining_twins.rs`. No lint can
   tell a reader that asks about the permanent from one that asks about the
   component in its slot, as a zone change does.
+
 - Populating an X/X token created a 0/0 that died at once, because
   `keyword/populate.rs` created the copy without the X that the original
   remembers. An X/X token's size is a copiable value (CR 707.2). Populate now
