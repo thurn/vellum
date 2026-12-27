@@ -382,6 +382,7 @@ impl Ctx {
                     replacement_destination(instead)
                 )]
             }
+            (Replaced::LosingGame(_), Rewrite::Instead) => self.instead_of_losing(ability),
             (Replaced::Destroyed(objects), Rewrite::Instead) => {
                 vec![self.instead_of_destroying(objects, ability)]
             }
@@ -451,6 +452,9 @@ impl Ctx {
             }
             (Replaced::Damage(matching), Rewrite::PreventHalfRoundedUp) => {
                 vec![self.half_prevented(*matching)]
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAndExileFromGraveyard) => {
+                self.prevented_to_exile_from_graveyard(*matching)
             }
             (Replaced::Damage(matching), Rewrite::PreventAndExileTop) => {
                 vec![self.prevented_to_exile(*matching)]
@@ -677,6 +681,8 @@ impl Ctx {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard
+                | Rewrite::EntersUnder(_)
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)
@@ -800,60 +806,6 @@ impl Ctx {
                 Some(format!("{first} if {}", self.condition(condition)))
             }
             _ => None,
-        }
-    }
-
-    /// A replacement of how many tokens are created or counters are put.
-    pub(super) fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
-        match replaces {
-            Replaced::Tokens { players, .. } => self.replaced_tokens(players, count),
-            Replaced::Counters {
-                objects,
-                kind,
-                only_effects,
-                by,
-                players,
-            } => self.replaced_counters(objects, kind, only_effects, [by, players], count),
-            Replaced::None
-            | Replaced::TokensOfSubtype { .. }
-            | Replaced::TokensOfSubtypes(_)
-            | Replaced::ModularCounters(_)
-            | Replaced::ThisEnters
-            | Replaced::ThisTransforms
-            | Replaced::ThisTurnedFaceUp
-            | Replaced::Draw(..)
-            | Replaced::DrawOfAny(_)
-            | Replaced::PutInto(..)
-            | Replaced::PutIntoNotCycled(..)
-            | Replaced::Dies(_)
-            | Replaced::Enters { .. }
-            | Replaced::Discarded
-            | Replaced::DiscardedByOpponent
-            | Replaced::ControllerDiscardsByOpponent
-            | Replaced::ThisPutInto(_)
-            | Replaced::ThisDies
-            | Replaced::Learn
-            | Replaced::Destroyed(_)
-            | Replaced::NextEnter(_)
-            | Replaced::BeginTurn
-            | Replaced::BeginExtraTurn(_)
-            | Replaced::ThisUntapsInUntapStep
-            | Replaced::Damage(_)
-            | Replaced::DamageTo(_)
-            | Replaced::Mill(_)
-            | Replaced::GainLife(_)
-            | Replaced::LosingGame(_)
-            | Replaced::LifeReducedToZeroOrLess
-            | Replaced::LoseLife(_)
-            | Replaced::CoinFlips { .. }
-            | Replaced::Explore(_)
-            | Replaced::AllLoyaltyFromDamage(_)
-            | Replaced::Proliferate(_)
-            | Replaced::Surveil(_)
-            | Replaced::SearchLibrary(_)
-            | Replaced::RollDie(_)
-            | Replaced::DamageToThis
-            | Replaced::NoncombatDamageToThis => String::new(),
         }
     }
 }

@@ -1,8 +1,9 @@
-//! A permanent's destruction replaced by an effect ([`Replaced::Destroyed`]).
+//! A permanent's destruction, or the loss of the game, replaced by an effect
+//! ([`Replaced::Destroyed`], [`Replaced::LosingGame`]).
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::ability::Ability;
-use crate::effect::Objects;
+use crate::effect::{Objects, Players};
 
 impl Replacement {
     /// "If [objects] would be destroyed, instead [the ability's body]" ([CR 614.1a]): "Effects that
@@ -25,6 +26,20 @@ impl Replacement {
             rewrite: Rewrite::Instead,
         }
     }
+
+    /// "If you would lose the game, instead [the ability's body]" ([CR 614.1a]): "Effects that use
+    /// the word “instead” are replacement effects." It replaces a loss as a state-based action and
+    /// one that an effect states ([CR 104.3e]): "An effect may state that a player loses the game."
+    /// It does not replace a concession, nor the loss that follows from another player's win. "You"
+    /// in the body is the controller of the permanent with the ability, which stays where it is
+    /// unless the body moves it. (Lich's Mirror)
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 104.3e]: https://yawgatog.com/resources/magic-rules/#R1043e
+    pub const IF_YOU_WOULD_LOSE: Replacement = Replacement {
+        replaces: Replaced::LosingGame(Players::You),
+        rewrite: Rewrite::Instead,
+    };
 }
 
 impl Ability {

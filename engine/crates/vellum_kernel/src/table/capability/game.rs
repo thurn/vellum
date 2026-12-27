@@ -98,9 +98,9 @@ pub(in crate::table) fn bottoms_spells(defs: &[&CardDef]) -> bool {
         })
 }
 
-/// Whether an effect of one of `defs` may have another player create the tokens an effect would
-/// create ([`vellum_card::Rewrite::CreateUnder`]).
-fn moves_token_creation(defs: &[&CardDef]) -> bool {
+/// Whether an effect of one of `defs` starts a replacement whose rewrite `is` accepts, as
+/// [`Effect::ReplaceUntil`] does.
+fn starts_replacement(defs: &[&CardDef], is: fn(&vellum_card::Rewrite) -> bool) -> bool {
     defs.iter()
         .flat_map(|def| def.faces)
         .flat_map(|face| face.abilities.iter().chain(face.grants))
@@ -109,16 +109,17 @@ fn moves_token_creation(defs: &[&CardDef]) -> bool {
             effect.any(&|instruction| {
                 matches!(
                     instruction,
-                    Effect::ReplaceUntil { replacement, .. }
-                        if matches!(replacement.rewrite, vellum_card::Rewrite::CreateUnder(_))
+                    Effect::ReplaceUntil { replacement, .. } if is(&replacement.rewrite)
                 )
             })
         })
 }
 
 /// The events whose replacements a player may order (see CR 616.1) though no static ability of
-/// `defs` replaces them: damage, where a permanent may be granted a replacement of it, and token
-/// creation, where effects of several players may each have that player create the tokens.
+/// `defs` replaces them: damage, where a permanent may be granted a replacement of it, token
+/// creation, where effects of several players may each have that player create the tokens
+/// ([`vellum_card::Rewrite::CreateUnder`]), and entering, where such effects may each have an object
+/// enter under that player's control ([`vellum_card::Rewrite::EntersUnder`]).
 pub(in crate::table) fn ordered_replacements(
     defs: &[&CardDef],
     capabilities: Capabilities,
@@ -127,8 +128,11 @@ pub(in crate::table) fn ordered_replacements(
     if capabilities.contains(Capability::GrantsDamageReplacement) {
         found = found | ReplacementKind::Damage;
     }
-    if moves_token_creation(defs) {
+    if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::CreateUnder(_))) {
         found = found | ReplacementKind::Tokens;
+    }
+    if starts_replacement(defs, |r| matches!(r, vellum_card::Rewrite::EntersUnder(_))) {
+        found = found | ReplacementKind::MoveChoice;
     }
     found
 }

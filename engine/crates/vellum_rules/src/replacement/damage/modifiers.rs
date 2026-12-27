@@ -95,7 +95,8 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
-                | Rewrite::PreventAndExileTop),
+                | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard),
         } if a.kind() == AbilityKind::Replacement
             && (preventable
                 || !matches!(
@@ -105,6 +106,7 @@ pub(super) fn changed<L: Layout>(
                         | Rewrite::PreventCounted(_)
                         | Rewrite::PreventAllBut(_)
                         | Rewrite::PreventHalfRoundedUp
+                        | Rewrite::PreventAndExileFromGraveyard
                 )) =>
         {
             Some((matching, change))

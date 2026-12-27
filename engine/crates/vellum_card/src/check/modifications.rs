@@ -15,14 +15,14 @@ use crate::ids::Zone;
 
 /// Whether the engine can count the spells a [`Governed::SpellCap`] caps: every spell, which
 /// `Count::SpellsCast` counts, noncreature spells at one, which `TurnFlag::NoncreatureSpellCast`
-/// notes, or a subtype / negated-subtype filter, which `Tallies::counted_casts` counts.
-const fn spell_cap_counted(spells: &Filter, limit: u8) -> bool {
-    if let Filter::Not(Filter::Types(types)) = spells {
-        return types.0 == crate::Types::CREATURE.0 && limit <= 1;
-    }
+/// notes, or spells without a card type, or with or without a subtype, which
+/// `Tallies::counted_casts` counts.
+const fn spell_cap_counted(spells: &Filter) -> bool {
     matches!(
         spells,
-        Filter::Any | Filter::SubtypeWord(_) | Filter::Not(Filter::SubtypeWord(_))
+        Filter::Any
+            | Filter::Not(Filter::Types(_) | Filter::SubtypeWord(_))
+            | Filter::SubtypeWord(_)
     )
 }
 
@@ -167,8 +167,8 @@ impl Scope<'_> {
                 Err(Malformed::Rules)
             };
         }
-        if let Governed::SpellCap { spells, limit } = rule.what {
-            return if spell_cap_counted(&spells, limit) {
+        if let Governed::SpellCap { spells, .. } = rule.what {
+            return if spell_cap_counted(&spells) {
                 self.filter(&spells)
             } else {
                 Err(Malformed::SpellCap)

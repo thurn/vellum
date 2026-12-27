@@ -257,6 +257,25 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [players], prevent that damage. Exile a card from your graveyard
+    /// for each 1 damage prevented this way" ([`Rewrite::PreventAndExileFromGraveyard`]). The
+    /// controller of the permanent with the ability chooses the cards immediately after the damage
+    /// would have been dealt ([CR 615.5]): "The prevention takes place at the time the original event
+    /// would have happened; the rest of the effect takes place immediately afterward." They exile
+    /// their whole graveyard where it holds fewer cards, and all the damage is prevented all the
+    /// same. Damage that can't be prevented is dealt, and as none was "prevented this way" no card is
+    /// exiled for it. (Immortal Coil)
+    ///
+    /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+    pub const fn prevents_damage_and_exiles_from_graveyard(
+        matching: &'static DamageMatch,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndExileFromGraveyard,
+        }
+    }
+
     /// "If [a source] would deal [damage] to [a player], instead that player mills that many cards"
     /// ([`Rewrite::InsteadDamagedPlayerMills`]), of the damage `matching` accepts, whose recipients
     /// are players. See [CR 614.1a]: "Effects that use the word 'instead' are replacement effects."

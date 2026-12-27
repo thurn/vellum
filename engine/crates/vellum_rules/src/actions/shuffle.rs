@@ -143,6 +143,7 @@ pub(crate) fn together_instruction<L: Layout>(
     }
     let who = run.scene().players(players);
     let candidates = run.elsewhere_than(cards, Zone::Library);
+    let candidates = candidates & !run.game().sink.left_behind;
     let mut moving = Bitboard::EMPTY;
     let mut entries: Vec<(L::Slot, Seat, L::Count)> = Vec::new();
     {
@@ -153,6 +154,8 @@ pub(crate) fn together_instruction<L: Layout>(
                 .object(slot)
                 .owner()
                 .or_else(|| s.controller_or_owner(slot))
+                // A card in a graveyard that players share is the one player's who shuffles it in.
+                .or_else(|| who.sole())
             else {
                 continue;
             };

@@ -353,8 +353,9 @@ fn static_instructions<L: Layout>(
     )
 }
 
-/// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw.
-fn instructions<L: Layout>(
+/// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw or
+/// of `player` losing the game.
+pub(crate) fn instructions<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     of: AbilityRef<L, TriggeredAbility>,
@@ -390,7 +391,7 @@ fn instructions<L: Layout>(
     match flow {
         Ok(()) => Ok(()),
         Err(Stop::EndTurn | Stop::RestartGame) => {
-            unreachable!("a draw replacement cannot end the turn or restart the game")
+            unreachable!("a replacement cannot end the turn or restart the game")
         }
         Err(Stop::Full(full)) => Err(full),
         // A question the record could not answer stops the run, to be asked; with no question

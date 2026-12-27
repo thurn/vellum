@@ -1,15 +1,19 @@
 //! Both `XMage` and Forge apply the loss before destroying lethally damaged creatures.
-//! Neither offers the choice of destination in the 2017-02-09 Exquisite Archangel ruling.
+//! Neither offers the choice of destination in the 2017-02-09 Exquisite Archangel ruling, or in the
+//! 2008-10-01 Lich's Mirror ruling, and neither ends the loop that another of its rulings describes.
 
 use vellum_cards::{CARDS, names};
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{
-    Pick, Slots,
+    Counters, Pick, Slots,
     prelude::{ME, P0, P1, Resolve, Scenario, THEM},
 };
-use vellum_scenario_types::stack;
+use vellum_scenario_types::{ends_in_draw, stack};
 
 const ANGEL: &str = names::EXQUISITE_ARCHANGEL;
+const MIRROR: &str = names::LICHS_MIRROR;
+const BEARS: &str = names::GRIZZLY_BEARS;
 
 fn check(scenario: &Scenario) {
     for slots in Slots::ALL {
@@ -63,5 +67,88 @@ fn the_angel_can_die_instead_of_going_to_exile() {
         THEM.has(Zone::Graveyard, ANGEL, 1),
         ME.life(14),
     ]);
+    check(&GAME);
+}
+
+/// You control Lich's Mirror and a creature that Inferno kills as it takes your last life. The
+/// opponent keeps a second spell to cast, so the game stops before your next draw.
+const fn inferno(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .interaction(&[names::INFERNO, names::LIGHTNING_BOLT])
+        .life(P1, 3)
+        .battlefield(P1, &[MIRROR, BEARS])
+        .graveyard(P1, &[names::HILL_GIANT])
+        .library(P1, &[names::ISLAND; 10])
+        .battlefield(P0, &[names::MOUNTAIN; 8])
+        .hand(P0, &[names::INFERNO, names::LIGHTNING_BOLT])
+}
+
+/// The check would put the creature into the graveyard and shuffle it away "simultaneously as a
+/// single event" (CR 704.3). The ruling says "The creature's controller chooses which one."
+#[test]
+fn a_creature_dying_with_the_loss_can_be_shuffled_away_by_the_mirror() {
+    const GAME: Scenario = inferno("a creature dying with your loss is shuffled away").actions(&[
+        ME.casts(names::INFERNO),
+        Resolve,
+        THEM.picks(BEARS),
+        THEM.life(20),
+        THEM.has_cards(Zone::Graveyard, 0),
+        THEM.has_cards(Zone::Library, 6),
+    ]);
+    check(&GAME);
+}
+
+/// "If the creature is put into your graveyard, it isn't shuffled into your library", though the
+/// cards that were there before it are.
+#[test]
+fn a_creature_dying_with_the_loss_can_stay_in_the_graveyard() {
+    const GAME: Scenario = inferno("a creature dying with your loss stays in the graveyard")
+        .actions(&[
+            ME.casts(names::INFERNO),
+            Resolve,
+            THEM.answers(DecisionKind::ChooseObject, Pick::Done),
+            THEM.life(20),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.has_cards(Zone::Graveyard, 1),
+            THEM.has_cards(Zone::Library, 5),
+        ]);
+    check(&GAME);
+}
+
+/// The ruling on a Mirror that its controller does not own says "An involuntary infinite loop will
+/// be created, and the game will end in a draw" (CR 104.4b).
+#[test]
+fn a_borrowed_mirror_and_ten_poison_counters_make_the_game_a_draw() {
+    const NINE_POISON: &[Counters] = &[Counters {
+        kind: CounterKind::Poison,
+        count: 9,
+    }];
+    const GAME: Scenario = Scenario::new("ten poison counters and a borrowed Mirror are a draw")
+        .interaction(&[names::HARMLESS_OFFERING, names::PROLOGUE_TO_PHYRESIS])
+        .player_counters(P1, NINE_POISON)
+        .library(P1, &[names::ISLAND; 12])
+        .battlefield(
+            P0,
+            &[
+                MIRROR,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[names::HARMLESS_OFFERING, names::PROLOGUE_TO_PHYRESIS])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::HARMLESS_OFFERING),
+            ME.targets(MIRROR),
+            Resolve,
+            THEM.controls(MIRROR, 1),
+            ME.casts(names::PROLOGUE_TO_PHYRESIS),
+            Resolve,
+            ends_in_draw(),
+        ]);
     check(&GAME);
 }

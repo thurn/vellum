@@ -4,6 +4,7 @@ use super::modifications::{about_a_permanent, about_the_object};
 use super::{Checked, Malformed, Scope};
 use crate::continuous::Duration;
 use crate::effect::Players;
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Scope<'_> {
@@ -11,7 +12,8 @@ impl Scope<'_> {
     /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
     /// the resolving spell or ability, until an end that no object bounds. More tokens may be
     /// created under your control, as "twice that many of those tokens are created instead" says.
-    /// Tokens an opponent would create may be created by you instead.
+    /// Tokens an opponent would create may be created by you instead, and objects that would enter
+    /// under an opponent's control may enter under yours.
     /// Other kinds act on objects the filter tells apart by what they are: an
     /// exile instead of a graveyard, more counters on permanents, as "if you would put one or more
     /// +1/+1 counters on a creature you control, put that many plus one" says, an exile instead of
@@ -40,6 +42,22 @@ impl Scope<'_> {
         }
         if let crate::Replaced::NextEnter(filter) = replacement.replaces {
             return self.next_enter(filter, replacement.rewrite, duration);
+        }
+        if let crate::Replacement {
+            replaces:
+                crate::Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: crate::Rewrite::EntersUnder(Players::You),
+        } = replacement
+        {
+            if !about_an_opponents(objects) {
+                return Err(Malformed::NotYet(
+                    "objects entering under your control other than those that would enter under an opponent's, told apart by what they are",
+                ));
+            }
+            return self.filter(objects);
         }
         let (filter, counters) = match *replacement {
             _ if super::durations::more_tokens(replacement) => return Ok(()),
@@ -90,7 +108,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens, tokens under your control or a floor on life lost to damage",
+                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens, tokens or permanents under your control or a floor on life lost to damage",
                 ));
             }
         };
@@ -101,4 +119,24 @@ impl Scope<'_> {
         }
         self.filter(filter)
     }
+}
+
+/// Whether `filter` is of what would enter under an opponent's control, "a creature would enter
+/// under an opponent's control": every part of it must hold, one says so, and the others ask only
+/// what the object is.
+const fn about_an_opponents(filter: &Filter) -> bool {
+    let Filter::All(each) = filter else {
+        return false;
+    };
+    let mut an_opponents = false;
+    let mut i = 0;
+    while i < each.len() {
+        if matches!(each[i], Filter::Whose(Players::EachOpponent)) {
+            an_opponents = true;
+        } else if !about_the_object(&each[i], false) {
+            return false;
+        }
+        i += 1;
+    }
+    an_opponents
 }

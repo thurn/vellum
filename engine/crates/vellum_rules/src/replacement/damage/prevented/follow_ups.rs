@@ -9,7 +9,7 @@ use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::replacement::event::Recipient;
 use crate::state::ObjectRef;
-use crate::state::Zone;
+use crate::state::{Zone, ZoneKey};
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 
@@ -29,6 +29,43 @@ pub(super) fn exile_top<L: Layout>(
     let count = u32::try_from(amount.to_u64()).unwrap_or(u32::MAX).min(held);
     let top = crate::zones::library::top(game.state, player, count);
     crate::zones::move_all_by(game, player, top, Zone::Exile, Reason::Effect)
+}
+
+/// `player` exiles `amount` cards of their choice from their graveyard for the ability of the
+/// permanent `by`, or all of it where it holds no more, which asks nothing (see [CR 609.3]): "If an
+/// effect attempts to do something impossible, it does only as much as possible."
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+pub(super) fn exile_from_graveyard<L: Layout>(
+    game: &mut Game<'_, L>,
+    by: Option<ObjectRef<L>>,
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    use crate::decision::{Decision, DecisionKind, collapse};
+    use vellum_card::{Prompt, Purpose};
+    let s = &*game.state;
+    let held = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+    let count = u32::try_from(amount.to_u64()).unwrap_or(u32::MAX);
+    let mut picked = Bitboard::EMPTY;
+    if held.count() <= count {
+        picked = held;
+    }
+    while picked.count() < count.min(held.count()) {
+        let left = u16::try_from(count - picked.count()).unwrap_or(u16::MAX);
+        let mut choice = Decision::objects(
+            player,
+            DecisionKind::ChooseObject,
+            collapse(game.state, held & !picked),
+            Prompt::new(Purpose::ExileCost).most(left),
+        );
+        if let Some(by) = by.filter(|&by| game.state.is_current(by)) {
+            choice = choice.about(Bitboard::single(by.slot));
+        }
+        let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
+        picked.insert((choice.candidates.object(answer)).expect("a card offered to exile"));
+    }
+    crate::zones::move_all_by(game, player, picked, Zone::Exile, Reason::Effect)
 }
 
 /// The spell deals new damage immediately after the prevention (CR 615.5), and is itself the

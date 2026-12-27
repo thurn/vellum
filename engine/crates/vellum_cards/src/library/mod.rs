@@ -333,6 +333,7 @@ mod successive_types;
 pub mod summons;
 mod survival_instructions;
 mod taken_and_handed_over;
+pub mod taken_creatures_and_replaced_losses;
 pub mod tallies;
 mod target_amounts;
 mod target_and_creatures;
@@ -675,6 +676,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pilots::BY_CARD,
     player_counter_triggers::BY_CARD,
     redirected_tokens_and_capped_damage::BY_CARD,
+    taken_creatures_and_replaced_losses::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,
     replaced_moves::BY_CARD,

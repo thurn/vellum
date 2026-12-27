@@ -647,6 +647,13 @@ impl<L: Layout> State<L> {
         self.budgets.state_based_iterations
     }
 
+    /// How many state-based checks in a row have performed something
+    /// ([`State::count_state_based_check`]).
+    #[inline]
+    pub fn state_based_checks(&self) -> u8 {
+        self.budgets.state_based_iterations
+    }
+
     /// A state-based check performed nothing: none in a row has.
     #[inline]
     pub fn reset_state_based_checks(&mut self) {

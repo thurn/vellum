@@ -42,6 +42,31 @@ impl Ctx {
         vec![format!("shuffle {card} into {into}")]
     }
 
+    /// "Your hand, your graveyard, and all permanents you own", of objects of three zones that are
+    /// shuffled together, `whose` being "your", or any other `cards` as they are said elsewhere.
+    pub(super) fn hand_graveyard_and(&mut self, whose: &str, cards: Objects) -> String {
+        if let Objects::And(
+            Objects::And(
+                Objects::InZoneOf {
+                    zone: crate::Zone::Hand,
+                    filter: Filter::Any,
+                    ..
+                },
+                Objects::InZoneOf {
+                    zone: crate::Zone::Graveyard,
+                    filter: Filter::Any,
+                    ..
+                },
+            ),
+            permanents,
+        ) = cards
+        {
+            let permanents = self.objects(*permanents);
+            return format!("{whose} hand, {whose} graveyard, and {permanents}");
+        }
+        self.objects(cards)
+    }
+
     /// "You may search your library for an artifact card, reveal it, then shuffle. Put that
     /// card into your hand if you control an Assassin. Otherwise, put that card on top of your
     /// library.": an offer of one of two searches that differ only in where the card goes.

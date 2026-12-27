@@ -334,6 +334,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
+            | Rewrite::EntersUnder(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
@@ -377,6 +378,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

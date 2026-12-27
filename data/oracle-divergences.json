@@ -12721,5 +12721,45 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lich's Mirror",
+    "scenario": "Lich's Mirror replaces the loss from a failed draw once",
+    "reason": [
+      "XMage never clears the library's record of a failed draw after a check ",
+      "has found it, so once the Mirror has replaced that loss the next check ",
+      "has the player lose for the same draw."
+    ],
+    "code": "Mage/src/main/java/mage/game/GameImpl.java#checkStateBasedActions",
+    "cr": [
+      "CR 704.5b (https://yawgatog.com/resources/magic-rules/#R7045b): \"If a ",
+      "player attempted to draw a card from a library with no cards in it ",
+      "since the last time state-based actions were checked, that player ",
+      "loses the game.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lich's Mirror",
+    "scenario": "Lich's Mirror takes back what an opponent controls of yours",
+    "reason": [
+      "XMage shuffles away only the permanents that the player both owns and ",
+      "controls. The card's ruling of 2008-10-01 says it shuffles permanents ",
+      "you own into your library, regardless of who controls them."
+    ],
+    "code": "Mage.Sets/src/mage/cards/l/LichsMirror.java#replaceEvent",
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

@@ -276,6 +276,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::ReplaceUntil { replacement, .. }
             if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_))
     );
+    // Where effects of several players may take a creature, its would-be controller chooses one.
+    let enters_under = matches!(
+        instruction,
+        Effect::ReplaceUntil { replacement, .. }
+            if matches!(replacement.rewrite, vellum_card::Rewrite::EntersUnder(_))
+    );
     // As for a static ability, the floor reads the life that all the damage dealt at one time has
     // a player lose and gain.
     let floors_life = matches!(
@@ -302,7 +308,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(floors_life, Capability::DamageLifeFloor)
         | Capabilities::when(floors_life, Capability::GatherDamage)
         | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
-        | Capabilities::when(copies_to_enter, Capability::ChoosesAsEnters)
+        | Capabilities::when(copies_to_enter || enters_under, Capability::ChoosesAsEnters)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
         | Capabilities::when(links_tokens, Capability::LinksTokens)

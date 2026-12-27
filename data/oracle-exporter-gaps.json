@@ -11393,5 +11393,11 @@
     "card": "Worldheart Phoenix",
     "scenario": "generated 2: cast with options 1 from the graveyard",
     "gap": "Forge gives this alternative cost no name, and the harness picks an unnamed one only for a cast it knows as Alternative or Cleave, while Vellum calls this one FromGraveyard. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gather Specimens",
+    "scenario": "a player with two opposing Gather Specimens chooses who takes the creature first",
+    "gap": "The script names the replacement effect to apply by its card, and both effects are of a card with that name. XMage takes the other one first, so the creature ends with the other player."
   }
 ]

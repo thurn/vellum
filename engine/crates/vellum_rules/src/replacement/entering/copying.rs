@@ -38,7 +38,7 @@ use crate::table::{Capability, GameTable};
     clippy::disallowed_methods,
     reason = "reads the face the permanent enters with (see CR 614.12)"
 )]
-pub(in crate::replacement) fn entering_copy<L: Layout>(
+pub(super) fn entering_copy<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

@@ -4,6 +4,7 @@
 
 mod attachments;
 mod by_power;
+mod instead_of_losing;
 pub(crate) mod losses;
 pub(crate) mod replaced;
 mod roles;

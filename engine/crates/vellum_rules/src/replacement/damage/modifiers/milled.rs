@@ -2,11 +2,12 @@
 //! players an ability names that prevents the damage ([`Rewrite::PreventAndMill`],
 //! [`Rewrite::PreventAndMillTimes`]), or the player who would be dealt it
 //! ([`Rewrite::InsteadDamagedPlayerMills`]). The controller may exile that many cards from the top
-//! of their library instead ([`Rewrite::PreventAndExileTop`]).
+//! of their library instead ([`Rewrite::PreventAndExileTop`]), or that many of their choice from
+//! their graveyard ([`Rewrite::PreventAndExileFromGraveyard`]).
 //!
 //! Implements: none. Reads the rewrites that its parent module gathers.
 
-use super::super::{Candidate, Change, Damage};
+use super::super::{Candidate, Change, Damage, Taken};
 use crate::PlayerSet;
 use crate::card::Rewrite;
 use crate::filter::is_for;
@@ -27,21 +28,30 @@ pub(super) fn change<L: Layout>(
 ) -> Option<Change> {
     let you = s.controller(slot);
     let named = |players| s.players().filter(|player| is_for(&players, player, you));
-    let (mills, replaces, exiles) = match (rewrite, p.to) {
-        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, false),
+    let (mills, replaces, cards) = match (rewrite, p.to) {
+        (Rewrite::PreventAndMill(players), _) => ((named(players), 1), preventable, Taken::Mill),
         (Rewrite::PreventAndMillTimes { players, times }, _) => {
-            ((named(players), times), preventable, false)
+            ((named(players), times), preventable, Taken::Mill)
         }
-        (Rewrite::PreventAndExileTop, _) => ((PlayerSet::only(you), 1), preventable, true),
+        (Rewrite::PreventAndExileTop, _) => {
+            ((PlayerSet::only(you), 1), preventable, Taken::ExileTop)
+        }
+        // Its caller finds it only for damage that can be prevented: a card is exiled "for each 1
+        // damage prevented this way".
+        (Rewrite::PreventAndExileFromGraveyard, _) => (
+            (PlayerSet::only(you), 1),
+            preventable,
+            Taken::ExileFromGraveyard,
+        ),
         (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => {
-            ((PlayerSet::only(player), 1), true, false)
+            ((PlayerSet::only(player), 1), true, Taken::Mill)
         }
         _ => return None,
     };
     Some(Change::PreventForMill {
         mills,
         prevents: replaces,
-        exiles,
+        cards,
     })
 }
 

@@ -432,7 +432,8 @@ macro_rules! with_first_capabilities {
                 /// Any card reads how many spells were cast this turn or whether a spell was cast.
                 TracksSpellCasts = 100,
                 /// A mana production event, or the discard of a card with two madness abilities, may need
-                /// a player to choose a replacement effect in the middle of an action.
+                /// a player to choose a replacement effect in the middle of an action, or damage that a
+                /// mana ability deals may need them to choose the cards exiled for its prevention.
                 ManaReplacementOrder = 101,
                 /// A mana change can affect a tap whose original product is one mana.
                 ManaChangesOne = 102,

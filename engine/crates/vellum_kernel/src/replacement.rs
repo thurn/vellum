@@ -475,6 +475,12 @@ fn kinds(
             )) => {
                 mask = mask | ReplacementKind::LosingGame;
             }
+            // The body is carried out as a resolution carries out instructions.
+            (Replaced::LosingGame(Players::You), Rewrite::Instead)
+                if matches!(ability.body(), Behavior::Data(_)) =>
+            {
+                mask = mask | ReplacementKind::LosingGame;
+            }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
                 mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
@@ -526,6 +532,7 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
@@ -751,6 +758,7 @@ fn kinds(
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
+                | Rewrite::EntersUnder(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
@@ -810,6 +818,7 @@ fn kinds(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

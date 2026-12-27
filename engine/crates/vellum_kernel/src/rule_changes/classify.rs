@@ -48,8 +48,8 @@ impl RuleKind {
             (Governed::EnterFromZone { from, .. }, When::Never) if !from.is_empty() => {
                 for_players(RuleKind::CantEnterFromZone)
             }
-            (Governed::SpellCap { spells, limit }, When::Never) => {
-                super::spell_cap::of_spell_cap(rule.players, spells, limit)
+            (Governed::SpellCap { spells, .. }, When::Never) => {
+                super::spell_cap::of_spell_cap(rule.players, spells)
             }
             (Governed::CastSpells(filter), when) => of_casting(
                 filter,

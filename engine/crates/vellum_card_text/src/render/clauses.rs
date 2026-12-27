@@ -805,7 +805,7 @@ impl Ctx {
                     };
                     format!("all cards from {into} hand and all permanents {own}")
                 }
-                other => c.objects(other),
+                other => c.hand_graveyard_and(into.as_str(), other),
             };
             format!("{what} into {into} library")
         });

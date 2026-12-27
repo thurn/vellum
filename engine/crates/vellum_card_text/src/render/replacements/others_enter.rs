@@ -37,6 +37,23 @@ impl Ctx {
             let clause = self.replaced_enter(objects, not_cast, instead);
             return format!("{prefix}{clause}");
         }
+        // "If a creature would enter the battlefield under an opponent's control this turn, it enters
+        // under your control instead" ([`crate::Replacement::enter_under`]).
+        if let Rewrite::EntersUnder(player) = rewrite {
+            let kind = Kind::Permanent;
+            let what = self.noun(objects, kind).indefinite(kind);
+            let what = what.strip_suffix(" an opponent controls").unwrap_or(&what);
+            let (prefix, this_turn) = if duration == Duration::EndOfTurn {
+                ("", " this turn")
+            } else {
+                (prefix, "")
+            };
+            return format!(
+                "{prefix}if {what} would enter the battlefield under an opponent's \
+                 control{this_turn}, it enters under {} control instead",
+                self.possessive(player)
+            );
+        }
         if rewrite != Rewrite::EntersTapped {
             return String::new();
         }
@@ -222,6 +239,14 @@ impl Ctx {
         let instead = self.body(ability.body()).join(" and ");
         self.attached_said = saved;
         format!("if {what} would be destroyed, instead {instead}")
+    }
+
+    /// "If you would lose the game, instead [the ability's body]"
+    /// ([`crate::Replacement::IF_YOU_WOULD_LOSE`]).
+    pub(super) fn instead_of_losing(&mut self, ability: &Ability) -> Vec<String> {
+        let mut clauses = self.body(ability.body());
+        crate::render::clauses::prefix(&mut clauses, "if you would lose the game, instead ");
+        clauses
     }
 
     /// "Land that entered the battlefield under your control this turn".

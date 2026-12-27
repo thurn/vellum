@@ -1,13 +1,15 @@
-//! Whether a step or a resolution may meet the choice of a card with miracle or dredge, each
+//! Whether a step, a resolution or a payment may meet the choice of cards to exile for damage, or
+//! whether a step or a resolution may meet the choice of a card with miracle or dredge, each
 //! of which asks only as a card is drawn ([`super::step_may_ask`],
 //! [`super::resolution_may_ask`]).
 //!
 //! Implements: none. Narrows when its parent module's replacement choices can come up.
 
 use crate::card::{Ability, Drawers};
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{ReplacementKind, Sink};
-use crate::state::{Count, StackEntry, State, TurnStep};
+use crate::state::{Count, StackEntry, State, TurnStep, Zone, ZoneKey};
 use crate::table::GameTable;
 use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
@@ -134,6 +136,37 @@ pub(super) fn miracle_may_ask<L: Layout>(
 #[inline]
 pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
     ability.is_some_and(|a| a.drawers() != Drawers::Nobody)
+}
+
+/// Whether damage dealt to `player` now may ask which cards to exile from their graveyard for its
+/// prevention ([`vellum_card::Rewrite::PreventAndExileFromGraveyard`]). An action that pays with a
+/// mana ability that damages its controller then runs where it can stop for the answer
+/// (`engine::mana_action`), as every step and resolution of such a game does. A graveyard of one
+/// card leaves nothing to choose.
+#[inline]
+pub(crate) fn exile_for_damage_may_ask<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    s.replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Damage))
+        && exiles_for_damage(s, t, player)
+}
+
+/// [`exile_for_damage_may_ask`] while some permanent replaces damage, out of line.
+#[cold]
+#[inline(never)]
+fn exiles_for_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+    cards.count() > 1
+        && super::replacements(s, t, ReplacementKind::Damage, |slot, _, r| {
+            (r.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard
+                && s.controller(slot) == player)
+                .then_some(())
+        })
+        .next()
+        .is_some()
 }
 
 /// [`super::resolution_may_ask`] for a spell that an effect plots, returns later or puts into a hand as it resolves:

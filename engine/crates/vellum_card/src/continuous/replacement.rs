@@ -217,6 +217,8 @@ pub enum Rewrite {
     ExileLinked,
     /// [`Replacement::ENTERS_UNDER_CHOSEN_OPPONENT`].
     EntersUnderChosenOpponent,
+    /// They enter under this player's control instead ([`Replacement::enter_under`]).
+    EntersUnder(Players),
     /// It enters tapped.
     EntersTapped,
     /// It enters untapped, whatever would have it enter tapped
@@ -267,7 +269,9 @@ pub enum Rewrite {
     /// Remove a counter of the kind from the permanent, and untap it if one was removed
     /// ([`Replacement::untaps_by_removing`]).
     RemoveCounterToUntap(CounterKind),
-    /// The ability's [`body`](crate::Ability::body) happens instead.
+    /// The ability's [`body`](crate::Ability::body) happens instead: of a draw
+    /// ([`Replacement::draws`]), a destruction ([`Replacement::if_destroyed`]) or the loss of the
+    /// game ([`Replacement::IF_YOU_WOULD_LOSE`]).
     Instead,
     /// [`Rewrite::Instead`] of a draw that the player who would draw may decline: "you may
     /// instead search your library for a card" ([`Replacement::may_replace_draws`]).
@@ -432,6 +436,8 @@ pub enum Rewrite {
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     PreventAndExileTop,
+    /// [`Replacement::prevents_damage_and_exiles_from_graveyard`].
+    PreventAndExileFromGraveyard,
     /// Prevents all of the damage ([`Replaced::Damage`]) that the permanent with the ability would
     /// deal to a player, and its controller and that player each draw half that many cards,
     /// rounded down ([`Replacement::prevents_damage_and_both_draw_half`]). As with

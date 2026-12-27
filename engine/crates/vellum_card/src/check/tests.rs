@@ -497,13 +497,16 @@ fn a_spell_cap_the_engine_cannot_count_is_refused() {
         2,
     ))];
     const TWO_NONCREATURE: &[Ability] = &[Ability::rule_change(&cap(NONCREATURE, 2))];
+    const NONARTIFACT: Filter = Filter::Not(&Filter::Types(Types::ARTIFACT));
+    const ONE_NONARTIFACT: &[Ability] = &[Ability::rule_change(&cap(NONARTIFACT, 1))];
     const ONE_INSTANT: &[Ability] = &[Ability::rule_change(&cap(Filter::Types(Types::INSTANT), 1))];
     const TWO_SPELLS: &[Ability] = &[Ability::rule_change(&cap(Filter::Any, 2))];
     assert_eq!(checked(ONE_NONCREATURE), Ok(()));
     assert_eq!(checked(ONE_NON_PHYREXIAN), Ok(()));
     assert_eq!(checked(TWO_ELVES), Ok(()));
     assert_eq!(checked(TWO_SPELLS), Ok(()));
-    assert_eq!(checked(TWO_NONCREATURE), Err(Malformed::SpellCap));
+    assert_eq!(checked(TWO_NONCREATURE), Ok(()));
+    assert_eq!(checked(ONE_NONARTIFACT), Ok(()));
     assert_eq!(checked(ONE_INSTANT), Err(Malformed::SpellCap));
 }
 
