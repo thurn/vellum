@@ -10551,5 +10551,17 @@
     "card": "Worldly Counsel",
     "scenario": "generated 10: cast from hand",
     "gap": "With one basic land type the player looks at one card, which XMage puts into the hand without asking, so the script's queued choice of that card is left over and the run fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Metamorph",
+    "scenario": "generated 10: cast from hand with a creature of one's own",
+    "gap": "Vellum pays the {U/P} symbol with blue mana, but the script does not choose how XMage pays it, and XMage pays 2 life instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrine of Piercing Vision",
+    "scenario": "generated 20: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage asks the opponent for a choice that the script has no answer for ('Missing CHOICE def for turn 2, step PRECOMBAT_MAIN, PlayerB')."
   }
 ]

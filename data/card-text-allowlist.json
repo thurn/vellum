@@ -11266,5 +11266,26 @@
     "extra": [
       "entered"
     ]
+  },
+  "Corrupted Resolve": {
+    "reason": "wording",
+    "note": "A player is poisoned if they have one or more poison counters, so \"is poisoned\" and \"has at least 1 poison counter\" ask the same thing, and \"counter it\" is the target spell.",
+    "missing": [
+      "poisoned"
+    ],
+    "extra": [
+      "1",
+      "least",
+      "poison"
+    ]
+  },
+  "Parasitic Implant": {
+    "reason": "wording",
+    "note": "Sacrificing a permanent is always done by its controller, so the enchanted creature's controller sacrifices it, and you still create the Myr.",
+    "missing": [
+      "controller",
+      "you"
+    ],
+    "extra": []
   }
 }
