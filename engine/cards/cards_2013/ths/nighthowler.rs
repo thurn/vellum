@@ -17,18 +17,25 @@ const DEAD: Amount = Amount::Count(&cards_in(
     Filter::Types(Types::CREATURE),
 ));
 
-/// "This creature and enchanted creature each get +X/+X", one ability for each of the two.
-const fn grows(affected: Objects) -> Ability {
-    Ability::static_ability(&LayerSpec {
-        affected,
-        condition: None,
-        modifications: &[Modification::pt_by(&DEAD, &DEAD, PtSigns::Plus)],
-    })
-    .where_x()
-}
+/// "This creature ... gets +X/+X."
+static THIS_GROWS: LayerSpec = LayerSpec {
+    affected: Objects::This,
+    condition: None,
+    modifications: &[Modification::pt_by(&DEAD, &DEAD, PtSigns::Plus)],
+};
+
+/// "Enchanted creature gets +X/+X."
+static ENCHANTED_GROWS: LayerSpec = LayerSpec {
+    affected: Objects::AttachedTo,
+    condition: None,
+    modifications: &[Modification::pt_by(&DEAD, &DEAD, PtSigns::Plus)],
+};
 
 const FACE: Face = Printed::Nighthowler
     .casting(&[CastingOption::bestow(mana("{2}{B}{B}"))])
-    .abilities(&[grows(Objects::This), grows(Objects::AttachedTo)]);
+    .abilities(&[
+        Ability::static_ability(&THIS_GROWS).where_x(),
+        Ability::static_ability(&ENCHANTED_GROWS).where_x(),
+    ]);
 
 pub static CARD: CardDef = card(Card::Nighthowler, &[FACE, FACE.bestowed()]);

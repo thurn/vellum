@@ -9741,5 +9741,16 @@
       "toughness",
       "type"
     ]
+  },
+  "Disciple of Phenax": {
+    "reason": "wording",
+    "note": "The target player picks the cards from their hand and reveals them, you choose one, and that player, who owns it, discards it.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }
