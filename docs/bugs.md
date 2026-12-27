@@ -11104,6 +11104,7 @@ was not found and fixed in the same session. Newest first.
   It now reads `Amount::DestroyedThisWay`, which counts permanents. Guard: its
   scenario that destroys a mutated creature. No lint stops another card from
   reading `ThatMany` after a destroy. The fault was found before it landed.
+
 - `Sphinx Ambassador` put onto the battlefield a creature card whose name the
   opponent had chosen: the test for the chosen name read only cards in public
   zones, and the card a search had found was still in the library. That card is
