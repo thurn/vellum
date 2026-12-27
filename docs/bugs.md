@@ -21,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   permanent it read was phased out. Guard: the scenario "an Equipment phased out
   in response leaves the creature alive". No lint covers other reads of a
   permanent's host.
+
 - A shield on "permanents you control" against "sources of the color of your
   choice" passed the card check, and would have prevented nothing. Such a shield
   reads its filter again as damage would be dealt, and keeps no chosen color.
@@ -106,6 +107,7 @@ was not found and fixed in the same session. Newest first.
   whether any seated player matches `whose` in a game with a shared graveyard.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
