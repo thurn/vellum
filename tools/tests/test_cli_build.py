@@ -89,13 +89,17 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
             packages[name]["opt-level"] == profile["build-override"]["opt-level"]
         ), name
         assert packages[name]["debug"] == profile["build-override"]["debug"], name
-    # A set crate that keeps an incremental cache costs more on each vocabulary edit than the cache
-    # saves (the root `Cargo.toml`), and Cargo has no pattern that names them all.
+    # A set crate that keeps an incremental cache or splits into 16 codegen units costs more on
+    # each vocabulary or card-store edit than it saves (the root `Cargo.toml`), and Cargo has no
+    # pattern that names them all.
     for crate in sorted((paths.ENGINE / "cards").iterdir()):
         if (crate / "Cargo.toml").is_file():
             assert (
                 packages.get(crate.name, {}).get("incremental") is False
             ), f"add [profile.test.package.{crate.name}] with incremental = false to Cargo.toml"
+            assert (
+                packages.get(crate.name, {}).get("codegen-units") == 1
+            ), f"add codegen-units = 1 to [profile.test.package.{crate.name}] in Cargo.toml"
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label
@@ -118,8 +122,9 @@ def test_each_program_has_a_product_that_builds_only_it() -> None:
         command = shlex.split(products[name]["build"])
         assert command == without_bin(paths.CLI_BUILD, other), name
         assert products[name]["programs"] == [f"engine/target/debug/{program}"], name
-    for field in ("dir", "outputs", "used_outputs"):
+    for field in ("dir", "outputs", "used_outputs", "grows"):
         assert scenario[field] == cli[field], field
+    assert scenario.get("grows") is True
     scenario_inputs = set(scenario["inputs"])
     cli_only = {
         "crate-lib:vellum_cli_main",

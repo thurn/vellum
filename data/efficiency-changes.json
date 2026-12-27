@@ -4780,5 +4780,10 @@
     "label": "A CLI hold after an API error or a turn that printed nothing is probed after 30 seconds, then each time it has lasted twice as long, up to 5 minutes apart, instead of first after 5 minutes. A landing that finishes during a hold cannot resume its worker. On December 27, 2026, between 10:29 AM and 11:31 AM Pacific, three finished landings on multivac (two of `EKRW3.6`, one of `ED2KZ.4`) waited 10.7, 8.6 and 13.3 minutes for the worker's next turn, and workers of the same provider resumed within 3 seconds of each other when each wait ended. That those waits were holds is inferred from this, because no record named them. The new `<verb>:worker-resume` wait records name the hold.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The `engine-scenario` and `engine-cli` build products now declare `grows = true` so Cargo starts immediately on available cores and expands through its jobserver, and every set crate (`cards_*`) compiles with `codegen-units = 1` in `[profile.test]` instead of splitting each of the 44 parallel set crates into 16 ThinLTO units. On paired `-j 4` rebuilds of all 44 set crates plus `vellum_cards` and `vellum_scenario` (136 units), build time dropped from 70.70 s wall / 231.36 CPU-s (234.99 s wall under contention without `grows`) to 65.71 s wall / 226.02 CPU-s (60.31 s wall / 194.50 CPU-s unloaded), with `vellum_cards` compile+link dropping from 13.8 s to 8.2 s and identical `vellum_scenario sources` output.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]

@@ -299,6 +299,8 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
     assert family["list_groups"][-2:] == ["card-text", "groups"]
     assert "tools/src/vellum_tools/render_phrases.py" in family["inputs"]
     assert "crate-lib:vellum_cards" in manifest["product"]["engine-scenario"]["inputs"]
+    assert manifest["product"]["engine-scenario"]["grows"] is True
+    assert manifest["product"]["engine-cli"]["grows"] is True
 
 
 def test_report_appends_to_the_results_file(

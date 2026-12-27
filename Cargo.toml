@@ -569,101 +569,148 @@ codegen-units = 1
 [profile.test.package.vellum_words]
 debug = "line-tables-only"
 
-# The set crates compile without an incremental cache. A card file is constants, so a set crate's
-# time is type checking and evaluating them, and writing the cache costs more than the work it
-# saves: after a type is added to `vellum_card` in a tree with no cache, as a cloud container's
-# is, the 44 crates took 929 billion instructions with it and 698 without (arm64 macOS,
-# 2026-12-24, `engine-bins` and `rust-tests` builds together). An edit to one card of the largest
-# crate then takes 8.9 CPU-seconds instead of 4.7. Cargo has no pattern for workspace members, so
-# each crate is named; tools/tests/test_cli_build.py fails when one is missing.
+# The set crates compile without an incremental cache and in one codegen unit. A card file is
+# constants, so a set crate's time is type checking and evaluating them, and writing the cache
+# costs more than the work it saves: after a type is added to `vellum_card` in a tree with no
+# cache, as a cloud container's is, the 44 crates took 929 billion instructions with it and 698
+# without (arm64 macOS, 2026-12-24, `engine-bins` and `rust-tests` builds together). An edit to
+# one card of the largest crate then takes 8.9 CPU-seconds instead of 4.7. With the default 16
+# codegen units at opt-level 1, rustc split each set crate and ran ThinLTO across its units even
+# though all 44 crates already compile in parallel; `codegen-units = 1` removes that overhead
+# without changing the generated scenario output or runtime. Cargo has no pattern for workspace
+# members, so each crate is named; tools/tests/test_cli_build.py fails when one is missing.
 [profile.test.package.cards_1993]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1994]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1995]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1996]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1997]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1998]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_1999]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2000]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2001]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2002]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2003]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2004]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2005]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2006]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2007]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2008]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2009]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2010]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2011]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2012]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2013]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2014]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2015]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2016]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2017]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2018]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2019_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2019_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2020_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2020_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2021_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2021_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2022_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2022_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2023_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2023_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2024_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2024_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2025_h1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2025_h2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2026_q1]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2026_q2]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2026_q3]
 incremental = false
+codegen-units = 1
 [profile.test.package.cards_2026_q4]
 incremental = false
+codegen-units = 1
 
 # Keep the rules and the engine optimized for the CLI and for fast test execution.
 [profile.test.package.vellum_rules]

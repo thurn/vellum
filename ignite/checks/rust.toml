@@ -587,6 +587,9 @@ vellum_card_store = ["data/card-store.tsv"]
 [product.engine-scenario]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_scenario"
 dir = "engine"
+# Cargo follows the growing grant through its jobserver, so the build starts on available cores
+# instead of waiting for a full grant and takes every core of a cloud container when alone.
+grows = true
 inputs = [
   "engine/.cargo/config.toml",
   "engine/crates/vellum_cli_main/Cargo.toml", # For Cargo feature unification.
@@ -606,6 +609,8 @@ programs = ["engine/target/debug/vellum_scenario"]
 [product.engine-cli]
 build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli"
 dir = "engine"
+# Cargo follows the growing grant through its jobserver, matching `engine-scenario`.
+grows = true
 inputs = [
   "engine/.cargo/config.toml",
   "crate-lib:vellum_cli_main",
