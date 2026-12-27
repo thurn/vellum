@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::BalothCageTrap
     .abilities(&[Ability::spell().effect(&create_tokens(you(), &BEAST, 1))])
     .casting(&[CastingOption::alternative_if(
         &Condition::Compare(
-            Amount::Tally(Players::EachOpponent, Tally::ArtifactsEntered, Span::ThisTurn),
+            Amount::Tally(
+                Players::EachOpponent,
+                Tally::ArtifactsEntered,
+                Span::ThisTurn,
+            ),
             Comparison::AtLeast,
             Amount::Fixed(1),
         ),
