@@ -12,6 +12,14 @@ was not found and fixed in the same session. Newest first.
   an ordinary card being played and a cast copy that still triggers Pia Nalaar,
   Consul of Revival.
 
+- `Storm Entity` entered with one +1/+1 counter too many when another player had
+  taken control of its spell. "Each other spell cast this turn" left the spell
+  out only when its controller had cast it (`Condition::Cast`), so the spell
+  counted itself. The amount now leaves it out when any player cast it. Guard:
+  the `Storm Entity` scenario that takes the spell with `Invert Polarity`. No
+  type stops an amount about any player from asking a question about the
+  controller.
+
 - A fetched Steam Vents entered tapped without asking its controller to pay two
   life. Only playing a land asked, and the engine treated a missing answer as a
   refusal. The entry replacement now asks when no answer came with the land and
