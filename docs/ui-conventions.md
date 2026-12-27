@@ -3910,7 +3910,7 @@ recordings do not show them.
   for a card whose filter says mana value X or less. A choice of what to copy
   whose source cannot be named says "Select object to copy.". Otherwise Vellum
   says what Arena says of any card, or the same sentence less the card's part:
-  "Choose a target.", "Search for a card.", "Search for {most:words} cards.",
+  "Choose any target.", "Search for a card.", "Search for {most:words} cards.",
   "Search for up to {most:words} cards.", "Search your library?", "Exile a
   card.", "Exile {most:words} cards.", "Distribute damage.", "Distribute
   counters.", "Draw {count} cards?" for an optional draw of several, "Choose

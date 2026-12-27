@@ -67,24 +67,24 @@ prompt-decline = Decline
 prompt-take-action = Take Action
 
 # Arena: 3SEgIYXJgdQ 44:52.0, tovCPHl-gOM 15:37.0 ("Choose One"... "Decline" keeps the
-# target); the title is composed from "Target a creature." (0VsYGs88NXA 25:33.5, 30:48.0) and
-# "Choose any target." (I3Te0m1bBFw 32:12.0). The named title can ask for one permanent
+# target); the title is "Target a creature." (0VsYGs88NXA 25:33.5, 30:48.0). The named title can ask for one permanent
 # (UrGalw_f35w 44:59.0, iRr-GeSF0lI 28:50.0) or several targets (3sEoP_s4DQE 28:30.0,
 # TbrYIs2juCw 26:58.5, rjPyWNcNT_Y 17:37.5). Earthbend's land reads "Target a land you
 # control." (IACoyoys7w8 6:43.5). A player is "Target a player." (0VsYGs88NXA 30:48.0) or
 # "Target an opponent." (MnhyzykajXw 45:28.5), a spell "Target a spell." (AhTcvQ-lQQQ 43:56.0)
-# and a graveyard card "Target a creature card." (I3Te0m1bBFw 18:03.0). `.unnamed`, for a
-# target with no noun, is composed. `.up-to-one` is a pick that may take no target, over
+# and a graveyard card "Target a creature card." (I3Te0m1bBFw 18:03.0). `.unnamed` is
+# the title for "any target", which has no noun (K4pLirrqGmg 1:18:00.0, 5gOyVPr9K7s 1:08:32.0,
+# I3Te0m1bBFw 32:12.0). `.up-to-one` is a pick that may take no target, over
 # "Submit 0" (Arena: FGsR_FGChOU 7:26.5, "Target up to one player."; IHPV6yRaFlk 35:30.0,
 # "Target up to one nonland permanent you control."). "Up to that many target
 # creatures" names its number in figures as `.title`'s `what` (Arena: SswBO8aOOgc 36:55.5,
 # "Target up to 2 creatures.").
 prompt-target =
     .title = Target { $what }.
-    .unnamed = Choose a target.
+    .unnamed = Choose any target.
     .up-to-one = Target up to one { $what }.
 
-# Composed: as the target prompt's `.unnamed`.
+# Composed: from "Choose any target.", for a target that must be another legal one.
 prompt-retarget =
     .title = Choose a target.
     .which = Choose a target to change.
