@@ -790,3 +790,55 @@ fn a_test_build_the_larger_one_does_not_cover_takes_its_own_turn() {
         assert_eq!(f.launcher.with(|s| s.max_active), 1, "{case}");
     }
 }
+
+/// In a two-product retest, a build waiting on a running test's own directory stands aside and
+/// lets another product that only shares the crates directory build immediately once tests run.
+#[test]
+fn a_retest_build_waiting_on_shared_outputs_lets_another_product_build() {
+    let f = fixture("retest-aside", true);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    for (product, own) in [("tests", "app/out"), ("fixed", "lib/out")] {
+        manifest.products.get_mut(product).unwrap().outputs = names(&["units", own]);
+    }
+    f.manager.settings.manifest.set(manifest);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    let test = steps.begin(
+        Kind::Verb("test".to_owned()),
+        Work {
+            session: Some(SessionId::new("s-1").unwrap()),
+            ..Work::default()
+        },
+    );
+    test.attach_handle(&Handle::new("T-1").unwrap());
+    let rust = {
+        let _entered = test.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    rust.tests_started();
+    let ensure = |product: &'static str| {
+        let (manager, test) = (Arc::clone(&f.manager), Arc::clone(&test));
+        thread::spawn(move || {
+            let _entered = test.enter();
+            manager.ensure(&tree(), product, &[])
+        })
+    };
+    let blocked = ensure("tests");
+    while test.waits().is_empty() {
+        thread::yield_now();
+    }
+    let unrelated = ensure("fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    clock.advance(15.0);
+    f.launcher.release_one();
+    assert!(matches!(unrelated.join().unwrap(), BuildResult::Built { .. }));
+    drop(rust);
+    f.launcher.wait_for(|s| s.builds == 2);
+    f.launcher.release_one();
+    assert!(matches!(blocked.join().unwrap(), BuildResult::Built { .. }));
+    let snapshot = test.test_snapshot();
+    assert_eq!(
+        snapshot.details["outputs-in-use"],
+        "15 s: tests waited for test T-1 (rust)"
+    );
+}

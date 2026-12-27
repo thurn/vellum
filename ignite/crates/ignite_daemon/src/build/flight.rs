@@ -390,9 +390,14 @@ impl<'a> FlightGuard<'a> {
 
     /// Let callers collect a measurement without publishing its synthetic input
     /// hash, or caching an instrumentation failure as a product failure.
-    pub(super) fn finish_measurement(mut self, result: &BuildResult) {
+    pub(super) fn finish_measurement(
+        mut self,
+        result: &BuildResult,
+        writer: Option<super::output_locks::OutputLocks>,
+    ) {
         self.finished = true;
         self.release(&mut lock(&self.manager.state), false);
+        drop(writer);
         self.flight.finish(result.clone());
         self.manager.ended.notify_all();
     }
@@ -401,7 +406,7 @@ impl<'a> FlightGuard<'a> {
     /// would repeat, so that later requests get it without building. What the tree now holds is
     /// stored before any joined request is woken.
     pub(super) fn finish(self, result: &BuildResult, remember: bool) {
-        self.finish_group(result, remember, None, None);
+        self.finish_group(result, remember, None, None, None);
     }
 
     pub(super) fn key(&self) -> super::growth::FlightKey {
@@ -414,6 +419,7 @@ impl<'a> FlightGuard<'a> {
         remember: bool,
         group: Option<super::pending::Group>,
         package_build: Option<super::coverage::PackageBuild>,
+        writer: Option<super::output_locks::OutputLocks>,
     ) {
         self.finished = true;
         let mut state = lock(&self.manager.state);
@@ -453,6 +459,9 @@ impl<'a> FlightGuard<'a> {
             self.manager.store_change(request, &self.hash, &change);
         }
         drop(state);
+        // Release the output locks and holder record before waking waiters, so a woken build
+        // or check does not see the finished build's lock still held.
+        drop(writer);
         self.flight.finish(result.clone());
         self.manager.ended.notify_all();
     }

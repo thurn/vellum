@@ -375,9 +375,11 @@ pub(super) enum Access {
     Other,
     /// Reads the products in `directories`, and runs those in `programs` from their snapshots.
     /// Each of these is a product with the directories to read when it has no snapshot, as when
-    /// its last build was made before the product had any.
+    /// its last build was made before the product had any. `crates` are shared directories of
+    /// compiled crates that builds of other products may still add to while this command reads.
     Read {
         directories: Vec<String>,
+        crates: Vec<String>,
         programs: Vec<(String, Vec<String>)>,
     },
     /// Runs Cargo in `directories`, which can replace the products in them. While the products
@@ -435,14 +437,25 @@ impl Checks {
         } else if needed.is_empty() {
             Access::Other
         } else {
-            let live = needed.iter().filter(|p| p.programs.is_empty());
+            let live: Vec<_> = needed
+                .iter()
+                .filter(|p| p.programs.is_empty())
+                .copied()
+                .collect();
             let copied = needs.iter().filter_map(|name| {
                 let product = products.get(name)?;
                 (product.uses_build_slot() && !product.programs.is_empty())
                     .then(|| (name.clone(), self.declared(product.read_outputs().iter())))
             });
+            let crates = shared_crates(
+                &needed
+                    .iter()
+                    .map(|p| p.outputs.as_slice())
+                    .collect::<Vec<_>>(),
+            );
             Access::Read {
-                directories: self.declared(live.flat_map(|p| p.read_outputs())),
+                directories: self.declared(live.iter().flat_map(|p| p.read_outputs())),
+                crates,
                 programs: copied.collect(),
             }
         }

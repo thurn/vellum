@@ -305,7 +305,7 @@ impl BuildManager {
             Ok(prepared) => prepared,
             Err(result) => {
                 if plan.measurement.is_some() {
-                    guard.finish_measurement(&result);
+                    guard.finish_measurement(&result, None);
                 } else {
                     guard.finish(&result, false);
                 }
@@ -325,7 +325,7 @@ impl BuildManager {
             Ok(writer) => writer,
             Err(result) => {
                 if plan.measurement.is_some() {
-                    guard.finish_measurement(&result);
+                    guard.finish_measurement(&result, None);
                 } else {
                     guard.finish(&result, false);
                 }
@@ -343,7 +343,7 @@ impl BuildManager {
                     Err(error) => error,
                 }
             };
-            guard.finish_measurement(&result);
+            guard.finish_measurement(&result, writer);
             return result;
         }
         let group = RefCell::new(self.collect_pending(plan, retry_failure));
@@ -402,7 +402,7 @@ impl BuildManager {
         }
         // Publish what the tree holds before releasing its lock, so cleanup cannot
         // erase the outputs and then have this build record them as current.
-        guard.finish_group(&result, remember, group, package_build);
+        guard.finish_group(&result, remember, group, package_build, writer);
         result
     }
 }

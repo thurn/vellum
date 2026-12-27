@@ -36,9 +36,17 @@ use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock, repair};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Use {
     Read,
+    /// Reads the directories it names, letting builds of other products add to these shared
+    /// directories of compiled crates while keeping files there from deletion.
+    ReadKept(Vec<String>),
     Replace,
-    /// Replaces the directories it names except these, which it only reads.
+    /// Replaces the directories it names except these shared directories of compiled crates,
+    /// which it only reads while Cargo may still run.
     ReplaceBut(Vec<String>),
+    /// [`Use::ReplaceBut`] once Cargo has ended and only test programs run: builds of other
+    /// products may add to the named crates, while this command still keeps its own directories
+    /// alone and keeps the shared crates from deletion.
+    KeptReplace(Vec<String>),
     /// Reads current outputs on a landing, sharing only the named crates with other Cargo runs.
     Cargo(Vec<String>),
     /// [`Use::Cargo`] once Cargo has ended and only test programs run: builds of other products
@@ -72,7 +80,9 @@ impl Use {
     pub(super) fn locks(&self, directories: &[String]) -> BTreeMap<String, bool> {
         let shared = match self {
             Self::Read | Self::Replace => BTreeSet::new(),
-            Self::ReplaceBut(shared)
+            Self::ReadKept(shared)
+            | Self::ReplaceBut(shared)
+            | Self::KeptReplace(shared)
             | Self::Cargo(shared)
             | Self::Kept(shared)
             | Self::AddTo(shared) => suffixes(shared),
@@ -81,25 +91,27 @@ impl Use {
         for name in suffixes(directories) {
             let own = !shared.contains(&name);
             match self {
-                Self::Kept(_) if !own => {
+                Self::ReadKept(_) | Self::Kept(_) | Self::KeptReplace(_) if !own => {
                     locks.insert(kept(&name), false);
                     continue;
                 }
-                Self::Cargo(_) if !own => {
+                Self::Cargo(_) | Self::ReplaceBut(_) if !own => {
                     locks.insert(kept(&name), false);
                 }
                 Self::Cargo(_) | Self::Kept(_) => {
                     locks.insert(format!(".cargo{name}"), true);
                 }
-                Self::Replace | Self::ReplaceBut(_) | Self::AddTo(_) if own => {
+                Self::Replace | Self::ReplaceBut(_) | Self::KeptReplace(_) | Self::AddTo(_)
+                    if own =>
+                {
                     locks.insert(kept(&name), true);
                 }
                 _ => {}
             }
             let exclusive = match self {
                 Self::Replace | Self::AddTo(_) => true,
-                Self::ReplaceBut(_) => own,
-                Self::Read | Self::Cargo(_) | Self::Kept(_) => false,
+                Self::ReplaceBut(_) | Self::KeptReplace(_) => own,
+                Self::Read | Self::ReadKept(_) | Self::Cargo(_) | Self::Kept(_) => false,
             };
             locks.insert(name, exclusive);
         }

@@ -634,3 +634,126 @@ fn a_build_repairs_shared_crates_only_after_running_tests_end() {
         "40 s: fixed waited for land L-1 (rust)"
     );
 }
+
+fn retest(steps: &Steps, handle: &str) -> Arc<crate::steps::Activity> {
+    let work = Work {
+        session: Some(SessionId::new("s-1").unwrap()),
+        ..Work::default()
+    };
+    let activity = steps.begin(Kind::Verb("test".to_owned()), work);
+    activity.attach_handle(&Handle::new(handle).unwrap());
+    activity
+}
+
+/// A retest (`ignite test`) holds its own profile alone while Cargo runs, so before this fix it
+/// kept the shared crates directory locked until its last test ended. Now it frees the shared
+/// crates once tests start, letting another product build in the same retest while a build of
+/// its own product still waits and names it once.
+#[test]
+fn a_retest_frees_shared_crates_for_other_products_while_keeping_its_own() {
+    let (f, clock, steps) = sharing_units("retest-shared-crates");
+    f.launcher.with(|s| s.cores_busy = false);
+    let test = retest(&steps, "T-1");
+    let rust = {
+        let _entered = test.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    // While Cargo may still run in the retest, another product's build waits on the shared crates.
+    let unrelated = ensure(&f, &test, "fixed");
+    until_said(&test, "published products in use");
+    clock.advance(5.0);
+    assert!(f.launcher.builds().is_empty());
+
+    // Once tests start, the shared crates are freed for additive builds, while `app/out` stays
+    // protected and `.kept.units` still keeps repairs out.
+    rust.tests_started();
+    f.launcher.wait_for(|s| s.active == 1);
+    let same = ensure(&f, &test, "tests");
+    f.launcher.release_one();
+    assert!(matches!(unrelated.join().unwrap(), BuildResult::Built { .. }));
+    until_said(&test, "published products in use");
+    let (units, own) = (names(&["units"]), names(&["app/out"]));
+    let free = |dirs, how: Use| {
+        crate::build::try_outputs(&f.dir, Some(dirs), &how)
+            .unwrap()
+            .is_some()
+    };
+    assert!(!free(&units, Use::Replace));
+    assert!(!free(&own, Use::Replace));
+    assert!(!free(&own, Use::Read));
+    clock.advance(30.0);
+    assert_eq!(f.launcher.builds().len(), 1);
+
+    drop(rust);
+    f.launcher.wait_for(|s| s.builds == 2);
+    f.launcher.release_one();
+    assert!(matches!(same.join().unwrap(), BuildResult::Built { .. }));
+    assert!(free(&units, Use::Replace));
+    let snapshot = test.test_snapshot();
+    assert_eq!(test.waited_for("outputs-in-use"), None);
+    let waited = snapshot
+        .by
+        .iter()
+        .find(|(cause, _)| cause.as_ref() == "outputs-in-use")
+        .map(|(_, s)| *s);
+    assert_eq!(waited, Some(35.0));
+    assert_eq!(
+        snapshot.details["outputs-in-use"],
+        "30 s: tests waited for test T-1 (rust); 5 s: fixed waited for test T-1 (rust)"
+    );
+}
+
+/// A live reader that only needs its product's own artifacts (`Use::ReadKept`) can run while
+/// another product adds to the shared crates directory, and still waits on its own directory
+/// with the building owner named and counted once.
+#[test]
+fn a_retest_reader_of_shared_crates_runs_beside_another_products_build() {
+    let (f, clock, steps) = sharing_units("retest-reader");
+    f.launcher.with(|s| s.cores_busy = false);
+    let test = retest(&steps, "T-1");
+    let build = ensure(&f, &test, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+
+    // Reading `app/out` with shared `units` kept does not block on `fixed` building `lib/out`.
+    let other_reader = crate::build::try_outputs(
+        &f.dir,
+        Some(&names(&["units", "app/out"])),
+        &Use::ReadKept(names(&["units"])),
+    )
+    .unwrap();
+    assert!(other_reader.is_some());
+    drop(other_reader);
+
+    // Reading `lib/out` (shared with `fixed`) still waits and names the build once.
+    let reader = {
+        let (dir, test) = (f.dir.clone(), test.clone());
+        thread::spawn(move || {
+            let _entered = test.enter();
+            crate::build::hold_outputs_saying(
+                &dir,
+                Some(&names(&["units", "lib/out"])),
+                &Use::ReadKept(names(&["units"])),
+                "fixed",
+                &|| None,
+                &|| false,
+            )
+            .unwrap()
+        })
+    };
+    until_said(&test, "published products in use before fixed");
+    clock.advance(12.0);
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    drop(reader.join().unwrap());
+    let snapshot = test.test_snapshot();
+    let waited = snapshot
+        .by
+        .iter()
+        .find(|(cause, _)| cause.as_ref() == "outputs-in-use")
+        .map(|(_, s)| *s);
+    assert_eq!(waited, Some(12.0));
+    assert_eq!(
+        snapshot.details["outputs-in-use"],
+        "12 s: fixed waited for test T-1 (the build of fixed)"
+    );
+}

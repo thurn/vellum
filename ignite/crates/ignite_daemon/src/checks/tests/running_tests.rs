@@ -61,30 +61,34 @@ impl Launcher for Probe {
     }
 }
 
-/// The builds of other products had to wait until the last test of a landing's command ended.
-/// They may start once the first test has run. A failed command that runs again starts over.
+/// The builds of other products had to wait until the last test of a landing's or retest's
+/// command ended. They may start once the first test has run. A failed command that runs again
+/// starts over.
 #[test]
-fn a_landing_lets_other_products_build_once_its_tests_run() {
-    let mut world = world(SHARED_CRATES, &[], FakeHistory::default());
-    *world.launcher.listing.lock().unwrap() = NEXTEST_LISTING.to_owned();
-    *world.launcher.nextest_run.lock().unwrap() =
-        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"core::core$a\"}\n".to_owned();
-    let failed = "{\"type\":\"test\",\"event\":\"failed\",\"name\":\"core::core$a\"}\n";
-    (world.launcher.nextest_failures.lock().unwrap()).push_back(failed.to_owned());
-    let probe = Arc::new(Probe {
-        script: world.launcher.clone(),
-        dir: world.dir.clone(),
-        seen: Mutex::default(),
-    });
-    world.ctx.launcher = probe.clone();
-    let steps = Steps::new(world.ctx.clock.clone());
-    let land = steps.begin(Kind::Verb("land".to_owned()), Work::default());
-    let _entered = land.enter();
-    let run = run(&world, &["rs:core::a"]);
-    assert_eq!(outcome(&run, "rs:core::a"), Outcome::Flaky, "{run:?}");
-    let (compiling, testing) = ([false; 3], [true, false, false]);
-    assert_eq!(
-        *probe.seen.lock().unwrap(),
-        [compiling, testing, compiling, testing]
-    );
+fn a_landing_or_retest_lets_other_products_build_once_its_tests_run() {
+    for verb in ["land", "test"] {
+        let mut world = world(SHARED_CRATES, &[], FakeHistory::default());
+        *world.launcher.listing.lock().unwrap() = NEXTEST_LISTING.to_owned();
+        *world.launcher.nextest_run.lock().unwrap() =
+            "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"core::core$a\"}\n".to_owned();
+        let failed = "{\"type\":\"test\",\"event\":\"failed\",\"name\":\"core::core$a\"}\n";
+        (world.launcher.nextest_failures.lock().unwrap()).push_back(failed.to_owned());
+        let probe = Arc::new(Probe {
+            script: world.launcher.clone(),
+            dir: world.dir.clone(),
+            seen: Mutex::default(),
+        });
+        world.ctx.launcher = probe.clone();
+        let steps = Steps::new(world.ctx.clock.clone());
+        let activity = steps.begin(Kind::Verb(verb.to_owned()), Work::default());
+        let _entered = activity.enter();
+        let run = run(&world, &["rs:core::a"]);
+        assert_eq!(outcome(&run, "rs:core::a"), Outcome::Flaky, "{verb}: {run:?}");
+        let (compiling, testing) = ([false; 3], [true, false, false]);
+        assert_eq!(
+            *probe.seen.lock().unwrap(),
+            [compiling, testing, compiling, testing],
+            "{verb}"
+        );
+    }
 }

@@ -276,7 +276,7 @@ impl BuildManager {
                     } else {
                         manager.measurement_outcome(&key.product, ended, &units)
                     };
-                    guard.finish_measurement(&result);
+                    guard.finish_measurement(&result, None);
                     return;
                 }
                 if let Err(error) = &command_lock {

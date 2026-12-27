@@ -4690,5 +4690,10 @@
     "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Retests (`ignite test`) release the shared directory of compiled crates once their first test runs and keep shared crates only against deletion for non-Cargo readers, so another product in the same retest can build while unrelated tests or readers run. Build output locks are also released before waking waiting builds or checks. Judge it by the `wait` records of family `test:outputs-in-use` in `ignite_records`.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

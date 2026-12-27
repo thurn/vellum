@@ -29,7 +29,7 @@ pub(crate) struct Hold {
 pub(super) fn holds_crates(hold: &Mutex<Hold>) -> bool {
     let hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
     let how = hold.held.as_ref().map(|held| &held.how);
-    matches!(how, Some(Use::Cargo(_)))
+    matches!(how, Some(Use::Cargo(_) | Use::ReplaceBut(_)))
 }
 
 /// Lets builds of other products add to the crates the command shares, because its Cargo has
@@ -41,11 +41,18 @@ pub(super) fn tests_started(hold: &Mutex<Hold>) {
     let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
         return;
     };
-    let Use::Cargo(crates) = &uses.how else {
-        return;
+    let next = match &uses.how {
+        Use::Cargo(crates) => {
+            outputs.let_builds_add(crates);
+            Use::Kept(crates.clone())
+        }
+        Use::ReplaceBut(crates) => {
+            outputs.let_builds_add(crates);
+            Use::KeptReplace(crates.clone())
+        }
+        _ => return,
     };
-    outputs.let_builds_add(crates);
-    uses.how = Use::Kept(crates.clone());
+    uses.how = next;
     if let Some(record) = &mut hold.record {
         record.update(&uses.directories, &uses.how);
     }
@@ -124,13 +131,15 @@ impl Products {
         let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
             return Ok(());
         };
-        let Use::Kept(crates) = &uses.how else {
-            return Ok(());
+        let (crates, next) = match &uses.how {
+            Use::Kept(crates) => (crates.clone(), Use::Cargo(crates.clone())),
+            Use::KeptReplace(crates) => (crates.clone(), Use::ReplaceBut(crates.clone())),
+            _ => return Ok(()),
         };
         let how = Use::Read;
-        let again = hold_outputs_saying(tree, Some(crates), &how, family, &|| None, stopped)?;
+        let again = hold_outputs_saying(tree, Some(&crates), &how, family, &|| None, stopped)?;
         outputs.join(again);
-        uses.how = Use::Cargo(crates.clone());
+        uses.how = next;
         if let Some(record) = &mut hold.record {
             record.update(&uses.directories, &uses.how);
         }
@@ -151,7 +160,7 @@ impl Products {
         let Some(uses) = &mut hold.held else {
             return Ok(());
         };
-        if matches!(uses.how, Use::Read | Use::Replace) {
+        if matches!(uses.how, Use::Read | Use::ReadKept(_) | Use::Replace) {
             return Ok(());
         }
         uses.how = Use::Replace;
@@ -229,6 +238,7 @@ fn hold_access(
         Access::Other => None,
         Access::Read {
             directories,
+            crates,
             programs: copied,
         } => {
             let mut read = directories.clone();
@@ -241,7 +251,12 @@ fn hold_access(
             if read.is_empty() && !snapshots.is_empty() && snapshots.len() == copied.len() {
                 None
             } else {
-                acquire(Some(&read), Use::Read)?
+                let how = if crates.is_empty() {
+                    Use::Read
+                } else {
+                    Use::ReadKept(crates.clone())
+                };
+                acquire(Some(&read), how)?
             }
         }
         Access::Cargo {
@@ -340,6 +355,7 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
     let read = || Access::Read {
         directories: vec!["out".to_owned()],
+        crates: Vec::new(),
         programs: Vec::new(),
     };
     let reader = hold(&read());
@@ -358,6 +374,7 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
 pub(crate) fn program_reader(root: &Path, name: &str) -> impl Sized + use<> {
     let access = Access::Read {
         directories: Vec::new(),
+        crates: Vec::new(),
         programs: vec![(name.to_owned(), vec!["target".to_owned()])],
     };
     held_for_test(root, name, &access, true)
