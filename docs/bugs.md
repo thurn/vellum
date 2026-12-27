@@ -18,6 +18,7 @@ was not found and fixed in the same session. Newest first.
   charges each payment before asking about the next land. Test entry choices
   both on a normal play and when an effect moves several cards at once. The
   Steam Vents scenarios cover searches, returns and insufficient life.
+
 - `Seht's Tiger`'s "you gain protection from the color of your choice until end
   of turn" stopped the game with a panic when it was the only thing an ability
   did. The ability asks for a color as it resolves, but `Effect::asks` in
