@@ -6,6 +6,8 @@
 //!
 //! [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 
+mod dragon_bonus;
+
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -759,5 +761,14 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ROAR, COPIED_ROAR),
     (SCORN, SCORNED),
     (SCORN, COPIED_SCORN),
+    (
+        names::DRAGONLORDS_PREROGATIVE,
+        dragon_bonus::PREROGATIVE_SCENARIOS,
+    ),
+    (names::ORATOR_OF_OJUTAI, dragon_bonus::ORATOR_SCENARIOS),
+    (
+        names::SCALEGUARD_SENTINELS,
+        dragon_bonus::SENTINELS_SCENARIOS,
+    ),
     (RIKU, MODES_CHOSEN),
 ];

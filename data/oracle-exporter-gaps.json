@@ -9733,5 +9733,11 @@
     "card": "Triskaidekaphobia",
     "scenario": "Triskaidekaphobia removes the player at 13, then each player gains 1",
     "gap": "The script does not play this three-player upkeep modal scenario in Forge."
+  },
+  {
+    "oracle": "forge",
+    "card": "Dragonlord's Prerogative",
+    "scenario": "A copy of a Dragonlord's Prerogative without a reveal can be countered",
+    "gap": "Vellum auto-resolves Fork when neither player has a response to it, so the script casts Wash Away without an explicit Resolve for Fork. Forge tries to cast Wash Away before Fork has resolved and finds no legal target on the stack. XMage plays the scenario."
   }
 ]

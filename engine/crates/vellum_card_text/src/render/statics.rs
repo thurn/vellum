@@ -54,6 +54,14 @@ impl Ctx {
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
         }
+        // "If you revealed a Dragon card or controlled a Dragon as you cast this spell, this spell
+        // can't be countered."
+        if let Some(condition) = condition
+            && rule.when == When::Never
+            && matches!(rule.what, Governed::Counter(Objects::This))
+        {
+            return (None, format!("if {}, {text}", self.condition(condition)));
+        }
         // "This creature can't attack during extra turns."
         if condition == Some(Condition::IsExtraTurn) && rule.when == When::Never {
             return (None, format!("{text} during extra turns"));

@@ -723,7 +723,13 @@ impl<L: Layout> Scene<'_, L> {
         let Some(source) = self.source() else {
             let ability = crate::stack::trigger::ability(self.t, of);
             return ability.kind() == crate::card::AbilityKind::Triggered
-                && matches!(ability.condition(), Some(Condition::AsCast(asked)) if *asked == condition);
+                && match ability.condition() {
+                    Some(Condition::AsCast(asked)) => *asked == condition,
+                    Some(Condition::Any(parts)) => parts.iter().any(
+                        |part| matches!(part, Condition::AsCast(asked) if *asked == condition),
+                    ),
+                    _ => false,
+                };
         };
         (self.s).held_as_cast(self.t, source.slot, of.card, of.face, condition)
     }

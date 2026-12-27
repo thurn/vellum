@@ -16,6 +16,7 @@
 
 pub(super) mod as_enters;
 mod choose;
+mod condition;
 mod control;
 mod copying;
 mod named_copies;
@@ -27,7 +28,7 @@ pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::enters_with_additional;
 
-use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
+use vellum_card::{Amount, ChosenKind, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
@@ -188,7 +189,7 @@ pub(super) fn entering<L: Layout>(
         }
         // Check bloodthirst's "If an opponent was dealt damage this turn" as it enters (see CR 702.54a).
         if ability.condition().is_some()
-            && !condition_holds(s, t, slot, controller, &entry, ability)
+            && !condition::holds(s, t, slot, controller, &entry, ability)
         {
             continue;
         }
@@ -785,29 +786,6 @@ pub(crate) fn controls_at_least<L: Layout>(
         }
     }
     false
-}
-
-/// Whether the condition of `ability`, a replacement of the object in `slot` entering under
-/// `controller`, holds as it would enter. Which costs its spell paid is read of how it enters:
-/// the permanent does not remember them yet. (See [CR 702.33d] for "if it was kicked".)
-///
-/// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
-#[cold]
-#[inline(never)]
-fn condition_holds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    controller: Seat,
-    entry: &Entry<L>,
-    ability: &Ability,
-) -> bool {
-    match ability.condition() {
-        None => true,
-        Some(&Condition::Paid(kind)) => entry.paid.contains(kind),
-        Some(&Condition::Not(&Condition::Paid(kind))) => !entry.paid.contains(kind),
-        Some(condition) => crate::interpret::holds_for(s, t, slot, controller, condition),
-    }
 }
 
 /// The loyalty the permanent entering with `face` starts with, `x` being the X of the spell it

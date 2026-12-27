@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Coordinates with its parent module, which declares the move's rules.
 
-use vellum_card::{Condition, Node};
+use vellum_card::{AbilityKind, Condition, Node};
 
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -78,9 +78,11 @@ pub(super) fn remember_held<L: Layout>(
 ) -> Result<(), Full> {
     let mut asks = false;
     for ability in s.copiable(slot).face(t).abilities {
-        ability.walk(&mut |node| {
-            asks |= matches!(node, Node::Condition(Condition::AsCast(_)));
-        });
+        if ability.kind() == AbilityKind::Triggered {
+            ability.walk(&mut |node| {
+                asks |= matches!(node, Node::Condition(Condition::AsCast(_)));
+            });
+        }
     }
     if asks {
         s.remember_held_as_cast(slot, held)?;

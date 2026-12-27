@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Stores the answers for the spell's effect to read as it resolves.
 
-use vellum_card::{AbilityKind, Amount, CardDef, Condition, FaceIx, Node};
+use vellum_card::{AbilityKind, Amount, CardDef, Condition, FaceIx, Governed, Node, Objects};
 
 use crate::fixed::Full;
 use crate::ids::CardId as _;
@@ -48,8 +48,11 @@ impl AsCast {
         for (card, def) in defs.iter().enumerate() {
             for (face, at) in def.faces.iter().zip(0..) {
                 for ability in face.abilities {
-                    let of = (ability.kind() == AbilityKind::Spell)
-                        .then_some((card, FaceIx::of_index(at)));
+                    let is_spell_only = ability.kind() == AbilityKind::Spell
+                        || ability.rule().is_some_and(|rule| {
+                            matches!(rule.what, Governed::Counter(Objects::This))
+                        });
+                    let of = is_spell_only.then_some((card, FaceIx::of_index(at)));
                     let asked = if of.is_some() {
                         &mut spells
                     } else {

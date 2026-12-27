@@ -11554,5 +11554,100 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scaleguard Sentinels",
+    "scenario": [
+      "Scaleguard Sentinels enters with a +1/+1 counter when you controlled a ",
+      "Dragon"
+    ],
+    "reason": [
+      "Forge's Count$Presence_Dragon evaluates Count$LastStateBattlefield ",
+      "Dragon.YouCtrl against c.getCastSA() during Scaleguard Sentinels's ",
+      "etbCounter replacement. LastStateBattlefield is empty for that spell ",
+      "ability, so Forge gives Scaleguard Sentinels no +1/+1 counter when a ",
+      "Dragon was controlled without revealing one."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java#xCount"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scaleguard Sentinels",
+    "scenario": [
+      "Scaleguard Sentinels still gets its counter if the Dragon dies in ",
+      "response"
+    ],
+    "reason": [
+      "Forge's Count$Presence_Dragon evaluates Count$LastStateBattlefield ",
+      "Dragon.YouCtrl against c.getCastSA() during Scaleguard Sentinels's ",
+      "etbCounter replacement. LastStateBattlefield is empty for that spell ",
+      "ability, so Forge gives Scaleguard Sentinels no +1/+1 counter when a ",
+      "Dragon was controlled without revealing one."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java#xCount"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scaleguard Sentinels",
+    "scenario": [
+      "Scaleguard Sentinels's counter is present before enters triggers check ",
+      "its power"
+    ],
+    "reason": [
+      "Forge's Count$Presence_Dragon evaluates Count$LastStateBattlefield ",
+      "Dragon.YouCtrl against c.getCastSA() during Scaleguard Sentinels's ",
+      "etbCounter replacement. LastStateBattlefield is empty for that spell ",
+      "ability, so Forge gives Scaleguard Sentinels no +1/+1 counter when a ",
+      "Dragon was controlled without revealing one."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java#xCount"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Scaleguard Sentinels",
+    "scenario": [
+      "Scaleguard Sentinels cast from the graveyard gets its +1/+1 counter"
+    ],
+    "reason": [
+      "Forge's Count$Presence_Dragon evaluates Count$LastStateBattlefield ",
+      "Dragon.YouCtrl against c.getCastSA() during Scaleguard Sentinels's ",
+      "etbCounter replacement. LastStateBattlefield is empty for that spell ",
+      "ability, so Forge gives Scaleguard Sentinels no +1/+1 counter when a ",
+      "Dragon was controlled without revealing one."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java#xCount"
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
   }
 ]

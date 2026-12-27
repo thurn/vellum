@@ -18,6 +18,7 @@ mod earlier;
 mod outcome;
 pub(crate) use outcome::Outcome;
 pub(crate) mod distinct;
+mod paid;
 mod players;
 mod registers;
 mod rounding;
@@ -43,7 +44,6 @@ use crate::ids::Seat;
 use crate::layout::{Layout, TargetRow};
 use crate::objects::linked;
 use crate::query::Copiable;
-use crate::stack::trigger::entered_with;
 use crate::state::{
     AbilityTarget, CountersHeld, LastKnown, ObjectRef, PendingTrigger, State, Target, TargetPlace,
     Zone, ZoneKey, placed,
@@ -767,56 +767,5 @@ impl<L: Layout> Scene<'_, L> {
             }
             repeated => repeated,
         }
-    }
-
-    /// Whether the spell was cast with this kind of cost, or the permanent's spell was
-    /// (see [CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d)): "If a spell's
-    /// controller declares the intention to pay any of that spell's kicker costs, that spell
-    /// has been 'kicked.'" A trigger of the spell being cast keeps what its source paid,
-    /// even after the spell leaves the stack. A permanent remembers each kind its spell paid
-    /// ([`entered_with`]); none is overloaded, as only an instant or sorcery has overload
-    /// (see [CR 702.96a](https://yawgatog.com/resources/magic-rules/#R70296a)).
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "reads the casting options printed on the face the spell was cast as"
-    )]
-    fn paid(&self, kind: CastingKind) -> bool {
-        if let Some(costs) = self.costs {
-            let face = self.t.def(self.subject.of.card).face(self.subject.of.face);
-            return costs.kinds(face, self.t.keyed_grants()).contains(kind);
-        }
-        if let Some(paid) = self.subject.of.controller.cast_costs() {
-            if kind == CastingKind::Replicate {
-                return self.subject.info.replicate_paid();
-            }
-            if vellum_card::CastingKinds::NONE.with(kind).has_second_byte() {
-                return self.spell_paid(kind);
-            }
-            return paid.contains(kind);
-        }
-        kind != CastingKind::Overload && entered_with(self.s, self.subject, kind)
-    }
-
-    /// Whether the trigger's source, a spell still on the stack, was cast with this kind of
-    /// cost, for a kind the trigger does not keep: one of the additional kinds after the first
-    /// byte of [`vellum_card::CastingKinds`], as "if it was bargained". A spell that has left
-    /// the stack paid none.
-    #[cold]
-    #[inline(never)]
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "reads the casting options printed on the face the spell was cast as"
-    )]
-    fn spell_paid(&self, kind: CastingKind) -> bool {
-        let entry = (self.subject.of.source)
-            .and_then(|source| self.s.spell(source))
-            .and_then(|spell| self.s.spell_entry(spell));
-        entry.is_some_and(|entry| {
-            let face = self.t.def(entry.card()).face(entry.face());
-            entry
-                .costs()
-                .kinds(face, self.t.keyed_grants())
-                .contains(kind)
-        })
     }
 }
