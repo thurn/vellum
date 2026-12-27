@@ -29,39 +29,46 @@ pub(super) const fn refused(effect: &Effect, ability: &Ability) -> Option<Malfor
 /// Whether `effect`, an instruction of `ability`, names a [`Recipients::AttackedBy`] that nothing
 /// reads.
 const fn unread(effect: &Effect, ability: &Ability) -> bool {
-    let (attacker, amount) = match effect {
-        Effect::DealDamage {
-            to: Recipients::AttackedBy(attacker),
-            amount,
-        }
-        | Effect::DealDamageFrom {
-            to: Recipients::AttackedBy(attacker),
-            amount,
-            ..
-        } => (attacker, amount),
-        Effect::DealDamageSplit { parts, .. } => return in_parts(parts),
-        _ => {
-            return matches!(
-                effect,
-                Effect::PreventDamage {
-                    to: Recipients::AttackedBy(_),
-                    ..
-                } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
-            );
-        }
+    let pair = if let Effect::DealDamage {
+        to: Recipients::AttackedBy(attacker),
+        amount,
+    } = effect
+    {
+        Some((attacker, amount))
+    } else if let Effect::DealDamageFrom {
+        to: Recipients::AttackedBy(attacker),
+        amount,
+        ..
+    } = effect
+    {
+        Some((attacker, amount))
+    } else {
+        None
     };
-    !matches!(attacker, Objects::This | Objects::TriggeredOn)
-        || matches!(amount, Amount::Divided { .. })
-        // A planeswalker the trigger carries takes the place of the player its targets read.
-        || !ability.targets().is_empty()
-        || match ability.trigger() {
-            Some(trigger) => {
-                !trigger.records_defending_player()
-                    || matches!(attacker, Objects::This)
-                        && !matches!(trigger.subject, Subject::This)
-            }
-            None => true,
-        }
+    if let Some((attacker, amount)) = pair {
+        return !matches!(attacker, Objects::This | Objects::TriggeredOn)
+            || matches!(amount, Amount::Divided { .. })
+            // A planeswalker the trigger carries takes the place of the player its targets read.
+            || !ability.targets().is_empty()
+            || match ability.trigger() {
+                Some(trigger) => {
+                    !trigger.records_defending_player()
+                        || matches!(attacker, Objects::This)
+                            && !matches!(trigger.subject, Subject::This)
+                }
+                None => true,
+            };
+    }
+    if let Effect::DealDamageSplit { parts, .. } = effect {
+        return in_parts(parts);
+    }
+    matches!(
+        effect,
+        Effect::PreventDamage {
+            to: Recipients::AttackedBy(_),
+            ..
+        } | Effect::RemoveAllCountersFrom(Recipients::AttackedBy(_))
+    )
 }
 
 const fn in_parts(parts: &[(Recipients, Amount)]) -> bool {

@@ -558,6 +558,40 @@ fn dealt_by_stack<L: Layout>(
     Ok((dealt, to, shield))
 }
 
+/// Resolves the players and permanents `to` names for [`deal_from_to_any`], returning `None` when
+/// an attacked target is a battle or has left combat.
+#[allow(clippy::type_complexity)]
+fn from_recipients<L: Layout>(
+    run: &Run<'_, '_, L>,
+    to: Recipients,
+) -> Option<(
+    Option<vellum_card::Players>,
+    Option<crate::ids::Seat>,
+    Option<Objects>,
+    Option<Bitboard<L::Slot>>,
+)> {
+    Some(match to {
+        Recipients::Players(players) => (Some(players), None, None, None),
+        Recipients::Permanents(objects) => (None, None, Some(objects), None),
+        Recipients::Both(players, objects) => (Some(players), None, Some(objects), None),
+        Recipients::AttackedBy(attacker) => match run.scene().attacked_by(attacker) {
+            Some(crate::state::AttackTarget::Player(player)) => (None, Some(player), None, None),
+            Some(crate::state::AttackTarget::Planeswalker(walker)) => {
+                (None, None, None, Some(Bitboard::single(walker)))
+            }
+            Some(
+                crate::state::AttackTarget::Battle(_)
+                | crate::state::AttackTarget::Removed
+                | crate::state::AttackTarget::RemovedPlaneswalker(_),
+            )
+            | None => return None,
+        },
+        Recipients::PlayersWho(..) | Recipients::TargetAndCreatures(_) => {
+            unreachable!("the definition check refuses these recipients here")
+        }
+    })
+}
+
 /// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
 /// of them and gains its controller life once for its lifelink (see [CR 702.15b]). A source
 /// that has left the battlefield, as the enchanted creature lethal damage was dealt to has,
@@ -575,25 +609,8 @@ fn deal_from_to_any<L: Layout>(
     to: Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
-    let (players, only_player, permanents, among) = match to {
-        Recipients::Players(players) => (Some(players), None, None, None),
-        Recipients::Permanents(objects) => (None, None, Some(objects), None),
-        Recipients::Both(players, objects) => (Some(players), None, Some(objects), None),
-        Recipients::AttackedBy(attacker) => match run.scene().attacked_by(attacker) {
-            Some(crate::state::AttackTarget::Player(player)) => (None, Some(player), None, None),
-            Some(crate::state::AttackTarget::Planeswalker(walker)) => {
-                (None, None, None, Some(Bitboard::single(walker)))
-            }
-            Some(
-                crate::state::AttackTarget::Battle(_)
-                | crate::state::AttackTarget::Removed
-                | crate::state::AttackTarget::RemovedPlaneswalker(_),
-            )
-            | None => return Ok(Outcome::NOTHING),
-        },
-        Recipients::PlayersWho(..) | Recipients::TargetAndCreatures(_) => {
-            unreachable!("the definition check refuses these recipients here")
-        }
+    let Some((players, only_player, permanents, among)) = from_recipients(run, to) else {
+        return Ok(Outcome::NOTHING);
     };
     let mut sources = L::Queue::<_, 8>::default();
     let mut present = run.permanents(from);
