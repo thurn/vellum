@@ -352,7 +352,17 @@ const FIGHT: &[Scenario] = &[
         .interaction(&[WURM, AGGRESSION])
         .battlefield(P0, &[FOREST, FOREST, BEARS, WURM])
         .hand(P0, &[PUNCH])
-        .battlefield(P1, &[WOLF, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+        .battlefield(
+            P1,
+            &[
+                WOLF,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
         .hand(P1, &[AGGRESSION])
         .actions(&[
             ME.casts(PUNCH),
@@ -367,7 +377,10 @@ const FIGHT: &[Scenario] = &[
         ]),
     Scenario::new("Savage Punch counts a token whose counters give it power 4")
         .interaction(&[RAISE, SOLDIER])
-        .permanents(P0, &[Permanent::token(SOLDIER).counters(CounterKind::PlusOne, 3)])
+        .permanents(
+            P0,
+            &[Permanent::token(SOLDIER).counters(CounterKind::PlusOne, 3)],
+        )
         .battlefield(P0, &[FOREST, FOREST, BEARS])
         .graveyard(P0, &[RAISE])
         .hand(P0, &[PUNCH])
@@ -381,7 +394,10 @@ const FIGHT: &[Scenario] = &[
         ]),
     Scenario::new("Savage Punch gives no bonus once a token is weakened below power 4")
         .interaction(&[DISFIGURE, RAISE, SOLDIER])
-        .permanents(P0, &[Permanent::token(SOLDIER).counters(CounterKind::PlusOne, 3)])
+        .permanents(
+            P0,
+            &[Permanent::token(SOLDIER).counters(CounterKind::PlusOne, 3)],
+        )
         .battlefield(P0, &[FOREST, FOREST, BEARS])
         .graveyard(P0, &[RAISE])
         .hand(P0, &[PUNCH])
@@ -572,7 +588,19 @@ const TAPPING: &[Scenario] = &[
         ]),
     Scenario::new("Icy Blast keeps a creature tapped after its controller changes")
         .interaction(&[WURM, CONTROL])
-        .battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND, WURM])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                WURM,
+            ],
+        )
         .hand(P0, &[BLAST, CONTROL])
         .library(P0, &[names::ISLAND; 4])
         .battlefield(P1, &[WOLF])
