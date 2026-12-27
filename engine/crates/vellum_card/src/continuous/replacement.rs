@@ -475,9 +475,7 @@ pub enum Rewrite {
     /// ([`Replacement::enters_with_counters`]).
     EntersWithCounters(CounterKind, &'static Amount),
     /// [`Rewrite::EntersWithCounters`], and it is the given creature type in addition to its
-    /// other types for as long as it stays on the battlefield ([CR 614.1c]): "Each other
-    /// creature you control enters with a number of additional +1/+1 counters on it equal to
-    /// this creature's power and as a Mutant in addition to its other types."
+    /// other types for as long as it stays on the battlefield ([CR 614.1c]). Master Biomancer.
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     EntersWithCountersAs(CounterKind, &'static Amount, Subtype),
