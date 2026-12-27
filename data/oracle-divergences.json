@@ -11221,5 +11221,24 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crawling Sensation",
+    "scenario": [
+      "A land put there before the Sensation entered was the first time"
+    ],
+    "reason": [
+      "XMage records the turn only when this ability triggers, so a land put ",
+      "there before the Sensation entered does not count as the first time, ",
+      "and a later land makes an Insect."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/CrawlingSensation.java#checkTrigger",
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]

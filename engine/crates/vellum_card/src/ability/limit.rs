@@ -2,6 +2,7 @@
 //! once, and the keywords boast, exhaust and power-up.
 
 use super::{Ability, AbilityKind};
+use crate::effect::Players;
 use crate::filter::Filter;
 use crate::trigger::{Act, Subject, Trigger, TriggerEvent};
 
@@ -295,18 +296,21 @@ impl Trigger {
     /// Whether "for the first time each turn" ([`Ability::first_time_each_turn`]) can be said
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it;
-    /// a player gaining or losing life; a batched discard of one or more cards; a player
-    /// cycling a card; or a player investigating or surveilling. Its "first time" is then
+    /// a player gaining or losing life; a batched discard of one or more cards; a batch of
+    /// cards put into your graveyard; a player cycling a card; or a player investigating or
+    /// surveilling. Its "first time" is then
     /// something the game records: a mark on the object, the players who targeted it, or the
-    /// life, discards, cycles, investigations or surveils of its player this turn. A delayed
+    /// life, discards, graveyard arrivals, cycles, investigations or surveils of its player
+    /// this turn. A delayed
     /// trigger is not one.
     pub const fn takes_first_time(&self) -> bool {
         if self.delayed {
             return false;
         }
         if self.batched {
-            return matches!(self.event, TriggerEvent::Discards)
-                && matches!(self.subject, Subject::A(Filter::Any));
+            return self.first_arrivals().is_some()
+                || (matches!(self.event, TriggerEvent::Discards)
+                    && matches!(self.subject, Subject::A(Filter::Any)));
         }
         matches!(self.subject, Subject::This)
             || matches!(
@@ -320,5 +324,19 @@ impl Trigger {
                 ))
             || matches!(self.event, TriggerEvent::Acts(acts)
                 if acts.is_only(Act::Investigate) || acts.is_only(Act::Surveil))
+    }
+
+    /// The cards of "whenever one or more [cards] are put into your graveyard from
+    /// anywhere", whose "for the first time each turn" the game answers from its count of
+    /// such arrivals this turn ([`crate::ZoneMoves::put_into_graveyard`]).
+    pub const fn first_arrivals(&self) -> Option<&Filter> {
+        match (&self.subject, self.event, &self.whose) {
+            (Subject::A(cards), TriggerEvent::PutIntoGraveyard { from: None }, Players::You)
+                if self.batched =>
+            {
+                Some(cards)
+            }
+            _ => None,
+        }
     }
 }
