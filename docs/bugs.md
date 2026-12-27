@@ -66,11 +66,11 @@ was not found and fixed in the same session. Newest first.
   Guard: "the emblem and a nonbasic land limit still untap two permanents" in
   `engine/crates/vellum_cards/src/library/hand_limits_and_untap_emblem.rs`.
 - A player could not choose a sacrificed Mogg Fanatic in response to its
-  ability. The source picker discarded references to objects that had left
-  their zones and overlooked face-up objects in the command zone. It now
-  keeps the exact object a player chose, even when another object occupies
-  its slot. The Consulate Surveillance scenarios cover the sacrifice, a
-  token that ceased to exist and a creature that left and returned.
+  ability. The source picker discarded references to objects that had left their
+  zones and overlooked face-up objects in the command zone. It now keeps the
+  exact object a player chose, even when another object occupies its slot. The
+  Consulate Surveillance scenarios cover the sacrifice, a token that ceased to
+  exist and a creature that left and returned.
 
 - Bogslither's Embrace could disappear from the casting options when Blood
   Vassal had to die for mana. Adding {3} to the already reduced cost lost the
@@ -10342,6 +10342,7 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen. draw.
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
