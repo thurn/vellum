@@ -34,8 +34,8 @@ pub(crate) mod unlock_cost;
 mod until_cast;
 
 pub(crate) use by_choice::by_choice_instruction;
-pub(crate) use control::exchange_instruction;
 pub use control::gain_control;
+pub(crate) use control::{can_exchange, exchange_instruction};
 pub(crate) use rule_instruction::change_rule_instruction;
 
 use crate::PlayerSet;

@@ -9743,5 +9743,31 @@
       "actions happen simultaneously. This rule is often referred to as the ",
       "'Active Player, Nonactive Player (APNAP) order' rule.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Perplexing Chimera",
+    "scenario": [
+      "Perplexing Chimera is exchanged for a spell by a player who controls ",
+      "neither"
+    ],
+    "reason": [
+      "XMage's Perplexing Chimera gives the spell to the player who controls ",
+      "the triggered ability (`source.getControllerId`), not to the player ",
+      "who controls the Chimera as the ability resolves, so a player who ",
+      "controls neither object takes the creature spell for themselves."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/PerplexingChimera.java",
+      "#PerplexingChimeraControlExchangeEffect.apply"
+    ],
+    "cr": [
+      "CR 701.12b (https://yawgatog.com/resources/magic-rules/#R70112b): ",
+      "\"When control of two permanents is exchanged, if those permanents are ",
+      "controlled by different players, each of those players simultaneously ",
+      "gains control of the permanent that was controlled by the other ",
+      "player. If, on the other hand, those permanents are controlled by the ",
+      "same player, the exchange effect does nothing.\""
+    ]
   }
 ]

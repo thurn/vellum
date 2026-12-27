@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- One token's ability that exchanged control of "this creature" moved every
+  alike token with it. Alike tokens are kept as one object with a count, and
+  `exchange_instruction` changed the controller of the whole object. It now
+  separates one token first, for a permanent and for a spell. Guard:
+  `one_token_of_a_stack_is_exchanged_for_a_spell` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exchanges.rs`. No
+  lint finds the class, because other effects do act on every token of a stack.
+
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but
@@ -28,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -9951,13 +9960,11 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw. color is chosen. checks the draw. color is chosen.
-  draw.
-  color is chosen. checks the draw. color is chosen.
-  draw. color is chosen. checks the draw. checks the draw.
   draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

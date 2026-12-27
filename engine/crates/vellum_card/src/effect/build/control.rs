@@ -53,10 +53,13 @@ pub const fn change_text(objects: Objects, words: crate::TextWords, duration: Du
     }
 }
 
-/// [`Effect::ExchangeControl`]: "exchange control of [first] and [second]". Each permanent gets the other's controller,
-/// together, for the rest of the game, unless one side names no permanent
+/// [`Effect::ExchangeControl`]: "exchange control of [first] and [second]". Each gets the other's controller,
+/// together, for the rest of the game, unless one side names nothing to exchange
 /// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)): "if the entire
 /// exchange can't be completed, no part of the exchange occurs."
+///
+/// One side may be a spell on the stack, whose controller changes for as long as it is there:
+/// "exchange control of this creature and that spell". Perplexing Chimera.
 ///
 /// The same operand twice is one of two permanents, which exchange with each other: "exchange
 /// control of two target permanents".

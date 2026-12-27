@@ -1,10 +1,10 @@
 //! Effects of a resolving spell or ability that change who controls a permanent: one player
-//! gains control of it, or two players exchange control of two.
+//! gains control of it, or two players exchange control of two, or of a permanent and a spell.
 //!
 //! Implements: CR 701.12a, CR 701.12b
 
 use vellum_card::{Modification, Objects};
-use vellum_kernel::reference::{Permanent, Permanents};
+use vellum_kernel::reference::{Permanent, Permanents, Spell};
 
 use super::{bound, control_changes, layers, start};
 use crate::bitboard::Bitboard;
@@ -17,6 +17,7 @@ use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Continuous, Duration, LayerChange};
 use crate::table::Capability;
+use crate::zones::tokens::stack::split_permanent;
 
 /// The controller of what is resolving gains control of a permanent
 /// (see [CR 613.1b](https://yawgatog.com/resources/magic-rules/#R6131b)): a layer-2 effect.
@@ -114,59 +115,128 @@ pub(super) fn change_control<L: Layout>(
     Ok(true)
 }
 
-/// [`Effect::ExchangeControl`](vellum_card::Effect::ExchangeControl): "exchange control of
-/// [first] and [second]". The outcome is the two permanents, if they were exchanged.
+/// The two objects whose control an effect exchanges, controlled by different players.
+#[derive(Clone, Copy)]
+enum Exchange<L: Layout> {
+    Permanents(Permanent<L>, Permanent<L>),
+    WithSpell(Permanent<L>, Spell<L>),
+}
+
+/// The exchange of `first` and `second` that can be completed now, if there is one.
 ///
 /// [CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a): "When such a spell or
 /// ability resolves, if the entire exchange can't be completed, no part of the exchange
-/// occurs." A side that names no permanent, as a target that has become illegal or has left
-/// the battlefield names none, exchanges nothing.
+/// occurs." A side that names no permanent and no spell on the stack, as a target that has
+/// become illegal or an object that has left its zone names none, exchanges nothing.
 ///
-/// [CR 701.12b](https://yawgatog.com/resources/magic-rules/#R70112b): "When control of two
-/// permanents is exchanged, if those permanents are controlled by different players, each of
-/// those players simultaneously gains control of the permanent that was controlled by the
-/// other player. If, on the other hand, those permanents are controlled by the same player,
-/// the exchange effect does nothing." The two changes of control are layer-2 effects that
-/// begin together, with one timestamp, and last for the rest of the game
-/// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a): "If no duration is
-/// stated, it lasts until the end of the game."). Neither permanent has been under its new
-/// controller's control since their most recent turn began
-/// (see [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
-pub(crate) fn exchange_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
+/// [CR 701.12b](https://yawgatog.com/resources/magic-rules/#R70112b): "If, on the other hand,
+/// those permanents are controlled by the same player, the exchange effect does nothing."
+fn exchange_of<L: Layout>(
+    run: &Run<'_, '_, L>,
     first: Objects,
     second: Objects,
-) -> Result<Outcome<L>, Full> {
+) -> Option<Exchange<L>> {
     // One operand twice is "two target permanents": the two exchange with each other. With one
     // of them an illegal target, one is left and nothing happens (see CR 701.12a).
-    let named = if first == second {
+    let (a, b) = if first == second {
         let mut slots = run
             .permanents(first)
             .slots()
             .sorted(|slot| slot)
             .into_iter();
         match (slots.next(), slots.next(), slots.next()) {
-            (Some(a), Some(b), None) => Some((a, b)),
-            _ => None,
+            (Some(a), Some(b), None) => (a, b),
+            _ => return None,
         }
     } else {
         let one = run.permanents(first).slots().sole();
-        one.zip(run.permanents(second).slots().sole())
+        match one.zip(run.permanents(second).slots().sole()) {
+            Some(both) => both,
+            None => return exchange_with_spell(run, first, second),
+        }
     };
-    let Some((a, b)) = named else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let (Some(a), Some(b)) = (game.state.permanent_at(a), game.state.permanent_at(b)) else {
+    let s = run.state();
+    let (Some(a), Some(b)) = (s.permanent_at(a), s.permanent_at(b)) else {
         unreachable!("the permanents an instruction names are on the battlefield");
     };
+    (a != b && s.controller(a.slot()) != s.controller(b.slot()))
+        .then_some(Exchange::Permanents(a, b))
+}
+
+/// [`exchange_of`] a permanent and a spell on the stack, whichever of the two is named first:
+/// "exchange control of this creature and that spell".
+#[cold]
+#[inline(never)]
+fn exchange_with_spell<L: Layout>(
+    run: &Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+) -> Option<Exchange<L>> {
+    let s = run.state();
+    [(first, second), (second, first)]
+        .into_iter()
+        .find_map(|(permanent, spell)| {
+            let permanent = s.permanent_at(run.permanents(permanent).slots().sole()?)?;
+            let spell = s.spell(s.object_ref(run.scene().objects(spell).sole()?))?;
+            (s.controller(permanent.slot()) != s.controller(spell.slot()))
+                .then_some(Exchange::WithSpell(permanent, spell))
+        })
+}
+
+/// Whether "exchange control of [first] and [second]" would do anything now. Where it
+/// would not, a player who "may" exchange them is not asked (see CR 608.2d): "The player
+/// can’t choose an option that’s illegal or impossible".
+pub(crate) fn can_exchange<L: Layout>(
+    run: &Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+) -> bool {
+    exchange_of(run, first, second).is_some()
+}
+
+/// [`Effect::ExchangeControl`](vellum_card::Effect::ExchangeControl): "exchange control of
+/// [first] and [second]", two permanents or a permanent and a spell. The outcome is the two
+/// objects, if they were exchanged ([`exchange_of`] says when they are not).
+///
+/// [CR 701.12b](https://yawgatog.com/resources/magic-rules/#R70112b): "When control of two
+/// permanents is exchanged, if those permanents are controlled by different players, each of
+/// those players simultaneously gains control of the permanent that was controlled by the
+/// other player." The two changes of control are layer-2 effects that begin together, with one
+/// timestamp, and last for the rest of the game
+/// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a): "If no duration is
+/// stated, it lasts until the end of the game."). Neither permanent has been under its new
+/// controller's control since their most recent turn began
+/// (see [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
+///
+/// No layer applies to a spell, whose controller changes on its stack entry
+/// ([`State::take_spell`](crate::state::State::take_spell)), so that a permanent spell enters
+/// under its new controller's control (see CR 608.3a).
+pub(crate) fn exchange_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+) -> Result<Outcome<L>, Full> {
+    match exchange_of(run, first, second) {
+        None => Ok(Outcome::NOTHING),
+        Some(Exchange::Permanents(a, b)) => exchange_permanents(run, a, b),
+        Some(Exchange::WithSpell(permanent, spell)) => exchange_for_spell(run, permanent, spell),
+    }
+}
+
+/// Exchanges control of two permanents that different players control.
+fn exchange_permanents<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    a: Permanent<L>,
+    b: Permanent<L>,
+) -> Result<Outcome<L>, Full> {
+    let (game, resolution) = run.resolving();
+    // Of several identical tokens kept as one object, only one is exchanged.
+    let a = split_permanent(game.state, game.sink, a)?;
+    let b = split_permanent(game.state, game.sink, b)?;
     let (a_controller, b_controller) = (
         game.state.controller(a.slot()),
         game.state.controller(b.slot()),
     );
-    if a == b || a_controller == b_controller {
-        return Ok(Outcome::NOTHING);
-    }
     let exchange = [
         Continuous::Layer(a, LayerChange::Control(b_controller)),
         Continuous::Layer(b, LayerChange::Control(a_controller)),
@@ -174,17 +244,57 @@ pub(crate) fn exchange_instruction<L: Layout>(
     (game.state).start_effects(resolution.entry.card(), &exchange, Duration::Indefinite)?;
     layers::refresh(game.state, game.table, game.sink)?;
     for (permanent, player) in [(a, b_controller), (b, a_controller)] {
-        let permanent =
-            (game.state.permanent(permanent.into())).expect("a permanent changing control");
-        game.state.set_summoning_sick(permanent, true);
-        if game.table.can(Capability::Echo) {
-            crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
-        }
-        let object = permanent.into();
-        game.settle(Event::GainControl { object, player })?;
+        came_under_control(game, permanent, player)?;
     }
     control_changes::changed(game)?;
     let mut exchanged = Bitboard::single(a.slot());
     exchanged.insert(b.slot());
     Ok(Outcome::acted_on(game.state, exchanged))
+}
+
+/// Exchanges control of `permanent` and `spell`, on the stack, that different players control.
+#[cold]
+#[inline(never)]
+fn exchange_for_spell<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanent: Permanent<L>,
+    spell: Spell<L>,
+) -> Result<Outcome<L>, Full> {
+    let (game, resolution) = run.resolving();
+    // Of several identical tokens kept as one object, only one is exchanged.
+    let permanent = split_permanent(game.state, game.sink, permanent)?;
+    let object = spell.into();
+    let (taker, caster) = (
+        game.state.controller(permanent.slot()),
+        game.state.controller(spell.slot()),
+    );
+    let control = Continuous::Layer(permanent, LayerChange::Control(caster));
+    (game.state).start_effects(resolution.entry.card(), &[control], Duration::Indefinite)?;
+    let taken = game.state.take_spell(spell, taker)?;
+    debug_assert!(taken, "the spell is on the stack under another player");
+    layers::refresh(game.state, game.table, game.sink)?;
+    came_under_control(game, permanent, caster)?;
+    game.settle(Event::GainControl {
+        object,
+        player: taker,
+    })?;
+    control_changes::changed(game)?;
+    let mut exchanged = Bitboard::single(permanent.slot());
+    exchanged.insert(spell.slot());
+    Ok(Outcome::acted_on(game.state, exchanged))
+}
+
+/// Notes that `permanent`, exchanged, has just come under `player`'s control.
+fn came_under_control<L: Layout>(
+    game: &mut Game<'_, L>,
+    permanent: Permanent<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    let permanent = (game.state.permanent(permanent.into())).expect("a permanent changing control");
+    game.state.set_summoning_sick(permanent, true);
+    if game.table.can(Capability::Echo) {
+        crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
+    }
+    let object = permanent.into();
+    game.settle(Event::GainControl { object, player })
 }

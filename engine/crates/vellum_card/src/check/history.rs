@@ -105,7 +105,8 @@ impl Scope<'_> {
 }
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] is of "that spell", the one whose casting made
-/// `ability` trigger, and changes one of its targets to an object. Captured by the Consulate.
+/// `ability` trigger, and changes one of its targets to an object, or lets the player choose new ones. Captured by
+/// the Consulate, Perplexing Chimera.
 pub(super) const fn changes_cast_spell(
     ability: &crate::Ability,
     of: &Objects,
@@ -117,6 +118,9 @@ pub(super) const fn changes_cast_spell(
     };
     cast && matches!(
         (of, how),
-        (Objects::TriggeredOn, crate::TargetChange::ChangeOneTo(_))
+        (
+            Objects::TriggeredOn,
+            crate::TargetChange::ChangeOneTo(_) | crate::TargetChange::ChooseNew
+        )
     )
 }

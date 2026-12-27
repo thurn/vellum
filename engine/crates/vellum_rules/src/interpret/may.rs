@@ -391,6 +391,13 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, changing)
         }
+        // Nor about an exchange of control that can't be completed.
+        Effect::ExchangeControl(first, second) => {
+            if !crate::continuous::can_exchange(run, first, second) {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, Bitboard::EMPTY)
+        }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::RollAgain
@@ -531,7 +538,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLifeAndPower { .. }
-        | Effect::ExchangeControl(..)
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }
