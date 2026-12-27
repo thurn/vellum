@@ -347,11 +347,7 @@ fn advance<L: Layout>(
 /// the cards that wait to return, now that the permanent they were exiled until the leaving of
 /// has left (see CR 610.3), and otherwise one check of state-based actions.
 #[inline]
-fn look_any_time_or_stall<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    x: &mut Scratch<L>,
-) -> bool {
+fn look_any_time_or_stall<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>) -> bool {
     match library_top::look_any_time(s, t, &mut x.events) {
         Ok(stale) => stale,
         Err(full) => {
