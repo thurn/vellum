@@ -627,10 +627,11 @@ impl Amount {
     };
 
     /// "Each other spell cast this turn", by any player, counted as a permanent enters. The
-    /// permanent's own spell is left out if it was cast, spells cast while it was on the stack
-    /// count, and a copy that was not cast does not.
+    /// permanent's own spell is left out if anyone cast it, even a player who has since lost
+    /// control of it, which [`crate::Condition::Cast`] would not say. Spells cast while it was
+    /// on the stack count, and a copy that was not cast does not.
     pub const OTHER_SPELLS_CAST_BY_ANYONE: Amount = Amount::If {
-        condition: &crate::Condition::Cast(Objects::This),
+        condition: &crate::Condition::Is(Objects::This, crate::Filter::WasCast),
         then: &Amount::Difference(&Amount::SpellsCast(Players::EachPlayer), &Amount::Fixed(1)),
         otherwise: &Amount::SpellsCast(Players::EachPlayer),
     };

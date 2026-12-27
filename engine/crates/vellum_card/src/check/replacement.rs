@@ -319,7 +319,7 @@ impl Scope<'_> {
                 Rewrite::EntersWithCounters(
                     _,
                     amount @ Amount::If {
-                        condition: crate::Condition::Cast(Objects::This),
+                        condition: crate::Condition::Is(Objects::This, crate::Filter::WasCast),
                         then: Amount::Difference(
                             Amount::Tally(
                                 Players::EachPlayer,
