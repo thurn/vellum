@@ -10737,5 +10737,26 @@
     "card": "Garruk Relentless",
     "scenario": "generated 40: activate ability 1 on the battlefield with a creature of toughness 10",
     "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. Forge words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kazuul, Tyrant of the Cliffs",
+    "scenario": "generated 9: face an opponent attack on the battlefield",
+    "failure": "PlayerA has no Ogre Token in BATTLEFIELD at index 0",
+    "gap": "XMage's effect calls cost.pay for the attacking creature's controller without asking whether to pay, so it pays {3} whenever it can and makes no token. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thada Adel, Acquisitor",
+    "scenario": "generated 24: stay back while another creature hits on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the artifact card to take in the library search, and the exporter writes no answer for that choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thada Adel, Acquisitor",
+    "scenario": "generated 25: stay back while another creature hits on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the artifact card to take in the library search, and the exporter writes no answer for that choice. Forge plays the scenario successfully."
   }
 ]

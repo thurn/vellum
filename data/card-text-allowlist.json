@@ -11443,5 +11443,27 @@
     "extra": [
       "player"
     ]
+  },
+  "Kazuul, Tyrant of the Cliffs": {
+    "reason": "wording",
+    "note": "\"If you're the defending player\" is said as the attacking creature attacking you or a planeswalker you control, which is when you are the defending player.",
+    "missing": [
+      "defending",
+      "player"
+    ],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "Terastodon": {
+    "reason": "wording",
+    "note": "The renderer counts, among the targeted cards, those that reached a graveyard, which are the permanents put into a graveyard this way.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among",
+      "card"
+    ]
   }
 }
