@@ -310,9 +310,8 @@ impl State {
     pub fn draw(
         &self,
         now: u64,
-        profile: Profile,
+        (profile, font_scale): (Profile, f32),
         tuning: ThrowTuning,
-        font_scale: f32,
         faces: &game_table::faces::Faces,
         plane: &kit_base::geometry::plane::ScreenPlane,
         builder: &mut FrameBuilder,

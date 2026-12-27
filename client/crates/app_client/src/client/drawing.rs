@@ -130,8 +130,7 @@ impl Client {
             &self.features,
             &self.layer,
             &plane,
-            table_now,
-            self.settings.font_scale.factor(),
+            (table_now, self.settings.font_scale.factor()),
             (visible, open, menu != Some(true)),
             &mut builder,
         );
@@ -247,8 +246,7 @@ fn write_game_layer(
     features: &features::Features,
     layer: &Layer,
     plane: &ScreenPlane,
-    table_now: u64,
-    font_scale: f32,
+    (table_now, font_scale): (u64, f32),
     (visible, open, result_visible): (bool, bool, bool),
     builder: &mut FrameBuilder,
 ) -> bool {
@@ -276,9 +274,8 @@ fn write_game_layer(
         {
             throwing = features.throw_state().draw(
                 table_now,
-                table.profile(),
+                (table.profile(), font_scale),
                 table.data().pointer.throw,
-                font_scale,
                 faces,
                 plane,
                 builder,
