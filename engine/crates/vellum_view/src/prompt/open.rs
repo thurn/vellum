@@ -251,22 +251,8 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
             view.words.yes = Msg::prompt_may_copy_tokens_yes();
         }
-        // "Choose a creature you control or a warped creature card you own in exile."
-        Purpose::Choose
-            if let Some((objects, words)) = vellum_engine::objects_being_chosen(obs.shown(), t)
-                && let Some(what) = vellum_card_text::render_choosable(*objects, &words) =>
-        {
-            view.title = if matches!(
-                objects,
-                vellum_card::Objects::All {
-                    zone: Zone::Hand,
-                    ..
-                }
-            ) {
-                Msg::prompt_reveal_cost_pick(what)
-            } else {
-                Msg::prompt_choose_from_exile(what)
-            };
+        Purpose::Choose if let Some(title) = choice_cost_title(t, obs) => {
+            view.title = title;
         }
         // The cards and permanents lie in several zones, so the prompt is of none of them: what
         // lies out of sight is laid out in one tray with the rest.
@@ -729,6 +715,19 @@ fn word_revealed_pick<L: Layout>(
             Msg::prompt_look_reveal_reveal(what)
         };
     }
+}
+
+/// Only a pick confined to the hand is always a reveal. A mixed cost still
+/// asks which object to choose, including its battlefield alternative.
+fn choice_cost_title<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<Msg> {
+    let (objects, words) = vellum_engine::objects_being_chosen(obs.shown(), t)?;
+    let what = vellum_card_text::render_choosable(*objects, &words)?;
+    Some(match objects {
+        vellum_card::Objects::All {
+            zone: Zone::Hand, ..
+        } => Msg::prompt_reveal_cost_pick(what),
+        _ => Msg::prompt_choose_from_exile(what),
+    })
 }
 
 /// The filter stands below the title when the player picks one card from an opponent's hand.

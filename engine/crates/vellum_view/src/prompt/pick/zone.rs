@@ -164,13 +164,7 @@ impl Objects {
             } else {
                 prompt.words.decline.clone()
             },
-            cancel: (decision.cancellable
-                && (purpose == Purpose::Discard
-                    || exile_cost
-                    || purpose == Purpose::Choose
-                        && own_hand
-                        && vellum_engine::objects_being_chosen(table.shown, table.t).is_some()))
-            .then(|| prompt.words.cancel.clone()),
+            cancel: cancel_cost(table, decision, purpose, own_hand, exile_cost),
             may_target: false,
             evidence,
         })
@@ -185,6 +179,22 @@ fn takes_lone(purpose: Purpose, optional: bool, exiles_own: bool) -> bool {
         Purpose::Search => !optional,
         _ => false,
     }
+}
+
+/// A hand pick that pays a cost can still be cancelled until confirmed.
+fn cancel_cost<L: Layout>(
+    table: &Table<'_, L>,
+    decision: &DecisionView,
+    purpose: Purpose,
+    own_hand: bool,
+    exile_cost: bool,
+) -> Option<Msg> {
+    let cost = exile_cost
+        || purpose == Purpose::Discard
+        || purpose == Purpose::Choose
+            && own_hand
+            && vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
+    (decision.cancellable && cost).then(|| decision.prompt.words.cancel.clone())
 }
 
 /// The cards the choice shows: those that lie as `lies`, and for a card of an opponent's hand,
