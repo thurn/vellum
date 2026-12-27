@@ -46,6 +46,13 @@ was not found and fixed in the same session. Newest first.
   lists both, and the card check allows exactly two filters. Guard: the existing
   debug check that panics when a question reads a filter `Effect::operands`
   leaves out, which the card's own scenarios reach.
+- Two different limits on untapping, as "one nonbasic land" beside "two
+  permanents", were settled one at a time, so a player could fill the second
+  with two nonbasic lands and then untap only one of them (CR 502.3). Every
+  limit now applies to each pick in `turn/untap_limit.rs`, and the player is
+  asked for one permanent at a time while some combination would break a limit.
+  Guard: "the emblem and a nonbasic land limit still untap two permanents" in
+  `engine/crates/vellum_cards/src/library/hand_limits_and_untap_emblem.rs`.
 
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred

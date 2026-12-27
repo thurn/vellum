@@ -109,6 +109,14 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
             }
             continue;
         }
+        // "Your opponents can't untap more than two permanents during their untap steps", which
+        // the untap step reads from the emblems, with no condition.
+        if matches!(rule.what, vellum_card::Governed::UntapAtMost { .. }) {
+            if ability.condition().is_some() {
+                return Err(Unapplied::EmblemCondition);
+            }
+            continue;
+        }
         // "You may play cards exiled with [the planeswalker that gave the emblem]", which the casting
         // module reads from the emblems with the permanent each remembers.
         if of_giver(rule) {

@@ -295,6 +295,13 @@ fn adjusted_hand<L: Layout>(
         };
         match change {
             HandSize::Set(n) => size = Some(i128::from(n)),
+            // The definition check gives it only to a static ability, which has a source.
+            HandSize::SetTo(amount) => {
+                let to = source.map_or(0, |(slot, you)| {
+                    crate::interpret::amount_for(s, t, slot, you, *amount).unwrap_or(u32::MAX)
+                });
+                size = Some(i128::from(to));
+            }
             HandSize::Plus(n) => {
                 size = size.map(|size| size + i128::from(n) * i128::from(copies));
             }

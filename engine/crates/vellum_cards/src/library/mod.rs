@@ -167,6 +167,7 @@ mod graveyard_permits;
 mod graveyard_plays;
 mod graveyard_triggers;
 pub mod group_bans;
+mod hand_limits_and_untap_emblem;
 pub mod instructions;
 pub(crate) mod interactions;
 mod investigations;
@@ -407,6 +408,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     bans_and_partial_prevention::BY_CARD,
     barred_attacks::BY_CARD,
     barred_hands::BY_CARD,
+    hand_limits_and_untap_emblem::BY_CARD,
     base_power::BY_CARD,
     revealed_copies::BY_CARD,
     reveal_all_matching::BY_CARD,
