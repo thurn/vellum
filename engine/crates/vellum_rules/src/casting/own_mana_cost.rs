@@ -4,7 +4,8 @@
 //! a card that the cost exiles ([`CostPart::PaidCardManaCost`]).
 //!
 //! A card's mana cost is read of the card wherever a printed cost's would be, so its colored, hybrid and
-//! Phyrexian symbols and its {X} are chosen and paid as those of any other activation.
+//! Phyrexian symbols are chosen and paid as those of any other activation. An {X} of it is 0
+//! ([`of_card`]).
 //!
 //! Implements: none. Gives the ability's mana to the total cost (CR 601.2f).
 //!
@@ -58,8 +59,9 @@ pub(crate) fn of_entry<L: Layout>(
 }
 
 /// The mana cost of the card in `slot`, in a graveyard or exiled from there for a cost, that a
-/// player pays without casting it. See [CR 107.3g]: "If a card in any zone other than the stack
-/// has an {X} in its mana cost, the value of {X} is treated as 0".
+/// player pays without casting it, whether for an ability of that card or of another. See
+/// [CR 107.3g]: "If a card in any zone other than the stack has an {X} in its mana cost, the value
+/// of {X} is treated as 0".
 ///
 /// [CR 107.3g]: https://yawgatog.com/resources/magic-rules/#R1073g
 pub(crate) fn of_card<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> ManaCost {
@@ -84,7 +86,7 @@ fn found<L: Layout>(
         return cost.mana;
     };
     if cost.is_its_mana_cost() {
-        return s.copiable(source.slot).mana_cost(t);
+        return of_card(s, t, source.slot);
     }
     let more = cost.generic_amounts().fold(0u8, |more, &amount| {
         let n = amount_of_source(s, t, source, player, amount).unwrap_or(u32::MAX);

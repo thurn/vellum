@@ -10900,3 +10900,24 @@ was not found and fixed in the same session. Newest first.
   boards of `attack_cost/own.rs` in
   `engine/crates/vellum_rules_tests/tests/all/combat/`, which follow every order
   of picks against the enumerating reference. The fault came with 41354347f8.
+- A creature card with {X} in its mana cost that gained embalm for "its mana
+  cost" asked its player to choose X, and they could pay mana for it. X is 0
+  there (see CR 107.3g). `own_mana_cost::found` read the mana cost without
+  setting X. It now goes through `of_card`, as the cost of Back from the Brink
+  does. Guard: "A creature card with X in its mana cost is scavenged for X of 0"
+  in `engine/cards/cards_2013/dgm/varolz_the_scar_striped.rs`.
+
+- A scavenged card whose power counts the creature cards in a graveyard would
+  have given one counter too few, because scavenge read its power in exile,
+  where it no longer counts itself. It would have given none if the card had
+  left exile. The kernel now keeps what the card was as the scavenge cost exiles
+  it. Guard: the scenario with Boneyard Wurm in the same file.
+
+- Several alike training tokens in one stack that trained together made
+  "whenever this creature trains" trigger once, not once for each token, and all
+  of them got their counters before any of those triggers resolved. Each token
+  now resolves its own training or evolve ability (`grows_apart` in
+  `stack/batch/members.rs`). Guard:
+  `each_token_that_evolves_triggers_for_itself` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
+  No lint covers other triggers that are queued without a count of tokens.

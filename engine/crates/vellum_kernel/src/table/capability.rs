@@ -108,7 +108,8 @@ with_first_capabilities! {
     /// creature's toughness" do, so a permanent such an ability's stack entry names keeps its
     /// last-known information as it leaves the battlefield. An effect that reads what an
     /// earlier instruction of its own sacrificed (`Objects::Sacrificed`) also sets it, so a
-    /// sacrifice keeps the numbers of what it takes.
+    /// sacrifice keeps the numbers of what it takes. Scavenge sets it too, since it reads the power
+    /// of its own card, which its cost exiled.
     ReadsPaid = 122,
     /// An ability asks whether a permanent is saddled (`vellum_card`'s `Filter::Saddled`), as
     /// Caustic Bronco's attack trigger does of itself, so a saddled permanent that an ability

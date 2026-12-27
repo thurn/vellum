@@ -174,8 +174,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::TappedNotAttacking
         | ClassifiedTrigger::Untapped
-        // The creature that trained.
+        // The creature that trained or evolved.
         | ClassifiedTrigger::Trains
+        | ClassifiedTrigger::Evolves
         // The permanent that phased in, any player's.
         | ClassifiedTrigger::PhasesIn
         // The permanent that became renowned or fought, any player's.

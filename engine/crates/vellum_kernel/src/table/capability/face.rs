@@ -445,6 +445,8 @@ impl Capability {
             {
                 found |= Capability::ActivatesFromGraveyardOrExile.bit();
             }
+            // Scavenge reads the card its cost exiled as it last was in the graveyard.
+            found |= Capabilities::when(a.is_scavenge(), Capability::ReadsPaid);
             found |= facts_read_by(a);
         }
         found

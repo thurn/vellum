@@ -558,7 +558,7 @@ impl Ctx {
                 "{has} foretell. Its foretell cost is equal to its mana cost reduced by {{2}}"
             ),
             Modification::Grant(ix) | Modification::GrantToCards(ix) => {
-                format!("{has} {}", self.granted(ix))
+                format!("{has} {}", self.given_to_cards(ix))
             }
             Modification::GrantEscape => format!(
                 "{has} escape. The escape cost is equal to the card's mana cost plus {}",

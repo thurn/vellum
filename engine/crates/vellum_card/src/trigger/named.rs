@@ -161,6 +161,8 @@ impl Trigger {
     /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
     /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
     pub const BECOMES_RENOWNED: Trigger = Trigger::of(TriggerEvent::BecomesRenowned, Subject::This);
+    /// "Whenever this creature evolves" ([`TriggerEvent::Evolves`]). Renegade Krasis.
+    pub const EVOLVES: Trigger = Trigger::of(TriggerEvent::Evolves, Subject::This);
     /// "When this card becomes plotted."
     pub const BECOMES_PLOTTED: Trigger = Trigger::of(TriggerEvent::BecomesPlotted, Subject::This);
 

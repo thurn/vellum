@@ -155,6 +155,42 @@ static FIGHT_WATCHER: CardDef = CardDef {
     )
 };
 
+/// A 1/1 with evolve, "Whenever this creature evolves, you gain 1 life" and "Whenever this creature
+/// evolves, put a +1/+1 counter on each other creature you control with a +1/+1 counter on it."
+static EVOLVING_TOKEN: CardDef = creature_card!(
+    "Test Evolving Token",
+    &[
+        Ability::evolve(),
+        Ability::triggered(&Trigger::EVOLVES).effect(&gain_life(you(), 1)),
+        Ability::triggered(&Trigger::EVOLVES).effect(&add_counters(
+            Objects::Other(&permanents(Filter::All(&[
+                CREATURE_YOU_CONTROL,
+                Filter::WithCounter(Some(CounterKind::PlusOne)),
+            ]))),
+            CounterKind::PlusOne,
+            1
+        )),
+    ],
+);
+
+static GIANT_TOKEN: CardDef = CardDef {
+    name: "Test Giant Token",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(9),
+        toughness: Some(9),
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// Gives the game the tokens that evolve and the creature that evolves them.
+static HATCHERY: CardDef = CardDef {
+    tokens: &[&EVOLVING_TOKEN, &GIANT_TOKEN],
+    ..ench_card!("Test Hatchery", &[])
+};
+
 static PERMANENTS: CardTable = CardTable::new(&[
     &LAND,
     &HATCHER,
@@ -164,6 +200,7 @@ static PERMANENTS: CardTable = CardTable::new(&[
     &KNIGHTING,
     &RENOWN_WATCHER,
     &FIGHT_WATCHER,
+    &HATCHERY,
 ]);
 
 const DECK: &Decklist = &[
@@ -175,6 +212,7 @@ const DECK: &Decklist = &[
     (2, "Test Knighting"),
     (2, "Test Renown Watcher"),
     (2, "Test Fight Watcher"),
+    (2, "Test Hatchery"),
 ];
 
 /// Three tokens in one slot that transform are three creatures that transformed, and each gets the
@@ -286,5 +324,30 @@ fn each_token_that_fights_fights_alone() {
             .sum()
     };
     assert_eq!((creatures(&s, p0), creatures(&s, p1)), (0, 2));
+    assert_eq!(s.player(p0).life(), 23);
+}
+
+/// Three alike tokens in one slot that evolve are three creatures that did (see CR 702.100b), one
+/// after another. What the first to evolve makes trigger finds no other creature with a counter, the
+/// second gives the first one, and the third gives one to each of the two.
+#[test]
+fn each_token_that_evolves_triggers_for_itself() {
+    let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+    let p0 = Seat::P0;
+    create_tokens_via_rules(&t, &mut s, p0, &EVOLVING_TOKEN, 3);
+    create_tokens_via_rules(&t, &mut s, p0, &GIANT_TOKEN, 1);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
+    let mut given: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            (
+                s.counters_of(slot, CounterKind::PlusOne),
+                s.multiplicity(slot),
+            )
+        })
+        .filter(|&(counters, _)| counters != 0)
+        .collect();
+    given.sort_unstable();
+    assert_eq!(given, [(1, 1), (2, 1), (3, 1)]);
     assert_eq!(s.player(p0).life(), 23);
 }

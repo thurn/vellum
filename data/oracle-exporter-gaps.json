@@ -10062,5 +10062,11 @@
     "card": "Psychic Spiral",
     "scenario": "generated 1: cast from hand",
     "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Varolz, the Scar-Striped",
+    "scenario": "A card with a scavenge ability of its own has Varolz's too",
+    "gap": "Forge offers both of Drudge Beetle's scavenge abilities, and the harness finds an ability by its keyword alone, so it can't tell the one Varolz gives from the printed one."
   }
 ]

@@ -2581,5 +2581,25 @@
       "\"For a player to mill a number of cards, that player puts that many ",
       "cards from the top of their library into their graveyard.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Varolz, the Scar-Striped",
+    "scenario": [
+      "A creature card with X in its mana cost is scavenged for X of 0"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "GiveScavengeContinuousEffect makes the scavenge cost from the text of ",
+      "the mana cost, {X} included, so XMage asks for X where it is 0. ",
+      "Hangarback Walker's power is 0 whatever is answered, so an answer of 0 ",
+      "ends in the same game."
+    ],
+    "cr": [
+      "CR 107.3g (https://yawgatog.com/resources/magic-rules/#R1073g): \"If a ",
+      "card in any zone other than the stack has an {X} in its mana cost, the ",
+      "value of {X} is treated as 0, even if the value of X is defined ",
+      "somewhere within its text.\""
+    ]
   }
 ]
