@@ -2284,5 +2284,76 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Oath of Gideon",
+    "scenario": [
+      "Doubling Season doubles the loyalty and Oath of Gideon's counter"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge ends at 6 loyalty, doubling only Oath of Gideon's counter and ",
+      "not the printed loyalty, against Doubling Season's ruling that a ",
+      "planeswalker enters with double the loyalty counters."
+    ],
+    "cr": [
+      "CR 614.1c (https://yawgatog.com/resources/magic-rules/#R6141c): ",
+      "\"Effects that read '[This permanent] enters with . . . ,' 'As [this ",
+      "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
+      "replacement effects.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oath of Gideon",
+    "scenario": [
+      "Oath of Gideon returning beside a planeswalker adds nothing to it"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage gives Oath of Gideon's counter to a planeswalker that enters at ",
+      "the same time as the Oath."
+    ],
+    "cr": [
+      "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some ",
+      "replacement effects modify how a permanent enters the battlefield. ",
+      "(See rules 614.1c-d.) Such effects may come from the permanent itself ",
+      "if they affect only that permanent (as opposed to a general subset of ",
+      "permanents that includes it). They may also come from other sources. ",
+      "To determine which replacement effects apply and how they apply, check ",
+      "the characteristics of the permanent as it would exist on the ",
+      "battlefield, taking into account replacement effects that have already ",
+      "modified how it enters the battlefield (see rule 616.1), continuous ",
+      "effects from the permanent's own static abilities that would apply to ",
+      "it once it's on the battlefield, and continuous effects that already ",
+      "exist and would apply to the permanent.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oath of Gideon",
+    "scenario": [
+      "Solemnity leaves an entering planeswalker creature with no loyalty"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage lets Gideon Blackblade enter with loyalty counters on its ",
+      "controller's turn, when it would be a creature under Solemnity."
+    ],
+    "cr": [
+      "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some ",
+      "replacement effects modify how a permanent enters the battlefield. ",
+      "(See rules 614.1c-d.) Such effects may come from the permanent itself ",
+      "if they affect only that permanent (as opposed to a general subset of ",
+      "permanents that includes it). They may also come from other sources. ",
+      "To determine which replacement effects apply and how they apply, check ",
+      "the characteristics of the permanent as it would exist on the ",
+      "battlefield, taking into account replacement effects that have already ",
+      "modified how it enters the battlefield (see rule 616.1), continuous ",
+      "effects from the permanent's own static abilities that would apply to ",
+      "it once it's on the battlefield, and continuous effects that already ",
+      "exist and would apply to the permanent.\""
+    ]
   }
 ]

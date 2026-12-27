@@ -9365,5 +9365,11 @@
     "card": "Consulate Surveillance",
     "scenario": "Consulate Surveillance can choose the Sorcerer after it returned to hand",
     "gap": "Vellum offers the departed source by number to avoid exposing a hand slot. Forge lists the ability's source among stack sources, but VellumForgeHarness.resolvePick requires a card name and rejects a Number answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oath of Gideon",
+    "scenario": "generated 10: play another permanent beside enters trigger on the battlefield",
+    "gap": "XMage applies Oath of Gideon's added loyalty counter to a planeswalker while setting up the starting battlefield, which already states the planeswalker's counters."
   }
 ]

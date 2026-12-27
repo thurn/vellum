@@ -9857,5 +9857,13 @@
       "color",
       "exactly"
     ]
+  },
+  "Oath of Gideon": {
+    "reason": "wording",
+    "note": "The Oath is not a planeswalker, so \"each other planeswalker you control\" is every planeswalker you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
   }
 }
