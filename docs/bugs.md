@@ -109,6 +109,17 @@ was not found and fixed in the same session. Newest first.
   mana that needs the card it exiles" and "Back from the Brink offers no card
   that its own mana would take" in the card file.
 
+- Chapter II of The Trickster-God's Heist, "exchange control of two target
+  nonbasic, noncreature permanents that share a card type", never found a second
+  target, so the chapter did nothing. Its second target had the filter
+  `Filter::SharesCardTypeWith` naming the first target. That filter compares
+  with card types that a resolving effect passes to it, and nothing passes any
+  while targets are chosen, so it accepted no permanent. The card now says
+  `TargetSpec::sharing_card_type_with`, which reads the first target. Guard: the
+  load check refuses `Filter::SharesCardTypeWith` in the filter of any target
+  (`compares_card_types` in `engine/crates/vellum_card/src/check/distinct.rs`),
+  and the card has a scenario for the chapter.
+
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the

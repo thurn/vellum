@@ -7,6 +7,7 @@ use super::{Checked, Malformed};
 use crate::ChosenKind;
 use crate::ability::{Ability, AbilityKind};
 use crate::effect::{Amount, Quality};
+use crate::filter::Filter;
 use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::{Subject, TriggerEvent};
 
@@ -37,6 +38,13 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
             while j < modal.modes[i].targets.len() {
                 if modal.modes[i].targets[j].one_each() {
                     return Err(ONE_EACH);
+                }
+                // The specs of all the chosen modes are numbered in one list, and this names a
+                // spec by its place in its own mode.
+                if modal.modes[i].targets[j].shares_card_type_with.is_some() {
+                    return Err(Malformed::NotYet(
+                        "a target that shares a card type with another in a mode",
+                    ));
                 }
                 j += 1;
             }
@@ -178,7 +186,18 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         {
             return Err(Malformed::TargetsTogether);
         }
-        if !together(&targets[i]) {
+        // "That shares a card type with it" names the one permanent an earlier target chose, for
+        // one other permanent.
+        if let Some(of) = targets[i].shares_card_type_with
+            && !((of as usize) < i
+                && targets[i].distinct
+                && targets[i].controlled_by_target.is_none()
+                && one_permanent(&targets[i])
+                && one_permanent(&targets[of as usize]))
+        {
+            return Err(Malformed::TargetsTogether);
+        }
+        if !together(&targets[i]) || compares_card_types(&targets[i].filter) {
             return Err(Malformed::TargetsTogether);
         }
         if targets[i].distinct {
@@ -192,6 +211,25 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether `filter` asks for a card type shared with named objects, which only the instructions
+/// and conditions of a resolution give a filter to compare with. In a target's filter it would
+/// accept nothing.
+const fn compares_card_types(filter: &Filter) -> bool {
+    if let Filter::Not(inner) = filter {
+        return compares_card_types(inner);
+    }
+    if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        let mut i = 0;
+        while i < filters.len() {
+            if compares_card_types(&filters[i]) {
+                return true;
+            }
+            i += 1;
+        }
+    }
+    matches!(filter, Filter::SharesCardTypeWith(_))
 }
 
 /// Whether `spec` asks for exactly one target permanent.

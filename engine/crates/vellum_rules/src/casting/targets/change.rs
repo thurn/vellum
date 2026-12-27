@@ -83,7 +83,17 @@ pub(crate) fn new_targets<L: Layout>(
         super::different::narrow(s, t, entry, spec_ix, Some(place), quality, &mut set);
     }
     if super::restricted::restricts(spec) {
-        super::restricted::narrow(s, entry, spec, spec_ix, Some(place), decided, 1, &mut set);
+        super::restricted::narrow(
+            s,
+            t,
+            entry,
+            spec,
+            spec_ix,
+            Some(place),
+            decided,
+            1,
+            &mut set,
+        );
     }
     if !set.players.is_empty() {
         super::restricted::narrow_owner(s, t, entry, spec_ix, &mut set);
@@ -155,7 +165,7 @@ pub(crate) fn kept_target<L: Layout>(
     let entry = &s.stack()[place];
     let spec = entry.targets.as_slice()[at.index()].spec();
     target_spec(s, t, entry, spec)
-        .is_none_or(|spec| super::restricted::may_keep(s, entry, spec, at))
+        .is_none_or(|spec| super::restricted::may_keep(s, t, entry, spec, at))
 }
 
 /// Whether `spells` names something and each is a spell on the stack with exactly one target, as

@@ -6489,16 +6489,6 @@
       "player"
     ]
   },
-  "The Trickster-God's Heist": {
-    "reason": "wording",
-    "note": "The renderer spells out the second target of chapter II as another such permanent that shares a card type with the first.",
-    "missing": [
-      "2"
-    ],
-    "extra": [
-      "another"
-    ]
-  },
   "Waking the Trolls": {
     "reason": "wording",
     "note": "The renderer says \"fewer lands than you\" as a comparison of the two numbers of lands.",

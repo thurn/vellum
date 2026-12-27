@@ -23,6 +23,15 @@ impl Ctx {
         {
             return format!("exchange control of two target {}", plural(noun));
         }
+        // "Two target [permanents] that share a card type".
+        if let Some(noun) = first.strip_prefix("target ")
+            && (second.strip_prefix("another "))
+                .and_then(|second| second.strip_suffix(" that shares a card type with it"))
+                == Some(first.as_str())
+        {
+            let both = plural(noun);
+            return format!("exchange control of two target {both} that share a card type");
+        }
         format!("exchange control of {first} and {second}")
     }
 }

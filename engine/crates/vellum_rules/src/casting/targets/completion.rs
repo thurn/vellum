@@ -103,12 +103,15 @@ pub(super) type Chooser<L> = (Seat, Itself<L>, u64, Option<ObjectRef<L>>, Words)
 /// The search for a payable choice of every target the `needs` ask for.
 pub(super) struct Completions<'a, 'p, L: Layout> {
     s: &'a State<L>,
+    t: &'a GameTable,
     prices: TargetPrices<'a, L>,
     needs: Vec<Need>,
     /// Whether a need restricts its targets by the others chosen ([`beside`]).
     restricted: bool,
     /// Whether one takes only permanents attached to another target.
     hosts: bool,
+    /// Whether one takes only permanents that share a card type with another target.
+    typed: bool,
     sets: Vec<TargetSet<L>>,
     /// The members of each of `sets`.
     candidates: Vec<Vec<Candidate<L>>>,
@@ -126,7 +129,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
     #[inline(never)]
     pub(super) fn of(
         s: &'a State<L>,
-        t: &GameTable,
+        t: &'a GameTable,
         prices: TargetPrices<'a, L>,
         mut needs: Vec<Need>,
         (you, itself, x, source, words): Chooser<L>,
@@ -145,11 +148,14 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         }
         let restricted = needs.iter().any(|need| beside::restricts(need.spec));
         let hosts = (needs.iter()).any(|need| need.spec.attached_to_target.is_some());
+        let typed = (needs.iter()).any(|need| need.spec.shares_card_type_with.is_some());
         let mut search = Self {
             s,
+            t,
             prices,
             restricted,
             hosts,
+            typed,
             needs,
             sets,
             candidates: Vec::new(),
@@ -212,7 +218,10 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         let class = Class {
             answers: self.prices.answers(target),
             fits: self.sets.iter().map(|set| set.holds(target)).collect(),
-            key: self.restricted.then(|| Key::of(self.s, target, self.hosts)),
+            key: self.restricted.then(|| {
+                let typed = self.typed.then_some(self.t);
+                Key::of(self.s, target, self.hosts, typed)
+            }),
         };
         self.classes
             .iter()
@@ -246,6 +255,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         !self.restricted
             || beside::stands(
                 self.s,
+                self.t,
                 need.spec,
                 (need.ix, need.group_start),
                 target,

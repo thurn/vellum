@@ -1,7 +1,9 @@
 //! Targets that one instance of the word "target" restricts by who has the targets before
 //! them: "up to two target cards from a single graveyard" ([`TargetSpec::same_owner`]) and
-//! "for each opponent, up to one target ... that player controls" ([`TargetSpec::per`]). Each is part of what makes a target legal, so it is applied
-//! as each target is chosen (see [CR 601.2c]).
+//! "for each opponent, up to one target ... that player controls" ([`TargetSpec::per`]). Also by
+//! the card types of an earlier target: "that shares a card type with it"
+//! ([`TargetSpec::shares_card_type_with`]). Each is part of what makes a target legal, so it is
+//! applied as each target is chosen (see [CR 601.2c]).
 //!
 //! Everything here is out of line and runs only for a spec with such a restriction.
 //!
@@ -10,8 +12,9 @@
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [`TargetSpec::same_owner`]: vellum_card::TargetSpec::same_owner
 //! [`TargetSpec::per`]: vellum_card::TargetSpec::per
+//! [`TargetSpec::shares_card_type_with`]: vellum_card::TargetSpec::shares_card_type_with
 
-use vellum_card::{PerPlayer, Players, SpecIx, TargetSpec};
+use vellum_card::{PerPlayer, Players, SpecIx, TargetSpec, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -30,7 +33,7 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
         || !matches!(spec.per, PerPlayer::No)
         || spec.owned_by_target.is_some()
         || spec.attached_to_target.is_some()
-        || spec.controlled_by_target.is_some()
+        || spec.follows().is_some()
 }
 
 /// The object chosen for the spec `of` of `entry`, while it is still that object.
@@ -82,23 +85,54 @@ pub(super) fn controlled_as_chosen<L: Layout>(
     chosen_controller(s, entry, of).is_none_or(|player| s.controller(object) == player)
 }
 
+/// Whether the permanent `object` has a card type of the permanent chosen for the spec `of`
+/// ([`TargetSpec::shares_card_type_with`]), as that permanent is now, or as it last existed once
+/// it has left (see CR 608.2h). True where nothing says what that was.
+///
+/// See CR 205.2b: "Some objects have more than one card type (for example, an artifact
+/// creature). Such objects satisfy the criteria for any effect that applies to any of their
+/// card types."
+#[cold]
+#[inline(never)]
+pub(super) fn shares_type_with_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+) -> bool {
+    let chosen = placed(entry.targets.as_slice())
+        .find(|&(_, target)| target.spec().index() == usize::from(of))
+        .and_then(|(_, target)| target.as_object());
+    let types = chosen.and_then(|chosen| {
+        if s.is_current(chosen) {
+            Some(s.types(t, chosen.slot))
+        } else {
+            s.last_known(chosen).map(|row| row.derived.types)
+        }
+    });
+    types.is_none_or(|types| s.types(t, object).intersects(types))
+}
+
 /// Takes out of `set`, the options of the spec at `ix`, the players who control no permanent
 /// for a later spec of "that player controls" ([`TargetSpec::controlled_by_target`]), and the
-/// permanents whose controller has no other one, so that the spell is never left with a target
-/// it can't choose. A later spec of "up to one" may choose nothing, so it takes nobody out.
+/// permanents that leave a later spec that follows this one ([`TargetSpec::follows`]) nothing
+/// else to choose, so that the spell is never left with a target it can't choose. A later spec
+/// of "up to one" may choose nothing, so it takes nobody out.
 #[cold]
 #[inline(never)]
 pub(super) fn narrow_shared<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     specs: &[TargetSpec],
     ix: usize,
     candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
     set: &mut TargetSet<L>,
 ) {
     for spec in specs {
-        if spec.controlled_by_target.map(usize::from) == Some(ix) && spec.required() > 0 {
+        if spec.follows().map(usize::from) == Some(ix) && spec.required() > 0 {
             let others = candidates(spec).objects;
-            set.objects = set.objects.filter(|slot| shares(s, spec, others, slot));
+            set.objects = set.objects.filter(|slot| pairs(s, t, spec, others, slot));
             set.players = set.players.filter(|player| controls(s, others, player));
         }
     }
@@ -111,38 +145,46 @@ fn controls<L: Layout>(s: &State<L>, others: Bitboard<L::Slot>, player: Seat) ->
         .is_empty()
 }
 
-/// Whether `others`, the options of `spec`, has a permanent with the controller of `slot` that
-/// `spec` can choose beside it: a different one where it says "another target".
-fn shares<L: Layout>(
+/// Whether `others`, the options of `spec`, has a permanent that `spec` can choose once the
+/// spec it follows ([`TargetSpec::follows`]) has chosen `slot`: one with the same controller, or
+/// one that shares a card type with it, and a different one where it says "another target".
+fn pairs<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     spec: &TargetSpec,
     others: Bitboard<L::Slot>,
     slot: L::Slot,
 ) -> bool {
-    let mut same = others.filter(|other| s.controller(other) == s.controller(slot));
+    let mut same = if spec.shares_card_type_with.is_some() {
+        let types = s.types(t, slot);
+        others.filter(|other| s.types(t, other).intersects(types))
+    } else {
+        others.filter(|other| s.controller(other) == s.controller(slot))
+    };
     if spec.distinct {
         same.remove(slot);
     }
     !same.is_empty()
 }
 
-/// Whether every spec of "that player controls" among `specs` and the spec it follows can be
-/// chosen together.
+/// Whether every spec among `specs` that follows another ([`TargetSpec::follows`]) can be chosen
+/// together with that one.
 #[cold]
 #[inline(never)]
 pub(super) fn pairable<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     specs: &[TargetSpec],
     candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
 ) -> bool {
     specs.iter().all(|spec| {
-        let of = spec.controlled_by_target.filter(|_| spec.required() > 0);
+        let of = spec.follows().filter(|_| spec.required() > 0);
         of.is_none_or(|of| {
             let others = candidates(spec).objects;
             let firsts = candidates(&specs[usize::from(of)]);
             !firsts
                 .objects
-                .filter(|slot| shares(s, spec, others, slot))
+                .filter(|slot| pairs(s, t, spec, others, slot))
                 .is_empty()
                 || !firsts
                     .players
@@ -155,7 +197,8 @@ pub(super) fn pairable<L: Layout>(
 /// Takes out of `set` what can't replace the target at `place`, for the spec at `ix`, because
 /// a later target could not follow it (see CR 115.7a). While "that player controls" is chosen,
 /// that is a player, or the controller of a permanent, with nothing for the later spec, one of
-/// `candidates`. While something "attached to" it is chosen, it is every permanent but the
+/// `candidates`, and while something "that shares a card type with it" is, a permanent with no
+/// card type of that one. While something "attached to" it is chosen, it is every permanent but the
 /// current one and those with a legal permanent of the later spec attached.
 #[cold]
 #[inline(never)]
@@ -179,12 +222,20 @@ pub(super) fn narrow_host<L: Layout>(
     for (i, spec) in specs.iter().enumerate() {
         // What "that player controls" chose stays theirs, unless it is still to be changed,
         // when the new first permanent's controller need only have one to offer it.
-        if spec.controlled_by_target.map(usize::from) == Some(ix.index()) {
+        if spec.follows().map(usize::from) == Some(ix.index()) {
             let follower =
                 placed(entry.targets.as_slice()).find(|(_, target)| target.spec().index() == i);
             match follower {
                 Some((at, target)) if at.index() < decided => {
-                    if let Some(object) = target.as_object().filter(|&o| s.is_current(o)) {
+                    let current = target.as_object().filter(|&o| s.is_current(o));
+                    if let Some(object) = current
+                        && spec.shares_card_type_with.is_some()
+                    {
+                        let types: Types = s.types(t, object.slot);
+                        set.objects = set
+                            .objects
+                            .filter(|slot| s.types(t, slot).intersects(types));
+                    } else if let Some(object) = current {
                         let theirs = s.controller(object.slot);
                         set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
                         set.players = set.players.filter(|player| player == theirs);
@@ -198,7 +249,7 @@ pub(super) fn narrow_host<L: Layout>(
                         .is_some_and(|object| s.is_current(object)) =>
                 {
                     let others = candidates(spec).objects;
-                    set.objects = set.objects.filter(|slot| shares(s, spec, others, slot));
+                    set.objects = set.objects.filter(|slot| pairs(s, t, spec, others, slot));
                     set.players = set.players.filter(|player| controls(s, others, player));
                 }
                 Some(_) | None => {}
@@ -283,6 +334,7 @@ pub(super) fn narrow_owner<L: Layout>(
 #[allow(clippy::too_many_arguments)]
 pub(super) fn narrow<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     entry: &StackEntry<L>,
     spec: &TargetSpec,
     ix: SpecIx,
@@ -336,6 +388,11 @@ pub(super) fn narrow<L: Layout>(
         set.objects = set
             .objects
             .filter(|slot| controlled_as_chosen(s, entry, of, slot));
+    }
+    if let Some(of) = spec.shares_card_type_with {
+        set.objects = set
+            .objects
+            .filter(|slot| shares_type_with_chosen(s, t, entry, of, slot));
     }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
@@ -395,6 +452,7 @@ fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: Play
 #[inline(never)]
 pub(crate) fn may_keep<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     entry: &StackEntry<L>,
     spec: &TargetSpec,
     at: TargetPlace,
@@ -424,6 +482,12 @@ pub(crate) fn may_keep<L: Layout>(
             .as_object()
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| controlled_as_chosen(s, entry, of, object.slot));
+    }
+    if let Some(of) = spec.shares_card_type_with {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| shares_type_with_chosen(s, t, entry, of, object.slot));
     }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;
@@ -464,7 +528,7 @@ pub(in crate::casting) fn most<L: Layout>(
 ) -> u64 {
     if spec.owned_by_target.is_some()
         || spec.attached_to_target.is_some()
-        || spec.controlled_by_target.is_some()
+        || spec.follows().is_some()
     {
         return set.objects.count().into();
     }

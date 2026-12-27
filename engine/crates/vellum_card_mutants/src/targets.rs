@@ -113,7 +113,7 @@ impl Scope {
 
 /// `spec` without each thing it says of its targets together, or without the cost it needs, each
 /// dropped alone.
-fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 12] {
+fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 13] {
     [
         (spec.sharing.is_some()).then_some((
             "sharing nothing",
@@ -182,6 +182,13 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 12] {
             "controlled by anyone",
             TargetSpec {
                 controlled_by_target: None,
+                ..*spec
+            },
+        )),
+        spec.shares_card_type_with.is_some().then_some((
+            "of any card type",
+            TargetSpec {
+                shares_card_type_with: None,
                 ..*spec
             },
         )),

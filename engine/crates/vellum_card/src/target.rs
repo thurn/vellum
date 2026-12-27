@@ -310,6 +310,9 @@ pub struct TargetSpec {
     /// this index ([`TargetSpec::controlled_by_target`],
     /// [`TargetSpec::controlled_with_target`]).
     pub controlled_by_target: Option<u8>,
+    /// "That shares a card type with it": only permanents that have a card type of the object
+    /// chosen for the spec at this index ([`TargetSpec::sharing_card_type_with`]).
+    pub shares_card_type_with: Option<u8>,
 }
 
 impl TargetSpec {
@@ -342,6 +345,7 @@ impl TargetSpec {
             owned_by_target: None,
             attached_to_target: None,
             controlled_by_target: None,
+            shares_card_type_with: None,
         }
     }
 
@@ -378,30 +382,6 @@ impl TargetSpec {
     pub const fn attached_to_target(self, spec: u8) -> TargetSpec {
         TargetSpec {
             attached_to_target: Some(spec),
-            ..self
-        }
-    }
-
-    /// The same spec for "another target creature that player controls" after "target creature
-    /// an opponent controls": only permanents the controller of the object chosen for the
-    /// earlier spec at `spec` controls. It is part of what makes a target legal, so it is tested
-    /// as targets are chosen ([CR 601.2c]): "The player announces their choice of an appropriate
-    /// object or player for each target the spell requires", and again as the spell resolves
-    /// ([CR 115.1]): "The targets are object(s) and/or player(s) the spell or ability will
-    /// affect." The spec is also [`TargetSpec::distinct`], and the earlier one is offered only
-    /// permanents that leave it a choice. Breaking of the Fellowship.
-    ///
-    /// The earlier spec may instead be one target player ("target land that player controls"
-    /// after "target opponent"): only players who leave the permanent a choice are offered.
-    /// The Fall of Kroog.
-    ///
-    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
-    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
-    #[must_use]
-    pub const fn controlled_by_target(self, spec: u8) -> TargetSpec {
-        TargetSpec {
-            controlled_by_target: Some(spec),
-            distinct: true,
             ..self
         }
     }

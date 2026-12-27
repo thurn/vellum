@@ -8,7 +8,7 @@
 //! type.
 //! III — Target player loses 3 life and you gain 3 life.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,11 +25,7 @@ pub static CARD: CardDef = Printed::TheTricksterGodsHeist
         Ability::chapter(2)
             .targeting(&[
                 TargetSpec::permanent(NONBASIC_NONCREATURE),
-                TargetSpec::permanent(Filter::All(&[
-                    NONBASIC_NONCREATURE,
-                    Filter::SharesCardTypeWith(&nth_target(0)),
-                ]))
-                .distinct(),
+                TargetSpec::permanent(NONBASIC_NONCREATURE).sharing_card_type_with(0),
             ])
             .effect(&may(you(), &exchange_control(nth_target(0), nth_target(1)))),
         Ability::chapter(3)
@@ -41,3 +37,44 @@ pub static CARD: CardDef = Printed::TheTricksterGodsHeist
     ])
     .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HEIST: &str = Card::TheTricksterGodsHeist;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Chapter I finds no creature. The Heist is an enchantment, which shares no card type
+        // with either artifact, so the artifacts are the one pair for chapter II.
+        Scenario::new("chapter II exchanges two permanents that share a card type")
+            .hand(P0, &[HEIST])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Prop::Equipment,
+                ],
+            )
+            .battlefield(P1, &[Prop::Artifact])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.casts(HEIST),
+                Resolve,
+                stack(0),
+                advance_to(3, TurnStep::Draw),
+                ME.passes(),
+                ME.counters(HEIST, CounterKind::Lore, 2),
+                ME.deciding(DecisionKind::Target, 2),
+                ME.targets(Prop::Equipment),
+                Resolve,
+                ME.yes(),
+                ME.controls(Prop::Artifact, 1),
+                THEM.controls(Prop::Equipment, 1),
+            ]),
+    ];
+}

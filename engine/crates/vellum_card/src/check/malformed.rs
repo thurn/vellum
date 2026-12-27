@@ -155,6 +155,9 @@ pub enum Malformed {
     /// [`crate::TargetSpec::sharing`] of anything but [`crate::Quality::CreatureType`] of a
     /// fixed number of permanents, or [`crate::TargetSpec::total_at_most`] of a fixed number
     /// of targets, of players or spells, or of an amount not known as the targets are chosen.
+    /// Or [`crate::TargetSpec::sharing_card_type_with`] between anything but one required
+    /// permanent and one before it, or [`crate::Filter::SharesCardTypeWith`] in a target's
+    /// filter, which nothing gives the card types to compare with.
     TargetsTogether,
     /// A batched trigger must listen for a supported zone change with a plural subject, or for
     /// counters put.

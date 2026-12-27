@@ -4,12 +4,14 @@
 //! "that share a creature type" and "with total mana value X or less". The second reads an X
 //! chosen as an earlier ability resolves
 //! ([CR 107.3f](https://yawgatog.com/resources/magic-rules/#R1073f)). Also cards that are chosen
-//! with a total as the spell resolves, and are no targets.
+//! with a total as the spell resolves, and are no targets. And Daring Thief's second target, which
+//! "shares a card type with" the first
+//! ([`vellum_card::TargetSpec::sharing_card_type_with`]).
 
 use vellum_card::{CounterKind, Zone};
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{P0, P1, P2, Pick, Scenario};
+use vellum_scenario_types::{ME, Permanent, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -27,6 +29,11 @@ const BOUNCE: &str = props::REMOVAL.card;
 const INTIMIDATOR: &str = names::BOLDWYR_INTIMIDATOR;
 const EARTHBENDING: &str = names::EARTHBENDING_LESSON;
 const MAGIC: &str = names::CONTROL_MAGIC;
+const BOOMERANG: &str = names::BOOMERANG;
+const BURST: &str = names::BURST_OF_ENERGY;
+const THIEF: &str = names::DARING_THIEF;
+const SEAT: &str = names::SEAT_OF_THE_SYNOD;
+const PARADISE: &str = names::ORNITHOPTER_OF_PARADISE;
 
 /// "Two target creatures you control that share a creature type can't be blocked this turn."
 const SHARING: &[Scenario] = &[
@@ -391,7 +398,125 @@ pub const CHOSEN_TOTAL: &[Scenario] = &[
         ]),
 ];
 
+/// P0's Daring Thief is tapped, beside an artifact creature, and P0 can untap it with Burst of Energy.
+const TAPPED_THIEF: Scenario = Scenario::new("a tapped Daring Thief")
+    .interaction(&[BURST, PARADISE, SEAT])
+    .permanents(P0, &[Permanent::new(THIEF).tapped()])
+    .battlefield(P0, &[names::PLAINS, PARADISE])
+    .hand(P0, &[BURST]);
+
+/// "You may exchange control of target nonland permanent you control and target permanent an
+/// opponent controls that shares a card type with it."
+const SHARING_WITH_THE_FIRST: &[Scenario] = &[
+    // Both of P0's creatures pair with the Bears, and only the artifact creature with the
+    // artifact land. The exchange outlasts the turn.
+    TAPPED_THIEF
+        .titled("Daring Thief trades an artifact creature for an artifact land")
+        .battlefield(P1, &[SEAT, BEARS])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(THIEF),
+            Resolve,
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(PARADISE),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(SEAT),
+            Resolve,
+            ME.yes(),
+            ME.controls(SEAT, 1),
+            THEM.controls(PARADISE, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::Upkeep),
+            ME.controls(SEAT, 1),
+            THEM.controls(PARADISE, 1),
+            THEM.controls(BEARS, 1),
+        ]),
+    // Daring Thief is a creature, and shares no card type with the artifact land.
+    TAPPED_THIEF
+        .titled("Daring Thief offers no first target that has no partner")
+        .battlefield(P1, &[SEAT, names::ISLAND])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(THIEF),
+            Resolve,
+            Resolve,
+            ME.no(),
+            ME.controls(PARADISE, 1),
+            THEM.controls(SEAT, 1),
+        ]),
+    // CR 603.3d: with no pair to choose, the ability is removed from the stack.
+    TAPPED_THIEF
+        .titled("Daring Thief finds no pair among lands")
+        .interaction(&[BURST, PARADISE])
+        .battlefield(P1, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(THIEF),
+            Resolve,
+            stack(0),
+            THEM.controls(names::ISLAND, 1),
+        ]),
+    TAPPED_THIEF
+        .titled("Daring Thief ignores another permanent that becomes untapped")
+        .interaction(&[BURST, PARADISE])
+        .permanents(P0, &[Permanent::new(PARADISE).tapped()])
+        .battlefield(P0, &[names::PLAINS, THIEF])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(PARADISE),
+            Resolve,
+            ME.tapped(PARADISE, 0),
+            stack(0),
+            THEM.controls(BEARS, 1),
+        ]),
+    // CR 701.12a: "if the entire exchange can't be completed, no part of the exchange occurs."
+    TAPPED_THIEF
+        .titled("Daring Thief trades nothing once a target has left")
+        .interaction(&[BURST, PARADISE, SEAT, BOOMERANG])
+        .battlefield(P1, &[SEAT, names::ISLAND, names::ISLAND])
+        .hand(P1, &[BOOMERANG])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(THIEF),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BOOMERANG),
+            THEM.targets(PARADISE),
+            Resolve,
+            ME.has(Zone::Hand, PARADISE, 1),
+            THEM.controls(SEAT, 1),
+            ME.controls(SEAT, 0),
+        ]),
+    // The permanent goes to the opponent who controlled the other one, and to nobody else.
+    TAPPED_THIEF
+        .titled("Daring Thief trades with the one opponent whose permanent it targets")
+        .seats(3)
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[SEAT])
+        .actions(&[
+            ME.casts(BURST),
+            ME.targets(THIEF),
+            Resolve,
+            ME.targets(PARADISE),
+            ME.targets(SEAT),
+            Resolve,
+            ME.yes(),
+            ME.controls(SEAT, 1),
+            Player(P2).controls(PARADISE, 1),
+            Player(P1).controls(PARADISE, 0),
+            Player(P1).controls(BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(TUNNEL, SHARING), (SOZIN, TOTAL), (DIRGE, CHOSEN_TOTAL)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (TUNNEL, SHARING),
+    (SOZIN, TOTAL),
+    (DIRGE, CHOSEN_TOTAL),
+    (THIEF, SHARING_WITH_THE_FIRST),
+];

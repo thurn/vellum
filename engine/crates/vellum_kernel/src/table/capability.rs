@@ -188,7 +188,8 @@ with_first_capabilities! {
     /// `Objects::Granter`), as Trusty Boomerang's does, so activating one keeps that permanent
     /// and two grants of it are two candidates.
     ReadsGranter = 143,
-    /// A target spec compares its targets' creature types ([`vellum_card::TargetSpec::sharing`])
+    /// A target spec compares its targets' creature types ([`vellum_card::TargetSpec::sharing`]),
+    /// card types ([`vellum_card::TargetSpec::sharing_card_type_with`])
     /// or controllers ([`vellum_card::TargetSpec::different`]) with each other, so a target of
     /// one that leaves the battlefield keeps its last-known information.
     SharingTargets = 144,

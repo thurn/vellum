@@ -576,7 +576,7 @@ fn retarget_copy<L: Layout>(
             i,
         );
         let kept = (crate::stack::retarget::is_empty(&others)
-            || casting::may_keep(game.state, copy, declaration, place))
+            || casting::may_keep(game.state, game.table, copy, declaration, place))
         .then(|| option_of(target));
         let prompt = Prompt::new(Purpose::Retarget).most(1);
         let (earlier, _) = copy.targets.as_mut_slice().split_at_mut(i);

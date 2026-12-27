@@ -411,7 +411,7 @@ pub(super) fn specs_fillable<L: Layout>(
     }) && distinct::linked(specs).is_none_or(|n| {
         let words = printed_on(s, itself, source);
         distinct::fillable(s, t, specs, n, you, itself, x, source, words)
-            && restricted::pairable(s, specs, |spec| {
+            && restricted::pairable(s, t, specs, |spec| {
                 candidates_through(s, t, spec, you, itself, x, source, words)
             })
     })
@@ -452,7 +452,7 @@ pub(super) fn targetable_through<L: Layout>(
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
         }) && distinct::linked(specs).is_none_or(|n| {
             distinct::fillable(s, t, specs, n, you, itself, x, source, words())
-                && restricted::pairable(s, specs, |spec| {
+                && restricted::pairable(s, t, specs, |spec| {
                     candidates_through(s, t, spec, you, itself, x, source, words())
                 })
         })
@@ -522,6 +522,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec
             .controlled_by_target
             .is_none_or(|of| restricted::controlled_as_chosen(s, entry, of, r.slot))
+        // "That shares a card type with it" (see CR 608.2b).
+        && spec
+            .shares_card_type_with
+            .is_none_or(|of| restricted::shares_type_with_chosen(s, t, entry, of, r.slot))
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different
@@ -683,7 +687,7 @@ pub(super) fn options_with_limit<L: Layout>(
         limit = distinct::announce(s, t, entry, c, itself, &mut set);
         if let Some(Ok(specs)) = entry.ability_in(t).map(Ability::targets_or_modes) {
             let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
-            restricted::narrow_shared(s, specs, c.spec.index(), candidates, &mut set);
+            restricted::narrow_shared(s, t, specs, c.spec.index(), candidates, &mut set);
         }
     }
     if of_mode
@@ -706,7 +710,7 @@ pub(super) fn options_with_limit<L: Layout>(
         } else {
             0
         };
-        restricted::narrow(s, entry, spec, c.spec, None, 0, left, &mut set);
+        restricted::narrow(s, t, entry, spec, c.spec, None, 0, left, &mut set);
     }
     if costs::priced(t) || t.can(Capability::AbilityCostReduction) {
         // A table too small to try a choice offers the targets as they are.

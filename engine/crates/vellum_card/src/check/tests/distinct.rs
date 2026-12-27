@@ -96,3 +96,39 @@ fn an_optional_spec_may_follow_a_player_or_planeswalker() {
     assert_eq!(checked(&BESIDE_NONE), Err(Malformed::TargetsTogether));
     assert_eq!(checked(&REQUIRED), Err(Malformed::TargetsTogether));
 }
+
+static SHARES_WITH: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, C.sharing_card_type_with(0)])
+    .effect(&TAP_SECOND)];
+static SHARES_WITH_ITSELF: [Ability; 1] = [Ability::spell()
+    .targeting(&[C, C.sharing_card_type_with(1)])
+    .effect(&TAP_SECOND)];
+static SHARES_WITH_A_PLAYER: [Ability; 1] = [Ability::spell()
+    .targeting(&[TargetSpec::player(), C.sharing_card_type_with(0)])
+    .effect(&TAP_SECOND)];
+static SHARES_WITH_NONE: [Ability; 1] = [Ability::spell()
+    .targeting(&[UP_TO_ONE, C.sharing_card_type_with(0)])
+    .effect(&TAP_SECOND)];
+static SHARES_BY_FILTER: [Ability; 1] = [Ability::spell()
+    .targeting(&[
+        C,
+        TargetSpec::permanent(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::SharesCardTypeWith(&target()),
+        ])),
+    ])
+    .effect(&TAP_SECOND)];
+
+/// The earlier target must be one permanent, and a filter alone has nothing to compare with.
+#[test]
+fn a_spec_may_share_a_card_type_with_one_earlier_permanent() {
+    assert_eq!(checked(&SHARES_WITH), Ok(()));
+    for refused in [
+        &SHARES_WITH_ITSELF,
+        &SHARES_WITH_A_PLAYER,
+        &SHARES_WITH_NONE,
+        &SHARES_BY_FILTER,
+    ] {
+        assert_eq!(checked(refused), Err(Malformed::TargetsTogether));
+    }
+}

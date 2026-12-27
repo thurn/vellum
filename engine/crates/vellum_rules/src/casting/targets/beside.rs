@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Applies the parent module's restrictions to a trial choice of targets.
 
-use vellum_card::{PerPlayer, Quality, SpecIx, TargetSpec};
+use vellum_card::{PerPlayer, Quality, SpecIx, TargetSpec, Types};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -21,16 +21,25 @@ pub(super) struct Key<L: Layout> {
     host: Option<L::Slot>,
     /// The target itself, where a permanent attached to it may be a target too.
     itself: Option<L::Slot>,
+    /// Its card types, where a later target must share one with it.
+    types: Types,
 }
 
 impl<L: Layout> Key<L> {
-    pub(super) fn of(s: &State<L>, target: Target<L>, hosts: bool) -> Self {
+    /// `typed` is the game's table where a spec compares card types, and None where none does.
+    pub(super) fn of(
+        s: &State<L>,
+        target: Target<L>,
+        hosts: bool,
+        typed: Option<&GameTable>,
+    ) -> Self {
         let object = target.as_object().map(|object| object.slot);
         Self {
             owner: owner(s, target),
             controller: controller(s, target),
             host: object.and_then(|slot| s.object(slot).attached_to()),
             itself: object.filter(|_| hosts),
+            types: (typed.zip(object)).map_or(Types::NONE, |(t, slot)| s.types(t, slot)),
         }
     }
 }
@@ -67,6 +76,7 @@ pub(super) fn one_each(spec: &TargetSpec) -> bool {
 /// spec is at `start`, beside the targets `chosen` for it and for the specs before it.
 pub(super) fn stands<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     spec: &TargetSpec,
     (ix, start): (SpecIx, usize),
     target: Target<L>,
@@ -93,6 +103,10 @@ pub(super) fn stands<L: Layout>(
             .controlled_by_target
             .and_then(of)
             .is_none_or(|other| controller_of(other) == controller_of(target))
+        && spec.shares_card_type_with.is_none_or(|n| {
+            let types = |target: Target<L>| target.as_object().map(|r| s.types(t, r.slot));
+            (of(n).and_then(types).zip(types(target))).is_some_and(|(a, b)| a.intersects(b))
+        })
 }
 
 /// The most targets of `spec` that can be chosen together from `set`, with `x` announced.

@@ -32,12 +32,12 @@ fn facts_of(targets: &[TargetSpec]) -> Capabilities {
 }
 
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature
-/// type or by controller.
+/// type, by card type or by controller.
 fn compares_kept_targets(spec: &TargetSpec) -> bool {
     spec.sharing.is_some()
         || spec.different == Some(Quality::Controller)
-        // "That player" is read of a first target that has left.
-        || spec.controlled_by_target.is_some()
+        // "That player", or the card types of "it", are read of a first target that has left.
+        || spec.follows().is_some()
 }
 
 /// Whether `spec` targets an ability by the card types of its source.

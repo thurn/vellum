@@ -132,8 +132,16 @@ impl Ctx {
             (self.targets.get(usize::from(of)))
                 .is_some_and(|first| first.kind == TargetKind::Player)
         });
+        // Nor is an opponent's permanent "another" than one of yours.
+        let apart = follows_player
+            || spec.shares_card_type_with.is_some_and(|of| {
+                (self.targets.get(usize::from(of))).is_some_and(|first| {
+                    is_whose(first.filter, &Players::You)
+                        && is_whose(spec.filter, &Players::EachOpponent)
+                })
+            });
         let second = spec.distinct && (self.wording).is_some_and(|w| w.calls_it_second());
-        let other = match spec.other || (spec.distinct && !follows_player) || of_the_dead {
+        let other = match spec.other || (spec.distinct && !apart) || of_the_dead {
             true if spec.count == 1 && !spec.optional && second => "a second ",
             true if spec.count == 1 && !spec.optional => "another ",
             true => "other ",
@@ -186,6 +194,8 @@ impl Ctx {
             format!("{named} {who} controls")
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
+        } else if spec.shares_card_type_with.is_some() {
+            format!("{named} that shares a card type with it")
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {
@@ -579,6 +589,12 @@ fn before_planeswalker(spec: TargetSpec) -> &'static str {
         TargetKind::PermanentOrOpponent => "opponent or ",
         _ => "",
     }
+}
+
+/// Whether `filter` says whose the permanents are, and says `who`.
+fn is_whose(filter: Filter, who: &'static Players) -> bool {
+    let whose = Filter::Whose(who);
+    filter == whose || matches!(filter, Filter::All(parts) if parts.contains(&whose))
 }
 
 /// What `kind` names after the noun of its filter: "or ability" of "target spell or ability",
