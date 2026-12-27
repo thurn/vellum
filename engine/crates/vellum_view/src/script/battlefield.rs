@@ -4,8 +4,8 @@ use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
 use crate::protocol::{
-    Counter, CounterAction, DesignationView, DoorSide, Facing, GameEvent, ObjectId, StackItem,
-    ZoneName,
+    Counter, CounterAction, DesignationView, DoorSide, Facing, GameEvent, ObjectId, PaidCost,
+    StackItem, TargetRef, ZoneName,
 };
 
 impl Builder<'_> {
@@ -127,6 +127,46 @@ impl Builder<'_> {
             action,
         };
         self.emit(Act::Count { tally }, cause);
+        if by > 0 && counter == Counter::PlusOne {
+            self.awaken(slot, cause);
+        }
+    }
+
+    /// Awaken appends its land after the spell's ordinary targets. Show the change
+    /// on that land before the spell and its arrow leave, even for a creature land.
+    fn awaken(&mut self, slot: ObjectId, cause: Option<Subject>) {
+        let Some(Subject::Object { slot: spell }) = cause else {
+            return;
+        };
+        if !self.table.stack.iter().any(|entry| {
+            matches!(
+                &entry.item,
+                StackItem::Spell { slot: source, paid, targets, .. }
+                    if *source == spell && paid.contains(&PaidCost::Awaken)
+                        && targets.last() == Some(&TargetRef::Object {slot})
+            )
+        }) {
+            return;
+        }
+        let (Some(mut object), Some(next)) = (self.permanent(slot), self.after.objects.get(&slot))
+        else {
+            return;
+        };
+        if next.zone != ZoneName::Battlefield {
+            return;
+        }
+        object.types.clone_from(&next.types);
+        object.pt = next.pt;
+        object.copy_pt = next.copy_pt;
+        object.summoning_sick = next.summoning_sick;
+        object.ability_changes.clone_from(&next.ability_changes);
+        self.open = false;
+        self.emit(
+            Act::Set {
+                fact: Fact::Object { object },
+            },
+            cause,
+        );
     }
 
     /// The permanent in `slot` turns face up, in a step before what follows from it: the counter
