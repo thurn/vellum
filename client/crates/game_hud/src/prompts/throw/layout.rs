@@ -6,7 +6,7 @@ use glam::Vec2;
 use kit_base::data::pointer::ThrowTuning;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::Rect;
-use kit_base::tokens::{space, type_style};
+use kit_base::tokens::{size, space, type_style};
 use vellum_protocol::throw::{GAP, HEIGHT, Mat, Release, WIDTH};
 
 const REFERENCE_COLUMNS: f32 = 5.0; // scene-literals: 5.0 is the fixed mat width for measuring speed.
@@ -37,6 +37,7 @@ impl Layout {
         let area = profile.window().safe_rect();
         let tilt = tuning.tilt_degrees.to_radians().cos();
         let target = profile.data().checks.target_points;
+        let button_height = size::BUTTON_HEIGHT.max(target);
         // Anchor the heading by its top edge so larger text scales grow downward instead of
         // crossing the top of the safe area, and leave room beneath it before the mat begins.
         let heading = Vec2::new(area.centre().x, area.y + space::L);
@@ -46,7 +47,7 @@ impl Layout {
         // A tall window has no room for a button on either side of the card, so there the
         // buttons take a row each below it.
         let tall = area.height > area.width;
-        let row = target + space::S;
+        let row = button_height + space::S;
         let bottom = if tall { edge - 2.0 * row } else { edge };
         let width = (area.width - space::L * 2.0).max(1.0);
         let height = (bottom - top).max(1.0);
@@ -58,15 +59,15 @@ impl Layout {
             Vec2::new(1.0, tilt) * across.min(down)
         };
         let mut scale = fit(f32::from(mat.columns.max(1)), rows);
-        let room = (height - target - space::S).max(1.0);
+        let room = (height - button_height - space::S).max(1.0);
         scale *= (room / (rows.max(1.0) * pitch * scale.x)).min(1.0);
         let home = Vec2::new(
             heading.x,
-            bottom - (scale.y * HEIGHT as f32).max(target) / 2.0,
+            bottom - (scale.y * HEIGHT as f32).max(button_height) / 2.0,
         );
         let origin = Vec2::new(heading.x, top + rows * pitch * scale.x / 2.0);
         let buttons = if tall {
-            let lower = Vec2::new(heading.x, edge - target / 2.0);
+            let lower = Vec2::new(heading.x, edge - button_height / 2.0);
             [(lower - Vec2::Y * row, 0.5), (lower, 0.5)]
         } else {
             [
