@@ -1,5 +1,10 @@
 [
   {
+    "label": "`just clippy <crate>` prints package warnings and compile errors straight from the prepared Clippy gate check instead of falling back to a second, uncached `cargo clippy` run. In the first 1.5 days after `just clippy` landed, 510 of 1,424 runs failed (36%) and accounted for 9.12 of 18.95 agent-hours (48%); in the cloud, failed runs averaged 63.7 s wall and 93.7 CPU-s (27.6 s median) against 34.3 s wall and 52.8 CPU-s (7.6 s median) for passing runs.",
+    "metric": "repeated-command agent-hours a week for run just clippy in tier:high",
+    "expect": "down"
+  },
+  {
     "label": "Interface checks reuse the recording pack path and optimize the game replay, table layout and probe crates in the test profile, cutting CPU time from 126 to 109 seconds on 2,056 checks.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

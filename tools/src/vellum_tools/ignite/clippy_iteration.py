@@ -6,23 +6,61 @@ import argparse
 import json
 import subprocess
 import sys
+from typing import cast
 
 from .. import paths, workspace
 from . import rust
 
 
-def _finished_without_diagnostics(output: str) -> bool:
+def _as_error(text: str) -> str:
+    """Promote a leading warning header so capped diagnostics match `-D warnings`."""
+    if text.startswith("warning:"):
+        return "error:" + text[len("warning:") :]
+    if text.startswith("warning["):
+        return "error[" + text[len("warning[") :]
+    return text
+
+
+def _parse_prepared_output(
+    output: str, package: str
+) -> tuple[bool, list[str], bool, bool, bool] | None:
+    """Read Cargo's JSON stream for a prepared single-package check.
+
+    Returns `(finished, diagnostics, has_package_diag, has_other_diag, has_error)`,
+    or `None` if the stream contains a non-JSON line.
+    """
     finished = False
+    diagnostics: list[str] = []
+    has_package_diag = False
+    has_other_diag = False
+    has_error = False
     for line in output.splitlines():
         try:
             message = json.loads(line)
         except json.JSONDecodeError:
-            return False
-        if not isinstance(message, dict) or message.get("reason") == "compiler-message":
-            return False
-        if message.get("reason") == "build-finished":
+            return None
+        if not isinstance(message, dict):
+            return None
+        reason = message.get("reason")
+        if reason == "build-finished":
             finished = message.get("success") is True
-    return finished
+        elif reason == "compiler-message":
+            body = cast(dict[str, object], message.get("message") or {})
+            level = body.get("level")
+            if level not in ("warning", "error"):
+                continue
+            rendered = str(body.get("rendered") or body.get("message") or "").rstrip()
+            if level == "warning":
+                rendered = _as_error(rendered)
+            else:
+                has_error = True
+            if rendered:
+                diagnostics.append(rendered)
+            if rust.package_name(cast(dict[str, object], message)) == package:
+                has_package_diag = True
+            else:
+                has_other_diag = True
+    return finished, diagnostics, has_package_diag, has_other_diag, has_error
 
 
 def lint(package: str) -> int:
@@ -44,19 +82,43 @@ def lint(package: str) -> int:
                 errors="replace",
                 check=False,
             )
-            if (
-                run.returncode == 0
-                and _finished_without_diagnostics(run.stdout)
-                and not any(
-                    line.startswith("warning:") for line in run.stderr.splitlines()
-                )
-            ):
-                sys.stderr.write(run.stderr)
-                return 0
+            parsed = _parse_prepared_output(run.stdout, package)
+            stderr_has_warning = any(
+                line.startswith("warning:") for line in run.stderr.splitlines()
+            )
+            if parsed is not None:
+                (
+                    finished,
+                    diagnostics,
+                    has_package_diag,
+                    has_other_diag,
+                    has_error,
+                ) = parsed
+                if (
+                    run.returncode == 0
+                    and finished
+                    and not diagnostics
+                    and not has_package_diag
+                    and not has_other_diag
+                    and not stderr_has_warning
+                ):
+                    sys.stderr.write(run.stderr)
+                    return 0
+                # Print diagnostics from the prepared check directly instead of
+                # running a cold uncached `cargo clippy` pass on a second target
+                # directory. Fall back when only a dependency warned or Cargo
+                # exited without a compiler diagnostic.
+                if diagnostics and (
+                    has_package_diag or (has_error and run.returncode != 0)
+                ):
+                    sys.stderr.write(run.stderr)
+                    for text in diagnostics:
+                        sys.stderr.write(text + "\n")
+                    return run.returncode or 101
 
-    # The gate caps diagnostics so Cargo can cache them. Let standard Clippy
-    # print the original severity and exit status when the prepared check
-    # reports a diagnostic or the matching wrapper is unavailable.
+    # Fall back to standard Clippy when the prepared wrapper is unavailable,
+    # the package is excluded, or the prepared check could not confirm the
+    # package diagnostic on its own.
     return subprocess.run(
         ["cargo", "clippy", *scope, "--all-targets", "--", "-D", "warnings"],
         cwd=paths.ENGINE,

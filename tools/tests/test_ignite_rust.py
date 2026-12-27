@@ -507,10 +507,20 @@ def test_clippy_build_and_run_scope_to_requested_packages(
 
 @pytest.mark.parametrize(
     "prepared_result",
-    ["pass", "warning", "dependency warning", "error", "no proxy", "registry"],
+    [
+        "pass",
+        "warning",
+        "dependency warning",
+        "compile error",
+        "error",
+        "no proxy",
+        "registry",
+    ],
 )
 def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failures(
-    monkeypatch: pytest.MonkeyPatch, prepared_result: str
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    prepared_result: str,
 ) -> None:
     env: dict[str, str] = {"CARGO_HOME": "/pack/cargo"}
     monkeypatch.setattr(paths, "cargo_env", lambda: env)
@@ -536,7 +546,23 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
             message(
                 "compiler-message",
                 KERNEL if prepared_result == "warning" else RULES,
-                message={"level": "warning", "message": "unused variable"},
+                message={
+                    "level": "warning",
+                    "message": "unused variable",
+                    "rendered": "warning: unused variable\n",
+                },
+            )
+        )
+    elif prepared_result == "compile error":
+        output.append(
+            message(
+                "compiler-message",
+                KERNEL,
+                message={
+                    "level": "error",
+                    "message": "mismatched types",
+                    "rendered": "error[E0308]: mismatched types\n",
+                },
             )
         )
     seen: list[list[str]] = []
@@ -549,7 +575,7 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
         seen.append(command)
         if command[1] == "clippy":
             return subprocess.CompletedProcess(command, 101)
-        status = 101 if prepared_result == "error" else 0
+        status = 101 if prepared_result in ("error", "compile error") else 0
         return subprocess.CompletedProcess(command, status, "\n".join(output), "")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
@@ -563,11 +589,16 @@ def test_iteration_clippy_scopes_to_one_package_and_preserves_strict_cargo_failu
                 "--color=never",
             ]
         )
-    if prepared_result != "pass":
+    if prepared_result in ("dependency warning", "error", "no proxy", "registry"):
         expected.append(
             ["cargo", "clippy", *scope, "--all-targets", "--", "-D", "warnings"]
         )
     assert seen == expected
+    stderr = capsys.readouterr().err
+    if prepared_result == "warning":
+        assert "error: unused variable" in stderr
+    elif prepared_result == "compile error":
+        assert "error[E0308]: mismatched types" in stderr
 
 
 # Card scenarios.
