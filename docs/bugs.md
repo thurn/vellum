@@ -31,16 +31,19 @@ was not found and fixed in the same session. Newest first.
   graveyard alone. Guard: the constructor now refuses any other zone as the card
   compiles and names `CastingOption::FromExile`, and the draft translator
   refuses the clause with the same advice.
-- Plow Under put two lands on top of the same library in a fixed order.
-  Its definition used the single-card placement, which never asks the owner
-  to arrange the cards. It now uses the placement that asks each owner to
-  order their own lands under CR 401.4. The card's scenario checks that the
-  opponent chooses which land goes on top.
+
 - Plow Under put two lands on top of the same library in a fixed order. Its
   definition used the single-card placement, which never asks the owner to
   arrange the cards. It now uses the placement that asks each owner to order
   their own lands under CR 401.4. The card's scenario checks that the opponent
   chooses which land goes on top.
+
+- Plow Under put two lands on top of the same library in a fixed order. Its
+  definition used the single-card placement, which never asks the owner to
+  arrange the cards. It now uses the placement that asks each owner to order
+  their own lands under CR 401.4. The card's scenario checks that the opponent
+  chooses which land goes on top.
+
 - While Hedonist's Trove was being written, a debug build stopped once a
   creature with mutate was put on top of the enchantment. The use of its "one
   spell this way each turn" is kept for each player, and the key that names the
