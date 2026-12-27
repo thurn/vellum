@@ -5,7 +5,7 @@
 //! Create a 1/1 red Dinosaur creature token with haste and a 1/1 white Human Soldier creature
 //! token.
 // End of the generated card header.
-// Provisional (unread c78058575776, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Forbidden Friendship
