@@ -214,6 +214,34 @@ impl ArtifactFiles {
         Ok(())
     }
 
+    /// Makes `short` more bytes of disk for an upload of `incoming` by deleting, ahead of the
+    /// upload, artifacts that `[hub] artifact_keep` would delete after it. Only mirrored ones
+    /// go, since downloads still find those at the mirror if the upload then fails, and none
+    /// goes unless together they are large enough. Returns whether any was deleted.
+    fn evict_mirrored_unlocked(&self, incoming: &str, short: u64) -> io::Result<bool> {
+        let Some(kind) = artifact_kind(incoming).filter(|_| self.mirror.is_some()) else {
+            return Ok(false);
+        };
+        let Some(keep) = self.keep.get(kind) else {
+            return Ok(false);
+        };
+        // The incoming artifact takes one of the kept places.
+        let older = (*keep as usize).saturating_sub(1);
+        let mut names = self.past_keep_unlocked(kind, older, incoming)?;
+        names.retain(|name| self.dir.join(mirror::marker(name)).exists());
+        let mut bytes = 0u64;
+        for name in &names {
+            bytes = bytes.saturating_add(fs::metadata(self.dir.join(name))?.len());
+        }
+        if bytes < short {
+            return Ok(false);
+        }
+        for name in &names {
+            self.remove(name)?;
+        }
+        Ok(true)
+    }
+
     fn budget_full(&self, others: u64) -> Refused {
         Refused::Full(format!(
             "artifact storage is full: the other artifacts total {} and the budget \
@@ -350,9 +378,15 @@ impl ArtifactFiles {
                 return Err(self.budget_full(others));
             }
             fs::create_dir_all(&self.dir)?;
-            // Replaced packs stay on disk until the temporary file is complete, and other
-            // uploads in flight may still need to write their remaining declared bytes.
-            let available = self.available_bytes()?.saturating_sub(remaining_disk);
+            // Replaced packs stay on disk until the temporary file is complete, unless the disk
+            // lacks room for both, and other uploads in flight may still need to write their
+            // remaining declared bytes.
+            let mut available = self.available_bytes()?.saturating_sub(remaining_disk);
+            if let Some(required) = length.filter(|&required| required > available)
+                && self.evict_mirrored_unlocked(name, required - available)?
+            {
+                available = self.available_bytes()?.saturating_sub(remaining_disk);
+            }
             if let Some(required) = length.filter(|&required| required > available) {
                 return Err(Refused::Full(filesystem_full(required, available)));
             }
