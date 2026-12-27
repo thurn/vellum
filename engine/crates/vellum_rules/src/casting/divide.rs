@@ -90,16 +90,16 @@ pub(super) fn most_shares<L: Layout>(
     table: &GameTable,
     effect: &Effect,
     local: SpecIx,
-    spell: L::Slot,
+    spell: (L::Slot, Castings),
     player: Seat,
-    costs: Castings,
     x: u64,
 ) -> Result<Option<u8>, Full> {
     let Some((_, DividedTotal::Of(amount))) = divided_by(effect, local) else {
         return Ok(None);
     };
+    let (slot, costs) = spell;
     let x = L::Count::try_from_u64(x).ok_or(Full::here())?;
-    let total = interpret::amount_for_x(state, table, spell, player, Some(costs), *amount, x)?;
+    let total = interpret::amount_for_x(state, table, slot, player, Some(costs), *amount, x)?;
     Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
