@@ -19,7 +19,12 @@ fn share<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> bool
 }
 
 /// Whether another object of `able` has a name in common with the one in `slot`.
-fn has_mate<L: Layout>(s: &State<L>, t: &GameTable, able: Bitboard<L::Slot>, slot: L::Slot) -> bool {
+fn has_mate<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    able: Bitboard<L::Slot>,
+    slot: L::Slot,
+) -> bool {
     able.any(|other| other != slot && share(s, t, slot, other))
 }
 

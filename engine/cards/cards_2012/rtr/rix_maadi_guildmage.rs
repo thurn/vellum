@@ -34,27 +34,28 @@ pub static CARD: CardDef = Printed::RixMaadiGuildmage
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Rix Maadi Guildmage drains a player a bolt hit this turn")
-            .interaction(&[Card::LightningBolt])
-            .battlefield(
-                P0,
-                &[
-                    Card::RixMaadiGuildmage,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Swamp,
-                ],
-            )
-            .hand(P0, &[Card::LightningBolt])
-            .actions(&[
-                ME.casts(Card::LightningBolt),
-                ME.targets_player(THEM),
-                Resolve,
-                // Only the player the bolt hit can be chosen, so the engine asks for no target.
-                ME.activates(Card::RixMaadiGuildmage, 1),
-                Resolve,
-                THEM.life(16),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Rix Maadi Guildmage drains a player a bolt hit this turn")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::RixMaadiGuildmage,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Swamp,
+                    ],
+                )
+                .hand(P0, &[Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    // Only the player the bolt hit can be chosen, so the engine asks for no target.
+                    ME.activates(Card::RixMaadiGuildmage, 1),
+                    Resolve,
+                    THEM.life(16),
+                ]),
+        ];
 }

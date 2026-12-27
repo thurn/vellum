@@ -469,9 +469,7 @@ fn paid_what<L: Layout>(
             Measure::DifferentNames(_) => {
                 Measure::DifferentNames(u8::try_from(prompt.most).unwrap_or(u8::MAX))
             }
-            Measure::SameName(_) => {
-                Measure::SameName(u8::try_from(prompt.most).unwrap_or(u8::MAX))
-            }
+            Measure::SameName(_) => Measure::SameName(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
             _ => Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
         },
         ..*chosen

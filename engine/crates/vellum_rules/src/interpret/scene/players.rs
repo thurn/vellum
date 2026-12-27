@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Objects, Players, SpecIx, Span, TriggerEvent};
+use vellum_card::{Objects, Players, Span, SpecIx, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::trackers::Count;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -274,7 +274,11 @@ impl<L: Layout> Scene<'_, L> {
             Players::LostLifeThisTurn => {
                 let mut who = PlayerSet::NOBODY;
                 for player in self.s.players().in_seat_order() {
-                    if !(self.s.counted(self.t, Count::LifeLost, Span::ThisTurn, player)).is_zero() {
+                    if !(self
+                        .s
+                        .counted(self.t, Count::LifeLost, Span::ThisTurn, player))
+                    .is_zero()
+                    {
                         who.insert(player);
                     }
                 }

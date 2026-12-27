@@ -32,23 +32,24 @@ pub static CARD: CardDef = Printed::RakdossReturn
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Rakdos's Return at a planeswalker makes its controller discard")
-            .interaction(&[Card::JaceBeleren])
-            .battlefield(
-                P0,
-                &[Card::Swamp, Card::Mountain, Card::Mountain, Card::Mountain],
-            )
-            .battlefield(P1, &[Card::JaceBeleren])
-            .hand(P0, &[Card::RakdossReturn])
-            .hand(P1, &[Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(Card::RakdossReturn),
-                ME.x(2),
-                ME.targets(Card::JaceBeleren),
-                Resolve,
-                THEM.has(Zone::Graveyard, Card::Island, 2),
-                THEM.life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Rakdos's Return at a planeswalker makes its controller discard")
+                .interaction(&[Card::JaceBeleren])
+                .battlefield(
+                    P0,
+                    &[Card::Swamp, Card::Mountain, Card::Mountain, Card::Mountain],
+                )
+                .battlefield(P1, &[Card::JaceBeleren])
+                .hand(P0, &[Card::RakdossReturn])
+                .hand(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::RakdossReturn),
+                    ME.x(2),
+                    ME.targets(Card::JaceBeleren),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Card::Island, 2),
+                    THEM.life(20),
+                ]),
+        ];
 }

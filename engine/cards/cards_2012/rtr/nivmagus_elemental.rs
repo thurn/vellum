@@ -12,11 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::NivmagusElemental
     .abilities(&[Ability::activated(Cost::of(
         ManaCost::NONE,
-        &[CostPart::exile(
-            1,
-            Zone::Stack,
-            instant_or_sorcery(),
-        )],
+        &[CostPart::exile(1, Zone::Stack, instant_or_sorcery())],
     ))
     .effect(&add_counters(this(), CounterKind::PlusOne, 2))])
     .card();
@@ -25,21 +21,30 @@ pub static CARD: CardDef = Printed::NivmagusElemental
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Nivmagus Elemental exiles its controller's bolt for two counters")
-            .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::NivmagusElemental, Card::Mountain, Card::Island, Card::Island])
-            .hand(P0, &[Card::LightningBolt, Prop::Instant])
-            .actions(&[
-                ME.casts(Card::LightningBolt),
-                ME.targets_player(THEM),
-                ME.casts(Prop::Instant),
-                ME.activates(Card::NivmagusElemental, 0),
-                ME.chooses(DecisionKind::ChooseObject, Card::LightningBolt),
-                Resolve,
-                ME.pt(Card::NivmagusElemental, 3, 4),
-                ME.has(Zone::Exile, Card::LightningBolt, 1),
-                THEM.life(20),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Nivmagus Elemental exiles its controller's bolt for two counters")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::NivmagusElemental,
+                        Card::Mountain,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::LightningBolt, Prop::Instant])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets_player(THEM),
+                    ME.casts(Prop::Instant),
+                    ME.activates(Card::NivmagusElemental, 0),
+                    ME.chooses(DecisionKind::ChooseObject, Card::LightningBolt),
+                    Resolve,
+                    ME.pt(Card::NivmagusElemental, 3, 4),
+                    ME.has(Zone::Exile, Card::LightningBolt, 1),
+                    THEM.life(20),
+                ]),
+        ];
 }
