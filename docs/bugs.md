@@ -29,6 +29,17 @@ was not found and fixed in the same session. Newest first.
   Guard: `departed_toughness.rs` in the same directory, and the card check,
   which refuses any other number read of what an instruction has moved.
 
+- Exiling two creatures of one player with Curse of the Swine triggered
+  "whenever one or more creatures enter under your control" twice for that
+  player. The tokens of "for each creature exiled this way, its controller
+  creates a token" were created one creature at a time, each as an event of its
+  own, but CR 608.2f has them created simultaneously. `Run::tokens_for_each` in
+  `engine/crates/vellum_rules/src/interpret/run/each_object.rs` now has every
+  player create theirs in one event. Guard:
+  `tokens_for_each_exiled_creature_enter_in_one_event` in
+  `engine/crates/vellum_rules_tests/tests/all/token_arrival.rs`. No lint covers
+  other instructions repeated for each object that ought to be one event.
+
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted
