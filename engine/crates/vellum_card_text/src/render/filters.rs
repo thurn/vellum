@@ -5,7 +5,7 @@
 use super::Ctx;
 use super::protection::ONE_OR_MORE_COLORS;
 pub(super) use super::words::zone_name;
-use super::words::{colors, keywords, list, plural, supertypes, types};
+use super::words::{colors, keywords, list, supertypes, types};
 use super::zone_moves::DISCARDED;
 use crate::ChosenKind;
 use crate::Types;
@@ -375,6 +375,14 @@ impl Ctx {
                     format!("that share a card type with {with}"),
                 );
             }
+            Filter::SharesOneOf(qualities, objects) => {
+                let what = names::shared_qualities(qualities);
+                let with = self.same_name_as(*objects);
+                noun.numbered_suffix(
+                    format!("that shares {what} with {with}"),
+                    format!("that share {what} with {with}"),
+                );
+            }
             Filter::SharesCreatureTypeWithObjects(objects) => {
                 let with = if *objects == Objects::TriggeredOn {
                     "it".to_owned()
@@ -391,6 +399,7 @@ impl Ctx {
             | Filter::CouldEnchant(_)
             | Filter::WasCast
             | Filter::Greatest(..)
+            | Filter::Least(..)
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::SpellCastOrdinalThisTurn(_) => noun.suffix(self.which(filter)),
             Filter::DealtDamageThisTurn => {
@@ -546,6 +555,7 @@ impl Ctx {
             Filter::HasKicker => noun.suffix("with a kicker ability".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasLevelUp => noun.suffix("with level up".to_owned()),
+            Filter::HasModular => noun.suffix("with modular".to_owned()),
             Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),
@@ -774,79 +784,5 @@ impl Noun {
         } else {
             self.adjectives.push(list(&names, "or"));
         }
-    }
-
-    /// The noun the kind of thing gives when the filter names none, or after the types it
-    /// names ("artifact card").
-    fn head(kind: Kind) -> Option<&'static str> {
-        match kind {
-            Kind::Permanent => None,
-            Kind::Card(_) => Some("card"),
-            Kind::Spell => Some("spell"),
-            Kind::Player => Some("player"),
-            Kind::Source => Some("source"),
-            Kind::Ability(abilities) => Some(abilities.noun()),
-        }
-    }
-
-    /// The phrase, one thing or several.
-    fn phrase(&self, kind: Kind, several: bool) -> String {
-        self.phrase_joined(kind, several, "or")
-    }
-
-    /// The phrase for every object it describes, whose kinds Oracle text joins with "and":
-    /// "all artifacts and enchantments", "each artifact, creature, and enchantment".
-    pub(super) fn every(&self, kind: Kind, several: bool) -> String {
-        self.phrase_joined(kind, several, "and")
-    }
-
-    /// The phrase, one thing or several, with its kinds joined by `joiner`.
-    pub(super) fn phrase_joined(&self, kind: Kind, several: bool, joiner: &str) -> String {
-        let form = |noun: &String| if several { plural(noun) } else { noun.clone() };
-        let kinds: Vec<String> = self.kinds.iter().map(form).collect();
-        let head = if self.token && kind == Kind::Permanent {
-            Some("token")
-        } else {
-            Noun::head(kind)
-        };
-        let named = match (kinds.as_slice(), head) {
-            _ if !self.alternatives.is_empty() => {
-                // "Spider spells and noncreature spells"; a count's "and/or" joins only types.
-                let joiner = if joiner == "and" { "and" } else { "or" };
-                self.alternatives_phrase(kind, |one| one.phrase(kind, several), joiner)
-            }
-            ([], None) => form(&"permanent".to_owned()),
-            ([], Some(head)) => form(&head.to_owned()),
-            (_, None) => list(&kinds, joiner),
-            (_, Some(_)) if kind == Kind::Player => list(&kinds, joiner),
-            (_, Some(head)) => format!("{} {}", list(&self.kinds, joiner), form(&head.to_owned())),
-        };
-        // "Noncreature, nonland card": negated types are listed with commas.
-        let mut words: Vec<String> = Vec::new();
-        for adjective in &self.adjectives {
-            match words.last_mut() {
-                Some(last) if last.starts_with("non") && adjective.starts_with("non") => {
-                    last.push_str(", ");
-                    last.push_str(adjective);
-                }
-                _ => words.push(adjective.clone()),
-            }
-        }
-        if self.token && kind != Kind::Permanent {
-            words.push("token".to_owned());
-        }
-        // "Commanders you control", for what the definition calls only a commander.
-        if self.kinds.is_empty()
-            && self.alternatives.is_empty()
-            && head.is_none()
-            && words.last().is_some_and(|word| word == "commander")
-        {
-            words.pop();
-            words.push(form(&"commander".to_owned()));
-        } else {
-            words.push(named);
-        }
-        words.extend(self.suffixes.iter().map(|s| s.text(several).to_owned()));
-        words.join(" ")
     }
 }

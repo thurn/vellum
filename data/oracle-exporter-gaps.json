@@ -12115,5 +12115,11 @@
     "card": "Shrouded Lore",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's Shrouded Lore asks the opponent to pick a card in the graveyard through a Target prompt that the exporter does not script (Vellum models it as ChooseObject), failing with Missing TARGET def for PlayerB. Forge plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thought Prison",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "The exporter answers a mandatory choice of a card to exile from a hand with `addTarget`. XMage's Thought Prison asks for it with `Player.choose`, which reads `setChoice`, so XMage fails with \"Missing CHOICE def\" when the hand has more than one nonland card."
   }
 ]

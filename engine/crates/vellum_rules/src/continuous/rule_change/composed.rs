@@ -146,6 +146,7 @@ pub(super) fn accepts_composed(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -162,6 +163,7 @@ pub(super) fn accepts_composed(
         | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
@@ -175,6 +177,7 @@ pub(super) fn accepts_composed(
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

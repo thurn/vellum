@@ -371,6 +371,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -397,6 +398,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -420,6 +422,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
@@ -596,6 +599,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -612,6 +616,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
@@ -633,6 +638,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

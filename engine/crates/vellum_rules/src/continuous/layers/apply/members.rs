@@ -349,6 +349,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -372,6 +373,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -399,6 +401,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

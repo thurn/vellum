@@ -1,7 +1,8 @@
-//! Whether an object has unearth ([`Filter::HasUnearth`](vellum_card::Filter::HasUnearth)) or level
-//! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)) among the abilities it has now.
+//! Whether an object has unearth ([`Filter::HasUnearth`](vellum_card::Filter::HasUnearth)), level
+//! up ([`Filter::HasLevelUp`](vellum_card::Filter::HasLevelUp)) or modular
+//! ([`Filter::HasModular`](vellum_card::Filter::HasModular)) among the abilities it has now.
 //!
-//! Implements: none. Both are activated abilities, which `vellum_rules` activates (see CR 602.2).
+//! Implements: none. `vellum_rules` activates or applies each of these abilities.
 
 use vellum_card::{Ability, Face};
 
@@ -36,6 +37,21 @@ pub(super) fn has_unearth<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 /// [CR 702.87a]: https://yawgatog.com/resources/magic-rules/#R70287a
 pub(super) fn has_level_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     has(s, t, slot, Ability::is_level_up)
+}
+
+/// Either of the two abilities that modular stands for, so that "Modular—Sunburst", whose counters
+/// another replacement effect puts, is one by its trigger.
+fn is_modular(ability: &Ability) -> bool {
+    ability.is_modular_dies() || ability.modular_count().is_some()
+}
+
+pub(super) fn has_modular<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    has(s, t, slot, is_modular)
+}
+
+/// Whether `face` prints modular.
+pub fn prints_modular(face: &Face) -> bool {
+    face.abilities.iter().any(is_modular)
 }
 
 /// Whether `face` prints an unearth ability.

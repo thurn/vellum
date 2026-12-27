@@ -7,8 +7,7 @@
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue, Types};
-use vellum_kernel::layout::Layout;
-use vellum_kernel::layout::UnsignedNumber as _;
+use vellum_kernel::layout::{Layout, UnsignedNumber as _};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
@@ -40,11 +39,11 @@ use raises::targeted;
 pub(crate) use raises::{Raise, TargetPrices, lowers_per_target, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
-/// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
-/// leave it, as "Noncreature spells cost {1} more to cast." does. `spell` is the card being
-/// cast, "this" of its own abilities, and `costs` the options it is or would be cast with, which
-/// "if it's bargained" of one of them asks for. While the game's cards make no such change, one test
-/// and `cost` as it was.
+/// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player` leave it,
+/// as "Noncreature spells cost {1} more to cast." does. `spell` is the card being cast, "this" of
+/// its own abilities, and `costs` the options it is or would be cast with, which "if it's
+/// bargained" of one of them asks for. While the game's cards make no such change, one test and
+/// `cost` as it was.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub fn spell_cost<L: Layout, S: SymbolCount>(
@@ -450,6 +449,7 @@ fn last_drop_in_filter(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -472,6 +472,7 @@ fn last_drop_in_filter(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -495,6 +496,7 @@ fn last_drop_in_filter(
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
@@ -618,20 +620,20 @@ fn first_spell_has_no_tax<L: Layout>(
             == 0
 }
 
-/// [`spell_cost`] while the game's cards make a change of what a spell costs: each
-/// permanent whose static ability makes one of `rules` for `player`, whose condition holds
-/// and whose filter accepts the spell changes it. "Each opponent" and "you" are read for
-/// the permanent's controller (see [CR 109.5]): "For a static ability, this is the current
-/// controller of the object it's on." Casting applies these changes in order (see [CR 601.2f]):
-/// "The total cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
-/// additional costs and cost increases, and minus all cost reductions. If multiple cost
-/// reductions apply, the player may apply them in any order. If the mana component of the
-/// total cost is reduced to nothing by cost reduction effects, it is considered to be {0}.
-/// It can't be reduced to less than {0}." Then the greatest floor: "Once the total cost is
-/// determined, any effects that directly affect the total cost are applied." A reduction
-/// by generic mana leaves colored and hybrid symbols as they are (see [CR 118.7a]): "Effects that reduce a cost by an
-/// amount of generic mana affect only the generic mana component of that cost. They can't affect
-/// the colored or colorless mana components of that cost."
+/// [`spell_cost`] while the game's cards make a change of what a spell costs: each permanent whose
+/// static ability makes one of `rules` for `player`, whose condition holds and whose filter accepts
+/// the spell changes it. "Each opponent" and "you" are read for the permanent's controller (see [CR
+/// 109.5]): "For a static ability, this is the current controller of the object it's on." Casting
+/// applies these changes in order (see [CR 601.2f]): "The total cost is the mana cost or
+/// alternative cost (as determined in rule 601.2b), plus all additional costs and cost increases,
+/// and minus all cost reductions. If multiple cost reductions apply, the player may apply them in
+/// any order. If the mana component of the total cost is reduced to nothing by cost reduction
+/// effects, it is considered to be {0}. It can't be reduced to less than {0}." Then the greatest
+/// floor: "Once the total cost is determined, any effects that directly affect the total cost are
+/// applied." A reduction by generic mana leaves colored and hybrid symbols as they are (see [CR
+/// 118.7a]): "Effects that reduce a cost by an amount of generic mana affect only the generic mana
+/// component of that cost. They can't affect the colored or colorless mana components of that
+/// cost."
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
@@ -788,9 +790,7 @@ fn add_emblem_rules<L: Layout>(
 }
 
 /// Adds the spell-cost changes of each player's emblems whose rule is in `matching` and applies
-/// to `player` (see [CR 114.4]).
-///
-/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+/// to `player` (see CR 114.4).
 #[cold]
 #[inline(never)]
 #[allow(clippy::disallowed_methods, reason = "an emblem's one face")]

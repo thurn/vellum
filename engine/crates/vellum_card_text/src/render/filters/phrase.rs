@@ -181,6 +181,80 @@ impl Noun {
         }
     }
 
+    /// The noun the kind of thing gives when the filter names none, or after the types it
+    /// names ("artifact card").
+    pub(super) fn head(kind: Kind) -> Option<&'static str> {
+        match kind {
+            Kind::Permanent => None,
+            Kind::Card(_) => Some("card"),
+            Kind::Spell => Some("spell"),
+            Kind::Player => Some("player"),
+            Kind::Source => Some("source"),
+            Kind::Ability(abilities) => Some(abilities.noun()),
+        }
+    }
+
+    /// The phrase, one thing or several.
+    pub(super) fn phrase(&self, kind: Kind, several: bool) -> String {
+        self.phrase_joined(kind, several, "or")
+    }
+
+    /// The phrase for every object it describes, whose kinds Oracle text joins with "and":
+    /// "all artifacts and enchantments", "each artifact, creature, and enchantment".
+    pub(in crate::render) fn every(&self, kind: Kind, several: bool) -> String {
+        self.phrase_joined(kind, several, "and")
+    }
+
+    /// The phrase, one thing or several, with its kinds joined by `joiner`.
+    pub(in crate::render) fn phrase_joined(&self, kind: Kind, several: bool, joiner: &str) -> String {
+        let form = |noun: &String| if several { plural(noun) } else { noun.clone() };
+        let kinds: Vec<String> = self.kinds.iter().map(form).collect();
+        let head = if self.token && kind == Kind::Permanent {
+            Some("token")
+        } else {
+            Noun::head(kind)
+        };
+        let named = match (kinds.as_slice(), head) {
+            _ if !self.alternatives.is_empty() => {
+                // "Spider spells and noncreature spells"; a count's "and/or" joins only types.
+                let joiner = if joiner == "and" { "and" } else { "or" };
+                self.alternatives_phrase(kind, |one| one.phrase(kind, several), joiner)
+            }
+            ([], None) => form(&"permanent".to_owned()),
+            ([], Some(head)) => form(&head.to_owned()),
+            (_, None) => list(&kinds, joiner),
+            (_, Some(_)) if kind == Kind::Player => list(&kinds, joiner),
+            (_, Some(head)) => format!("{} {}", list(&self.kinds, joiner), form(&head.to_owned())),
+        };
+        // "Noncreature, nonland card": negated types are listed with commas.
+        let mut words: Vec<String> = Vec::new();
+        for adjective in &self.adjectives {
+            match words.last_mut() {
+                Some(last) if last.starts_with("non") && adjective.starts_with("non") => {
+                    last.push_str(", ");
+                    last.push_str(adjective);
+                }
+                _ => words.push(adjective.clone()),
+            }
+        }
+        if self.token && kind != Kind::Permanent {
+            words.push("token".to_owned());
+        }
+        // "Commanders you control", for what the definition calls only a commander.
+        if self.kinds.is_empty()
+            && self.alternatives.is_empty()
+            && head.is_none()
+            && words.last().is_some_and(|word| word == "commander")
+        {
+            words.pop();
+            words.push(form(&"commander".to_owned()));
+        } else {
+            words.push(named);
+        }
+        words.extend(self.suffixes.iter().map(|s| s.text(several).to_owned()));
+        words.join(" ")
+    }
+
     /// One of them with its article: "a creature", "an artifact card", and "a Plains or an
     /// Island" for subtypes, which each take their own.
     pub(in crate::render) fn indefinite(&self, kind: Kind) -> String {

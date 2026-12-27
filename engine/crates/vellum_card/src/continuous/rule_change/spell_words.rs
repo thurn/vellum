@@ -68,6 +68,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -104,6 +105,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Transformed
@@ -132,6 +134,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)

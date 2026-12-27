@@ -1,6 +1,6 @@
 //! Filters a card file writes as a function or a constant.
 
-use super::Filter;
+use super::{Filter, Stat};
 use crate::CastNumber;
 use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
@@ -36,6 +36,27 @@ pub const fn with_counters_at_least(kind: CounterKind, count: u8) -> Filter {
 /// [CR 702.87c]: https://yawgatog.com/resources/magic-rules/#R70287c
 pub const fn with_level_up() -> Filter {
     Filter::HasLevelUp
+}
+
+/// [`Filter::HasModular`]: "each creature you control with modular", as Arcbound Overseer says. An
+/// object has modular while it has either of the two abilities the keyword stands for
+/// ([CR 702.43a]): "“Modular N” means “This permanent enters with N +1/+1 counters on it” and
+/// “When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter
+/// on target artifact creature for each +1/+1 counter on this permanent.”" It is read of the
+/// abilities the object has now, as [`with_level_up`] is.
+///
+/// [CR 702.43a]: https://yawgatog.com/resources/magic-rules/#R70243a
+pub const fn with_modular() -> Filter {
+    Filter::HasModular
+}
+
+/// [`Filter::Least`]: a permanent with one of the types `among` and none of the types `except`
+/// whose `stat` is the least of all such permanents, whoever controls them. "Nonland permanent
+/// with the lowest mana value" (Culling Scales) is of [`Types::PERMANENT`] except
+/// [`Types::LAND`], so an artifact that is also a land is not compared. Every permanent tied for
+/// the least passes. A token that copies nothing has mana value 0 (see CR 202.3).
+pub const fn with_least(stat: Stat, among: Types, except: Types) -> Filter {
+    Filter::Least(stat, among, except)
 }
 
 /// [`Filter::SpellCastOrdinalThisTurn`]: "that's the second spell cast this turn", of 2, as Second

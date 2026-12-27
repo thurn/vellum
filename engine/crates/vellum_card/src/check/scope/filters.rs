@@ -227,6 +227,7 @@ impl Scope<'_> {
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
+            | Filter::SharesOneOf(_, objects)
             | Filter::OneOf(objects)
             | Filter::EnchantableByAll(objects)
             | Filter::CouldEnchant(objects)
@@ -343,6 +344,7 @@ impl Scope<'_> {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -362,6 +364,7 @@ impl Scope<'_> {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

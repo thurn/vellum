@@ -17,7 +17,8 @@ impl Scope<'_> {
             | Protection::ChosenColor
             | Protection::ChosenName
             | Protection::PermanentsCastThisTurn
-            | Protection::ColorsOf(Objects::Those) => Ok(()),
+            | Protection::ColorsOf(Objects::Those)
+            | Protection::CardTypesOf(Objects::ExiledWithThis) => Ok(()),
             Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives protection from colorless or a chosen color",
             )),
@@ -32,6 +33,10 @@ impl Scope<'_> {
             Protection::ColorsOf(_) => Err(Malformed::NotYet(
                 "a static ability that gives protection from the colors of anything but the \
                  permanents a filter accepts or the permanent that has it",
+            )),
+            Protection::CardTypesOf(_) => Err(Malformed::NotYet(
+                "a static ability that gives protection from the card types of anything but the \
+                 cards exiled with its permanent",
             )),
             Protection::Sparing(Protection::Sparing(..), _) => Err(Malformed::NotYet(
                 "protection that spares two sets of Auras",
@@ -84,6 +89,9 @@ impl Scope<'_> {
             )),
             Protection::From(filter) => quality(filter),
             Protection::ColorsOf(objects) => self.objects(objects),
+            Protection::CardTypesOf(_) => Err(Malformed::NotYet(
+                "a resolving effect that gives protection from the card types of objects",
+            )),
             Protection::Sparing(..) => Err(Malformed::NotYet(
                 "a resolving effect that gives protection and doesn't remove an Aura",
             )),

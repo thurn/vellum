@@ -517,6 +517,7 @@ fn verdict(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -539,6 +540,7 @@ fn verdict(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -562,6 +564,7 @@ fn verdict(
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

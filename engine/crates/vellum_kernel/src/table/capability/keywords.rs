@@ -151,6 +151,7 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
         // Colorless has a bit beside those of the card types, read with them.
         Protection::From(_)
         | Protection::ColorsOf(_)
+        | Protection::CardTypesOf(_)
         | Protection::ColorlessOrChosenColor
         | Protection::ArtifactOrChosenColor => Capability::ClassProtection.bit(),
         Protection::ChosenName => {

@@ -646,12 +646,14 @@ pub(in crate::derive) fn printed(
         Filter::HasAwaken => face.has_awaken(),
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
         Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),
+        Filter::HasModular => vellum_kernel::filter::prints_modular(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -659,6 +661,7 @@ pub(in crate::derive) fn printed(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

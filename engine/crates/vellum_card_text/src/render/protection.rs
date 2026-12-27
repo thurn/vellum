@@ -75,6 +75,9 @@ impl Ctx {
             Protection::ColorsOf(&objects) => {
                 format!("each of the colors of {}", self.objects(objects))
             }
+            Protection::CardTypesOf(&objects) => {
+                format!("each of {}'s card types", self.same_name_as(objects))
+            }
             // The sentence about the Auras comes after ([`doesnt_remove`]).
             Protection::Sparing(protection, _) => return self.protection(*protection, by),
         };

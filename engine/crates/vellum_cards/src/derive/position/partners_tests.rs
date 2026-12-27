@@ -67,6 +67,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasDisturb
         | Filter::HasEmbalm
         | Filter::HasEternalize
@@ -180,6 +181,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -187,6 +189,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

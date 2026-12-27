@@ -445,7 +445,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
         }
         // The matchers of a cast and an entry compare names with cards elsewhere.
-        Node::Filter(filter @ Filter::SameNameAs(_)) if filter.compares_with_cards() => {
+        Node::Filter(filter @ (Filter::SameNameAs(_) | Filter::SharesOneOf(..)))
+            if filter.compares_with_cards() =>
+        {
             Capability::SameName.bit()
                 | Capability::ManaValueAmount.bit()
                 | Capabilities::when(filter.is_named_as_exiled(), Capability::NamesExiledCards)
@@ -454,6 +456,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)

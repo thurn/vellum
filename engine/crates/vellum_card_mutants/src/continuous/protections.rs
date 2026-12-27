@@ -39,8 +39,10 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
                 }))
             })
             .collect(),
-        // From everything, whoever controls it.
-        Protection::YOUR_OPPONENTS | Protection::CHOSEN_PLAYER => vec![Protection::EVERYTHING],
+        // From everything, whoever controls it and whatever its card types.
+        Protection::YOUR_OPPONENTS | Protection::CHOSEN_PLAYER | Protection::CardTypesOf(_) => {
+            vec![Protection::EVERYTHING]
+        }
         // Colorless alone, and a color alone.
         Protection::ColorlessOrChosenColor => {
             vec![Protection::COLORLESS, Protection::ChosenColor]

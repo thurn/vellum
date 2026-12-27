@@ -366,6 +366,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -388,6 +389,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn
@@ -409,6 +411,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

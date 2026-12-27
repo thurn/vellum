@@ -14,7 +14,9 @@ use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Objects};
 use vellum_kernel::Number as _;
-use vellum_kernel::filter::{creature_types, same_name, subtypes_share_creature_type};
+use vellum_kernel::filter::{
+    creature_types, same_name, shares_one_of, subtypes_share_creature_type,
+};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The subject of a triggered ability, read from the state at the time it triggers.
@@ -253,6 +255,12 @@ impl<L: Layout> MatchSubject<'_, L> {
             }
             if let Some(cards) = filter.shares_type_with_graveyard() {
                 return shares_type_with_graveyard(s, t, spell.slot, &cards, you, &words);
+            }
+            if let Filter::SharesOneOf(qualities, Objects::ExiledWithThis) = filter {
+                return self.source.is_some_and(|source| {
+                    let cards = s.exiled_with(t, s.object_ref(source));
+                    shares_one_of(s, t, spell.slot, qualities, cards)
+                });
             }
             filter.matches_x(s, t, spell.slot, you, &words, x)
         };

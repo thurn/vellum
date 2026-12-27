@@ -29,14 +29,14 @@ impl Ctx {
     }
 
     /// Whether an imprint ability of the face exiles one card that its player chooses: "Imprint —
-    /// When this artifact enters, you may exile a nonland card from your hand."
+    /// When this artifact enters, you may exile a nonland card from your hand." So does one that
+    /// targets the card, "you may exile target card from a graveyard", and one that chooses it from
+    /// a revealed hand once "you do".
     fn imprints_one_chosen_card(&self) -> bool {
         let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
         abilities.any(|ability| {
             ability.designation() == Designation::Imprint
-                && matches!(ability.body(), crate::Behavior::Data(Effect::Sequence(
-                    [Effect::Choose { prompt, .. }, Effect::ExileLinked(Objects::Those)],
-                )) if prompt.most == 1)
+                && matches!(ability.body(), crate::Behavior::Data(effect) if imprints_one(effect))
         })
     }
 
@@ -108,5 +108,23 @@ impl Ctx {
             "one mana of that color".to_owned()
         });
         format!("for each color among permanents you control, {add}")
+    }
+}
+
+/// Whether `effect` exiles one chosen card, or one target, linked to its source.
+fn imprints_one(effect: &Effect) -> bool {
+    match effect {
+        Effect::Sequence(
+            [
+                Effect::Choose { prompt, .. },
+                Effect::ExileLinked(Objects::Those),
+            ],
+        ) => prompt.most == 1,
+        Effect::Sequence([Effect::May { .. }, Effect::If { then, .. }]) => imprints_one(then),
+        Effect::May {
+            effect: Effect::ExileLinked(Objects::Target(_)),
+            ..
+        } => true,
+        _ => false,
     }
 }

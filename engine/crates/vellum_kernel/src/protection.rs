@@ -466,6 +466,7 @@ pub fn borrowed<L: Layout>(
                 | Protection::From(_)
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
+                | Protection::CardTypesOf(_)
                 | Protection::Sparing(..) => {}
             }
         }
@@ -485,6 +486,7 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         Protection::ChosenName
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
+        | Protection::CardTypesOf(_)
         | Protection::Sparing(..) => true,
     }
 }

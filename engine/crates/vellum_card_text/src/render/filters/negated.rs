@@ -291,6 +291,7 @@ impl Ctx {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
@@ -312,6 +313,7 @@ impl Ctx {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
@@ -334,6 +336,7 @@ impl Ctx {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

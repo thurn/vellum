@@ -1,0 +1,50 @@
+//! The qualities that [`Filter::SharesOneOf`] compares two objects by ([`SharedQuality`]).
+
+use crate::effect::Objects;
+use crate::filter::Filter;
+
+/// A quality two objects may have in common, of which [`Filter::SharesOneOf`] asks for at least
+/// one: Thought Prison's "a spell that shares a color or mana value with the exiled card". The
+/// matcher of a cast reads it of the cards exiled with the ability's source
+/// ([`Filter::compares_with_cards`]), and a resolution of any objects it names. The filter keeps
+/// the list behind a second reference, so that a [`Filter`] stays 24 bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SharedQuality {
+    /// A color ([CR 105.1]): "There are five colors in the Magic game: white, blue, black, red,
+    /// and green." A colorless object shares none.
+    ///
+    /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
+    Color,
+    /// The mana value, 0 too. The X of a spell on the stack is its announced value, and that of a
+    /// card anywhere else is 0 (see CR 202.3e).
+    ManaValue,
+}
+
+impl Filter {
+    /// Whether this compares an object with the cards exiled with the filter's source
+    /// ([`Filter::SharesOneOf`] of [`Objects::ExiledWithThis`]).
+    pub(super) const fn shares_with_exiled(&self) -> bool {
+        matches!(self, Filter::SharesOneOf(_, Objects::ExiledWithThis))
+    }
+
+    /// Whether it asks, itself or through a filter it is made of, for a card type shared with
+    /// an object a cost took ([`crate::Objects::Paid`]).
+    pub const fn shares_a_paid_type(&self) -> bool {
+        if let Filter::SharesCardTypeWith(objects) = self {
+            return objects.names_paid();
+        }
+        if let Filter::Not(filter) = self {
+            return filter.shares_a_paid_type();
+        }
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].shares_a_paid_type() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        false
+    }
+}

@@ -31,6 +31,7 @@ use crate::table::GameTable;
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
 use vellum_kernel::filter::same_name;
+use vellum_kernel::filter::shares_one_of;
 use vellum_kernel::memos::LinkKind;
 
 /// [`Effect::ChooseValue`](vellum_card::Effect::ChooseValue): "[player] chooses a [kind]", as
@@ -264,6 +265,10 @@ impl<L: Layout> Scene<'_, L> {
                 let x = u32::from(self.types_among(*others).0);
                 filter.matches_x(self.s, self.t, slot, self.you(), words, x)
             }
+            Filter::SharesOneOf(qualities, others) => {
+                let others = self.objects(*others);
+                shares_one_of(self.s, self.t, slot, qualities, others)
+            }
             Filter::SharesCreatureTypeWithObjects(others) => {
                 self.shares_creature_type(slot, *others)
             }
@@ -383,6 +388,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -406,6 +412,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

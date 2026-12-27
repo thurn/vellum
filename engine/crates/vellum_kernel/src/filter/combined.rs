@@ -111,13 +111,16 @@ pub(super) fn combined<L: Layout>(
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
         Filter::GreatestOfController(stat, types) => {
-            extreme(s, t, slot, (stat, types), Ordering::Greater, true)
+            extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, true)
         }
         Filter::Greatest(stat, types) => {
-            extreme(s, t, slot, (stat, types), Ordering::Greater, false)
+            extreme(s, t, slot, (stat, types, NOTHING), Ordering::Greater, false)
         }
         Filter::LeastOfController(stat, types) => {
-            extreme(s, t, slot, (stat, types), Ordering::Less, true)
+            extreme(s, t, slot, (stat, types, NOTHING), Ordering::Less, true)
+        }
+        Filter::Least(stat, among, except) => {
+            extreme(s, t, slot, (stat, among, except), Ordering::Less, false)
         }
         Filter::SameNameAsSpellCastThisTurn => s.shares_name_with_cast(t, s.names_of(t, slot)),
         Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
@@ -238,6 +241,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasKicker => has_casting_ability(s, t, slot, super::prints_kicker),
         Filter::HasUnearth => own_abilities::has_unearth(s, t, slot),
         Filter::HasLevelUp => own_abilities::has_level_up(s, t, slot),
+        Filter::HasModular => own_abilities::has_modular(s, t, slot),
         Filter::CountersAtLeast(kind, n) => s.counters_of(slot, kind) >= n.into(),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
@@ -282,6 +286,7 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::InCombatWith(..)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_) => false,
@@ -381,9 +386,12 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
         })
 }
 
-/// Whether the permanent in `slot` is one of `types` whose `stat` no other permanent of those
-/// types is `beyond`: greater, for [`Filter::Greatest`] and [`Filter::GreatestOfController`], or
-/// less, for [`Filter::LeastOfController`], by the layer results as they stand. With `controllers`,
+/// No card type is left out of the permanents that [`extreme`] compares.
+const NOTHING: vellum_card::Types = vellum_card::Types::NONE;
+
+/// Whether the permanent in `slot` is one of `types`, and none of the types `except`, whose `stat`
+/// no other such permanent is `beyond`: greater, for [`Filter::Greatest`] and [`Filter::GreatestOfController`], or
+/// less, for [`Filter::Least`] and [`Filter::LeastOfController`], by the layer results as they stand. With `controllers`,
 /// only what its own controller controls is compared. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
 /// it is still among the creatures it is compared with, as are those that die with it. Out of
 /// line: only a game with such a card comes here.
@@ -395,12 +403,16 @@ fn extreme<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    (stat, types): (Stat, vellum_card::Types),
+    (stat, types, except): (Stat, vellum_card::Types, vellum_card::Types),
     beyond: Ordering,
     controllers: bool,
 ) -> bool {
-    let compared =
-        |slot: L::Slot| s.object(slot).on_battlefield() && s.derived(slot).types.intersects(types);
+    let compared = |slot: L::Slot| {
+        s.object(slot).on_battlefield() && {
+            let has = s.derived(slot).types;
+            has.intersects(types) && !has.intersects(except)
+        }
+    };
     if !compared(slot) {
         return false;
     }
@@ -649,6 +661,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -672,6 +685,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::WithToxic
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -691,6 +705,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

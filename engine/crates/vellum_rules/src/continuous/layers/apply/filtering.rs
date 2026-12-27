@@ -215,6 +215,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::WasKicked
@@ -227,6 +228,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -246,6 +248,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -435,6 +438,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -492,6 +496,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
@@ -523,6 +528,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // permanent's or the reader.
         Filter::SubtypeWord(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::Chosen(
             ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,
         )

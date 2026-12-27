@@ -388,10 +388,8 @@ impl Ctx {
             (clauses, 2)
         } else if let Some(clauses) = self.each_reveals_group(effects) {
             (clauses, 3)
-        } else if let Some(clauses) = self.some_of_hand_revealed_then_discarded(effects) {
-            (clauses, 4)
         } else {
-            (self.revealed_hand_choose(effects)?, 3)
+            self.hand_revealed_first(effects)?
         };
         clauses.extend(self.sequence(&effects[used..]));
         Some(clauses)

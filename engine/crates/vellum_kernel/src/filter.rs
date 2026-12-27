@@ -54,9 +54,10 @@ pub use self::mana_cost::{mana_cost_has_phyrexian, mana_cost_has_x, mana_cost_is
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
-pub use self::own_abilities::prints_level_up;
+pub use self::own_abilities::{prints_level_up, prints_modular};
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};
+pub use self::shared::shares_one_of;
 pub use self::toxic::prints_toxic;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
@@ -309,6 +310,7 @@ impl Evaluate for Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
@@ -353,6 +355,7 @@ impl Evaluate for Filter {
             | Filter::CountersAtLeast(..)
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -385,6 +388,7 @@ impl Evaluate for Filter {
             | Filter::ActivatedThisTurn
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::EnchantableByAll(_)
@@ -573,6 +577,7 @@ fn matches_printed(
         Filter::HasKicker => on_either(front, back, prints_kicker),
         Filter::HasUnearth => own_abilities::prints_unearth(front),
         Filter::HasLevelUp => prints_level_up(front),
+        Filter::HasModular => prints_modular(front),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
         Filter::HasAwaken => front.has_awaken(),
@@ -645,6 +650,7 @@ fn matches_printed(
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -666,6 +672,7 @@ fn matches_printed(
         | Filter::EnchantedByAnother
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

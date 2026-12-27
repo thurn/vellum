@@ -291,11 +291,12 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 }
 
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
-/// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
-/// read where the card is no permanent (`crate::query::defined_power`). The counters on its host,
-/// its own mana value, what a host is, its controller's speed and unspent mana, the dungeons its
-/// read only by the layers. The test
-/// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
+/// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also read
+/// where the card is no permanent (`crate::query::defined_power`). The counters on the permanent
+/// itself or on its host, its own mana value, what a host is, its controller's speed and unspent
+/// mana, the dungeons its controller has completed and the counters that players have are read only
+/// by the layers. The test `every_amount_the_table_admits_is_read_off_the_battlefield` holds the
+/// two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 fn read_off_the_battlefield(amount: &Amount) -> bool {
@@ -319,9 +320,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
 }
 
 /// Refuses a "power is equal to" said by anything but a characteristic-defining ability: one
-/// of the permanent itself with no condition (see [CR 604.3a]).
-///
-/// [CR 604.3a]: https://yawgatog.com/resources/magic-rules/#R6043a
+/// of the permanent itself with no condition (see CR 604.3a).
 fn defines(spec: &LayerSpec) -> Result<(), Unapplied> {
     if matches!(spec.affected, Objects::This) && spec.condition.is_none() {
         Ok(())
@@ -740,6 +739,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
@@ -755,6 +755,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -772,6 +773,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

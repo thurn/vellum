@@ -353,6 +353,7 @@ fn any_quality<L: Layout>(
                     chosen: s.chosen(slot),
                     on: Some(slot),
                     except: s.lost_protection(t, slot, None),
+                    giver: Some(slot),
                 },
             })
         })
@@ -369,6 +370,7 @@ fn any_quality<L: Layout>(
                     chosen: row.giver.and_then(|giver| s.chosen(giver)),
                     on: Some(slot),
                     except: row.except,
+                    giver: row.giver,
                 },
             })
         })
@@ -485,6 +487,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
             chosen: s.chosen(giver),
             on: None,
             except: Colors::NONE,
+            giver: Some(giver),
         };
         is_from(from, &reader)
     });
@@ -498,6 +501,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
             chosen: Some(ChosenValue::Color(colors)),
             on: None,
             except: Colors::NONE,
+            giver: None,
         };
         is_from(Protection::ChosenColor, &reader)
     })?;

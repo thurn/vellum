@@ -51,6 +51,8 @@ pub(super) struct Reader<L: Layout> {
     /// The colors that it lost protection from since, which this protection no longer gives
     /// ([`vellum_kernel::effects::LayerChange::LoseProtectionFrom`]).
     pub(super) except: Colors,
+    /// The permanent whose static ability gives it, if one does.
+    pub(super) giver: Option<L::Slot>,
 }
 
 impl<L: Layout> Source<L> {
@@ -147,6 +149,9 @@ impl<L: Layout> Qualities<L> {
             Protection::PermanentsCastThisTurn => self.cast_this_turn,
             Protection::ColorsOf(objects) => {
                 self.has_one_of(colors_among(s, t, *objects, reader), reader)
+            }
+            Protection::CardTypesOf(objects) => {
+                self.types.intersects(types_among(s, t, *objects, reader))
             }
             Protection::Sparing(from, _) => self.are_in(s, t, *from, reader),
         }
@@ -264,6 +269,7 @@ pub(super) fn is_from_player<L: Layout>(
         | Protection::ArtifactOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
+        | Protection::CardTypesOf(_)
         | Protection::Sparing(..) => false,
     }
 }
@@ -293,4 +299,25 @@ fn colors_among<L: Layout>(
         .fold(Colors::NONE, |colors, &slot| {
             colors.union(s.colors(t, slot))
         })
+}
+
+/// The card types of the cards in exile that an ability of the permanent that gives the protection
+/// exiled (see [CR 607.2a]): "The second ability refers only to cards in the exile zone that were put
+/// there as a result of an instruction to exile them in the first ability." A card with several
+/// types has each, and several cards give the types of all (see CR 607.3). A token is not a card.
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+fn types_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Objects,
+    reader: &Reader<L>,
+) -> Types {
+    // The card table refuses any other set, and a resolving effect that gives such protection.
+    let (Objects::ExiledWithThis, Some(giver)) = (objects, reader.giver) else {
+        return Types::NONE;
+    };
+    s.exiled_with(t, s.object_ref(giver))
+        .filter(|card| !s.object(card).is_token())
+        .fold(Types::NONE, |types, card| types.union(s.types(t, card)))
 }

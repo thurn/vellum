@@ -17,7 +17,7 @@ use vellum_card::{
 mod compound;
 mod met;
 mod subject;
-use compound::{compound_parts, not_parts};
+use compound::{compound_parts, not_parts, shared_parts};
 pub(super) use subject::subject_only_flips;
 
 use super::{
@@ -612,6 +612,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::Unpaired
         | Filter::OwnedByController
         | Filter::HasActivatedAbility
@@ -714,6 +715,8 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             }
             out
         }
+        // One quality alone, and none of them.
+        Filter::SharesOneOf(qualities, with) => shared_parts(filter, qualities, with),
         // Shares none of them.
         Filter::SharesCardTypeWith(_) | Filter::SharesCreatureTypeWithObjects(_) => {
             vec![("shares no type".to_owned(), Filter::Not(leak(filter)))]

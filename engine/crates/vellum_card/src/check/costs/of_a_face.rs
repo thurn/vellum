@@ -21,6 +21,7 @@ pub(super) const fn of_a_face(kind: &Filter) -> bool {
         // Its reader passes the card types of the objects the resolution names.
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         // Its reader compares the name the face would have with those the game noted.
         | Filter::SameNameAsSpellCastThisTurn

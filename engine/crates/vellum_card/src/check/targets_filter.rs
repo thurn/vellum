@@ -86,6 +86,7 @@ impl Scope<'_> {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -112,6 +113,7 @@ impl Scope<'_> {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -135,6 +137,7 @@ impl Scope<'_> {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -402,6 +405,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -428,6 +432,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
+        | Filter::Least(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::SharesCreatureTypeWith(_)
         | Filter::SharesColorWith(_)
@@ -451,6 +456,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasLevelUp
+        | Filter::HasModular
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

@@ -7,13 +7,25 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// The sentences of the first instructions that reveal a player's hand and choose from it, and
+    /// how many instructions they say.
+    pub(super) fn hand_revealed_first(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<(Vec<String>, usize)> {
+        if let Some(clauses) = self.some_of_hand_revealed_then_discarded(effects) {
+            return Some((clauses, 4));
+        }
+        if let Some(clauses) = self.may_have_hand_revealed_then_exile(effects) {
+            return Some((clauses, 2));
+        }
+        Some((self.revealed_hand_choose(effects)?, 3))
+    }
+
     /// "Target player reveals three cards from their hand. You choose two of them. That player
     /// discards those cards.": the player picks which cards of their hand to reveal, and someone
     /// else picks from those.
-    pub(super) fn some_of_hand_revealed_then_discarded(
-        &mut self,
-        effects: &[Effect],
-    ) -> Option<Vec<String>> {
+    fn some_of_hand_revealed_then_discarded(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let &[
             Effect::ChooseCards {
                 player: owner,
@@ -75,7 +87,7 @@ impl Ctx {
         clippy::too_many_lines,
         reason = "one shape of instructions and each wording of what follows the choice"
     )]
-    pub(super) fn revealed_hand_choose(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+    fn revealed_hand_choose(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             shown @ (Effect::Reveal(Objects::InZoneOf {
                 zone: Zone::Hand,
@@ -202,6 +214,64 @@ impl Ctx {
         }
         let discard = self.discard_named(Objects::Those, Some(**players));
         Some(vec![reveal, choose, discard])
+    }
+
+    /// "You may have target player reveal their hand. If you do, choose a nonland card from it and
+    /// exile that card": the controller decides whether the hand is revealed, and then has to
+    /// choose.
+    fn may_have_hand_revealed_then_exile(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::May {
+                player: Players::You,
+                effect:
+                    Effect::Reveal(Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players,
+                        filter: Filter::Any,
+                    }),
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::Sequence(
+                        [
+                            Effect::Choose {
+                                player: Players::You,
+                                among:
+                                    Objects::InZoneOf {
+                                        zone: Zone::Hand,
+                                        players: from,
+                                        filter,
+                                    },
+                                optional: false,
+                                hidden: false,
+                                ..
+                            },
+                            Effect::Exile(Objects::Those) | Effect::ExileLinked(Objects::Those),
+                        ],
+                    ),
+                otherwise: None,
+            },
+            ..,
+        ] = effects
+        else {
+            return None;
+        };
+        if players != from || **players == Players::You {
+            return None;
+        }
+        let reveal = self.clause(**players, ("reveal", "reveal"), |c| {
+            format!("{} hand", c.possessive(**players))
+        });
+        let kind = Kind::Card(Some(Zone::Hand));
+        let card = self.noun(*filter, kind).indefinite(kind);
+        self.plural = false;
+        self.those_named = None;
+        self.done_this_way = Some("exiled");
+        Some(vec![
+            format!("you may have {reveal}"),
+            format!("if you do, choose {card} from it and exile that card"),
+        ])
     }
 
     /// "Look at target opponent's hand. You may exile a nonland card from it until this creature

@@ -92,6 +92,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Transformed
@@ -110,6 +111,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -148,6 +150,7 @@ impl Filter {
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
+            | Filter::SharesOneOf(_, objects)
             | Filter::CouldBeTargetedBy(objects)
             | Filter::EnchantableByAll(objects)
             | Filter::CouldEnchant(objects)

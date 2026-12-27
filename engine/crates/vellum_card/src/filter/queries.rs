@@ -135,6 +135,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -159,6 +160,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -182,6 +184,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -286,6 +289,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -311,6 +315,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -334,6 +339,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -416,6 +422,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -444,6 +451,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -467,6 +475,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -510,6 +519,7 @@ impl Filter {
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -595,6 +605,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -618,6 +629,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -709,6 +721,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -731,6 +744,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -767,6 +781,7 @@ impl Filter {
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
+            | Filter::SharesOneOf(_, objects)
             | Filter::CouldBeTargetedBy(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
@@ -799,27 +814,6 @@ impl Filter {
                 false
             }
         }
-    }
-
-    /// Whether it asks, itself or through a filter it is made of, for a card type shared with
-    /// an object a cost took ([`crate::Objects::Paid`]).
-    pub const fn shares_a_paid_type(&self) -> bool {
-        if let Filter::SharesCardTypeWith(objects) = self {
-            return objects.names_paid();
-        }
-        if let Filter::Not(filter) = self {
-            return filter.shares_a_paid_type();
-        }
-        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-            let mut i = 0;
-            while i < filters.len() {
-                if filters[i].shares_a_paid_type() {
-                    return true;
-                }
-                i += 1;
-            }
-        }
-        false
     }
 
     /// Whether it asks which players are owned by a targeted player ([`Players::Target`]).

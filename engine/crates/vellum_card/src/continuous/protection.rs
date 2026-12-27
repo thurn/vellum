@@ -90,6 +90,12 @@ pub enum Protection {
     ///
     /// [CR 702.16i]: https://yawgatog.com/resources/magic-rules/#R70216i
     ColorsOf(&'static Objects),
+    /// From each card type that one of these objects has, as [`Protection::ColorsOf`] is from each
+    /// color: "protection from each of the exiled card's card types" (Mirror Golem), of the cards
+    /// exiled with the permanent whose static ability this is ([`Objects::ExiledWithThis`]). An
+    /// artifact creature card gives protection from artifacts and from creatures. With no card
+    /// exiled it is from nothing.
+    CardTypesOf(&'static Objects),
     /// What the first says, by a static ability that says "this effect doesn't remove" the Auras
     /// of the second, as Pledge of Loyalty and Spectra Ward do ([CR 702.16n]): "This means that
     /// the specified Auras aren’t put into their owners’ graveyards as a state-based action. If
@@ -147,7 +153,7 @@ impl Protection {
     }
 
     /// Whether what it is from can change while the permanent has it: a value its permanent chose,
-    /// or the colors of objects. Oracle text says such a protection in a sentence, "this creature
+    /// or the colors or card types of objects. Oracle text says such a protection in a sentence, "this creature
     /// has protection from the chosen color", and any other as a keyword.
     pub const fn is_read_from_the_game(&self) -> bool {
         match self {
@@ -155,6 +161,7 @@ impl Protection {
             | Protection::ChosenName
             | Protection::ColorlessOrChosenColor
             | Protection::ArtifactOrChosenColor
+            | Protection::CardTypesOf(_)
             | Protection::ColorsOf(_) => true,
             Protection::From(filter) => filter.reads_chosen(),
             Protection::Sparing(from, _) => from.is_read_from_the_game(),
@@ -173,6 +180,7 @@ impl Protection {
             | Protection::ArtifactOrChosenColor
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn
+            | Protection::CardTypesOf(_)
             | Protection::ColorsOf(_) => (self, None),
         }
     }

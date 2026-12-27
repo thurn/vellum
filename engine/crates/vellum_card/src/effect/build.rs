@@ -22,6 +22,7 @@ mod replaced_draws;
 mod sacrifices;
 mod tokens;
 mod turn;
+mod typecycling;
 mod zones;
 
 pub use awaken::awaken_land;
@@ -39,6 +40,8 @@ pub use replaced_draws::replace_draws_until;
 pub use sacrifices::*;
 pub use tokens::*;
 pub use turn::*;
+pub(crate) use typecycling::is_typecycling_type;
+pub use typecycling::{TypecyclingSearch, typecycling_search};
 pub use zones::*;
 
 pub use crate::effect::during;

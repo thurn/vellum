@@ -111,7 +111,7 @@ pub use effect::{
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
 pub use facts::Quantities;
-pub use filter::{CombatSide, Filter, Stat, StatValue};
+pub use filter::{CombatSide, Filter, SharedQuality, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use iterate::OneAtATime;
@@ -160,7 +160,8 @@ pub mod prelude {
     };
     pub use crate::filter::{
         could_enchant, enchantable_by_all, nth_cast_by_its_caster, nth_cast_this_turn, two_colors,
-        with_any_counter, with_counter, with_counters_at_least, with_level_up,
+        with_any_counter, with_counter, with_counters_at_least, with_least, with_level_up,
+        with_modular,
     };
     pub use crate::mana::Rider;
     pub use crate::phrases::{

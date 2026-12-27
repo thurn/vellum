@@ -154,8 +154,9 @@ impl Filter {
     /// with the filter's source ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), as
     /// "whenever an opponent casts a Vampire spell with the same name as a card exiled with this
     /// enchantment", or with those of the cards in its caster's graveyard
-    /// ([`Filter::names_a_card_in_casters_graveyard`]), or its creature types with those of cards
-    /// in a graveyard of yours ([`Filter::shares_type_with_graveyard`]).
+    /// ([`Filter::names_a_card_in_casters_graveyard`]), its creature types with those of cards
+    /// in a graveyard of yours ([`Filter::shares_type_with_graveyard`]), or its color or mana
+    /// value with those of the cards exiled with the source ([`Filter::SharesOneOf`]).
     pub const fn compares_with_cards(&self) -> bool {
         if let Filter::SameNameAs(objects) = self {
             matches!(objects, crate::Objects::ExiledWithThis)
@@ -172,7 +173,7 @@ impl Filter {
             }
             false
         } else {
-            self.shares_type_with_graveyard().is_some()
+            self.shares_type_with_graveyard().is_some() || self.shares_with_exiled()
         }
     }
 
@@ -336,6 +337,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
@@ -362,6 +364,7 @@ impl Filter {
             | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
+            | Filter::Least(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::SharesCreatureTypeWith(_)
             | Filter::SharesColorWith(_)
@@ -385,6 +388,7 @@ impl Filter {
             | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasLevelUp
+            | Filter::HasModular
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

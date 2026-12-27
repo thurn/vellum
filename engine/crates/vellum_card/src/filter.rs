@@ -186,16 +186,16 @@ pub enum Filter {
     /// permanents of those types its controller controls, or tied for it: Kraven the Hunter's
     /// "a creature an opponent controls with the greatest power among creatures that player
     /// controls". A face-down creature and a token that copies nothing have mana value 0 (see
-    /// CR 202.3). A "dies" trigger reads it before the creature moves ([CR 603.10a]): "Some zone-change triggers look back in time. These are
-    /// leaves-the-battlefield abilities". So of creatures that die together, each tied for the
-    /// greatest passes. An object of none of the types, or off the battlefield, never does.
-    ///
-    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// CR 202.3). A "dies" trigger reads it before the creature moves (see CR 603.10a), so of
+    /// creatures that die together, each tied for the greatest passes. An object of none of the
+    /// types, or off the battlefield, never does.
     GreatestOfController(Stat, crate::Types),
     /// [`Filter::GreatestOfController`] with the least value instead of the greatest: Witch-king,
     /// Bringer of Ruin's "a creature with the least power among creatures they control". Tied
     /// permanents all pass, so a sacrifice lets their controller choose among them.
     LeastOfController(Stat, crate::Types),
+    /// Of the permanents with one of the first types and none of the second ([`with_least`]).
+    Least(Stat, crate::Types, crate::Types),
     /// Shares a creature type with some permanent the inner filter accepts, read for the same
     /// "you": Radagast the Brown's "a creature card that doesn't share a creature type with a
     /// creature you control", under [`Filter::Not`]. Creatures and kindreds share their creature
@@ -639,17 +639,15 @@ pub enum Filter {
     HasUnearth,
     /// Has level up ([`with_level_up`]).
     HasLevelUp,
-    /// Has a cycling ability ([CR 702.29a]): "Cycling is an activated ability that functions only
-    /// while the card with cycling is in a player's hand." Typecycling is one too (see CR 702.29f).
+    /// Has modular ([`with_modular`]).
+    HasModular,
+    /// Has a cycling ability (see CR 702.29a), or typecycling, which is one (see CR 702.29f).
     /// It is read as [`Filter::HasUnearth`] is, with a cycling ability that an effect gives a card,
     /// in any zone: the ability exists where it can't be activated. Zenith Flare's "cards with a
     /// cycling ability in your graveyard".
-    ///
-    /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
     HasCycling,
     /// Has mutate (see CR 702.140a), read as [`Filter::HasDisguise`] is, and of a spell whether or
-    /// not it was cast for its mutate cost. Pollywog Symbiote's "creature spell ... if it has
-    /// mutate".
+    /// not it was cast for its mutate cost, as Pollywog Symbiote asks.
     HasMutate,
     /// Has awaken (see CR 702.113a), read as [`Filter::HasMutate`] is. Halimar Tidecaller.
     HasAwaken,
@@ -816,6 +814,8 @@ pub enum Filter {
     /// left the battlefield is read as last known (see CR 608.2h). Only a resolution reads it, and
     /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
+    /// Has one of these qualities in common with one of these objects ([`SharedQuality`]).
+    SharesOneOf(&'static &'static [SharedQuality], &'static crate::Objects),
     /// Could be every target of this spell: "that spell could target" (see CR 707.10c).
     CouldBeTargetedBy(&'static crate::Objects),
     /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).
@@ -846,9 +846,11 @@ mod damaged;
 mod last_known;
 mod other_auras;
 mod queries;
+mod shared_quality;
 mod source_quality;
 pub mod stat;
 
 pub use builders::*;
 pub use combat_side::CombatSide;
+pub use shared_quality::SharedQuality;
 pub use stat::{Stat, StatValue};

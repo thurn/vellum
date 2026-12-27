@@ -1,11 +1,12 @@
-//! What an object shares with another: a creature type or a land type, and the permanents that a
-//! filter compares it with.
+//! What an object shares with another: a creature type, a land type, a color or a mana value, and
+//! the permanents that a filter compares it with.
 //!
 //! Implements: none. Reads the subtypes of objects for the filters of its parent module.
 
-use vellum_card::Words;
+use vellum_card::{SharedQuality, Stat, Words};
 
 use super::{Evaluate, Filter};
+use crate::bitboard::Bitboard;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
 use crate::state::State;
@@ -26,6 +27,29 @@ pub(super) fn compared<L: Layout>(
     s.battlefield()
         .iter()
         .any(|&p| other.matches_wide(s, t, p, you, words, wide) && shares(p))
+}
+
+/// Whether the object in `slot` has one of `qualities` in common with one of `others`
+/// ([`Filter::SharesOneOf`]). Each object has what it has in the zone it is in, so a split card in
+/// exile has the colors and the mana value of both its halves (see CR 709.4b), and a spell on the
+/// stack has its announced X (see CR 202.3e). Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+pub fn shares_one_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    qualities: &[SharedQuality],
+    others: Bitboard<L::Slot>,
+) -> bool {
+    others.iter().any(|other| {
+        qualities.iter().any(|quality| match quality {
+            SharedQuality::Color => s.colors(t, slot).intersects(s.colors(t, other)),
+            SharedQuality::ManaValue => {
+                s.filter_stat(t, slot, Stat::ManaValue) == s.filter_stat(t, other, Stat::ManaValue)
+            }
+        })
+    })
 }
 
 /// Whether the object in `slot` shares a creature type with the filter's source, whose slot

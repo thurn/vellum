@@ -5,12 +5,12 @@ use super::Kind;
 use crate::CastNumber;
 use crate::characteristics::Types;
 use crate::effect::{Objects, Players};
-use crate::filter::{Filter, Stat};
+use crate::filter::{Filter, SharedQuality, Stat};
 use crate::ids::Zone;
 use crate::render::Ctx;
 use crate::render::conditions::without_you;
 use crate::render::words::with_article;
-use crate::render::words::{number, ordinal};
+use crate::render::words::{list, number, ordinal};
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -81,6 +81,14 @@ impl Ctx {
         } else if let Filter::Greatest(stat, _) = filter {
             // The noun says which permanents: "each creature with the greatest mana value".
             format!("with the greatest {}", stat_name(stat))
+        } else if let Filter::Least(stat, ..) = filter {
+            // Oracle text says "the lowest mana value" and "the least power".
+            let least = if stat == Stat::ManaValue {
+                "lowest"
+            } else {
+                "least"
+            };
+            format!("with the {least} {}", stat_name(stat))
         } else {
             "that was cast".to_owned()
         }
@@ -157,6 +165,18 @@ impl Ctx {
         let comma = if words.len() > 1 { "," } else { "" };
         with_article(&format!("{}{comma} or {last}", words.join(", ")))
     }
+}
+
+/// What a [`Filter::SharesOneOf`] compares: "a color or mana value".
+pub(super) fn shared_qualities(qualities: &[SharedQuality]) -> String {
+    let names: Vec<String> = qualities
+        .iter()
+        .map(|quality| match quality {
+            SharedQuality::Color => "color".to_owned(),
+            SharedQuality::ManaValue => "mana value".to_owned(),
+        })
+        .collect();
+    with_article(&list(&names, "or"))
 }
 
 /// What the text calls `stat`.

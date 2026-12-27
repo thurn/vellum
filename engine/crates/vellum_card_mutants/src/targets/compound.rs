@@ -1,6 +1,6 @@
 //! Neighbours of compound filters (`All`, `AnyOf`, `Not`).
 
-use vellum_card::Filter;
+use vellum_card::{Filter, Objects, SharedQuality};
 
 use super::super::{Neighbours, leak, leak_slice, node_what, record, what};
 use super::{Scope, parts_with};
@@ -132,6 +132,7 @@ pub(super) fn not_parts(
                 | Filter::SameNameAsSpellCastThisTurn
                 | Filter::GreatestOfController(..)
                 | Filter::LeastOfController(..)
+                | Filter::Least(..)
                 | Filter::SharesNameWithAnother(_)
                 | Filter::SharesCreatureTypeWith(_)
                 | Filter::SharesColorWith(_)
@@ -150,4 +151,22 @@ pub(super) fn not_parts(
         out.push((format!("not {name}"), Filter::Not(leak(changed))));
     }
     out
+}
+
+/// The neighbours of `filter`, a [`Filter::SharesOneOf`] of `qualities`: one that asks for each
+/// quality alone, and one that asks for none of them.
+pub(super) fn shared_parts(
+    filter: Filter,
+    qualities: &'static [SharedQuality],
+    with: &'static Objects,
+) -> Neighbours<Filter> {
+    (qualities.iter())
+        .filter(|_| qualities.len() > 1)
+        .map(|one| {
+            let alone: &'static [SharedQuality] = std::slice::from_ref(one);
+            let only = Filter::SharesOneOf(Box::leak(Box::new(alone)), with);
+            (format!("shares {one:?} alone"), only)
+        })
+        .chain([("shares nothing".to_owned(), Filter::Not(leak(filter)))])
+        .collect()
 }
