@@ -381,7 +381,7 @@ pub(crate) fn instruction<L: Layout>(
 /// a graveyard for Spellweaver Volute), if it may enchant it and isn't already attached there.
 /// Uses `unattach` + `arrive` so `vellum_kernel` needs no new mutator here; `unattach` marks
 /// `derived_dirty` as `arrive` asserts, and the Aura's tapped state, face, controller, and counters
-/// are preserved. Note: `arrive` does not assign a new timestamp (CR 613.7e); that requires a
+/// are preserved. Note: `arrive` does not assign a new timestamp (see CR 613.7e); that requires a
 /// `State::attach_to_card` helper in `vellum_kernel` in a follow-up.
 #[cold]
 #[inline(never)]

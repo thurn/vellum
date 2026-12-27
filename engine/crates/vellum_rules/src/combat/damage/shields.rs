@@ -155,7 +155,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             continuous::start(game, resolution, effect, players_duration)?;
         }
         // A shield for an amount or a chosen-source `IF_PREVENTED` shield keeps what it does
-        // itself (see CR 615.5, CR 615.7); only one for the next time has a reflexive ability
+        // itself (see CR 615.5, see CR 615.7); only one for the next time has a reflexive ability
         // wait for it.
         if let Some(then) = then
             && !matches!(limit, ShieldLimit::Next(_))
