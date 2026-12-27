@@ -34,9 +34,7 @@ pub(super) fn reselect<L: Layout>(
         else {
             continue;
         };
-        let excluded_player = |player| {
-            matches!(excluding, Filter::Whose(players) if filter::is_for(players, player, you))
-        };
+        let excluded_player = |player| matches!(excluding, Filter::Whose(players) if filter::is_for(players, player, you));
         let excluded_object = |s: &State<_>, slot| {
             s.permanent_at(slot).is_some()
                 && excluding.matches_x(s, game.table, slot, you, &words, 0)
