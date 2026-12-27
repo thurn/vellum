@@ -391,6 +391,7 @@ impl Ability {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::BecomesDay

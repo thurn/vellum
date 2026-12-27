@@ -21,8 +21,10 @@ use crate::event::{ReplacementKind, Replaces};
 use crate::filter::reads;
 
 mod damage;
+mod draw;
 
 use damage::damage_match;
+pub use draw::{Instead, instead_of_drawing, replaces_draws};
 
 /// Why the engine cannot apply a replacement effect: the part of it no code reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,60 +45,6 @@ fn reads_players(players: Players) -> Result<(), Unreplaced> {
     } else {
         Err(Unreplaced::Players)
     }
-}
-
-/// What a replacement of a draw has happen instead, as the engine does it.
-#[derive(Clone, Copy, Debug)]
-pub enum Instead {
-    /// These players win the game.
-    Win(Players),
-    /// These players lose the game.
-    Lose(Players),
-    /// The ability's body is carried out, as a resolution carries out instructions, with
-    /// "that player" the player who would have drawn: "that player discards a card instead".
-    Instructions,
-}
-
-/// What `ability`, a replacement of draws ([`Replaced::Draw`]), has happen instead of a draw,
-/// or why the engine cannot do it. The players are read for the permanent's controller
-/// ([`crate::filter::is_for`]).
-pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
-    let (instead, players) = match ability.body() {
-        Behavior::Data(&Effect::WinGame(players)) => (Instead::Win(players), players),
-        Behavior::Data(&Effect::LoseGame(players)) => (Instead::Lose(players), players),
-        Behavior::Data(_) => return Ok(Instead::Instructions),
-        Behavior::Custom(_) => return Err(Unreplaced::Instead),
-    };
-    match players {
-        Players::You | Players::EachOpponent | Players::EachPlayer => Ok(instead),
-        Players::Target(_)
-        | Players::ControllerOf(_)
-        | Players::OwnerOf(_)
-        | Players::Enchanted
-        | Players::ThatPlayer
-        | Players::DefendingPlayer
-        | Players::GiftRecipient
-        | Players::Chosen
-        | Players::MostLife
-        | Players::Who(..)
-        | Players::SubgameNonwinners
-        | Players::Unable
-        | Players::OpponentsUnable
-        | Players::SacrificedThisWay
-        | Players::DamagedThisWay
-        | Players::Unpaid
-        | Players::DidntDiscard(_)
-        | Players::DealtCombatDamageByThisThisTurn
-        | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou
-        | Players::EachOther(_) => Err(Unreplaced::Players),
-    }
-}
-
-/// Whether `ability` replaces draws.
-#[inline]
-pub fn replaces_draws(ability: &Ability) -> bool {
-    ability.replaces_draws()
 }
 
 /// How many permanents already on the battlefield the face chooses as it enters.
@@ -492,10 +440,13 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Mill;
             }
-            (Replaced::GainLife(players), rewrite @ (Rewrite::Multiply(2..) | Rewrite::Plus(1..))) => {
+            (
+                Replaced::GainLife(players),
+                rewrite @ (Rewrite::Multiply(2..) | Rewrite::Plus(1..) | Rewrite::LoseThatMuchLife),
+            ) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::LifeGain;
-                if let Rewrite::Plus(_) = rewrite {
+                if matches!(rewrite, Rewrite::Plus(_) | Rewrite::LoseThatMuchLife) {
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
@@ -768,6 +719,7 @@ fn kinds(
                 | Rewrite::NoteLifeTotal
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

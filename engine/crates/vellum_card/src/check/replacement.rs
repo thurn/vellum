@@ -46,6 +46,7 @@ impl Scope<'_> {
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

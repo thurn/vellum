@@ -432,6 +432,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Plus(_)
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::LoseThatMuchLife
             | Rewrite::OneThenChangeRule
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }

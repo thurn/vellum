@@ -95,6 +95,7 @@ impl Ctx {
                 | Replaced::RollDie(_),
                 Rewrite::Plus(_)
                 | Rewrite::Multiply(_)
+                | Rewrite::LoseThatMuchLife
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest,
             )
@@ -612,6 +613,7 @@ impl Ctx {
                 | Rewrite::Also
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::LoseThatMuchLife
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)

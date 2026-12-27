@@ -188,6 +188,19 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would gain life, that player loses that much life instead." (Tainted Remedy).
+    /// Replaces each life gain event with a life loss of the same amount ([CR 614.1a],
+    /// [CR 616.1]).
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    pub const fn lose_instead_of_gain(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite: Rewrite::LoseThatMuchLife,
+        }
+    }
+
     /// "If you would put one or more [kind] counters on [a permanent the filter accepts], put
     /// [rewrite] on it instead" (Prairie Dog): whatever has you put them, an effect, a cost or a
     /// rule, and on a permanent that you would have enter with them too ([CR 122.6]): "This refers

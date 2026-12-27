@@ -16,6 +16,9 @@ pub(in crate::replacement) enum Change {
     /// Transform the source and set its controller's life total. Which source matters
     /// even if two replacements give the same number.
     TransformAndSetLife(u8),
+    /// Replaces a life gain event with losing that much life instead
+    /// ([`Rewrite::LoseThatMuchLife`]).
+    LoseThatMuchLife,
     /// Multiplies by N the counts of the tokens with one of these types
     /// ([`vellum_card::Replacement::multiplies_tokens_of`]).
     MultiplyOf(u8, Types),
@@ -57,6 +60,7 @@ impl Change {
             Change::Halve => N::try_from_u64(n.to_u64() / 2).ok_or(Full::here()),
             Change::One => Ok(N::ONE),
             Change::TransformAndSetLife(_)
+            | Change::LoseThatMuchLife
             | Change::PlusToken(_)
             | Change::PlusEach(_)
             | Change::Replace(..)
@@ -70,6 +74,7 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::LoseThatMuchLife => Some(Change::LoseThatMuchLife),
             Rewrite::HalveRoundedDown => Some(Change::Halve),
             Rewrite::Minus(n) => Some(Change::Minus(n)),
             Rewrite::OneThenChangeRule => Some(Change::One),

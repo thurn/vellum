@@ -48,6 +48,7 @@ impl Count {
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::LoseThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

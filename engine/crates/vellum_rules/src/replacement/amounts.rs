@@ -51,13 +51,25 @@ pub(crate) fn cards_milled<L: Layout>(
     })
 }
 
+/// What remains of a proposed life gain after replacement effects apply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LifeGain<Life> {
+    /// The player still gains this much life.
+    Gain(Life),
+    /// A replacement effect ([`Rewrite::LoseThatMuchLife`]) turned the gain into losing this much
+    /// life instead (see [CR 614.6]): "If an event is replaced, it never happens."
+    ///
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    Lose(Life),
+}
+
 /// The life `player` gains where something would have them gain `amount`, as `events` separate
 /// gains of equal size at once ([`Replacement::multiplies_life_gained`],
-/// [`Replacement::plus_life_gained`]). Each source that would have a player gain life
-/// is an event of its own, damage dealt by a source with lifelink among them (see
-/// [CR 119.10]): "Such abilities are treated as though they are written, “If a source would
-/// cause [a player] to gain life, . . . .” If a player gains 0 life, no life gain event would
-/// occur, and these effects won’t apply."
+/// [`Replacement::plus_life_gained`], [`Replacement::lose_instead_of_gain`]). Each source that
+/// would have a player gain life is an event of its own, damage dealt by a source with lifelink
+/// among them (see [CR 119.10]): "Such abilities are treated as though they are written, “If a
+/// source would cause [a player] to gain life, . . . .” If a player gains 0 life, no life gain
+/// event would occur, and these effects won’t apply."
 ///
 /// [CR 119.10]: https://yawgatog.com/resources/magic-rules/#R11910
 #[inline]
@@ -66,9 +78,9 @@ pub(crate) fn life_gained<L: Layout>(
     player: Seat,
     amount: L::Life,
     events: L::Count,
-) -> Result<L::Life, Full> {
+) -> Result<LifeGain<L::Life>, Full> {
     if !(game.table.replaces_any()).replaces(ReplacementKind::LifeGain) || amount <= L::Life::ZERO {
-        return Ok(amount);
+        return Ok(LifeGain::Gain(amount));
     }
     gained(game, player, amount, events)
 }
@@ -76,11 +88,14 @@ pub(crate) fn life_gained<L: Layout>(
 /// [`life_gained`] in a game with a card that replaces life gains. Each effect applies once to
 /// each event ([CR 614.5]): "A replacement effect doesn't invoke itself repeatedly; it gets only
 /// one opportunity to affect an event", so an effect that adds adds once for each of `events`.
-/// Where one multiplies and another adds, the player gaining the life chooses which applies
-/// first ([CR 616.1], [`tokens::choose`]). The events of one call are alike, so one order serves
-/// all of them.
+/// Where one multiplies and another adds, or one replaces the gain with life loss
+/// ([`Rewrite::LoseThatMuchLife`]), the player gaining the life chooses which applies first
+/// ([CR 616.1], [`tokens::choose`]). Once a gain is replaced with life loss, it is no longer a
+/// life gain event, so no remaining life-gain replacement applies to it (see [CR 614.6]). The
+/// events of one call are alike, so one order serves all of them.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 #[cold]
 #[inline(never)]
@@ -89,7 +104,7 @@ fn gained<L: Layout>(
     player: Seat,
     amount: L::Life,
     events: L::Count,
-) -> Result<L::Life, Full> {
+) -> Result<LifeGain<L::Life>, Full> {
     layers::refresh(game.state, game.table, game.sink)?;
     let mut life = amount.to_i64();
     let mut applied = tokens::Applied::<L>::default();
@@ -98,9 +113,16 @@ fn gained<L: Layout>(
         let Some(next) =
             tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
         else {
-            return L::Life::try_from_i64(life).ok_or_else(Full::here);
+            return L::Life::try_from_i64(life)
+                .map(LifeGain::Gain)
+                .ok_or_else(Full::here);
         };
         applied.push(Some(next.from))?;
+        if next.change == Change::LoseThatMuchLife {
+            return L::Life::try_from_i64(life)
+                .map(LifeGain::Lose)
+                .ok_or_else(Full::here);
+        }
         life = match next.change {
             // No life gain has types.
             Change::Multiply(times) | Change::MultiplyOf(times, _) => {
@@ -116,7 +138,8 @@ fn gained<L: Layout>(
             | Change::Replace(..)
             | Change::Instead(_)
             | Change::CreateInstead(..)
-            | Change::TransformAndSetLife(_) => Some(life),
+            | Change::TransformAndSetLife(_)
+            | Change::LoseThatMuchLife => Some(life),
         }
         .ok_or_else(Full::here)?;
     }
@@ -144,6 +167,7 @@ pub(crate) fn life_to_gain<L: Layout>(
     let (mut more, mut times) = (0_i64, 1_i64);
     for found in gain_changes(s, t, player, &[])?.iter().flatten() {
         match found.change {
+            Change::LoseThatMuchLife => return Ok(0),
             Change::Multiply(n) | Change::MultiplyOf(n, _) => {
                 times = times.checked_mul(n.into()).ok_or_else(Full::here)?;
             }
@@ -164,9 +188,10 @@ pub(crate) fn life_to_gain<L: Layout>(
         .ok_or_else(Full::here)
 }
 
-/// Whether the order of the effects on the battlefield that change life gains never matters: all
-/// of them multiply, or all of them add. Then no player is asked for one, and several gains may be
-/// applied together ([`life_gained`] with more than one event).
+/// Whether the order of the effects on the battlefield that change life gains never matters and
+/// none turns a gain into life loss: all of them multiply, or all of them add. Then no player is
+/// asked for an order, and several gains may be applied together ([`life_gained`] with more than
+/// one event).
 pub(crate) fn gains_in_any_order<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     if !t.replaces_any().replaces(ReplacementKind::LifeGainPlus) {
         return true;
@@ -175,13 +200,20 @@ pub(crate) fn gains_in_any_order<L: Layout>(s: &State<L>, t: &GameTable) -> bool
         Replacement {
             replaces: Replaced::GainLife(_),
             rewrite,
-        } => Some(matches!(rewrite, Rewrite::Plus(_))),
+        } => Some(if matches!(rewrite, Rewrite::Multiply(_)) {
+            0u8
+        } else if matches!(rewrite, Rewrite::Plus(_)) {
+            1u8
+        } else {
+            2u8
+        }),
         _ => None,
     };
-    let mut adds =
-        super::replacements(s, t, ReplacementKind::LifeGain, pick).map(|(.., adds)| adds);
-    adds.next()
-        .is_none_or(|first| adds.all(|other| other == first))
+    let mut kinds =
+        super::replacements(s, t, ReplacementKind::LifeGain, pick).map(|(.., kind)| kind);
+    kinds
+        .next()
+        .is_none_or(|first| first != 2 && kinds.all(|other| other == first))
 }
 
 /// The effects on the battlefield that change a life gain of `player` and are not among

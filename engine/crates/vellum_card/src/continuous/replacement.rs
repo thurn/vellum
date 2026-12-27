@@ -615,6 +615,8 @@ pub enum Rewrite {
     NoteLifeTotal,
     /// Transform and set your life total, then lose if this permanent failed to transform.
     TransformAndSetLifeOrLose(u8),
+    /// Replace that gain with the same amount of life loss for its recipient.
+    LoseThatMuchLife,
     /// Exile this source first, then set the affected player's life total to the given amount.
     ExileSourceAndSetLife(&'static Amount),
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be

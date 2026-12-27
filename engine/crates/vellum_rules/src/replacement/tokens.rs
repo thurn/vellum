@@ -333,14 +333,8 @@ fn replaced<L: Layout>(
                 || (added.iter()).any(|&(token, _)| kind_added(t, token).is(t, of))
         };
         let found = candidates(game.state(), t, controller, &creates, applied.as_slice())?;
-        let Some(c) = choose(
-            game.state,
-            game.table,
-            game.sink,
-            controller,
-            found.as_slice(),
-        )?
-        else {
+        let (s, t, k) = (&mut *game.state, game.table, &mut *game.sink);
+        let Some(c) = choose(s, t, k, controller, found.as_slice())? else {
             break;
         };
         applied.push(Some(c.from))?;
@@ -423,7 +417,11 @@ fn replaced<L: Layout>(
                 }
             }
             // No effect creates fewer tokens, or one in place of several.
-            Change::Minus(_) | Change::Halve | Change::One | Change::TransformAndSetLife(_) => {}
+            Change::Minus(_)
+            | Change::Halve
+            | Change::One
+            | Change::TransformAndSetLife(_)
+            | Change::LoseThatMuchLife => {}
         }
     }
     Ok(())
@@ -671,6 +669,7 @@ pub(super) fn choose_ordered<L: Layout>(
         && (!has_mul || !has_plus)
         && alike(all(Change::One))
         && alike(all(Change::Halve))
+        && alike(all(Change::LoseThatMuchLife))
     {
         return Ok(found().next());
     }

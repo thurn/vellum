@@ -75,9 +75,23 @@ fn gain_events<L: Layout>(
             return Ok(());
         }
     }
-    // "If you would gain life, you gain twice that much life instead", or that much plus 1, after
-    // the test of whether the player can gain life at all (CR 119.7).
-    let amount = crate::replacement::life_gained(game, player, amount, events)?;
+    // "If you would gain life, you gain twice that much life instead", that much plus 1, or
+    // "that player loses that much life instead", after the test of whether the player can gain
+    // life at all (CR 119.7).
+    let amount = match crate::replacement::life_gained(game, player, amount, events)? {
+        crate::replacement::LifeGain::Gain(amount) => amount,
+        crate::replacement::LifeGain::Lose(amount) => {
+            if events <= L::Count::ONE {
+                return lose(game, player, amount);
+            }
+            let count = events.to_i64();
+            let each = L::Life::try_from_i64(amount.to_i64() / count).ok_or_else(Full::here)?;
+            for _ in 0..count {
+                lose(game, player, each)?;
+            }
+            return Ok(());
+        }
+    };
     let e = game.state.gain_life(player, amount)?;
     let first = rules && !game.state.turn_flagged(TurnFlag::LifeGained, player);
     if rules && amount > L::Life::ZERO {

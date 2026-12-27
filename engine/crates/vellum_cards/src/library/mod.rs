@@ -201,6 +201,7 @@ mod library_statics;
 pub mod life;
 pub mod life_causes;
 mod life_for_colors;
+mod life_gain_loss;
 pub mod linked;
 pub mod linked_emblems_and_wishes;
 mod linked_exile_faces;
@@ -763,6 +764,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
     watch_clauses::BY_CARD,
+    life_gain_loss::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

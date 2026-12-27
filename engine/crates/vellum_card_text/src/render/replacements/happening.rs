@@ -40,6 +40,15 @@ impl Ctx {
                 let (who, they) = self.who_would(players);
                 format!("if {who} would gain life, {they} gain that much life plus {n} instead")
             }
+            (Replaced::GainLife(players), Rewrite::LoseThatMuchLife) => {
+                let (who, they) = self.who_would(players);
+                let (player, loses) = if they == "you" {
+                    ("you", "lose")
+                } else {
+                    ("that player", "loses")
+                };
+                format!("if {who} would gain life, {player} {loses} that much life instead")
+            }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) => {
                 let (who, they) = self.who_would(players);
                 let times = times(n);

@@ -1,0 +1,62 @@
+//! Replacement of draws: whether the engine handles what happens instead directly or as
+//! instructions ([`instead_of_drawing`]).
+//!
+//! Implements: none. Checks whether the engine supports a draw replacement effect definition.
+
+use vellum_card::{Ability, Behavior, Effect, Players};
+
+use super::Unreplaced;
+
+/// What a replacement of a draw has happen instead, as the engine does it.
+#[derive(Clone, Copy, Debug)]
+pub enum Instead {
+    /// These players win the game.
+    Win(Players),
+    /// These players lose the game.
+    Lose(Players),
+    /// The ability's body is carried out, as a resolution carries out instructions, with
+    /// "that player" the player who would have drawn: "that player discards a card instead".
+    Instructions,
+}
+
+/// What `ability`, a replacement of draws ([`vellum_card::Replaced::Draw`]), has happen instead of
+/// a draw, or why the engine cannot do it. The players are read for the permanent's controller
+/// ([`crate::filter::is_for`]).
+pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
+    let (instead, players) = match ability.body() {
+        Behavior::Data(&Effect::WinGame(players)) => (Instead::Win(players), players),
+        Behavior::Data(&Effect::LoseGame(players)) => (Instead::Lose(players), players),
+        Behavior::Data(_) => return Ok(Instead::Instructions),
+        Behavior::Custom(_) => return Err(Unreplaced::Instead),
+    };
+    match players {
+        Players::You | Players::EachOpponent | Players::EachPlayer => Ok(instead),
+        Players::Target(_)
+        | Players::ControllerOf(_)
+        | Players::OwnerOf(_)
+        | Players::Enchanted
+        | Players::ThatPlayer
+        | Players::DefendingPlayer
+        | Players::GiftRecipient
+        | Players::Chosen
+        | Players::MostLife
+        | Players::Who(..)
+        | Players::SubgameNonwinners
+        | Players::Unable
+        | Players::OpponentsUnable
+        | Players::SacrificedThisWay
+        | Players::DamagedThisWay
+        | Players::Unpaid
+        | Players::DidntDiscard(_)
+        | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
+        | Players::OpponentsWhoAttackedYou
+        | Players::EachOther(_) => Err(Unreplaced::Players),
+    }
+}
+
+/// Whether `ability` replaces draws.
+#[inline]
+pub fn replaces_draws(ability: &Ability) -> bool {
+    ability.replaces_draws()
+}
