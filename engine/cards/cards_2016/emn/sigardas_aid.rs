@@ -29,11 +29,11 @@ pub static CARD: CardDef = Printed::SigardasAid
             when: When::AsInstant,
         }),
         Ability::triggered(&TRIGGER_0)
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            creature_you_control(),
-        ))
-        .effect(&may(you(), &attach(that_card(), target()))),
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                creature_you_control(),
+            ))
+            .effect(&may(you(), &attach(that_card(), target()))),
     ])
     .wordings(&[Wording::of(1).refers(&[(0, Reference::It)])])
     .card();

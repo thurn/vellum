@@ -16,23 +16,22 @@ static ZOMBIE: CardDef = Token::ZombieTokenB22.card();
 
 pub static EMBLEM: CardDef = card(
     "Liliana, the Last Hope Emblem",
-    &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::End,
-        Players::You,
-    ))
-    .where_x()
-    .effect(&create_tokens_arriving(
-        you(),
-        &ZOMBIE,
-        Amount::Plus(
-            2,
-            &Amount::Count(&permanents(Filter::All(&[
-                Filter::Subtype(Subtype::Zombie),
-                Filter::Whose(&Players::You),
-            ]))),
-        ),
-        Arrival::NONE,
-    ))])],
+    &[Face::EMPTY.abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .where_x()
+            .effect(&create_tokens_arriving(
+                you(),
+                &ZOMBIE,
+                Amount::Plus(
+                    2,
+                    &Amount::Count(&permanents(Filter::All(&[
+                        Filter::Subtype(Subtype::Zombie),
+                        Filter::Whose(&Players::You),
+                    ]))),
+                ),
+                Arrival::NONE,
+            )),
+    ])],
 )
 .creating(&[&ZOMBIE]);
 

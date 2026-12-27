@@ -11,7 +11,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Displace
     .abilities(&[Ability::spell()
-        .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature_you_control()))
+        .target(&TargetSpec::up_to(
+            2,
+            TargetKind::Permanent,
+            creature_you_control(),
+        ))
         .effect(&sequence(&[
             exile(target()),
             put_onto_battlefield(&onto_battlefield(those())),
