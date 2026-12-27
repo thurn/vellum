@@ -354,6 +354,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
+        | Governed::CombatCostOn(_, _)
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

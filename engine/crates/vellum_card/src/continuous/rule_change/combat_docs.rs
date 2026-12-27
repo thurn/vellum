@@ -189,6 +189,16 @@
 //! as Archangel of Tithes says it while it is attacking. The cost can include generic mana and
 //! single colored or colorless symbols.
 //!
+//! # `CombatCostOn`
+//!
+//! "[Objects] can't attack or block unless its controller pays [cost]": a cost paid once for
+//! each matching creature declared as an attacker (whatever it attacks, including a
+//! planeswalker or battle) or as a blocker ([CR 508.1h], [CR 509.1d]). Creatures put onto the
+//! battlefield attacking are not declared and pay nothing. Requirements to attack or block
+//! with that creature are waived because a player cannot be forced to pay a cost to satisfy
+//! them ([CR 508.1d], [CR 509.1c]). Made with [`When::AsUsual`] for "you" with
+//! [`Objects::AttachedTo`], as Oppressive Rays says.
+//!
 //! # `ChooseBlocks`
 //!
 //! "You choose how those creatures block": the named player makes every choice of a declaration of

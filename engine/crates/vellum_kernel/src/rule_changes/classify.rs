@@ -624,6 +624,7 @@ impl RuleKind {
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
+                | Governed::CombatCostOn(_, _)
                 | Governed::ChooseBlocks(_),
                 _,
             ) => of_combat(rule),

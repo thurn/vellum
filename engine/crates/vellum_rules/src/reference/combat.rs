@@ -27,7 +27,8 @@ use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
-    add_checked, attack_cost, attack_cost_of, combat_rules_for, combat_rules_on, defender_stops,
+    add_checked, attack_cost, attack_cost_of, combat_cost_on, combat_rules_for, combat_rules_on,
+    defender_stops,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
@@ -324,6 +325,7 @@ impl Prices {
             if let Some(target) = s.object(slot).attack_target() {
                 owed = add_checked(owed, attack_cost_of(s, t, target).ok()?).ok()?;
             }
+            owed = add_checked(owed, combat_cost_on(s, t, slot).ok()?).ok()?;
         }
         Some(Prices { players, owed })
     }
@@ -341,6 +343,7 @@ impl Prices {
         let barred = combat::attackable::barred(s, t, slot);
         let may_attack =
             |player| s.defending_players().contains(player) && !barred.players.contains(player);
+        let on = combat_cost_on(s, t, slot).ok()?;
         let mut costs: Vec<ManaCost> = Vec::new();
         let mut limited: Vec<Place<L>> = Vec::new();
         for (slot, d) in s.permanents_with_derived() {
@@ -348,13 +351,17 @@ impl Prices {
                 if combat::battles::attackable(s, slot)
                     && !(s.protector(slot)).is_some_and(|player| barred.protectors.contains(player))
                 {
-                    costs.push(ManaCost::NONE);
+                    costs.push(on);
                 }
             } else if d.types.contains(Types::PLANESWALKER)
                 && may_attack(d.controller)
                 && !combat::cant_be_attacked(s, t, slot)
             {
-                let cost = attack_cost_of(s, t, AttackTarget::Planeswalker(slot)).ok()?;
+                let cost = add_checked(
+                    attack_cost_of(s, t, AttackTarget::Planeswalker(slot)).ok()?,
+                    on,
+                )
+                .ok()?;
                 if let Some(room) = combat::room(s, t, slot) {
                     limited.push((cost, Some((slot, room))));
                 } else if !costs.contains(&cost) {
@@ -365,6 +372,7 @@ impl Prices {
         for &(_, cost) in
             (self.players.iter()).filter(|&&(p, _)| may_attack(p) && !barred.alone.contains(p))
         {
+            let cost = add_checked(cost, on).ok()?;
             if !costs.contains(&cost) {
                 costs.push(cost);
             }

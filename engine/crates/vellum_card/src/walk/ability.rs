@@ -698,6 +698,7 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
+            | Governed::CombatCostOn(objects, _)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackItsOwner(objects) => {
                 objects.walk(visit);

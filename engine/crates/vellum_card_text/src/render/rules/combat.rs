@@ -117,6 +117,11 @@ impl Ctx {
                 "creatures can't block unless their controller pays {} for each of those creatures",
                 mana_text(cost)
             ),
+            Governed::CombatCostOn(objects, cost) => format!(
+                "{} can't attack or block unless its controller pays {}",
+                self.objects(objects),
+                mana_text(cost)
+            ),
             Governed::ChooseBlocks(chooser) => self.chooses_blocks(chooser),
             Governed::SpellCap { .. }
             | Governed::CastSpells(_)

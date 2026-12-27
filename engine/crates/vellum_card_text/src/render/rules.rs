@@ -583,6 +583,7 @@ impl Ctx {
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostPart { .. }
             | Governed::BlockCost(_)
+            | Governed::CombatCostOn(_, _)
             | Governed::ChooseBlocks(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {

@@ -272,6 +272,9 @@ pub(super) fn always_pays<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Result<bool, Full> {
+    if !combat_rules::combat_cost_on(s, t, slot)?.is_zero() {
+        return Ok(true);
+    }
     let barred = barred(s, t, slot);
     if barred.unattackable().is_empty()
         || t.rules_of(RuleKind::AttackCost).is_empty()

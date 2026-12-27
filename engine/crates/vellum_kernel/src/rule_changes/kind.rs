@@ -197,6 +197,12 @@ pub enum RuleKind {
     ///
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     BlockCost,
+    /// The creature this is about can't attack or block unless its controller pays a cost
+    /// ([`vellum_card::Governed::CombatCostOn`], see [CR 508.1h], see [CR 509.1d]).
+    ///
+    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    CombatCostOn,
     /// Each attacker assigned to this blocker must pass its filter (see [CR 509.1b]).
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b

@@ -14,8 +14,8 @@ from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
 from .xmage_combat_costs import (
-    attack_costs,
-    block_costs,
+    costs_to_attack,
+    costs_to_block,
     return_to_attack,
 )
 from .casting_facts import GRANTED_HARMONIZE
@@ -565,13 +565,6 @@ class Combat:
         self.required: dict[int, dict[str, str]] = {}
         self.trampled: set[int] = set()
 
-    def attack_costs(self, export: Exporter, seat: int, planeswalker: bool) -> int:
-        """How many costs XMage asks about for a creature attacking the player in `seat`, or a
-        `planeswalker` they control."""
-        players = cast(list[Json], export.setup.get("players", []))
-        field = players[seat].get("battlefield", []) if seat < len(players) else []
-        return attack_costs(self.faces.oracle, cast(list[Json], field), planeswalker)
-
     def has_banding(self, card: str) -> bool:
         return bool(re.search(r"^Banding\b", self.faces.oracle.get(card, ""), re.M))
 
@@ -685,7 +678,7 @@ class Combat:
         seats = [s for s in range(len(PLAYERS)) if export.player(s) == defender]
         # A planeswalker is named instead, and is the other player's in a game of two.
         seat = seats[0] if seats else int(action["player"] == 0)
-        costs = self.attack_costs(export, seat, planeswalker=not seats)
+        costs = costs_to_attack(export, self.faces.oracle, seat, not seats, card)
         if costs and export.payments.asks_mana_type(who):
             raise Unsupported(
                 "an attack cost paid from sources XMage chooses, one of which asks "
@@ -773,7 +766,7 @@ class Combat:
             export.emit(
                 f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
             )
-        for _ in range(block_costs(self.faces.oracle, attackers)):
+        for _ in range(costs_to_block(export, self.faces.oracle, attackers, card)):
             export.emit(f"setChoice({who}, true);")
         later = export.trace[export.index + 1 :]
         amount = queued_amount(self.faces, attacker, card, p, later)

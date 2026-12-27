@@ -3649,8 +3649,16 @@ public final class VellumForgeHarness {
 
         /** Activates a mana ability as Forge's own stack would ({@link #noteManaActivation}). */
         private boolean activateMana(SpellAbility mana) {
-            if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
-                return false;
+            // Forge's AI pays a mana ability's printed cost unless the cost is adjusted first, so
+            // "activated abilities cost {3} more to activate" would add nothing.
+            Cost printed = mana.getPayCosts();
+            mana.setPayCosts(forge.game.cost.CostAdjustment.adjust(printed, mana, false));
+            try {
+                if (!ComputerUtil.playNoStack(player, mana, getGame(), true)) {
+                    return false;
+                }
+            } finally {
+                mana.setPayCosts(printed);
             }
             noteManaActivation(mana);
             return true;

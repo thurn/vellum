@@ -1,8 +1,9 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
+use super::blocked_by::blocked_by_words;
 use super::player_words::player_words;
 use super::spell_cost::cost_words;
-use super::{Assigns, BlockedBy, EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
+use super::{Assigns, EquipRule, Governed, HandSize, RuleChange, SpellCost, When};
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
 
@@ -16,37 +17,6 @@ pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bo
         words.push_str(", on their own turn");
     }
     words
-}
-
-/// [`RuleChange::words`] of [`Governed::BlockedBy`]. The words of "except by N or more" and
-/// "greater power" are those saves hold from before the general entry, so they stay as they were.
-fn blocked_by_words(by: BlockedBy) -> String {
-    match by {
-        BlockedBy::GreaterPower => {
-            "with creatures that creatures with greater power can't block".to_owned()
-        }
-        BlockedBy::LesserPower => {
-            "with creatures that creatures with less power can't block".to_owned()
-        }
-        BlockedBy::SourceLesserPower => "with creatures weaker ones can't block".to_owned(),
-        BlockedBy::AtLeast(n) => {
-            format!("with creatures that can't be blocked by fewer than {n} creatures")
-        }
-        BlockedBy::AtMost(n) => {
-            format!("with creatures that can't be blocked by more than {n} creatures")
-        }
-        BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
-        BlockedBy::OnlyMatching(_) => {
-            "with creatures that only some creatures can block".to_owned()
-        }
-        BlockedBy::AllDefendingCreatures => {
-            "with creatures that only all of a player's creatures together can block".to_owned()
-        }
-        BlockedBy::DefendingPlayerControls(_) => {
-            "with creatures that can't be blocked while defending players control something"
-                .to_owned()
-        }
-    }
 }
 
 /// [`RuleChange::words`] of a rule about how creatures assign their combat damage.
@@ -124,6 +94,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::BlockCost(cost) => {
             format!("with creatures that block only if their controller pays {cost:?} for each")
+        }
+        Governed::CombatCostOn(objects, cost) => {
+            format!("with {objects:?} attacking or blocking only if their controller pays {cost:?}")
         }
         Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
         Governed::CastSpells(_)
@@ -701,6 +674,7 @@ impl RuleChange {
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
+                | Governed::CombatCostOn(_, _)
                 | Governed::ChooseBlocks(_)),
                 _,
             ) => combat_words(what),

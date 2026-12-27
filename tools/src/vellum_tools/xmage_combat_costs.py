@@ -33,6 +33,9 @@ BLOCK_COST: re.Pattern[str] = re.compile(
     r"as long as this creature is attacking, creatures can't block unless their controller pays",
     re.I,
 )
+COMBAT_COST_ON: re.Pattern[str] = re.compile(
+    r"enchanted creature can't attack or block unless its controller pays", re.I
+)
 
 
 def attack_costs(
@@ -127,3 +130,67 @@ def return_to_attack(
     name = p.object_name(returned)
     export.emit(f"setChoice({who}, true);")
     export.emit(return_cost_choice(who, name))
+
+
+def enchanted_by(
+    actions: Sequence[Json], forced: Sequence[Sequence[Json]], cast_at: int
+) -> str:
+    """The card that the Aura cast at `cast_at` of `actions` targets, whether the scenario
+    answered or Vellum chose the only target. `forced` has the unasked answers that came before
+    each of `actions`."""
+    for i in range(cast_at + 1, len(forced)):
+        answers = [*forced[i], *actions[i : i + 1]]
+        for answer in answers:
+            if answer.get("kind") == "Target":
+                return cast(str, cast(Json, answer["pick"]).get("card", ""))
+        if i < len(actions) and actions[i].get("action") not in ("Answer", "Assert"):
+            break
+    raise Unsupported("the target of an Aura that the trace lacks")
+
+
+def attached_combat_costs(
+    oracle: Mapping[str, str],
+    actions: Sequence[Json],
+    forced: Sequence[Sequence[Json]],
+    creature: str,
+) -> int:
+    """How many Auras cast in `actions` make attacking or blocking with `creature` cost something,
+    as "Enchanted creature can't attack or block unless its controller pays {3}." does.
+    """
+    return sum(
+        1
+        for i, action in enumerate(actions)
+        if action.get("action") == "Cast"
+        and COMBAT_COST_ON.search(oracle.get(cast(str, action.get("card", "")), ""))
+        and enchanted_by(actions, forced, i) == creature
+    )
+
+
+def costs_on(export: Exporter, oracle: Mapping[str, str], creature: str) -> int:
+    """How many Auras cast so far make attacking or blocking with `creature` cost something."""
+    forced = [t.forced for t in export.trace[: export.index + 1]]
+    return attached_combat_costs(
+        oracle, export.actions[: export.index], forced, creature
+    )
+
+
+def costs_to_attack(
+    export: Exporter,
+    oracle: Mapping[str, str],
+    seat: int,
+    planeswalker: bool,
+    creature: str,
+) -> int:
+    """How many costs XMage asks about for `creature` attacking the player in `seat`, or a
+    `planeswalker` they control."""
+    players = cast(list[Json], export.setup.get("players", []))
+    field = players[seat].get("battlefield", []) if seat < len(players) else []
+    costs = attack_costs(oracle, cast(list[Json], field), planeswalker)
+    return costs + costs_on(export, oracle, creature)
+
+
+def costs_to_block(
+    export: Exporter, oracle: Mapping[str, str], attackers: Sequence[str], creature: str
+) -> int:
+    """How many costs XMage asks about for `creature` blocking one of `attackers`."""
+    return block_costs(oracle, attackers) + costs_on(export, oracle, creature)

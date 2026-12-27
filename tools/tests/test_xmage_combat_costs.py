@@ -3,6 +3,7 @@
 from vellum_tools.card_facts import Json
 from vellum_tools.xmage_combat_costs import (
     RETURN_COST,
+    attached_combat_costs,
     attack_costs,
     block_costs,
     next_return,
@@ -65,3 +66,24 @@ def test_each_permanent_returned_answers_one_attacker() -> None:
     assert next_return(actions, questions, taken) is asked
     assert next_return(actions, questions, taken) is unasked
     assert next_return(actions, questions, taken) is None
+
+
+def test_an_aura_costs_only_the_creature_it_enchants() -> None:
+    oracle = {
+        "Rays": "Enchanted creature can't attack or block unless its controller pays {3}."
+    }
+
+    def target(card: str) -> Json:
+        return {
+            "action": "Answer",
+            "kind": "Target",
+            "pick": {"pick": "Card", "card": card},
+        }
+
+    rays: Json = {"action": "Cast", "card": "Rays"}
+    resolve: Json = {"action": "Resolve"}
+    # The first target is answered, and the second is the only one, which Vellum chooses.
+    actions = [rays, target("Bear"), resolve, rays, resolve]
+    forced: list[list[Json]] = [[], [], [], [], [target("Bear")], []]
+    assert attached_combat_costs(oracle, actions, forced, "Bear") == 2
+    assert attached_combat_costs(oracle, actions, forced, "Lion") == 0

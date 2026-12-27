@@ -152,6 +152,7 @@ impl Governed {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
+            | Governed::CombatCostOn(objects, _)
             | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::AttackItsOwner(objects)
             | Governed::StationsWith {

@@ -452,6 +452,8 @@ pub enum Governed {
     },
     /// "Creatures can't block unless their controller pays [cost]". [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
+    /// "[Objects] can't attack or block unless its controller pays [cost]". [Rules](combat_docs#combatcoston).
+    CombatCostOn(Objects, ManaCost),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).
     ChooseBlocks(Players),
     /// "You may play [n] additional lands on each of your turns": more land plays each turn

@@ -113,3 +113,34 @@ impl BlockedBy {
         }
     }
 }
+
+/// [`super::RuleChange::words`] of [`super::Governed::BlockedBy`]. The words of "except by N or more" and
+/// "greater power" are those saves hold from before the general entry, so they stay as they were.
+pub(super) fn blocked_by_words(by: BlockedBy) -> String {
+    match by {
+        BlockedBy::GreaterPower => {
+            "with creatures that creatures with greater power can't block".to_owned()
+        }
+        BlockedBy::LesserPower => {
+            "with creatures that creatures with less power can't block".to_owned()
+        }
+        BlockedBy::SourceLesserPower => "with creatures weaker ones can't block".to_owned(),
+        BlockedBy::AtLeast(n) => {
+            format!("with creatures that can't be blocked by fewer than {n} creatures")
+        }
+        BlockedBy::AtMost(n) => {
+            format!("with creatures that can't be blocked by more than {n} creatures")
+        }
+        BlockedBy::Matching(_) => "with creatures that some creatures can't block".to_owned(),
+        BlockedBy::OnlyMatching(_) => {
+            "with creatures that only some creatures can block".to_owned()
+        }
+        BlockedBy::AllDefendingCreatures => {
+            "with creatures that only all of a player's creatures together can block".to_owned()
+        }
+        BlockedBy::DefendingPlayerControls(_) => {
+            "with creatures that can't be blocked while defending players control something"
+                .to_owned()
+        }
+    }
+}
