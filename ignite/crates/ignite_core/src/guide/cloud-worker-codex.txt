@@ -24,10 +24,13 @@ Rules, and why:
   another channel. Note it on your own ticket if permitted and work on. Release
   only if the ticket cannot be finished or delivered without the refused step.
 - Land, close or release before you end the turn. End a ticket with nothing to
-  land (a passed audit, obsolete work) by ignite close -m <why>, not release.
+  land (a passed audit, work already on the integration branch, or obsolete work)
+  with ignite close -m <why>. If approval to close is refused, do not retry or
+  bypass the refusal. Release with a note that says the ticket is finished and
+  only the close was refused.
 - If a landings freeze refuses ignite land, release with --hold-until freeze,
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
-- Commit often. Deliver only by ignite land or release, never a branch or PR.
+- Commit often. Deliver code changes through ignite land.
 - Do not run ignite check first: land runs the same gate. After a refused
   landing, pass ignite test on each check its next line names, then land again.
 - A landing outlives its shell command. If ignite land is stopped, run it again

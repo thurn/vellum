@@ -156,6 +156,39 @@ fn a_routine_starts_sessions_on_its_tiers_model_without_the_extra_tools() {
     assert_eq!(routine_in(&created("trig_x")), None);
 }
 
+fn assert_codex_ticket_instructions(prompts: [&str; 3]) {
+    // A refused optional update neither ends the work nor is sent some other way.
+    for rule in [
+        "approval for an optional update",
+        "never retry that send or use another channel",
+        "on your own ticket if that is permitted",
+        "continue the independent work and checks",
+        "cannot be finished or delivered without the refused step",
+        "`ignite release -m <note>`",
+    ] {
+        for prompt in prompts {
+            assert!(prompt.contains(rule), "{rule}: {prompt}");
+        }
+    }
+    for message in prompts
+        .into_iter()
+        .chain([wake_text("T.1").as_str(), codex_wake_text("T.1").as_str()])
+    {
+        assert_finished_ticket_instructions(message);
+    }
+}
+
+fn assert_finished_ticket_instructions(message: &str) {
+    for rule in [
+        "already on the integration branch or obsolete",
+        "nothing to land, close your own ticket with `ignite close -m <why>`",
+        "If approval to close is refused, do not retry the close or bypass the refusal.",
+        "`ignite release -m <note>` with a note that the ticket is finished and only the close was refused",
+    ] {
+        assert!(message.contains(rule), "{rule}: {message}");
+    }
+}
+
 #[test]
 fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_a_dash() {
     let launch = CloudLaunch {
@@ -228,19 +261,7 @@ fn the_prompt_carries_the_code_and_no_ticket_text_and_messages_never_start_with_
         codex_fallback.contains("prepare_checkout"),
         "{codex_fallback}"
     );
-    // A refused optional update neither ends the work nor is sent some other way.
-    for rule in [
-        "approval for an optional update",
-        "never retry that send or use another channel",
-        "on your own ticket if that is permitted",
-        "continue the independent work and checks",
-        "cannot be finished or delivered without the refused step",
-        "`ignite release -m <note>`",
-    ] {
-        for prompt in [&codex, &codex_env, &codex_fallback] {
-            assert!(prompt.contains(rule), "{rule}: {prompt}");
-        }
-    }
+    assert_codex_ticket_instructions([&codex, &codex_env, &codex_fallback]);
     assert!(codex_wake_text("T.1").contains("keep waiting on it in this turn"));
     assert!(
         prompt.contains(
