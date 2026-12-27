@@ -416,6 +416,8 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "engine-scenario"]
+# Both commands need the current program. Only list can reuse its sources output
+# when the program is identical across trees. Run always plays the selected checks.
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
 list_names = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios names"
 list_cores = 4

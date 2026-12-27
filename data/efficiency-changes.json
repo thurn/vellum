@@ -4695,5 +4695,10 @@
     "label": "Retests (`ignite test`) release the shared directory of compiled crates once their first test runs and keep shared crates only against deletion for non-Cargo readers, so another product in the same retest can build while unrelated tests or readers run. Build output locks are also released before waking waiting builds or checks. Judge it by the `wait` records of family `test:outputs-in-use` in `ignite_records`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "When staging moves and Ignite lists card scenarios again with an identical compiled registry and rules, the adapter reuses the last sources dump. It still resolves the current card files and runs every selected check.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
