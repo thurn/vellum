@@ -10545,5 +10545,12 @@
     "card": "Indulgent Tormentor",
     "scenario": "The opponent pays 3 life and keeps their creature",
     "gap": "Forge lists paying life before sacrificing a creature, so the script's numbered choice of life picks the sacrifice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Profaner of the Dead",
+    "scenario": "Profaner of the Dead remembers the toughness of a card that has left",
+    "failure": "Can't find ability to activate command: Scavenging Ooze\t{G}: Exile target card",
+    "gap": "XMage's test player does not find Scavenging Ooze's ability where the script activates it, between the exploit sacrifice and the resolution of the payoff trigger. Forge plays the scenario."
   }
 ]

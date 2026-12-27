@@ -1,13 +1,14 @@
 //! Targets compared with a number the ability reads from the game
 //! ([`vellum_card::StatValue::Amount`]): "with lesser mana value" than the creature it triggered
 //! on, "with mana value equal to the number of coin counters on this artifact", and "other than
-//! that creature" ([`vellum_card::TargetSpec::other_than_that`]).
+//! that creature" ([`vellum_card::TargetSpec::other_than_that`]). Also the toughness of an
+//! object that has moved: of a card an effect returned, and of an exploited creature.
 
 use vellum_card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
 
 use crate::names;
 
@@ -17,6 +18,14 @@ const WELL: &str = names::WISHING_WELL;
 const RECRUIT: &str = names::PAWPATCH_RECRUIT;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const EMERGENCE: &str = names::SQUIRMING_EMERGENCE;
+const RENEWAL: &str = names::FOUL_RENEWAL;
+const PROFANER: &str = names::PROFANER_OF_THE_DEAD;
+const OOZE: &str = names::SCAVENGING_OOZE;
+/// Toughness 1.
+const ELVES: &str = names::LLANOWAR_ELVES;
+/// Toughness 3.
+const GIANT: &str = names::HILL_GIANT;
+const SOLDIER: &str = "Soldier Token";
 /// Mana value 2.
 const BEARS: &str = names::GRIZZLY_BEARS;
 /// Mana value 5, with flying.
@@ -226,6 +235,145 @@ const PERMANENT_CARDS: &[Scenario] = &[
         ]),
 ];
 
+/// Foul Renewal's "-X/-X until end of turn, where X is the toughness of the card returned this
+/// way". A ruling of 2015-02-25: "If the creature card in your graveyard becomes an illegal
+/// target, the creature on the battlefield will be unaffected as there is no “card returned this
+/// way.”" One that loses only its second target still returns the card.
+const RETURNED: &[Scenario] = &[
+    Scenario::new("Foul Renewal shrinks by the toughness of the card it returns")
+        .hand(P0, &[RENEWAL])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[ANGEL])
+        .actions(&[
+            ME.casts(RENEWAL),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+            THEM.pt(ANGEL, 2, 2),
+        ]),
+    Scenario::new("Foul Renewal shrinks nothing once its card has left the graveyard")
+        .interaction(&[OOZE])
+        .hand(P0, &[RENEWAL])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[OOZE, names::FOREST, ANGEL])
+        .actions(&[
+            ME.casts(RENEWAL),
+            ME.targets(ANGEL),
+            THEM.activates(OOZE, 0),
+            Resolve,
+            ME.has(Zone::Exile, BEARS, 1),
+            THEM.pt(ANGEL, 4, 4),
+        ]),
+    Scenario::new("Foul Renewal still returns its card once the creature has died")
+        .interaction(&[BOLT])
+        .hand(P0, &[RENEWAL])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .graveyard(P0, &[ANGEL])
+        .battlefield(P1, &[names::MOUNTAIN, BEARS])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(RENEWAL),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            Resolve,
+            ME.has(Zone::Hand, ANGEL, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+/// Profaner of the Dead's "creatures your opponents control with toughness less than the
+/// exploited creature's toughness", which reads that creature as it last was on the battlefield
+/// (see [CR 608.2h]).
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const EXPLOITED: &[Scenario] = &[
+    Scenario::new("Profaner of the Dead returns each opponent's creatures with less toughness")
+        .seats(3)
+        .interaction(&[ELVES, GIANT])
+        .hand(P0, &[PROFANER])
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                BEARS,
+                ELVES,
+            ],
+        )
+        .battlefield(P1, &[ELVES, BEARS])
+        .battlefield(P2, &[ELVES, GIANT])
+        .actions(&[
+            ME.casts(PROFANER),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            Resolve,
+            THEM.has(Zone::Hand, ELVES, 1),
+            Player(P2).has(Zone::Hand, ELVES, 1),
+            THEM.controls(BEARS, 1),
+            Player(P2).controls(GIANT, 1),
+            ME.controls(ELVES, 1),
+        ]),
+    Scenario::new("Profaner of the Dead reads the toughness of a pumped token it exploited")
+        .interaction(&[GIANT, names::RAISE_THE_ALARM])
+        .hand(P0, &[PROFANER])
+        // The card that makes the token a setup can name.
+        .graveyard(P0, &[names::RAISE_THE_ALARM])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .permanents(
+            P0,
+            &[Permanent::token(SOLDIER).counters(CounterKind::PlusOne, 2)],
+        )
+        .battlefield(P1, &[BEARS, GIANT])
+        .actions(&[
+            ME.casts(PROFANER),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(SOLDIER),
+            Resolve,
+            THEM.has(Zone::Hand, BEARS, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+    Scenario::new("Profaner of the Dead that exploits itself returns creatures with less than 3")
+        .interaction(&[GIANT])
+        .hand(P0, &[PROFANER])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .battlefield(P1, &[BEARS, GIANT])
+        .actions(&[
+            ME.casts(PROFANER),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(PROFANER),
+            Resolve,
+            THEM.has(Zone::Hand, BEARS, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+    // Its card in the graveyard has toughness 2, and then is not there at all.
+    Scenario::new("Profaner of the Dead remembers the toughness of a card that has left")
+        .interaction(&[OOZE, GIANT])
+        .hand(P0, &[PROFANER])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .permanents(
+            P0,
+            &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 1)],
+        )
+        .battlefield(P1, &[OOZE, names::FOREST, BEARS, GIANT])
+        .actions(&[
+            ME.casts(PROFANER),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            THEM.activates(OOZE, 0),
+            Resolve,
+            ME.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Hand, BEARS, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -234,4 +382,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WELL, COUNTED),
     (RECRUIT, OTHER),
     (EMERGENCE, PERMANENT_CARDS),
+    (RENEWAL, RETURNED),
+    (PROFANER, EXPLOITED),
 ];
