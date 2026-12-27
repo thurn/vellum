@@ -255,10 +255,6 @@ impl Ctx {
                 filter,
             })) => vec![self.each_sacrifices_others(filter)],
             Effect::Sacrifice(objects) => {
-                let objects = match objects {
-                    Objects::Matching(Objects::This, Filter::Whose(Players::You)) => Objects::This,
-                    objects => objects,
-                };
                 self.sacrificed_this = objects == Objects::This;
                 vec![self.acts(("sacrifice", "sacrifices"), objects, "")]
             }

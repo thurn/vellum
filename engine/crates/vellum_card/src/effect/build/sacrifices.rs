@@ -8,9 +8,9 @@ use crate::filter::Filter;
 /// ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)): "To sacrifice a permanent,
 /// its controller moves it from the battlefield directly to its owner's graveyard."
 ///
-/// "Sacrifice it" and "you may sacrifice it" are said to you, so [`Objects::TriggeredOn`],
-/// [`Objects::AttachedTo`], [`Objects::ChosenPermanent`] and [`Objects::Granter`] name the permanent
-/// only while you control it. For "its controller sacrifices it", whoever that is by then, wrap the
+/// "Sacrifice it" and "you may sacrifice it" are said to you, so [`Objects::This`],
+/// [`Objects::TriggeredOn`], [`Objects::AttachedTo`], [`Objects::ChosenPermanent`] and
+/// [`Objects::Granter`] name the permanent only while you control it. For "its controller sacrifices it", whoever that is by then, wrap the
 /// reference: `Objects::Matching(&Objects::TriggeredOn, Filter::Any)`.
 pub const fn sacrifice(objects: Objects) -> Effect {
     Effect::Sacrifice(objects)

@@ -22,9 +22,17 @@ was not found and fixed in the same session. Newest first.
   nothing when nothing could be sacrificed (CR 608.2d). "Its controller
   sacrifices it" is `Objects::Matching(&Objects::TriggeredOn, Filter::Any)`.
   Guard: "an Orc that an opponent took in response is not sacrificed" in
-  `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
-  `Objects::This`, because Soul Ransom uses it for "this Aura's controller
-  sacrifices it".
+  `engine/crates/vellum_cards/src/library/control_changes.rs`.
+
+- "Sacrifice it" about the ability's own source sacrificed it after another
+  player had gained control of it, so Impaler Shrike's first controller drew
+  three cards for a creature an opponent then controlled. `actions/sacrifice.rs`
+  left `Objects::This` out of the references that must be "yours", because Soul
+  Ransom used it for "this Aura's controller sacrifices it" in an ability that
+  its opponents activate. It now includes it, and Soul Ransom says
+  `Objects::Matching(&Objects::This, Filter::Any)`. Guard: "a creature that an
+  opponent took in response can't be sacrificed by its trigger" in
+  `engine/crates/vellum_cards/src/library/control_changes.rs`.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
