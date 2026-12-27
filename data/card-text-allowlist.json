@@ -9592,5 +9592,15 @@
       "among",
       "owner"
     ]
+  },
+  "Pack Guardian": {
+    "reason": "wording",
+    "note": "The renderer says the optional discard as choosing a land card in your hand and then discarding it, which is the same instruction as \"you may discard a land card\".",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
   }
 }
