@@ -171,10 +171,8 @@ pub mod scenarios {
                 Resolve,
                 ME.yes(),
                 stack(1),
-                // The second trigger finds no enchantment to sacrifice.
+                // The second trigger finds no enchantment to sacrifice, and asks nothing (CR 608.2d).
                 Resolve,
-                // It still asks, and yes gets nothing.
-                ME.yes(),
                 ME.controls(AVATAR, 1),
                 ME.has(Zone::Graveyard, STAND, 1),
                 stack(0),

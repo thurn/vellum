@@ -172,7 +172,7 @@ pub const THIS_AURAS_CONTROLLER_SACRIFICES_IT: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.controls(props::VANILLA.card, 1),
     ME.passes(),
-    THEM.activates(RANSOM, 0),
+    THEM.activates(RANSOM, 2),
     Resolve,
     ME.has(Zone::Graveyard, RANSOM, 1),
     ME.has_cards(Zone::Hand, 2),

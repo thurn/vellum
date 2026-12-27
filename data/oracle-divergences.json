@@ -11287,5 +11287,32 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Impaler Shrike",
+    "scenario": [
+      "a creature that an opponent took in response can't be sacrificed by ",
+      "its trigger"
+    ],
+    "reason": [
+      "Forge lets the trigger's controller pay its 'sacrifice this' cost with ",
+      "a creature an opponent has since gained control of, so it dies and ",
+      "they draw three cards. For a cost paid from its source, canPay asks ",
+      "only canBeSacrificedBy, which never checks that the payer controls the ",
+      "card."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/cost/CostSacrifice.java",
+      "#CostSacrifice.canPay"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
   }
 ]
