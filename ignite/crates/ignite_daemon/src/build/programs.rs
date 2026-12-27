@@ -499,6 +499,7 @@ impl super::BuildManager {
                     || plan.product.outputs != tests.product.outputs
                     || plan.cargo_state != tests.cargo_state
                     || self.is_current(&plan)
+                    || self.restores_programs(&plan)
                 {
                     return None;
                 }
@@ -582,7 +583,9 @@ pub(super) fn binary(plan: &Plan) -> Option<&str> {
     package.then_some(name)
 }
 
-/// The products must differ only in the binary target and the path they publish.
+/// The products must differ only in the binary target, the path they publish,
+/// and their own input patterns. Each member is still hashed, checked for edits
+/// during the build, and published under its own inputs.
 pub(super) fn siblings(a: &Plan, b: &Plan) -> bool {
     let (Some(first), Some(second)) = (binary(a), binary(b)) else {
         return false;
@@ -593,5 +596,6 @@ pub(super) fn siblings(a: &Plan, b: &Plan) -> bool {
     let mut other = b.product.clone();
     other.build.clone_from(&a.product.build);
     other.programs.clone_from(&a.product.programs);
-    other == a.product && a.reads == b.reads
+    other.inputs.clone_from(&a.product.inputs);
+    other == a.product
 }

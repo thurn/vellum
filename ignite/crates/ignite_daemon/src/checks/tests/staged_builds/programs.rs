@@ -226,7 +226,8 @@ fn inputs_that_return_after_two_other_builds_do_not_compile_again() {
     assert_eq!(request(at, 'e', &["player", "dump"]), ["player", "dump"]);
 }
 
-/// The card crate is an input of `player` alone here, so an edit to it says nothing about `dump`.
+/// The card crate is an input of `player` alone here, so an edit to it says nothing about `dump`,
+/// while both products still combine into one Cargo build when both are pending.
 #[test]
 fn an_edit_to_one_programs_inputs_leaves_the_other_current() {
     let both = r#"inputs = ["crate-lib:cards", "crate-lib:core"]
@@ -237,6 +238,15 @@ programs = ["target/dump"]"#;
     let core = both.replace(r#""crate-lib:cards", "#, "");
     let (world, _, _, builds, compiler) = workspace(&text.replace(both, &core));
     let tree = TreeId::new("tree-01").unwrap();
+    let other = tree.clone();
+    *compiler.while_queued.lock().unwrap() = Some(overlap(&builds, &compiler, move |builds| {
+        builds.ensure(&other, "dump", &[]);
+    }));
+    builds.ensure(&tree, "player", &[]);
+    for bin in ["player", "dump"] {
+        builds.ensure(&tree, bin, &[]);
+    }
+    assert_eq!(built(&compiler), [["player", "dump"]]);
     let ask = |bins: &[&str]| {
         for bin in bins {
             builds.ensure(&tree, bin, &[]);
@@ -246,8 +256,6 @@ programs = ["target/dump"]"#;
             .map(|args| args.last().unwrap().clone())
             .collect::<Vec<_>>()
     };
-    assert_eq!(ask(&["player"]), ["player"]);
-    assert_eq!(ask(&["player", "dump"]), ["dump"]);
     let cards = "game/cards/src/lib.rs";
     change_file(&world, cards, "game/cards", CARDS_CODE, 'c');
     assert!(ask(&["dump"]).is_empty());
