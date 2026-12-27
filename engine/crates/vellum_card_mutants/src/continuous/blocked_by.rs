@@ -44,6 +44,14 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             "can't be blocked".to_owned(),
             Governed::BeBlocked(attackers),
         )],
+        // Any number of blockers obeys it, or none has to block and a second may not.
+        BlockedBy::ExactlyOneIfAble => vec![
+            (
+                "must be blocked by any".to_owned(),
+                Governed::MustBeBlocked(attackers),
+            ),
+            with("at most 1 blocker".to_owned(), BlockedBy::AtMost(1)),
+        ],
         // Blocked by two of them, or by no creature.
         BlockedBy::AllDefendingCreatures => vec![
             with("at least 2 blockers".to_owned(), BlockedBy::AtLeast(2)),

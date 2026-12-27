@@ -665,7 +665,7 @@ fn hand_size_openings(def: &'static CardDef, place: Place, target: i32) -> Vec<O
 }
 
 /// Exercise `Governed::BlockedBy` against blockers matching a filter (such as artifact
-/// creatures) or against `n + 1` blockers for `AtMost(n)`.
+/// creatures) or against `n + 1` blockers for `AtMost(n)`, and two for "exactly one".
 fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Option<Opening> {
     match by {
         BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => {
@@ -686,7 +686,8 @@ fn blocked_by_openings(def: &'static CardDef, place: Place, by: BlockedBy) -> Op
             opening.label = format!("{} into matching and nonmatching blockers", opening.label);
             Some(opening)
         }
-        BlockedBy::AtMost(n) => {
+        BlockedBy::AtMost(_) | BlockedBy::ExactlyOneIfAble => {
+            let n = if let BlockedBy::AtMost(n) = by { n } else { 1 };
             let mut opening = open_recipe(def, place, Recipe::Attack(P0))?;
             for _ in 0..=usize::from(n) {
                 opening.permanent(P1, names::BALDUVIAN_BEARS);

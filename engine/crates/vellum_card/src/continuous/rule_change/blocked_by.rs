@@ -57,6 +57,13 @@ pub enum BlockedBy {
     /// While that player controls a creature that doesn't block the attacker, such as a tapped
     /// one, blocking it is illegal. Only the creatures of the player it attacks count.
     AllDefendingCreatures,
+    /// "Must be blocked by exactly one creature if able": a requirement ([CR 509.1c]), not a
+    /// restriction, obeyed while one creature and no more blocks the attacker. A declaration that
+    /// can't obey it, as when the attacker has menace, may block with several creatures or with
+    /// none. Said of one attacker, never of the creatures a filter accepts. Nacatl War-Pride.
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    ExactlyOneIfAble,
 }
 
 impl BlockedBy {
@@ -109,7 +116,8 @@ impl BlockedBy {
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower
-            | BlockedBy::AllDefendingCreatures => None,
+            | BlockedBy::AllDefendingCreatures
+            | BlockedBy::ExactlyOneIfAble => None,
         }
     }
 }
@@ -137,6 +145,9 @@ pub(super) fn blocked_by_words(by: BlockedBy) -> String {
         }
         BlockedBy::AllDefendingCreatures => {
             "with creatures that only all of a player's creatures together can block".to_owned()
+        }
+        BlockedBy::ExactlyOneIfAble => {
+            "with creatures that must be blocked by exactly one creature if able".to_owned()
         }
         BlockedBy::DefendingPlayerControls(_) => {
             "with creatures that can't be blocked while defending players control something"

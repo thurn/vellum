@@ -236,6 +236,7 @@ impl Ctx {
                 return format!("{} can't be attacked", self.objects(objects));
             }
             Governed::BeAttackedWithPlaneswalkers => return self.protected_from_attack(&who),
+            Governed::PlayerBeAttacked => return format!("creatures can't attack {who}"),
             Governed::SpellXAtMost(max) => return self.x_limit(max),
             Governed::CantTargetWhenCasting(refused) => return self.cast_target_limit(refused),
             Governed::LegendRule(objects) => {

@@ -51,6 +51,9 @@ impl Ctx {
         } else {
             self.objects(attackers)
         };
+        if matches!(by, BlockedBy::ExactlyOneIfAble) {
+            return format!("{attackers} must be blocked{when} by exactly one creature if able");
+        }
         // "Creatures with power less than this creature's power can't block it.": said of the
         // blockers, for want of a word for lesser power that names no number.
         if matches!(by, BlockedBy::LesserPower) {
@@ -129,7 +132,9 @@ impl Ctx {
             BlockedBy::AllDefendingCreatures => {
                 "unless all creatures defending player controls block it".to_owned()
             }
-            BlockedBy::SourceLesserPower | BlockedBy::DefendingPlayerControls(_) => {
+            BlockedBy::SourceLesserPower
+            | BlockedBy::DefendingPlayerControls(_)
+            | BlockedBy::ExactlyOneIfAble => {
                 unreachable!("said above")
             }
         };

@@ -228,6 +228,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
@@ -320,6 +321,7 @@ impl RuleChange {
             (Governed::BeAttackedWithPlaneswalkers, _) => {
                 "without being attacked, nor their planeswalkers".to_owned()
             }
+            (Governed::PlayerBeAttacked, _) => "without being attacked".to_owned(),
             (Governed::SpellXAtMost(_), _) => "with spells whose X is limited".to_owned(),
             (Governed::CantTargetWhenCasting(_), _) => {
                 "with a spell whose targets are limited as it is cast".to_owned()

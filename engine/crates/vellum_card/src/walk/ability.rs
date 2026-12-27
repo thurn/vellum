@@ -791,6 +791,7 @@ impl crate::RuleChange {
             | Governed::CantCauseSacrifice
             | Governed::IgnoreOpponentHexproof
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::PlayerBeAttacked
             | Governed::LifeForMana(_)
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice

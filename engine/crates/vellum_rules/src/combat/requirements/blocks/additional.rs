@@ -40,6 +40,8 @@ pub(super) struct Few {
     blockers: Vec<FewBlocks>,
     /// Upper bound on the requirements that blockers `idx..` obey.
     suffix_max: Vec<u32>,
+    /// How many blocks blockers `idx..` can add.
+    suffix_blocks: Vec<u32>,
 }
 
 /// The attackers' blockers so far, as the other steps of [`BlockSearch`] take them.
@@ -59,6 +61,7 @@ impl Few {
             return Few {
                 blockers,
                 suffix_max: Vec::new(),
+                suffix_blocks: Vec::new(),
             };
         }
         // Blockers that nothing tells apart come together, so that the search can skip a choice
@@ -75,10 +78,14 @@ impl Few {
             i = next;
         }
         let mut suffix_max = vec![0u32; blockers.len() + 1];
+        let mut suffix_blocks = vec![0u32; blockers.len() + 1];
         for (i, blocker) in blockers.iter().enumerate().rev() {
             let mut gains: Vec<u32> = (blocker.tracked.iter().zip(&blocker.pairs))
                 .map(|(&attacker, pair)| mb(attacker) + pair)
                 .collect();
+            let blocks = blocker.left.min(blocker.tracked.len());
+            suffix_blocks[i] = suffix_blocks[i + 1]
+                + u32::try_from(blocks).expect("fewer attackers than fit in u32");
             vellum_kernel::sorting::by(&mut gains, |a, b| b.cmp(a));
             suffix_max[i] =
                 suffix_max[i + 1] + blocker.required + gains.iter().take(blocker.left).sum::<u32>();
@@ -86,6 +93,7 @@ impl Few {
         Few {
             blockers,
             suffix_max,
+            suffix_blocks,
         }
     }
 }
@@ -128,13 +136,20 @@ impl BlockSearch {
             );
             return;
         }
-        let bound =
-            self.upper_bound(0, 0, placed.counts, placed.any_restricted) + few.suffix_max[idx];
-        if self.best.is_some_and(|best| bound <= best) || self.goal.is_some_and(|g| bound < g) {
+        if self.few_cant_improve(few, idx, placed) {
             return;
         }
         let mut chosen = Vec::new();
         self.choose_few(few, (idx, 0), previous, &mut chosen, state, placed);
+    }
+
+    /// Whether no choice for the blockers of `few` from `idx` on, and for the others after them, obeys
+    /// more than the best found or reaches the goal.
+    fn few_cant_improve(&self, few: &Few, idx: usize, placed: &Placed<'_>) -> bool {
+        let blocks = few.suffix_blocks[idx] + self.normal_suffix_count[0];
+        let bound = self.upper_bound(0, 0, blocks, placed.counts, placed.any_restricted)
+            + few.suffix_max[idx];
+        self.best.is_some_and(|best| bound <= best) || self.goal.is_some_and(|g| bound < g)
     }
 
     /// Goes on choosing what blocker `idx` blocks, from its attacker `option` on, with `chosen`
@@ -150,7 +165,7 @@ impl BlockSearch {
         state: BlockerState,
         placed: &mut Placed<'_>,
     ) {
-        if self.hit_goal() {
+        if self.hit_goal() || self.few_cant_improve(few, idx, placed) {
             return;
         }
         let blocker = &few.blockers[idx];

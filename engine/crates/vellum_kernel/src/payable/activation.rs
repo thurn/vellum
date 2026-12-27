@@ -27,7 +27,26 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
             restricted = true;
         }
     }
+    one_exile_from_hand(a)?;
     one_untap(a)
+}
+
+/// Whether the part of the cost of `a` that exiles cards from its player's hand, if it has one, is
+/// the only part that takes cards from there: each part is asked for by itself, so two could count
+/// on the same card.
+fn one_exile_from_hand(a: &Ability) -> Result<(), Unpayable> {
+    let of_hand = |part: &&CostPart| {
+        matches!(part, CostPart::Chosen(_, chosen) if chosen.zone == Zone::Hand)
+            || matches!(part, CostPart::DiscardHand | CostPart::OneOf(_))
+    };
+    let parts = a.cost().parts();
+    let exiles = parts.iter().any(|part| {
+        matches!(part, CostPart::Chosen(CostAction::Exile, chosen) if chosen.zone == Zone::Hand)
+    });
+    match parts.iter().filter(of_hand).nth(1) {
+        Some(part) if exiles => Err(Unpayable::Part(*part)),
+        _ => Ok(()),
+    }
 }
 
 /// Whether the cost of `a`, which asks for the mana cost of a card it exiles

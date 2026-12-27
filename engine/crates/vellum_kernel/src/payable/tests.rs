@@ -611,7 +611,14 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     let spell = |part: &CostPart| supports(part, CostContext::Spell);
     let activation = |part: &CostPart| supports(part, CostContext::Activation);
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
-    assert!(spell(&exile) && !activation(&exile));
+    assert!(spell(&exile) && activation(&exile));
+    // Another part that takes a card from the hand could count on the same one.
+    let of = |parts| ability(&activated(Cost::of_parts(parts)));
+    const EXILED: CostPart = CostPart::exile(1, Zone::Hand, Filter::Any);
+    const DISCARDED: CostPart = CostPart::discard(Filter::Any);
+    assert_eq!(of(&[EXILED]), Ok(()));
+    let refused = of(&[DISCARDED, EXILED]);
+    assert_eq!(refused, Err(Unpayable::Part(EXILED)));
     for part in [
         CostPart::Chosen(
             CostAction::Discard,

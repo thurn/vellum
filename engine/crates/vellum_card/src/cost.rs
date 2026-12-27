@@ -667,11 +667,13 @@ impl Cost {
         self.kinds & kinds::OTHER != 0
     }
 
-    /// Whether a part discards cards the player chooses.
-    pub fn discards_chosen(&self) -> bool {
-        self.parts
-            .iter()
-            .any(|part| matches!(part, CostPart::Chosen(CostAction::Discard, _)))
+    /// Whether a part discards cards the player chooses, or exiles them from their hand.
+    pub fn takes_from_hand(&self) -> bool {
+        self.parts.iter().any(|part| {
+            matches!(part, CostPart::Chosen(CostAction::Discard, _))
+                || matches!(part, CostPart::Chosen(CostAction::Exile, chosen)
+                    if chosen.zone == Zone::Hand)
+        })
     }
 
     /// Whether paying it discards the hand of the player paying ([`CostPart::DiscardHand`]).

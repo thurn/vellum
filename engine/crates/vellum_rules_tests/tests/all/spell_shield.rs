@@ -156,7 +156,33 @@ static LASTING_BAN: CardDef = card(
     },
 );
 
+static GROUP_BAN: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::CantBeTargetedByOpponents(vellum_card::effect::build::permanents(
+        vellum_card::phrases::creature_you_control(),
+    )),
+    when: When::Never,
+};
+
+/// "Creatures you control can't be the targets of spells or abilities your opponents control this
+/// turn."
+static LASTING_GROUP_BAN: CardDef = card(
+    "Test Lasting Group Ban",
+    &Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&vellum_card::effect::build::change_rule(
+                &GROUP_BAN,
+                Duration::EndOfTurn,
+            )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    },
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &LASTING_GROUP_BAN,
     &LAND,
     &SHIELDED,
     &PLAIN,
@@ -185,6 +211,7 @@ fn game() -> Game {
             (1, REDIRECT.name),
             (1, COPY.name),
             (2, LASTING_BAN.name),
+            (1, LASTING_GROUP_BAN.name),
         ],
         Profile::EXACT,
     )
@@ -383,4 +410,36 @@ fn lasting_opponent_ban_uses_spells_controller_not_creatures() {
     cast_at(&mut g, my_kill, theirs);
     g.pass_both();
     assert_eq!(g.s.object(theirs).zone(), Zone::Graveyard);
+}
+
+/// See CR 611.2c: the effect changes the rules of the game rather than the creatures, so it is about
+/// a creature that arrives after it began too, and about none that its player doesn't control. It
+/// stops abilities as well as spells.
+#[test]
+fn a_lasting_ban_on_a_group_covers_creatures_that_arrive_later() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let ban = g.give(me, LASTING_GROUP_BAN.name, Zone::Hand);
+    g.pick(cast(ban));
+    g.pass_both();
+    let mine = creature(&mut g, me, &PLAIN);
+    let their_kill = g.give(them, GREEN.name, Zone::Hand);
+    let their_tapper = g.give(them, TAPPER.name, Zone::Battlefield);
+    let my_kill = g.give(me, GREEN.name, Zone::Hand);
+    assert!(
+        offers(&mut g, my_kill),
+        "its controller can still target it"
+    );
+    pass(&mut g);
+    let tap = Opt::Activate {
+        slot: their_tapper,
+        ability: TAP,
+    };
+    assert!(!offers(&mut g, their_kill));
+    assert!(index_of(&g.current(), tap).is_none());
+    let theirs = creature(&mut g, them, &PLAIN);
+    cast_at(&mut g, their_kill, theirs);
+    let place = g.s.stack().len() - 1;
+    assert_eq!(targets(&g, place), [Some(theirs)]);
+    assert_eq!(g.s.object(mine).zone(), Zone::Battlefield);
 }

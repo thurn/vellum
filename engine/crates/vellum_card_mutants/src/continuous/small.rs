@@ -61,6 +61,20 @@ pub(super) fn hexproof_or_ward(what: Governed) -> Neighbours<Governed> {
     }
 }
 
+/// "You may activate loyalty abilities N more times": another number. The definition check refuses
+/// none.
+pub(super) fn extra_loyalty_activations(n: u8) -> Neighbours<Governed> {
+    costs::unsigned(n)
+        .filter(|&n| n > 0)
+        .map(|n| {
+            (
+                format!("extra loyalty activations {n}"),
+                Governed::ExtraLoyaltyActivations(n),
+            )
+        })
+        .collect()
+}
+
 /// "Your devotion is increased by N": one more.
 pub(super) fn extra_devotion(added: u32) -> Neighbours<Governed> {
     added

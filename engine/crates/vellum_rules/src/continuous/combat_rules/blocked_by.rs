@@ -82,9 +82,10 @@ fn refused_in_force<L: Layout>(
             BlockedBy::SourceLesserPower => {
                 maker.is_some_and(|maker| s.power(t, blocker) < s.power(t, maker))
             }
-            BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) | BlockedBy::AllDefendingCreatures => {
-                false
-            }
+            BlockedBy::AtLeast(_)
+            | BlockedBy::AtMost(_)
+            | BlockedBy::AllDefendingCreatures
+            | BlockedBy::ExactlyOneIfAble => false,
             BlockedBy::DefendingPlayerControls(filter) => {
                 defender_controls(s, t, attacker, filter, (you, words))
             }
@@ -171,11 +172,33 @@ fn bounds_in_force<L: Layout>(
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower
-            | BlockedBy::DefendingPlayerControls(_) => {}
+            | BlockedBy::DefendingPlayerControls(_)
+            | BlockedBy::ExactlyOneIfAble => {}
         }
         false
     });
     (least, most)
+}
+
+/// The rule changes of the game that say an attacker must be blocked by exactly one creature if
+/// able ([`BlockedBy::ExactlyOneIfAble`]), each a requirement and no restriction (see
+/// [CR 509.1c]): "The defending player checks each creature they control to see whether it's
+/// affected by any requirements". One test while no card of the game restricts its blockers.
+///
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+#[inline]
+pub(crate) fn one_blocker_requirements(t: &GameTable) -> Rules {
+    (t.rules_of(RuleKind::BlockedBy).iter())
+        .filter(|&id| {
+            matches!(
+                t.rule(id).what,
+                Governed::BlockedBy {
+                    by: BlockedBy::ExactlyOneIfAble,
+                    ..
+                }
+            )
+        })
+        .fold(Rules::NONE, Rules::with)
 }
 
 /// Whether `visit` says yes of any [`Governed::BlockedBy`] restriction in force on `attacker`

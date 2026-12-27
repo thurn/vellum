@@ -204,6 +204,20 @@ impl Ctx {
         }
     }
 
+    /// [`Self::banned_creatures`] of the player an effect targets: "creatures that player controls".
+    pub(in crate::render) fn banned_creatures_of(
+        &mut self,
+        players: Players,
+        creatures: Objects,
+    ) -> String {
+        let banned = self.banned_creatures(creatures);
+        if let Players::Target(_) = players {
+            format!("{banned} {} controls", self.player(players))
+        } else {
+            banned
+        }
+    }
+
     /// "This creature can't attack" or "each opponent who cast a spell this turn can't attack
     /// with creatures" ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
     pub(super) fn attack_restriction(

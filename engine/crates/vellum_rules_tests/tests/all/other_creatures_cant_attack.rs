@@ -1,7 +1,8 @@
 //! "[This spell] deals 3 damage to target creature. Other creatures can't attack this turn."
 //! ([`Governed::Attack`] of a group that leaves the target out, [`Governed::spared_target`]), with
 //! test-only cards. It is a rule of the turn, so it holds for a creature that arrives after it (see
-//! CR 611.2c), and it is asked as attackers are declared (see CR 508.1c).
+//! CR 611.2c), and it is asked as attackers are declared (see CR 508.1c). "Creatures that player
+//! controls can't attack this turn" is the same ban on the creatures of a player a spell targets.
 
 use vellum_card::prelude::*;
 
@@ -44,6 +45,23 @@ static BOLT: CardDef = card(
             ]))])],
 );
 
+static HOBBLE: CardDef = card(
+    "Test Hobble",
+    &[Face::EMPTY
+        .types(Types::INSTANT)
+        .cost(ManaCost::generic(0))
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::player())
+            .effect(&change_rule(
+                &RuleChange {
+                    players: target_player(),
+                    what: Governed::Attack(permanents(Filter::Types(Types::CREATURE))),
+                    when: When::Never,
+                },
+                Duration::EndOfTurn,
+            ))])],
+);
+
 const fn body(size: i8) -> Face {
     Face {
         types: Types::CREATURE,
@@ -55,13 +73,16 @@ const fn body(size: i8) -> Face {
 static BEAR: CardDef = card("Test Bear", &[body(2)]);
 static BEAST: CardDef = card("Test Beast", &[body(4)]);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BOLT, &BEAR, &BEAST]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BOLT, &HOBBLE, &BEAR, &BEAST]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (3, BOLT.name),
     (4, BEAR.name),
     (4, BEAST.name),
 ];
+
+/// [`DECK`] with the spell that targets a player.
+const HOBBLING: &Decklist = &[(20, LAND.name), (2, HOBBLE.name), (4, BEAR.name)];
 
 fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)
@@ -109,6 +130,24 @@ fn the_target_attacks_and_no_other_creature_does_until_the_turn_ends() {
     assert!(attacks(beast) && !attacks(bear) && !attacks(late));
     g.s.expire(Lasting::EndOfTurn);
     assert!(can_attack(&mut g, bear));
+}
+
+#[test]
+fn creatures_the_targeted_player_controls_cant_attack_and_others_can() {
+    for at_me in [true, false] {
+        let mut g = Game::with(&CARDS, HOBBLING, Profile::EXACT);
+        let (me, them) = (g.me, g.them);
+        let bear = g.give(me, BEAR.name, Zone::Battlefield);
+        let hobble = g.give(me, HOBBLE.name, Zone::Hand);
+        g.pick(cast(hobble));
+        g.pick(Opt::Player(if at_me { me } else { them }));
+        g.pass_both();
+        let late = g.give(me, BEAR.name, Zone::Battlefield);
+        assert_eq!(can_attack(&mut g, bear), !at_me);
+        assert_eq!(can_attack(&mut g, late), !at_me);
+        g.s.expire(Lasting::EndOfTurn);
+        assert!(can_attack(&mut g, bear));
+    }
 }
 
 #[test]

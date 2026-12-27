@@ -155,13 +155,15 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     )
 }
 
-/// Whether `rule` keeps some spells from targeting the permanents a filter accepts
-/// ([`Governed::CantBeTargetedByOpponentsSpells`]). A static ability says it, read for the permanent
+/// Whether `rule` keeps some spells or abilities from targeting the permanents a filter accepts
+/// ([`Governed::CantBeTargetedByOpponents`], [`Governed::CantBeTargetedByOpponentsSpells`]). A static ability says it, read for the permanent
 /// that has it, and a resolved effect may start it, read for the player who controlled the effect.
 const fn shields_a_group(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
-        Governed::CantBeTargetedByOpponentsSpells { .. } | Governed::CantBeTargetedBySpells { .. }
+        Governed::CantBeTargetedByOpponents(_)
+            | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedBySpells { .. }
     ) && rule.what.started_group().is_some()
 }
 

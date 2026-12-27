@@ -800,15 +800,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .filter(|&n| n > 0)
             .map(|n| (format!("extra land plays {n}"), G::ExtraLandPlays(n)))
             .collect(),
-        G::ExtraLoyaltyActivations(n) => costs::unsigned(n)
-            .filter(|&n| n > 0)
-            .map(|n| {
-                (
-                    format!("extra loyalty activations {n}"),
-                    G::ExtraLoyaltyActivations(n),
-                )
-            })
-            .collect(),
+        G::ExtraLoyaltyActivations(n) => small::extra_loyalty_activations(n),
+        G::PlayerBeAttacked => vec![(
+            "nor your planeswalkers".to_owned(),
+            G::BeAttackedWithPlaneswalkers,
+        )],
         what @ (G::MustBlock(_)
         | G::MustBeBlocked(_)
         | G::RequireBlock { .. }

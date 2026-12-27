@@ -9,7 +9,8 @@
 //!
 //! "They can't attack you or planeswalkers you control this turn."
 //! ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`]) is the same restriction on every
-//! creature, started by a resolved effect on the player it protects.
+//! creature, started by a resolved effect on the player it protects. "Creatures can't attack you."
+//! ([`vellum_card::Governed::PlayerBeAttacked`]) leaves out the planeswalkers.
 //!
 //! The other is a restriction of the creature's own that asks about the defending player, as
 //! "This creature can't attack unless defending player controls an Island." does. With more
@@ -34,7 +35,7 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers (CR 508.1).
 
-use vellum_card::Types;
+use vellum_card::{Governed, Types};
 
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
 use super::{attack_cost, battles};
@@ -55,7 +56,8 @@ pub(crate) struct Barred {
     /// Those of them whose protected battles it can't attack either.
     pub(crate) protectors: PlayerSet,
     /// Those it can't attack though it can attack their planeswalkers and the battles they
-    /// protect: its owner, of a creature that "can't attack its owner".
+    /// protect: its owner, of a creature that "can't attack its owner", and each player of whom an
+    /// effect says that "creatures can't attack you".
     pub(crate) alone: PlayerSet,
 }
 
@@ -106,7 +108,7 @@ fn barred_each_way<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Bar
 
 /// The players that the creature in `slot` can't attack, nor their planeswalkers: those whose
 /// permanents say so of it, and those a resolved effect protects from every creature
-/// ([`RuleKind::CantBeAttackedWithPlaneswalkers`]). Also its owner, if it says that it can't
+/// ([`RuleKind::PlayerCantBeAttacked`]). Also its owner, if it says that it can't
 /// attack its owner. It can attack the battles any of them protects. Nobody, after two tests, in a game with no
 /// card that says either.
 #[inline]
@@ -122,18 +124,23 @@ pub(crate) fn barred_by_permanents<L: Layout>(
         barred.players = barring.with_planeswalkers;
         barred.alone = barring.alone;
     }
-    let protecting = t.rules_of(RuleKind::CantBeAttackedWithPlaneswalkers);
+    let protecting = t.rules_of(RuleKind::PlayerCantBeAttacked);
     if !protecting.is_empty() {
-        barred.players = barred.players.union(
-            s.defending_players()
-                .filter(|player| !(s.rules_for(player).common(protecting)).is_empty()),
-        );
+        for player in s.defending_players().in_seat_order() {
+            for id in s.rules_for(player).common(protecting).iter() {
+                if matches!(t.rule(id).what, Governed::PlayerBeAttacked) {
+                    barred.alone.insert(player);
+                } else {
+                    barred.players.insert(player);
+                }
+            }
+        }
     }
     barred
 }
 
 /// Whether a creature that `barred` describes may attack `player` or a planeswalker they control.
-/// Only a creature that can't attack its owner ([`Barred::alone`]) looks for a planeswalker.
+/// Only a creature that can't attack a player alone ([`Barred::alone`]) looks for a planeswalker.
 pub(crate) fn may_attack_player_or_walker<L: Layout>(
     s: &State<L>,
     t: &GameTable,

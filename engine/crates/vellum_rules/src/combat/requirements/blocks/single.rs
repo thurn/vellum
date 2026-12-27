@@ -142,6 +142,15 @@ impl<S: SlotId> SingleAttacker<S> {
         if possible < u32::from(self.rule.minimum) {
             return (forced == 0).then_some(0);
         }
-        Some(self.rule.mb * possible + self.rule.mbb)
+        let most = self
+            .rule
+            .obeyed(u16::try_from(possible).unwrap_or(u16::MAX));
+        // One blocker alone may obey more than all that could block it.
+        let one = if forced <= 1 && possible >= 1 && self.rule.minimum <= 1 {
+            self.rule.obeyed(1)
+        } else {
+            0
+        };
+        Some(most.max(one))
     }
 }

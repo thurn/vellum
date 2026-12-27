@@ -5,7 +5,7 @@
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Duration, RuleKind, State};
+use crate::state::{Duration, RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::{AbilityKind, Governed, Objects, Players, Words};
 use vellum_kernel::effects::Payload;
@@ -19,7 +19,18 @@ pub(super) fn creature_requirements<L: Layout>(
     slot: L::Slot,
     kind: RuleKind,
 ) -> usize {
-    let ids = t.rules_of(kind);
+    requirements_among(s, t, slot, t.rules_of(kind), t.group_rules_of(kind))
+}
+
+/// [`creature_requirements`] of the rule changes `ids`, of which `groups` are about the creatures a
+/// filter accepts.
+pub(super) fn requirements_among<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ids: Rules,
+    groups: Rules,
+) -> usize {
     if ids.is_empty() {
         return 0;
     }
@@ -39,7 +50,6 @@ pub(super) fn creature_requirements<L: Layout>(
         })
         .count();
     let mut count = effects;
-    let groups = t.group_rules_of(kind);
     for &maker in s.battlefield() {
         for (index, ability) in s.abilities(t, maker) {
             if ability.kind() != AbilityKind::Static {

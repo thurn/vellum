@@ -279,6 +279,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }

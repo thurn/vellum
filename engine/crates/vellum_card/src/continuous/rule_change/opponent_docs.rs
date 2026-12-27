@@ -95,7 +95,9 @@
 //! "Lands on the battlefield and land cards in graveyards can't be the targets of spells or
 //! abilities your opponents control." ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`]
 //! for [`crate::Players::You`]. Applies to matching battlefield permanents and graveyard cards,
-//! and is not hexproof so effects that ignore hexproof do not bypass it. Tomik, Distinguished
+//! and is not hexproof so effects that ignore hexproof do not bypass it. A resolved effect may say
+//! it of a target, or of the battlefield permanents a filter accepts, those that arrive later among
+//! them ("creatures you control ... this turn", Veilstone Amulet). Tomik, Distinguished
 //! Advokist says it. Canopy Cover says it of the creature it enchants
 //! ([`crate::Objects::AttachedTo`]), and "your opponents" are those of the player who controls the
 //! Aura, one of whom may control the creature.

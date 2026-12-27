@@ -402,7 +402,7 @@ impl Ctx {
             } else {
                 "until your next turn"
             };
-            let attackers = self.banned_creatures(attackers);
+            let attackers = self.banned_creatures_of(rule.players, attackers);
             return vec![format!("{attackers} can't attack {until}")];
         }
         // "Players can't gain life this turn", "they can't gain life for the rest of the game".

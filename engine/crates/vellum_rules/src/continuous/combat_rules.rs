@@ -28,7 +28,7 @@ use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
-pub(crate) use blocked_by::refuses_blocker;
+pub(crate) use blocked_by::{one_blocker_requirements, refuses_blocker};
 pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
 pub use shadow::blocks_shadow;
@@ -195,8 +195,11 @@ pub fn combat_bans_from_effects<L: Layout>(
             && (attached_ban(s, t, slot, of_kind) || restricted_by_an_effect(s, slot, of_kind))
     };
     let with_others = |kind| groups::started_on(s, t, slot, kind);
+    let started = |controller| s.started_rules_for(controller);
     CombatBans {
-        attack: banned(RuleKind::CantAttack) || with_others(RuleKind::CreaturesCantAttack),
+        attack: banned(RuleKind::CantAttack)
+            || with_others(RuleKind::CreaturesCantAttack)
+            || forbidden_for_controller(s, t, slot, started),
         block: banned(RuleKind::CantBlock) || with_others(RuleKind::CantBlock),
     }
 }
@@ -673,21 +676,26 @@ pub(crate) fn forbidden_by_a_permanent<L: Layout>(
     let by_group = !of_kind.is_empty()
         && (groups::includes(s, t, slot, RuleKind::CreaturesCantAttack)
             || forbidden_in_this_phase(s, t, slot, of_kind));
-    by_group || forbidden_for_controller(s, t, slot)
+    by_group || forbidden_for_controller(s, t, slot, |controller| s.rules_for(controller))
 }
 
-/// Whether a player rule ([`RuleKind::PlayerCantAttack`]) in force for the controller of `slot`
-/// keeps it from attacking (see [CR 508.1c]).
+/// Whether a player rule ([`RuleKind::PlayerCantAttack`]) among those that `rules` gives for the
+/// controller of `slot` keeps it from attacking (see [CR 508.1c]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[inline]
-fn forbidden_for_controller<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+fn forbidden_for_controller<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    rules: impl Fn(crate::ids::Seat) -> Rules,
+) -> bool {
     let of_kind = t.rules_of(RuleKind::PlayerCantAttack);
     if of_kind.is_empty() {
         return false;
     }
     let controller = s.controller(slot);
-    s.rules_for(controller).common(of_kind).iter().any(|id| {
+    rules(controller).common(of_kind).iter().any(|id| {
         let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
             return false;
         };

@@ -40,6 +40,19 @@ pub(super) static HEDGE: CardDef = vellum_card::card(
         .abilities(&[Ability::rule_change(&CREATURES_CANT)])],
 );
 
+/// "Creatures can't attack you."
+static YOU_CANT_BE_ATTACKED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::PlayerBeAttacked,
+    when: When::Never,
+};
+pub(super) static REFUGE: CardDef = vellum_card::card(
+    "Test Refuge",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&YOU_CANT_BE_ATTACKED)])],
+);
+
 /// An Aura with no abilities.
 pub(super) static CHARM: CardDef = vellum_card::card(
     "Test Charm",
@@ -176,6 +189,43 @@ fn a_barred_creature_is_offered_other_players_and_battles() {
     let offered = options(&aim);
     assert!(offered.contains(&Opt::AttackPlayer(Seat::P1)));
     assert!(offered.contains(&Opt::Defender(Some(barred_walker))));
+}
+
+/// "Unless some effect explicitly says otherwise, a creature that can't attack you can still attack
+/// a planeswalker you control", as the ruling on Chronomantic Escape says.
+#[test]
+fn a_player_who_cant_be_attacked_has_planeswalkers_that_can() {
+    let mut g = pod(3);
+    let bear = g.put(Seat::P0, "Test Bear");
+    g.put(Seat::P1, "Test Refuge");
+    let walker = g.enter(Seat::P1, "Test Walker");
+    let battle = g.enter(Seat::P1, "Test Battle");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    g.pick(&d, Opt::attack(bear));
+    let offered = options(&g.decide());
+    for opt in [
+        Opt::AttackPlayer(Seat::P2),
+        Opt::Defender(Some(walker)),
+        Opt::Defender(Some(battle)),
+    ] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+    assert_eq!(offered.len(), 3, "{offered:?}");
+
+    // With no other player, the planeswalker is all it can attack, so nothing asks what.
+    let mut g = pod(2);
+    let bear = g.put(Seat::P0, "Test Bear");
+    // Another creature that could attack keeps the declaration open.
+    g.put(Seat::P0, "Test Raider");
+    g.put(Seat::P1, "Test Refuge");
+    let walker = g.enter(Seat::P1, "Test Walker");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    g.pick(&d, Opt::attack(bear));
+    g.decide();
+    let attacked = g.s.object(bear).attack_target();
+    assert_eq!(attacked, Some(AttackTarget::Planeswalker(walker)));
 }
 
 /// CR 508.1d: goaded by P2, the bear would attack P1 if it could. It can't, and it still

@@ -312,6 +312,7 @@ impl Ctx {
             | Governed::IgnoreHexproof(_)
             | Governed::TriggerWard(_)
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::PlayerBeAttacked
             | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),

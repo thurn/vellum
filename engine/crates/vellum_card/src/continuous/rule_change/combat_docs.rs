@@ -361,6 +361,12 @@
 //! battle they protect may still be attacked, and earlier attacks go on. Started by a resolving
 //! effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
 //!
+//! # `PlayerBeAttacked`
+//!
+//! "Until your next turn, creatures can't attack you.": no creature can be declared attacking the
+//! player this applies to (see CR 508.1c). Their planeswalkers and the battles they protect may
+//! still be attacked. Made with [`When::Never`] for "you". Chronomantic Escape.
+//!
 //! [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
 //! [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c

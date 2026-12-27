@@ -713,6 +713,9 @@ pub enum Governed {
     /// attacking the player this applies to or a planeswalker they control.
     /// [Rules](combat_docs#beattackedwithplaneswalkers).
     BeAttackedWithPlaneswalkers,
+    /// "Creatures can't attack you.": they can attack planeswalkers this player controls.
+    /// [Rules](combat_docs#playerbeattacked).
+    PlayerBeAttacked,
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].
     TriggersAgain {

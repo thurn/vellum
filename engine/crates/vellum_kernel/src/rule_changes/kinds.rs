@@ -95,7 +95,7 @@ impl RuleKind {
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast
                 | RuleKind::ForbidManaLifeAndNonlandSacrifice
-                | RuleKind::CantBeAttackedWithPlaneswalkers
+                | RuleKind::PlayerCantBeAttacked
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree
                 | RuleKind::CantGetCounters
@@ -134,7 +134,7 @@ impl RuleKind {
                 | RuleKind::CreaturesCantAttack
                 | RuleKind::PlayerCantAttack
                 | RuleKind::CantAttackYou
-                | RuleKind::CantBeAttackedWithPlaneswalkers
+                | RuleKind::PlayerCantBeAttacked
         )
     }
 

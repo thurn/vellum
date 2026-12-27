@@ -101,7 +101,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             }
             // "Exile a creature you control": permanents, which go to exile together.
-            | Chosen { zone: Zone::Battlefield, measure: Measure::Count(_), .. },
+            // "Exile a nonland card from your hand".
+            | Chosen { zone: Zone::Battlefield | Zone::Hand, measure: Measure::Count(_), .. },
         )
         // "Sacrifice a creature", or "Sacrifice X Squirrels", with the X announced for the ability
         // or for the spell whose additional cost it is (see CR 107.3a). [`check`] refuses a spell's
@@ -299,14 +300,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         | CostPart::Chosen(
             CostAction::Exile,
-            Chosen {
-                zone: Zone::Hand,
-                measure: Measure::Count(_),
-                ..
-            }
             // Nethergoyf's escape: "Exile any number of other cards from your graveyard with
             // four or more card types among them".
-            | Chosen {
+            Chosen {
                 zone: Zone::Graveyard,
                 // Or evidence of the total mana value of the permanents the spell targets.
                 measure: Measure::CardTypes(_) | Measure::TargetsManaValue,
@@ -538,7 +534,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// ([`vellum_card::Objects::Paid`]): `a` is an activated ability whose cost has one chosen
 /// part, which takes exactly one object (station's "Tap another untapped creature you
 /// control", "Sacrifice a creature", "Exile a creature card from your graveyard") by tapping or
-/// sacrificing it or exiling it from a graveyard, and every reference to what the cost took names that
+/// sacrificing it or exiling it from a graveyard or a hand, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry. It keeps a
 /// card discarded from a hand too, where the effect only asks what kind of card it was, "If the
 /// discarded card was a Zombie card", or its mana value.
@@ -597,14 +593,14 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         return names_only(a, action) && asks_only_what_it_was(a);
     }
     // Only a sacrificed permanent keeps its last-known information for the effect, a tapped one
-    // stays where it was, and a card exiled from a graveyard is recorded once it is in exile.
+    // stays where it was, and a card exiled from a graveyard or a hand is recorded in exile.
     let exiles_card = a.cost().parts().iter().any(|part| {
         matches!(
             part,
             CostPart::Chosen(
                 CostAction::Exile,
                 Chosen {
-                    zone: vellum_card::Zone::Graveyard,
+                    zone: Zone::Graveyard | Zone::Hand,
                     ..
                 }
             )

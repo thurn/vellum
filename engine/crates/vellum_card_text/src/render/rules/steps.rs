@@ -145,10 +145,20 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
             } else {
                 "target"
             };
-            format!(
-                "{} can't be the {targets} of spells or abilities your opponents control",
+            // Permanents by themselves are on the battlefield without saying so.
+            let alone = matches!(
+                objects,
+                crate::effect::Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    ..
+                }
+            );
+            let who = if alone {
+                ctx.group(objects)
+            } else {
                 targeted_zones(ctx, objects)
-            )
+            };
+            format!("{who} can't be the {targets} of spells or abilities your opponents control")
         }
         Governed::CantBeTargetedByOpponentsSpells { objects, spells } => {
             let targets = if ctx.is_plural(objects) {

@@ -90,10 +90,10 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
     /// may exile them first ([`Capability::CardOutlet`]).
     graveyard: Option<(&'static Chosen, Words)>,
-    /// The part that discards chosen cards, in a game where a card in the hand makes mana
+    /// The part that discards chosen cards, or exiles them from the hand, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
-    discard: Option<(&'static Chosen, Words)>,
-    /// Whether the cards of `graveyard` and `discard` are taken before the mana is paid
+    hand: Option<(CostAction, &'static Chosen, Words)>,
+    /// Whether the cards of `graveyard` and `hand` are taken before the mana is paid
     /// ([`parts::mana_before_parts`]), so that a plan has nothing left to keep for them.
     cards_first: bool,
     /// The life and energy the ability's cost still takes once its mana is paid ([`owed`]).
@@ -240,16 +240,21 @@ impl<L: Layout> ActivationPayment<L> {
                     None
                 }
             }),
-            discard: cost.parts().iter().find_map(|part| {
-                // The card that settles X was chosen already, and is among `exclude`.
-                if let CostPart::Chosen(CostAction::Discard, chosen) = part
-                    && !ability.takes_x_from_cost()
-                {
-                    Some((chosen, words))
-                } else {
-                    None
-                }
-            }),
+            hand:
+                cost.parts().iter().find_map(|part| {
+                    // The card that settles X was chosen already, and is among `exclude`.
+                    if let CostPart::Chosen(
+                        action @ (CostAction::Discard | CostAction::Exile),
+                        chosen,
+                    ) = part
+                        && (*action == CostAction::Discard || chosen.zone == Zone::Hand)
+                        && !ability.takes_x_from_cost()
+                    {
+                        Some((*action, chosen, words))
+                    } else {
+                        None
+                    }
+                }),
             cards_first: false,
             owes: Toll::NONE,
             exhausts: false,
@@ -395,7 +400,7 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let paying = self.paying(s, t);
-        let keeps_others = self.removal.is_none() && self.discard.is_none();
+        let keeps_others = self.removal.is_none() && self.hand.is_none();
         if matched == cost && !self.needs_source && keeps_others {
             return mana::plans(s, t, sink, self.player, cost, self.exclude, greedy, paying);
         }
@@ -547,9 +552,9 @@ impl<L: Layout> ActivationPayment<L> {
         self.graveyard.is_none_or(|(chosen, words)| {
             let (player, source) = (self.player, self.source.slot);
             parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
-        }) && self.discard.is_none_or(|(chosen, words)| {
+        }) && self.hand.is_none_or(|(action, chosen, words)| {
             let (player, source) = (self.player, self.source.slot);
-            parts::payable_through(s, t, player, source, CostAction::Discard, chosen, words)
+            parts::payable_through(s, t, player, source, action, chosen, words)
         })
     }
 
@@ -617,7 +622,7 @@ impl<L: Layout> ActivationPayment<L> {
         funds: &Funds<L>,
         cost: PaymentCost<L>,
     ) -> bool {
-        if self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some() {
+        if self.removal.is_some() || self.graveyard.is_some() || self.hand.is_some() {
             return self
                 .payable(s, t, cost)
                 .unwrap_or_else(|_| mana::assumed_payable());
@@ -778,7 +783,7 @@ pub(super) fn needs_planner(t: &GameTable) -> bool {
 pub(super) fn takes_objects(t: &GameTable, cost: &Cost) -> bool {
     cost.moves_chosen()
         || (t.can(Capability::CardOutlet) && cost.takes_from_graveyard())
-        || (t.can_either(Capability::HandMana, Capability::CardOutlet) && cost.discards_chosen())
+        || (t.can_either(Capability::HandMana, Capability::CardOutlet) && cost.takes_from_hand())
 }
 
 /// An ability may need funding first when the objects it sacrifices can produce that mana.

@@ -42,15 +42,17 @@ pub(super) const fn cast_spells_players_allowed(
 }
 
 /// Classifies `Governed::Attack(Objects::All { zone: Zone::Battlefield, .. })` with
-/// `When::Never`: "you" gives [`RuleKind::CreaturesCantAttack`], and other supported players or
-/// [`Players::OpponentsWho`] give the player rule [`RuleKind::PlayerCantAttack`].
+/// `When::Never`: "you" gives [`RuleKind::CreaturesCantAttack`], and other supported players,
+/// [`Players::OpponentsWho`] or the player a resolving effect targets ("creatures that player
+/// controls can't attack this turn") give the player rule [`RuleKind::PlayerCantAttack`].
 pub(super) fn of_creatures_cant_attack(
     players: Players,
     supported_players: bool,
 ) -> Result<RuleKind, Unchecked> {
     if matches!(players, Players::You) {
         Ok(RuleKind::CreaturesCantAttack)
-    } else if supported_players || matches!(players, Players::OpponentsWho(_)) {
+    } else if supported_players || matches!(players, Players::OpponentsWho(_) | Players::Target(_))
+    {
         Ok(RuleKind::PlayerCantAttack)
     } else {
         Err(Unchecked::Players)
@@ -114,6 +116,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::BlockedBy {
             attackers: Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
             by: BlockedBy::SourceLesserPower,
+        }
+        // A requirement of each attacker, which the declaration of blockers counts for the
+        // creatures a rule names, not for those a filter accepts.
+        | Governed::BlockedBy {
+            attackers: Objects::All { .. } | Objects::Other(_),
+            by: BlockedBy::ExactlyOneIfAble,
         } => Err(Unchecked::Rule),
         Governed::BlockedBy { by, .. } => {
             if by
@@ -487,6 +495,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
         | Governed::BeAttackedWithPlaneswalkers
+        | Governed::PlayerBeAttacked
         | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),

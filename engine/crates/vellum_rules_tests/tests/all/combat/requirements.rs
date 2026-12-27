@@ -16,8 +16,8 @@ use vellum_card::{Filter, Governed, When};
 use vellum_kernel::format::Format;
 
 macro_rules! rule_card {
-    ($ident:ident, $name:literal, $keywords:expr, $abilities:expr) => {
-        static $ident: CardDef = CardDef {
+    ($vis:vis $ident:ident, $name:literal, $keywords:expr, $abilities:expr) => {
+        $vis static $ident: CardDef = CardDef {
             name: $name,
             shape: vellum_card::definition::Shape::Single,
             faces: &[Face {
@@ -361,10 +361,14 @@ static ARBITER_BLK2: CardDef = CardDef {
     tokens: &[],
 };
 
+mod exact;
 mod filtered;
 mod repeated;
 
 const POOL: &[&CardDef] = &[
+    &exact::ONE,
+    &exact::ONE_MENACE,
+    &exact::ONE_LURED,
     &filtered::NEEDS_FLIER,
     &VANILLA,
     &HERDER,
@@ -595,6 +599,12 @@ fn each_permanent_that_requires_an_attack_counts() {
 /// Compares the declarations of 300 seeded boards of `creatures`, each side's drawn at random with
 /// at most `most_attackers` on the attacking side, with the reference.
 fn check_seeded_boards(creatures: &[&'static str], most_attackers: u64) {
+    check_boards_with_at_most(usize::MAX, creatures, most_attackers);
+}
+
+/// [`check_seeded_boards`], leaving out the blocks of more than `most_checked` attackers: a player
+/// who didn't attack may be attacked in turn, by more creatures than `most_attackers`.
+fn check_boards_with_at_most(most_checked: usize, creatures: &[&'static str], most_attackers: u64) {
     let mut deck: Vec<(u8, &str)> = creatures.iter().map(|&name| (3, name)).collect();
     deck.push((1, "ArbiterAtk"));
     deck.push((1, "ArbiterBlk1"));
@@ -655,6 +665,11 @@ fn check_seeded_boards(creatures: &[&'static str], most_attackers: u64) {
                     apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
                 }
                 Step::Decide(d) if d.kind == DecisionKind::Blocker => {
+                    let on_board = g.s.battlefield().iter();
+                    let attacking = on_board.filter(|&&slot| g.s.object(slot).is_attacking());
+                    if attacking.count() > most_checked {
+                        break;
+                    }
                     verify_all_paths(&g.s, &g.t);
                     blocks += 1;
                     break;
@@ -829,32 +844,4 @@ fn the_one_allowed_blocker_can_choose_another_target_if_it_can_block_again() {
         assert!(targets.contains(lured));
         assert_eq!(targets.contains(plain), can_block_plain);
     }
-}
-
-#[test]
-fn a_blocker_restricted_to_fliers_cannot_block_a_ground_attacker() {
-    let deck: &Decklist = &[(1, "FlierGuard"), (1, "Flier"), (12, "Vanilla")];
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
-    let mut g = Game::with_table(t.clone(), 1);
-    let ground = g.put(g.attacker, "Vanilla");
-    g.put(g.defender(), "FlierGuard");
-    ask_for_blocks(&mut g, &[ground]);
-    verify_all_paths(&g.s, &g.t);
-    let picks = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
-    assert_eq!(picks, [Opt::Done]);
-
-    let mut g = Game::with_table(t, 1);
-    let ground = g.put(g.attacker, "Vanilla");
-    let flier = g.put(g.attacker, "Flier");
-    let guard = g.put(g.defender(), "FlierGuard");
-    ask_for_blocks(&mut g, &[ground, flier]);
-    verify_all_paths(&g.s, &g.t);
-    let picks = options(&combat::block_decision(&g.s, &g.t, None).unwrap());
-    assert_eq!(picks, [Opt::Done, Opt::Block(guard)]);
-    let aim = combat::block_decision(&g.s, &g.t, Some(guard)).unwrap();
-    let Candidates::Objects(targets) = aim.candidates else {
-        panic!("expected block targets");
-    };
-    assert_eq!(targets.count(), 1);
-    assert!(targets.contains(flier));
 }

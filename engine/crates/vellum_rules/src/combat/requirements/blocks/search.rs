@@ -101,6 +101,8 @@ pub(super) struct BlockSearch {
     pub(super) has_any_greater: bool,
     pub(super) goal: Option<u32>,
     pub(super) best: Option<u32>,
+    /// How many creatures the normal classes `idx..` have.
+    pub(super) normal_suffix_count: Vec<u32>,
     /// Upper bound on total `MustBlock` gain from normal classes `idx..`.
     normal_suffix_max: Vec<u32>,
     /// Upper bound on total `MustBlock` gain from any-number classes `idx..`.
@@ -157,6 +159,12 @@ pub(super) fn best_block<L: Layout>(
     let mut few: Vec<FewBlocks> = Vec::new();
 
     let multiple = rule_change::multiple_blocks_possible(t);
+    // Every block that a creature could add obeys more, but for an attacker that wants exactly one
+    // blocker. In a game with one, what each creature that can block several blocks is chosen.
+    let chooses = board
+        .tracked
+        .iter()
+        .any(|(_, attacker)| attacker.exactly_one != 0);
     // The requirements of `slot` to block each tracked attacker.
     let pairs_of = |slot: L::Slot| -> Vec<u32> {
         let mut counts = vec![0u32; board.tracked.len()];
@@ -211,7 +219,7 @@ pub(super) fn best_block<L: Layout>(
                 left -= 1;
             }
             let adds = left > 0;
-            if adds && left < board.tracked.len() {
+            if adds && (chooses || left < board.tracked.len()) {
                 let open: Vec<usize> = (board.tracked.iter().enumerate())
                     .filter(|&(_, &(atk, _))| {
                         !o.blocks(atk)
@@ -220,7 +228,7 @@ pub(super) fn best_block<L: Layout>(
                     })
                     .map(|(i, _)| i)
                     .collect();
-                if left < open.len() {
+                if left < open.len() || (chooses && !open.is_empty()) {
                     for (i, &(atk, _)) in board.tracked.iter().enumerate() {
                         if o.blocks(atk) || extra_block == Some((slot, atk)) {
                             pairs_fixed += pairs.get(i).copied().unwrap_or(0);
@@ -299,7 +307,7 @@ pub(super) fn best_block<L: Layout>(
         } else {
             0
         };
-        if left > 0 && left < tracked.len() {
+        if left > 0 && (chooses || left < tracked.len()) {
             few.push(FewBlocks {
                 pairs: tracked.iter().map(|&i| pairs[i]).collect(),
                 tracked,
@@ -359,10 +367,12 @@ pub(super) fn best_block<L: Layout>(
             // Order tracked attackers by the most requirements a block obeys first, for
             // tighter pruning.
             let gain = |i: usize| tracked_attackers[i].mb + pairs[i] + required;
+            let first_block =
+                |i: usize| tracked_attackers[i].mbb + tracked_attackers[i].exactly_one;
             vellum_kernel::sorting::by(&mut tracked, |&a, &b| {
                 gain(b)
                     .cmp(&gain(a))
-                    .then_with(|| tracked_attackers[b].mbb.cmp(&tracked_attackers[a].mbb))
+                    .then_with(|| first_block(b).cmp(&first_block(a)))
                     .then_with(|| a.cmp(&b))
             });
             let class_pairs: Vec<u32> = tracked.iter().map(|&i| pairs[i] + required).collect();
@@ -403,6 +413,10 @@ pub(super) fn best_block<L: Layout>(
         normal_suffix_max[i] =
             normal_suffix_max[i + 1] + u32::from(normal[i].count) * normal[i].max_mb;
     }
+    let mut normal_suffix_count = vec![0u32; normal.len() + 1];
+    for i in (0..normal.len()).rev() {
+        normal_suffix_count[i] = normal_suffix_count[i + 1] + u32::from(normal[i].count);
+    }
     let mut any_suffix_max = vec![0u32; any.len() + 1];
     for i in (0..any.len()).rev() {
         let restricted_pairs = u32::try_from(any[i].restricted_pairs.len())
@@ -429,6 +443,7 @@ pub(super) fn best_block<L: Layout>(
         has_any_greater,
         goal,
         best: None,
+        normal_suffix_count,
         normal_suffix_max,
         any_suffix_max,
         pairs_fixed,
@@ -452,26 +467,41 @@ pub(super) fn best_block<L: Layout>(
 }
 
 impl BlockSearch {
-    /// Sound upper bound on the maximum requirements achievable from the current partial state.
+    /// Sound upper bound on the maximum requirements achievable from the current partial state,
+    /// where the blockers still to be placed that block one attacker or a few can add at most
+    /// `blocks` blocks. An attacker nothing blocks yet needs one of them to obey what its first
+    /// blocker does, so of many copies of one attacker only as many count as there are blocks left.
     #[cold]
     #[inline(never)]
     pub(super) fn upper_bound(
         &self,
         normal_idx: usize,
         any_idx: usize,
+        blocks: u32,
         counts: &[u16],
         any_restricted: &[u16],
     ) -> u32 {
         let at_minimum =
             u32::try_from(self.pairs_at_minimum.len()).expect("fewer requirements than fit in u32");
         let mut ub = self.pairs_fixed + self.pairs_chosen + at_minimum;
+        // A class that can block every attacker needs no more blockers for each of them.
+        let every_attacker = any_idx < self.any.len();
+        let (mut unblocked, mut most) = (0, 0);
         for (i, a) in self.attackers.iter().enumerate() {
             ub += a.mb * u32::from(counts[i]);
             if a.counted() {
                 ub += a.mb * u32::from(any_restricted[i]);
             }
-            ub += a.mbb;
+            // Blockers are only ever added, so a second one breaks `exactly_one` for good.
+            let first = a.mbb + if counts[i] <= 1 { a.exactly_one } else { 0 };
+            if every_attacker || counts[i] > 0 || any_restricted[i] > 0 {
+                ub += first;
+            } else {
+                unblocked += first;
+                most = first.max(most);
+            }
         }
+        ub += unblocked.min(blocks.saturating_mul(most));
         ub + self.normal_suffix_max[normal_idx] + self.any_suffix_max[any_idx]
     }
 
@@ -504,16 +534,19 @@ impl BlockSearch {
             return;
         }
         let left = if opt_idx == 0 {
-            let ub = self.upper_bound(class_idx, 0, counts, any_restricted);
-            if self.best.is_some_and(|b| ub <= b) || self.goal.is_some_and(|g| ub < g) {
-                return;
-            }
             self.normal[class_idx].count
         } else {
             left_in_class
         };
-
         let rem_limit = self.limit - state.total;
+        let blocks = u32::from(left) + self.normal_suffix_count[class_idx + 1];
+        let blocks = blocks.min(u32::from(rem_limit));
+        let ub = self.upper_bound(class_idx + 1, 0, blocks, counts, any_restricted)
+            + u32::from(left) * self.normal[class_idx].max_mb;
+        if self.best.is_some_and(|b| ub <= b) || self.goal.is_some_and(|g| ub < g) {
+            return;
+        }
+
         let tracked_len = self.normal[class_idx].tracked.len();
         let has_plain =
             self.normal[class_idx].can_block_plain && (self.has_any_alone || self.has_any_greater);
@@ -618,7 +651,7 @@ impl BlockSearch {
             self.evaluate_leaf(state, counts, any_restricted, any_chosen_restricted_only);
             return;
         }
-        let ub = self.upper_bound(self.normal.len(), any_idx, counts, any_restricted);
+        let ub = self.upper_bound(self.normal.len(), any_idx, 0, counts, any_restricted);
         if self.best.is_some_and(|b| ub <= b) || self.goal.is_some_and(|g| ub < g) {
             return;
         }
@@ -766,10 +799,7 @@ impl BlockSearch {
                 // A declared block can't be taken back to leave the attacker unblocked.
                 None => return,
             };
-            obeyed += a.mb * u32::from(final_count);
-            if final_count >= 1 {
-                obeyed += a.mbb;
-            }
+            obeyed += a.obeyed(final_count);
         }
         self.best = Some(self.best.map_or(obeyed, |cur| cur.max(obeyed)));
     }

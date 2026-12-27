@@ -241,8 +241,8 @@ impl RuleKind {
             }
             // "They can't attack you or planeswalkers you control this turn": of the player a
             // resolving effect protects, whoever attacks.
-            (Governed::BeAttackedWithPlaneswalkers, When::Never) => {
-                for_controller(RuleKind::CantBeAttackedWithPlaneswalkers)
+            (Governed::BeAttackedWithPlaneswalkers | Governed::PlayerBeAttacked, When::Never) => {
+                for_controller(RuleKind::PlayerCantBeAttacked)
             }
             // "Permanents your opponents control can't be turned face up": of the permanents a
             // filter accepts, read for the controller of the one that says it.
@@ -831,6 +831,7 @@ impl RuleKind {
                 | Governed::TurnFaceUp(_)
                 | Governed::BeAttacked(_)
                 | Governed::BeAttackedWithPlaneswalkers
+                | Governed::PlayerBeAttacked
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

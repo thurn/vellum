@@ -1,7 +1,7 @@
 //! [`Effect::asks`]: whether carrying out an effect may ask a player to choose.
 
 use super::{Effect, LibraryPosition, Objects};
-use crate::continuous::Modification;
+use crate::continuous::{Governed, Modification, Protection};
 use crate::filter::Filter;
 
 impl Effect {
@@ -30,6 +30,11 @@ impl Effect {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
             Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
+            // "You gain protection from the color of your choice".
+            Effect::ChangeRule { rule, .. } => matches!(
+                rule.what,
+                Governed::PlayerProtection(Protection::ChosenColor)
+            ),
             Effect::Bring(super::Bring::ReturnCountedByType { put, .. }) => {
                 Effect::PutOntoBattlefield(put).asks()
             }
@@ -357,7 +362,6 @@ impl Effect {
             | Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
-            | Effect::ChangeRule { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }

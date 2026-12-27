@@ -143,12 +143,16 @@ pub(super) fn pay_with_object<L: Layout>(
             } else if paying.left == 0 {
                 let part = part_at(t, top(s), paying.part);
                 let keeps = keeps_paid(t, top(s), action, part);
+                // A card exiled from a hand is a new object in exile, which is the one the effect
+                // names (see CR 400.7), so it is recorded once it is there.
+                let recorded_in_exile =
+                    keeps && action == CostAction::Exile && chosen.zone == Zone::Hand;
                 if keeps && chosen.measure == Measure::ExactlyX {
                     // X has done its work: the total takes its place, as the powers do of
                     // creatures sacrificed ([`pay_at_least`]).
                     let total = discarded_mana_value(s, t, paying.chosen);
                     s.announce_x(L::Count::try_from_u64(total).ok_or(Full::here())?);
-                } else if keeps {
+                } else if keeps && !recorded_in_exile {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 // "Sacrifice a creature" may sacrifice the ability's own source.
@@ -160,6 +164,9 @@ pub(super) fn pay_with_object<L: Layout>(
                     super::source::keep_watched_source(s, t, sink)?;
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+                if recorded_in_exile {
+                    record_paid(s, t, sink, action, paying.chosen)?;
+                }
                 link_paid(s, t, sink, action, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             }

@@ -18,6 +18,15 @@ was not found and fixed in the same session. Newest first.
   charges each payment before asking about the next land. Test entry choices
   both on a normal play and when an effect moves several cards at once. The
   Steam Vents scenarios cover searches, returns and insufficient life.
+- `Seht's Tiger`'s "you gain protection from the color of your choice until end
+  of turn" stopped the game with a panic when it was the only thing an ability
+  did. The ability asks for a color as it resolves, but `Effect::asks` in
+  `vellum_card` answered that no rule change ever asks a question.
+  `Faith's Shield` hid the fault, because another instruction beside it does
+  ask. `Effect::asks` now answers yes for this rule change. Guard:
+  `resolution.rs` in `vellum_rules` refuses a question that was not declared,
+  and `Seht's Tiger`'s generated scenarios resolve the ability alone. The fault
+  was found before the card landed.
 
 - While `Cephalid Snitch` was being written, the game crashed when it targeted a
   creature that had protection from its own colors. A creature that loses

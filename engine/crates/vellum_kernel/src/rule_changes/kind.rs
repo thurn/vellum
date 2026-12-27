@@ -485,13 +485,14 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTransform,
-    /// No creature can attack the players this applies to, nor a planeswalker they control (see
+    /// No creature can attack the players this applies to, nor a planeswalker they control where
+    /// the rule change says so ([`vellum_card::Governed::BeAttackedWithPlaneswalkers`], see
     /// [CR 508.1c]): "The active player checks each creature they control to see whether it's
     /// affected by any restrictions". Only a resolving effect starts it, on the player it
     /// protects, and the declaration of attackers asks it of each player who could be attacked.
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-    CantBeAttackedWithPlaneswalkers,
+    PlayerCantBeAttacked,
     /// The affected player may activate equip abilities any time they could cast an instant
     /// (see CR 702.6a, whose "Activate only as a sorcery" it lifts).
     EquipAsInstant,

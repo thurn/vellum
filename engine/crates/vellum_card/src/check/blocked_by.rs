@@ -31,7 +31,8 @@ impl Scope<'_> {
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
             | BlockedBy::SourceLesserPower
-            | BlockedBy::AllDefendingCreatures => Ok(()),
+            | BlockedBy::AllDefendingCreatures
+            | BlockedBy::ExactlyOneIfAble => Ok(()),
         }
     }
 }

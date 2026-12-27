@@ -47,7 +47,7 @@ mod hosts;
 mod parts;
 mod requirements;
 use blocking::BlockEnv;
-use requirements::{aimed_requirements, creature_requirements};
+use requirements::{aimed_requirements, creature_requirements, requirements_among};
 
 const MAX_CREATURES_PER_SIDE: usize = 6;
 

@@ -12,11 +12,11 @@ use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
     add_checked, block_cost, blocker_bounds, blocks_only_allows, combat_cost_on, combat_rules_for,
-    combat_rules_on,
+    combat_rules_on, one_blocker_requirements,
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, Pending, RuleKind, State};
+use crate::state::{AttackTarget, Pending, RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
 use vellum_kernel::Number as _;
@@ -27,6 +27,8 @@ pub(super) struct RefAttacker<L: Layout> {
     pub(super) slot: L::Slot,
     mb: usize,
     mbb: usize,
+    /// Its requirements to be blocked by exactly one creature.
+    exactly_one: usize,
     groups: Vec<(crate::bitboard::Bitboard<L::Slot>, bool)>,
     minimum: usize,
     maximum: usize,
@@ -101,6 +103,13 @@ impl<L: Layout> BlockEnv<L> {
                 slot,
                 mb: super::creature_requirements(s, t, slot, RuleKind::MustBlock),
                 mbb: super::creature_requirements(s, t, slot, RuleKind::MustBeBlocked),
+                exactly_one: super::requirements_among(
+                    s,
+                    t,
+                    slot,
+                    one_blocker_requirements(t),
+                    Rules::NONE,
+                ),
                 groups: crate::continuous::combat_rules::required_blockers(
                     s, t, slot, defender, rules,
                 )
@@ -439,6 +448,9 @@ impl<L: Layout> BlockEnv<L> {
                 return None;
             }
             obeyed += atk.mb * count;
+            if count == 1 {
+                obeyed += atk.exactly_one;
+            }
             if count >= 1 {
                 obeyed += atk.mbb;
                 // Each set counts once, irrespective of how many of its members block.

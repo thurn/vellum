@@ -15,6 +15,7 @@ use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{
     blocker_bounds, blocks_only_allows, combat_requirement_count, combat_rules_on,
+    one_blocker_requirements,
 };
 use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
@@ -196,12 +197,15 @@ impl<L: Layout> BlockBoard<L> {
         let limit = block_limit(s, t, player);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
+        let exactly_one = one_blocker_requirements(t);
         let filtered = t.rules_of(RuleKind::RequireBlock);
         let waived = block_cost::in_force(s, t, player);
         let kinds = if waived {
             Rules::NONE
         } else {
-            must_block.union(must_be_blocked).union(filtered)
+            (must_block.union(must_be_blocked))
+                .union(exactly_one)
+                .union(filtered)
         };
         let mut board = Self {
             player,
@@ -249,6 +253,7 @@ impl<L: Layout> BlockBoard<L> {
             };
             let mb = count(must_block);
             let mbb = count(must_be_blocked);
+            let exactly_one = count(exactly_one);
             let grouped = !rules.common(filtered).is_empty();
             if grouped {
                 let groups =
@@ -260,6 +265,7 @@ impl<L: Layout> BlockBoard<L> {
             let (minimum, maximum) = blocker_counts(s, t, slot);
             if mb != 0
                 || mbb != 0
+                || exactly_one != 0
                 || minimum > 1
                 || maximum != u16::MAX
                 || paired
@@ -271,6 +277,7 @@ impl<L: Layout> BlockBoard<L> {
                     TrackedAttacker {
                         mb,
                         mbb,
+                        exactly_one,
                         minimum,
                         maximum,
                         already: 0,
@@ -280,16 +287,17 @@ impl<L: Layout> BlockBoard<L> {
                 board.plain.insert(slot);
             }
         }
-        for (attacker, data) in &mut board.tracked {
-            data.already = u16::try_from(
-                board
-                    .declared
-                    .filter(|blocker| s.object(blocker).blocks(*attacker))
-                    .count(),
-            )
-            .expect("all blockers fit on the battlefield");
-        }
+        board.count_declared(s);
         board
+    }
+
+    /// Counts the declared blockers of each tracked attacker.
+    fn count_declared(&mut self, s: &State<L>) {
+        for (attacker, data) in &mut self.tracked {
+            let blockers = (self.declared).filter(|blocker| s.object(blocker).blocks(*attacker));
+            data.already =
+                u16::try_from(blockers.count()).expect("all blockers fit on the battlefield");
+        }
     }
 
     /// Whether finishing now is legal and obeys the most requirements.
@@ -334,7 +342,7 @@ impl<L: Layout> BlockBoard<L> {
                 if attacker.already < attacker.minimum || attacker.already > attacker.maximum {
                     return false;
                 }
-                obeyed += attacker.mb * u32::from(attacker.already) + attacker.mbb;
+                obeyed += attacker.obeyed(attacker.already);
             }
         }
         obeyed >= goal
@@ -481,6 +489,9 @@ fn can_block_restricted<L: Layout>(
 struct TrackedAttacker {
     mb: u32,
     mbb: u32,
+    /// Its requirements to be blocked by exactly one creature
+    /// ([`vellum_card::BlockedBy::ExactlyOneIfAble`]), which a second blocker breaks.
+    exactly_one: u32,
     /// The fewest creatures that may block it, if any do.
     minimum: u16,
     /// The most creatures that may block it, `u16::MAX` without a limit.
@@ -490,9 +501,16 @@ struct TrackedAttacker {
 
 impl TrackedAttacker {
     /// Whether adding a blocker to it isn't always free: a blocker may be needed to reach its
-    /// minimum, or refused for passing its maximum.
+    /// minimum, refused for passing its maximum, or one more than it requires.
     const fn counted(&self) -> bool {
-        self.minimum > 1 || self.maximum != u16::MAX
+        self.minimum > 1 || self.maximum != u16::MAX || self.exactly_one != 0
+    }
+
+    /// How many of its requirements a declaration obeys in which `blockers` creatures block it.
+    fn obeyed(&self, blockers: u16) -> u32 {
+        let blocked = if blockers == 0 { 0 } else { self.mbb };
+        let alone = if blockers == 1 { self.exactly_one } else { 0 };
+        self.mb * u32::from(blockers) + blocked + alone
     }
 
     /// How many creatures blocking it a legal declaration keeps, of `possible` that could:
