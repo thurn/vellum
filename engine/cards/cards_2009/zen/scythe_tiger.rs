@@ -5,6 +5,7 @@
 //! Shroud (This creature can't be the target of spells or abilities.)
 //! When this creature enters, sacrifice it unless you sacrifice a land.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

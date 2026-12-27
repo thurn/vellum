@@ -6,6 +6,7 @@
 //! cards from their hand equal to the number of Allies you control. You choose one of them. That
 //! player discards that card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
