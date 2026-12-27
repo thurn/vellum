@@ -1186,3 +1186,9 @@ def test_other_than_a_basic_land_card_is_a_card_that_is_not_one() -> None:
     ) == card_words.spoken(
         "choose target card in a graveyard that isn't a basic land card."
     )
+
+
+def test_a_card_with_a_time_counter_is_suspended() -> None:
+    assert card_words.spoken("activate only if ~ is suspended.") == card_words.spoken(
+        "activate only if ~ has a time counter on it."
+    )

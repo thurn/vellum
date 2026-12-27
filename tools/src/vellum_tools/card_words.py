@@ -51,6 +51,9 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # A card with suspend that is exiled with a time counter on it is suspended (CR 702.62b),
+    # and the renderer says the counter. Its abilities that ask work only in exile.
+    (r"\bif ~ has a time counter on it\b", "if ~ is suspended"),
     # A permanent that "didn't have a <kind> counter" "had no <kind> counters" on it.
     (
         r"\bdidn't have (?:(?:a|an|any) )?(?=[^.,]*\bcounters?\b)",

@@ -11845,5 +11845,11 @@
     "card": "Barbed Shocker",
     "scenario": "generated 51: stay back while another creature hits on the battlefield",
     "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Voidmage Husher",
+    "scenario": "generated 5: cast in response to an equip ability from hand with an ability to target",
+    "gap": "XMage targets the only activated ability on the stack without asking, so the script's chosen target goes unused and the test player rejects the run."
   }
 ]
