@@ -258,7 +258,7 @@ def queue_answer(
         if card is not None and exporter.cards.shapes.get(card) == "Meld":
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
-    if action.get("purpose", p.purpose) == "copy-target-order":
+    if action.get("purpose", p.purpose) in ("copy-target-order", "copy-order"):
         raise Unsupported(
             "the order of copies, which XMage's question names by the random ids of their targets"
         )
