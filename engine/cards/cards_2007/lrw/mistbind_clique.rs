@@ -19,7 +19,9 @@ pub static CARD: CardDef = Printed::MistbindClique
             filter: &Filter::Subtype(Subtype::Faerie),
         })),
         Ability::champion_return(),
-        Ability::triggered(&Trigger::championed_with_this(Filter::Subtype(Subtype::Faerie)))
+        Ability::triggered(&Trigger::championed_with_this(Filter::Subtype(
+            Subtype::Faerie,
+        )))
         .target(&TargetSpec::player())
         .effect(&Effect::Tap(permanents_controlled_by(
             &target_player(),
@@ -41,7 +43,10 @@ pub mod scenarios {
         Scenario::new("Mistbind Clique exiles a Faerie and taps the target player's lands")
             .interaction(&[FAERIE])
             .hand(P0, &[CLIQUE])
-            .battlefield(P0, &[FAERIE, ISLANDS[0], ISLANDS[1], ISLANDS[2], ISLANDS[3]])
+            .battlefield(
+                P0,
+                &[FAERIE, ISLANDS[0], ISLANDS[1], ISLANDS[2], ISLANDS[3]],
+            )
             .battlefield(P1, &[Card::Forest, Card::Island])
             .library(P0, &[Card::Island])
             .library(P1, &[Card::Island])
@@ -60,7 +65,10 @@ pub mod scenarios {
         Scenario::new("Mistbind Clique is sacrificed, tapping nothing, when no Faerie is exiled")
             .interaction(&[FAERIE])
             .hand(P0, &[CLIQUE])
-            .battlefield(P0, &[FAERIE, ISLANDS[0], ISLANDS[1], ISLANDS[2], ISLANDS[3]])
+            .battlefield(
+                P0,
+                &[FAERIE, ISLANDS[0], ISLANDS[1], ISLANDS[2], ISLANDS[3]],
+            )
             .battlefield(P1, &[Card::Forest])
             .library(P0, &[Card::Island])
             .library(P1, &[Card::Island])

@@ -261,9 +261,8 @@ pub(super) fn acted<L: Layout>(
         Act::ActivatesMana => object.is_some_and(|object| subject.matches(object, words)),
         // The champion's own trigger, about the permanent exiled, which has left.
         Act::Champions => {
-            by.is_some_and(|by| {
-                subject.source == Some(by.slot) && subject.state.is_current(by)
-            }) && object.is_some_and(|object| subject.matches_source(object, words))
+            by.is_some_and(|by| subject.source == Some(by.slot) && subject.state.is_current(by))
+                && object.is_some_and(|object| subject.matches_source(object, words))
         }
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu

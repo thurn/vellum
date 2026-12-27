@@ -217,7 +217,9 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
 /// the other player's lands for its triggers to act on.
 fn champion(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening> {
     let face = def.faces.first()?;
-    face.abilities.iter().find(|ability| ability.is_champion())?;
+    face.abilities
+        .iter()
+        .find(|ability| ability.is_champion())?;
     let lands = super::opening::lands_for_mana_spent(face.cost, ManaCost::NONE)?;
     let other = if player == P0 { P1 } else { P0 };
     let mut out = Opening::new(def, place, format!("champion as {player}"));
