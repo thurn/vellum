@@ -64,6 +64,7 @@ was not found and fixed in the same session. Newest first.
   `tokens_for_each_exiled_creature_enter_in_one_event` in
   `engine/crates/vellum_rules_tests/tests/all/token_arrival.rs`. No lint covers
   other instructions repeated for each object that ought to be one event.
+
 - A search for "up to X cards, where X is the number of permanents destroyed
   this way" neither searched nor shuffled when nothing was destroyed. The search
   skipped a count of 0 unless the amount was X or a count of objects. Guard: the
@@ -10987,6 +10988,7 @@ was not found and fixed in the same session. Newest first.
   `each_token_that_evolves_triggers_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint covers other triggers that are queued without a count of tokens.
+
 - A search of the graveyard, hand and/or library (Boonweaver Giant, Runed Crown)
   by a player who can't search libraries (Ashiok, Dream Render) shuffled their
   library when they chose to search everywhere, though the text shuffles only a
