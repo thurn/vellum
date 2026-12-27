@@ -1,6 +1,9 @@
-//! Reading a complete ticket export over the private API.
+//! Reading a complete ticket export over the private API, and when the hub last backed it up.
 
 use std::time::Duration;
+
+use ignite_core::protocol::tickets::NewestSnapshot;
+use ignite_core::time::Timestamp;
 
 use super::{HubClient, MAX_EXPORT_BYTES, REQUEST_TIMEOUT, Result, TicketId, WholeTicket, decode};
 
@@ -9,6 +12,12 @@ use super::{HubClient, MAX_EXPORT_BYTES, REQUEST_TIMEOUT, Result, TicketId, Whol
 const EXPORT_TIMEOUT: Duration = Duration::from_mins(5);
 
 impl HubClient {
+    /// When the hub took its newest completed snapshot (`GET /snapshots/newest`).
+    pub fn newest_snapshot(&self) -> Result<Option<Timestamp>> {
+        let reply: NewestSnapshot = self.get("/snapshots/newest", &[])?;
+        Ok(reply.at)
+    }
+
     /// `GET /export`, whose body is JSON Lines: one whole ticket per line.
     pub(super) fn export_tickets(
         &self,

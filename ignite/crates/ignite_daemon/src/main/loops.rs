@@ -331,17 +331,20 @@ impl Parts {
         });
     }
 
-    /// Keeps this machine's append-only copy of the hub's tickets (see [`crate::mirror`]). A
+    /// Keeps this machine's own copy of the hub's tickets (see [`crate::mirror`]). A
     /// mirror that cannot be opened is tried again each round, since the loop ending would stop
     /// the daemon.
     fn spawn_mirror(&self) {
-        let (ctx, path, wait_s) = (
+        let (ctx, client, path, wait_s) = (
             self.ctx.clone(),
+            self.client.clone(),
             self.home.root.join(crate::mirror::FILE),
             self.feed_wait_s,
         );
         self.start_loop("ignite-mirror", MIRROR_STALLS_AFTER, move |ticker| {
             let mut mirror: Option<crate::mirror::Mirror> = None;
+            // Whether old versions are left to delete, so the next round does not wait on the feed.
+            let mut pruning = false;
             loop {
                 let round = ticker.round(|| {
                     if mirror.is_none() {
@@ -353,10 +356,19 @@ impl Parts {
                     let Some(open) = mirror.as_mut() else {
                         unreachable!("opened above")
                     };
-                    open.round(ctx.hub.as_ref(), wait_s).map_err(|error| {
+                    let wait_s = if pruning { 0 } else { wait_s };
+                    let progress = open.round(ctx.hub.as_ref(), wait_s).map_err(|error| {
                         eprintln!("ignite: ticket mirror: {error}");
                         format!("ticket mirror: {error}")
-                    })
+                    })?;
+                    pruning = !progress.copying
+                        && open
+                            .prune(|| client.newest_snapshot())
+                            .unwrap_or_else(|error| {
+                                eprintln!("ignite: ticket mirror not pruned: {error}");
+                                false
+                            });
+                    Ok(progress)
                 });
                 match round {
                     Some(progress) if progress.copying => {}

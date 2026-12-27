@@ -8038,9 +8038,8 @@ daily export is every ticket with its comments and history, as zstd-compressed
 JSON, and the newest 7 are kept. Upkeep gives the pages that deleted rows free
 back to the filesystem, 16 MiB a pass, and a hub that starts with more than 2
 GiB and more than half of its database free rewrites the file with `VACUUM`
-before it serves anything. Every daemon also keeps a ticket mirror, an
-append-only copy of every version of every ticket in `mirror.db` beside its own
-database.
+before it serves anything. Every daemon also keeps a ticket mirror, a copy of
+every ticket and its earlier versions in `mirror.db` beside its own database.
 
 - An empty mirror notes the hub's feed position, then copies every ticket
   through `GET /export`, one page of 200 a round. Afterwards it long-polls the
@@ -8048,18 +8047,30 @@ database.
   follows the hub within seconds. Only tickets are mirrored; metrics, listings
   and check records can be rebuilt from the machines' own records.
 - A version is stored only when the ticket's content differs from its newest
-  stored version, and a stored version is never changed or removed (the
-  database's triggers refuse it). Each version is the whole ticket with its
+  stored version, and a stored version is never changed (a trigger in the
+  database refuses it). Each version is the whole ticket with its
   comments and history, compressed with zstd. Versions stored before the mirror
   compressed them stay as plain JSON, and a restore reads both. A bad edit made
   through the hub's API reaches every mirror at once, and the earlier versions
   are what a rollback restores.
+- The mirror keeps every version received in the last 14 days, the newest version
+  of each ticket on each earlier UTC day, and always the newest version of every
+  ticket, which a trigger refuses to delete. It deletes the rest once an hour,
+  100 versions a round, and gives the freed space back to the filesystem. On
+  2026-12-27 a mirror that deleted nothing held 32,864 versions in 4.9 GB and
+  was still growing on the volume that also holds the hub's database.
+- A mirror deletes nothing unless the hub has a completed snapshot less than a
+  day old, because the mirror is the only other copy of the tickets. The hub's
+  upkeep records the time of its newest snapshot, and the daemon reads it with
+  `GET /snapshots/newest`.
 - When the hub's feed position drops below the mirror's, as when the hub is
   restored from an older snapshot, the mirror keeps everything it has and copies
   the hub again, adding versions only where they differ.
 - `ignite hub restore --from-mirror --at <time>` sends the hub each ticket as
   this machine's mirror held it at `<time>`, through a forced `POST /import`
-  that replaces later copies. `--actor <name>` limits the rollback to the
+  that replaces later copies. For a day over 14 days ago the mirror holds only
+  each ticket's last version of that day, so name the end of the day, such as
+  `2026-12-01T23:59:59.999Z`. `--actor <name>` limits the rollback to the
   tickets that actor changed after `<time>`, and `--dry-run` only says what
   would be sent. Without `--at`, the newest version of every ticket is sent,
   which seeds a new hub after the hub's machine is lost.

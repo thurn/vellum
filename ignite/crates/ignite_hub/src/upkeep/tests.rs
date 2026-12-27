@@ -730,7 +730,9 @@ fn backups_are_hourly_and_exports_daily() {
     );
     let mut upkeep = Upkeep::new(Some(dir.clone())).unwrap();
 
+    assert_eq!(backup::newest_recorded(&conn).unwrap(), None);
     let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(backup::newest_recorded(&conn).unwrap(), Some(clock.now()));
     let snapshot = report.snapshot.unwrap();
     assert!(report.export.is_some());
     let archive = snapshot.join(backup::ARCHIVE);

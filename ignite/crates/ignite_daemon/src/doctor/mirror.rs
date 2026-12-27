@@ -1,4 +1,4 @@
-//! The ticket mirror in `ignite doctor`: how far this machine's append-only copy of the hub's
+//! The ticket mirror in `ignite doctor`: how far this machine's own copy of the hub's
 //! tickets has followed the hub, and a warning when it has not caught up for over an hour.
 
 use std::path::Path;

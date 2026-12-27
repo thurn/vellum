@@ -1,6 +1,6 @@
-//! The ticket mirror: every daemon keeps an append-only copy of the hub's tickets in its own
-//! database, `mirror.db` beside `daemon.db`, so that losing the hub's machine, or a bad edit
-//! made through the hub's API, never loses a ticket or its earlier state.
+//! The ticket mirror: every daemon keeps a copy of the hub's tickets in its own database,
+//! `mirror.db` beside `daemon.db`, so that losing the hub's machine, or a bad edit made through
+//! the hub's API, never loses a ticket or its earlier state.
 //!
 //! The mirror follows the hub in its own loop (`ignite-mirror`). The dispatch feed loop can
 //! hand off tickets while the first copy runs.
@@ -9,19 +9,22 @@
 //!    `GET /export` one page a round and stores every ticket at that position.
 //! 2. **Following.** It long-polls `GET /feed` from its position, fetches each ticket a
 //!    `ticket` change names with `GET /export?id=...`, and stores it.
-//! 3. **Append only.** A ticket is stored only when it differs from its newest stored version,
+//! 3. **Versions.** A ticket is stored only when it differs from its newest stored version,
 //!    leaving aside `version`, the hub's feed position of its last change. Nothing stored is
-//!    changed or removed (the store's triggers refuse it). The store compresses each version.
+//!    changed (the store's trigger refuses it). The store compresses each version.
 //! 4. **A restored hub.** When the hub's feed position drops below the mirror's, or the hub
 //!    says the mirror's position is older than its journal, the mirror keeps every version it
 //!    has and copies the hub again from the start, adding versions only where they differ.
+//! 5. **Pruning.** Once an hour it deletes the versions that `ignite_store::mirror::prune` says
+//!    are no longer kept, a batch a round, while the hub has a completed snapshot less than a day
+//!    old ([`Mirror::prune`]).
 //!
 //! [`restore`] reads the mirror back for `ignite hub restore --from-mirror`.
 
 pub mod restore;
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rusqlite::Connection;
@@ -30,13 +33,24 @@ use ignite_core::ids::{Seq, TicketId};
 use ignite_core::protocol::tickets::WholeTicket;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, Error, Hub, Result};
-use ignite_store::mirror;
+use ignite_store::{compaction, mirror};
 
 /// The mirror's file in the Ignite home.
 pub const FILE: &str = "mirror.db";
 
 /// The most tickets one `GET /export?id=...` names, as the hub allows.
 const PAGE: usize = 200;
+
+/// The most versions one [`Mirror::prune`] deletes. A version takes about 150 KB, so a batch
+/// frees about as much as one `compaction::release_free_pages` gives back.
+const PRUNE_BATCH: u32 = 100;
+
+/// How long pruning waits after it deleted everything it could, or found that it may not.
+const PRUNE_EVERY_S: f64 = 3600.0;
+
+/// How old the hub's newest snapshot may be for the mirror to delete anything. The mirror is the
+/// only copy of the tickets besides the hub's database and that database's snapshots.
+const SNAPSHOT_WITHIN_S: f64 = 24.0 * 3600.0;
 
 /// The keys of the follower's state.
 const FEED: &str = "feed";
@@ -73,6 +87,10 @@ pub struct Status {
 pub struct Mirror {
     conn: Connection,
     clock: Arc<dyn Clock>,
+    /// The directory that holds the file; `None` for a mirror in memory.
+    dir: Option<PathBuf>,
+    /// When the next [`Mirror::prune`] is due; `None` until the first.
+    prune_at: Option<Timestamp>,
 }
 
 impl Mirror {
@@ -81,6 +99,8 @@ impl Mirror {
         Ok(Mirror {
             conn: mirror::open(path).map_err(|e| store(&e))?,
             clock,
+            dir: path.parent().map(Path::to_owned),
+            prune_at: None,
         })
     }
 
@@ -89,6 +109,8 @@ impl Mirror {
         Ok(Mirror {
             conn: mirror::open_in_memory().map_err(|e| store(&e))?,
             clock,
+            dir: None,
+            prune_at: None,
         })
     }
 
@@ -203,6 +225,48 @@ impl Mirror {
         };
         transaction.commit().map_err(sqlite)?;
         Ok(Progress { stored, copying })
+    }
+
+    /// Deletes one batch of old versions and gives their space back to the filesystem, if pruning
+    /// is due and the time `newest_snapshot` answers, that of the hub's newest completed snapshot,
+    /// is less than a day ago. Returns whether more may be left, so that the next round should
+    /// start at once.
+    pub fn prune(
+        &mut self,
+        newest_snapshot: impl FnOnce() -> Result<Option<Timestamp>>,
+    ) -> Result<bool> {
+        let now = self.clock.now();
+        if self.prune_at.is_some_and(|at| now < at) {
+            return Ok(false);
+        }
+        // Set before anything can fail, so that a hub that cannot answer is asked once an hour.
+        self.prune_at = Some(now.plus_seconds(PRUNE_EVERY_S));
+        if newest_snapshot()?.is_none_or(|at| now.seconds_since(at) >= SNAPSHOT_WITHIN_S) {
+            return Ok(false);
+        }
+        let deleted = mirror::prune(&self.conn, now, PRUNE_BATCH).map_err(|e| store(&e))?;
+        compaction::release_free_pages(&self.conn).map_err(|e| store(&e))?;
+        compaction::checkpoint_truncate(&self.conn).map_err(|e| store(&e))?;
+        if deleted == PRUNE_BATCH as usize {
+            self.prune_at = None;
+            return Ok(true);
+        }
+        // A mirror made before Ignite set `auto_vacuum` cannot give single pages back, so its
+        // file is rewritten once enough of it is free. A volume that cannot be read counts as full.
+        let available = self
+            .dir
+            .as_deref()
+            .and_then(|dir| ignite_os::system::disk_space(dir).ok())
+            .map_or(0, |space| space.available);
+        if let Some(done) =
+            compaction::compact_at_start(&self.conn, available).map_err(|e| store(&e))?
+        {
+            eprintln!(
+                "ignite: compacted the ticket mirror from {} to {} bytes",
+                done.before, done.after
+            );
+        }
+        Ok(false)
     }
 
     fn start_copy(&self, seq: Seq) -> Result<()> {

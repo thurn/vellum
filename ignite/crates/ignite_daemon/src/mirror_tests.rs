@@ -264,3 +264,40 @@ fn a_restore_leaves_out_the_old_copy_of_a_ticket_that_moved_to_a_new_id() {
         rollback.created_later
     );
 }
+
+#[test]
+fn old_versions_are_pruned_in_batches_only_while_the_hub_has_a_snapshot_from_the_last_day() {
+    let mut rig = Rig::new();
+    rig.hub.put_whole(whole("T.1", "0"));
+    rig.copy();
+    let edits = PRUNE_BATCH as usize + 20;
+    for n in 1..=edits {
+        rig.clock.advance(1.0);
+        rig.hub.put_whole(whole("T.1", &n.to_string()));
+        rig.round();
+    }
+    rig.clock.advance(20.0 * 24.0 * 3600.0);
+    let now = rig.clock.now();
+    let day_old = now.plus_seconds(-SNAPSHOT_WITHIN_S);
+    let unreachable = || Err(Error::Unreachable("the hub is away".to_owned()));
+
+    // No snapshot, one from a day ago, or no answer: nothing is deleted, and the hub is asked
+    // again only an hour later.
+    for answer in [Ok(None), Ok(Some(day_old)), unreachable()] {
+        let refused = answer.is_err();
+        assert_eq!(rig.mirror.prune(|| answer).is_err(), refused);
+        assert!(
+            !rig.mirror
+                .prune(|| panic!("asked within the hour"))
+                .unwrap()
+        );
+        assert_eq!(rig.status().versions, edits as u64 + 1);
+        rig.clock.advance(PRUNE_EVERY_S);
+    }
+
+    let snapshot = rig.clock.now().plus_seconds(1.0 - SNAPSHOT_WITHIN_S);
+    assert!(rig.mirror.prune(|| Ok(Some(snapshot))).unwrap());
+    assert_eq!(rig.status().versions, 21);
+    assert!(!rig.mirror.prune(|| Ok(Some(snapshot))).unwrap());
+    assert_eq!(rig.titles("T.1"), [edits.to_string()]);
+}

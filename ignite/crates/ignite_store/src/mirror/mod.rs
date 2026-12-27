@@ -1,18 +1,26 @@
-//! A daemon's ticket mirror: an append-only copy of every version of every ticket the hub has
-//! served this machine, in a database of its own beside the daemon's (`mirror.db`). The hub's
-//! database is the only live copy of the tickets, and its own backups sit on the same disk, so
-//! each machine keeps this copy to restore from (`ignite hub restore --from-mirror`).
+//! A daemon's ticket mirror: a copy of the versions of every ticket the hub has served this
+//! machine, in a database of its own beside the daemon's (`mirror.db`). The hub's database is
+//! the only live copy of the tickets, and its own backups sit on the same disk, so each machine
+//! keeps this copy to restore from (`ignite hub restore --from-mirror`).
 //!
 //! Each version holds the whole ticket, comments and history included, so it is stored as a zstd
 //! frame. Versions stored before the mirror compressed them are plain text, and read the same.
 //!
-//! The daemon decides what to store (see the daemon's `mirror` module); this module only
-//! appends versions, reads them back as of a moment, and keeps the follower's state.
+//! A stored version is never changed. [`prune`] deletes versions older than [`KEEP_DAYS`] except
+//! the newest of each ticket on each day, and a trigger refuses to delete a ticket's newest
+//! version. Each version repeats the whole ticket, so on 2026-12-27 a mirror that deleted nothing
+//! held 32,864 versions in 4.9 GB.
+//!
+//! The daemon decides what to store and when to prune (see the daemon's `mirror` module); this
+//! module appends versions, deletes old ones, reads them back as of a moment, and keeps the
+//! follower's state.
 
 use std::path::Path;
 
 use rusqlite::types::{Type, ValueRef};
 use rusqlite::{Connection, OptionalExtension, params};
+
+use ignite_core::time::Timestamp;
 
 use crate::migrate::{self, Migration};
 use crate::{Result, StoreError};
@@ -46,11 +54,22 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("compressed.sql"),
         code: None,
     },
+    Migration {
+        version: 3,
+        sql: include_str!("prunable.sql"),
+        code: None,
+    },
 ];
 
 /// The zstd level of a stored version. The daemon compresses a ticket at each of its changes, so
 /// speed matters more than the last percent of size.
 const LEVEL: i32 = 3;
+
+/// How many days every version is kept for. Of the versions received before that, only the newest
+/// of each ticket on each UTC day is kept.
+pub const KEEP_DAYS: f64 = 14.0;
+
+const DAY_S: f64 = 24.0 * 60.0 * 60.0;
 
 pub fn open(path: &Path) -> Result<Connection> {
     migrate::open(path, MIGRATIONS)
@@ -92,6 +111,25 @@ pub fn append(
         ],
     )?;
     Ok(())
+}
+
+/// Deletes up to `limit` versions, oldest first, that were received more than [`KEEP_DAYS`] before
+/// `now` and that the same ticket's next version followed on the same UTC day. Returns how many
+/// it deleted: fewer than `limit` means that none are left to delete.
+pub fn prune(conn: &Connection, now: Timestamp, limit: u32) -> Result<usize> {
+    let before = now.plus_seconds(-KEEP_DAYS * DAY_S).to_string();
+    // Looking only at the next version, and not for any later one of that day, keeps this fast
+    // for a ticket with thousands of versions.
+    Ok(conn.execute(
+        "DELETE FROM versions WHERE id IN (\
+             SELECT old.id FROM versions AS old WHERE old.received_at < ?1 \
+             AND substr(old.received_at, 1, 10) = (\
+                 SELECT substr(next.received_at, 1, 10) FROM versions AS next \
+                 WHERE next.ticket = old.ticket AND next.id > old.id ORDER BY next.id LIMIT 1\
+             ) ORDER BY old.received_at LIMIT ?2\
+         )",
+        params![before, limit],
+    )?)
 }
 
 /// The newest version of each ticket received at or before `at`, or the newest of all without
@@ -180,17 +218,78 @@ mod tests {
     }
 
     #[test]
-    fn versions_can_be_added_but_never_changed_or_removed() {
+    fn versions_are_never_changed_and_a_tickets_newest_is_never_removed() {
         let conn = open_in_memory().unwrap();
-        append(&conn, "T.1", "2026-01-01T00:00:00.000Z", 1, "{}").unwrap();
-        for sql in [
-            "UPDATE versions SET whole_json = 'x'",
-            "DELETE FROM versions",
+        append(&conn, "T.1", "2026-01-01T00:00:00.000Z", 1, "a1").unwrap();
+        append(&conn, "T.1", "2026-01-01T01:00:00.000Z", 2, "a2").unwrap();
+        append(&conn, "T.2", "2026-01-01T00:00:00.000Z", 1, "b1").unwrap();
+        for (sql, refusal) in [
+            ("UPDATE versions SET whole_json = 'x'", "append-only"),
+            ("DELETE FROM versions", "keeps the newest version"),
+            (
+                "DELETE FROM versions WHERE ticket = 'T.2'",
+                "keeps the newest version",
+            ),
         ] {
             let error = conn.execute(sql, []).unwrap_err().to_string();
-            assert!(error.contains("append-only"), "{sql}: {error}");
+            assert!(error.contains(refusal), "{sql}: {error}");
         }
-        assert_eq!(counts(&conn).unwrap(), (1, 1));
+        assert_eq!(counts(&conn).unwrap(), (3, 2));
+        let older = "DELETE FROM versions WHERE ticket = 'T.1' AND seq = 1";
+        assert_eq!(conn.execute(older, []).unwrap(), 1);
+    }
+
+    #[test]
+    fn pruning_keeps_the_newest_version_the_last_14_days_and_one_version_a_day_before() {
+        let conn = open_in_memory().unwrap();
+        for (ticket, at, json) in [
+            ("T.1", "2026-01-01T08:00:00.000Z", "day 1, first"),
+            ("T.1", "2026-01-01T09:00:00.000Z", "day 1, second"),
+            ("T.2", "2026-01-01T09:30:00.000Z", "never changed again"),
+            ("T.1", "2026-01-01T23:59:59.999Z", "day 1, last"),
+            ("T.1", "2026-01-02T00:00:00.000Z", "day 2, first"),
+            ("T.1", "2026-01-02T10:00:00.000Z", "day 2, last"),
+            ("T.1", "2026-01-06T11:59:59.999Z", "just over 14 days ago"),
+            ("T.1", "2026-01-06T12:00:00.000Z", "14 days ago"),
+            ("T.1", "2026-01-06T13:00:00.000Z", "less than 14 days ago"),
+            ("T.1", "2026-01-20T11:00:00.000Z", "today, first"),
+            ("T.1", "2026-01-20T11:30:00.000Z", "today, last"),
+        ] {
+            append(&conn, ticket, at, 1, json).unwrap();
+        }
+        let now = Timestamp::parse("2026-01-20T12:00:00.000Z").unwrap();
+        let end_of_day_1 = || -> Vec<String> {
+            let versions = as_of(&conn, Some("2026-01-01T23:59:59.999Z")).unwrap();
+            versions.into_iter().map(|v| v.whole_json).collect()
+        };
+        let before = end_of_day_1();
+
+        // Two at a time, as the daemon deletes them in batches.
+        assert_eq!(prune(&conn, now, 2).unwrap(), 2);
+        assert_eq!(prune(&conn, now, 2).unwrap(), 2);
+        assert_eq!(prune(&conn, now, 2).unwrap(), 0);
+
+        let mut statement = conn
+            .prepare("SELECT id, ticket, received_at, seq, whole_json FROM versions ORDER BY id")
+            .unwrap();
+        let kept: Vec<String> = statement
+            .query_map([], version_row)
+            .unwrap()
+            .map(|version| version.unwrap().whole_json)
+            .collect();
+        assert_eq!(
+            kept,
+            [
+                "never changed again",
+                "day 1, last",
+                "day 2, last",
+                "14 days ago",
+                "less than 14 days ago",
+                "today, first",
+                "today, last",
+            ]
+        );
+        assert_eq!(end_of_day_1(), before);
     }
 
     #[test]

@@ -498,6 +498,8 @@ pub enum HubCommand {
         #[arg(long, required = true)]
         from_mirror: bool,
         /// Roll each ticket back to how it stood at this time, `YYYY-MM-DDTHH:MM:SSZ` in UTC.
+        /// The mirror keeps one version of a ticket a day from over 14 days ago, so for a day that
+        /// long ago give its end, `T23:59:59.999Z`.
         #[arg(long)]
         at: Option<String>,
         /// Roll back only the tickets this actor changed after `--at`.

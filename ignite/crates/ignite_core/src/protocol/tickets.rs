@@ -718,6 +718,13 @@ pub struct FeedBatch {
     pub changes: Vec<FeedChange>,
 }
 
+/// `GET /snapshots/newest`: when the hub took its newest completed snapshot of its database.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewestSnapshot {
+    /// `None` when the hub has no snapshot.
+    pub at: Option<Timestamp>,
+}
+
 /// A ticket with everything attached, as `GET /export` writes and `POST /import` reads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct WholeTicket {

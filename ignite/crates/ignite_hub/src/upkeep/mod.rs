@@ -608,6 +608,7 @@ impl Upkeep {
                     let due = self.backups_due(conn, &dir, now, report, measure);
                     self.answer_shortfall(conn, now, due.as_ref().err(), steps, report);
                     steps.keep("backup::snapshot and export", due);
+                    steps.keep("backup::record_newest", backup::record_newest(conn, &dir));
                     steps.keep(
                         "backup::compress_existing",
                         backup::compress_existing(&dir, measure),

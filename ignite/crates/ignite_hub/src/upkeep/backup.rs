@@ -24,7 +24,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead as _, BufReader, Write as _};
 use std::path::{Path, PathBuf};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, OptionalExtension as _};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
@@ -85,6 +85,41 @@ pub fn snapshots(dir: &Path) -> Result<Vec<(Timestamp, PathBuf)>> {
     }
     found.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
     Ok(found)
+}
+
+/// The `meta` key of the newest completed snapshot's time.
+const NEWEST_SNAPSHOT: &str = "newest_snapshot";
+
+/// Records the time of the newest completed snapshot in `dir` for [`newest_recorded`]. It writes
+/// only when the time changed, since upkeep calls it every minute.
+pub(super) fn record_newest(conn: &Connection, dir: &Path) -> Result<()> {
+    let newest = snapshots(dir)?.first().map(|(at, _)| at.to_string());
+    match newest {
+        Some(at) => conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?1, ?2) \
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value != excluded.value",
+            [NEWEST_SNAPSHOT, &at],
+        )?,
+        None => conn.execute("DELETE FROM meta WHERE key = ?1", [NEWEST_SNAPSHOT])?,
+    };
+    Ok(())
+}
+
+/// When the newest completed snapshot was taken, as upkeep last recorded it. Daemons ask for it
+/// before they delete old versions from their ticket mirrors.
+pub fn newest_recorded(conn: &Connection) -> Result<Option<Timestamp>> {
+    let text: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [NEWEST_SNAPSHOT],
+            |row| row.get(0),
+        )
+        .optional()?;
+    text.map(|text| {
+        Timestamp::parse(&text)
+            .map_err(|e| StoreError::Invalid(format!("meta.{NEWEST_SNAPSHOT}: {e}")))
+    })
+    .transpose()
 }
 
 /// Writes a snapshot of the database into `dir`, then removes the snapshots no longer kept.

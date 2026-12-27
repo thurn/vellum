@@ -1,5 +1,5 @@
 //! The ticket routes: `GET /tickets`, `GET /tickets/<id>`, `GET /graph`, `POST /batch`,
-//! `POST /leases/<name>`, `GET /leases`, `GET /export` and `POST /import`.
+//! `POST /leases/<name>`, `GET /leases`, `GET /snapshots/newest`, `GET /export` and `POST /import`.
 //!
 //! They keep the ticket service's request and response shapes and status codes: 400 for a
 //! malformed request, 401 for a write without a registered token, 404 for an unknown ticket, 409
@@ -19,8 +19,8 @@ use serde_json::{Value, json};
 use ignite_core::ids::TicketId;
 use ignite_core::pins::{from_labels, machine_label};
 use ignite_core::protocol::tickets::{
-    BLOCK_HELD_REVIEW, BatchRequest, EXISTING_TICKETS, LeaseOp, LeaseReply, Operation, Status,
-    TicketQuery,
+    BLOCK_HELD_REVIEW, BatchRequest, EXISTING_TICKETS, LeaseOp, LeaseReply, NewestSnapshot,
+    Operation, Status, TicketQuery,
 };
 use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
@@ -30,12 +30,13 @@ use ignite_store::hub::{
 };
 
 use super::{Request, Response};
+use crate::upkeep::backup;
 
 /// The response if this module owns the request's path.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
     let path = request.path.as_str();
     let (method, writes) = match path {
-        "/tickets" | "/graph" | "/leases" | "/export" => ("GET", false),
+        "/tickets" | "/graph" | "/leases" | "/export" | "/snapshots/newest" => ("GET", false),
         "/batch" | "/import" => ("POST", true),
         _ if path.strip_prefix("/tickets/").is_some_and(is_segment) => ("GET", false),
         _ if path.strip_prefix("/leases/").is_some_and(is_segment) => ("POST", true),
@@ -64,6 +65,10 @@ fn route(conn: &mut Connection, request: &Request, now: Timestamp) -> Result<Res
         }
         "/graph" => graph(conn, request, now),
         "/leases" => ok(&leases::list(conn, now).map_err(|e| store_failure(&e))?),
+        "/snapshots/newest" => {
+            let at = backup::newest_recorded(conn).map_err(|e| store_failure(&e))?;
+            ok(&NewestSnapshot { at })
+        }
         "/export" => {
             let ids: Vec<&str> = request
                 .query

@@ -144,6 +144,7 @@ const PRIVATE_ROUTES: &[(&str, &str)] = &[
     ("GET", "/graph"),
     ("GET", "/leases"),
     ("POST", "/leases/x"),
+    ("GET", "/snapshots/newest"),
     ("GET", "/export"),
     ("POST", "/batch"),
     ("POST", "/import"),
