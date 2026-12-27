@@ -58,6 +58,18 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
         r"half \1 , then \2 , then \3 . round up each time .",
     ),
+    # An opening-hand card says "the first upkeep", which its delayed trigger says as the
+    # next upkeep: nothing has had an upkeep when the card is revealed.
+    (
+        r"\bat the beginning of the first upkeep\b",
+        "at the beginning of the next upkeep",
+    ),
+    # Some opponent is poisoned exactly when the greatest number of poison counters among the
+    # opponents is at least one, which is how a continuous effect has to ask it.
+    (
+        r"\bthe greatest the number of your poison counters among each opponent is at least 1\b",
+        "an opponent is poisoned",
+    ),
     # "The creature with the greatest power or tied for the greatest power" is a creature
     # whose power is at least the greatest, which is how the renderer says it.
     (
