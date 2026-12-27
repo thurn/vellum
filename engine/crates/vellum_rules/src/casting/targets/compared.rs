@@ -37,7 +37,7 @@ pub(super) fn compared_with<L: Layout>(
     }
     // An ability being offered for activation is not on the stack to keep the player, so read
     // whom its source attacks now (see CR 508.5).
-    if t.can(Capability::SameName) && spec.filter.reads_defending_player() {
+    if t.can(Capability::ReadsDefendingPlayer) && spec.filter.reads_defending_player() {
         let player = source
             .filter(|&r| s.is_current(r))
             .and_then(|r| defender_of(s, r.slot));

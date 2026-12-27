@@ -88,6 +88,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     }
     found |= Capabilities::when(ability.names_attacked(), Capability::NamesAttacked);
     found |= Capabilities::when(
+        ability.counts_kicks_as_it_enters(),
+        Capability::EntersCountingKicks,
+    );
+    found |= Capabilities::when(
         ability.names_defender_of_damage(),
         Capability::NamesDefenderOfDamage,
     );
@@ -109,9 +113,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     }) {
         found |= Capability::LifeLost.bit();
     }
-    if ability.cost().parts().iter().any(is_counter_payment) {
-        found |= Capability::PlayerCounters.bit();
-    }
+    let counters = (ability.cost().parts().iter()).any(is_counter_payment);
+    found |= Capabilities::when(counters, Capability::PlayerCounters);
     let evidence = (ability.cost().parts().iter()).any(|part| part.evidence().is_some());
     found |= Capabilities::when(evidence, Capability::CollectsEvidence);
     let processes = (ability.cost().parts().iter()).any(CostPart::processes)
@@ -442,10 +445,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)
             | Filter::CouldEnchant(_)
-            | Filter::Whose(Players::DefendingPlayer)
-            | Filter::Owned(Players::DefendingPlayer | Players::Target(_))
+            | Filter::Owned(Players::Target(_))
             | Filter::Chosen(vellum_card::ChosenKind::CardName),
         ) => Capability::SameName.bit(),
+        Node::Filter(filter) if filter.reads_defending_player() => {
+            Capability::SameName.bit() | Capability::ReadsDefendingPlayer.bit()
+        }
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::BlockedEarlierBy(_)) => {
             Capability::ReadsEarlierBlocks.bit() | Capability::BlockDeclarationRules.bit()

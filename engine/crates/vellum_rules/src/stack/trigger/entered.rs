@@ -50,7 +50,7 @@ pub(super) fn entered_amount<L: Layout>(
         && let Some(devoured) = devoured_read(s, t, of, object)
     {
         devoured
-    } else if t.can(Capability::Replicate) {
+    } else if t.can(Capability::EntersCountingKicks) && t.can(Capability::Replicate) {
         kicks_or_x(s, t, of, object)
     } else {
         s.x_of(object.slot)
@@ -132,7 +132,8 @@ pub(super) fn own_spell_x<L: Layout>(
     reads.then_some(x)
 }
 
-/// [`entered_amount`] in a game whose cards have a cost paid any number of times.
+/// [`entered_amount`] in a game with an enters ability that counts such payments of its
+/// creature's spell, and with a cost paid any number of times.
 #[cold]
 #[inline(never)]
 fn kicks_or_x<L: Layout>(

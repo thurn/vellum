@@ -747,7 +747,8 @@ impl<L: Layout> Scene<'_, L> {
         // Filters needing resolution state (`SameName`: names, defending/target player).
         if self.t.can(crate::table::Capability::SameName)
             && (filter.compares_names()
-                || filter.reads_defending_player()
+                || self.t.can(crate::table::Capability::ReadsDefendingPlayer)
+                    && filter.reads_defending_player()
                 || filter.reads_target_player())
         {
             return self.passing_by_name(objects, filter);

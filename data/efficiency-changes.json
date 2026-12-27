@@ -4745,5 +4745,10 @@
     "label": "just card check builds the test-profile vellum_scenario once and runs it, instead of a cargo check and a second dev-profile build, and builds no test program for a card file without tests.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The champion looks for abilities that count their creature's kicks and for filters about the defending player only in games where a card has one.",
+    "metric": "ignite.gate-instructions",
+    "expect": "down"
   }
 ]

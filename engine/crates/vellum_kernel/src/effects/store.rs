@@ -52,27 +52,32 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Kinds::EXTRA_TURN
             | Kinds::RULE
             | Kinds::DAMAGE_SOURCE;
-        self.of(NAMING)
-            .iter()
-            .flat_map(|entry| {
-                let one = if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
-                    trigger.source
-                } else if let Payload::RuleWith(_, other) = entry.payload {
-                    Some(other)
-                } else if let Payload::DamageSource(source)
-                | Payload::DamageToPlayer(source, ..)
-                | Payload::DamageBy(source, _) = entry.payload
-                {
-                    Some(source)
-                } else {
-                    let [source, target] = entry.objects_of_shield();
-                    return [source.or_else(|| entry.left_out_by_shield()), target];
-                };
-                [one, None]
-            })
-            .flatten()
-            .map(|source| source.slot)
-            .collect()
+        let mut named = Bitboard::EMPTY;
+        for entry in self.of(NAMING) {
+            let one = if let Payload::ExtraTurn(Some(trigger), _) = entry.payload {
+                trigger.source
+            } else if let Payload::RuleWith(_, other) = entry.payload {
+                Some(other)
+            } else if let Payload::DamageSource(source)
+            | Payload::DamageToPlayer(source, ..)
+            | Payload::DamageBy(source, _) = entry.payload
+            {
+                Some(source)
+            } else if let Payload::Damage(damage) = entry.payload {
+                damage.from
+            } else if let Payload::Prevent(_) = entry.payload {
+                for object in entry.objects_of_shield().into_iter().flatten() {
+                    named.insert(object.slot);
+                }
+                entry.left_out_by_shield()
+            } else {
+                None
+            };
+            if let Some(object) = one {
+                named.insert(object.slot);
+            }
+        }
+        named
     }
 
     fn forget(&mut self, slot: L::Slot) -> Ended {
