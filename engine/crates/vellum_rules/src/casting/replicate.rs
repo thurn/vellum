@@ -357,10 +357,10 @@ fn max_replicates<L: Layout>(
 }
 
 /// How often a spell with "another target for each time this spell was kicked" can be kicked:
-/// once less than it has legal targets, as each is different
-/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c), see CR 601.2b): "The same
-/// target can't be chosen multiple times for any one instance of the word “target” on the
-/// spell." `None` for every other spell.
+/// once less than it has legal targets, as each is different (see CR 601.2b)
+/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c)): "The same target can't be
+/// chosen multiple times for any one instance of the word “target” on the spell." `None` for
+/// every other spell.
 #[cold]
 #[inline(never)]
 fn target_limit<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Option<u64> {
