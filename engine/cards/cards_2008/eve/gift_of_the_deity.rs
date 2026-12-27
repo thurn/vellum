@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::GiftOfTheDeity
         Ability::spell().target(&TargetSpec::creature()),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
-            condition: Some(Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::BLACK))),
+            condition: Some(Condition::Is(
+                Objects::AttachedTo,
+                Filter::Colors(Colors::BLACK),
+            )),
             modifications: &[
                 Modification::ModifyPt(1, 1),
                 Modification::AddKeywords(Keywords::DEATHTOUCH),
@@ -24,7 +27,10 @@ pub static CARD: CardDef = Printed::GiftOfTheDeity
         }),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
-            condition: Some(Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::GREEN))),
+            condition: Some(Condition::Is(
+                Objects::AttachedTo,
+                Filter::Colors(Colors::GREEN),
+            )),
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
         Ability::rule_change(&RuleChange {
@@ -32,6 +38,9 @@ pub static CARD: CardDef = Printed::GiftOfTheDeity
             what: Governed::MustBlock(Objects::AttachedTo),
             when: When::AsUsual,
         })
-        .only_if(&Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::GREEN))),
+        .only_if(&Condition::Is(
+            Objects::AttachedTo,
+            Filter::Colors(Colors::GREEN),
+        )),
     ])
     .card();

@@ -14,6 +14,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::Glamerdye
     .abilities(&[Ability::spell()
         .target(&TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any))
-        .effect(&change_text(target(), TextWords::Colors, Duration::Indefinite))])
+        .effect(&change_text(
+            target(),
+            TextWords::Colors,
+            Duration::Indefinite,
+        ))])
     .casting(&[CastingOption::Retrace])
     .card();

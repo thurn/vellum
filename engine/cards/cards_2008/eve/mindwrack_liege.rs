@@ -42,7 +42,9 @@ pub static CARD: CardDef = Printed::MindwrackLiege
                         Filter::AnyOf(&[Filter::Colors(Colors::BLUE), Filter::Colors(Colors::RED)]),
                     ]),
                 ),
-                Prompt::new(Purpose::Look).most(1).places(Place::Battlefield, Place::None),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Battlefield, Place::None),
             ),
             put_onto_battlefield(&onto_battlefield(those())),
         ])),

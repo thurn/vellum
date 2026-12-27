@@ -15,15 +15,21 @@ static GOAT: CardDef = Token::GoatToken.card();
 pub static CARD: CardDef = Printed::SpringjackPasture
     .abilities(&[
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &GOAT, 1)),
+        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP])).effect(&create_tokens(
+            you(),
+            &GOAT,
+            1,
+        )),
         Ability::activated(Cost::of_parts(&[
             CostPart::TAP,
             CostPart::sacrifice_x(Filter::Subtype(Subtype::Goat)),
         ]))
         .effect(&sequence(&[
             add_mana_of_one_color(you(), Amount::X),
-            Effect::GainLife { player: you(), amount: Amount::X },
+            Effect::GainLife {
+                player: you(),
+                amount: Amount::X,
+            },
         ])),
     ])
     .card()

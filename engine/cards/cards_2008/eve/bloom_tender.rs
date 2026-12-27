@@ -9,6 +9,9 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BloomTender
-    .abilities(&[Ability::mana_of(Cost::TAP, &Term::EACH_COLOR_AMONG_YOUR_PERMANENTS)])
+    .abilities(&[Ability::mana_of(
+        Cost::TAP,
+        &Term::EACH_COLOR_AMONG_YOUR_PERMANENTS,
+    )])
     .flavor_words(&[FlavorWord::new(0, "Vivid")])
     .card();

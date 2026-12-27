@@ -20,14 +20,22 @@ pub static CARD: CardDef = Printed::CankerousThirst
                 Condition::SpentMana(mana("{B}")),
                 &may(
                     you(),
-                    &modify(target(), &[Modification::ModifyPt(-3, -3)], Duration::EndOfTurn),
+                    &modify(
+                        target(),
+                        &[Modification::ModifyPt(-3, -3)],
+                        Duration::EndOfTurn,
+                    ),
                 ),
             ),
             if_then(
                 Condition::SpentMana(mana("{G}")),
                 &may(
                     you(),
-                    &modify(nth_target(1), &[Modification::ModifyPt(3, 3)], Duration::EndOfTurn),
+                    &modify(
+                        nth_target(1),
+                        &[Modification::ModifyPt(3, 3)],
+                        Duration::EndOfTurn,
+                    ),
                 ),
             ),
         ]))])

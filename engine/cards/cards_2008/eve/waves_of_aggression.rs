@@ -13,7 +13,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WavesOfAggression
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Untap(permanents(Filter::All(&[creature(), Filter::AttackedThisTurn]))),
+        Effect::Untap(permanents(Filter::All(&[
+            creature(),
+            Filter::AttackedThisTurn,
+        ]))),
         Effect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],

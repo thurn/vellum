@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::SwirlingSpriggan
             Effect::Choice(ChoiceEffect::ChooseColors),
             modify(
                 target(),
-                &[Modification::Chosen { kind: ChosenKind::Color, set: true }],
+                &[Modification::Chosen {
+                    kind: ChosenKind::Color,
+                    set: true,
+                }],
                 Duration::EndOfTurn,
             ),
         ]))])
