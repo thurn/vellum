@@ -4710,5 +4710,10 @@
     "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Train helpers receive the current checks when a later slice reuses a completed batch number.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

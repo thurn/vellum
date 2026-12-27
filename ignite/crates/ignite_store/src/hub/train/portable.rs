@@ -76,7 +76,7 @@ pub(crate) fn execute(
             if platform.is_none_or(|os| operation != Operation::Verify(os)) {
                 return Err(reject("only a current verifier can queue portable batches"));
             }
-            queue(tx, pin, batches)?;
+            queue(tx, pin, batches, now)?;
             None
         }
         Action::PortableTake { families } => take(tx, pin, machine, families, now)?,
@@ -116,13 +116,10 @@ fn require_pin(current: &Pin, asked: &Pin) -> Result<()> {
     Ok(())
 }
 
-/// Adds `batches` to the generation's queue. A batch already queued keeps its row, lease and
-/// checks: every round of the owner cuts a family the same way, so the batch is the same one.
-/// A batch that was done opens again, since the owner queues only batches with a check that
-/// still has no stored result: a helper whose listing gave a check other inputs stored its
-/// result under another key. Rows of earlier generations are dropped, since no lease on them
-/// can be renewed.
-fn queue(tx: &Transaction<'_>, pin: &Pin, batches: &[Batch]) -> Result<()> {
+/// A slice may admit a different subset of the same numbered batch. Refresh the checks
+/// and their rank when the owner publishes that batch again. A helper with a live lease
+/// must still resume the checks it took, even if the next slice has started.
+fn queue(tx: &Transaction<'_>, pin: &Pin, batches: &[Batch], now: Timestamp) -> Result<()> {
     if batches
         .iter()
         .any(|batch| batch.checks.iter().any(|key| key.platform.is_some()))
@@ -137,8 +134,12 @@ fn queue(tx: &Transaction<'_>, pin: &Pin, batches: &[Batch]) -> Result<()> {
     let mut insert = tx.prepare_cached(
         "INSERT INTO train_portable_batches
          (train, generation, family, batch, rank, checks_json) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-         ON CONFLICT (train, generation, family, batch) DO UPDATE SET done_at = NULL",
+         ON CONFLICT (train, generation, family, batch) DO UPDATE SET
+           rank = excluded.rank, checks_json = excluded.checks_json,
+           machine = NULL, expires_at = NULL, done_at = NULL
+         WHERE machine IS NULL OR expires_at <= ?7",
     )?;
+    let now = now.to_string();
     for batch in batches {
         insert.execute(params![
             train,
@@ -146,7 +147,7 @@ fn queue(tx: &Transaction<'_>, pin: &Pin, batches: &[Batch]) -> Result<()> {
             batch.family,
             batch.batch,
             batch.rank,
-            json(&batch.checks)?
+            json(&batch.checks)?, now
         ])?;
     }
     Ok(())
