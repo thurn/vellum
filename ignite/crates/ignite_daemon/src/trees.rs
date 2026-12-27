@@ -28,6 +28,7 @@ pub mod continuation;
 pub use checkout_only::CHECKOUT_TREE;
 mod choice;
 mod disk;
+pub(crate) use disk::trim_incremental_to_budget;
 mod elastic;
 mod events;
 pub mod head;

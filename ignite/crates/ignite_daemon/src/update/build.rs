@@ -81,6 +81,9 @@ impl Builder for CheckoutBuilder {
 /// Seconds after which the supervisor ends a release build that has not finished.
 pub const RELEASE_BUILD_HANG_LIMIT_S: u64 = 60 * 60;
 
+/// Maximum logical size of the updater's `target/release/incremental` cache before a build.
+const INCREMENTAL_CACHE_BUDGET_BYTES: u64 = 6 * 1024 * 1024 * 1024;
+
 const CACHED_TARGET: &str = "target";
 const RETRY_TARGET: &str = "target-retry";
 
@@ -162,6 +165,29 @@ fn wait_for_running_build(target: &Path) -> Result<()> {
     Ok(())
 }
 
+fn is_real_dir(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) => Ok(meta.is_dir()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// Waits for any running Cargo build in `target`, then trims `target/release/incremental`
+/// to at most `budget` bytes by dropping the oldest unused crate directories first.
+fn trim_incremental_cache(target: &Path, budget: u64) -> Result<u64> {
+    wait_for_running_build(target)?;
+    let release = target.join("release");
+    let incremental = release.join("incremental");
+    if !is_real_dir(target)? || !is_real_dir(&release)? || !is_real_dir(&incremental)? {
+        return Ok(0);
+    }
+    Ok(crate::trees::trim_incremental_to_budget(
+        &incremental,
+        budget,
+    )?)
+}
+
 /// Builds each release in the update tree as a command run by `launcher`, with a hang limit:
 /// on the machine's express cores ([`super::direct::ExpressLauncher`]), or through the scheduler as an
 /// `agent` command on a machine with none. [`Builder::build`] blocks until Cargo ends, so the
@@ -221,6 +247,12 @@ impl ReleaseBuilder {
 
     fn build_in_tree(&self, workspace: &Path, commit: &Commit) -> Result<PathBuf> {
         let cached = workspace.join(CACHED_TARGET);
+        if let Err(error) = trim_incremental_cache(&cached, INCREMENTAL_CACHE_BUDGET_BYTES) {
+            eprintln!(
+                "ignite: cannot trim incremental cache in {}: {error}",
+                cached.display()
+            );
+        }
         let result = self
             .launcher
             .run(&Self::command(workspace, &cached, commit));

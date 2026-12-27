@@ -567,6 +567,57 @@ fn trim_incremental(
     }
 }
 
+/// Trims a single `incremental` directory to at most `budget` logical bytes by deleting the
+/// oldest crate cache directories first.
+///
+/// Keeps the single newest directory even if it alone exceeds `budget`. Entries that are not
+/// real directories (including symlinks) are skipped without being measured or removed.
+pub(crate) fn trim_incremental_to_budget(dir: &Path, budget: u64) -> io::Result<u64> {
+    match fs::symlink_metadata(dir) {
+        Ok(meta) if meta.is_dir() => {}
+        Ok(_) => return Ok(0),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error),
+    }
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
+        Err(error) => return Err(error),
+    };
+    let mut caches = Vec::new();
+    let mut total = 0_u64;
+    for entry in entries {
+        let path = entry?.path();
+        let meta = match fs::symlink_metadata(&path) {
+            Ok(meta) => meta,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        if !meta.is_dir() {
+            continue;
+        }
+        let bytes = Size::Logical.measure(std::slice::from_ref(&path))?;
+        total = total.saturating_add(bytes);
+        caches.push((last_written(&path), bytes, path));
+    }
+    if total <= budget {
+        return Ok(0);
+    }
+    caches.sort();
+    // Always preserve the single newest crate cache even when it alone exceeds the budget.
+    caches.pop();
+    let mut freed = 0_u64;
+    for (_, bytes, path) in caches {
+        if total <= budget {
+            break;
+        }
+        remove_output(&path)?;
+        total = total.saturating_sub(bytes);
+        freed = freed.saturating_add(bytes);
+    }
+    Ok(freed)
+}
+
 /// Deletes whole profile directories (`<target>/<profile>` or `<target>/<triple>/<profile>`),
 /// the one written longest ago first, until `excess` bytes are gone.
 ///
