@@ -48,6 +48,12 @@ pub trait LayerResults {
     /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
     fn you(&self) -> Seat;
 
+    /// Whether that player's library has a top card and it passes `filter`. Only the layers' own
+    /// results, which have the game's table, read it.
+    fn library_top_is(&self, _filter: Filter) -> bool {
+        unreachable!("the top card of a library is read as the layer applies")
+    }
+
     /// The starting life total of that player in this game's format. Only the layers' own results,
     /// which have the game's table, read it.
     fn starting_life(&self) -> i64 {

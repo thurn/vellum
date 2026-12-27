@@ -531,6 +531,7 @@ impl<L: Layout> Board<'_, L> {
         for (i, &slot) in top_first.iter().rev().enumerate() {
             library[i] = slot;
         }
+        self.0.flags.derived_dirty |= self.0.layers_read_libraries();
     }
 
     /// Settles who won the coin flip (see [CR 103.1]) as a record says, rather than as the game's

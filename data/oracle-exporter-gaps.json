@@ -9310,5 +9310,35 @@
     "card": "Bow of Nylea",
     "scenario": "generated 61: observable 2 damage on Ornithopter",
     "gap": "XMage's test player stops with \"Can't find ability to activate command\" for Bow of Nylea's \"{1}{G}, {T}: Choose one \u2014\" modal ability. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 18: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 30: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 83: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 85: act on another permanent on the battlefield",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana of the Dark Realms",
+    "scenario": "generated 87: act on another permanent on the battlefield and on to the next upkeep",
+    "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
   }
 ]

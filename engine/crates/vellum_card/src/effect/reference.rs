@@ -683,7 +683,6 @@ impl Objects {
             | Objects::Granter
             | Objects::Carried
             | Objects::CarriedYouControl
-            | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)
             | Objects::DiscardedBy(_)
@@ -699,6 +698,10 @@ impl Objects {
             Objects::InZoneOf {
                 players, filter, ..
             } => players.needs_a_resolution() || filter.needs_a_resolution(),
+            // "As long as the top card of your library is black" asks about it with no resolution.
+            Objects::LibraryTop { players, count } => {
+                players.needs_a_resolution() || count.needs_a_resolution()
+            }
             Objects::CardsIn { players, .. } | Objects::DrawnThisTurn(players) => {
                 players.needs_a_resolution()
             }

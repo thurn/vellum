@@ -18,10 +18,10 @@ use super::Unapplied;
 /// [CR 613.7a]), which matters to a change that sets a value. A change of power and toughness
 /// may count something of the holder alone ([`counts_its_holder`]); any other amount is fixed,
 /// since the emblem is no permanent to read one for. One may
-/// give the permanents a triggered or activated ability, as "Knights you control ... have ward
-/// {1}" does ([`gives_an_ability`]). One may have several parts, as "Creatures you control have
-/// haste and '{T}: This creature deals damage equal to its power to any target'" does, when they
-/// all find the same permanents ([`parts_share_a_group`]).
+/// give the permanents a triggered, activated or plain mana ability, as "Knights you control ...
+/// have ward {1}" does ([`gives_an_ability`]). One may have several parts, as "Creatures you
+/// control have haste and '{T}: This creature deals damage equal to its power to any target'"
+/// does, when they all find the same permanents ([`parts_share_a_group`]).
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 /// [CR 613.7a]: https://yawgatog.com/resources/magic-rules/#R6137a
@@ -165,6 +165,12 @@ fn check_rules(emblem: &CardDef) -> Result<(), Unapplied> {
         {
             return Err(Unapplied::EmblemAbility);
         }
+        // A change in what a condition reads marks the results stale only for the permanents'.
+        if (ability.condition())
+            .is_some_and(|c| super::condition::inputs_read(c) != super::Inputs::NONE)
+        {
+            return Err(Unapplied::Unwatched);
+        }
     }
     Ok(())
 }
@@ -256,12 +262,16 @@ fn counts_its_holder(amount: &Amount) -> bool {
 }
 
 /// Whether the ability at `grant` in the [`Face::grants`] of an emblem's `face` is one that the
-/// emblem may give permanents: a triggered or an activated ability, which is then an ability of
-/// each permanent. A static ability would apply from the layers' next run, and a mana ability
-/// would be summarized with those of permanents, and no emblem gives either.
+/// emblem may give permanents: a triggered, an activated or a plain mana ability, which is then an
+/// ability of each permanent. "Swamps you control have '{T}: Add {B}{B}{B}{B}.'" gives a mana
+/// ability, which the mana solver reads from the abilities each Swamp has, whatever gave it. One
+/// with another cost or restricted mana is refused, since no emblem gives it, and so is a static
+/// ability, which would apply only from the layers' next run.
 fn gives_an_ability(face: &Face, grant: usize) -> bool {
-    (face.grants.get(grant))
-        .is_some_and(|a| matches!(a.kind(), AbilityKind::Triggered | AbilityKind::Activated))
+    (face.grants.get(grant)).is_some_and(|a| {
+        matches!(a.kind(), AbilityKind::Triggered | AbilityKind::Activated)
+            || crate::table::is_simple(a)
+    })
 }
 
 /// Whether `emblem` has a static ability: a continuous effect or a rule change for players,

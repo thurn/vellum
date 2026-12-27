@@ -4,6 +4,7 @@
 //! Implements: none. Finds the members for the layer effects in the parent module.
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::static_ability::{self, GraveyardScope, LayerResults, NoResults};
 
@@ -493,6 +494,15 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
 
     fn you(&self) -> Seat {
         self.by.you
+    }
+
+    #[cold]
+    fn library_top_is(&self, filter: Filter) -> bool {
+        let you = self.by.you;
+        (self.s.library_cards_from_top(you).next()).is_some_and(|top| {
+            !self.s.object(top).is_token()
+                && filter.matches(self.s, self.t, top, you, &self.by.words)
+        })
     }
 
     fn starting_life(&self) -> i64 {

@@ -476,6 +476,7 @@ impl<L: Layout> State<L> {
     /// knows where they put each card.
     pub fn reorder_library(&mut self, card: CardIn<Library, L>, place: Place) -> Result<(), Full> {
         let slot = card.slot();
+        self.flags.derived_dirty |= self.layers_read_libraries();
         let list = self.pile_of(self.objects[slot.index()].pile_seat());
         let library = &mut self.zones.library;
         let i = library

@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While Vampire Nocturnus was being written, a debug build stopped as a player's
+  top card was revealed. The reveal marks the layer results stale, because the
+  card's color can change a power, and the engine then read the next player's
+  rules from those results. `look_at_tops` now returns after such a reveal, and
+  the engine applies the layers and checks the state-based actions before it
+  goes on. Guard: the debug assertion in `State::rules_for`, which the tests in
+  `library_top_condition.rs` reach.
+
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
   An opponent who took Risk Factor's damage behind a prevention shield still let

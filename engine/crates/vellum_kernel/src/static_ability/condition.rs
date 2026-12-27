@@ -20,11 +20,13 @@ use super::player_totals::each_total;
 use super::{Inputs, LayerResults, read_by_the_layers};
 
 mod after_layers;
+mod library_top;
 mod results;
 mod turns;
 
 pub use after_layers::reads_only_controller;
 pub(crate) use after_layers::supported_after_layers;
+use library_top::asked_of_top;
 pub use results::{reads_results, state_condition};
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};
 
@@ -358,7 +360,11 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::UNSPENT_MANA,
         ),
         (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
-        (compared(|n| matches!(n, Counted::Library)), Inputs::LIBRARY),
+        (
+            compared(|n| matches!(n, Counted::Library))
+                || condition.any(&|c| asked_of_top(c).is_some()),
+            Inputs::LIBRARY,
+        ),
         (
             compared(|n| matches!(n, Counted::ExiledWithThisTypes | Counted::ExiledWithThis)),
             Inputs::LINKED,
@@ -473,6 +479,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CastSpellThisTurn(players, _)
         | Condition::EnteredThisTurnUnder { players, .. } => turn_of(*players).is_some(),
         Condition::During { turn, .. } => during_supported(*turn),
+        // "As long as the top card of your library is black".
+        Condition::CardIs(..) => asked_of_top(condition).is_some(),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility
@@ -487,7 +495,6 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)
-        | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::FirstCountersOfKindThisTurn(..)
@@ -751,6 +758,9 @@ pub fn holds<L: Layout>(
             another,
         } => results.entered_under(*players, filter, *another),
         Condition::During { turn, point } => during(s, *turn, *point, results),
+        Condition::CardIs(..) if let Some(filter) = asked_of_top(condition) => {
+            results.library_top_is(filter)
+        }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility

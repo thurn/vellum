@@ -15,15 +15,27 @@ use vellum_card::{Governed, PlayerRules};
 
 /// Has each player look at what a rule change lets them look at any time. Out of line: only a
 /// game whose table has such a rule change comes here.
+///
+/// Returns whether the layer results are stale after it. A static ability may ask what the card
+/// just revealed is ("as long as the top card of your library is black"), so the caller applies
+/// the layers and checks the state-based actions before it calls this again for the rest.
 #[cold]
 #[inline(never)]
-pub(super) fn look_any_time<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
+pub(super) fn look_any_time<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> bool {
     if t.looks_at_library_top() {
         look_at_tops(s, t, sink);
+        if s.is_derived_stale() {
+            return true;
+        }
     }
     if t.looks_at_face_down() && s.any_face_down() {
         look_at_face_down(s, t, sink);
     }
+    s.is_derived_stale()
 }
 
 /// Has each player under [`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`] look at the face-down
@@ -103,6 +115,11 @@ fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) 
         if reveals {
             if !s.players().in_seat_order().all(|p| s.knows(p, top)) {
                 s.reveal(sink, player, top);
+                // A static ability may ask what the card is, so the rules of the players after
+                // this one are read only once the layers have applied again.
+                if s.is_derived_stale() {
+                    return;
+                }
             }
         } else if !s.knows(player, top) && looks {
             s.look(sink, player, Bitboard::single(top));
