@@ -12,22 +12,26 @@ was not found and fixed in the same session. Newest first.
   to what one legal player's graveyard holds, and only such players are offered.
   Guard: `x_cards_come_from_a_graveyard_that_holds_x` in
   `engine/crates/vellum_rules_tests/tests/all/graveyard_targets.rs`.
+
 - The engine panicked with "a body asked a question without declaring that it
-  pauses" when a reveal put the rest on the bottom "in any order": `Effect::asks`
-  did not name it. Guard:
+  pauses" when a reveal put the rest on the bottom "in any order":
+  `Effect::asks` did not name it. Guard:
   `the_rest_is_put_on_the_bottom_in_an_order_its_player_chooses` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_until.rs`.
+
 - The reference check of granted abilities failed for a grant to permanents
   "attached to" a set of permanents, which it read as attached to nothing while
   the layers read the host. It now reads the host. Guard:
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The
   check now prices the minimum payment and preserves mana restrictions. Guard:
   `smart_stops_check_the_minimum_payment_before_x_is_chosen` in
   `engine/crates/vellum_session_tests/tests/pointless_targets.rs`.
+
 - The rules crate stopped compiling on the shared branch: one change split the
   "can't cause you to discard cards or sacrifice permanents" question into one
   for sacrifices and one for discards, while another added a call to the old
@@ -82,11 +86,6 @@ was not found and fixed in the same session. Newest first.
   before. Guard: `the_ability_counts_what_a_creature_that_has_left_devoured` in
   the same file.
 
-- Curse of the Pierced Heart's damage to one of several
-  identical planeswalker tokens would have been marked on the whole stack of them.
-  The new damage choice did not split the chosen token from its stack. It splits it
-  now. Guard: none; only the large game layout stacks tokens, and no card here makes
-  stacked planeswalker tokens.
 - Curse of the Pierced Heart's damage to one of several identical planeswalker
   tokens would have been marked on the whole stack of them. The new damage
   choice did not split the chosen token from its stack. It splits it now. Guard:
@@ -98,6 +97,13 @@ was not found and fixed in the same session. Newest first.
   choice did not split the chosen token from its stack. It splits it now. Guard:
   none; only the large game layout stacks tokens, and no card here makes stacked
   planeswalker tokens.
+
+- Curse of the Pierced Heart's damage to one of several identical planeswalker
+  tokens would have been marked on the whole stack of them. The new damage
+  choice did not split the chosen token from its stack. It splits it now. Guard:
+  none; only the large game layout stacks tokens, and no card here makes stacked
+  planeswalker tokens.
+
 - Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears a
   Mutant as it entered. Other replacements now see the types already granted.
   The Master Biomancer scenario checks both types and all three counters with
