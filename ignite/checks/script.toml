@@ -71,6 +71,10 @@ budget = { landing_seconds = 60, landing_billions = 1800 }
 adapter = "jsonl"
 platforms = "any"
 needs = ["engine-cli", "python-env"]
+# `vellum_cli specs-check --digests` runs card generation on a thread pool sized to the
+# machine (`std::thread::available_parallelism()`). Without `list_cores`, Ignite's scheduler
+# requested only 1 core for a whole listing even though the process runs across multiple cores.
+list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list script"
 # The listing comes from what a built program does, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
@@ -121,10 +125,12 @@ inputs = [
   "tools/src/vellum_tools/paths.py",
 ]
 # What listing every card costs, which is what playing every moment costs: 3,800 to 5,400 CPU
-# seconds in the 48 hours to 2:37 PM Pacific on 2026-12-23, against 1,840 on 2026-12-21. It grows
-# with every card. A cloud container's 4 cores never finished it inside the 30-minute hang limit
-# (11 runs, 5.5 hours, no verdict), so a container lists only the cards a change edits or a
-# command names, and leaves the whole family to the release train.
+# seconds in the 48 hours to 2:37 PM Pacific on 2026-12-23 (against 1,840 on 2026-12-21),
+# 10,300 on 2026-12-25, and about 16,100 on 2026-12-26 (11 evenly-spaced cards averaged 0.703 s
+# each across 22,913 slugs in debug `vellum_cli`). It grows with every card. A cloud
+# container's 4 cores never finished it inside the 30-minute hang limit (11 runs, 5.5 hours, no
+# verdict), so a container lists only the cards a change edits or a command names, and leaves
+# the whole family to the release train.
 #
 # It is also more than `[gate] total_cpu_minutes` lets a whole gate spend, so a landing and an
 # `ignite check` on a fleet machine do the same. In the 24 hours to 2:40 PM Pacific on 2026-12-24
@@ -132,7 +138,7 @@ inputs = [
 # catch was one of its checks, the change deleted a card file or the gate ran with full coverage.
 # One landing spent 10, 20, 12 and 32 minutes of its gates that way. `ignite test 'script:*'`
 # still lists every card on a fleet machine, because its author asked for it.
-list_cpu_seconds = 5400
+list_cpu_seconds = 16100
 # Moment checks print no paths of their own. A nonempty declaration lets a cold gate use the
 # manifest to scope the family before paying to play the moments. The adapter is already a
 # family input, so declaring it here adds no paths to the family's scope.
