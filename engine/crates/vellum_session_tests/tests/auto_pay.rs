@@ -147,7 +147,8 @@ const CONVOKE_THEN_MANA: Scenario = Scenario::new("convoke then mana")
     .library(P1, &[PLAINS; 6]);
 
 /// Once the creatures tapped to convoke leave what the lands can pay, the lands are
-/// suggested and Auto Pay finishes the cast. The prompt used to find no way for mana to pay
+/// suggested and Auto Pay finishes the cast. Watchwolf pays the white symbol, leaving
+/// two generic mana. The prompt used to find no way for mana to pay
 /// the rest, because the first pick offered none, and so left no button to press.
 #[test]
 fn lands_pay_what_convoke_leaves() {
@@ -166,7 +167,7 @@ fn lands_pay_what_convoke_leaves() {
         Some(
             format!(
                 "pay convoke: Tap creatures to Convoke\n\
-                 pay {{4}}{{W}}, {{1}}{{W}} left\n\
+                 pay {{4}}{{W}}, {{2}} left\n\
                  suggested {}\n\
                  paying {}\n\
                  auto[Auto Pay]* cancel[Cancel]\n",
@@ -249,4 +250,63 @@ fn cancelling_mana_payment_untaps_the_source_and_restores_priority() {
     assert!(play.view.stack.is_empty());
     assert_eq!(tapped(&play, ENVOY), 0);
     assert_eq!(tapped(&play, PLAINS), 0);
+}
+
+/// A new white token and a green-white creature pay both white symbols. The
+/// other three creatures can still contribute, leaving one mana for Auto Pay.
+#[test]
+fn convoke_counts_colored_picks_and_keeps_them_for_auto_pay() {
+    use vellum_cards::names::{DELVER_OF_SECRETS, TRIPLICATE_SPIRITS};
+
+    const SPIRIT: &str = "Spirit Token";
+    const BOARD: Scenario = Scenario::new("convoke both white symbols")
+        .at(3, P0, TurnStep::PrecombatMain)
+        // Keep a land play available so we see the taps before the next untap step.
+        .hand(P0, &[TRIPLICATE_SPIRITS, PLAINS])
+        .permanents(
+            P0,
+            &[
+                Permanent::token(SPIRIT).sick(),
+                Permanent::new(WATCHWOLF),
+                Permanent::new(DELVER_OF_SECRETS).transformed(),
+                Permanent::new(ORNITHOPTER),
+                Permanent::new(GRIZZLY_BEARS),
+                Permanent::new(PLAINS),
+            ],
+        )
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&BOARD);
+    let spell = play.named(TRIPLICATE_SPIRITS, ZoneName::Hand, Side::YOU)[0];
+    assert_eq!(play.on(spell), None);
+    assert!(play.decision().prompt.is(Purpose::Convoke));
+    for (name, left) in [
+        (SPIRIT, "{4}{W}"),
+        (WATCHWOLF, "{4}"),
+        ("Insectile Aberration", "{3}"),
+        (ORNITHOPTER, "{2}"),
+        (GRIZZLY_BEARS, "{1}"),
+    ] {
+        let creature = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        let prompt = play.on(creature).expect("the land still has to pay");
+        assert!(
+            prompt.contains(&format!(", {left} left")),
+            "{name}: {prompt}"
+        );
+        let watching = play.game.opponent_view();
+        assert!(matches!(
+            watching.status,
+            vellum_session::Status::WaitingForHuman
+        ));
+        assert_eq!(watching.stack.len(), 1);
+        assert!(watching.objects.iter().all(|object| !object.tapped));
+    }
+    assert_eq!(play.press(ButtonId::Auto), None);
+    assert_eq!(tapped(&play, PLAINS), 1);
+    assert_eq!(tapped(&play, SPIRIT), 1);
+    let spirits = play.named(SPIRIT, ZoneName::Battlefield, Side::YOU);
+    assert_eq!(
+        spirits.iter().map(|&id| play.object(id).count).sum::<u64>(),
+        4
+    );
 }

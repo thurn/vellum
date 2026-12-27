@@ -987,6 +987,19 @@
       "clicks": ["Envoy of the Ancestors", "press auto"]
     },
     {
+      "name": "pay-convoke",
+      "board": "pay-convoke",
+      "until": "first manaPayment decision for seat 0",
+      "where": ["prompt convoke"],
+      "clicks": [
+        "Spirit Token",
+        "Watchwolf",
+        "Insectile Aberration",
+        "Grizzly Bears",
+        "Forest"
+      ]
+    },
+    {
       "name": "pay-default",
       "stops": { "fullControl": true },
       "board": "pay-default",
