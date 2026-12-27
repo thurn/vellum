@@ -61,9 +61,9 @@ fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
     top
 }
 
-/// The browser toggle and the lands buttons share this area. It sits above the desktop
-/// card tray and below the phone pager's opponent badges. The opponent's hand stays
-/// visible above the buttons on an upright phone and beside them on a phone held sideways.
+/// The browser toggle sits above the desktop card tray and below the phone pager's opponent
+/// badges. The opponent's hand stays visible above it on an upright phone and beside it on a
+/// phone held sideways.
 pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     let mut slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
     // A phone held sideways has no room under the opponent's hand, so the toggle stands left

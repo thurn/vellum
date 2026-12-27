@@ -17,7 +17,6 @@ use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 use vellum_protocol::script::Subject;
 
 use super::super::browser::place;
-use super::super::stands_in_toggle_slot;
 use super::{Message, PromptSlots};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::PlacementScene;
@@ -390,8 +389,12 @@ fn lists_words<T>(
 
 /// The foot of the button that shows the battlefield, where `prompt`'s chooser has one.
 fn toggle_bottom(prompt: &PromptView, input: &HudIn<'_>) -> Option<f32> {
-    let toggled = has_browser(prompt) || stands_in_toggle_slot(prompt, input);
-    Some(toggled.then(|| place(prompt, input)).flatten()?.bottom())
+    Some(
+        has_browser(prompt)
+            .then(|| place(prompt, input))
+            .flatten()?
+            .bottom(),
+    )
 }
 
 fn panel(prompt: &PromptView, slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {

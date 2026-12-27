@@ -253,6 +253,8 @@ impl StateBits {
     pub const RAISED: u32 = 1 << 17;
     /// A card the open prompt's current picks have made unavailable.
     pub const BLOCKED: u32 = 1 << 22;
+    /// A compact table card that takes a press in its visible area at its smaller size.
+    pub const SMALL_TARGET: u32 = 1 << 25;
 
     /// Whether every bit of `bits` is set.
     #[must_use]

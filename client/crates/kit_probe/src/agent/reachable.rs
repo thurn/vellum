@@ -30,7 +30,8 @@ pub struct ReachableReuse<'a> {
 /// returns it, or is uncovered and at least that large with the press margin around it
 /// (`hit::press_area`), as a card drawn 36 points wide on a touch layout is pressed over 40. A
 /// card with something over part of it is measured with the margin beside the rest of it
-/// (`hit::has_press_square`).
+/// (`hit::has_press_square`). A compact table card marked `SMALL_TARGET` must have a reachable
+/// area of at least one logical point on each side.
 /// Cards are judged only on a frame where nothing on the table moves: a card passing over another
 /// covers it for a moment, which leaves no card out of reach. A control that only a moving or held
 /// card covers is likewise left unjudged for that frame. A hand card the pointer has up out
@@ -76,9 +77,14 @@ pub fn reachable_with(
             if still {
                 let overlaps = shared_overlaps
                     .unwrap_or_else(|| owned_overlaps.get_or_insert_with(|| Overlaps::new(frame)));
-                if let Some(found) =
-                    reachable_card(frame, context, index, side, overlaps, free_rects, scratch)
-                {
+                let minimum = if element.state.has(StateBits::SMALL_TARGET) {
+                    1.0
+                } else {
+                    side
+                };
+                if let Some(found) = reachable_card(
+                    frame, context, index, minimum, overlaps, free_rects, scratch,
+                ) {
                     faults.push(found);
                 }
             }

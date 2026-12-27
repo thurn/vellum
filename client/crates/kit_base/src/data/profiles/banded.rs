@@ -231,7 +231,7 @@ pub struct ToggleRoom {
     /// How far right of the window's middle the toggle may start, clear of the life total.
     #[serde(deserialize_with = "nonnegative")]
     pub past_middle: f32,
-    /// The narrowest the toggle may be: two lands buttons whose words still fit.
+    /// The narrowest the chooser toggle may be.
     #[serde(deserialize_with = "positive")]
     pub least_width: f32,
 }

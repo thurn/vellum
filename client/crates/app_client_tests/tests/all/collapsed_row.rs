@@ -30,6 +30,14 @@ const WINDOW: Size = Size {
     width: 667.0,
     height: 375.0,
 };
+const PORTRAIT_PHONE: Size = Size {
+    width: 393.0,
+    height: 852.0,
+};
+const TABLET: Size = Size {
+    width: 820.0,
+    height: 1180.0,
+};
 
 /// Twelve lands, six names each untapped and tapped, so that no two pile together.
 const LANDS: [&str; 6] = [
@@ -55,6 +63,10 @@ pub(super) fn paying_with_lands() -> GameUpdate {
             land.tapped = tapped;
         }
     }
+    paying(&builder)
+}
+
+fn paying(builder: &ViewBuilder) -> GameUpdate {
     let mut update = builder.update();
     let mut prompt = prompt("Pay {1}{U}");
     prompt.marks = (update.view.objects.iter())
@@ -87,6 +99,10 @@ pub(super) fn paying_with_lands() -> GameUpdate {
 }
 
 pub(super) fn client(update: GameUpdate) -> Client {
+    client_at(update, WINDOW)
+}
+
+fn client_at(update: GameUpdate, size: Size) -> Client {
     let message = fixture_message(&[FixtureMessage::game_update(&update)], TokenMakers::NONE);
     let records = Recording(vec![message])
         .card_records()
@@ -102,7 +118,7 @@ pub(super) fn client(update: GameUpdate) -> Client {
         },
     );
     client.handle(Input::Device(DeviceInput::Surface {
-        size: WINDOW,
+        size,
         scale: 2.0,
         safe_area: Insets::default(),
     }));
@@ -213,5 +229,89 @@ fn a_crowded_land_row_opens_in_the_viewer_whose_lands_tap_as_on_the_table() {
             }
         }],
         "the Tundra is tapped as a tap on the table taps it"
+    );
+}
+
+#[test]
+fn a_visible_land_takes_a_touch_on_the_phone_and_tablet() {
+    let mut builder = ViewBuilder::new();
+    let land = builder.card(ZoneName::Battlefield, Side::YOU, "Strip Mine");
+    land.types = vec![CardType::Land];
+    let slot = land.slot;
+    let update = paying(&builder);
+
+    for size in [PORTRAIT_PHONE, TABLET] {
+        let mut client = client_at(update.clone(), size);
+        let frame = client.frame(16 * MS);
+        assert!(
+            frame.resolved.iter().all(|element| {
+                element.role != Role::Button || frame.name(element.name) != "Lands"
+            }),
+            "the prompt has no separate Lands button at {size:?}"
+        );
+        let index = frame
+            .resolved
+            .iter()
+            .position(|element| {
+                element.role == Role::Card
+                    && element.id.0 == u32::from(slot.0)
+                    && element.interactive
+            })
+            .expect("the land takes presses");
+        let at = uncovered(frame, u32::try_from(index).unwrap())
+            .expect("the land is visible")
+            .centre();
+        tap(&mut client, at);
+        client.frame(32 * MS);
+        assert_eq!(
+            clicks(&mut client),
+            [Click::On {
+                on: Subject::Object { slot }
+            }],
+            "the land takes a touch at {size:?}"
+        );
+    }
+}
+
+#[test]
+fn a_stack_of_identical_lands_opens_the_phone_row_viewer() {
+    let mut builder = ViewBuilder::new();
+    for _ in 0..7 {
+        builder
+            .card(ZoneName::Battlefield, Side::YOU, "Island")
+            .types = vec![CardType::Land];
+    }
+    let mut client = client_at(paying(&builder), PORTRAIT_PHONE);
+    let frame = client.frame(16 * MS);
+    let top = frame
+        .resolved
+        .iter()
+        .find(|element| {
+            element.role == Role::Card && frame.name(element.name) == "Island" && element.count == 7
+        })
+        .expect("the Islands share a stack");
+    let top_slot = top.id.0;
+    let at = bounds(top).centre();
+    tap(&mut client, at);
+    client.frame(32 * MS);
+    let frame = client.frame(1032 * MS).clone();
+    assert!(clicks(&mut client).is_empty());
+    let listed = boxes(&frame);
+    assert_eq!(listed.len(), 7);
+    let (slot, at) = listed
+        .iter()
+        .find_map(|(name, at)| {
+            let (_, slot) = name.rsplit_once(" #")?;
+            let slot = slot.parse::<u16>().ok()?;
+            (u32::from(slot) != top_slot).then_some((ObjectId(slot), *at))
+        })
+        .expect("the viewer lists a land beneath the top one");
+    tap(&mut client, at);
+    client.frame(1048 * MS);
+    assert_eq!(
+        clicks(&mut client),
+        [Click::On {
+            on: Subject::Object { slot }
+        }]
     );
 }

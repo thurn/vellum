@@ -31,23 +31,27 @@ pub(in crate::client) struct TableScene<'a> {
 }
 
 impl TableScene<'_> {
-    /// The viewer of the battlefield row the card `element` stands in, when that row is
-    /// collapsed into one pile: every card of the pile shares the one target that opens it. A
-    /// card a prompt holds up in its tray has left the pile and is pressed by itself.
-    fn collapsed_row(&self, element: &Resolved) -> Option<Viewed> {
+    /// A press on a collapsed row or a pile of lands on a phone opens the row's viewer. A card
+    /// held up by a prompt has left the pile and takes its own presses.
+    fn row_viewer(&self, element: &Resolved) -> Option<Viewed> {
         if self.sheet || self.screen != Screen::Game || self.table.in_tray(element.id.0 as usize) {
             return None;
         }
-        let Some(TablePlace::Card {
-            zone: ZoneName::Battlefield,
-            side,
-            row: Some(row),
-        }) = TablePlace::in_frame(element.place)
+        let Some(
+            place @ TablePlace::Card {
+                zone: ZoneName::Battlefield,
+                side,
+                row: Some(row),
+            },
+        ) = TablePlace::in_frame(element.place)
         else {
             return None;
         };
-        self.table.rows().collapsed(side, row)?;
-        Some(Viewed::Row { side, row })
+        let collapsed = self.table.rows().collapsed(side, row).is_some();
+        // The pile's face counts all its copies. The cards under it have a count of zero.
+        let stacked_lands =
+            element.count != 1 && self.table.layout().uses_compact_land_targets(place);
+        (collapsed || stacked_lands).then_some(Viewed::Row { side, row })
     }
 
     /// When attachments or merged cards share a touch target, pressing the host opens the group.
@@ -77,7 +81,7 @@ impl TableScene<'_> {
             !self.sheet && !self.opening,
         );
         match (element.role, pile) {
-            (Role::Card, _) if let Some(row) = self.collapsed_row(element) => Node::Pile(row),
+            (Role::Card, _) if let Some(row) = self.row_viewer(element) => Node::Pile(row),
             (Role::Card, _) if let Some(group) = self.attachment_group(element) => {
                 Node::Pile(group)
             }

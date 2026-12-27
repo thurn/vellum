@@ -3,9 +3,7 @@
 mod browser;
 mod graveyards;
 mod heading;
-mod lands;
 mod owners;
-pub(crate) use lands::stands_in_toggle_slot;
 mod proposal;
 mod question;
 mod respond;
@@ -52,8 +50,6 @@ pub enum Message {
     ToggleBrowser,
     /// A press on the "Shortcut" button or in the Propose Shortcut modal it opens.
     Shortcut(super::router::ShortcutMessage),
-    /// Opens the viewer of this side's lands row, where the phone's lands can be pressed.
-    ViewLands(vellum_protocol::protocol::Side),
 }
 
 pub struct PromptBar;
@@ -80,10 +76,6 @@ impl Feature for PromptBar {
             Message::Undo => Command::Undo,
             Message::ToggleBrowser => Command::ToggleBrowser,
             Message::Shortcut(offer) => Command::Shortcut(offer),
-            Message::ViewLands(side) => Command::View(crate::inspect::Viewed::Row {
-                side,
-                row: vellum_protocol::protocol::RowName::Lands,
-            }),
         });
         false
     }
@@ -125,7 +117,7 @@ impl Feature for PromptBar {
                 browser::battlefield(prompt, hud)
             } else {
                 // The question keeps clear of these buttons, so their box is registered first.
-                if (has_browser(prompt) || stands_in_toggle_slot(prompt, hud))
+                if has_browser(prompt)
                     && let Some(scene) = hud.placement_scene
                     && let Some(slot) = browser::place(prompt, hud)
                 {
@@ -133,7 +125,6 @@ impl Feature for PromptBar {
                 }
                 view::bar(prompt, hud, super::number::stepper(prompt, hud))
                     .children(browser::toggle(prompt, hud))
-                    .children(lands::buttons(prompt, hud))
                     .children(graveyards::tabs(prompt, hud))
                     .children(owners::boxes(prompt, hud))
             }

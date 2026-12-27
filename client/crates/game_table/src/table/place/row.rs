@@ -403,10 +403,11 @@ fn lay_row(
         let (object, pose) = posed(placed);
         // The table lets a press reach each card it draws face up (`Table::write_card`). A card
         // exiled face down whose name the viewer knows is one of them, so the pose decides.
+        // Phone lands take presses at their compact size without reserving a full touch square.
         let pressable = placed.copies > 0
             && pose.turn <= 0.5
             && object.name.as_deref() != Some("")
-            && !layout.too_small_to_press(place(object.zone));
+            && !layout.uses_compact_land_targets(place(object.zone));
         (camera.card_corners(pose.transform()), pressable)
     };
     let capture = placement.decisions.is_some();

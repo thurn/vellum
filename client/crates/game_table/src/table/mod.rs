@@ -407,13 +407,10 @@ impl Layout {
         self.bands.is_some()
     }
 
-    /// Whether a card resting at `place` is too small to be pressed on its own: on a banded
-    /// layout (the phone's), the lands' rows draw lands at most 40 points wide, under the touch
-    /// target, so neither the rows nor the checks give them a target of their own. The same holds
-    /// for a card tucked under a land, such as the card hideaway exiles, which the row draws at a
-    /// land's size and which is read through its land.
+    /// Banded phone layouts draw the lands row at a compact size. Its cards take presses where
+    /// they are visible, and keep the row's smaller size even on short screens.
     #[must_use]
-    pub fn too_small_to_press(&self, place: Place) -> bool {
+    pub fn uses_compact_land_targets(&self, place: Place) -> bool {
         self.bands.is_some()
             && matches!(
                 place,

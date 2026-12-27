@@ -167,8 +167,8 @@ impl PlacementScene {
         self.bounds(PROMPT_STACK)
     }
 
-    /// Registers the box of the buttons under the opponent's hand, such as "Lands", which open a
-    /// viewer or put a chooser aside, so that what the prompt asks does not run under them.
+    /// Registers the chooser toggle under the opponent's hand so the prompt's question keeps
+    /// clear of it.
     pub(crate) fn register_prompt_toggle(&self, bounds: Rect) {
         self.tree
             .borrow_mut()

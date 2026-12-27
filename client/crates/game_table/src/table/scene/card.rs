@@ -106,8 +106,9 @@ impl Table {
         let interactive = (state & StateBits::FACE_DOWN == 0 || self.turned_in_tray(slot))
             && object.copies > 0
             && !name.is_empty()
-            && self.pressable(slot, (object.place, shown.zone), waiting)
-            && !self.layout.too_small_to_press(object.place);
+            && self.pressable(slot, (object.place, shown.zone), waiting);
+        state |= u32::from(self.layout.uses_compact_land_targets(object.place))
+            * StateBits::SMALL_TARGET;
         let mut look = Look::new(object.pose, face, full, state, interactive);
         let on = Subject::Object {
             slot: ObjectId(u16::try_from(slot).expect("slots are u16")),
