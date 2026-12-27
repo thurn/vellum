@@ -625,6 +625,10 @@ impl Ctx {
                     format!("the target of {}", c.objects(of))
                 })
             }
+            // The instruction before said "that spell".
+            crate::TargetChange::ChooseNew if of == Objects::TriggeredOn => {
+                "you may choose new targets for the spell".to_owned()
+            }
             crate::TargetChange::ChooseNew => {
                 format!("you may choose new targets for {}", self.objects(of))
             }

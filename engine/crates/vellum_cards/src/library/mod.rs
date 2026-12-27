@@ -285,6 +285,7 @@ pub mod source_damage;
 pub mod spark_clauses;
 pub mod speed;
 pub mod spell_control;
+pub mod spell_exchanges;
 mod spell_grants;
 pub mod standing_conditions;
 mod standing_counts;
@@ -629,6 +630,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared_qualities::BY_CARD,
     speed::BY_CARD,
     spell_control::BY_CARD,
+    spell_exchanges::BY_CARD,
     excepted_copies::BY_CARD,
     exempted::BY_CARD,
     standing_conditions::BY_CARD,

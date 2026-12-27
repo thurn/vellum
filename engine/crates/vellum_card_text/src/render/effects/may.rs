@@ -268,7 +268,9 @@ impl Ctx {
             // "You may tap target creature": you tap it yourself, so nothing is had done.
             let yours = matches!(
                 effect,
-                Effect::Tap(_) | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
+                Effect::Tap(_)
+                    | Effect::ExchangeControl(..)
+                    | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
             );
             let have = if player == Players::You && yours {
                 ""

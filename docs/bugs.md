@@ -151,6 +151,13 @@ was not found and fixed in the same session. Newest first.
   of triggers never asked. It now asks `State::lost_beyond_mana`. Guard: "a
   merged creature that is a land has no triggers under Blood Sun" in
   `engine/crates/vellum_cards/src/library/nonmana_abilities.rs`.
+- One token's ability that exchanged control of "this creature" moved every
+  alike token with it. Alike tokens are kept as one object with a count, and
+  `exchange_instruction` changed the controller of the whole object. It now
+  separates one token first, for a permanent and for a spell. Guard:
+  `one_token_of_a_stack_is_exchanged_for_a_spell` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/exchanges.rs`. No
+  lint finds the class, because other effects do act on every token of a stack.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing

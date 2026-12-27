@@ -1,8 +1,10 @@
 //! The three ways a spell or ability's targets change ([`TargetChange`]), and the target
 //! "spell or ability" with and without "with a single target", against their Oracle text.
 
-use crate::effect::build::target;
-use crate::prelude::{Ability, Cost, Effect, Objects, StackEffect, TargetChange, TargetSpec};
+use crate::effect::build::{exchange_control, if_then, if_you_do, may, sequence, target, you};
+use crate::prelude::{
+    Ability, Cost, Effect, Filter, Objects, Players, StackEffect, TargetChange, TargetSpec, Trigger,
+};
 use crate::render::render_ability;
 
 const fn change(how: TargetChange) -> Effect {
@@ -53,6 +55,25 @@ fn change_one_to_renders_its_new_target() {
                 .effect(&TO_THIS)
         ),
         "{0}: Change a target of target spell or ability to this permanent."
+    );
+}
+
+/// Perplexing Chimera: "you" exchange control yourself, so nothing is had done.
+#[test]
+fn an_exchange_for_a_spell_renders_with_its_new_targets() {
+    static EXCHANGE: Effect = exchange_control(Objects::This, Objects::TriggeredOn);
+    static CHOOSE: Effect = Effect::OnStack(StackEffect::ChangeTargets {
+        of: Objects::TriggeredOn,
+        how: TargetChange::ChooseNew,
+    });
+    static BOTH: Effect = sequence(&[may(you(), &EXCHANGE), if_then(if_you_do(), &CHOOSE)]);
+    assert_eq!(
+        render_ability(
+            &Ability::triggered(&const { Trigger::casts(Players::EachOpponent, Filter::Any) })
+                .effect(&BOTH)
+        ),
+        "Whenever an opponent casts a spell, you may exchange control of this permanent and that \
+         spell. If you do, you may choose new targets for the spell."
     );
 }
 
