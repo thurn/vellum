@@ -4490,5 +4490,10 @@
     "label": "A build of Ignite's tests in a cloud container that is short of disk deletes the unpacked builds of the game before its own incremental caches. After a one-line edit to `ignite_core` in a container, the tests of `ignite_daemon` and `ignite_cli` build in 33 CPU-seconds, down from 294 without the caches.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`engine/AGENTS.md` tells workers to iterate with narrow package-scoped `ignite test rust:<package>::<test>` calls (batching related tests into one call) and not to run `just test-rust` or a broad `ignite test rust:` sweep before `ignite land`, which runs the affected `rust` checks itself. In the week to December 26, 2026 (Pacific), `tier:high` tickets ran `test rust` 4.2 times each against 1.5 for other tickets (6.88 runs per ticket that ran it, 55.5 agent-hours a week), and 86% of Dec 25-27 wall time came from runs taking 1 minute or longer.",
+    "metric": "repeated-command agent-hours a week for test rust in tier:high",
+    "expect": "down"
   }
 ]
