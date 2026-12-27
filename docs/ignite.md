@@ -9644,16 +9644,16 @@ the exclusive tree command lock. The daemon checks free space on the checkout's
 volume before it admits the build or reports the shortfall. For engine Rust
 tests, the reclaimable directory is Clippy's separate Cargo target.
 
-`[pool.cloud] discard_first.<product>` lists output directories that a build of that
-product deletes, in order, before the cleanup above, while less than 10 GB is free
-beside the product's `cold_gb` (which counts only for a cold build). It passes over a
-directory that a command or another build is using, and other commands in the
-tree do not hold it up. It is for a product that is almost never built beside the
-ones that write those directories. Vellum lists the game's builds for
-`ignite-tests`: a build pack of the game fills most of a small disk, and the
-cleanup otherwise deletes the largest incremental caches, which are those of the
-Ignite crates being changed. Without those caches, a pass of an Ignite landing
-compiles the crates from scratch.
+`[pool.cloud] discard_first.<product>` lists output directories that a build of
+that product deletes, in order, before the cleanup above, while less than 10 GB
+is free beside the product's `cold_gb` (which counts only for a cold build). It
+passes over a directory that a command or another build is using, and other
+commands in the tree do not hold it up. It is for a product that is almost never
+built beside the ones that write those directories. Vellum lists the game's
+builds for `ignite-tests`: a build pack of the game fills most of a small disk,
+and the cleanup otherwise deletes the largest incremental caches, which are
+those of the Ignite crates being changed. Without those caches, a pass of an
+Ignite landing compiles the crates from scratch.
 
 Looking for outputs to delete measures every build directory. When a cleanup
 leaves nothing more to delete, the daemon remembers the free space, and no build
