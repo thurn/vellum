@@ -49,8 +49,7 @@ pub(super) fn offered<S: Copy>(
     found: &(impl Iterator<Item = Candidate<S>> + Clone),
 ) -> [Option<Candidate<S>>; 2] {
     let takes_away = |change| matches!(change, Change::PreventForMill { prevents: true, .. });
-    let mut mills =
-        (found.clone()).filter(|c| matches!(c.change, Change::PreventForMill { .. }));
+    let mut mills = (found.clone()).filter(|c| matches!(c.change, Change::PreventForMill { .. }));
     let first = mills.next();
     let other = first.and_then(|first| {
         mills.find(|c| {
