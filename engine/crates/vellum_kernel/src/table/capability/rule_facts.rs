@@ -219,7 +219,10 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
 
 /// Adds to `moves` the graveyard arrivals that the "for the first time each turn" triggers of
 /// `def` count ([`vellum_card::Trigger::first_arrivals`]), each once.
-pub(super) fn add_first_arrivals(def: &vellum_card::CardDef, moves: &mut Vec<vellum_card::ZoneMoves>) {
+pub(super) fn add_first_arrivals(
+    def: &vellum_card::CardDef,
+    moves: &mut Vec<vellum_card::ZoneMoves>,
+) {
     let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
     for cards in abilities
         .filter(|ability| ability.limit() == vellum_card::Limit::FirstTimeEachTurn)
