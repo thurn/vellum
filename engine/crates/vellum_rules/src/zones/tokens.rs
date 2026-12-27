@@ -9,7 +9,7 @@ mod together;
 
 pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_each_count, create_for, host_left, make_kind};
-pub(crate) use together::{create_by_each, create_on_each};
+pub(crate) use together::{create_by_each, create_group, create_on_each};
 
 use vellum_card::{Amount, Arrival, Attacking, CostAction, ExceptIx, Objects, Players};
 

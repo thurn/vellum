@@ -32,9 +32,11 @@ static PHYREXIAN_WURM_2: CardDef = unprinted_token(
 
 pub static CARD: CardDef = Printed::WurmcoilEngine
     .keywords(Keywords::DEATHTOUCH.union(Keywords::LIFELINK))
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&sequence(&[
-        create_tokens(you(), &PHYREXIAN_WURM, 1),
-        create_tokens(you(), &PHYREXIAN_WURM_2, 1),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).effect(&create_tokens_together(
+            you(),
+            &[(&PHYREXIAN_WURM, 1), (&PHYREXIAN_WURM_2, 1)],
+        )),
+    ])
     .card()
     .creating(&[&PHYREXIAN_WURM, &PHYREXIAN_WURM_2]);

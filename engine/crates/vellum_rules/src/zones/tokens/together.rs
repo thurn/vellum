@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
-use vellum_card::{Amount, Arrival, CardDef, Subtype};
+use vellum_card::{Amount, Arrival, CardDef, Players, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::memos::Inherited;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
@@ -49,6 +49,24 @@ pub(super) fn add_kind<L: Layout>(
         return Ok(());
     }
     kinds.push((what, count, kept))
+}
+
+/// Creates the listed kinds in one event (see CR 701.7a and CR 608.2f).
+pub(crate) fn create_group<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    tokens: &[(&'static CardDef, u8)],
+) -> Result<Outcome<L>, Stop> {
+    let mut kinds = Kinds::<L>::default();
+    let players = run.scene().players(player);
+    for &(token, count) in tokens.iter().filter(|(_, count)| *count != 0) {
+        let what = super::predefined(run.game().table, token);
+        let kept = super::creator_kept(super::entry_link(run, token));
+        let count = run.scene().amount(Amount::Fixed(count))?;
+        add_kind(&mut kinds, what, count, kept)?;
+    }
+    let tokens = create_for(run, players, kinds.as_slice(), Arrival::NONE)?;
+    Ok(Outcome::acted_on(run.state(), tokens))
 }
 
 /// The permanent that copies arriving as `arrival` says enter attached to

@@ -23,9 +23,7 @@ const ATTACKING_CREATURE_TOKEN: Filter =
 pub static CARD: CardDef = Printed::AKillerAmongUs
     .abilities(&[
         when_enters(&sequence(&[
-            create_tokens(you(), &HUMAN, 1),
-            create_tokens(you(), &MERFOLK, 1),
-            create_tokens(you(), &GOBLIN, 1),
+            create_tokens_together(you(), &[(&HUMAN, 1), (&MERFOLK, 1), (&GOBLIN, 1)]),
             Effect::Choice(ChoiceEffect::ChooseSecretly {
                 kind: ChosenKind::CreatureType,
                 among: &[Subtype::Human, Subtype::Merfolk, Subtype::Goblin],

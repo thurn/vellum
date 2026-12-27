@@ -297,6 +297,28 @@ pub const ON_EACH_CREATURE: &[Scenario] = &[
         ]),
 ];
 
+const TOKEN_KINDS: &[Scenario] =
+    &[
+        Scenario::new("Different tokens created together trigger one draw")
+            .hand(P0, &[names::MASCOT_EXHIBITION])
+            .battlefield(
+                P0,
+                &[
+                    CALGAR, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+                ],
+            )
+            .library(P0, &[ISLAND, ISLAND, ISLAND])
+            .interaction(&[CALGAR])
+            .actions(&[
+                ME.casts(names::MASCOT_EXHIBITION),
+                Resolve,
+                stack(1),
+                Resolve,
+                stack(0),
+                ME.has_cards(Zone::Hand, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -304,4 +326,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MONSTROUS_RAGE, DOUBLED),
     (KNIGHT, ROYAL_ROLES),
     (ANTICS, ON_EACH_CREATURE),
+    (names::MASCOT_EXHIBITION, TOKEN_KINDS),
 ];

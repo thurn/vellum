@@ -14,12 +14,10 @@ static SPIRIT: CardDef = Token::SpiritTokenWr.card();
 static ELEMENTAL: CardDef = Token::ElementalToken.card();
 
 pub static CARD: CardDef = Printed::MascotExhibition
-    .abilities(&[Ability::spell().effect(&sequence(&[
-        create_tokens(you(), &INKLING, 1),
-        create_tokens(you(), &SPIRIT, 1),
-        create_tokens(you(), &ELEMENTAL, 1),
-    ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::AndShared, Join::AndShared])])
+    .abilities(&[Ability::spell().effect(&create_tokens_together(
+        you(),
+        &[(&INKLING, 1), (&SPIRIT, 1), (&ELEMENTAL, 1)],
+    ))])
     .card()
     .creating(&[&INKLING, &SPIRIT, &ELEMENTAL]);
 

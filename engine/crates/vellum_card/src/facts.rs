@@ -254,6 +254,7 @@ impl Effect {
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)
@@ -566,7 +567,8 @@ impl Effect {
             || self.created_tokens().is_some()
             || matches!(
                 self,
-                Effect::CreateSizedTokens(_)
+                Effect::CreateTokensTogether(..)
+                    | Effect::CreateSizedTokens(_)
                     | Effect::Bring(
                         crate::Bring::SizedTokensArriving(..) | crate::Bring::TokenWithStats { .. }
                     )

@@ -17,10 +17,10 @@ static BIRD: CardDef = Token::BirdTokenU.keywords(Keywords::FLYING).card();
 pub static CARD: CardDef = Printed::SongOfEarendil
     .abilities(&[
         Ability::chapter(1).effect(&sequence(&[scry(you(), 2), draw(you(), 2)])),
-        Ability::chapter(2).effect(&sequence(&[
-            create_tokens(you(), &TREASURE, 1),
-            create_tokens(you(), &BIRD, 1),
-        ])),
+        Ability::chapter(2).effect(&create_tokens_together(
+            you(),
+            &[(&TREASURE, 1), (&BIRD, 1)],
+        )),
         Ability::chapter(3).effect(&add_counters(
             permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),

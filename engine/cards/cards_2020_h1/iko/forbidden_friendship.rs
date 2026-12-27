@@ -13,9 +13,9 @@ static DINOSAUR: CardDef = Token::DinosaurToken.keywords(Keywords::HASTE).card()
 static HUMAN_SOLDIER: CardDef = Token::HumanSoldierToken.card();
 
 pub static CARD: CardDef = Printed::ForbiddenFriendship
-    .abilities(&[Ability::spell().effect(&sequence(&[
-        create_tokens(you(), &DINOSAUR, 1),
-        create_tokens(you(), &HUMAN_SOLDIER, 1),
-    ]))])
+    .abilities(&[Ability::spell().effect(&create_tokens_together(
+        you(),
+        &[(&DINOSAUR, 1), (&HUMAN_SOLDIER, 1)],
+    ))])
     .card()
     .creating(&[&DINOSAUR, &HUMAN_SOLDIER]);

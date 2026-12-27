@@ -101,6 +101,23 @@ impl Ctx {
         clause
     }
 
+    /// "Create a Treasure token, a Clue token, and a Food token."
+    pub(super) fn create_tokens_together(
+        &mut self,
+        player: Players,
+        kinds: &[(&'static CardDef, u8)],
+    ) -> String {
+        let clause = self.clause(player, ("create", "creates"), |c| {
+            let parts: Vec<_> = kinds
+                .iter()
+                .map(|&(token, count)| c.tokens(token, Amount::Fixed(count)))
+                .collect();
+            list(&parts, "and")
+        });
+        self.plural = !matches!(kinds, [(_, 1)]);
+        clause
+    }
+
     /// "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that
     /// creature" ([`crate::Effect::CreateTokensBlocking`]).
     pub(super) fn create_blocking_tokens(&mut self, made: crate::BlockingTokens) -> String {

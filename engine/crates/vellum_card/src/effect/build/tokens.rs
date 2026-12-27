@@ -16,6 +16,14 @@ pub const fn create_tokens(player: Players, token: &'static CardDef, count: u8) 
     create_tokens_arriving(player, token, Amount::Fixed(count), Arrival::NONE)
 }
 
+/// Creates the specified numbers of different kinds of token in one event (CR 701.7a).
+pub const fn create_tokens_together(
+    player: Players,
+    kinds: &'static [(&'static CardDef, u8)],
+) -> Effect {
+    Effect::CreateTokensTogether(player, kinds)
+}
+
 /// [`Effect::CreateTokens`] arriving as `arrival` says: "[player] creates [count] tapped
 /// [token] tokens", "... that are tapped and attacking", or "... with [n] [kind] counters on
 /// them". Tokens that enter tapped never became tapped

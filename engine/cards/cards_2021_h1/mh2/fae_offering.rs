@@ -17,11 +17,10 @@ pub static CARD: CardDef = Printed::FaeOffering
                 Condition::CastSpellThisTurn(Players::You, &creature()),
                 Condition::CastSpellThisTurn(Players::You, &noncreature()),
             ]))
-            .effect(&sequence(&[
-                create_tokens(you(), &CLUE, 1),
-                create_tokens(you(), &FOOD, 1),
-                create_tokens(you(), &TREASURE, 1),
-            ])),
+            .effect(&create_tokens_together(
+                you(),
+                &[(&CLUE, 1), (&FOOD, 1), (&TREASURE, 1)],
+            )),
     ])
     .card()
     .creating(&[&CLUE, &FOOD, &TREASURE]);

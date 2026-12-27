@@ -248,6 +248,11 @@ impl Effects {
             {
                 e.tokens = amount(count) * creature_body(token);
             }
+            Effect::CreateTokensTogether(Players::You, kinds) => {
+                e.tokens = kinds.iter().fold(0i16, |total, &(token, count)| {
+                    total.saturating_add(i16::from(count).saturating_mul(creature_body(token)))
+                });
+            }
             Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) => {
                 e.tokens = (tokens.iter().copied().map(creature_body).max()).unwrap_or(0);
             }

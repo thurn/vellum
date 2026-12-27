@@ -8,8 +8,7 @@ use crate::{
     Taken, TurnPhase, Types, Zone,
 };
 
-/// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
-/// [`Objects::Target`] names nothing when the target becomes illegal (CR 608.2b).
+/// Resolution instructions (CR 609.1), carried out as far as possible (CR 609.3).
 #[derive(Clone, Copy, Debug)]
 pub enum Effect {
     /// CR 608.2c: "The controller of the spell or ability follows its instructions in the order written."
@@ -74,7 +73,6 @@ pub enum Effect {
     },
     /// "[Player] chooses one of [objects]" (CR 608.2d), then [`Objects::Those`]; `optional` is "you
     /// may". With none, no one is asked ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)).
-    /// A `hidden` pick isn't revealed ([`Effect::hidden_pick`]) and takes up to `prompt`'s `most`.
     Choose {
         player: Players,
         among: Objects,
@@ -403,19 +401,21 @@ pub enum Effect {
     },
     /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
     SetLife { player: Players, to: Amount },
-    /// Create tokens as [`super::build::create_tokens_arriving`] specifies.
+    /// [Create tokens](super::build::create_tokens_arriving).
     CreateTokens {
         player: Players,
         token: &'static CardDef,
         count: Amount,
         arrival: super::Arrival,
     },
+    /// Create several kinds of token in one event.
+    CreateTokensTogether(Players, &'static [(&'static CardDef, u8)]),
     /// Create token copies as [`super::build::create_copies_arriving`] specifies.
     CreateCopies {
         player: Players,
         of: Objects,
         count: Amount,
-        /// The own-face exceptions of the copies ([`crate::Face::excepts`]), or none for exact ones.
+        /// Own-face [exceptions](crate::Face::excepts), or none for an exact copy.
         except: Option<ExceptIx>,
         arrival: &'static super::Arrival,
     },

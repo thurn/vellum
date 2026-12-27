@@ -44,10 +44,9 @@ pub static CARD: CardDef = card_with_shape(
                     ]),
                 ),
             ]),
-        Printed::HaveForDinner.abilities(&[Ability::spell().effect(&sequence(&[
-            create_tokens(you(), &HUMAN, 1),
-            create_tokens(you(), &FOOD, 1),
-        ]))]),
+        Printed::HaveForDinner.abilities(&[
+            Ability::spell().effect(&create_tokens_together(you(), &[(&HUMAN, 1), (&FOOD, 1)]))
+        ]),
     ],
 )
 .creating(&[&HUMAN, &FOOD]);

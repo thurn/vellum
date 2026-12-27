@@ -620,6 +620,7 @@ impl Scope<'_> {
             | Effect::LoseLife { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

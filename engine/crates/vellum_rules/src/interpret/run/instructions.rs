@@ -1,5 +1,5 @@
 //! [`Run::instruction`] dispatches each effect; nested ones use [`Run::carry_out`]. They act on
-//! named objects together or in entry order, with [`at_once`] keeping the events in one group.
+//! on objects in entry order or together through [`at_once`].
 //!
 //! Implements: CR 608.2f
 
@@ -24,7 +24,7 @@ use crate::{combat::damage, continuous, mana, replacement};
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out one instruction, an arm for each entry. A group's outcome is its last one's.
     #[inline]
-    #[allow(clippy::too_many_lines)] // A line or five per entry.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
         Ok(match *effect {
             Effect::Sequence(effects) => {
@@ -414,6 +414,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
                 arrival,
             } => tokens::create_instruction(self, player, token, count, arrival)?,
+            Effect::CreateTokensTogether(by, kinds) => tokens::create_group(self, by, kinds)?,
             Effect::CreateSizedTokens(sized) => {
                 tokens::create_sized_instruction(self, sized, Arrival::NONE)?
             }
@@ -723,7 +724,6 @@ impl<L: Layout> Run<'_, '_, L> {
             )?,
         })
     }
-
     /// An optional action's or cost's outcome, recorded if taken ([`Run::took_optional_action`]).
     #[inline]
     pub(crate) fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
@@ -732,7 +732,6 @@ impl<L: Layout> Run<'_, '_, L> {
         }
         Ok(outcome)
     }
-
     /// A declined action and an instruction adding zero mana have an empty outcome.
     #[cold]
     #[inline(never)]
@@ -810,6 +809,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
+            | Effect::CreateTokensTogether(..)
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
             | Effect::CreateTokensBlocking(_)

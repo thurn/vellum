@@ -23,6 +23,9 @@ was not found and fixed in the same session. Newest first.
   `a_new_controller_can_look_at_face_down_cards_exiled_with_a_permanent` in
   `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.
 
+- Marneus Calgar drew a card for every kind of token in one instruction.
+  Card definitions now create the kinds together, and a rules-library scenario
+  checks that Mascot Exhibition triggers only one draw.
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of

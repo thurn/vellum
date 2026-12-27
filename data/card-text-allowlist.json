@@ -1361,12 +1361,11 @@
   },
   "A Killer Among Us": {
     "reason": "wording",
-    "note": "The renderer writes one sentence for each of the three tokens and says \"if that creature is a permanent of the chosen type, ... target attacking creature token\" where Oracle names the target in the condition: the same one target is checked and changed.",
+    "note": "The renderer says \"if that creature is a permanent of the chosen type, ... target attacking creature token\" where Oracle names the target in the condition: the same one target is checked and changed.",
     "missing": [],
     "extra": [
       "permanent"
-    ],
-    "order": "create, sacrifice, reveal -> create, create, create, sacrifice, reveal"
+    ]
   },
   "Rip, Spawn Hunter": {
     "reason": "wording",
@@ -5202,13 +5201,6 @@
       "rest"
     ]
   },
-  "Fae Offering": {
-    "reason": "wording",
-    "note": "The one ability creates the three tokens in the same order, written as three instructions.",
-    "missing": [],
-    "extra": [],
-    "order": "create, food, treasure -> create, create, food, create, treasure"
-  },
   "Rise and Shine": {
     "reason": "wording",
     "note": "Only noncreature artifacts are affected, so each one that became a creature this way is \"it\".",
@@ -5923,13 +5915,6 @@
       "unless"
     ],
     "order": "look, reveal -> reveal, reveal, reveal"
-  },
-  "Mascot Exhibition": {
-    "reason": "wording",
-    "note": "The renderer repeats 'create' before each of the three tokens; the same three tokens are created in the same order.",
-    "missing": [],
-    "extra": [],
-    "order": "create -> create, create, create"
   },
   "Rise of Extus": {
     "reason": "wording",
