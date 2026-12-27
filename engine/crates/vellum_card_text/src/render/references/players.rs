@@ -79,6 +79,10 @@ impl Ctx {
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
+            Players::LostLifeThisTurn => "each player who lost life this turn".to_owned(),
+            Players::TargetOrController(_) => {
+                "that player or that planeswalker's controller".to_owned()
+            }
             Players::ControllerOf(Objects::Target(n)) if self.opponents_target(n) => {
                 "that player".to_owned()
             }
@@ -117,6 +121,8 @@ impl Ctx {
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::SacrificedThisWay
+                | Players::LostLifeThisTurn
+                | Players::TargetOrController(_)
                 | Players::DamagedThisWay
                 | Players::Unpaid
                 | Players::DidntDiscard(_)
@@ -182,6 +188,8 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)

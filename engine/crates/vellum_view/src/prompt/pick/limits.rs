@@ -63,6 +63,8 @@ pub(super) enum Limit {
     AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
+    /// Each card's names: every card picked shares one with those picked before it.
+    OneName(Vec<(ObjectId, [Option<&'static str>; 2])>),
     /// Each card's power or mana value: every card picked has another.
     Values(Vec<(ObjectId, i64)>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
@@ -94,6 +96,7 @@ fn times(picked: &[Subject], on: ObjectId) -> usize {
 }
 
 impl Limit {
+    #[allow(clippy::too_many_lines, reason = "one arm per limit")]
     pub(super) fn open<L: Layout>(table: &Table<'_, L>, eligible: &[Subject]) -> Self {
         let Some(d) = table.d else { return Self::None };
         let cards = eligible.iter().filter_map(|&on| {
@@ -170,6 +173,18 @@ impl Limit {
                         .collect(),
                 )
             }
+            // "Discard two nonland cards with the same name."
+            Purpose::Discard
+                if vellum_engine::chosen_cost_being_paid(s, table.t).is_some_and(
+                    |(_, chosen, _)| matches!(chosen.measure, Measure::SameName(_)),
+                ) =>
+            {
+                Self::OneName(
+                    cards
+                        .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
+                        .collect(),
+                )
+            }
             Purpose::SearchDifferentNames => Self::Names(
                 cards
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
@@ -227,6 +242,7 @@ impl Limit {
             | Self::AnyNumber
             | Self::Power(..)
             | Self::Names(_)
+            | Self::OneName(_)
             | Self::Values(_)
             | Self::Seats(..) => eligible.len(),
             Self::Kinds(kinds) => {
@@ -388,6 +404,11 @@ impl Limit {
         } else {
             &[]
         };
+        let one_name = if let Self::OneName(list) = self {
+            list.as_slice()
+        } else {
+            &[]
+        };
         let values = if let Self::Values(list) = self {
             list.as_slice()
         } else {
@@ -423,6 +444,17 @@ impl Limit {
                     }))
                 .then_some(id)
             })
+            .chain(one_name.iter().filter_map(move |&(id, names_here)| {
+                (!picked.contains(&card(id))
+                    && one_name.iter().any(|(other, other_names)| {
+                        picked.contains(&card(*other))
+                            && !names_here
+                                .iter()
+                                .flatten()
+                                .any(|name| other_names.contains(&Some(name)))
+                    }))
+                .then_some(id)
+            }))
             .chain(kinds.iter().filter_map(move |&(id, mask, _)| {
                 let first = picked.is_empty() || picked.contains(&card(id));
                 (!first && !kind_is_left(kinds, picked, mask)).then_some(id)

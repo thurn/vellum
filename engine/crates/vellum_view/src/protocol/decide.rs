@@ -469,6 +469,9 @@ fn paid_what<L: Layout>(
             Measure::DifferentNames(_) => {
                 Measure::DifferentNames(u8::try_from(prompt.most).unwrap_or(u8::MAX))
             }
+            Measure::SameName(_) => {
+                Measure::SameName(u8::try_from(prompt.most).unwrap_or(u8::MAX))
+            }
             _ => Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
         },
         ..*chosen
@@ -524,6 +527,10 @@ fn paid_what<L: Layout>(
             if chosen.zone == Zone::Battlefield =>
         {
             render_cost_permanents(left, words)
+        }
+        // "Exile an instant or sorcery spell you control.": the spells on the stack.
+        (Purpose::ExileCost, CostAction::Exile) if chosen.zone == Zone::Stack => {
+            vellum_card_text::render_cost_spells(left, words)
         }
         // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
         // as an exile cost does.

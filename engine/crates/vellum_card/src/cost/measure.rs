@@ -108,6 +108,13 @@ pub enum Measure {
     ///
     /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
     DifferentNames(u8),
+    /// Exactly this many, all with the same name, as Sphinx of the Chimes' "Discard two nonland
+    /// cards with the same name" ([CR 201.2a]): "Two or more objects have the same name if they
+    /// have at least one name in common". Only a discard of two cards in an activated ability's
+    /// cost has it ([`CostPart::discard_same_name`]).
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    SameName(u8),
 }
 
 impl Measure {

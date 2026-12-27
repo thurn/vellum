@@ -243,6 +243,8 @@ impl<L: Layout> State<L> {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)

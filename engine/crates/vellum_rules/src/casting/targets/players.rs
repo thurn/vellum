@@ -5,6 +5,9 @@
 use crate::card::{Players, TargetKind, TargetSpec};
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
+use vellum_kernel::Number as _;
+use vellum_kernel::trackers::Count;
+use vellum_card::Span;
 
 /// Whether a target spec can choose `player`: "target player" and "target opponent" ask the
 /// filter, and "any target" may choose every player, since its filter is for permanents.
@@ -13,6 +16,7 @@ use crate::ids::Seat;
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn player_matches<L: crate::layout::Layout>(
     s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
     source: Option<crate::state::ObjectRef<L>>,
     spec: &TargetSpec,
     player: Seat,
@@ -29,6 +33,10 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             // moved it to another zone (see CR 608.2h).
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => {
                 source.is_some_and(|source| s.combat_damaged_by(source).contains(player))
+            }
+            // See CR 608.2b: asked again as the ability resolves.
+            Filter::Whose(Players::LostLifeThisTurn) => {
+                !s.counted(t, Count::LifeLost, Span::ThisTurn, player).is_zero()
             }
             Filter::Whose(players) => filter::is_for(players, player, you),
             Filter::Types(_)

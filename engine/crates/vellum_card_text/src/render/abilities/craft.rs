@@ -30,6 +30,7 @@ impl Ctx {
             | Measure::TotalManaValue(_)
             | Measure::TotalManaValueX
             | Measure::DifferentNames(_)
+            | Measure::SameName(_)
             | Measure::TargetsManaValue => return None,
         };
         let named = without_permanents(named);

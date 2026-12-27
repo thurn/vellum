@@ -75,6 +75,7 @@ mod player_counters;
 pub(crate) mod process;
 use player_counters::pay_with_player;
 mod removal;
+mod same_name;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
@@ -694,7 +695,8 @@ pub(super) fn pay<L: Layout>(
                 | Measure::CardTypes(n)
                 | Measure::TotalManaValue(n)
                 | Measure::AtLeast(n)
-                | Measure::DifferentNames(n) => {
+                | Measure::DifferentNames(n)
+                | Measure::SameName(n) => {
                     ask_for_objects(s, c, index, n);
                     return Ok(());
                 }

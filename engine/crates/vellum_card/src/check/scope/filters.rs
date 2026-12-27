@@ -181,6 +181,12 @@ impl Scope<'_> {
         }
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
+            // Only a player target reads the life lost, which the targets check allows itself.
+            Filter::Whose(Players::LostLifeThisTurn | Players::TargetOrController(_))
+            | Filter::Owned(Players::LostLifeThisTurn | Players::TargetOrController(_))
+            | Filter::ProtectedBy(Players::LostLifeThisTurn | Players::TargetOrController(_)) => Err(Malformed::NotYet(
+                "the players who lost life other than as targets, and a target's controller",
+            )),
             // The kernel reads these with no target or object to ask. A resolution reads only the
             // owner of a card for a targeted player ([`Filter::reads_target_player`]).
             Filter::Whose(Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_))

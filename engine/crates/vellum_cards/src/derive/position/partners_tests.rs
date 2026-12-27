@@ -90,6 +90,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)

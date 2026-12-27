@@ -190,6 +190,21 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 zone: Zone::Battlefield,
                 measure: Measure::TotalManaValueX,
                 ..
+            }
+            // "Exile an instant or sorcery spell you control".
+            | Chosen {
+                zone: Zone::Stack,
+                measure: Measure::Count(1),
+                ..
+            },
+        )
+        // "Discard two nonland cards with the same name".
+        | CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                measure: Measure::SameName(2),
+                ..
             },
         )
         // "Untap two tapped creatures you control" (see CR 701.26b).

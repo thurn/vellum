@@ -104,11 +104,17 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             super::process::candidates(s, player, Some(itself))
                 .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
         }
+        // "An instant or sorcery spell you control": a spell is controlled by whoever cast or
+        // copied it, whoever owns it, and a copy of one is a spell with no card (see CR 112.1a).
+        Zone::Stack => crate::casting::spells(s).filter(|slot| {
+            slot != itself
+                && s.controller(slot) == player
+                && chosen.filter.matches_x(s, t, slot, player, &words, x)
+        }),
         zone @ (Zone::Library
         | Zone::Hand
         | Zone::Graveyard
         | Zone::Exile
-        | Zone::Stack
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside | Zone::Ante) => {
@@ -198,7 +204,9 @@ pub(in crate::casting) fn payable_through<L: Layout>(
 ) -> bool {
     match chosen.measure {
         // The cards of a cost that processes are the opponents', counted below.
-        Measure::Count(n) if !matches!(chosen.zone, Zone::Battlefield | Zone::Exile) => {
+        Measure::Count(n)
+            if !matches!(chosen.zone, Zone::Battlefield | Zone::Exile | Zone::Stack) =>
+        {
             let x = this_colors(s, t, itself, chosen);
             let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
             cards.remove(itself);
@@ -221,6 +229,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         Measure::DifferentNames(n) => {
             let able = candidates_through(s, t, player, itself, action, chosen, words);
             super::different_names::payable(s, t, able, n)
+        }
+        Measure::SameName(_) => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            super::same_name::payable(s, t, able)
         }
         // Crew's and saddle's cost are alike, so each creature counts here as for crew, which is
         // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
@@ -349,6 +361,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::ExactlyX
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
+            | Measure::SameName(_)
             | Measure::EachOf(_),
         ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::Count(1)) => Purpose::TapCost,
@@ -363,7 +376,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose | CostAction::Reveal,
             Measure::Count(_),
         ) => Purpose::Choose,
-        (CostAction::Discard, Measure::Count(_) | Measure::ExactlyX) => Purpose::Discard,
+        (CostAction::Discard, Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_)) => {
+            Purpose::Discard
+        }
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }
 }

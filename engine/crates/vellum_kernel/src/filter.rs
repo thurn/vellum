@@ -697,6 +697,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                         | Players::DefendingPlayer
                         // The card's own checks let only a resolving instruction's set say it.
                         | Players::DealtCombatDamageByThisThisTurn
+                        // Only a player target says it, which reads the tally itself.
+                        | Players::LostLifeThisTurn
                 )
                 || matches!(filter, Filter::Owned(Players::Target(_)));
         }

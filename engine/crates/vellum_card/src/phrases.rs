@@ -500,6 +500,8 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::LostLifeThisTurn
+        | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)

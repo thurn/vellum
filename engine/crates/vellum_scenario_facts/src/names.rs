@@ -24,6 +24,8 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
             .clone()
             .unwrap_or_else(|| "ThatPlayer".to_owned()),
         Players::Target(i) => format!("Target {}", i.get()),
+        Players::LostLifeThisTurn => "LostLifeThisTurn".to_owned(),
+        Players::TargetOrController(i) => format!("TargetOrController {}", i.get()),
         Players::ControllerOf(objects) => format!("ControllerOf {}", objects_name(&objects)),
         Players::OwnerOf(objects) => format!("OwnerOf {}", objects_name(&objects)),
         Players::Enchanted => "Enchanted".to_owned(),

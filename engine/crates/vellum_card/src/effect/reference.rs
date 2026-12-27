@@ -594,6 +594,17 @@ pub enum Players {
     /// [`crate::Amount::PlayersWho`] and [`Recipients::PlayersWho`] do): "each player with
     /// exactly 13 life".
     Who(&'static Players, &'static crate::Condition),
+    /// "Player who lost life this turn", a target's restriction
+    /// ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)): "If an effect causes a
+    /// player to gain life or lose life, that player's life total is adjusted accordingly."
+    /// Damage dealt to a player and life paid are lost too. Rix Maadi Guildmage.
+    LostLifeThisTurn,
+    /// "That player or that planeswalker's controller": the player chosen for that target
+    /// instance, or the controller of the permanent chosen for it, as last known once it has
+    /// left ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no
+    /// longer in that zone ... the effect uses the object's last known information." Rakdos's
+    /// Return.
+    TargetOrController(SpecIx),
 }
 
 /// What damage is dealt to
@@ -787,6 +798,8 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
@@ -833,6 +846,8 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)

@@ -685,6 +685,11 @@ pub(crate) fn pay_with_all<L: Layout>(
             }
             Ok(())
         }
+        // "Exile an instant or sorcery spell you control": it leaves the stack without
+        // resolving, which is not countering it (see CR 701.13a).
+        (CostAction::Exile, Zone::Stack) => {
+            crate::actions::exile::exile(&mut game, player, objects)
+        }
         (CostAction::Exile, Zone::Hand) => {
             let cards = game.state().cards_in(player, Hand).intersect(objects);
             assert_eq!(cards.slots(), objects, "every exile pick is a card in hand");

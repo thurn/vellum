@@ -1,4 +1,4 @@
-//! The part of a cost paid with several permanents that all have different names.
+//! The parts of a cost paid with several objects whose names are compared.
 
 use super::{Chosen, CostAction, CostPart, Measure};
 use crate::filter::Filter;
@@ -16,6 +16,21 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::DifferentNames(n),
+            },
+        )
+    }
+
+    /// "Discard two [filter]s with the same name" ([`Measure::SameName`]), both discarded
+    /// together as the cost is paid. Sphinx of the Chimes.
+    pub const fn discard_same_name(filter: Filter, n: u8) -> CostPart {
+        assert!(n == 2, "the rules pair a card with one other");
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter,
+                other: false,
+                measure: Measure::SameName(n),
             },
         )
     }

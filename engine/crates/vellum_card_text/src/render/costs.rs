@@ -5,9 +5,11 @@ mod blight;
 mod counted_mana;
 mod counters;
 mod exiles;
+mod prompts;
 
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
+pub use prompts::{render_cost_cards, render_cost_permanents, render_cost_spells, render_materials};
 pub(super) use counters::paid;
 pub use counters::{counter_payment, own_counters_paid};
 use counters::{removed_words, removes_one_or_more, x_counter_payment};
@@ -483,6 +485,7 @@ impl Ctx {
     /// A cost part that acts on objects its payer chooses: "sacrifice another creature",
     /// "exile a blue card from your hand", "tap any number of untapped creatures you
     /// control with total power 5 or more".
+    #[allow(clippy::too_many_lines, reason = "one arm per action and zone")]
     fn chosen(&mut self, action: CostAction, chosen: Chosen) -> Option<String> {
         if let CostAction::PutCounters(kind, n) = action {
             return self.put_counters(kind, n, chosen);
@@ -512,7 +515,8 @@ impl Ctx {
             }
         };
         let kind = match chosen.zone {
-            Zone::Battlefield | Zone::Nowhere | Zone::Stack => Kind::Permanent,
+            Zone::Stack => Kind::Spell,
+            Zone::Battlefield | Zone::Nowhere => Kind::Permanent,
             Zone::Library
             | Zone::Hand
             | Zone::Graveyard
@@ -527,9 +531,9 @@ impl Ctx {
                 format!(" from your {}", zone_name(chosen.zone))
             }
             Zone::Hand if action != CostAction::Discard => " from your hand".to_owned(),
+            Zone::Stack => " you control".to_owned(),
             Zone::Hand
             | Zone::Battlefield
-            | Zone::Stack
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Outside
@@ -583,6 +587,7 @@ impl Ctx {
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
+            | Measure::SameName(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
@@ -692,7 +697,9 @@ impl Ctx {
         Some(match chosen.measure {
             Measure::Count(1) if chosen.other => format!("another {}", noun.singular(kind)),
             // The last left to choose of several with different names is one like any other.
-            Measure::Count(1) | Measure::DifferentNames(1) => noun.indefinite(kind),
+            Measure::Count(1) | Measure::DifferentNames(1) | Measure::SameName(1) => {
+                noun.indefinite(kind)
+            }
             Measure::Count(n) if chosen.other => {
                 format!("{} other {}", number(n), noun.plural(kind))
             }
@@ -717,6 +724,9 @@ impl Ctx {
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::DifferentNames(n) => {
                 format!("{} {} with different names", number(n), noun.plural(kind))
+            }
+            Measure::SameName(n) => {
+                format!("{} {} with the same name", number(n), noun.plural(kind))
             }
             Measure::TotalManaValueX => format!(
                 "one or more {}{}",
@@ -817,43 +827,4 @@ pub fn render_untapped_permanents(chosen: Chosen, words: &Words) -> Option<Strin
     };
     let untaps = ctx.chosen(CostAction::Untap, chosen)?;
     untaps.strip_prefix("untap ").map(ToOwned::to_owned)
-}
-
-/// What craft's materials are, whichever zone they lie in, read through text changes: "a
-/// creature", "one or more Dinosaurs". Materials of any kind are cards ("one or more cards").
-pub fn render_materials(chosen: Chosen, words: &Words) -> Option<String> {
-    let mut ctx = Ctx {
-        words: *words,
-        ..Ctx::bare(AbilityKind::Spell)
-    };
-    let kind = if matches!(chosen.filter, Filter::Any) {
-        Kind::Card(None)
-    } else {
-        Kind::Permanent
-    };
-    let chosen = Chosen {
-        other: false,
-        ..chosen
-    };
-    ctx.chosen_things(chosen, kind)
-}
-
-/// What a graveyard cost chooses, for a prompt that shows the graveyard: "one or more creature
-/// cards". Read through text changes.
-pub fn render_cost_cards(chosen: Chosen, words: &Words) -> Option<String> {
-    let mut ctx = Ctx {
-        words: *words,
-        zone_shown: true,
-        ..Ctx::bare(AbilityKind::Spell)
-    };
-    ctx.chosen_things(chosen, Kind::Card(None))
-}
-
-/// What a battlefield cost chooses, with its article or count, read through text changes.
-pub fn render_cost_permanents(chosen: Chosen, words: &Words) -> Option<String> {
-    let mut ctx = Ctx {
-        words: *words,
-        ..Ctx::bare(AbilityKind::Spell)
-    };
-    ctx.chosen_things(chosen, Kind::Permanent)
 }
