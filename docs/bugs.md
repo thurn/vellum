@@ -26,6 +26,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
   `Objects::This`, because Soul Ransom uses it for "this Aura's controller
   sacrifices it".
+
 - Aberrant Researcher did not transform when it milled several cards and only
   some were instants or sorceries, as under The Water Crystal. The definition
   asked whether every milled card matched (`Condition::Is`), where the card asks
@@ -56,6 +57,17 @@ was not found and fixed in the same session. Newest first.
   have got the caster's copies. The copies now go to the player the cast trigger
   recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
   `engine/crates/vellum_cards/src/library/copies.rs`.
+
+- While "can't be the target of nongreen spells or abilities from nongreen
+  sources" was being written, a green creature's ability aimed at Gaea's Revenge
+  would have done nothing once that creature died in response. The colors of a
+  source that leaves are kept only in a game with `Capability::Hexproof`, and
+  the new rule change `Governed::TargetedBySource` did not ask for it, so the
+  source counted as colorless (CR 608.2b). `facts_read_by_rule` in
+  `engine/crates/vellum_kernel/src/table/capability/rule_facts.rs` now asks for
+  it. Guard: "a green creature's ability still helps Gaea's Revenge once the
+  creature died" in `engine/crates/vellum_cards/src/library/source_colors.rs`.
+  No lint covers a new rule change that reads the source of an ability.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

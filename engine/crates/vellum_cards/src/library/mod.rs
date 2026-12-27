@@ -300,6 +300,7 @@ pub mod shields;
 pub mod silent_entries;
 mod single_targets;
 pub mod small_triggers;
+mod source_colors;
 pub mod source_damage;
 pub mod spark_clauses;
 pub mod speed;
@@ -737,6 +738,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     zone_triggers::BY_CARD,
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,
+    source_colors::BY_CARD,
     source_damage::BY_CARD,
     spark_clauses::BY_CARD,
     scry_and_triggers::BY_CARD,

@@ -592,6 +592,13 @@ impl RuleKind {
                 _,
             ) => super::targeting::of_opponent_restriction(rule.what, rule.when)
                 .and_then(for_players),
+            // Whoever controls the source, so it is for every player.
+            (Governed::TargetedBySource(..), _)
+                if !matches!(rule.players, Players::EachPlayer) =>
+            {
+                Err(Unchecked::Players)
+            }
+            (Governed::TargetedBySource(..), _) => of_targeting(rule.what, rule.when),
             (Governed::CantTargetWithAbilities(objects), when) => {
                 super::targeting::of_abilities(objects, when).and_then(for_players)
             }

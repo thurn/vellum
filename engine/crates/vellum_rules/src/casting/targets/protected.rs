@@ -7,7 +7,7 @@ use vellum_card::{Colors, FaceIx, Keywords, TargetSpec, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, Targeting};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -207,15 +207,20 @@ fn source_colors<L: Layout>(
     source_qualities(s, t, source, itself).0
 }
 
-/// The colors and card types of the spell, or the copy of one, that is choosing targets, and
-/// `None` for an ability ([`source_qualities`]).
-pub(super) fn spell_qualities<L: Layout>(
+/// Whether an ability is choosing targets, and the colors and card types of its source or of the
+/// spell or the copy of one that is ([`source_qualities`]).
+pub(super) fn targeting<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: Option<ObjectRef<L>>,
     itself: Itself<L>,
-) -> Option<(Colors, Types)> {
-    (!itself.is_ability()).then(|| source_qualities(s, t, source, itself))
+) -> Targeting {
+    let (colors, types) = source_qualities(s, t, source, itself);
+    Targeting {
+        ability: itself.is_ability(),
+        colors,
+        types,
+    }
 }
 
 /// Reads the colors and card types of the ability's source in its original zone, or as it

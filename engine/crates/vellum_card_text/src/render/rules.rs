@@ -235,6 +235,7 @@ impl Ctx {
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::TargetedBySource(..)
             | Governed::IgnoreHexproof(_)
             | Governed::IgnoreOpponentHexproof
             | Governed::IgnoreOpponentHexproofFor(_) => {
