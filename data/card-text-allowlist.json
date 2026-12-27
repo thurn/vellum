@@ -1830,14 +1830,12 @@
   },
   "Quintorius Kand": {
     "reason": "wording",
-    "note": "The renderer calls the planeswalker \"Quintorius\" where Oracle uses the full name, and words \"each card exiled this way\" as the number of them, which counts the same exiled cards.",
+    "note": "The renderer words \"each card exiled this way\" as the number of them, which counts the same exiled cards.",
     "missing": [
       "exiled",
       "thi"
     ],
-    "extra": [
-      "quintoriu"
-    ]
+    "extra": []
   },
   "Aragorn, Company Leader": {
     "reason": "wording",
@@ -6749,14 +6747,6 @@
       "your"
     ]
   },
-  "Niko Aris": {
-    "reason": "wording",
-    "note": "The renderer uses the short name, and \"equal to twice the number of cards you've drawn this turn\" is the same damage as 2 for each of those cards.",
-    "missing": [],
-    "extra": [
-      "niko"
-    ]
-  },
   "Righteous Valkyrie": {
     "reason": "wording",
     "note": "\"Your life total is at least 7 greater than\" and \"you have at least 7 life more than\" compare the same two numbers.",
@@ -8219,7 +8209,6 @@
     "extra": [
       "addition",
       "base",
-      "gideon",
       "other",
       "power",
       "toughness",
@@ -9343,14 +9332,6 @@
     "missing": [],
     "extra": [
       "2"
-    ]
-  },
-  "Saheeli Rai": {
-    "reason": "wording",
-    "note": "In planeswalker text, \"Saheeli\" refers to Saheeli Rai itself, the same as the Oracle text's self-reference.",
-    "missing": [],
-    "extra": [
-      "saheeli"
     ]
   },
   "Devour Flesh": {
@@ -10884,5 +10865,46 @@
     "missing": [],
     "extra": [],
     "order": "create -> create, create, create"
+  },
+  "Bloodcrazed Goblin": {
+    "reason": "wording",
+    "note": "\"An opponent was dealt damage this turn\" and \"has been dealt damage this turn\" ask the same question about this turn.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Fire Servant": {
+    "reason": "wording",
+    "note": "The renderer calls the red instant or sorcery spell a source; the filter still asks for a spell you control on the stack, and every damage it can deal is to a permanent or player.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "source"
+    ]
+  },
+  "Haunting Echoes": {
+    "reason": "wording",
+    "note": "A search of a hidden zone for all cards with a name may find fewer (CR 701.23b), so \"any number of\" says the same, and \"that isn't a basic land card\" is \"other than basic land cards\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "any",
+      "not"
+    ]
+  },
+  "Mass Polymorph": {
+    "reason": "wording",
+    "note": "The renderer puts the revealed creature cards onto the battlefield and \"the rest back into their library\", which shuffles that library as the Oracle text does.",
+    "missing": [
+      "revealed",
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
   }
 }

@@ -10351,5 +10351,23 @@
     "card": "Master of Predicaments",
     "scenario": "Master of Predicaments uses a split card's combined mana value",
     "gap": "After the controller accepts the free cast of Alive // Well, XMage's chooseAbilityForCast asks which half to cast and fails with 'Missing CHOICE def' because the exporter does not queue the split-half choice on a resolution CastOffer. Forge plays the scenario cleanly."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cyclops Gladiator",
+    "scenario": "generated 21: attack on the battlefield with a creature of toughness 10",
+    "gap": "XMage asks \"you may\" as the triggered ability resolves, and the exported script does not give the yes, so XMage deals neither damage. XMage's CyclopsGladiatorEffect deals both after a yes, and Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cyclops Gladiator",
+    "scenario": "generated 61: attack with a legal trigger target on the battlefield",
+    "gap": "XMage asks \"you may\" as the triggered ability resolves, and the exported script does not give the yes, so XMage deals neither damage. XMage's CyclopsGladiatorEffect deals both after a yes, and Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Haunting Echoes",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage asks for targets among the library cards although none can be found there, and the exported script gives no answer. Forge plays the scenario and agrees with Vellum."
   }
 ]
