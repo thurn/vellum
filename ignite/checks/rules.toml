@@ -82,8 +82,11 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "engine-scenario"]
-# The one check and its input patterns are constants.
+# The one check and its input patterns are constants in rules.py, so a card or engine change
+# keeps the listing, although it changes what `engine-scenario` is built from.
 list_needs = ["python-env"]
+list_inputs = ["tools/src/vellum_tools/ignite/rules.py"]
+list_inputs_complete = true
 always = true
 # `STORE`, `CARDS` and `SHARED` of draft_scope.py; test_draft_scope.py holds this list to them.
 always_when = [

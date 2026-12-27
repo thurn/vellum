@@ -199,6 +199,24 @@ needs = ["python-env", "clippy"]
 # `list` reads `cargo metadata` alone, not clippy's output. Waiting for the `clippy` product
 # made a one-line card change build clippy (333 s) only to list one check per package.
 list_needs = ["python-env"]
+# Without this, the listing hash covered every source file the `clippy` product reads, so each
+# card or engine landing missed the hub's listing and listed this family again. Cargo metadata
+# supplies the member names, directories and dependencies, all of which manifests declare.
+list_inputs = [
+  ".cargo/config.toml",
+  "engine/.cargo/config.toml",
+  "rust-toolchain.toml",
+  "Cargo.toml",
+  "Cargo.lock",
+  "engine/crates/*/Cargo.toml",
+  "engine/cards/*/Cargo.toml",
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/workspace.py",
+]
+list_inputs_complete = true
 always = true
 # Scope gate builds and checks to the packages the change directly edits when no workspace-wide
 # input changed. Unedited downstream packages (notably `vellum_cards` and the 44 `cards_*` crates

@@ -155,6 +155,76 @@ fn a_complete_declaration_keeps_the_listing_when_only_checked_files_change() {
     }
 }
 
+/// A lint family lists one check per package but runs a build of the sources. Its listing hash
+/// covered that build's inputs, so every source edit missed the hub's listing and each landing
+/// listed it again (2 calls). A complete declaration reuses the hub's listing in another tree.
+#[test]
+fn a_complete_declaration_reuses_the_hub_listing_after_a_built_source_changes() {
+    for (extra, calls) in [("", 2), ("list_inputs_complete = true\n", 1)] {
+        let declared = if extra.is_empty() {
+            String::new()
+        } else {
+            format!("list_inputs = [\"tools/adapter.py\"]\n{extra}")
+        };
+        let manifest = format!(
+            r#"
+[product.python-env]
+build = "make env"
+inputs = ["tools/adapter.py"]
+outputs = [".venv"]
+
+[product.lints]
+build = "make lints"
+inputs = ["src/**"]
+outputs = ["target"]
+
+[family.unit]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env", "lints"]
+list_needs = ["python-env"]
+list = "lister"
+run = "runner {{checks}}"
+inputs = ["tools/adapter.py"]
+{declared}"#
+        );
+        let mut world = world(&manifest, &[], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = true;
+        *world.launcher.listing.lock().unwrap() = "{\"check\": \"unit:a\"}\n".to_owned();
+        let paths = ["tools/adapter.py", "src/a.rs"];
+        let tree = |dir: &Path, source: &str| {
+            fs::create_dir_all(dir.join("tools")).unwrap();
+            fs::write(dir.join("tools/adapter.py"), "adapter").unwrap();
+            fs::create_dir_all(dir.join("src")).unwrap();
+            fs::write(dir.join("src/a.rs"), source).unwrap();
+        };
+        for path in ["tools/adapter.py", "src", "src/a.rs"] {
+            world
+                .git
+                .set_object(path, Oid::new("a".repeat(40)).unwrap());
+        }
+        tree(&world.dir, "base");
+        list(&world, &paths, 1);
+        for path in ["src", "src/a.rs"] {
+            world
+                .git
+                .set_object(path, Oid::new("b".repeat(40)).unwrap());
+        }
+        let other = temp_dir();
+        tree(&other, "edit");
+        let mut trees = FakeTrees::new(&other, &[]);
+        trees.tracked = paths.iter().map(|s| (*s).to_owned()).collect();
+        let checks = daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            trees,
+        );
+        assert!(run_on(&checks, &world, &["unit:a"]).passed());
+        assert_eq!(world.launcher.commands("lister").len(), calls, "{extra}");
+    }
+}
+
 const CLOSED_CHECK_INPUTS_MANIFEST: &str = r#"
 [product.player]
 build = "make player"

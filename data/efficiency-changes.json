@@ -4565,5 +4565,10 @@
     "label": "An in-flight verdict replay recheck tracks per-check known inputs per active scope instead of a flat union with unknown-read root wildcards, so unrelated set-card or crate commits on `staging` no longer abort it. Passing replay verdicts are also preserved across consecutive passes (including partial passes cut off by stale aborts or the 4-minute turn cap) so pass 2 skips untouched checks and finishes within the turn cap.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Card and engine landings keep the `clippy` and `phase-drafts-borrowed` listings. Their listing hashes now cover only the files `list` reads, not every source of the product their run commands build.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
