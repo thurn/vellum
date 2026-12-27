@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   about every carried reference. Guard: the card's two scenarios with a blocker
   that dies. No type stops another reading of a departed object's past from
   going through the current objects.
+
 - A creature whose multikicker cost was paid counted as never kicked once it
   left the battlefield, so its "when this creature enters" ability did nothing.
   Killing Deathforge Shaman in response to its trigger stopped all of its
@@ -23,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   the scenario "Deathforge Shaman killed in response still deals 6 for its three
   kicks" in `engine/cards/cards_2010/wwk/deathforge_shaman.rs`. No type covers a
   new amount that is read from a source which may have left.
+
 - A kicked Comet Storm could reach a target question with no answers. A spell
   with one target for each kick had its number of kicks priced with one target
   only, so a tax on targeting a permanent that the last kick forced it to target
@@ -90,6 +92,7 @@ was not found and fixed in the same session. Newest first.
   `Cathedral Membrane`'s scenario, in which it dies blocking. No type tells a
   reference that needs a current object from one that needs last known
   information. The fault was found before it landed.
+
 - A spell that a player cast from an opponent's hand, as some effects let them
   while they resolve, counted as cast "from your hand": it rebounded, "if you
   cast it from your hand" held, and a ban on casting "from anywhere other than
@@ -100,6 +103,7 @@ was not found and fixed in the same session. Newest first.
   `a_rule_about_other_places_than_your_hand_reaches_an_opponents_hand` in
   `engine/crates/vellum_rules_tests/tests/all/their_hand.rs`. No type covers a
   new reader of `State::cast_from`.
+
 - With K'rrik, Son of Yawgmoth, a player could be offered a larger X for Crypt
   Rats than they could pay for, and then be asked to pay more life than the cost
   has {B} symbols. The mana for an {X} that only black mana pays for is counted
