@@ -10,18 +10,16 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::FabricationModule
-    .abilities(&[
-        Ability::triggered(&Trigger::gets_counters(Players::You, CounterKind::Energy))
-            .target(&TargetSpec::permanent(creature_you_control()))
-            .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
-        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP])).effect(&add_player_counters(
-            you(),
-            CounterKind::Energy,
-            1,
-        )),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::FabricationModule
+        .abilities(&[
+            Ability::triggered(&Trigger::gets_counters(Players::You, CounterKind::Energy))
+                .target(&TargetSpec::permanent(creature_you_control()))
+                .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
+            Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
+                .effect(&add_player_counters(you(), CounterKind::Energy, 1)),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -35,7 +33,14 @@ pub mod scenarios {
         Scenario::new("Fabrication Module triggers after its energy ability resolves")
             .battlefield(
                 P0,
-                &[MODULE, Prop::Vanilla, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    MODULE,
+                    Prop::Vanilla,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .actions(&[
                 ME.activates(MODULE, 1),

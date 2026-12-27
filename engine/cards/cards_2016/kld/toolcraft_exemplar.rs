@@ -20,11 +20,7 @@ pub static CARD: CardDef = Printed::ToolcraftExemplar
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
             .only_if(&exists(&ARTIFACTS))
             .effect(&sequence(&[
-                modify(
-                    this(),
-                    &[Modification::ModifyPt(2, 1)],
-                    Duration::EndOfTurn,
-                ),
+                modify(this(), &[Modification::ModifyPt(2, 1)], Duration::EndOfTurn),
                 if_then(
                     Condition::Compare(
                         Amount::Count(&ARTIFACTS),

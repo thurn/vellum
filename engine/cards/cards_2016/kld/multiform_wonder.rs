@@ -31,8 +31,16 @@ pub static CARD: CardDef = Printed::MultiformWonder
             1,
         )]))
         .effect(&one_of(&[
-            modify(this(), &[Modification::ModifyPt(2, -2)], Duration::EndOfTurn),
-            modify(this(), &[Modification::ModifyPt(-2, 2)], Duration::EndOfTurn),
+            modify(
+                this(),
+                &[Modification::ModifyPt(2, -2)],
+                Duration::EndOfTurn,
+            ),
+            modify(
+                this(),
+                &[Modification::ModifyPt(-2, 2)],
+                Duration::EndOfTurn,
+            ),
         ])),
     ])
     .card();
