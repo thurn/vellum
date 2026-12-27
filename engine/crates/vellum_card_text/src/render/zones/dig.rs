@@ -196,7 +196,10 @@ impl Ctx {
                 format!("at {}", c.top_cards(owner, look))
             });
             let puts = self.clause(player, ("put", "puts"), |_| {
-                format!("{} back and the rest into that player's graveyard", number(top))
+                format!(
+                    "{} back and the rest into that player's graveyard",
+                    number(top)
+                )
             });
             return vec![looks, puts];
         }

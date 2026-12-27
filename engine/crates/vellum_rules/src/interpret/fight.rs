@@ -609,10 +609,7 @@ fn deal_from_to_any<L: Layout>(
     } else {
         dealt.did
     };
-    Ok(Outcome {
-        did,
-        ..dealt
-    })
+    Ok(Outcome { did, ..dealt })
 }
 
 /// Begins the damage that `sources` sources deal at once ([`AtOnce`]).
