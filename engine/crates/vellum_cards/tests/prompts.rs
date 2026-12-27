@@ -258,6 +258,13 @@ impl CheckPrompt<'_> {
         // preceding yes/no belongs to an earlier instruction of the same spell (for example,
         // Hidden Strings' "you may tap or untap another target permanent").
         let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
+        // An optional dig ("you may look at the top X cards of your library. If you do, put one
+        // on top and the rest on the bottom in any order") cannot fold its yes/no into the
+        // `Arrange` chooser: opening the chooser would show private library cards before the
+        // player agreed to look, and declining leaves the library untouched.
+        let arranges_after_may = *prev_yes_no_purpose == Some(Purpose::May)
+            && matches!(state.pending(), Pending::Resolving(_))
+            && d.prompt.purpose == Purpose::Arrange;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         let step = (state.turn().number(), state.turn().step());
         let same_step = previous_step.is_none_or(|prev| prev == step);
@@ -269,6 +276,7 @@ impl CheckPrompt<'_> {
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::EncodeCreature
             && !searches
+            && !arranges_after_may
             && !drew_before_choice
             && !revealed_before_choice
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
