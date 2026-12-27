@@ -51,7 +51,8 @@ pub(super) fn extra_turn_with_rule(extra: ExtraTurn, add: &mut impl FnMut(Kind, 
     );
 }
 
-/// Another player controlled, or the same player during the other span.
+/// Another player controlled, or the same player during another span. The neighbour of a control
+/// that gives an extra turn is the same control without it.
 pub(super) fn control_player(
     player: Players,
     span: ControlSpan,
@@ -66,7 +67,7 @@ pub(super) fn control_player(
     }
     let other = match span {
         ControlSpan::NextTurn => ControlSpan::NextCombatPhase,
-        ControlSpan::NextCombatPhase => ControlSpan::NextTurn,
+        ControlSpan::NextCombatPhase | ControlSpan::NextTurnThenExtra => ControlSpan::NextTurn,
     };
     add(
         Kind::ModifyDuration,

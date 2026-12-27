@@ -1,11 +1,13 @@
 //! "If it's the first combat phase of the turn" and "if it's the first end step of the turn"
 //! ([`vellum_card::Condition::FirstOfTurn`]) on abilities that add another, and a Vehicle "crewed
-//! by" a creature this turn ([`vellum_card::Filter::CrewedByThisThisTurn`]).
+//! by" a creature this turn ([`vellum_card::Filter::CrewedByThisThisTurn`]). An extra turn after
+//! a turn that another player controls ([`vellum_card::ControlSpan::NextTurnThenExtra`]).
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{Action, P0, P1, P2, Permanent, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
 
 const GLOVE: &str = names::GENJI_GLOVE;
@@ -196,6 +198,267 @@ pub const DAMAGED_PLAYER: &[Scenario] = &[
         ]),
 ];
 
+const EMRAKUL: &str = names::EMRAKUL_THE_PROMISED_END;
+const WARP: &str = names::TIME_WARP;
+const VAULT: &str = names::TIME_VAULT;
+const ISLAND: &str = names::ISLAND;
+const FOREST: &str = names::FOREST;
+
+/// P0 casts Emrakul for its full cost. Each player draws only their own kind of land, and P1
+/// also holds Forests: who plays P1's Forest in a turn is who decides for P1 in it.
+const fn promised(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[ISLAND; 13])
+        .hand(P0, &[EMRAKUL])
+        .hand(P1, &[FOREST; 3])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[names::PLAINS; 5])
+}
+
+/// [`promised`] among three players.
+const fn promised_pod(name: &'static str) -> Scenario {
+    POD.titled(name)
+        .interaction(&[ADELINE, URZA, REKI])
+        .battlefield(P0, &[ISLAND; 13])
+        .hand(P0, &[EMRAKUL])
+        .hand(P1, &[FOREST; 3])
+        .library(P0, &[ISLAND; 4])
+        .library(P1, &[names::PLAINS; 5])
+        .library(P2, &[names::SWAMP; 4])
+}
+
+/// The extra turn follows the turn that is controlled, whichever turn that turns out to be, and
+/// its player decides for themself in it ([CR 500.7], [CR 724.1b]).
+///
+/// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+/// [CR 724.1b]: https://yawgatog.com/resources/magic-rules/#R7241b
+pub const EXTRA_AFTER_CONTROLLED: &[Scenario] = &[
+    promised("the extra turn after the controlled turn is the opponent's own").actions(&[
+        ME.casts(EMRAKUL),
+        Resolve,
+        Resolve,
+        ME.controls(EMRAKUL, 1),
+        advance_to(2, TurnStep::PrecombatMain),
+        ME.plays(FOREST),
+        THEM.controls(FOREST, 1),
+        advance_to(3, TurnStep::PrecombatMain),
+        THEM.plays(FOREST),
+        THEM.controls(FOREST, 2),
+        advance_to(4, TurnStep::PrecombatMain),
+        ME.plays(ISLAND),
+    ]),
+    // "It resolves even if that spell is countered."
+    promised("countering the spell stops neither the control nor the extra turn")
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .hand(P1, &[FOREST, FOREST, props::INSTANT.card])
+        .actions(&[
+            ME.casts(EMRAKUL),
+            Resolve,
+            ME.passes(),
+            // Nobody can respond, so it resolves at once.
+            THEM.casts(props::INSTANT.card),
+            ME.has(Zone::Graveyard, EMRAKUL, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.plays(FOREST),
+            advance_to(3, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            THEM.controls(FOREST, 2),
+            advance_to(4, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+        ]),
+    // P1 skips their turn to untap Time Vault, so P0's turn 2 is next. The control and the extra
+    // turn both wait for turn 3, the next one that P1 takes.
+    promised("a skipped turn delays the controlled turn and the extra turn")
+        .interaction(&[VAULT])
+        .permanents(P1, &[Permanent::new(VAULT).tapped()])
+        .actions(&[
+            ME.casts(EMRAKUL),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::End),
+            ME.passes(),
+            THEM.picks_up_to(VAULT),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            // P1 could activate the untapped Time Vault.
+            THEM.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.plays(FOREST),
+            THEM.controls(FOREST, 1),
+            advance_to(4, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            THEM.controls(FOREST, 2),
+        ]),
+    // The turn that Time Warp adds is the next one that P1 takes. The turn after it is the one
+    // that Emrakul adds, and P1's turn in the turn order comes third.
+    promised("an extra turn that comes first is the controlled one")
+        .interaction(&[WARP])
+        .battlefield(P0, &[ISLAND; 18])
+        .hand(P0, &[EMRAKUL, WARP])
+        .actions(&[
+            ME.casts(EMRAKUL),
+            Resolve,
+            Resolve,
+            ME.casts(WARP),
+            ME.targets_player(THEM),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.plays(FOREST),
+            THEM.controls(FOREST, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            advance_to(4, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            THEM.controls(FOREST, 3),
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+        ]),
+    promised("the caster's own extra turn comes before the controlled turn")
+        .interaction(&[WARP])
+        .battlefield(P0, &[ISLAND; 18])
+        .hand(P0, &[EMRAKUL, WARP])
+        .actions(&[
+            ME.casts(EMRAKUL),
+            Resolve,
+            Resolve,
+            ME.casts(WARP),
+            ME.targets_player(ME),
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.plays(FOREST),
+            THEM.controls(FOREST, 1),
+            advance_to(4, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            THEM.controls(FOREST, 2),
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+        ]),
+    // Four card types in the graveyard take {4} off each Emrakul's cost, and each one's ability
+    // adds a turn, though only one of them controls P1.
+    promised("each of two Emrakuls adds its own extra turn")
+        .battlefield(P0, &[ISLAND; 18])
+        .hand(P0, &[EMRAKUL, EMRAKUL])
+        .graveyard(
+            P0,
+            &[
+                CREATURE,
+                props::INSTANT.card,
+                props::SORCERY.card,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .actions(&[
+            ME.casts(EMRAKUL),
+            ME.tapped(ISLAND, 9),
+            Resolve,
+            Resolve,
+            ME.casts(EMRAKUL),
+            ME.tapped(ISLAND, 18),
+            Resolve,
+            Resolve,
+            // The legend rule keeps one of the two, which are alike, without asking.
+            ME.controls(EMRAKUL, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.plays(FOREST),
+            THEM.controls(FOREST, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            advance_to(4, TurnStep::PrecombatMain),
+            THEM.plays(FOREST),
+            THEM.controls(FOREST, 3),
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.plays(ISLAND),
+        ]),
+];
+
+/// Among three players: "The last one to be created is the one that works" ([CR 724.1a]), but the
+/// other control's extra turn stays. So does the extra turn of a caster who has left, and a
+/// departed player takes none ([CR 800.4a], [CR 800.4k]).
+///
+/// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
+/// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+/// [CR 800.4k]: https://yawgatog.com/resources/magic-rules/#R8004k
+pub const EXTRA_AMONG_THREE: &[Scenario] = &[
+    promised_pod("a later Mindslaver controls the turn and Emrakul still adds one")
+        .interaction(&[ADELINE, URZA, REKI, names::MINDSLAVER])
+        .battlefield(
+            P2,
+            &[
+                names::MINDSLAVER,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .actions(&[
+            Player(P0).casts(EMRAKUL),
+            Player(P0).targets_player(Player(P1)),
+            Resolve,
+            Resolve,
+            Player(P0).passes(),
+            Player(P2).activates(names::MINDSLAVER, 0),
+            Player(P2).targets_player(Player(P1)),
+            advance_to(2, TurnStep::PrecombatMain),
+            Player(P2).plays(FOREST),
+            Player(P1).controls(FOREST, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            Player(P1).plays(FOREST),
+            Player(P1).controls(FOREST, 2),
+            advance_to(4, TurnStep::PrecombatMain),
+            Player(P2).plays(names::SWAMP),
+        ]),
+    promised_pod("the extra turn stays after the caster leaves the game").actions(&[
+        Player(P0).casts(EMRAKUL),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        Resolve,
+        Action::Concede { player: P0 },
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).plays(FOREST),
+        advance_to(3, TurnStep::PrecombatMain),
+        Player(P1).plays(FOREST),
+        Player(P1).controls(FOREST, 2),
+        advance_to(4, TurnStep::PrecombatMain),
+        Player(P2).plays(names::SWAMP),
+    ]),
+    promised_pod("a target who leaves first takes neither turn").actions(&[
+        Player(P0).casts(EMRAKUL),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        Resolve,
+        Action::Concede { player: P1 },
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P2).plays(names::SWAMP),
+        advance_to(3, TurnStep::PrecombatMain),
+        Player(P0).plays(ISLAND),
+    ]),
+    // "If the targeted player loses the game while you control their turn during a multiplayer
+    // game, the extra turn never begins."
+    promised_pod("a target who leaves during the controlled turn takes no extra turn").actions(&[
+        Player(P0).casts(EMRAKUL),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        Resolve,
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P0).plays(FOREST),
+        Action::Concede { player: P1 },
+        advance_to(3, TurnStep::PrecombatMain),
+        Player(P2).plays(names::SWAMP),
+        advance_to(4, TurnStep::PrecombatMain),
+        Player(P0).plays(ISLAND),
+    ]),
+];
+
 const VAAN: &str = names::VAAN_STREET_THIEF;
 const TREASURE: &str = "Treasure Token";
 
@@ -206,4 +469,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BALTHIER, CREWED_BY),
     (YSHTOLA, ONE_MORE_END_STEP),
     (VAAN, DAMAGED_PLAYER),
+    (EMRAKUL, EXTRA_AFTER_CONTROLLED),
+    (EMRAKUL, EXTRA_AMONG_THREE),
 ];

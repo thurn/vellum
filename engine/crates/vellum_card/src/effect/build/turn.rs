@@ -7,6 +7,12 @@ pub const fn control_player(player: Players) -> Effect {
     Effect::ControlPlayer(player, ControlSpan::NextTurn)
 }
 
+/// [`Effect::ControlPlayer`]: "you gain control of [player] during that player's next turn. After
+/// that turn, that player takes an extra turn".
+pub const fn control_player_then_extra_turn(player: Players) -> Effect {
+    Effect::ControlPlayer(player, ControlSpan::NextTurnThenExtra)
+}
+
 /// [`Effect::ControlPlayer`]: "you control [player] during their next combat phase".
 pub const fn control_player_in_combat(player: Players) -> Effect {
     Effect::ControlPlayer(player, ControlSpan::NextCombatPhase)

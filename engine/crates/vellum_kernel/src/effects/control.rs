@@ -12,6 +12,13 @@
 //! decides for the player once the phase ends ([`Controlling::UntilCombatEnds`]):
 //! [`State::end_combat`] takes it.
 //!
+//! An entry may also give the player an extra turn after the controlled one
+//! ([`ControlSpan::NextTurnThenExtra`]). That turn is added when the controlled turn begins,
+//! because it comes "directly after the specified turn" (see [CR 500.7]), whichever turn that
+//! turns out to be. Until then the entry holds it, and it is not among the extra turns that
+//! wait to follow the current turn ([`super::extra_turn`]).
+//!
+//! [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
 //! [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
 //! [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
 //! [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
@@ -36,6 +43,17 @@ pub enum Controlling {
     /// decides for the affected player again: the player who controls their whole turn, or
     /// they themselves.
     UntilCombatEnds,
+    /// Nobody controls the affected player through this entry, because the player who would have
+    /// has left the game. The extra turn after the affected player's next turn
+    /// ([`ControlSpan::NextTurnThenExtra`]) still waits for that turn. The entry's player is
+    /// the affected player.
+    ExtraTurnOnly,
+}
+
+/// Whether `e` holds an extra turn after `player`'s next turn and no control.
+fn holds_only_turn_of<L: Layout>(e: &ContinuousEffect<L>, player: Seat) -> bool {
+    matches!(e.payload, Payload::Control(_, Controlling::ExtraTurnOnly))
+        && matches!(e.affected, Affects::Player(p) if p == player)
 }
 
 impl<L: Layout> Effects<L> {
@@ -44,7 +62,8 @@ impl<L: Layout> Effects<L> {
     /// ([CR 724.1a]): "Multiple player-controlling effects that affect the same player
     /// overwrite each other. The last one to be created is the one that works." A player who
     /// controls themselves still makes their own decisions ([CR 724.9]): "That player will make
-    /// their own decisions and choices as normal." With no effects waiting, one AND.
+    /// their own decisions and choices as normal." Each of them that gives `player` an extra turn
+    /// after this one adds it, the overwritten ones too. With no effects waiting, one AND.
     ///
     /// [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
     /// [CR 724.9]: https://yawgatog.com/resources/magic-rules/#R7249
@@ -69,16 +88,24 @@ impl<L: Layout> Effects<L> {
         };
         // The entries are in the order they began, so the last is the one created last. It also
         // overwrites the control of a combat phase created before it.
-        let (last, (controller, _)) = (self.entries.iter().enumerate())
+        let last = (self.entries.iter().enumerate())
             .filter_map(|(i, e)| on(e).map(|found| (i, found)))
-            .filter(|(_, (_, span))| *span == ControlSpan::NextTurn)
-            .last()?;
-        let overwritten = self
-            .entries
-            .iter()
-            .take(last + 1)
-            .filter(|e| on(e).is_some());
+            .filter(|(_, (_, span))| span.is_turn())
+            .last();
+        if last.is_none() && !self.entries.iter().any(|e| holds_only_turn_of(e, player)) {
+            return None;
+        }
+        let controller = last.map(|(_, (controller, _))| controller);
+        let within = last.map_or(0, |(last, _)| last + 1);
+        // An overwritten control still gives its extra turn: only the control is overwritten.
+        for e in &mut self.entries.as_mut_slice()[..within] {
+            if matches!(on(e), Some((_, ControlSpan::NextTurnThenExtra))) {
+                e.payload = Payload::Control(player, Controlling::ExtraTurnOnly);
+            }
+        }
+        let overwritten = self.entries.iter().take(within).filter(|e| on(e).is_some());
         let ending = std::cell::Cell::new(overwritten.count());
+        self.add_turns_after_control(player);
         self.end(|e| {
             let ends = on(e).is_some() && ending.get() > 0;
             if ends {
@@ -86,7 +113,61 @@ impl<L: Layout> Effects<L> {
             }
             !ends
         });
-        (controller != player).then_some(controller)
+        controller.filter(|&controller| controller != player)
+    }
+
+    /// Turns each entry that holds an extra turn after `player`'s next turn, which begins now,
+    /// into that extra turn. It becomes the store's last entry, because turns added earlier wait
+    /// to follow an earlier turn and this one comes "directly after" the turn beginning (see
+    /// CR 500.7). The caller counts the store's kinds again ([`Effects::end`]).
+    fn add_turns_after_control(&mut self, player: Seat) {
+        while let Some(at) = self
+            .entries
+            .iter()
+            .position(|e| holds_only_turn_of(e, player))
+        {
+            let from = &mut self.entries.as_mut_slice()[at..];
+            from.rotate_left(1);
+            if let Some(entry) = from.last_mut() {
+                entry.payload = Payload::ExtraTurn(None, None);
+            }
+        }
+    }
+
+    /// What a board says of an extra turn that a control of a player's next turn holds, with or
+    /// without the control, which a game rebuilt from the board would lose.
+    pub(super) fn held_turn_words(&self) -> Option<String> {
+        let held = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
+            (
+                Affects::Player(player),
+                Payload::Control(
+                    _,
+                    Controlling::Waiting(ControlSpan::NextTurnThenExtra)
+                    | Controlling::ExtraTurnOnly,
+                ),
+            ) => Some(player),
+            _ => None,
+        };
+        let player = self.of(Kinds::CONTROL).iter().find_map(held)?.get();
+        Some(format!(
+            "an extra turn for player {player} after their next turn"
+        ))
+    }
+
+    /// `controller` has left the game, which ends their control of other players (see
+    /// CR 800.4a). An extra turn after a turn they would have controlled is no control, so its
+    /// player still takes it.
+    fn keep_turns_after_control_by(&mut self, controller: Seat) {
+        for e in self.entries.as_mut_slice() {
+            let Affects::Player(player) = e.affected else {
+                continue;
+            };
+            let promised = Controlling::Waiting(ControlSpan::NextTurnThenExtra);
+            if matches!(e.payload, Payload::Control(p, when) if p == controller && when == promised)
+            {
+                e.payload = Payload::Control(player, Controlling::ExtraTurnOnly);
+            }
+        }
     }
 
     /// Applies the control waiting for `player`'s combat phase, which begins now, that was
@@ -191,6 +272,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn end_effects_of_departed(&mut self, t: &GameTable, player: Seat) {
+        self.effects.keep_turns_after_control_by(player);
         let done = self.effects.end(|e| match (e.affected, e.payload) {
             // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
             (_, Payload::DamageSource(_)) => true,
@@ -201,8 +283,11 @@ impl<L: Layout> State<L> {
             // The player has no further untap step for a permanent to stay tapped through.
             (_, Payload::OneTime(OneTime::SkipUntapOf(p))) if p == player => false,
             // A control of this combat phase stays, to say that it ends with the phase
-            // (`State::release_combat_control`).
-            (_, Payload::Control(_, Controlling::UntilCombatEnds)) => true,
+            // (`State::release_combat_control`). So does an extra turn that is held without a control,
+            // whose player has not left.
+            (_, Payload::Control(_, Controlling::UntilCombatEnds | Controlling::ExtraTurnOnly)) => {
+                true
+            }
             (_, Payload::Layer(LayerChange::Control(p)) | Payload::Control(p, _)) => p != player,
             _ => true,
         });
@@ -269,6 +354,117 @@ mod tests {
             (s.turn().controller(), s.decider(Seat::P1)),
             (None, Seat::P1)
         );
+    }
+
+    /// The active players of the next `n` turns, each with who decides for them.
+    fn turns(s: &mut State<Small>, n: usize) -> Vec<(Seat, Seat)> {
+        let t = crate::rule_changes::fixtures::table();
+        (0..n)
+            .map(|_| {
+                let active = s.begin_turn(&t).unwrap();
+                (active, s.decider(active))
+            })
+            .collect()
+    }
+
+    const MINE: (Seat, Seat) = (Seat::P0, Seat::P0);
+    const THEIRS: (Seat, Seat) = (Seat::P1, Seat::P1);
+    const CONTROLLED: (Seat, Seat) = (Seat::P1, Seat::P0);
+
+    /// CR 500.7: the extra turn is "directly after the specified turn", which is the controlled
+    /// one, and nobody controls it. A skipped turn uses up neither (CR 724.1b).
+    #[test]
+    fn an_extra_turn_follows_the_controlled_turn() {
+        for skipped in [false, true] {
+            let mut s = State::<Small>::empty(Profile::EXACT);
+            s.set_starting_player(Seat::P0);
+            assert_eq!(turns(&mut s, 1), [MINE]);
+            control_during(&mut s, Seat::P1, Seat::P0, ControlSpan::NextTurnThenExtra);
+            if skipped {
+                s.skip_turn();
+                assert_eq!(turns(&mut s, 1), [MINE]);
+            }
+            assert_eq!(turns(&mut s, 5), [CONTROLLED, THEIRS, MINE, THEIRS, MINE]);
+            assert!(s.effects().is_empty());
+        }
+    }
+
+    /// CR 500.7: turns that were added after the turn before the controlled one come after the
+    /// extra turn, even when they were created later than the instruction to control.
+    #[test]
+    fn an_extra_turn_after_the_controlled_turn_comes_before_those_waiting() {
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        s.set_starting_player(Seat::P0);
+        assert_eq!(turns(&mut s, 1), [MINE]);
+        control_during(&mut s, Seat::P1, Seat::P0, ControlSpan::NextTurnThenExtra);
+        for player in [Seat::P0, Seat::P1] {
+            let extra = Continuous::ExtraTurn(player, None, None);
+            s.start_effect(CardIx::FIRST, extra, Duration::Indefinite)
+                .unwrap();
+        }
+        assert_eq!(
+            turns(&mut s, 5),
+            [CONTROLLED, THEIRS, MINE, THEIRS, MINE],
+            "P1's added turn, the turn after it, P0's added turn, and the turn order"
+        );
+    }
+
+    /// A board that a game is rebuilt from holds no effects, so it says that the extra turn after
+    /// the controlled one would be lost, also when the controller has left.
+    #[test]
+    fn a_held_extra_turn_is_said_to_be_lost_from_a_board() {
+        let t = crate::rule_changes::fixtures::table();
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        s.set_starting_player(Seat::P0);
+        assert_eq!(turns(&mut s, 1), [MINE]);
+        let gone = Seat::P2;
+        control_during(&mut s, Seat::P1, gone, ControlSpan::NextTurnThenExtra);
+        let held = Some("an extra turn for player 1 after their next turn");
+        assert_eq!(s.stores_lingering(&t).as_deref(), held);
+        s.end_effects_of_departed(&t, gone);
+        assert_eq!(s.stores_lingering(&t).as_deref(), held);
+        turns(&mut s, 2);
+        assert_eq!(s.stores_lingering(&t), None);
+    }
+
+    /// CR 724.1a: only the control created last works, but each instruction gives its extra turn.
+    #[test]
+    fn an_overwritten_control_still_gives_its_extra_turn() {
+        let then_extra = ControlSpan::NextTurnThenExtra;
+        for (last, by, extras) in [
+            (ControlSpan::NextTurn, Seat::P1, 1),
+            (then_extra, Seat::P0, 2),
+        ] {
+            let mut s = State::<Small>::empty(Profile::EXACT);
+            s.set_starting_player(Seat::P0);
+            assert_eq!(turns(&mut s, 1), [MINE]);
+            control_during(&mut s, Seat::P1, Seat::P0, then_extra);
+            control_during(&mut s, Seat::P1, by, last);
+            let mut expected = vec![(Seat::P1, by)];
+            expected.extend(vec![THEIRS; extras]);
+            expected.push(MINE);
+            assert_eq!(turns(&mut s, extras + 2), expected);
+            assert!(s.effects().is_empty());
+        }
+    }
+
+    /// CR 800.4a: the control ends as its controller leaves the game, and an older control of the
+    /// same player is no longer overwritten. The extra turn is no control, so it stays.
+    #[test]
+    fn a_departed_controllers_extra_turn_stays() {
+        let t = crate::rule_changes::fixtures::table();
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        s.set_starting_player(Seat::P0);
+        assert_eq!(turns(&mut s, 1), [MINE]);
+        control(&mut s, Seat::P1, Seat::P0);
+        let gone = Seat::P2;
+        control_during(&mut s, Seat::P1, gone, ControlSpan::NextTurnThenExtra);
+        s.end_effects_of_departed(&t, gone);
+        assert_eq!(turns(&mut s, 3), [CONTROLLED, THEIRS, MINE]);
+
+        control_during(&mut s, Seat::P1, Seat::P0, ControlSpan::NextTurnThenExtra);
+        s.end_effects_of_departed(&t, Seat::P1);
+        assert!(s.effects().is_empty(), "the affected player's own turn");
     }
 
     /// CR 724.1a: the last effect created works; CR 724.9: a player who controls themself

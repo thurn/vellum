@@ -4,7 +4,8 @@
 //! card pool adds its turn after the current one, so the entries waiting are the turns
 //! directly after it, and the one created last comes first ([CR 500.7]: "The most recently
 //! created turn will be taken first."). [`State::begin_turn`] takes that entry and begins
-//! its player's turn; with none, the turn order goes on.
+//! its player's turn; with none, the turn order goes on. An extra turn that follows a player's
+//! next turn becomes such an entry only as that turn begins ([`super::control`]).
 //!
 //! [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
 //!

@@ -556,6 +556,14 @@ impl Ctx {
             matches!(player, Players::Target(n) if self.mentioned.get(n.index()) == Some(&true));
         let who = self.player(player);
         let when = match span {
+            // "You gain control of target opponent during that player's next turn. After that
+            // turn, that player takes an extra turn."
+            crate::ControlSpan::NextTurnThenExtra => {
+                return vec![format!(
+                    "you gain control of {who} during that player's next turn. After that turn, \
+                     that player takes an extra turn"
+                )];
+            }
             // "You control target opponent during their next turn."
             crate::ControlSpan::NextTurn if named || who == "target opponent" => "their next turn",
             crate::ControlSpan::NextTurn => "that player's next turn",

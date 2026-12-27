@@ -241,8 +241,8 @@ impl<L: Layout> Store<L> for Effects<L> {
     }
 
     /// The first of: an effect on an object or a set that is no permission to cast, then
-    /// a permission, then a rule change on a player, an extra turn, a damage change and a source
-    /// of this turn's damage. That
+    /// a permission, then a rule change on a player, an extra turn, one held by a
+    /// control of a player, a damage change and a source of this turn's damage. That
     /// order and these words are what saves hold for them: a permission is said by its player
     /// and card, not by what granted it, and a rule change by its player, not by the card it
     /// came from.
@@ -345,6 +345,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             .or_else(permission)
             .or_else(rule_change)
             .or_else(extra_turn)
+            .or_else(|| self.held_turn_words())
             .or_else(damage)
             .or_else(replacing)
             .or_else(damage_source)

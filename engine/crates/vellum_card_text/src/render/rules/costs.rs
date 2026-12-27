@@ -583,6 +583,11 @@ impl Ctx {
                 kind.name(),
                 self.objects(objects)
             ),
+            // "For each card type among cards in your graveyard".
+            Amount::Distinct(crate::Quality::CardType, objects) => format!(
+                "{{1}} less to {action} for each card type among {}",
+                self.counted_objects(*objects)
+            ),
             Amount::AllCounters(objects) => format!(
                 "{{1}} less to {action} for each counter on {}",
                 self.objects(*objects)

@@ -10615,5 +10615,26 @@
       "instance of the word 'target,' a copy isn't created for that player or ",
       "object.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Emrakul, the Promised End",
+    "scenario": "each of two Emrakuls adds its own extra turn",
+    "reason": [
+      "XMage removes every waiting player-controlling effect on the player as ",
+      "the controlled turn begins and adds the extra turn of only one of ",
+      "them, so the player takes one extra turn and not two. CR 724.1a ",
+      "overwrites the control alone, and the card's ruling says that each ",
+      "ability's effect creates an extra turn."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/turn/TurnMods.java#useNextNewController"
+    ],
+    "cr": [
+      "CR 724.1a (https://yawgatog.com/resources/magic-rules/#R7241a): ",
+      "\"Multiple player-controlling effects that affect the same player ",
+      "overwrite each other. The last one to be created is the one that ",
+      "works.\""
+    ]
   }
 ]
