@@ -12,11 +12,9 @@
 use crate::prelude::*;
 use vellum_card::Subject;
 
-const PUT_IN_YOUR_GRAVEYARD: Trigger = Trigger::put_into_graveyard_from(
-    ZoneSet::ALL,
-    Subject::A(Filter::Not(&Filter::Token)),
-)
-.whose(Players::You);
+const PUT_IN_YOUR_GRAVEYARD: Trigger =
+    Trigger::put_into_graveyard_from(ZoneSet::ALL, Subject::A(Filter::Not(&Filter::Token)))
+        .whose(Players::You);
 
 pub static EMBLEM: CardDef = card(
     "Tamiyo, the Moon Sage Emblem",
