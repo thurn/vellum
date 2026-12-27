@@ -1,8 +1,10 @@
 //! The rollout policy's answer to a choice of ways to pay as an effect resolves
 //! (`Purpose::MayPayEither`), as Highway Robbery's "you may discard a card or sacrifice a land":
-//! it gives what it can spare and otherwise declines.
+//! it gives what it can spare and otherwise declines. The same question asks Indulgent
+//! Tormentor's opponent for a creature or 3 life.
 
 use vellum_cards::CARDS;
+use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Opt, Replay, Scratch, Step, Zone, ZoneKey, apply, next, observe};
 use vellum_scenario::{P0, P1, Scenario, position};
@@ -65,4 +67,50 @@ fn a_rollout_discards_a_spare_land_to_draw_two() {
 #[test]
 fn a_rollout_sacrifices_a_land_it_can_spare() {
     assert_eq!(after_robbery(&[ROBBERY], &[MOUNTAIN; 7]), (2, 6));
+}
+
+/// Starts at the end of player 1's turn with Indulgent Tormentor on player 0's side and player 1
+/// at `life` with no creature, lets the policy answer player 1's choice, and returns the life
+/// player 1 has left.
+fn after_tormentor(life: i16) -> i64 {
+    let scenario = Scenario::new("a rollout answers Indulgent Tormentor")
+        .at(2, P1, TurnStep::End)
+        .battlefield(P0, &["Indulgent Tormentor"])
+        .library(P0, &[MOUNTAIN; 6])
+        .library(P1, &[MOUNTAIN; 6])
+        .life(P1, life);
+    let (t, mut s) = position(&CARDS, &scenario).unwrap();
+    let policy = RolloutPolicy::new(&t);
+    let mut x = Scratch::new();
+    let mut asked = false;
+    for _ in 0..100 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let asks = d.prompt.purpose == Purpose::MayPayEither;
+        if asked && !asks {
+            break;
+        }
+        asked |= asks;
+        let choice = if asks {
+            policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d)
+        } else {
+            Choice(0)
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, choice);
+    }
+    assert!(asked, "Indulgent Tormentor never asked");
+    s.player(P1).life().into()
+}
+
+/// A healthy seat pays 3 life to keep a card from its opponent.
+#[test]
+fn a_rollout_pays_life_it_can_spare() {
+    assert_eq!(after_tormentor(20), 17);
+}
+
+/// A seat at exactly 3 life may pay, and would die of it.
+#[test]
+fn a_rollout_never_pays_itself_dead() {
+    assert_eq!(after_tormentor(3), 3);
 }
