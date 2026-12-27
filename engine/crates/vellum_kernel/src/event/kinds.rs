@@ -451,6 +451,9 @@ vellum_card::bit_kinds! {
         SearchLibrary,
         /// A player surveiling (`vellum_card`'s `Replaced::Surveil`).
         Surveil,
+        /// A permanent gives another a creature type as it enters, before other filters
+        /// read its types. These abilities also replace [`ReplacementKind::Counters`].
+        EntersWithType,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

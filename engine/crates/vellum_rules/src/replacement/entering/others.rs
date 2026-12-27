@@ -24,6 +24,72 @@ use crate::replacement::lasting;
 use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State, Zone};
 use crate::table::GameTable;
 
+/// The controller applies effects that grant creature types first, so the other replacements
+/// can count those types. See [CR 616.1f]: "Once the chosen effect has been applied, this
+/// process is repeated (taking into account only replacement or prevention effects that would
+/// now be applicable) until there are no more left to apply."
+///
+/// A new type can make an earlier filter match. Each ability of each permanent applies
+/// only once (see CR 614.5), even when several give the same type and each gives counters.
+///
+/// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
+#[cold]
+#[inline(never)]
+pub(super) fn give_types<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: &mut Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+) -> Result<(), Full> {
+    let enters = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersWithCountersAs(kind, amount, subtype),
+        } if a.kind() == AbilityKind::Replacement && a.zones().contains(Zone::Battlefield) => {
+            Some((objects, kind, amount, subtype))
+        }
+        _ => None,
+    };
+    let mut applied = <L::Queue<(L::Slot, ObjectAbility), 8>>::default();
+    loop {
+        let before = entry.gained;
+        for (p, ability, a, (objects, kind, amount, subtype)) in
+            super::super::replacements(s, t, ReplacementKind::EntersWithType, enters)
+        {
+            if p == slot || applied.as_slice().contains(&(p, ability)) {
+                continue;
+            }
+            let you = s.controller(p);
+            let x = names_as_x(s, t, p, objects);
+            let current = Entry {
+                controller: Some(controller),
+                ..*entry
+            };
+            if !layers::entered(s, t, slot, current, copied, |copy| {
+                objects.matches_x(copy, t, slot, you, &s.words_of(p), x)
+            })? {
+                continue;
+            }
+            crate::coverage::hit(a);
+            applied.push((p, ability))?;
+            entry.gains(subtype)?;
+            let n = count::<L>(crate::interpret::amount_for(s, t, p, you, *amount)?)?;
+            if !n.is_zero() {
+                entry.enters_with(kind, n)?;
+            }
+        }
+        if entry.gained == before {
+            return Ok(());
+        }
+    }
+}
+
 /// `entry` with the tapped status and counters that permanents on the battlefield give
 /// to the object in `slot` as it enters (see [CR 614.12]): "To determine which replacement
 /// effects apply and how they apply, check the characteristics of the permanent as it would
@@ -66,15 +132,7 @@ fn others_entering<L: Layout>(
                     }
                     | Amount::Count(_)),
                 ),
-        } if permanent_has(a) => Some((objects, Some((kind, amount, None)))),
-        Replacement {
-            replaces:
-                Replaced::Enters {
-                    objects,
-                    not_cast: false,
-                },
-            rewrite: Rewrite::EntersWithCountersAs(kind, amount, subtype),
-        } if permanent_has(a) => Some((objects, Some((kind, amount, Some(subtype))))),
+        } if permanent_has(a) => Some((objects, Some((kind, amount)))),
         Replacement {
             replaces:
                 Replaced::Enters {
@@ -104,10 +162,7 @@ fn others_entering<L: Layout>(
             continue;
         }
         crate::coverage::hit(a);
-        if let Some((kind, amount, subtype)) = counters {
-            if let Some(subtype) = subtype {
-                entry.gains(subtype)?;
-            }
+        if let Some((kind, amount)) = counters {
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
             } else if let Amount::ManaSpentFrom { from, .. } = *amount {

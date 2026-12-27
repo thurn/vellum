@@ -12432,5 +12432,35 @@
       "the permanent devoured. 'It devoured' means 'sacrificed as a result of ",
       "its devour ability as it entered the battlefield.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master Biomancer",
+    "scenario": [
+      "Metallic Mimic counts the Mutant type Master Biomancer gives Grizzly ",
+      "Bears"
+    ],
+    "reason": [
+      "XMage adds the Mutant type as a separate continuous effect that finds ",
+      "the creature only once it is on the battlefield, so Metallic Mimic's ",
+      "replacement, checked while the creature enters, does not see the type ",
+      "and gives no counter: Grizzly Bears enters with 2 +1/+1 counters ",
+      "instead of 3."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/MasterBiomancer.java#replaceEvent",
+    "cr": [
+      "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some ",
+      "replacement effects modify how a permanent enters the battlefield. ",
+      "(See rules 614.1c-d.) Such effects may come from the permanent itself ",
+      "if they affect only that permanent (as opposed to a general subset of ",
+      "permanents that includes it). They may also come from other sources. ",
+      "To determine which replacement effects apply and how they apply, check ",
+      "the characteristics of the permanent as it would exist on the ",
+      "battlefield, taking into account replacement effects that have already ",
+      "modified how it enters the battlefield (see rule 616.1), continuous ",
+      "effects from the permanent's own static abilities that would apply to ",
+      "it once it's on the battlefield, and continuous effects that already ",
+      "exist and would apply to the permanent.\""
+    ]
   }
 ]

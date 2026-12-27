@@ -17,3 +17,44 @@ pub static CARD: CardDef = Printed::MasterBiomancer
         Subtype::Mutant,
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MIMIC: &str = Card::MetallicMimic;
+    const BIOMANCER: &str = Card::MasterBiomancer;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Metallic Mimic counts the Mutant type Master Biomancer gives Grizzly Bears",
+    )
+    .interaction(&[MIMIC])
+    .battlefield(
+        P0,
+        &[
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Island,
+        ],
+    )
+    .hand(P0, &[MIMIC, BIOMANCER, BEARS])
+    .actions(&[
+        ME.casts(MIMIC),
+        Resolve,
+        ME.chooses_named("Mutant"),
+        ME.casts(BIOMANCER),
+        Resolve,
+        ME.counters(BIOMANCER, CounterKind::PlusOne, 0),
+        ME.casts(BEARS),
+        Resolve,
+        ME.has_subtype(BEARS, Subtype::Bear, true),
+        ME.has_subtype(BEARS, Subtype::Mutant, true),
+        ME.counters(BEARS, CounterKind::PlusOne, 3),
+    ])];
+}

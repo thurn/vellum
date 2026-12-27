@@ -471,6 +471,11 @@ pub(super) fn entering<L: Layout>(
     for (kind, n) in s.entry_counters(s.object_ref(slot)) {
         entry.enters_with(kind, n)?;
     }
+    if s.replacing()
+        .is_some_and(|r| r.replaces(super::event::ReplacementKind::EntersWithType))
+    {
+        others::give_types(s, t, slot, &mut entry, copied, controller)?;
+    }
     if t.can(Capability::GraveyardEntersCounters) {
         entry = others::given_from_graveyards(s, t, slot, entry, copied, controller)?;
     }
