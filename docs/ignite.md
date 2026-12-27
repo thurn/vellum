@@ -8048,17 +8048,18 @@ every ticket and its earlier versions in `mirror.db` beside its own database.
   and check records can be rebuilt from the machines' own records.
 - A version is stored only when the ticket's content differs from its newest
   stored version, and a stored version is never changed (a trigger in the
-  database refuses it). Each version is the whole ticket with its
-  comments and history, compressed with zstd. Versions stored before the mirror
-  compressed them stay as plain JSON, and a restore reads both. A bad edit made
-  through the hub's API reaches every mirror at once, and the earlier versions
-  are what a rollback restores.
-- The mirror keeps every version received in the last 14 days, the newest version
-  of each ticket on each earlier UTC day, and always the newest version of every
-  ticket, which a trigger refuses to delete. It deletes the rest once an hour,
-  100 versions a round, and gives the freed space back to the filesystem. On
-  2026-12-27 a mirror that deleted nothing held 32,864 versions in 4.9 GB and
-  was still growing on the volume that also holds the hub's database.
+  database refuses it). Each version is the whole ticket with its comments and
+  history, compressed with zstd. Versions stored before the mirror compressed
+  them stay as plain JSON, and a restore reads both. A bad edit made through the
+  hub's API reaches every mirror at once, and the earlier versions are what a
+  rollback restores.
+- The mirror keeps every version received in the last 14 days, the newest
+  version of each ticket on each earlier UTC day, and always the newest version
+  of every ticket, which a trigger refuses to delete. It deletes the rest once
+  an hour, 100 versions a round, and gives the freed space back to the
+  filesystem. On 2026-12-27 a mirror that deleted nothing held 32,864 versions
+  in 4.9 GB and was still growing on the volume that also holds the hub's
+  database.
 - A mirror deletes nothing unless the hub has a completed snapshot less than a
   day old, because the mirror is the only other copy of the tickets. The hub's
   upkeep records the time of its newest snapshot, and the daemon reads it with
