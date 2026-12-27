@@ -8806,5 +8806,17 @@
     "card": "Sword-Point Diplomacy",
     "scenario": "generated 1: cast from hand",
     "gap": "Forge asks about the revealed cards in its own order and never asks the spell's controller to choose it"
+  },
+  {
+    "oracle": "forge",
+    "card": "Spark of Creativity",
+    "scenario": "generated 10: cast from hand with a creature of toughness 10",
+    "gap": "The exiled card is a land, and Forge does not ask whether to deal 0 damage, so the script's answer has no question to meet."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sequestered Stash",
+    "scenario": "generated 11: pay exactly for ability 1 on the battlefield",
+    "gap": "XMage asks whether to put a card on the library before it asks which one. The script names only the card that Vellum picked, so XMage moves nothing."
   }
 ]

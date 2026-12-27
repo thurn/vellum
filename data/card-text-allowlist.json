@@ -9519,5 +9519,38 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Padeem, Consul of Innovation": {
+    "reason": "wording",
+    "note": "Controlling an artifact whose mana value is at least the greatest among artifacts is controlling the artifact with the greatest mana value or tied for it.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "among",
+      "least"
+    ]
+  },
+  "Sequestered Stash": {
+    "reason": "wording",
+    "note": "Choosing up to one artifact card in your own graveyard and putting it on top of your library is the optional put.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "owner",
+      "up"
+    ]
+  },
+  "Spark of Creativity": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"Choose target creature\" and names the target where the damage is dealt; \"its mana value\" is the exiled card's.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
   }
 }
