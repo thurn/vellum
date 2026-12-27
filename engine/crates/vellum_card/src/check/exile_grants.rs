@@ -26,6 +26,30 @@ impl Scope<'_> {
             ))
         }
     }
+    /// Whether the ability given to spells on the stack is one of the face's grants and a static
+    /// replacement ability that modifies how the entering permanent enters the battlefield
+    /// ([`crate::KeywordEffect::GrantSpellAbility`]).
+    pub(super) const fn gained_by_spell(self, given: &CardGrant) -> Checked {
+        let (grants, grant) = (self.face.grants, given.grant.index());
+        if grant < grants.len() && is_spell_entry_grant(&grants[grant]) {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "an ability granted to a spell that is not an entering replacement with fixed counters",
+            ))
+        }
+    }
+}
+
+const fn is_spell_entry_grant(ability: &crate::Ability) -> bool {
+    let Some(replacement) = ability.replacement() else {
+        return false;
+    };
+    matches!(replacement.replaces, crate::Replaced::ThisEnters)
+        && matches!(
+            replacement.rewrite,
+            crate::Rewrite::EntersWithCounters(_, crate::Amount::Fixed(_))
+        )
 }
 
 const fn works_in_exile(ability: &crate::Ability) -> bool {

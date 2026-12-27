@@ -92,6 +92,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             "no ability in exile".to_owned(),
             Effect::NOTHING,
         ),
+        KeywordEffect::GrantSpellAbility(_) => add(
+            Kind::Keyword,
+            "no spell ability".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::LinkExiled { .. } => {
             add(Kind::Keyword, "no link".to_owned(), Effect::NOTHING);
         }
@@ -155,6 +160,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         }
         KeywordEffect::NextTime(NextTime::SkipUntapStep(player)) => {
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapStep(player));
+            other_players(player, skips, add);
+        }
+        KeywordEffect::NextTime(NextTime::SkipPhase(player, phase)) => {
+            let skips = |player| KeywordEffect::NextTime(NextTime::SkipPhase(player, phase));
             other_players(player, skips, add);
         }
         KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {

@@ -294,6 +294,7 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                     || listener::changes_ability_costs(ability))
                     && listener::given_by_exception(f, i))
                 || given_to_cards(f, i)
+                || given_to_entering_spell(f, i)
                 || listener::given_in_exile(f, i)
                 || crate::elsewhere::given_to_its_spell(f, i)
                 || crate::elsewhere::given_to_spells(f, i)
@@ -309,6 +310,24 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
         return Err(TableError::Granted { card });
     }
     Ok(())
+}
+
+/// Whether an effect of `face` gives a permanent spell on the stack the entering replacement
+/// ability `grant` ([`vellum_card::KeywordEffect::GrantSpellAbility`]), which applies as the
+/// permanent enters (see CR 400.7a).
+fn given_to_entering_spell(face: &Face, grant: usize) -> bool {
+    face.grants[grant]
+        .replacement()
+        .is_some_and(|r| r.replaces == vellum_card::Replaced::ThisEnters)
+        && (face.abilities.iter().chain(face.grants)).any(|giver| {
+            matches!(giver.body(), Behavior::Data(effect) if effect.any(&|effect| {
+                matches!(
+                    effect,
+                    Effect::Keyword(vellum_card::KeywordEffect::GrantSpellAbility(given))
+                        if given.grant.index() == grant
+                )
+            }))
+        })
 }
 
 /// Whether `face` gives the granted ability `grant` to cards in a graveyard or a hand

@@ -42,6 +42,7 @@ impl KeywordEffect {
             | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)

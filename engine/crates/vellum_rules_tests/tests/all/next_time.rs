@@ -102,7 +102,68 @@ static CLONE: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ADAPTER, &BARE, &SKIP, &KEEP, &MARK, &CLONE]);
+/// "Each opponent skips their next combat phase."
+static SKIP_COMBAT: CardDef = card(
+    "Test Skip Combat",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextTime(
+                NextTime::SkipPhase(each_opponent(), TurnPhase::Combat),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "After this phase, there is an additional combat phase."
+static EXTRA_COMBAT: CardDef = card(
+    "Test Extra Combat",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&Effect::AdditionalPhases {
+            after: TurnPhase::Main,
+            phases: &[TurnPhase::Combat],
+            only: None,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "After this phase, there is an additional combat phase. Creatures can't attack during that
+/// combat phase."
+static PEACEFUL_COMBAT: CardDef = card(
+    "Test Peaceful Combat",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&Effect::AdditionalPhases {
+            after: TurnPhase::Main,
+            phases: &[TurnPhase::Combat],
+            only: Some(&RuleChange {
+                players: Players::You,
+                what: Governed::Attack(permanents(creature())),
+                when: When::Never,
+            }),
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &ADAPTER,
+    &BARE,
+    &SKIP,
+    &KEEP,
+    &MARK,
+    &CLONE,
+    &SKIP_COMBAT,
+    &EXTRA_COMBAT,
+    &PEACEFUL_COMBAT,
+]);
 const DECK: &Decklist = &[
     (12, "Test Land"),
     (1, "Test Adapter"),
@@ -111,6 +172,9 @@ const DECK: &Decklist = &[
     (1, "Test Keep"),
     (2, "Test Mark"),
     (1, "Test Clone"),
+    (4, "Test Skip Combat"),
+    (2, "Test Extra Combat"),
+    (1, "Test Peaceful Combat"),
 ];
 
 fn game() -> Game {
@@ -321,4 +385,149 @@ fn the_ability_still_resolves_once_its_permanent_has_left() {
     g.s.board().place(mark, Zone::Graveyard).unwrap();
     settle(&mut g);
     assert_eq!(i32::from(g.s.player(g.me).life()) - before, 3);
+}
+
+/// Passes until it is `next_active`'s precombat main phase (after leaving the current turn),
+/// returning how many times `active` was offered `DecisionKind::Attacker` during `active`'s turn.
+fn count_combats_until(g: &mut Game, active: Seat, next_active: Seat) -> usize {
+    let start_turn = g.s.turn().number();
+    let mut combats = 0;
+    loop {
+        let d = g.decide();
+        if g.s.turn().number() > start_turn
+            && g.s.turn().active() == next_active
+            && g.s.turn().step() == TurnStep::PrecombatMain
+            && g.s.stack().is_empty()
+            && d.kind == DecisionKind::Priority
+        {
+            return combats;
+        }
+        if g.s.turn().active() == active && d.kind == DecisionKind::Attacker {
+            combats += 1;
+            // Choose Done (no attackers) so creatures stay untapped for subsequent turns.
+            g.pick(Opt::Done);
+        } else if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+}
+
+#[test]
+fn two_effects_skip_the_next_two_combat_phases_of_that_player_alone() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    // Give both players a creature on turn 1; after turn 1 both can attack on their turns.
+    g.give(me, ADAPTER.name, Zone::Battlefield);
+    g.give(them, ADAPTER.name, Zone::Battlefield);
+    // Advance to turn 3 (`me`'s second turn) so neither creature has summoning sickness.
+    advance(&mut g, them);
+    advance(&mut g, me);
+    cast_named(&mut g, SKIP_COMBAT.name, None);
+    cast_named(&mut g, SKIP_COMBAT.name, None);
+    assert_eq!(g.s.effects().len(), 2, "two skip effects active");
+    // My own combat phase is not skipped.
+    assert_eq!(count_combats_until(&mut g, me, them), 1);
+    assert_eq!(g.s.effects().len(), 2, "my combat did not consume skips");
+    // Opponent's first two combat phases are skipped, leaving 1 then 0 effects.
+    for left in [1, 0] {
+        assert_eq!(
+            count_combats_until(&mut g, them, me),
+            0,
+            "opponent's combat phase skipped (left={left})"
+        );
+        assert_eq!(g.s.effects().len(), left, "one skip effect used per phase");
+        assert_eq!(
+            count_combats_until(&mut g, me, them),
+            1,
+            "my combat phase still happens"
+        );
+    }
+    // Opponent's third turn has their normal combat phase.
+    assert_eq!(count_combats_until(&mut g, them, me), 1);
+}
+
+#[test]
+fn skip_next_combat_skips_extra_combat_first_and_not_combat_in_progress() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    // Give opponent a creature on turn 1 so it can attack on turn 2.
+    g.give(them, ADAPTER.name, Zone::Battlefield);
+    advance(&mut g, them);
+    // Opponent adds an extra combat phase (so they have 2 combat phases this turn).
+    let extra = g.give(them, EXTRA_COMBAT.name, Zone::Hand);
+    g.pick(cast(extra));
+    g.pass_both();
+    // Pass priority to `me` so `me` can cast SKIP_COMBAT once.
+    let skip = g.give(me, SKIP_COMBAT.name, Zone::Hand);
+    g.pick(Opt::Pass);
+    g.pick(cast(skip));
+    g.pass_both();
+    // Give `me` a second SKIP_COMBAT in hand so `me` gets priority during opponent's combat.
+    let late = g.give(me, SKIP_COMBAT.name, Zone::Hand);
+    let mut combats = 0;
+    let mut cast_during_combat = false;
+    let start_turn = g.s.turn().number();
+    loop {
+        let d = g.decide();
+        if g.s.turn().number() > start_turn
+            && g.s.turn().active() == me
+            && g.s.turn().step() == TurnStep::PrecombatMain
+            && g.s.stack().is_empty()
+            && d.kind == DecisionKind::Priority
+        {
+            break;
+        }
+        if g.s.turn().active() == them
+            && g.s.turn().step() == TurnStep::BeginningOfCombat
+            && d.kind == DecisionKind::Priority
+            && d.player == me
+            && !cast_during_combat
+        {
+            g.pick(cast(late));
+            g.pass_both();
+            cast_during_combat = true;
+            continue;
+        }
+        if g.s.turn().active() == them && d.kind == DecisionKind::Attacker {
+            combats += 1;
+            g.pick(Opt::Done);
+        } else if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+    assert!(cast_during_combat, "cast second skip during combat");
+    assert_eq!(
+        combats, 1,
+        "first combat skipped, extra combat played despite skip cast during BeginningOfCombat"
+    );
+    assert_eq!(
+        g.s.effects().len(),
+        1,
+        "combat-in-progress skip waits for next combat"
+    );
+    // Opponent's next turn's combat phase is skipped by the effect cast during combat.
+    advance(&mut g, them);
+    assert_eq!(count_combats_until(&mut g, them, me), 0);
+    assert!(g.s.effects().is_empty());
+}
+
+#[test]
+fn a_rule_for_a_skipped_added_combat_never_applies_to_a_later_one() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.give(them, ADAPTER.name, Zone::Battlefield);
+    advance(&mut g, them);
+    let peaceful = g.give(them, PEACEFUL_COMBAT.name, Zone::Hand);
+    g.pick(cast(peaceful));
+    g.pass_both();
+    let skip = g.give(me, SKIP_COMBAT.name, Zone::Hand);
+    g.pick(Opt::Pass);
+    g.pick(cast(skip));
+    g.pass_both();
+    // The added combat is skipped, and the creature can attack in the turn's own combat.
+    assert_eq!(count_combats_until(&mut g, them, me), 1);
 }

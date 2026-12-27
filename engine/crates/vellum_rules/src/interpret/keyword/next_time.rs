@@ -1,5 +1,6 @@
 //! Effects that wait for the next time something happens ([`NextTime`]).
 
+use vellum_card::Players;
 use vellum_card::effect::NextTime;
 
 use crate::bitboard::Bitboard;
@@ -8,6 +9,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::{Continuous, Duration, TurnStep};
+use vellum_kernel::effects::Skip;
 
 /// Starts the effect `next` says on each player or permanent it names. A skipped untap step lasts
 /// until such a step comes (see [CR 614.10a]): "Anything scheduled for the “next” occurrence of
@@ -22,17 +24,8 @@ pub(super) fn instruction<L: Layout>(
     next: NextTime,
 ) -> Result<Outcome<L>, Full> {
     match next {
-        NextTime::SkipUntapStep(players) => {
-            let named = run.scene().players(players);
-            let (game, resolution) = run.resolving();
-            let mut count = 0;
-            for player in game.state.players_in_turn_order(named) {
-                let skip = Continuous::SkipNextStep(player, TurnStep::Untap);
-                start(game, resolution, skip, Duration::Indefinite)?;
-                count += 1;
-            }
-            Outcome::of(Bitboard::EMPTY, count)
-        }
+        NextTime::SkipUntapStep(players) => skip(run, players, Skip::Step(TurnStep::Untap)),
+        NextTime::SkipPhase(players, phase) => skip(run, players, Skip::Phase(phase)),
         NextTime::KeepTapped(players, types) => {
             let named = run.scene().players(players);
             let (game, resolution) = run.resolving();
@@ -71,4 +64,21 @@ pub(super) fn instruction<L: Layout>(
             Ok(Outcome::acted_on(run.state(), named))
         }
     }
+}
+
+/// "[Players] skip their next [step or phase]", of each named player.
+fn skip<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    next: Skip,
+) -> Result<Outcome<L>, Full> {
+    let named = run.scene().players(players);
+    let (game, resolution) = run.resolving();
+    let mut count = 0;
+    for player in game.state.players_in_turn_order(named) {
+        let skip = Continuous::SkipNext(player, next);
+        start(game, resolution, skip, Duration::Indefinite)?;
+        count += 1;
+    }
+    Outcome::of(Bitboard::EMPTY, count)
 }

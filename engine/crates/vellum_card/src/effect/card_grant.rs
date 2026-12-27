@@ -38,3 +38,14 @@ pub const fn gain_in_exile(cards: Objects, index: u8) -> KeywordEffect {
         grant: GrantIx::new(index),
     })
 }
+
+/// [`KeywordEffect::GrantSpellAbility`]: "[spells] gain [the face's `index`th granted ability]",
+/// which continues to apply to the permanent each spell becomes (see [CR 400.7a]).
+///
+/// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+pub const fn grant_spell_ability(cards: Objects, index: u8) -> KeywordEffect {
+    KeywordEffect::GrantSpellAbility(CardGrant {
+        cards,
+        grant: GrantIx::new(index),
+    })
+}
