@@ -658,7 +658,7 @@ impl Checks {
             .as_ref()
             .and_then(|_| self.trees.head(&tree.path).ok());
         let looking = Stopwatch::start(ctx);
-        let hits = self.lookup(&prepared, options);
+        let hits = self.lookup_in_tree(ctx, tree, &prepared, options);
         run.slow(ctx, "looking up cached results", looking);
         let mut hits = hits.into_iter();
         let families: Vec<(String, Vec<(Keyed, Option<CachedResult>)>)> = prepared

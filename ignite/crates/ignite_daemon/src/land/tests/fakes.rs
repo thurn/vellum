@@ -425,6 +425,7 @@ impl LandGate for CacheGate {
         _tree: &GateTree,
         family: &str,
         _options: &RunOptions,
+        _history: &Arc<crate::checks::GateHistory>,
     ) -> CheckRun {
         let hook = self.on_family.lock().unwrap().take();
         if let Some(hook) = hook {

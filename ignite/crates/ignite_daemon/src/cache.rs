@@ -481,7 +481,7 @@ fn cacheable(outcome: Outcome) -> bool {
     matches!(outcome, Outcome::Pass | Outcome::Fail)
 }
 
-fn cached(result: &NewResult, at: Timestamp) -> CachedResult {
+pub(crate) fn cached(result: &NewResult, at: Timestamp) -> CachedResult {
     CachedResult {
         key: result.key.clone(),
         outcome: result.outcome,

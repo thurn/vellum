@@ -529,7 +529,7 @@ impl Checks {
             pending.hold(stored, flaky);
         } else {
             self.cache.flaky(&flaky);
-            self.cache.store(&stored);
+            self.store_results(ctx, tree, &stored);
         }
     }
 

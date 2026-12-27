@@ -14,6 +14,8 @@ use ignite_core::traits::{Clock, Result};
 
 use super::sources::{CheckHistory, read_in_parallel};
 
+mod tests_passed;
+
 /// The most time one gate waits for check records, over every page, family and planning pass.
 /// A normal read took about 45 s on December 25, 2026, and one had taken 3 minutes and was
 /// still going.
@@ -68,6 +70,7 @@ impl StatsKey {
 /// The records one landing's gate passes have read whole, and the time spent reading them.
 #[derive(Default)]
 pub struct GateHistory {
+    pub(super) tests: tests_passed::TestsPassed,
     scoring: Mutex<Spent>,
     discovery: Mutex<BTreeMap<String, (InputHash, StageHistory)>>,
 }

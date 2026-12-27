@@ -240,7 +240,7 @@ impl Checks {
                 ..GateRun::default()
             }));
         }
-        let hits = self.lookup(&prepared, options);
+        let hits = self.lookup_in_tree(ctx, tree, &prepared, options);
         Ok((prepared, hits))
     }
 

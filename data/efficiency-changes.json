@@ -4655,5 +4655,10 @@
     "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]
