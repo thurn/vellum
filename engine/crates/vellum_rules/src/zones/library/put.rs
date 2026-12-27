@@ -4,8 +4,8 @@
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{
-    prompt, Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality,
-    Taken, Types,
+    Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Taken, Types,
+    prompt,
 };
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
@@ -19,7 +19,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::{choices, Run};
+use crate::interpret::{Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;

@@ -1087,7 +1087,8 @@ fn malformed_reveal_on_top_is_rejected() {
     };
     assert!(MANDATORY_DEF.check().is_err());
 
-    static WRONG_REST_ABILITIES: [Ability; 1] = [Ability::activated(Cost::NONE).effect(&WRONG_REST)];
+    static WRONG_REST_ABILITIES: [Ability; 1] =
+        [Ability::activated(Cost::NONE).effect(&WRONG_REST)];
     static WRONG_REST_FACES: [Face; 1] = [Face {
         types: Types::ARTIFACT,
         abilities: &WRONG_REST_ABILITIES,
