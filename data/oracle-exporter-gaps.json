@@ -10958,5 +10958,29 @@
     "card": "Scythe Tiger",
     "scenario": "generated 2: cast from hand",
     "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gift of the Gargantuan",
+    "scenario": "generated 13: cast from hand with one creature among the top six cards",
+    "gap": "The script answers one yes-or-no question for the creature card and another for the land card, but the oracle asks for both cards in one choice, so the answers do not fit it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gift of the Gargantuan",
+    "scenario": "generated 13: cast from hand with one creature among the top six cards",
+    "gap": "The script answers one yes-or-no question for the creature card and another for the land card, but the oracle asks for both cards in one choice, so the answers do not fit it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brilliant Ultimatum",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage asks the opponent for the whole first pile as one choice, and the script gives the test player no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brilliant Ultimatum",
+    "scenario": "generated 12: cast from hand",
+    "gap": "XMage asks the opponent for the whole first pile as one choice, and the script gives the test player no answer it accepts."
   }
 ]

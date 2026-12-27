@@ -22,12 +22,35 @@
     ],
     "extra": []
   },
+  "Brilliant Ultimatum": {
+    "reason": "wording",
+    "note": "The renderer says each pile is put into exile, where both already are, so choosing a pile only decides which cards may be played.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "among",
+      "choice",
+      "rest"
+    ],
+    "order": "exile, play -> exile, exile, exile, play"
+  },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",
     "missing": [],
     "extra": [
       "among"
+    ]
+  },
+  "Covenant of Minds": {
+    "reason": "wording",
+    "note": "The renderer calls the revealed cards \"the rest\", says their owners' hands and graveyards, which are yours, and names you as the one who puts them there.",
+    "missing": [],
+    "extra": [
+      "owner",
+      "rest",
+      "you"
     ]
   },
   "Currency Converter": {
@@ -100,6 +123,15 @@
     ],
     "extra": []
   },
+  "Gift of the Gargantuan": {
+    "reason": "wording",
+    "note": "The renderer says the two optional reveals one after the other, creature card then land card, each going to your hand.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [],
+    "order": "look, reveal -> look, reveal, reveal"
+  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
@@ -115,6 +147,14 @@
     "extra": [
       "+1/+1"
     ]
+  },
+  "Invincible Hymn": {
+    "reason": "wording",
+    "note": "Your life total becomes the number of cards in your library; the renderer says it in one sentence instead of counting first.",
+    "missing": [
+      "count"
+    ],
+    "extra": []
   },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
@@ -234,6 +274,14 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Skeletonize": {
+    "reason": "wording",
+    "note": "The renderer names the creature that was dealt damage as \"that creature\"; the trigger watches only the creatures Skeletonize damaged.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
   },
   "Surgical Extraction": {
     "reason": "wording",
