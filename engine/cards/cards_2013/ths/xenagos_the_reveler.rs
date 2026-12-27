@@ -34,10 +34,7 @@ pub static CARD: CardDef = Printed::XenagosTheReveler
                 player: you(),
                 among: matching(
                     &Objects::ExiledThisWay,
-                    Filter::AnyOf(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Types(Types::LAND),
-                    ]),
+                    Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::LAND)]),
                 ),
                 count: Amount::Fixed(7),
                 limit: PickLimit::UpTo,

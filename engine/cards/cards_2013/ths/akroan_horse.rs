@@ -13,19 +13,20 @@ use crate::prelude::*;
 // Token printings as made by: Akroan Horse
 static SOLDIER: CardDef = Token::SoldierTokenW.card();
 
-pub static CARD: CardDef = Printed::AkroanHorse
-    .keywords(Keywords::DEFENDER)
-    .abilities(&[
-        when_enters(&sequence(&[
-            choose_value(you(), ChosenKind::Opponent),
-            modify(
-                this(),
-                &[Modification::ControlBy(&Players::Chosen)],
-                Duration::Indefinite,
-            ),
-        ])),
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&create_tokens(each_opponent(), &SOLDIER, 1)),
-    ])
-    .card()
-    .creating(&[&SOLDIER]);
+pub static CARD: CardDef =
+    Printed::AkroanHorse
+        .keywords(Keywords::DEFENDER)
+        .abilities(&[
+            when_enters(&sequence(&[
+                choose_value(you(), ChosenKind::Opponent),
+                modify(
+                    this(),
+                    &[Modification::ControlBy(&Players::Chosen)],
+                    Duration::Indefinite,
+                ),
+            ])),
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&create_tokens(each_opponent(), &SOLDIER, 1)),
+        ])
+        .card()
+        .creating(&[&SOLDIER]);

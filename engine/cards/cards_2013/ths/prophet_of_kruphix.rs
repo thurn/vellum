@@ -14,10 +14,7 @@ static UNTAPS: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::UntapDuringUntapStepOf {
         objects: permanents(Filter::All(&[
-            Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Types(Types::LAND),
-            ]),
+            Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::LAND)]),
             Filter::Whose(&Players::You),
         ])),
         players: Players::EachOpponent,

@@ -18,7 +18,9 @@ pub static CARD: CardDef = Printed::StormbreathDragon
         Ability::static_ability(&LayerSpec {
             affected: this(),
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::Colors(Colors::WHITE))],
+            modifications: &[Modification::AddProtection(Protection::Colors(
+                Colors::WHITE,
+            ))],
         }),
         Ability::activated(Cost::mana(mana("{5}{R}{R}"))).effect(&monstrosity(3)),
         Ability::triggered(&Trigger::BECOMES_MONSTROUS)

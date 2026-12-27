@@ -11,12 +11,14 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CoastlineChimera
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::activated(Cost::mana(mana("{1}{W}"))).effect(&change_rule(
-        &RuleChange {
-            players: Players::You,
-            what: Governed::BlockAdditional(this(), 1),
-            when: When::AsUsual,
-        },
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{1}{W}"))).effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::BlockAdditional(this(), 1),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();

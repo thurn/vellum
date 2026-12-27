@@ -18,9 +18,9 @@ pub static CARD: CardDef = Printed::PolisCrusher
         Ability::static_ability(&LayerSpec {
             affected: this(),
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::From(&Filter::Types(
-                Types::ENCHANTMENT,
-            )))],
+            modifications: &[Modification::AddProtection(Protection::From(
+                &Filter::Types(Types::ENCHANTMENT),
+            ))],
         }),
         Ability::activated(Cost::mana(mana("{4}{R}{G}"))).effect(&monstrosity(3)),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)

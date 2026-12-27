@@ -10,16 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FavoredHoplite
-    .abilities(&[Ability::triggered(&Trigger::casts(Players::You, targets_this()))
-        .heroic()
-        .effect(&sequence(&[
-            add_counters(this(), CounterKind::PlusOne, 1),
-            prevent_damage(
-                Recipients::Permanents(this()),
-                Prevention::All,
-                None,
-                PreventSide::To,
-                false,
-            ),
-        ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::You, targets_this()))
+            .heroic()
+            .effect(&sequence(&[
+                add_counters(this(), CounterKind::PlusOne, 1),
+                prevent_damage(
+                    Recipients::Permanents(this()),
+                    Prevention::All,
+                    None,
+                    PreventSide::To,
+                    false,
+                ),
+            ])),
+    ])
     .card();

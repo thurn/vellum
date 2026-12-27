@@ -23,9 +23,7 @@ const FATED: TargetSpec = TargetSpec::one(
 pub static CARD: CardDef = Printed::TriadOfFates
     .abilities(&[
         Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-            .target(
-                &TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other(),
-            )
+            .target(&TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other())
             .effect(&add_counters(target(), CounterKind::Fate, 1)),
         Ability::activated(Cost::of(mana("{W}"), &[CostPart::TAP]))
             .target(&FATED)

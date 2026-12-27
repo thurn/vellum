@@ -9,12 +9,14 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AgentOfHorizons
-    .abilities(&[Ability::activated(Cost::mana(mana("{2}{U}"))).effect(&change_rule(
-        &RuleChange {
-            players: Players::You,
-            what: Governed::BeBlocked(this()),
-            when: When::AsUsual,
-        },
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[
+        Ability::activated(Cost::mana(mana("{2}{U}"))).effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::BeBlocked(this()),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        )),
+    ])
     .card();
