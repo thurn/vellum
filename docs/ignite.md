@@ -1549,13 +1549,12 @@ Rules for trees:
   a build that repairs damaged crates, or clears what a stopped build left,
   waits for it. Before the command runs Cargo again, for a failed test or a
   second batch, it waits for the builds that have started meanwhile. So the
-  client's build does not wait for engine tests that are only running.
-  A command that finds a product out of date once it has the locks
-  takes every directory alone, and so does one that has to clear a damaged build
-  there. A shell's Cargo command could write anywhere, so it holds the whole
-  tree. One lock for the whole tree made the client's build wait three minutes
-  on release train 32 (December 23) for a listing that read only the engine's
-  programs.
+  client's build does not wait for engine tests that are only running. A command
+  that finds a product out of date once it has the locks takes every directory
+  alone, and so does one that has to clear a damaged build there. A shell's
+  Cargo command could write anywhere, so it holds the whole tree. One lock for
+  the whole tree made the client's build wait three minutes on release train 32
+  (December 23) for a listing that read only the engine's programs.
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
@@ -2181,14 +2180,14 @@ Rules for cores:
   outputs it uses: a build's or a Cargo command's for those that read them, or a
   check's for a build that writes them. Its text names the product, each holder
   and the seconds, such as `30 s: client waited for land L-1 (rust)`, and that
-  of `tree-cleanup` names the checks that keep the tree in use. Commands that run copied
-  `programs` hold up only a raw Cargo command. When a command of the same
-  session holds them, the wait's text names it with its handle, family and age,
-  says when its results are for files since edited and prints the `ignite stop`
-  command; nothing is stopped. Each holder writes a record beside the tree for
-  this (`build/holders.rs`). The host records actual waits while managing a
-  build. The verb process's mirrored “building” status is excluded from wait
-  totals so that time spent compiling does not appear under `other`.
+  of `tree-cleanup` names the checks that keep the tree in use. Commands that
+  run copied `programs` hold up only a raw Cargo command. When a command of the
+  same session holds them, the wait's text names it with its handle, family and
+  age, says when its results are for files since edited and prints the
+  `ignite stop` command; nothing is stopped. Each holder writes a record beside
+  the tree for this (`build/holders.rs`). The host records actual waits while
+  managing a build. The verb process's mirrored “building” status is excluded
+  from wait totals so that time spent compiling does not appear under `other`.
   `landing-tree` is a wait for a free landing tree or for the `staging` lease
   while another landing pushes, and `landing-turn` is a wait for it during
   another landing's turn. `protected-landing` is a wait for a landing that is
