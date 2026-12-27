@@ -9,9 +9,9 @@ was not found and fixed in the same session. Newest first.
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
   zones. Token creation for each target's controller now includes legal targets
-  whose information the resolution kept as they left. The card's scenarios
-  cover two controllers, a stolen permanent, a shield counter and a target
-  returned to hand before the trigger resolves.
+  whose information the resolution kept as they left. The card's scenarios cover
+  two controllers, a stolen permanent, a shield counter and a target returned to
+  hand before the trigger resolves.
 
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
@@ -116,6 +116,7 @@ was not found and fixed in the same session. Newest first.
   whether any seated player matches `whose` in a game with a shared graveyard.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
