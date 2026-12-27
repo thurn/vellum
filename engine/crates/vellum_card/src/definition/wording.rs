@@ -89,6 +89,10 @@ impl ReferenceNoun {
 
 /// How one ability's card words it ([`Face::wordings`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each mark is a choice of words that a card makes apart from the others"
+)]
 pub struct Wording {
     /// The ability, one the face has or one it grants.
     pub ability: FaceAbility,
