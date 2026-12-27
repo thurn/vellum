@@ -670,7 +670,7 @@ impl Ctx {
         let counters = self.with_counters(onto, plural && each_exiled.is_none());
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
-        let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
+        let rest = if onto.attacking.is_some() && onto.under.is_some() {
             format!(" {destination} the battlefield under {control}{tapped}{counters}")
         } else if yours {
             format!(" {destination} the battlefield{tapped}{counters}")

@@ -43,6 +43,7 @@ mod borrowed_loyalty;
 mod bottomed_and_prey;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
+mod carried_deaths_and_attacks;
 pub mod cases_and_combats;
 mod cast_from_anywhere;
 pub mod cast_memory;
@@ -621,6 +622,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     met_this_turn::BY_CARD,
     damage_recipients::BY_CARD,
     damaged_by_carried::BY_CARD,
+    carried_deaths_and_attacks::BY_CARD,
     excess_and_next_copies::BY_CARD,
     mana::BY_CARD,
     mana_priced_riders::BY_CARD,

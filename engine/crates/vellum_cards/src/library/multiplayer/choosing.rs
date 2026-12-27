@@ -113,6 +113,27 @@ pub const HERO_TOKEN_DEFENDERS: &[Scenario] = &[STOCKED
         Player(P2).life(38),
     ])];
 
+const TOWERSHELL: &str = names::MEANDERING_TOWERSHELL;
+
+/// The Towershell's controller chooses again as it returns, whoever it attacked before.
+pub const TOWERSHELL_DEFENDER: &[Scenario] = &[STOCKED
+    .titled("Meandering Towershell may return attacking a different opponent")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[TOWERSHELL])
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(TOWERSHELL),
+        attacks(Player(P0), Player(P1)),
+        Resolve,
+        advance_to(4, TurnStep::DeclareAttackers),
+        Resolve,
+        attacks(Player(P0), Player(P2)),
+        advance_to(4, TurnStep::PostcombatMain),
+        Player(P1).life(40),
+        Player(P2).life(35),
+    ])];
+
 const THIEF: &str = names::NOTION_THIEF;
 const JACE: &str = names::JACE_VRYNS_PRODIGY;
 
