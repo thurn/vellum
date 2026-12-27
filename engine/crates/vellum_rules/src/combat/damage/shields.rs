@@ -7,8 +7,7 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, SpecIx,
-    Words, Zone,
+    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, SpecIx, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -22,9 +21,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::damage::accepts_source;
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
-    ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, LinkedRider, ObjectRef,
-    PlayerRider, Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, StackEntry, Subject,
-    ZoneKey,
+    ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, Shield,
+    ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
 };
 use crate::{continuous, interpret::choices};
 use vellum_kernel::{Number as _, UnsignedNumber as _};

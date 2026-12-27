@@ -413,8 +413,8 @@ impl<L: Layout> State<L> {
         self.effects.of(Kinds::PREVENTION).iter().any(|entry| {
             entry.chosen_shield_source() == Some(object)
                 || matches!(entry.payload,
-            Payload::Prevent(Shield { filter, .. })
-                if filter.dealing().is_some_and(|(spell, _)| spell == object))
+                    Payload::Prevent(Shield { filter, .. })
+                        if filter.dealing().is_some_and(|(spell, _)| spell == object))
         })
     }
 
