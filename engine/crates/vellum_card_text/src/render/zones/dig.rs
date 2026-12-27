@@ -626,7 +626,10 @@ impl Ctx {
         vec![
             separates,
             picks.to_owned(),
-            format!("put that pile into your hand and the other {}", pile_other_to(rest)),
+            format!(
+                "put that pile into your hand and the other {}",
+                pile_other_to(rest)
+            ),
         ]
     }
 
@@ -657,13 +660,27 @@ impl Ctx {
     /// "Choose an opponent. They look at the top four cards of your library and separate them
     /// into a face-down pile and a face-up pile. Put one pile into your hand and the other into
     /// your graveyard."
-    fn dig_separated_by(&mut self, look: Amount, separator: Players, rest: LibraryRest) -> Vec<String> {
-        let chosen = if separator == Players::EachOpponent { "choose an opponent" } else { "choose a player" };
+    fn dig_separated_by(
+        &mut self,
+        look: Amount,
+        separator: Players,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let chosen = if separator == Players::EachOpponent {
+            "choose an opponent"
+        } else {
+            "choose a player"
+        };
         let cards = self.top_cards(Players::You, look);
         vec![
             chosen.to_owned(),
-            format!("they look at {cards} and separate them into a face-down pile and a face-up pile"),
-            format!("put one pile into your hand and the other {}", pile_other_to(rest)),
+            format!(
+                "they look at {cards} and separate them into a face-down pile and a face-up pile"
+            ),
+            format!(
+                "put one pile into your hand and the other {}",
+                pile_other_to(rest)
+            ),
         ]
     }
 
