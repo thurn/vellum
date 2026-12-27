@@ -250,6 +250,9 @@ impl CheckPrompt<'_> {
                         if player == d.player && slot.index() == card)
                 })
         });
+        // Cipher's encode pick is already optional (`ChooseUpTo` with `Done` to decline); a
+        // preceding yes/no belongs to an earlier instruction of the same spell (for example,
+        // Hidden Strings' "you may tap or untap another target permanent").
         let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         let step = (state.turn().number(), state.turn().step());
@@ -260,6 +263,7 @@ impl CheckPrompt<'_> {
             && !asks_for_targets
             && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
+            && d.prompt.purpose != Purpose::EncodeCreature
             && !searches
             && !drew_before_choice
             && !revealed_before_choice
@@ -348,6 +352,12 @@ impl DecisionVisitor for CheckPrompt<'_> {
             (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
                 assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
                 assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
+            }
+            // Cipher: `about` is the spell card being encoded, and each offered permanent is a
+            // creature on the battlefield under the chooser's control.
+            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
+                assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
+                assert_battlefield_candidates_exclude_subject(state, d, "encoded card", &at);
             }
             // The pick after a `Whether` keeps the set its candidates stand for.
             _ => assert!(

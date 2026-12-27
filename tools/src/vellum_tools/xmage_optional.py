@@ -239,3 +239,25 @@ def offered_card(
     ):
         return f"addTarget({who}, {java_string(card)});"
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
+
+
+def emit_move_any_counters(
+    exporter: Exporter, who: str, p: Position, of: str | None, n: int
+) -> bool:
+    """Emit XMage's yes/no answer before `put-counters` when moving any number of counters.
+
+    Vellum skips the redundant yes/no before offering zero through the available counter count,
+    while XMage asks whether to move any first and skips the amount prompt when declined.
+    Returns True when zero was declined and no `X=` choice should follow.
+    """
+    resolving = of or (str(p.stack[-1]["name"]) if p.stack else None)
+    if (
+        "you may move any number of"
+        not in exporter.faces.oracle.get(resolving or "", "").lower()
+    ):
+        return False
+    if n == 0:
+        exporter.emit(f"setChoice({who}, false);")
+        return True
+    exporter.emit(f"setChoice({who}, true);")
+    return False

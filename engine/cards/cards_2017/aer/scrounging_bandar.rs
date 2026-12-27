@@ -47,7 +47,6 @@ pub mod scenarios {
             )
             .at(2, P1, TurnStep::End)
             .actions(&[
-                ME.yes(),
                 ME.chooses_number(1),
                 ME.counters(BANDAR, CounterKind::PlusOne, 1),
                 ME.counters(BEARS, CounterKind::PlusOne, 1),
@@ -62,7 +61,6 @@ pub mod scenarios {
             )
             .at(2, P1, TurnStep::End)
             .actions(&[
-                ME.yes(),
                 ME.chooses_number(0),
                 ME.counters(BANDAR, CounterKind::PlusOne, 2),
                 ME.counters(BEARS, CounterKind::PlusOne, 0),
@@ -75,7 +73,6 @@ pub mod scenarios {
             .battlefield(P1, &[BEARS])
             .at(2, P1, TurnStep::End)
             .actions(&[
-                ME.yes(),
                 ME.chooses_number(2),
                 ME.has(Zone::Graveyard, BANDAR, 1),
                 THEM.counters(BEARS, CounterKind::PlusOne, 2),
@@ -110,7 +107,6 @@ pub mod scenarios {
             )
             .at(2, P1, TurnStep::End)
             .actions(&[
-                ME.yes(),
                 ME.chooses_number(1),
                 ME.counters(BANDAR, CounterKind::PlusOne, 1),
                 ME.counters(BEARS, CounterKind::PlusOne, 2),

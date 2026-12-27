@@ -77,6 +77,13 @@ pub(super) fn instruction<L: Layout>(
     {
         return run.carry_out_or_nothing(None);
     }
+    // Choosing how many counters to move already offers zero as declining (see CR 608.2d), so
+    // skip the separate yes/no question.
+    if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. }))
+        && run.one(Players::You) == Some(player)
+    {
+        return run.carry_out(effect);
+    }
     // A search's question names what it finds ("Search your library for an artifact card
     // with mana value 1 or less?").
     let mut described = Filter::Any;

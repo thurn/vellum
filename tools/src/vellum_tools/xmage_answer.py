@@ -36,6 +36,7 @@ from .given_costs import refuse_madness_choice
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
     discard_or_another,
+    emit_move_any_counters,
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
@@ -146,6 +147,8 @@ def queue_answer(
         n = cast(int, pick["n"])
         if not 0 <= n <= 2**31 - 1:
             raise Unsupported(f"{n} counters: outside XMage's integer range")
+        if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
+            return
         exporter.emit(f'setChoice({who}, "X={n}");')
         return
     if asked == "pay-up-to":
