@@ -61,6 +61,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     if prevention == Prevention::AllFromOthersToYouAndYours {
         return linked_shield(run, then.expect("checked prevention rider"));
     }
+    if let Prevention::AllFrom(source) = prevention {
+        return from_to_shield(run, source, to);
+    }
     let from_all = prevention.covers_each_source();
     let chosen = match from {
         None => None,
@@ -159,6 +162,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
             (until, until)
         }
         Prevention::All
+        | Prevention::AllFrom(_)
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
@@ -244,6 +248,7 @@ fn limit_of<L: Layout>(
 ) -> Result<ShieldLimit<L>, Stop> {
     Ok(match prevention {
         Prevention::All
+        | Prevention::AllFrom(_)
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
@@ -369,4 +374,35 @@ fn linked_shield<L: Layout>(
     let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
     continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
     Ok(Outcome::NOTHING)
+}
+
+/// Captures both source and recipient object identities at resolution and starts one prevention
+/// shield per pair on the recipient permanent until end of turn (see CR 615.1a).
+fn from_to_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: Objects,
+    to: Recipients,
+) -> Result<Outcome<L>, Stop> {
+    let Recipients::Permanents(recipient) = to else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut sources = run.permanents(source);
+    let recipients = run.permanents(recipient);
+    if sources.is_empty() || recipients.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    while let Some(src) = run.state().next_permanent(&mut sources) {
+        let shield = Shield {
+            limit: ShieldLimit::All,
+            scope: ShieldScope::To,
+            filter: ShieldFilter::FromObject(src.into()),
+        };
+        let mut left = recipients;
+        while let Some(permanent) = run.state().next_permanent(&mut left) {
+            let (game, resolution) = run.resolving();
+            let effect = Continuous::Prevent(Subject::Object(permanent.into()), shield);
+            continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), recipients.slots()))
 }

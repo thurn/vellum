@@ -3,16 +3,18 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
-use vellum_card::{Filter, Objects, Players, Prevention, Recipients, Words};
+use vellum_card::{Filter, Governed, Objects, Players, Prevention, Recipients, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use super::{
-    Candidate, Change, Damage, Recipient, accepts_source, affected, body_of, prevention_filter,
+    Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of, prevention_filter,
 };
+use crate::continuous::rule_change;
 use crate::departed::departed_matches;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{FilterAt, ObjectRef, ShieldAt, ShieldFilter, State, Zone, ZoneKey};
+use crate::state::{FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 /// What the player a shield is on controls.
@@ -60,6 +62,7 @@ pub(super) fn applies<L: Layout>(
                     |filter| accepts_source(s, t, *filter, p.source, affected(s, p.to), &words),
                 )
         }
+        ShieldFilter::FromObject(source) => p.source == source,
         ShieldFilter::Permanents(at) => {
             let (Some(you), Some(filter)) = (
                 shield.player,
@@ -247,6 +250,7 @@ pub(super) fn candidate<L: Layout>(
         ShieldFilter::DealsToPlayer(_) => (Change::PreventLinked, dealing_card(s, &shield)),
         ShieldFilter::Any
         | ShieldFilter::Source(_)
+        | ShieldFilter::FromObject(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
@@ -263,6 +267,53 @@ pub(super) fn candidate<L: Layout>(
         at: shield.at,
         shown,
     })
+}
+
+/// Static rule changes that prevent all damage dealt by matching sources
+/// ([`RuleKind::PreventDamageBy`], see [CR 615.1a]): derived continuously from permanents on the
+/// battlefield whose condition holds, separate from temporary prevention shields.
+///
+/// [CR 615.1a]: https://yawgatog.com/resources/magic-rules/#R6151a
+#[cold]
+#[inline(never)]
+pub(super) fn prevented_by_rules<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let kind = RuleKind::PreventDamageBy;
+    let of_kind = t.rules_of(kind);
+    if of_kind.is_empty() || s.rules_for(s.turn().active()).common(of_kind).is_empty() {
+        return Ok(());
+    }
+    for (slot, made, you) in rule_change::makers(s, t, kind) {
+        let Governed::PreventDamageBy {
+            combat_only,
+            source,
+        } = t.rule(made).what
+        else {
+            continue;
+        };
+        if combat_only && !p.combat {
+            continue;
+        }
+        let matches = if source == Filter::OneOf(&Objects::AttachedTo) {
+            s.object(slot).attached_to() == Some(p.source.slot) && s.is_current(p.source)
+        } else {
+            accepts_source(s, t, source, p.source, you, &s.words_of(slot))
+        };
+        if matches && let Some((ability, a)) = rule_change::maker_of(s, t, slot, made) {
+            crate::coverage::hit(a);
+            add(Candidate {
+                key: Key::Ability(slot, ability),
+                change: Change::PreventAll,
+                at: 0,
+                shown: Some(slot),
+            })?;
+        }
+    }
+    Ok(())
 }
 
 /// The effects of `found` that prevent part of the damage: the first that prevents all but some of

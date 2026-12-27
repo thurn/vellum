@@ -16,7 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{CounterKind, ObjectRef, State, Subject};
+use crate::state::{CounterKind, ObjectRef, RuleKind, State, Subject};
 use crate::table::{Capability, GameTable};
 
 use vellum_card::{AbilityIx, Filter, Players};
@@ -106,10 +106,19 @@ pub(crate) fn damage<L: Layout>(
         && !counters
         && !s.has_damage_effects()
         && !player_protected(s, game.table(), &proposal)
+        && !prevented_by_rule(s, game.table())
     {
         return Ok(proposal);
     }
     replaced(game, proposal, together)
+}
+
+/// Whether any static rule-change prevention effect ([`RuleKind::PreventDamageBy`]) is active.
+/// One bitfield check in games without such a card.
+#[inline]
+fn prevented_by_rule<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    let of_kind = t.rules_of(RuleKind::PreventDamageBy);
+    !of_kind.is_empty() && !s.rules_for(s.turn().active()).common(of_kind).is_empty()
 }
 
 /// Whether the shield counters' prevention effect applies to `p` ([CR 122.1c]): its recipient
@@ -530,6 +539,9 @@ fn candidates<L: Layout>(
                 add(shields::candidate(s, t, shield)?)?;
             }
         }
+    }
+    if preventable {
+        shields::prevented_by_rules(s, t, p, &mut add)?;
     }
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))

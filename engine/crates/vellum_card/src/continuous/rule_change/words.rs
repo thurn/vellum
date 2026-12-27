@@ -649,6 +649,10 @@ impl RuleChange {
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
             }
+            (Governed::PreventDamageBy { combat_only, .. }, When::AsUsual) => {
+                let combat = if combat_only { "combat " } else { "" };
+                format!("preventing {combat}damage from certain sources")
+            }
             (Governed::PreventDamageBy { combat_only, .. }, _) => {
                 let combat = if combat_only { "combat " } else { "" };
                 format!("unable to prevent {combat}damage from certain sources")

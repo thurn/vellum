@@ -565,6 +565,11 @@ impl RuleKind {
             {
                 Ok(RuleKind::CantPreventDamage)
             }
+            (Governed::PreventDamageBy { .. }, When::AsUsual)
+                if matches!(rule.players, Players::EachPlayer) =>
+            {
+                Ok(RuleKind::PreventDamageBy)
+            }
             // A resolving effect may also change a rule for the player it targets or the one an
             // event named: "Target player can't gain life for the rest of the game", "that
             // player can't gain life for the rest of the game".

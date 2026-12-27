@@ -367,6 +367,7 @@ impl<L: Layout> Prevented<L> {
             }
             ShieldFilter::Any
             | ShieldFilter::Source(_)
+            | ShieldFilter::FromObject(_)
             | ShieldFilter::Permanents(_)
             | ShieldFilter::Sources(_) => return Ok(()),
         };

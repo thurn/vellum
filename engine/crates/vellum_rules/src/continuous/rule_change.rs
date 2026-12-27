@@ -57,8 +57,9 @@ mod umbra;
 mod zone;
 
 use composed::accepts_composed;
+pub(crate) use conditions::maker_of;
 use conditions::own_condition_holds_against;
-pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition_holds};
+pub(super) use conditions::{any_maker_holds, in_a_scene, own_condition_holds};
 
 pub(crate) use blocking::{can_block_any_number, cant_block};
 pub(crate) use cast_limit::{

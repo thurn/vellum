@@ -129,7 +129,12 @@ impl Effect {
                 }
                 ToneAcc::None
             }
-            Effect::PreventDamage { to, then, .. } => prevention::tone(to, then.is_some(), target),
+            Effect::PreventDamage {
+                to,
+                prevention,
+                then,
+                ..
+            } => prevention::tone(to, prevention, then.is_some(), target),
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }
             | Effect::DistributeCountersBy { objects, kind, .. }

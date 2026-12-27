@@ -86,7 +86,7 @@ pub(in crate::continuous) fn any_maker_holds<L: Layout>(
 /// The static ability of the permanent in `slot` that makes the rule change `id`, and its
 /// place among the permanent's abilities: one of the face that is up, of a card under a merged
 /// permanent, or granted to it ([`State::abilities`]).
-pub(in crate::continuous) fn maker_of<L: Layout>(
+pub(crate) fn maker_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

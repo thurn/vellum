@@ -1,7 +1,7 @@
 //! Damage prevention terms for [`crate::Effect::PreventDamage`].
 
 use crate::effect::operands::Operands;
-use crate::effect::{Amount, Recipients};
+use crate::effect::{Amount, Objects, Recipients};
 
 /// How much damage a prevention shield prevents
 /// ([`crate::Effect::PreventDamage`]).
@@ -39,13 +39,22 @@ pub enum Prevention {
     /// controller begins and not only for this turn (see CR 611.2a)
     /// ([`crate::effect::build::prevent_all_damage_until_your_next_turn`]).
     AllUntilYourNextTurn,
+    /// All damage this turn from the object(s) named by `Objects` to `to`
+    /// ([`crate::effect::build::prevent_from_to`]). Both source and recipient identities are
+    /// captured when the shield is created (see CR 615.1a).
+    AllFrom(Objects),
 }
 
 impl Prevention {
-    /// The expressions of a prevention of damage to or by `to`: those of `to`, and the amount.
-    pub(in crate::effect) const fn operands(self, to: &Recipients) -> Operands<'_> {
+    /// The expressions of a prevention of damage to or by `to`: those of `to`, and the amount
+    /// or source objects.
+    pub(in crate::effect) const fn operands<'a>(&'a self, to: &'a Recipients) -> Operands<'a> {
         match self {
             Prevention::NextAmount(amount) => to.operands().amount(amount),
+            Prevention::AllFrom(source) => Operands {
+                to: Some(source),
+                ..to.operands()
+            },
             Prevention::All
             | Prevention::NextTime
             | Prevention::NextTimeThisCombat

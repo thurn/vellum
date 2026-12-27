@@ -269,6 +269,24 @@ pub const fn prevent_all_damage(permanents: Objects) -> Effect {
     }
 }
 
+/// "Prevent all damage that would be dealt to [recipient] by [source] this turn"
+/// ([`Prevention::AllFrom`]), as Stonewise Fortifier says. Both identities are captured when the
+/// shield is created (see [CR 615.1a]), so it prevents repeated combat and noncombat hits from
+/// that source to that recipient only, never damage from another source or after either changes
+/// zones.
+///
+/// [CR 615.1a]: https://yawgatog.com/resources/magic-rules/#R6151a
+pub const fn prevent_from_to(source: Objects, recipient: Objects) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Permanents(recipient),
+        prevention: Prevention::AllFrom(source),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// "Prevent all damage that would be dealt to you and [permanents] this turn by [sources]"
 /// ([`Prevention::AllFromSources`]), as Eerie Interference says. Nothing is chosen: `sources` is
 /// read each time a source would deal damage, so it covers one that arrives later, as

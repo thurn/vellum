@@ -88,6 +88,7 @@ impl Ctx {
     ) -> Option<(String, usize)> {
         self.umbra_armor_otherwise(abilities)
             .or_else(|| self.attached_or_otherwise(abilities))
+            .or_else(|| self.attached_or_prevent(abilities))
             .or_else(|| self.attached_by_turn(abilities))
     }
 
@@ -186,6 +187,39 @@ impl Ctx {
                 format!("otherwise, it{has} and{ruled}"),
             ]),
             3,
+        ))
+    }
+
+    /// "Enchanted creature has double strike as long as it's an enchantment. Otherwise, prevent
+    /// all damage that would be dealt by enchanted creature.": a static ability under a condition
+    /// on the attached creature, and a rule change preventing its damage under the opposite
+    /// condition.
+    fn attached_or_prevent(&mut self, abilities: &[crate::Ability]) -> Option<(String, usize)> {
+        let [while_it_is, otherwise, ..] = abilities else {
+            return None;
+        };
+        let first = while_it_is.layer()?;
+        let rule = otherwise.rule()?;
+        let condition = first.condition?;
+        if !matches!(condition, Condition::Is(Objects::AttachedTo, _))
+            || first.affected != Objects::AttachedTo
+            || !matches!(rule.what, Governed::PreventDamageBy { .. })
+            || rule.when != crate::continuous::When::AsUsual
+            || !matches!(otherwise.condition(), Some(Condition::Not(c)) if **c == condition)
+        {
+            return None;
+        }
+        let who = self.objects(Objects::AttachedTo);
+        let is = self.condition(condition);
+        let is = is.strip_prefix(&who)?.strip_prefix(" is ")?;
+        let gets = self.layered(first);
+        let prevents = self.rule_change(rule);
+        Some((
+            super::abilities::sentences(&[
+                format!("{gets} as long as it's {is}"),
+                format!("otherwise, {prevents}"),
+            ]),
+            2,
         ))
     }
 

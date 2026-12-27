@@ -130,6 +130,8 @@ pub enum RuleKind {
     BlockAnyNumber,
     /// Damage can't be prevented (see CR 615.12).
     CantPreventDamage,
+    /// Prevent all damage that would be dealt by matching sources (see CR 615.1a).
+    PreventDamageBy,
     /// The affected players skip a named step (see CR 500.11).
     SkipStep,
     /// The permanent with this ability, or one an effect names, stays tapped during its

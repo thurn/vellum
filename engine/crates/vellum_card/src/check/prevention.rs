@@ -69,46 +69,18 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     match effect {
         Effect::PreventDamage {
+            prevention: Prevention::AllFrom(_),
+            ..
+        } => all_from(effect),
+        Effect::PreventDamage {
             prevention: Prevention::AllFromOthersToYouAndYours,
             ..
         } => linked(scope, effect),
         // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
         Effect::PreventDamage {
-            to,
             prevention: Prevention::AllFromSources | Prevention::AllFromAnySource,
-            from,
-            side,
-            then,
             ..
-        } => {
-            let yours = matches!(
-                to,
-                Recipients::Players(Players::You)
-                    | Recipients::Permanents(Objects::All {
-                        zone: Zone::Battlefield,
-                        ..
-                    })
-                    | Recipients::Both(
-                        Players::You,
-                        Objects::All {
-                            zone: Zone::Battlefield,
-                            ..
-                        }
-                    )
-            );
-            match from {
-                Some(from) if yours && matches!(side, PreventSide::To) && then.is_none() => {
-                    if from.needs_a_resolution() {
-                        Err(Malformed::ShieldFilter)
-                    } else {
-                        Ok(())
-                    }
-                }
-                _ => Err(Malformed::NotYet(
-                    "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter",
-                )),
-            }
-        }
+        } => all_from_sources(effect),
         Effect::PreventDamage {
             to:
                 Recipients::Permanents(Objects::InZoneOf { filter, .. })
@@ -168,6 +140,70 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         )) if matches!(prompt.purpose, Purpose::ChooseOfColor) => Ok(()),
         Effect::ForEachColor(_) => Err(Malformed::ForEachColor),
         _ => Ok(()),
+    }
+}
+
+/// [`Prevention::AllFrom`] prevents all damage from named objects to permanents with no filter or
+/// rider.
+const fn all_from(effect: &Effect) -> Checked {
+    if matches!(
+        effect,
+        Effect::PreventDamage {
+            to: Recipients::Permanents(_),
+            prevention: Prevention::AllFrom(_),
+            from: None,
+            side: PreventSide::To,
+            combat_only: false,
+            then: None,
+        }
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "`Prevention::AllFrom` must prevent all damage to permanents with no `from` filter or rider",
+        ))
+    }
+}
+
+/// [`Prevention::AllFromSources`] and [`Prevention::AllFromAnySource`] shield you and the
+/// permanents of a filter, with a `from` filter that needs no resolution.
+const fn all_from_sources(effect: &Effect) -> Checked {
+    let Effect::PreventDamage {
+        to,
+        from,
+        side,
+        then,
+        ..
+    } = effect
+    else {
+        return Ok(());
+    };
+    let yours = matches!(
+        to,
+        Recipients::Players(Players::You)
+            | Recipients::Permanents(Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            })
+            | Recipients::Both(
+                Players::You,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }
+            )
+    );
+    match from {
+        Some(from) if yours && matches!(side, PreventSide::To) && then.is_none() => {
+            if from.needs_a_resolution() {
+                Err(Malformed::ShieldFilter)
+            } else {
+                Ok(())
+            }
+        }
+        _ => Err(Malformed::NotYet(
+            "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter",
+        )),
     }
 }
 

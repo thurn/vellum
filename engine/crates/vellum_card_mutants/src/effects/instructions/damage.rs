@@ -92,7 +92,8 @@ pub(super) fn preventing(
         }
     }
     let preventions = match prevention {
-        Prevention::AllFromSources
+        Prevention::AllFrom(_)
+        | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::NextTimeThisCombat => Vec::new(),

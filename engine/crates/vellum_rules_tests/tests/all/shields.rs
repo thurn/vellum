@@ -5,12 +5,14 @@
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
 use vellum_card::effect::build::{
-    deals_prevented_damage, destroy, prevent_next_amount_then, target,
+    damage_from, deals_prevented_damage, destroy, exchange_control, exile, prevent_from_to,
+    prevent_next_amount_then, return_to_battlefield, sequence, target, this,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Effect, Face, Filter, Governed, Keywords, ManaCost, Players, Purpose,
-    Recipients, Replacement, RuleChange, Subtype, SubtypeWords, Subtypes, TargetSpec, Types, When,
+    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, ManaCost, Objects,
+    Players, Purpose, Recipients, Replacement, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes,
+    TargetSpec, Types, When,
 };
 use vellum_kernel::format::Format;
 
@@ -113,6 +115,62 @@ static LIMIT_TWO: CardDef = card(
         .abilities(&[Ability::rule_change(&TWO)])],
 );
 
+/// A 3/3 with "{0}: Prevent all damage that would be dealt to this creature by target creature
+/// this turn."
+static FORTIFIER: CardDef = card(
+    "Test Fortifier",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::creature())
+            .effect(&prevent_from_to(target(), this()))],
+        ..FREE
+    }],
+);
+/// A 2/2 with "{0}: This creature deals 2 damage to any target." and "{0}: This creature deals
+/// 2 damage to any target and the damage can't be prevented."
+static PINGER: CardDef = card(
+    "Test Pinger",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::any_target())
+                .effect(&damage_from(
+                    this(),
+                    &Recipients::target(vellum_card::SpecIx::new(0)),
+                    Amount::Fixed(2),
+                )),
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::any_target())
+                .effect(&Effect::DealDamageUnpreventable {
+                    to: Recipients::target(vellum_card::SpecIx::new(0)),
+                    amount: Amount::Fixed(2),
+                }),
+        ],
+        ..FREE
+    }],
+);
+static SWAP: CardDef = card(
+    "Test Swap",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .targeting(&[TargetSpec::creature(), TargetSpec::creature()])
+        .effect(&exchange_control(target(), Objects::Target(SpecIx::new(1))))])],
+);
+static FLICKER: CardDef = card(
+    "Test Flicker",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            exile(target()),
+            return_to_battlefield(Objects::Those),
+        ]))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -123,10 +181,14 @@ static CARDS: CardTable = CardTable::new(&[
     &RELIC,
     &LIMIT_ONE,
     &LIMIT_TWO,
+    &FORTIFIER,
+    &PINGER,
+    &SWAP,
+    &FLICKER,
 ]);
 
 const DECK: &[(u8, &str)] = &[
-    (30, LAND.name),
+    (22, LAND.name),
     (2, BEAR.name),
     (2, ETERNAL_UMBRA.name),
     (2, REMOVAL.name),
@@ -135,6 +197,10 @@ const DECK: &[(u8, &str)] = &[
     (4, RELIC.name),
     (2, LIMIT_ONE.name),
     (2, LIMIT_TWO.name),
+    (2, FORTIFIER.name),
+    (4, PINGER.name),
+    (2, SWAP.name),
+    (2, FLICKER.name),
 ];
 
 fn game() -> Game {
@@ -277,5 +343,142 @@ fn a_shield_prevents_damage_with_its_spells_second_target_gone() {
         for player in [me, them] {
             assert_eq!(g.s.player(player).life(), 20);
         }
+    }
+}
+
+/// `prevent_from_to` prevents repeated hits from the targeted source to the shielded permanent
+/// only, never damage to its controller, from another source, after a zone change, or when
+/// unpreventable, and persists across a control change.
+#[test]
+fn prevent_from_to_scopes_to_source_and_recipient_identities() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let fortifier = g.give(me, FORTIFIER.name, Zone::Battlefield);
+    let pinger = g.give(them, PINGER.name, Zone::Battlefield);
+    let other = g.give(them, PINGER.name, Zone::Battlefield);
+    let blocker = g.give(them, BEAR.name, Zone::Battlefield);
+
+    // Shield fortifier from pinger.
+    g.pick(Opt::Activate {
+        slot: fortifier,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick_object(pinger);
+    g.pass_both();
+
+    // Repeated noncombat hits from pinger to fortifier are prevented.
+    for _ in 0..2 {
+        g.pick(Opt::Pass);
+        g.pick(Opt::Activate {
+            slot: pinger,
+            ability: crate::facade::card::ObjectAbility::own(0),
+        });
+        g.pick(Opt::Object(fortifier));
+        g.pass_both();
+        assert_eq!(g.s.object(fortifier).damage(), 0);
+    }
+
+    // Combat damage from blocker to fortifier is also prevented when fortifier attacks and blocker
+    // blocks it (blocker dies to fortifier's 3 power, fortifier takes 0).
+    g.pick(Opt::Activate {
+        slot: fortifier,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick_object(blocker);
+    g.pass_both();
+    g.at(me, crate::facade::TurnStep::BeginningOfCombat);
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == crate::facade::TurnStep::PostcombatMain {
+            break;
+        }
+        match d.kind {
+            DecisionKind::Priority => g.pick(Opt::Pass),
+            DecisionKind::Attacker if g.s.object(fortifier).is_attacking() => g.pick(Opt::Done),
+            DecisionKind::Attacker => g.pick(Opt::attack(fortifier)),
+            DecisionKind::Blocker if g.s.object(blocker).is_blocking() => g.pick(Opt::Done),
+            DecisionKind::Blocker => g.pick(Opt::Block(blocker)),
+            _ => g.choose(Choice(0)),
+        }
+    }
+    assert_eq!(g.s.object(fortifier).damage(), 0, "combat damage prevented");
+    assert_eq!(g.s.object(blocker).zone(), Zone::Graveyard);
+
+    // Damage from pinger to fortifier's controller is NOT prevented.
+    g.pick(Opt::Pass);
+    g.pick(Opt::Activate {
+        slot: pinger,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Player(me));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 18);
+
+    // Damage from another source to fortifier is NOT prevented.
+    g.pick(Opt::Pass);
+    g.pick(Opt::Activate {
+        slot: other,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Object(fortifier));
+    g.pass_both();
+    assert_eq!(g.s.object(fortifier).damage(), 2);
+
+    // Control change of both source and recipient does not break the shield.
+    let swap = g.give(me, SWAP.name, Zone::Hand);
+    g.pick(cast(swap));
+    g.pick_object(pinger);
+    g.pick_object(fortifier);
+    g.pass_both();
+    g.pick(Opt::Activate {
+        slot: pinger,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Object(fortifier));
+    g.pass_both();
+    assert_eq!(g.s.object(fortifier).damage(), 2);
+
+    // Unpreventable damage from pinger to fortifier IS dealt (killing the 3/3 with 2+2=4).
+    g.pick(Opt::Activate {
+        slot: pinger,
+        ability: crate::facade::card::ObjectAbility::own(1),
+    });
+    g.pick(Opt::Object(fortifier));
+    g.pass_both();
+    g.decide();
+    assert_eq!(g.s.object(fortifier).zone(), Zone::Graveyard);
+}
+
+/// Flickering either the source or recipient ends the `prevent_from_to` shield because both
+/// identities are captured at resolution (CR 400.7).
+#[test]
+fn prevent_from_to_does_not_survive_zone_change() {
+    for flicker_source in [false, true] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let fortifier = g.give(me, FORTIFIER.name, Zone::Battlefield);
+        let pinger = g.give(them, PINGER.name, Zone::Battlefield);
+
+        g.pick(Opt::Activate {
+            slot: fortifier,
+            ability: crate::facade::card::ObjectAbility::own(0),
+        });
+        g.pick_object(pinger);
+        g.pass_both();
+
+        let flicker = g.give(me, FLICKER.name, Zone::Hand);
+        g.pick(cast(flicker));
+        g.pick_object(if flicker_source { pinger } else { fortifier });
+        g.pass_both();
+
+        // After a zone change, pinger's damage to fortifier is no longer prevented.
+        g.pick(Opt::Pass);
+        g.pick(Opt::Activate {
+            slot: pinger,
+            ability: crate::facade::card::ObjectAbility::own(0),
+        });
+        g.pick(Opt::Object(fortifier));
+        g.pass_both();
+        assert_eq!(g.s.object(fortifier).damage(), 2);
     }
 }

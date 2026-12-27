@@ -32,6 +32,7 @@ impl RuleKind {
                 | RuleKind::GrantMadness
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
+                | RuleKind::PreventDamageBy
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::SpendAnyTypeToCast

@@ -142,6 +142,72 @@ static VOW: CardDef = card(
         &change_rule(&PROTECTED, Duration::UntilYourNextTurn),
     )])],
 );
+/// "Enchanted creature has double strike as long as it's an enchantment. Otherwise, prevent all
+/// damage that would be dealt by enchanted creature."
+const IS_ENCHANTMENT: Condition =
+    Condition::Is(Objects::AttachedTo, Filter::Types(Types::ENCHANTMENT));
+const NOT_ENCHANTMENT: Condition = Condition::Not(&IS_ENCHANTMENT);
+static ARMAMENT: CardDef = card(
+    "Test Armament",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[
+            vellum_card::Subtype::Aura,
+        ])),
+        abilities: &[
+            Ability::spell().target(&TargetSpec::creature()),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::AttachedTo,
+                condition: Some(IS_ENCHANTMENT),
+                modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+            }),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachPlayer,
+                what: Governed::PreventDamageBy {
+                    combat_only: false,
+                    source: Filter::OneOf(&Objects::AttachedTo),
+                },
+                when: When::AsUsual,
+            })
+            .only_if(&NOT_ENCHANTMENT),
+        ],
+        ..Face::EMPTY
+    }],
+);
+static ENCHANTMENT_BEAR: CardDef = card(
+    "Test Enchantment Bear",
+    &[Face {
+        types: Types::ENCHANTMENT.union(Types::CREATURE),
+        power: Some(2),
+        toughness: Some(2),
+        ..Face::EMPTY
+    }],
+);
+/// "All permanents are enchantments in addition to their other types."
+static ENCHANTED_WORLD: CardDef = card(
+    "Test Enchanted World",
+    &[enchantment(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::All {
+            zone: CardZone::Battlefield,
+            filter: Filter::Any,
+        },
+        condition: None,
+        modifications: &[Modification::AddTypes(Types::ENCHANTMENT)],
+    })])],
+);
+/// "Creatures become creatures (losing other card types)."
+static STRIP_ENCHANTMENT: CardDef = card(
+    "Test Strip Enchantment",
+    &[enchantment(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::All {
+            zone: CardZone::Battlefield,
+            filter: Filter::Types(Types::CREATURE),
+        },
+        condition: None,
+        modifications: &[Modification::SetTypes(Types::CREATURE)],
+    })])],
+);
+
 static BEAR: CardDef = card("Test Bear", &[creature(2, 2)]);
 static OGRE: CardDef = card("Test Ogre", &[creature(5, 5)]);
 /// A 2/6 with lifelink and "{0}: This creature fights target creature."
@@ -515,4 +581,125 @@ fn a_table_refuses_other_granted_replacements() {
             }),
         );
     }
+}
+
+fn attack_unblocked(g: &mut Game, attacker: Slot) {
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == TurnStep::PostcombatMain {
+            break;
+        }
+        match d.kind {
+            DecisionKind::Priority => g.pick(Opt::Pass),
+            DecisionKind::Attacker if g.s.object(attacker).is_attacking() => g.pick(Opt::Done),
+            DecisionKind::Attacker => g.pick(Opt::attack(attacker)),
+            DecisionKind::Blocker => g.pick(Opt::Done),
+            _ => g.choose(Choice(0)),
+        }
+    }
+}
+
+/// Conditional `Governed::PreventDamageBy` (`When::AsUsual`) prevents all damage dealt by a
+/// non-enchantment enchanted creature (to players and creatures, even with two Auras), switches
+/// dynamically when the creature's types change in either direction, and yields to "damage can't
+/// be prevented".
+#[test]
+fn conditional_prevent_damage_by_tracks_enchantment_type_changes() {
+    static CARDS: CardTable = CardTable::new(&[
+        &LAND,
+        &BEAR,
+        &ENCHANTMENT_BEAR,
+        &ARMAMENT,
+        &ENCHANTED_WORLD,
+        &STRIP_ENCHANTMENT,
+        &UNPREVENTABLE,
+        &HEALER,
+    ]);
+    const DECK: &[(u8, &str)] = &[
+        (22, LAND.name),
+        (2, BEAR.name),
+        (2, ENCHANTMENT_BEAR.name),
+        (4, ARMAMENT.name),
+        (2, ENCHANTED_WORLD.name),
+        (2, STRIP_ENCHANTMENT.name),
+        (2, UNPREVENTABLE.name),
+        (2, HEALER.name),
+    ];
+
+    // 1. Non-enchantment creature with two Armaments deals 0 combat damage to player and 0
+    // noncombat damage in a fight; once it becomes an enchantment, it gains double strike and
+    // deals full damage.
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let aura1 = g.give(g.me, ARMAMENT.name, Zone::Battlefield);
+    let aura2 = g.give(g.me, ARMAMENT.name, Zone::Battlefield);
+    g.s.board().attach(aura1, bear);
+    g.s.board().attach(aura2, bear);
+    let healer = g.give(g.them, HEALER.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert!(!g.s.keywords(&g.t, bear).contains(Keywords::DOUBLE_STRIKE));
+
+    attack_unblocked(&mut g, bear);
+    assert_eq!(g.s.player(g.them).life(), 20, "combat damage prevented");
+
+    // Noncombat fight damage from bear to healer is also prevented (healer takes 0).
+    g.main(g.them);
+    g.pick(Opt::Activate {
+        slot: healer,
+        ability: ObjectAbility::own(0),
+    });
+    g.pick_object(bear);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.object(healer).damage(), 0, "fight damage prevented");
+
+    // 2. Becoming an enchantment grants double strike and stops prevention.
+    let bear2 = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let aura3 = g.give(g.me, ARMAMENT.name, Zone::Battlefield);
+    g.s.board().attach(aura3, bear2);
+    g.give(g.me, ENCHANTED_WORLD.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert!(g.s.keywords(&g.t, bear2).contains(Keywords::DOUBLE_STRIKE));
+    let life_before = g.s.player(g.them).life();
+    attack_unblocked(&mut g, bear2);
+    assert_eq!(
+        g.s.player(g.them).life(),
+        life_before - 4,
+        "double strike deals 2 + 2 = 4"
+    );
+
+    // 3. Losing enchantment type revokes double strike and prevents damage.
+    let mut g2 = Game::with(&CARDS, DECK, Profile::EXACT);
+    let ebear = g2.give(g2.me, ENCHANTMENT_BEAR.name, Zone::Battlefield);
+    let aura = g2.give(g2.me, ARMAMENT.name, Zone::Battlefield);
+    g2.s.board().attach(aura, ebear);
+    refresh(&mut g2);
+    assert!(
+        g2.s.keywords(&g2.t, ebear)
+            .contains(Keywords::DOUBLE_STRIKE)
+    );
+    g2.give(g2.me, STRIP_ENCHANTMENT.name, Zone::Battlefield);
+    refresh(&mut g2);
+    assert!(
+        !g2.s
+            .keywords(&g2.t, ebear)
+            .contains(Keywords::DOUBLE_STRIKE)
+    );
+    attack_unblocked(&mut g2, ebear);
+    assert_eq!(
+        g2.s.player(g2.them).life(),
+        20,
+        "damage prevented after losing enchantment"
+    );
+
+    // 4. Unpreventable damage overrides the static prevention.
+    g2.s.board().set_tapped(ebear, false);
+    g2.give(g2.me, UNPREVENTABLE.name, Zone::Battlefield);
+    refresh(&mut g2);
+    attack_unblocked(&mut g2, ebear);
+    assert_eq!(
+        g2.s.player(g2.them).life(),
+        18,
+        "unpreventable damage dealt"
+    );
 }

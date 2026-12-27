@@ -37,6 +37,12 @@ pub enum ShieldFilter<L: Layout = Small> {
     Any,
     /// Damage from the source a player chose for it.
     Source(ChosenSource<L>),
+    /// Damage from this specific object to the shielded permanent: both identities were captured
+    /// when the shield was created (see [CR 615.1a]). No filter is rechecked (see CR 615.9, which
+    /// applies only to chosen sources with a property filter).
+    ///
+    /// [CR 615.1a]: https://yawgatog.com/resources/magic-rules/#R6151a
+    FromObject(ObjectRef<L>),
     /// Damage to the permanents a filter accepts as the damage would be dealt, and not the
     /// player the shield is on, whom the filter reads as "you": "Prevent all damage that would
     /// be dealt to creatures you control this turn." The effect changes no characteristics, so
@@ -78,9 +84,49 @@ impl<L: Layout> ShieldFilter<L> {
             Self::DealsToPlayer(rider) => Some((rider.spell, None)),
             Self::Any
             | Self::Source(_)
+            | Self::FromObject(_)
             | Self::Permanents(_)
             | Self::Sources(_)
             | Self::Then(_) => None,
+        }
+    }
+
+    fn relayout<M: Layout>(self) -> ShieldFilter<M> {
+        match self {
+            ShieldFilter::Any => ShieldFilter::Any,
+            ShieldFilter::Source(c) => ShieldFilter::Source(ChosenSource {
+                object: ObjectRef {
+                    slot: slot(c.object.slot),
+                    incarnation: c.object.incarnation,
+                },
+                chosen_by: c.chosen_by,
+            }),
+            ShieldFilter::FromObject(o) => ShieldFilter::FromObject(ObjectRef {
+                slot: slot(o.slot),
+                incarnation: o.incarnation,
+            }),
+            ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
+            ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
+            ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
+            ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
+            ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
+                spell: ObjectRef {
+                    slot: slot(rider.spell.slot),
+                    incarnation: rider.spell.incarnation,
+                },
+                player: rider.player,
+                face: rider.face,
+                ability: rider.ability,
+            }),
+            ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
+                by: rider.by.map(|by| ObjectRef {
+                    slot: slot(by.slot),
+                    incarnation: by.incarnation,
+                }),
+                face: rider.face,
+                ability: rider.ability,
+                you: rider.you,
+            }),
         }
     }
 }
@@ -352,40 +398,7 @@ impl<L: Layout> Relayout for Payload<L> {
             }) => Payload::Prevent(Shield {
                 limit: limit.relayout(),
                 scope,
-                filter: match filter {
-                    ShieldFilter::Any => ShieldFilter::Any,
-                    ShieldFilter::Source(c) => ShieldFilter::Source(ChosenSource {
-                        object: ObjectRef {
-                            slot: slot(c.object.slot),
-                            incarnation: c.object.incarnation,
-                        },
-                        chosen_by: c.chosen_by,
-                    }),
-                    ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
-                    ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
-                    ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
-                    ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
-                    ShieldFilter::DealsToPlayer(rider) => {
-                        ShieldFilter::DealsToPlayer(PlayerRider {
-                            spell: ObjectRef {
-                                slot: slot(rider.spell.slot),
-                                incarnation: rider.spell.incarnation,
-                            },
-                            player: rider.player,
-                            face: rider.face,
-                            ability: rider.ability,
-                        })
-                    }
-                    ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
-                        by: rider.by.map(|by| ObjectRef {
-                            slot: slot(by.slot),
-                            incarnation: by.incarnation,
-                        }),
-                        face: rider.face,
-                        ability: rider.ability,
-                        you: rider.you,
-                    }),
-                },
+                filter: filter.relayout(),
             }),
         }
     }
@@ -523,6 +536,7 @@ impl<L: Layout> State<L> {
                         }
                         ShieldFilter::Any
                         | ShieldFilter::Source(_)
+                        | ShieldFilter::FromObject(_)
                         | ShieldFilter::Sources(_)
                         | ShieldFilter::DealsTo(_)
                         | ShieldFilter::DealsToPlayer(_)
@@ -618,6 +632,12 @@ impl<L: Layout> ContinuousEffect<L> {
         }) = self.payload
         {
             Some(chosen.object)
+        } else if let Payload::Prevent(Shield {
+            filter: ShieldFilter::FromObject(source),
+            ..
+        }) = self.payload
+        {
+            Some(source)
         } else if let Payload::Prevent(Shield { filter, .. }) = self.payload {
             filter.dealing().and_then(|(_, target)| target)
         } else {

@@ -348,6 +348,12 @@ impl Ctx {
         } else {
             "damage"
         };
+        if let Prevention::AllFrom(source) = prevention {
+            return format!(
+                "prevent all {damage} that would be dealt to {subject} by {} this turn",
+                self.objects(source)
+            );
+        }
         if prevention == Prevention::AllFromSources {
             return self.prevention_by_all(to, subject, from, damage);
         }
@@ -409,8 +415,29 @@ impl Ctx {
             (_, Some(source)) => format!("would be {dealt} {subject} from {source}"),
             (_, None) => format!("would be {dealt} {subject}"),
         };
+        self.prevention_with_duration(
+            prevention,
+            side,
+            damage,
+            &subject,
+            &event,
+            source.as_deref(),
+        )
+    }
+
+    /// Finishes a prevention clause with its amount and duration wording.
+    fn prevention_with_duration(
+        &mut self,
+        prevention: Prevention,
+        side: PreventSide,
+        damage: &str,
+        subject: &str,
+        event: &str,
+        source: Option<&str>,
+    ) -> String {
         match prevention {
             Prevention::All
+            | Prevention::AllFrom(_)
             | Prevention::AllFromSources
             | Prevention::AllFromAnySource
             | Prevention::AllFromOthersToYouAndYours => {
@@ -429,7 +456,7 @@ impl Ctx {
                 format!("prevent the next X {damage} that {event} this turn{x}")
             }
             Prevention::NextTime if side == PreventSide::To => {
-                let source = source.as_deref().unwrap_or("a source");
+                let source = source.unwrap_or("a source");
                 format!(
                     "the next time {source} would deal {damage} to {subject} this turn, prevent that \
                      damage"
