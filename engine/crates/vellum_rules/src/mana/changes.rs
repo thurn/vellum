@@ -430,7 +430,8 @@ fn active<'a, L: Layout>(
             }
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-            | ManaChange::AddsChosenColor { source: filter } => filter,
+            | ManaChange::AddsChosenColor { source: filter }
+            | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => filter,
             ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
@@ -464,7 +465,8 @@ fn active<'a, L: Layout>(
                 }
                 | ManaChange::Multiplies { tapped: filter, .. }
                 | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-                | ManaChange::AddsChosenColor { source: filter } => {
+                | ManaChange::AddsChosenColor { source: filter }
+                | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     TapMatcher::Filter(filter, s.words_of(slot))
                 }
                 ManaChange::Adds {
@@ -534,7 +536,8 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                 };
                 added::record_added(&mut out, added, produced)?;
             }
-            ManaChange::AddsChosenColor { .. } => {
+            ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. } => {
                 if let Some(color) = change.source.and_then(|src| super::chosen_color(s, src)) {
                     added::record_added(&mut out, Added::Of(ManaSet::one(color)), Some(color))?;
                 }

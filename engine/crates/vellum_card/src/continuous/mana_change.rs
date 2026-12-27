@@ -43,6 +43,14 @@ pub enum ManaChange {
     ///
     /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
     AddsChosenColor { source: Filter },
+    /// "Whenever [tapped] is tapped for mana of the chosen color, its controller adds an additional
+    /// one mana of that color", as Gauntlet of Power says of a basic land: the color is the one the
+    /// change's source chose as it entered, and the permanent may be any player's, who adds the
+    /// mana. It triggers once for each tap that makes some mana of that color ([CR 106.12a]), and
+    /// never for a mana ability without {T} in its cost.
+    ///
+    /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+    AddsWhenTappedForChosenColor { tapped: Filter },
     /// A matching land tapped for at least `min_amount` mana produces `replacement` instead.
     ReplaceIfAtLeast {
         tapped: Filter,
@@ -92,7 +100,8 @@ impl ManaChange {
             }
             | ManaChange::Multiplies { tapped: filter, .. }
             | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-            | ManaChange::AddsChosenColor { source: filter } => Some(filter),
+            | ManaChange::AddsChosenColor { source: filter }
+            | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => Some(filter),
             ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
@@ -111,6 +120,7 @@ impl ManaChange {
             } => matches!(added, Added::Of(mana) if mana.colors == 1 << color.index()),
             ManaChange::Adds { produced: None, .. }
             | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => true,
         }

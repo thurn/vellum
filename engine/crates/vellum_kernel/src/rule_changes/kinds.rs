@@ -184,6 +184,7 @@ impl RuleKind {
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
                 | RuleKind::ReachAgainst
+                | RuleKind::BlocksShadow
                 | RuleKind::AttackCostPart
         )
     }
@@ -191,7 +192,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 17] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 18] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -209,6 +210,7 @@ impl RuleKind {
         RuleKind::AttackCostPart,
         RuleKind::CombatCostOn,
         RuleKind::ReachAgainst,
+        RuleKind::BlocksShadow,
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent
@@ -244,6 +246,7 @@ impl RuleKind {
                     | RuleKind::MustAttackYouOrPlaneswalkers
                     | RuleKind::AttackCostPart
                     | RuleKind::ReachAgainst
+                    | RuleKind::BlocksShadow
             ))
     }
 
@@ -271,6 +274,7 @@ impl RuleKind {
                 | RuleKind::CantBeTargeted
                 | RuleKind::CantSearchLibraries
                 | RuleKind::ReachAgainst
+                | RuleKind::BlocksShadow
         )
     }
 }

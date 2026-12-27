@@ -479,6 +479,9 @@ pub enum Rewrite {
     /// The player who would be dealt the damage ([`Replaced::Damage`]) mills that many cards
     /// instead. It prevents nothing, so it applies to damage that can't be prevented too.
     InsteadDamagedPlayerMills,
+    /// The controller of the permanent that would be dealt the damage ([`Replaced::DamageToThis`])
+    /// sacrifices that many permanents instead ([`Replacement::damage_to_this_sacrifices`]).
+    InsteadSacrificePermanents,
     /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
     /// still dealt.
     LeaveOneLoyalty,

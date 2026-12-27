@@ -565,7 +565,8 @@ fn kinds(
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)
-                | Rewrite::PreventAndSourceControllerDraws,
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::InsteadSacrificePermanents,
             )
             | (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(_))
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
@@ -783,6 +784,7 @@ fn kinds(
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadSacrificePermanents
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)

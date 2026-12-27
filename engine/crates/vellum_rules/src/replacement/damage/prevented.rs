@@ -12,7 +12,8 @@
 //! amount ([`ShieldFilter::Then`]). The counters that an ability puts instead of damage, which it
 //! does not prevent ([`Rewrite::AsCounters`]), are kept and put with these. So are the life, the
 //! counters on what would be dealt the damage and the tokens that an ability gives for each 1
-//! damage it prevented ([`Follows`]).
+//! damage it prevented ([`Follows`]), and the sacrifices that replace damage
+//! ([`Rewrite::InsteadSacrificePermanents`]).
 //!
 //! [`ShieldFilter::Then`]: crate::state::ShieldFilter::Then
 //!
@@ -49,10 +50,7 @@ use crate::table::GameTable;
 use crate::zones::counters;
 
 mod follow_ups;
-use follow_ups::{
-    create_tokens, deal_prevented, exile_from_graveyard, exile_top, gain_life, offer_damage,
-    sources_draw, spread_counters,
-};
+use follow_ups::{follow_up, sacrifices, sources_draw, spread_counters};
 
 use super::Follows;
 
@@ -120,6 +118,8 @@ enum Then<L: Layout> {
     ExileTop(PlayerSet),
     /// These players each exile that many cards of their choice from their graveyard.
     ExileFromGraveyard(PlayerSet),
+    /// The permanent's controller sacrifices that many permanents.
+    Sacrifice,
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
     /// This player, who controls the source of the damage, draws that many.
@@ -175,10 +175,12 @@ pub(crate) struct Prevented<L: Layout> {
     tokens: u64,
     /// The tokens of that stack that deal the amount being replaced together, or 1.
     together: u64,
+    /// How many triggered abilities waited for the stack before the damage.
+    waiting: usize,
 }
 
 impl<L: Layout> Prevented<L> {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(s: &State<L>) -> Self {
         Self {
             rows: Default::default(),
             cards: Default::default(),
@@ -186,6 +188,7 @@ impl<L: Layout> Prevented<L> {
             parted: Vec::new(),
             tokens: 1,
             together: 1,
+            waiting: s.triggers().len(),
         }
     }
 
@@ -196,7 +199,7 @@ impl<L: Layout> Prevented<L> {
         (s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
             || s.has_prevention_shields())
-        .then(Self::new)
+        .then(|| Self::new(s))
     }
 
     /// Counts the damage prevented from now on once for each of `tokens`, which one replacement of
@@ -445,6 +448,25 @@ impl<L: Layout> Prevented<L> {
         self.then(by, ability, Then::Draw(player), amount)
     }
 
+    /// Adds `amount` damage that `ability` of the permanent `by` replaced, for its controller to
+    /// sacrifice that many permanents. Damage other than combat damage is dealt to each token of a
+    /// stack, each of which replaces its own, as in [`reflexive`].
+    pub(super) fn sacrifice(
+        &mut self,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
+        (amount, combat): (L::Count, bool),
+    ) -> Result<(), Full> {
+        let s = game.state();
+        let dealt = if combat { 1 } else { s.multiplicity(by) };
+        let amount = amount.to_u64().checked_mul(dealt);
+        let amount = amount
+            .and_then(L::Count::try_from_u64)
+            .ok_or_else(Full::here)?;
+        let by = (s.object_ref(by), s.controller(by));
+        self.then(by, ability, Then::Sacrifice, amount)
+    }
+
     /// Adds `amount` damage that `ability` of the permanent `by` prevented, for the reflexive
     /// ability at `then` of the same face to trigger once for all of it.
     pub(super) fn trigger(
@@ -674,80 +696,13 @@ impl<L: Layout> Prevented<L> {
             };
             trigger_for(game, &cards, on, times)?;
         }
+        sacrifices(game, self.cards.as_slice(), self.waiting)?;
         for cards in self.cards.iter().flatten() {
             follow_up(game, cards)?;
         }
         // In turn order across every ability.
         sources_draw(game, self.cards.as_slice())
     }
-}
-
-/// Carries out what follows for the damage that one ability or shield prevented.
-fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), Full> {
-    if let Then::Trigger(on, times) = cards.then {
-        trigger_for(game, cards, on, times)?;
-        return Ok(());
-    }
-    if let Then::Offer(_, on, target) = cards.then {
-        offer_damage(game, cards, on, target)?;
-        return Ok(());
-    }
-    if let Then::Deal(_, on, to) = cards.then {
-        deal_prevented(game, cards, on, to)?;
-        return Ok(());
-    }
-    if let Then::GainLife = cards.then {
-        gain_life(game, cards)?;
-        return Ok(());
-    }
-    if let Then::Create(token) = cards.then {
-        create_tokens(game, cards, token)?;
-        return Ok(());
-    }
-    if let Then::CarryOut(on) = cards.then {
-        carry_out(game, cards, on)?;
-        return Ok(());
-    }
-    for player in game.state.players_in_turn_order(game.state.players()) {
-        let times = match cards.then {
-            Then::Mill(players) | Then::ExileTop(players) | Then::ExileFromGraveyard(players) => {
-                u8::from(players.contains(player))
-            }
-            Then::BothDraw(that) => u8::from(player == cards.you) + u8::from(player == that),
-            Then::Trigger(..)
-            | Then::CarryOut(_)
-            | Then::GainLife
-            | Then::Create(_)
-            | Then::Offer(..)
-            | Then::Deal(..)
-            | Then::Draw(_) => 0,
-        };
-        for _ in 0..times {
-            if let Some(by) = cards.by {
-                game.sink.enter_source(|| by);
-            }
-            let done = match cards.then {
-                Then::Mill(_) => crate::actions::mill::mill(game, player, cards.amount).map(|_| ()),
-                Then::ExileTop(_) => exile_top(game, player, cards.amount),
-                Then::ExileFromGraveyard(_) => {
-                    exile_from_graveyard(game, cards.by, player, cards.amount)
-                }
-                Then::BothDraw(_)
-                | Then::Draw(_)
-                | Then::Trigger(..)
-                | Then::CarryOut(_)
-                | Then::GainLife
-                | Then::Create(_)
-                | Then::Offer(..)
-                | Then::Deal(..) => crate::zones::drawing::draw(game, player, cards.amount),
-            };
-            if cards.by.is_some() {
-                game.sink.leave();
-            }
-            done?;
-        }
-    }
-    Ok(())
 }
 
 /// The reflexive ability at `then` of the face whose `ability` the permanent in `by` applied to

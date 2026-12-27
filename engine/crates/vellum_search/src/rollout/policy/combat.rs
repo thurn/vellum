@@ -90,7 +90,9 @@ impl<L: Layout> Policy<'_, L> {
         let has = |slot: L::Slot, k: Keywords| self.obs.derived(slot).keywords.intersects(k);
         (has(attacker, Keywords::FLYING) && !has(blocker, Keywords::FLYING.union(Keywords::REACH)))
             || (self.t.can(Capability::Shadow)
-                && has(attacker, Keywords::SHADOW) != has(blocker, Keywords::SHADOW))
+                && (has(attacker, Keywords::SHADOW)
+                    && !vellum_engine::blocks_shadow(self.obs.shown(), self.t, blocker))
+                    != has(blocker, Keywords::SHADOW))
             || (has(attacker, Self::RESTRICTS_BLOCKERS)
                 && self.t.can(Capability::CombatRequirements)
                 && self.restricts_blocker(attacker, blocker))

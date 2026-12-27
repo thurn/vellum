@@ -88,6 +88,7 @@ impl Count {
             | Rewrite::PreventAndRemoveOneCounter(_)
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
+            | Rewrite::InsteadSacrificePermanents
             | Rewrite::PreventAndRemoveCounters(..)
             | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventAndTrigger(_)

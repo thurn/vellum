@@ -330,6 +330,10 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 .chain([("no reach".to_owned(), G::BlockAdditional(blockers, 1))])
                 .collect()
         }
+        // Another block instead of one of a creature with shadow.
+        G::BlocksShadow(blockers) => {
+            vec![("no shadow".to_owned(), G::BlockAdditional(blockers, 1))]
+        }
         G::AttackDespiteDefender(o) => {
             let mut out = vec![(
                 "blocked by at least two".to_owned(),

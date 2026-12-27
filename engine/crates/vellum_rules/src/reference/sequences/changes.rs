@@ -113,6 +113,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             }
             ManaChange::Adds { .. }
             | ManaChange::AddsChosenColor { .. }
+            | ManaChange::AddsWhenTappedForChosenColor { .. }
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => {}
         }
@@ -146,10 +147,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                         record(added, produced, Some(source_slot))?;
                     }
                 }
-                ManaChange::AddsChosenColor { source } => {
+                // The first is about the taps of its source's controller, the second about any
+                // player's.
+                ManaChange::AddsChosenColor { source: filter }
+                | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     let words = s.words_of(source_slot);
-                    if tapped_controller == source_controller
-                        && source.matches(s, t, slot, source_controller, &words)
+                    let any = matches!(change, ManaChange::AddsWhenTappedForChosenColor { .. });
+                    if (any || tapped_controller == source_controller)
+                        && filter.matches(s, t, slot, source_controller, &words)
                         && let Some(color) = crate::mana::chosen_color(s, source_slot)
                     {
                         record(

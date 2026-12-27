@@ -165,7 +165,8 @@ impl Effect {
                 }
                 | crate::ManaChange::Multiplies { tapped: filter, .. }
                 | crate::ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-                | crate::ManaChange::AddsChosenColor { source: filter } => {
+                | crate::ManaChange::AddsChosenColor { source: filter }
+                | crate::ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                     Operands::NONE.filter(Some(filter))
                 }
                 crate::ManaChange::Adds {

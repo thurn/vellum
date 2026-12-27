@@ -34,7 +34,8 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)
-                | Rewrite::PreventAndSourceControllerDraws),
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::InsteadSacrificePermanents),
         } if slot == to.slot
             && a.kind() == AbilityKind::Replacement
             && (replaces == Replaced::DamageToThis || (!combat && preventable)) =>
@@ -60,7 +61,8 @@ pub(super) fn of<'a, L: Layout>(
 /// remove them or trigger. With `prevents` unset the damage can't be prevented: the counters are
 /// put or removed all the same (see CR 615.12), but nothing triggers "when damage is prevented
 /// this way". An ability that counts only the damage "prevented this way", of noncombat damage
-/// ([`Replaced::NoncombatDamageToThis`]), counts none of that and so isn't offered.
+/// ([`Replaced::NoncombatDamageToThis`]), counts none of that and so isn't offered. One that has
+/// permanents sacrificed instead of the damage prevents nothing, so it is offered either way.
 #[cold]
 #[inline(never)]
 pub(in super::super) fn candidates<L: Layout>(
@@ -98,6 +100,8 @@ pub(in super::super) fn candidates<L: Layout>(
         } else if let (Rewrite::PreventAndSourceControllerDraws, true) = (rewrite, prevents) {
             // As many as the damage prevented this way, which is none of what can't be prevented.
             Change::PreventForSourceDraw
+        } else if rewrite == Rewrite::InsteadSacrificePermanents {
+            Change::InsteadSacrifice
         } else {
             continue;
         };

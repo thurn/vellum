@@ -139,7 +139,9 @@ pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
 }
 
 /// Whether damage dealt to `player` now may ask which cards to exile from their graveyard for its
-/// prevention ([`vellum_card::Rewrite::PreventAndExileFromGraveyard`]). An action that pays with a
+/// prevention ([`vellum_card::Rewrite::PreventAndExileFromGraveyard`]), or, once redirected to a
+/// permanent, which permanents to sacrifice instead of it
+/// ([`vellum_card::Rewrite::InsteadSacrificePermanents`]). An action that pays with a
 /// mana ability that damages its controller then runs where it can stop for the answer
 /// (`engine::mana_action`), as every step and resolution of such a game does. A graveyard of one
 /// card leaves nothing to choose.
@@ -159,14 +161,16 @@ pub(crate) fn exile_for_damage_may_ask<L: Layout>(
 #[inline(never)]
 fn exiles_for_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
-    cards.count() > 1
-        && super::replacements(s, t, ReplacementKind::Damage, |slot, _, r| {
-            (r.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard
-                && s.controller(slot) == player)
-                .then_some(())
-        })
-        .next()
-        .is_some()
+    let exiles = cards.count() > 1;
+    super::replacements(s, t, ReplacementKind::Damage, |slot, _, r| {
+        (r.rewrite == vellum_card::Rewrite::InsteadSacrificePermanents
+            || (exiles
+                && r.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard
+                && s.controller(slot) == player))
+            .then_some(())
+    })
+    .next()
+    .is_some()
 }
 
 /// Whether damage dealt to a player now may have the controller of a permanent asked whether to

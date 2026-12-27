@@ -20,6 +20,7 @@ mod blocked_by;
 mod named_player;
 pub(crate) mod phyrexian;
 mod reach;
+mod shadow;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -30,6 +31,7 @@ pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
 pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
+pub use shadow::blocks_shadow;
 
 /// The combat requirements and restrictions in force about the creature in `slot`
 /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`]), which the declarations of attackers and blockers

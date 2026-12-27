@@ -151,6 +151,21 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::ReachAgainst)
         }
+        Governed::BlocksShadow(
+            objects @ (Objects::This
+            | Objects::AttachedTo
+            | Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }),
+        ) => {
+            if let Objects::All { filter, .. } = objects
+                && (filter.needs_a_resolution() || filter.reads_source_power())
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::BlocksShadow)
+        }
         Governed::AttackDespiteDefender(objects) => {
             if let Objects::All { filter, .. } = objects
                 && (filter.needs_a_resolution() || filter.reads_source_power())
@@ -341,6 +356,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackCostPart { .. }
         | Governed::CombatCostOn(_, _)
         | Governed::ReachAgainst(..)
+        | Governed::BlocksShadow(_)
         | Governed::ChooseBlocks(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }

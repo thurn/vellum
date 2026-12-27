@@ -521,7 +521,10 @@ pub fn can_block<L: Layout>(
         && !(evasion.intersects(Keywords::LIMITS_BLOCKERS)
             && evasion::evaded(s, t, evasion, target, attacker, blocker))
         && (!t.can(Capability::Shadow)
-            || evasion.contains(Keywords::SHADOW) == has(s, blocker, Keywords::SHADOW))
+            || (evasion.contains(Keywords::SHADOW)
+                && !(t.can(Capability::CombatRequirements)
+                    && combat_rules::blocks_shadow(s, t, blocker)))
+                == has(s, blocker, Keywords::SHADOW))
         && !protection::protected(s, t, attacker, blocker)
         && !(t.can(Capability::CombatRequirements) && unblockable(s, t, attacker, blocker))
 }

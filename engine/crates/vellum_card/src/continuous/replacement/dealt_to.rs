@@ -358,6 +358,22 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [this permanent], sacrifice that many permanents instead."
+    /// ([`Rewrite::InsteadSacrificePermanents`]) See [CR 614.1a]: "Effects that use the word
+    /// 'instead' are replacement effects." It prevents nothing, so it applies to damage that can't
+    /// be prevented too, and as no damage is dealt, lifelink gains no life. The permanent's
+    /// controller chooses among all the permanents they control, this one included, and sacrifices
+    /// all of them where they control no more than that many. For damage that several sources would
+    /// deal at one time they sacrifice once, as many as all of it. (Dralnu, Lich Lord)
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn damage_to_this_sacrifices() -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::InsteadSacrificePermanents,
+        }
+    }
+
     /// "If this creature would deal damage to a player, prevent that damage. This creature's
     /// controller and that player each draw half that many cards, rounded down."
     /// ([`Rewrite::PreventAndBothDrawHalf`]), of the damage `matching` accepts, whose source is

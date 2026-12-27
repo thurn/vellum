@@ -652,6 +652,10 @@ pub enum RuleKind {
     /// Only a static ability makes it. Asked of a blocker without flying or reach for an attacker
     /// with flying.
     ReachAgainst,
+    /// The creature this is about can block creatures with shadow as though they didn't have shadow
+    /// (see CR 609.4). Only a static ability makes it. Asked of a blocker for an attacker with
+    /// shadow.
+    BlocksShadow,
     /// The controller of the permanent with this ability may look at face-down cards exiled with
     /// it (see [CR 406.3] and see [CR 607.2a]). A player who was once allowed to look keeps that
     /// permission while the card stays exiled.

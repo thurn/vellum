@@ -40,7 +40,11 @@ pub fn is_mana(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         || matches!(
             a.changes_mana(),
-            Some(ManaChange::Adds { .. } | ManaChange::AddsChosenColor { .. })
+            Some(
+                ManaChange::Adds { .. }
+                    | ManaChange::AddsChosenColor { .. }
+                    | ManaChange::AddsWhenTappedForChosenColor { .. }
+            )
         )
 }
 

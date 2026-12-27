@@ -115,7 +115,8 @@ pub(in crate::mana) fn additions<L: Layout>(
                 ManaChange::Adds {
                     added, produced, ..
                 } => (added, produced),
-                ManaChange::AddsChosenColor { .. } => (
+                ManaChange::AddsChosenColor { .. }
+                | ManaChange::AddsWhenTappedForChosenColor { .. } => (
                     Added::ChosenColor,
                     Some(crate::mana::chosen_color(s, source)?),
                 ),

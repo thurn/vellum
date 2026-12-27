@@ -151,6 +151,7 @@ mod damage_counters;
 mod damage_dealer;
 mod damage_dealt_to;
 mod damage_life_floor;
+mod damage_sacrifices;
 mod damage_to_player;
 mod damage_to_you;
 mod damage_totals;

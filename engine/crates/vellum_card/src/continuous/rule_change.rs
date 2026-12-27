@@ -424,6 +424,9 @@ pub enum Governed {
     },
     /// "[Objects] can block [attackers] as though it had reach". [Rules](combat_docs#reachagainst).
     ReachAgainst(Objects, &'static Filter),
+    /// "[Objects] can block creatures with shadow as though they didn't have shadow".
+    /// [Rules](combat_docs#blocksshadow).
+    BlocksShadow(Objects),
     /// The creatures `Objects` names can attack as though they didn't have defender.
     /// [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
