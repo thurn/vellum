@@ -11016,5 +11016,26 @@
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stitcher's Graft",
+    "scenario": "Stitcher's Graft leaves a creature that an opponent took",
+    "reason": [
+      "Stitcher's Graft sets no required sacrificing player, so apply ",
+      "sacrifices the former host even when another player controls it."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/SacrificeTargetEffect",
+      ".java#apply"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
   }
 ]

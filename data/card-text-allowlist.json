@@ -842,6 +842,16 @@
       "source"
     ]
   },
+  "Stitcher's Graft": {
+    "reason": "wording",
+    "note": "The renderer adds the condition that you control that permanent, which Oracle leaves to CR 701.21a: a player can't sacrifice a permanent they don't control.",
+    "missing": [],
+    "extra": [
+      "card",
+      "your",
+      "zone"
+    ]
+  },
   "Dreamdew Entrancer": {
     "reason": "wording",
     "note": "The renderer says \"if that creature is a permanent you control\" for Oracle's \"if you control that creature\". Same object, same controller test.",
