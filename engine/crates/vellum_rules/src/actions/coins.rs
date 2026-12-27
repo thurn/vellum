@@ -97,9 +97,8 @@ pub(crate) fn flip_chosen<L: Layout>(
     let wins = crate::replacement::wins_flips(run.game(), player)?;
     let mut won = 0;
     for _ in 0..coins {
-        // CR 705.2: "If an effect cares only about whether the coin comes up heads or
-        // tails, the player doesn't call heads or tails. No player wins or loses this kind
-        // of flip." Record the face for display without settling a win or loss.
+        // CR 705.2: "No player wins or loses a coin flip for this kind of effect."
+        // Record the face for display without settling a win or loss.
         let counted = if flips.faces_only {
             let game = run.game();
             let heads = wins || chance::flip(game.state, game.sink, player)?;
