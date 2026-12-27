@@ -170,6 +170,9 @@ fn a_triggered_ability_is_found_by_its_lead_word_or_reminder_text() {
     ));
     assert!(!triggered("Atop the library."));
     assert!(!triggered("Flying"));
+    assert!(triggered("Prowess"));
+    assert!(triggered("Flying, prowess"));
+    assert!(!triggered("Other creatures you control have prowess."));
     // Ward is a triggered ability even where no reminder text says "whenever".
     assert!(triggered("Ward—Discard a card."));
     assert!(triggered("Flying, ward {2}"));
@@ -178,6 +181,21 @@ fn a_triggered_ability_is_found_by_its_lead_word_or_reminder_text() {
     assert!(triggered(
         "To solve — You have no cards in hand. (If unsolved, solve at the beginning of your end step.)"
     ));
+}
+
+// The Mentor spec already shows this trigger on the second cast. The replay checks
+// its motion but cannot tell a 1/1 token picture from the plate saying what triggered.
+#[test]
+fn a_monks_trigger_shows_prowess_instead_of_the_token_face() {
+    let name = "Monk Token";
+    let makers = [(name, "Monastery Mentor")];
+    let records = card_records_among([name], TokenMakers::new(&makers));
+    let list = FaceList::from_records(&records);
+    let face = list
+        .ability_face(name, None, true, 0, (None, None))
+        .unwrap();
+    let plate = list.get(face).unwrap().plate.as_ref().unwrap();
+    assert_eq!(plate.rules, "Prowess");
 }
 
 #[test]

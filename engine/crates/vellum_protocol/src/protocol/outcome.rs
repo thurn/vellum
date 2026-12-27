@@ -162,8 +162,8 @@ pub fn special_action_words(paragraph: &str) -> Option<&str> {
 /// says one, as offspring's does, counts too, and so does one that begins with an ability word
 /// or a flavor word, as "Landfall — Whenever a land you control enters, ..." does
 /// ([CR 207.2c](https://yawgatog.com/resources/magic-rules/#R2072c)): "An ability word appears
-/// in italics at the beginning of some abilities." Ward counts with or without its reminder text
-/// (`lists_ward`). So does a Case's "To solve", whose trigger only its reminder text says
+/// in italics at the beginning of some abilities." Ward and prowess count even without
+/// reminder text. So does a Case's "To solve", whose trigger only its reminder text says
 /// ([CR 720.3a](https://yawgatog.com/resources/magic-rules/#R7203a)): "“To solve — [condition]”
 /// means “At the beginning of your end step, if [condition] and this Case is not solved, this
 /// Case becomes solved.”"
@@ -178,18 +178,23 @@ pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
             .iter()
             .any(|word| has_word(inside, word))
     });
-    lead || reminder || lists_ward(paragraph) || paragraph.starts_with("To solve — ")
+    lead || reminder || lists_triggered_keyword(paragraph) || paragraph.starts_with("To solve — ")
 }
 
-/// Whether a printed paragraph is a keyword line that lists ward: "Ward—Discard a card.", or
+/// Prowess ([CR 702.108a](https://yawgatog.com/resources/magic-rules/#R702108a)) triggers
+/// on a noncreature cast. A Monk token may say only "Prowess".
+/// A keyword line can also list ward: "Ward—Discard a card.", or
 /// "Flying, ward {2}". [CR 702.21a](https://yawgatog.com/resources/magic-rules/#R70221a):
 /// "Ward is a triggered ability. Ward [cost] means “Whenever this permanent becomes the target
 /// of a spell or ability an opponent controls, counter that spell or ability unless that player
 /// pays [cost].”" A paragraph that gives ward to something, as "Equipped creature has ward {1}."
 /// does, says a static ability.
-fn lists_ward(paragraph: &str) -> bool {
+fn lists_triggered_keyword(paragraph: &str) -> bool {
     let keywords = paragraph.split_once('(').map_or(paragraph, |(k, _)| k);
     keywords.split(", ").any(|keyword| {
+        if keyword.trim_end().eq_ignore_ascii_case("prowess") {
+            return true;
+        }
         ["Ward", "ward"].iter().any(|word| {
             keyword
                 .strip_prefix(word)
