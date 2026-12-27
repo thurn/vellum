@@ -54,8 +54,8 @@ pub(crate) use turn_up::{
 /// face up this way.)" The card's characteristics are its front face's
 /// (see [CR 712.6a](https://yawgatog.com/resources/magic-rules/#R7126a)), which is the face it
 /// turns up ([CR 712.12a](https://yawgatog.com/resources/magic-rules/#R71212a)): "If it's
-/// turned face up, it will have its front face up." No implemented creature card costs {0},
-/// so a cost of nothing is no mana cost.
+/// turned face up, it will have its front face up." A printed {0} and an absent mana cost
+/// have the same mana symbols in the engine. Only the former sets [`Face::has_mana_cost`].
 #[allow(
     clippy::disallowed_methods,
     reason = "a face-down card turns face up with its front face"
@@ -96,9 +96,9 @@ fn face_up_costs<L: Layout>(
     // (see CR 701.40d) and of a cloaked card (see CR 701.58c, see CR 701.58d).
     let manifest = (s.manifested(permanent.slot())
         && held.types.contains(Types::CREATURE)
-        && !held.cost.is_zero())
-    // Its {X} stays in it, for mana spent only on costs that have one. X is 0 as it is paid.
-    .then(|| Cost::mana(held.cost));
+        && held.has_mana_cost)
+        // Its {X} stays in it, for mana spent only on costs that have one. X is 0 as it is paid.
+        .then(|| Cost::mana(held.cost));
     // Paying the face-down cast's cost does all that paying the same mana cost would, and
     // more for megamorph, so a second way to pay the same is not offered.
     if manifest.is_some() && manifest == morph {
