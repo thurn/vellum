@@ -75,15 +75,13 @@ impl Ctx {
         let Some(granted) = self.face.and_then(|face| face.grants.get(ix.index())) else {
             return false;
         };
-        let has_effect = |ability: &Ability, said: &Effect| {
-            matches!(ability.body(), Behavior::Data(effect) if core::ptr::eq(effect, said))
-        };
+        let has_effect = |ability: &Ability, said: &Effect| matches!(ability.body(), Behavior::Data(effect) if core::ptr::eq(effect, said));
         if has_effect(granted, &crate::ability::VANISHING_SACRIFICE) {
             return modifications.iter().any(|m| {
                 matches!(m, Modification::Grant(other)
-                    if self.face.and_then(|face| face.grants.get(other.index())).is_some_and(
-                        |other| has_effect(other, &crate::ability::VANISHING_UPKEEP)
-                    ))
+                if self.face.and_then(|face| face.grants.get(other.index())).is_some_and(
+                    |other| has_effect(other, &crate::ability::VANISHING_UPKEEP)
+                ))
             });
         }
         let bit = if granted.is_flanking() {

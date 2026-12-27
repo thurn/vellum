@@ -429,8 +429,12 @@ fn a_granted_last_counter_trigger_triggers_once_for_each_grant() {
     let (enchanted, other) = (creature(&mut g, me), creature(&mut g, me));
     enchant(&mut g, me, COUNTDOWN.name, enchanted);
     enchant(&mut g, me, COUNTDOWN.name, enchanted);
-    g.s.board().set_counters(enchanted, CounterKind::Time, 2).unwrap();
-    g.s.board().set_counters(other, CounterKind::Time, 1).unwrap();
+    g.s.board()
+        .set_counters(enchanted, CounterKind::Time, 2)
+        .unwrap();
+    g.s.board()
+        .set_counters(other, CounterKind::Time, 1)
+        .unwrap();
     remove_time_counter(&mut g, enchanted);
     remove_time_counter(&mut g, other);
     resolve(&mut g);
