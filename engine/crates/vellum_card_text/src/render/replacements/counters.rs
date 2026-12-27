@@ -6,8 +6,8 @@ use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::Count;
 use crate::continuous::DamageMatch;
-use crate::definition::{Reference, ReferenceNoun};
 use crate::counter::CounterKind;
+use crate::definition::{Reference, ReferenceNoun};
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -196,8 +196,7 @@ impl Ctx {
             Count::Half => "half that many".to_owned(),
             Count::Minus(n) => format!("that many minus {}", number(n)),
         };
-        if let (None, Some(who), Filter::Not(Filter::Any)) = (by, players, objects)
-        {
+        if let (None, Some(who), Filter::Not(Filter::Any)) = (by, players, objects) {
             return self.counters_got(who, kind, &many);
         }
         if let Some(by) = by {

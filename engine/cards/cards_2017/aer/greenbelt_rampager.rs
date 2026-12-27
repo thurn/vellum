@@ -45,7 +45,13 @@ pub mod scenarios {
                 ME.player_counters(CounterKind::Energy, 1),
             ]),
         Scenario::new("Greenbelt Rampager takes no part payment from one energy")
-            .player_counters(P0, &[Counters { kind: CounterKind::Energy, count: 1 }])
+            .player_counters(
+                P0,
+                &[Counters {
+                    kind: CounterKind::Energy,
+                    count: 1,
+                }],
+            )
             .battlefield(P0, &[Card::Forest])
             .hand(P0, &[Card::GreenbeltRampager])
             .actions(&[
@@ -56,7 +62,13 @@ pub mod scenarios {
                 ME.player_counters(CounterKind::Energy, 2),
             ]),
         Scenario::new("Greenbelt Rampager pays exactly two energy without asking")
-            .player_counters(P0, &[Counters { kind: CounterKind::Energy, count: 2 }])
+            .player_counters(
+                P0,
+                &[Counters {
+                    kind: CounterKind::Energy,
+                    count: 2,
+                }],
+            )
             .battlefield(P0, &[Card::Forest])
             .hand(P0, &[Card::GreenbeltRampager])
             .actions(&[
@@ -67,7 +79,13 @@ pub mod scenarios {
                 ME.player_counters(CounterKind::Energy, 0),
             ]),
         Scenario::new("Greenbelt Rampager leaves the third energy")
-            .player_counters(P0, &[Counters { kind: CounterKind::Energy, count: 3 }])
+            .player_counters(
+                P0,
+                &[Counters {
+                    kind: CounterKind::Energy,
+                    count: 3,
+                }],
+            )
             .battlefield(P0, &[Card::Forest])
             .hand(P0, &[Card::GreenbeltRampager])
             .actions(&[
