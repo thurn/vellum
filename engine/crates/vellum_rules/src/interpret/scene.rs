@@ -779,17 +779,36 @@ impl<L: Layout> Scene<'_, L> {
         )
     }
 
-    /// The number of times `spell`, this ability's source, was kicked: its multikicker or
+    /// The number of times this ability's source was kicked: `repeated`, its multikicker or
     /// squad payments, and otherwise one for each of its one or two kickers it paid (see
     /// CR 702.33b). Those are not counted as they are paid, so each is read as
     /// [`Scene::paid`] reads it.
-    fn kicks(&self, spell: ObjectRef<L>) -> i64 {
-        match self.s.times_kicked(spell.slot).to_i64() {
+    fn kicks(&self, repeated: L::Count) -> i64 {
+        match repeated.to_i64() {
             0 => {
                 i64::from(self.paid(CastingKind::Kicker))
                     + i64::from(self.paid(CastingKind::SecondKicker))
             }
             repeated => repeated,
         }
+    }
+
+    /// The number of times this ability's source, which has left, was kicked. See [CR 608.2h]:
+    /// "the effect uses the object's last known information." An enters ability that reads the
+    /// number kept it as it triggered (`trigger::entered`), in a game with a cost paid any number
+    /// of times. Any other ability reads 0.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn departed_kicks(&self) -> i64 {
+        if !crate::stack::trigger::ability(self.t, &self.subject.of).counts_kicks_as_it_enters() {
+            return 0;
+        }
+        self.kicks(if self.t.can(crate::table::Capability::Replicate) {
+            self.subject.info.amount
+        } else {
+            L::Count::ZERO
+        })
     }
 }

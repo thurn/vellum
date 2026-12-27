@@ -22,3 +22,36 @@ pub static CARD: CardDef = Printed::DeathforgeShaman
         })])
     .casting(&[CastingOption::Multikicker(mana("{R}"))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SHAMAN: &str = Card::DeathforgeShaman;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The ability uses the creature's last known information (see CR 608.2h).
+        // The second Lightning Bolt has the game stop before the ability resolves.
+        Scenario::new("Deathforge Shaman killed in response still deals 6 for its three kicks")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[Card::Mountain; 8])
+            .battlefield(P1, &[Card::Mountain; 2])
+            .hand(P0, &[SHAMAN])
+            .hand(P1, &[BOLT; 2])
+            .actions(&[
+                ME.casts(SHAMAN),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 3 }),
+                Resolve,
+                ME.targets_player(THEM),
+                THEM.casts(BOLT),
+                THEM.targets(SHAMAN),
+                Resolve,
+                ME.has(Zone::Graveyard, SHAMAN, 1),
+                stack(1),
+                THEM.life(20),
+                Resolve,
+                THEM.life(14),
+            ]),
+    ];
+}

@@ -12,11 +12,11 @@ use crate::layout::Layout;
 use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
 
-/// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for
-/// squad's ability ([`crate::card::Ability::SQUAD`]), the times its squad cost was paid, which
-/// the ability needs once the creature has left (Galadhrim Brigade's ruling: "If the spell
-/// resolves but the creature with squad leaves the battlefield before its squad ability
-/// resolves, you'll still create the token copies."). Squad's ability reads no X.
+/// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for an
+/// ability that counts the times its creature was kicked or its squad cost was paid
+/// ([`Amount::TimesKicked`]), that count, which the ability needs once the creature has left
+/// (see CR 608.2h). Galadhrim Brigade's ruling: "If the spell resolves but the creature with squad
+/// leaves the battlefield before its squad ability resolves, you'll still create the token copies."
 #[inline]
 pub(super) fn entered_amount<L: Layout>(
     s: &State<L>,
@@ -51,7 +51,7 @@ pub(super) fn entered_amount<L: Layout>(
     {
         devoured
     } else if t.can(Capability::Replicate) {
-        squad_amount(s, t, of, object)
+        kicks_or_x(s, t, of, object)
     } else {
         s.x_of(object.slot)
     }
@@ -135,13 +135,13 @@ pub(super) fn own_spell_x<L: Layout>(
 /// [`entered_amount`] in a game whose cards have a cost paid any number of times.
 #[cold]
 #[inline(never)]
-fn squad_amount<L: Layout>(
+fn kicks_or_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
     object: ObjectRef<L>,
 ) -> L::Count {
-    if super::ability(t, of).is_squad() {
+    if super::ability(t, of).counts_kicks_as_it_enters() {
         s.times_kicked(object.slot)
     } else {
         s.x_of(object.slot)
