@@ -14,9 +14,39 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CollectiveDefiance
     .abilities(&[Ability::modal(
-        &Modal::choose(ModeCount::range(1, 3), &[Mode::new(&sequence(&[Effect::Discard { player: target_player(), count: Amount::Count(&hand_of(&const { target_player() })) }, Effect::Draw { player: target_player(), count: Amount::ThatMany }]), &[TargetSpec::player()]),
-Mode::new(&Effect::DealDamage { to: Recipients::Permanents(target()), amount: Amount::Fixed(4) }, &[TargetSpec::creature()]),
-Mode::new(&deal_damage_to_any_target(3), &[TargetSpec::one(TargetKind::PermanentOrOpponent, Filter::Types(Types::PLANESWALKER))])]).escalating(mana("{1}")),
+        &Modal::choose(
+            ModeCount::range(1, 3),
+            &[
+                Mode::new(
+                    &sequence(&[
+                        Effect::Discard {
+                            player: target_player(),
+                            count: Amount::Count(&hand_of(&const { target_player() })),
+                        },
+                        Effect::Draw {
+                            player: target_player(),
+                            count: Amount::ThatMany,
+                        },
+                    ]),
+                    &[TargetSpec::player()],
+                ),
+                Mode::new(
+                    &Effect::DealDamage {
+                        to: Recipients::Permanents(target()),
+                        amount: Amount::Fixed(4),
+                    },
+                    &[TargetSpec::creature()],
+                ),
+                Mode::new(
+                    &deal_damage_to_any_target(3),
+                    &[TargetSpec::one(
+                        TargetKind::PermanentOrOpponent,
+                        Filter::Types(Types::PLANESWALKER),
+                    )],
+                ),
+            ],
+        )
+        .escalating(mana("{1}")),
     )])
     .card();
 

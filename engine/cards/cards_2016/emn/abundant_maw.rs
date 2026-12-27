@@ -11,7 +11,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AbundantMaw
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::opponent()).effect(&sequence(&[lose_life(target_player(), 3), gain_life(you(), 3)]))])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            lose_life(target_player(), 3),
+            gain_life(you(), 3),
+        ]))])
     .wordings(&[Wording::of(0).joined(&[Join::And])])
-    .casting(&[CastingOption::emerge(mana("{6}{B}"), &[CostPart::sacrifice(creature())])])
+    .casting(&[CastingOption::emerge(
+        mana("{6}{B}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

@@ -13,19 +13,31 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DistendedMindbender
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::opponent()).effect(&sequence(&[
-        reveal(hand_of(&const { target_player() })),
-        choose_one_of_each_in_order(
-            you(),
-            matching(&const { hand_of(&const { target_player() }) }, Filter::AnyOf(&[
-                Filter::All(&[Filter::Not(&Filter::Types(Types::LAND)), mana_value_at_most(3)]),
-                mana_value_at_least(4),
-            ])),
-            Prompt::new(Purpose::Choose),
-        ),
-        discard_cards(those()),
-    ]))])
-    .casting(&[CastingOption::emerge(mana("{5}{B}{B}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            reveal(hand_of(&const { target_player() })),
+            choose_one_of_each_in_order(
+                you(),
+                matching(
+                    &const { hand_of(&const { target_player() }) },
+                    Filter::AnyOf(&[
+                        Filter::All(&[
+                            Filter::Not(&Filter::Types(Types::LAND)),
+                            mana_value_at_most(3),
+                        ]),
+                        mana_value_at_least(4),
+                    ]),
+                ),
+                Prompt::new(Purpose::Choose),
+            ),
+            discard_cards(those()),
+        ]))])
+    .casting(&[CastingOption::emerge(
+        mana("{5}{B}{B}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();
 
 #[cfg(feature = "scenarios")]

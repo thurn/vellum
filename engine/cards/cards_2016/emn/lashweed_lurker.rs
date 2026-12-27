@@ -11,7 +11,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LashweedLurker
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::one(TargetKind::Permanent, Filter::Not(&Filter::Types(Types::LAND)))).effect(&may(you(), &put_into_library(target(), LibraryPosition::Top)))])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::Not(&Filter::Types(Types::LAND)),
+        ))
+        .effect(&may(
+            you(),
+            &put_into_library(target(), LibraryPosition::Top),
+        ))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
-    .casting(&[CastingOption::emerge(mana("{5}{G}{U}"), &[CostPart::sacrifice(creature())])])
+    .casting(&[CastingOption::emerge(
+        mana("{5}{G}{U}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

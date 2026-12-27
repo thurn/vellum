@@ -13,6 +13,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ElderDeepFiend
     .keywords(Keywords::FLASH)
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::up_to(4, TargetKind::Permanent, Filter::Any)).effect(&Effect::Tap(target()))])
-    .casting(&[CastingOption::emerge(mana("{5}{U}{U}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::up_to(4, TargetKind::Permanent, Filter::Any))
+        .effect(&Effect::Tap(target()))])
+    .casting(&[CastingOption::emerge(
+        mana("{5}{U}{U}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

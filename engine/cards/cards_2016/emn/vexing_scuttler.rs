@@ -12,6 +12,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::VexingScuttler
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::AnyOf(&[Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]), Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)])]))).effect(&may(you(), &return_to_hand(target())))])
-    .casting(&[CastingOption::emerge(mana("{6}{U}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::one(
+            TargetKind::GraveyardCard,
+            Filter::AnyOf(&[
+                Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]),
+                Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)]),
+            ]),
+        ))
+        .effect(&may(you(), &return_to_hand(target())))])
+    .casting(&[CastingOption::emerge(
+        mana("{6}{U}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

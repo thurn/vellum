@@ -14,9 +14,37 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SavageAlliance
     .abilities(&[Ability::modal(
-        &Modal::choose(ModeCount::range(1, 3), &[Mode::new(&modify(permanents_controlled_by(&const { target_player() }, creature()), &[Modification::AddKeywords(Keywords::TRAMPLE)], Duration::EndOfTurn), &[TargetSpec::player()]),
-Mode::new(&Effect::DealDamage { to: Recipients::Permanents(target()), amount: Amount::Fixed(2) }, &[TargetSpec::creature()]),
-Mode::new(&Effect::DealDamage { to: Recipients::Permanents(permanents_controlled_by(&const { target_player() }, creature())), amount: Amount::Fixed(1) }, &[TargetSpec::opponent()])]).escalating(mana("{1}")),
+        &Modal::choose(
+            ModeCount::range(1, 3),
+            &[
+                Mode::new(
+                    &modify(
+                        permanents_controlled_by(&const { target_player() }, creature()),
+                        &[Modification::AddKeywords(Keywords::TRAMPLE)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::player()],
+                ),
+                Mode::new(
+                    &Effect::DealDamage {
+                        to: Recipients::Permanents(target()),
+                        amount: Amount::Fixed(2),
+                    },
+                    &[TargetSpec::creature()],
+                ),
+                Mode::new(
+                    &Effect::DealDamage {
+                        to: Recipients::Permanents(permanents_controlled_by(
+                            &const { target_player() },
+                            creature(),
+                        )),
+                        amount: Amount::Fixed(1),
+                    },
+                    &[TargetSpec::opponent()],
+                ),
+            ],
+        )
+        .escalating(mana("{1}")),
     )])
     .card();
 
@@ -30,20 +58,21 @@ pub mod scenarios {
         ME.answers(DecisionKind::Mode, Pick::Number { n: index as u64 })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Savage Alliance with all three modes may name one opponent twice")
-            .hand(P0, &[CARD])
-            .battlefield(P0, &[Card::Mountain; 5])
-            .battlefield(P1, &[Prop::GreenCreature, Prop::Flier])
-            .actions(&[
-                ME.casts(CARD),
-                mode(0),
-                mode(1),
-                mode(2),
-                ME.targets_player(THEM),
-                ME.targets(Prop::GreenCreature),
-                Resolve,
-                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Savage Alliance with all three modes may name one opponent twice")
+                .hand(P0, &[CARD])
+                .battlefield(P0, &[Card::Mountain; 5])
+                .battlefield(P1, &[Prop::GreenCreature, Prop::Flier])
+                .actions(&[
+                    ME.casts(CARD),
+                    mode(0),
+                    mode(1),
+                    mode(2),
+                    ME.targets_player(THEM),
+                    ME.targets(Prop::GreenCreature),
+                    Resolve,
+                    THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                ]),
+        ];
 }

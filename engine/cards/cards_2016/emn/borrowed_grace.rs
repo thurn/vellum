@@ -13,7 +13,33 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BorrowedGrace
     .abilities(&[Ability::modal(
-        &Modal::choose(ModeCount::range(1, 2), &[Mode::new(&modify(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])), &[Modification::ModifyPt(2, 0)], Duration::EndOfTurn), &[]),
-Mode::new(&modify(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])), &[Modification::ModifyPt(0, 2)], Duration::EndOfTurn), &[])]).escalating(mana("{1}{W}")),
+        &Modal::choose(
+            ModeCount::range(1, 2),
+            &[
+                Mode::new(
+                    &modify(
+                        permanents(Filter::All(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Whose(&Players::You),
+                        ])),
+                        &[Modification::ModifyPt(2, 0)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[],
+                ),
+                Mode::new(
+                    &modify(
+                        permanents(Filter::All(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Whose(&Players::You),
+                        ])),
+                        &[Modification::ModifyPt(0, 2)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[],
+                ),
+            ],
+        )
+        .escalating(mana("{1}{W}")),
     )])
     .card();

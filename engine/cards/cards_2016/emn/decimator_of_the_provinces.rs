@@ -13,6 +13,21 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DecimatorOfTheProvinces
     .keywords(Keywords::HASTE.union(Keywords::TRAMPLE))
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().effect(&modify(permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])), &[Modification::ModifyPt(2, 2), Modification::AddKeywords(Keywords::TRAMPLE)], Duration::EndOfTurn))])
-    .casting(&[CastingOption::emerge(mana("{6}{G}{G}{G}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .effect(&modify(
+            permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+            &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddKeywords(Keywords::TRAMPLE),
+            ],
+            Duration::EndOfTurn,
+        ))])
+    .casting(&[CastingOption::emerge(
+        mana("{6}{G}{G}{G}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

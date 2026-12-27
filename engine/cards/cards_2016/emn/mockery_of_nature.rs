@@ -11,6 +11,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MockeryOfNature
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().target(&TargetSpec::one(TargetKind::Permanent, Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::ENCHANTMENT)]))).effect(&may(you(), &destroy(target())))])
-    .casting(&[CastingOption::emerge(mana("{7}{G}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::AnyOf(&[
+                Filter::Types(Types::ARTIFACT),
+                Filter::Types(Types::ENCHANTMENT),
+            ]),
+        ))
+        .effect(&may(you(), &destroy(target())))])
+    .casting(&[CastingOption::emerge(
+        mana("{7}{G}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

@@ -13,6 +13,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DrownyardBehemoth
     .keywords(Keywords::FLASH)
-    .abilities(&[Ability::static_ability(&LayerSpec { affected: Objects::This, condition: Some(Condition::EnteredThisTurn(Objects::This)), modifications: &[Modification::AddKeywords(Keywords::HEXPROOF)] })])
-    .casting(&[CastingOption::emerge(mana("{7}{U}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::EnteredThisTurn(Objects::This)),
+        modifications: &[Modification::AddKeywords(Keywords::HEXPROOF)],
+    })])
+    .casting(&[CastingOption::emerge(
+        mana("{7}{U}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

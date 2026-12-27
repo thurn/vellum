@@ -13,7 +13,27 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BorrowedHostility
     .abilities(&[Ability::modal(
-        &Modal::choose(ModeCount::range(1, 2), &[Mode::new(&modify(target(), &[Modification::ModifyPt(3, 0)], Duration::EndOfTurn), &[TargetSpec::creature()]),
-Mode::new(&modify(target(), &[Modification::AddKeywords(Keywords::FIRST_STRIKE)], Duration::EndOfTurn), &[TargetSpec::creature()])]).escalating(mana("{3}")),
+        &Modal::choose(
+            ModeCount::range(1, 2),
+            &[
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::ModifyPt(3, 0)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::creature()],
+                ),
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::AddKeywords(Keywords::FIRST_STRIKE)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::creature()],
+                ),
+            ],
+        )
+        .escalating(mana("{3}")),
     )])
     .card();

@@ -13,7 +13,12 @@ use crate::prelude::*;
 static INSECT: CardDef = Token::InsectToken.card();
 
 pub static CARD: CardDef = Printed::ItOfTheHorridSwarm
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().effect(&create_tokens(you(), &INSECT, 2))])
-    .casting(&[CastingOption::emerge(mana("{6}{G}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .effect(&create_tokens(you(), &INSECT, 2))])
+    .casting(&[CastingOption::emerge(
+        mana("{6}{G}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card()
     .creating(&[&INSECT]);

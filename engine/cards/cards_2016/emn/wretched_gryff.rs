@@ -13,6 +13,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WretchedGryff
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::CAST).on_the_stack().effect(&draw(you(), 1))])
-    .casting(&[CastingOption::emerge(mana("{5}{U}"), &[CostPart::sacrifice(creature())])])
+    .abilities(&[Ability::triggered(&Trigger::CAST)
+        .on_the_stack()
+        .effect(&draw(you(), 1))])
+    .casting(&[CastingOption::emerge(
+        mana("{5}{U}"),
+        &[CostPart::sacrifice(creature())],
+    )])
     .card();

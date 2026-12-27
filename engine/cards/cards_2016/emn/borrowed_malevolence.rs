@@ -13,7 +13,27 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BorrowedMalevolence
     .abilities(&[Ability::modal(
-        &Modal::choose(ModeCount::range(1, 2), &[Mode::new(&modify(target(), &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn), &[TargetSpec::creature()]),
-Mode::new(&modify(target(), &[Modification::ModifyPt(-1, -1)], Duration::EndOfTurn), &[TargetSpec::creature()])]).escalating(mana("{2}")),
+        &Modal::choose(
+            ModeCount::range(1, 2),
+            &[
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::ModifyPt(1, 1)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::creature()],
+                ),
+                Mode::new(
+                    &modify(
+                        target(),
+                        &[Modification::ModifyPt(-1, -1)],
+                        Duration::EndOfTurn,
+                    ),
+                    &[TargetSpec::creature()],
+                ),
+            ],
+        )
+        .escalating(mana("{2}")),
     )])
     .card();
