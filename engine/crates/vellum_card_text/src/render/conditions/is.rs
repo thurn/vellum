@@ -281,6 +281,12 @@ impl Ctx {
         {
             return said;
         }
+        // "Whenever another permanent you control is turned face up, if it's a creature".
+        if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
+            && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::TurnedFaceUp)
+        {
+            return format!("it's {}", crate::render::words::a_types(set));
+        }
         // "When this dies, if it was a creature": the permanent as it last existed, not the card.
         if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
             && (self.ability.and_then(|ability| ability.trigger()))

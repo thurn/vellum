@@ -8014,30 +8014,6 @@
     "gap": "Forge destroys a creature although Edgar makes every coin come up heads. The exporter writes no result for flips Vellum never draws, so it is not established whether Forge ignores Edgar for flips nobody wins or only needs those results."
   },
   {
-    "oracle": "xmage",
-    "card": "Endling",
-    "scenario": "generated 18: activate ability 3 and on to the next upkeep on the battlefield",
-    "gap": "XMage does not ask the +1/-1 or -1/+1 choice the way the script answers it, so the queued branch answer is left over and XMage takes its own choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Endling",
-    "scenario": "generated 19: activate ability 3 and on to the next upkeep on the battlefield",
-    "gap": "XMage does not ask the +1/-1 or -1/+1 choice the way the script answers it, so the queued branch answer is left over and XMage takes its own choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Endling",
-    "scenario": "generated 25: activate ability 3 on the battlefield with a large creature against -1 toughness",
-    "gap": "XMage does not ask the +1/-1 or -1/+1 choice the way the script answers it, so the queued branch answer is left over and XMage takes its own choice. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Endling",
-    "scenario": "generated 26: activate ability 3 on the battlefield with a large creature against -1 toughness",
-    "gap": "XMage does not ask the +1/-1 or -1/+1 choice the way the script answers it, so the queued branch answer is left over and XMage takes its own choice. Forge plays the scenario."
-  },
-  {
     "oracle": "forge",
     "card": "Giver of Runes",
     "scenario": "generated 12: activate ability 0 on the battlefield with filter partners",

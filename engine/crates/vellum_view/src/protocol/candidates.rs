@@ -37,7 +37,7 @@ mod worded;
 pub(super) use activate::activate;
 pub use chapter::chapter_label;
 pub use division::division_targets;
-pub(crate) use doors::choice_label;
+pub(crate) use doors::{choice_label, returned_face};
 pub use form::form_label;
 pub(super) use triggers::trigger;
 use worded::{offered_way, worded_option};

@@ -140,6 +140,11 @@ impl Ctx {
             &ChoiceEffect::ModifyOneOf {
                 objects, options, ..
             } => self.modify_one_of(objects, options),
+            &ChoiceEffect::ReturnEitherFace(objects) => {
+                let returned = self.return_to_battlefield(objects, false, None).join(", ");
+                let there = "to the battlefield";
+                returned.replacen(there, &format!("{there} face up or face down"), 1)
+            }
             ChoiceEffect::ChooseUnchosenCardCopy(names) => {
                 let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
                 format!(

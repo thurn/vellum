@@ -4,7 +4,9 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Amount, CounterKind, Effect, KeywordEffect, Modification, Place, Players, Zone};
+use vellum_card::{
+    Amount, ChoiceEffect, CounterKind, Effect, KeywordEffect, Modification, Place, Players, Zone,
+};
 use vellum_kernel::Number as _;
 
 use crate::actions::sacrifice;
@@ -358,8 +360,12 @@ pub(super) fn instruction<L: Layout>(
             (MAY, copies)
         }
         // Nor about a card to put into a library when there is none: "you may put that card on the
-        // bottom of your library" after an empty library revealed no card (see CR 608.2d).
-        Effect::PutIntoLibrary { objects, .. } if run.scene().objects(objects).is_empty() => {
+        // bottom of your library" after an empty library revealed no card (see CR 608.2d). Nor
+        // about returning a card that has left the graveyard in the meantime.
+        Effect::PutIntoLibrary { objects, .. }
+        | Effect::Choice(ChoiceEffect::ReturnEitherFace(objects))
+            if run.scene().objects(objects).is_empty() =>
+        {
             return run.carry_out_or_nothing(None);
         }
         // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): with

@@ -580,9 +580,14 @@ pub struct ModeOption {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pawprints: Option<u8>,
     /// The key of the card record of the token this option creates, or the name of the card it
-    /// copies, whose card the chooser shows as the option (as [`crate::protocol::ObjectView::token_printing`]).
+    /// copies or returns face up, whose card the chooser shows as the option (as
+    /// [`crate::protocol::ObjectView::token_printing`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_printing: Option<Box<str>>,
+    /// The option puts a card onto the battlefield face down, so the chooser shows a face-down
+    /// card as the option.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub face_down: bool,
 }
 
 impl ModeOption {

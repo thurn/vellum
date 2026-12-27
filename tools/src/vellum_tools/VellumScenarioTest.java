@@ -840,6 +840,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         .max(java.util.Comparator.comparingInt(Integer::parseInt)).get());
                 return true;
             }
+            // "+1/-1 or -1/+1" (Shorecrasher Elemental), named in the order the card says them.
+            if (message.equals("Select how to boost") && queuedStartsWith(BRANCH)) {
+                choice.setChoice(List.copyOf(choice.getChoices()).get(takeBranch()));
+                return true;
+            }
             int manaColor = choice.isManaColorChoice() ? queuedManaColor() : -1;
             if (manaColor >= 0) {
                 String color = ChoiceColor.getBaseColors().get(manaColor);
@@ -963,6 +968,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (message != null && message.startsWith(RETURN_OR_UNLOCK)) {
                 return chooseReturn(game);
             }
+            if (message != null && queuedStartsWith(BRANCH)) {
+                // "+1/-1 or -1/+1" (Endling), yes for the first.
+                if (message.equals("Give +1/-1 or -1/+1?")) {
+                    return takeBranch() == 0;
+                }
+                // "Face up or face down" (Deathmist Raptor), yes for the second.
+                if (message.endsWith(" face down to battlefield (otherwise face up)?")) {
+                    return takeBranch() == 1;
+                }
+            }
             if (INFINITE_LOOP.equals(message)) {
                 return true;
             }
@@ -1011,6 +1026,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     () -> super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game));
         }
 
+        /** The place of the effect that {@link #setBranchChoice} queued, taken off the queue. */
+        private int takeBranch() {
+            return Integer.parseInt(getChoices().remove(0).substring(BRANCH.length()));
+        }
+
         private boolean queuedStartsWith(String prefix) {
             return !getChoices().isEmpty() && getChoices().get(0).startsWith(prefix);
         }
@@ -1043,7 +1063,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .anyMatch(p -> p.hasSubtype(mage.constants.SubType.ROOM, game) && lockedDoors(p) > 0);
             if (returns && unlocks) {
                 Assert.assertTrue("no effect scripted to return a card or unlock a door", queuedStartsWith(BRANCH));
-                return getChoices().remove(0).substring(BRANCH.length()).equals("0");
+                return takeBranch() == 0;
             }
             return returns;
         }

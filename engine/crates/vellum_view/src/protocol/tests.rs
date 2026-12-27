@@ -285,6 +285,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                                 name: None,
                                 pawprints: None,
                                 token_printing: None,
+                                face_down: false,
                             })
                             .collect(),
                         spree: None,
@@ -497,6 +498,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                         name: None,
                         pawprints: None,
                         token_printing: None,
+                        face_down: false,
                     },
                     ModeOption {
                         label: Msg::literal("Draw a card."),
@@ -505,6 +507,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                         name: None,
                         pawprints: None,
                         token_printing: None,
+                        face_down: false,
                     },
                 ],
                 spree: None,

@@ -3,13 +3,13 @@
 //! created, and which half of putting or removing a counter is done.
 
 use vellum_card::{
-    Amount, ChoiceEffect, CoinFlips, Effect, Filter, Modification, Objects, Players, Prompt,
-    ZoneSet,
+    Amount, ChoiceEffect, CoinFlips, Effect, Filter, KeywordEffect, Modification, Objects, Players,
+    Prompt, ZoneSet,
 };
 
-use super::super::super::leak_slice;
 use super::super::super::operands::objects;
 use super::super::super::targets::{Scope, filters_matching};
+use super::super::super::{leak, leak_slice};
 use super::super::accepted;
 use super::{Kind, objects_in};
 
@@ -168,6 +168,21 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 if accepted(half) {
                     add(Kind::SearchFilter, name.to_owned(), half);
                 }
+            }
+        }
+        // Each way up without the choice, and the choice for other cards.
+        ChoiceEffect::ReturnEitherFace(cards) => {
+            let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));
+            let halves = [
+                ("face up only", Effect::ReturnToBattlefield(cards)),
+                ("face down only", down),
+            ];
+            for (name, half) in halves {
+                add(Kind::SearchFilter, name.to_owned(), half);
+            }
+            let either = |cards| Effect::Choice(ChoiceEffect::ReturnEitherFace(cards));
+            for (name, cards) in objects_in(cards, &either) {
+                add(Kind::EffectObjects, name, either(cards));
             }
         }
         ChoiceEffect::SeparatePermanents {

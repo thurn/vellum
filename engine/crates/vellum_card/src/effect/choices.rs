@@ -87,6 +87,14 @@ pub enum ChoiceEffect {
         duration: Duration,
         options: &'static [&'static [Modification]],
     },
+    /// "Return [cards] to the battlefield face up or face down", under their owners' control: the
+    /// ability's controller chooses which way up as the instruction is reached ([CR 608.2d]), and
+    /// the cards return that way at once, as [`super::Effect::ReturnToBattlefield`] or as
+    /// [`super::KeywordEffect::ReturnFaceDown`]. With no card left to return nothing is asked. The
+    /// outcome is the permanents returned. Deathmist Raptor.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ReturnEitherFace(Objects),
     /// "Note a creature type that hasn't been noted for this Saga": the ability's controller
     /// chooses a creature type ([CR 205.3m]) that no instruction of this kind has noted for the
     /// ability's source, and the source remembers it for as long as it is the same object. Every

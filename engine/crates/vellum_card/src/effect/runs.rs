@@ -159,6 +159,22 @@ impl Ability {
         found.get()
     }
 
+    /// The cards its controller chooses to return face up or face down as it resolves
+    /// ([`ChoiceEffect::ReturnEitherFace`](super::ChoiceEffect::ReturnEitherFace)), if it has such
+    /// a choice.
+    pub fn returned_either_face(&self) -> Option<Objects> {
+        let found = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            effect.any(&|instruction| {
+                if let Effect::Choice(ChoiceEffect::ReturnEitherFace(objects)) = *instruction {
+                    found.set(Some(objects));
+                }
+                found.get().is_some()
+            });
+        }
+        found.get()
+    }
+
     /// Whether the ability's effect can tell a permanent to connive
     /// ([`KeywordEffect::Connive`]), as Ledger Shredder's and Raffine's Informant's do.
     pub fn connives(&self) -> bool {

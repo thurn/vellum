@@ -4,10 +4,12 @@
 //! its permanent is turned up ([CR 708.11](https://yawgatog.com/resources/magic-rules/#R70811)),
 //! the cost may have an {X}
 //! ([CR 107.3d](https://yawgatog.com/resources/magic-rules/#R1073d)), and it may be reduced
-//! ([CR 118.7a](https://yawgatog.com/resources/magic-rules/#R1187a)).
+//! ([CR 118.7a](https://yawgatog.com/resources/magic-rules/#R1187a)). Also abilities that follow
+//! another permanent being turned face up, and cards that return to the battlefield face down
+//! ([CR 708.3](https://yawgatog.com/resources/magic-rules/#R7083)).
 
 use vellum_card::{Colors, CounterKind, DecisionKind, FaceIx, ManaColor, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -21,6 +23,23 @@ const CODEBREAKER: &str = names::FUGITIVE_CODEBREAKER;
 const MURDER: &str = names::MURDER;
 const SHRIEKER: &str = names::HAUNTWOODS_SHRIEKER;
 const SCALES: &str = names::HARDENED_SCALES;
+const RAPTOR: &str = names::DEATHMIST_RAPTOR;
+const AMBUSHERS: &str = names::SALT_ROAD_AMBUSHERS;
+const SHORECRASHER: &str = names::SHORECRASHER_ELEMENTAL;
+/// A 3/1 flier with megamorph {3}{U}.
+const INTERCEPTOR: &str = names::OJUTAI_INTERCEPTOR;
+/// A 2/1 flier with megamorph {1}{U}, whose own trigger needs a spell to target.
+const DANCER: &str = names::STRATUS_DANCER;
+/// "Exile target card from a graveyard."
+const CREMATE: &str = names::CREMATE;
+/// "Return target creature card from your graveyard to your hand."
+const REVIVAL: &str = names::SOULLESS_REVIVAL;
+/// "Discard a card: This creature gains flying until end of turn."
+const IMP: &str = names::PUTRID_IMP;
+/// "Target artifact or creature becomes a copy of another target artifact or creature."
+const POLYMORPH: &str = names::TRUE_POLYMORPH;
+/// "Gain control of target creature until end of turn."
+const BORROW: &str = names::TURN_AGAINST;
 const PLAINS: &str = names::PLAINS;
 const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
@@ -30,10 +49,16 @@ const VANILLA: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const INSTANT: &str = props::INSTANT.card;
 const SORCERY: &str = props::SORCERY.card;
+const ARTIFACT: &str = props::ARTIFACT.card;
 
 /// Player 0 turns `card` face up.
 const fn turn_up(card: &'static str) -> Action {
     Action::TurnFaceUp { player: P0, card }
+}
+
+/// Player 0 takes the option at `place` of "[this] or [that]".
+const fn takes(place: u64) -> Action {
+    ME.answers(DecisionKind::Mode, Pick::Number { n: place })
 }
 
 /// A land with disguise, whose ability adds mana that lasts the turn.
@@ -381,6 +406,337 @@ pub const REDUCED: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever a permanent you control is turned face up, you may return this card from your
+/// graveyard to the battlefield face up or face down."
+pub const RETURNED: &[Scenario] = &[
+    Scenario::new("Deathmist Raptor returns beside a trigger that has no target")
+        .interaction(&[DANCER])
+        .battlefield(P0, &[ISLAND; 5])
+        .hand(P0, &[DANCER])
+        .graveyard(P0, &[RAPTOR])
+        .actions(&[
+            ME.casts_face(DANCER, FaceIx::DOWN),
+            Resolve,
+            turn_up(DANCER),
+            ME.chooses(DecisionKind::TriggerOrder, RAPTOR),
+            stack(1),
+            Resolve,
+            ME.yes(),
+            takes(0),
+            ME.face_down(RAPTOR, 0),
+            ME.pt(RAPTOR, 3, 3),
+            ME.has(Zone::Graveyard, RAPTOR, 0),
+        ]),
+    Scenario::new("Deathmist Raptor returns face up when another creature is turned face up")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(P0, &[ISLAND; 7])
+        .hand(P0, &[INTERCEPTOR])
+        .graveyard(P0, &[RAPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            stack(1),
+            Resolve,
+            ME.yes(),
+            takes(0),
+            ME.face_down(RAPTOR, 0),
+            ME.pt(RAPTOR, 3, 3),
+            ME.has(Zone::Graveyard, RAPTOR, 0),
+        ]),
+    // It is a plain 2/2 with no counter until its megamorph cost is paid.
+    Scenario::new("Deathmist Raptor returned face down is turned up for its megamorph cost")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, FOREST, FOREST,
+                FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .hand(P0, &[INTERCEPTOR])
+        .graveyard(P0, &[RAPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            Resolve,
+            ME.yes(),
+            takes(1),
+            ME.face_down(RAPTOR, 1),
+            ME.pt(RAPTOR, 2, 2),
+            ME.counters(RAPTOR, CounterKind::PlusOne, 0),
+            turn_up(RAPTOR),
+            ME.face_down(RAPTOR, 0),
+            ME.counters(RAPTOR, CounterKind::PlusOne, 1),
+            ME.pt(RAPTOR, 4, 4),
+        ]),
+    // The ruling: "You may also choose to leave it in the graveyard."
+    Scenario::new("Deathmist Raptor may stay in the graveyard")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(P0, &[ISLAND; 7])
+        .hand(P0, &[INTERCEPTOR])
+        .graveyard(P0, &[RAPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            Resolve,
+            ME.no(),
+            stack(0),
+            ME.has(Zone::Graveyard, RAPTOR, 1),
+            ME.controls(RAPTOR, 0),
+        ]),
+    Scenario::new("Two Deathmist Raptors in the graveyard each return a way of their own")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(P0, &[ISLAND; 7])
+        .hand(P0, &[INTERCEPTOR])
+        .graveyard(P0, &[RAPTOR, RAPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            stack(2),
+            Resolve,
+            ME.yes(),
+            takes(1),
+            ME.face_down(RAPTOR, 1),
+            Resolve,
+            ME.yes(),
+            takes(0),
+            ME.face_down(RAPTOR, 1),
+            ME.controls(RAPTOR, 2),
+            ME.has(Zone::Graveyard, RAPTOR, 0),
+        ]),
+    Scenario::new("Deathmist Raptor stays put when an opponent's creature is turned face up")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[FOREST; 2])
+        .permanents(P1, &[Permanent::new(BEARS).manifested()])
+        .graveyard(P0, &[RAPTOR])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P1,
+                card: BEARS,
+            },
+            THEM.face_down(BEARS, 0),
+            stack(0),
+            ME.has(Zone::Graveyard, RAPTOR, 1),
+        ]),
+    Scenario::new("Deathmist Raptor exiled in response does not return")
+        .interaction(&[CREMATE])
+        .battlefield(P0, &[FOREST; 2])
+        .permanents(P0, &[Permanent::new(BEARS).manifested()])
+        .graveyard(P0, &[RAPTOR])
+        .battlefield(P1, &[SWAMP])
+        .hand(P1, &[CREMATE])
+        .actions(&[
+            turn_up(BEARS),
+            THEM.casts(CREMATE),
+            Resolve,
+            ME.has(Zone::Exile, RAPTOR, 1),
+            stack(0),
+            ME.has(Zone::Exile, RAPTOR, 1),
+            ME.controls(RAPTOR, 0),
+        ]),
+    // It is a new object in the graveyard (CR 400.7), which the ability doesn't find.
+    Scenario::new("Deathmist Raptor that left the graveyard and came back does not return")
+        .interaction(&[REVIVAL, IMP])
+        .battlefield(P0, &[FOREST, FOREST, SWAMP, SWAMP, IMP])
+        .permanents(P0, &[Permanent::new(BEARS).manifested()])
+        .graveyard(P0, &[RAPTOR])
+        .hand(P0, &[REVIVAL])
+        .actions(&[
+            turn_up(BEARS),
+            ME.casts(REVIVAL),
+            Resolve,
+            ME.has(Zone::Hand, RAPTOR, 1),
+            ME.activates(IMP, 0),
+            Resolve,
+            ME.has(Zone::Graveyard, RAPTOR, 1),
+            stack(1),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Graveyard, RAPTOR, 1),
+            ME.controls(RAPTOR, 0),
+        ]),
+];
+
+/// "Whenever another permanent you control is turned face up, if it's a creature, put two +1/+1
+/// counters on it."
+pub const REWARDED: &[Scenario] = &[
+    Scenario::new("Salt Road Ambushers puts two counters on another creature turned face up")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(
+            P0,
+            &[
+                AMBUSHERS, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .hand(P0, &[INTERCEPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            stack(1),
+            Resolve,
+            // With the one of its megamorph.
+            ME.counters(INTERCEPTOR, CounterKind::PlusOne, 3),
+            ME.pt(INTERCEPTOR, 6, 4),
+            ME.counters(AMBUSHERS, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("Two Salt Road Ambushers each put two counters on the creature")
+        .interaction(&[INTERCEPTOR])
+        .battlefield(
+            P0,
+            &[
+                AMBUSHERS, AMBUSHERS, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .hand(P0, &[INTERCEPTOR])
+        .actions(&[
+            ME.casts_face(INTERCEPTOR, FaceIx::DOWN),
+            Resolve,
+            turn_up(INTERCEPTOR),
+            Resolve,
+            Resolve,
+            ME.counters(INTERCEPTOR, CounterKind::PlusOne, 5),
+        ]),
+    Scenario::new("Salt Road Ambushers turned face up itself has only its megamorph counter")
+        .battlefield(P0, &[FOREST; 8])
+        .hand(P0, &[AMBUSHERS])
+        .actions(&[
+            ME.casts_face(AMBUSHERS, FaceIx::DOWN),
+            Resolve,
+            turn_up(AMBUSHERS),
+            stack(0),
+            ME.counters(AMBUSHERS, CounterKind::PlusOne, 1),
+            ME.pt(AMBUSHERS, 4, 4),
+            ME.tapped(FOREST, 8),
+        ]),
+    // Its own ability triggers, and that of the Ambushers does not (CR 603.4).
+    Scenario::new("Salt Road Ambushers ignores a land turned face up")
+        .interaction(&[BRANCH])
+        .battlefield(P0, &[AMBUSHERS, ISLAND, ISLAND, ISLAND])
+        .permanents(P0, &[Permanent::new(BRANCH).face_down()])
+        .actions(&[
+            turn_up(BRANCH),
+            stack(1),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            stack(0),
+            ME.creature(BRANCH, false),
+            ME.counters(BRANCH, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("Salt Road Ambushers gives no counters to what has stopped being a creature")
+        .interaction(&[POLYMORPH])
+        .battlefield(P0, &[AMBUSHERS, FOREST, FOREST, ARTIFACT])
+        .permanents(P0, &[Permanent::new(BEARS).manifested()])
+        .battlefield(P1, &[ISLAND; 6])
+        .hand(P1, &[POLYMORPH])
+        .actions(&[
+            turn_up(BEARS),
+            THEM.casts(POLYMORPH),
+            THEM.targets(BEARS),
+            THEM.targets(ARTIFACT),
+            Resolve,
+            ME.controls(ARTIFACT, 2),
+            stack(0),
+            ME.counters(ARTIFACT, CounterKind::PlusOne, 0),
+        ]),
+    Scenario::new("Salt Road Ambushers puts counters on a creature its controller has borrowed")
+        .interaction(&[BORROW])
+        .battlefield(
+            P0,
+            &[
+                AMBUSHERS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, MOUNTAIN,
+            ],
+        )
+        .permanents(P1, &[Permanent::new(BEARS).manifested()])
+        .hand(P0, &[BORROW])
+        .actions(&[
+            ME.casts(BORROW),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            turn_up(BEARS),
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 2),
+        ]),
+];
+
+/// "{U}: Exile this creature, then return it to the battlefield face down under its owner's
+/// control." and "{1}: This creature gets +1/-1 or -1/+1 until end of turn."
+pub const HIDDEN_AGAIN: &[Scenario] = &[
+    Scenario::new("Shorecrasher Elemental returns as a new face-down creature with no counters")
+        .battlefield(P0, &[ISLAND; 6])
+        .permanents(
+            P0,
+            &[Permanent::new(SHORECRASHER).counters(CounterKind::PlusOne, 2)],
+        )
+        .actions(&[
+            ME.activates(SHORECRASHER, 0),
+            Resolve,
+            ME.face_down(SHORECRASHER, 1),
+            ME.pt(SHORECRASHER, 2, 2),
+            ME.counters(SHORECRASHER, CounterKind::PlusOne, 0),
+            turn_up(SHORECRASHER),
+            ME.counters(SHORECRASHER, CounterKind::PlusOne, 1),
+            ME.pt(SHORECRASHER, 4, 4),
+            ME.tapped(ISLAND, 6),
+        ]),
+    Scenario::new("A borrowed Shorecrasher Elemental returns under its owner's control")
+        .interaction(&[BORROW])
+        .battlefield(
+            P0,
+            &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, ISLAND],
+        )
+        .battlefield(P1, &[SHORECRASHER])
+        .hand(P0, &[BORROW])
+        .actions(&[
+            ME.casts(BORROW),
+            Resolve,
+            ME.controls(SHORECRASHER, 1),
+            ME.activates(SHORECRASHER, 0),
+            Resolve,
+            ME.controls(SHORECRASHER, 0),
+            THEM.face_down(SHORECRASHER, 1),
+        ]),
+    Scenario::new("Shorecrasher Elemental killed in response does not return")
+        .interaction(&[MURDER])
+        .battlefield(P0, &[SHORECRASHER, ISLAND])
+        .battlefield(P1, &[SWAMP; 3])
+        .hand(P1, &[MURDER])
+        .actions(&[
+            ME.activates(SHORECRASHER, 0),
+            THEM.casts(MURDER),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Graveyard, SHORECRASHER, 1),
+            ME.controls(SHORECRASHER, 0),
+        ]),
+    // The ruling: "You choose whether Shorecrasher Elemental gets +1/-1 or -1/+1 as the last
+    // activated ability resolves."
+    Scenario::new("Shorecrasher Elemental chooses its change as each ability resolves")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[SHORECRASHER, ISLAND, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(SHORECRASHER, 1),
+            Resolve,
+            takes(0),
+            ME.pt(SHORECRASHER, 4, 2),
+            ME.activates(SHORECRASHER, 1),
+            Resolve,
+            takes(1),
+            ME.pt(SHORECRASHER, 3, 3),
+            ME.activates(SHORECRASHER, 1),
+            Resolve,
+            takes(1),
+            ME.pt(SHORECRASHER, 2, 4),
+            advance_to(2, TurnStep::Upkeep),
+            ME.pt(SHORECRASHER, 3, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -390,4 +746,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WARDEN, COUNTED),
     (VINDICATOR, X_COST),
     (CODEBREAKER, REDUCED),
+    (RAPTOR, RETURNED),
+    (AMBUSHERS, REWARDED),
+    (SHORECRASHER, HIDDEN_AGAIN),
 ];

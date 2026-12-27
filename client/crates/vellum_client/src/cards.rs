@@ -193,6 +193,7 @@ mod tests {
             name: None,
             pawprints: None,
             token_printing: Some(key.clone().into_boxed_str()),
+            face_down: false,
         };
         let body = ShapeBody::Mode {
             about: Vec::new(),

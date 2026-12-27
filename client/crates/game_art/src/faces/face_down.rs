@@ -6,6 +6,7 @@
 
 use kit_ui::input::FaceId;
 use vellum_messages::Msg;
+use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{
     Candidate, CardType, CastingName, Facing, ObjectView, PlayerView, StackItem, Status, ZoneName,
 };
@@ -108,6 +109,14 @@ impl FaceList {
         }
         // A card may also be cast face down from exile or a graveyard.
         if let Status::Deciding { decision } = &view.status {
+            if let ShapeBody::Mode {
+                selection: Some(selection),
+                ..
+            } = &decision.prompt.body
+                && selection.options.iter().any(|option| option.face_down)
+            {
+                added |= self.add_face_down(None, false, Body::ORDINARY, words);
+            }
             for candidate in &decision.candidates {
                 if let Candidate::Cast { casting_costs, .. } = &candidate.option
                     && let Some(cost) = casting_costs.iter().find(|cost| cost.kind.is_face_down())
@@ -202,6 +211,13 @@ impl FaceList {
                 })
             })
             .flatten()
+    }
+
+    /// The face of an option that puts a card onto the battlefield face down: a 2/2 creature with
+    /// no ward, and no cost since it is not cast.
+    #[must_use]
+    pub fn face_down_option(&self) -> Option<FaceId> {
+        self.find_face_down(false, Body::ORDINARY, |ward| ward.is_none())
     }
 
     /// The face behind the plate of an ability of a face-down permanent, which has no name
