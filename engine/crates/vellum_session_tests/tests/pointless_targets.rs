@@ -5,8 +5,8 @@
 
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    ELDRAZI_OBLIGATOR, ELVISH_RECLAIMER, GRIZZLY_BEARS, HAAZDA_SNARE_SQUAD, ISLAND, LLANOWAR_ELVES,
-    MOUNTAIN, PLAINS, STRIP_MINE,
+    ELDRAZI_OBLIGATOR, ELVISH_RECLAIMER, FLAMEBLAST_DRAGON, GRIZZLY_BEARS, HAAZDA_SNARE_SQUAD,
+    ISLAND, LLANOWAR_ELVES, MOUNTAIN, PLAINS, STRIP_MINE,
 };
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_search::Budget;
@@ -35,10 +35,10 @@ const fn obligator(lands: &'static [&'static str]) -> Scenario {
         .library(P1, &[ISLAND; 4])
 }
 
-/// Haazda Snare Squad ready to attack in `squad`, beside a land, and the two creatures it could tap.
-const fn snare_squad(squad: &'static [&'static str]) -> Scenario {
-    Scenario::new("snare squad")
-        .battlefield(P0, squad)
+/// An attacker beside a land, with two possible creature targets.
+const fn attacker(cards: &'static [&'static str]) -> Scenario {
+    Scenario::new("attacker")
+        .battlefield(P0, cards)
         .library(P0, &[ISLAND; 4])
         .permanents(P1, CREATURES)
         .library(P1, &[ISLAND; 4])
@@ -125,9 +125,20 @@ fn exact_stops_ask_an_unpayable_triggers_target() {
 }
 
 #[test]
+fn smart_stops_check_the_minimum_payment_before_x_is_chosen() {
+    for (lands, asks_target) in [
+        (&[FLAMEBLAST_DRAGON, MOUNTAIN], true),
+        (&[FLAMEBLAST_DRAGON, ISLAND], false),
+    ] {
+        let kinds = asked(&attacker(lands), FLAMEBLAST_DRAGON, StopsSetting::SMART);
+        assert_eq!(kinds.contains(&Kind::Target), asks_target, "{kinds:?}");
+    }
+}
+
+#[test]
 fn snare_squad_asks_no_target_without_white_mana() {
     let kinds = asked(
-        &snare_squad(&[HAAZDA_SNARE_SQUAD, ISLAND]),
+        &attacker(&[HAAZDA_SNARE_SQUAD, ISLAND]),
         HAAZDA_SNARE_SQUAD,
         StopsSetting::SMART,
     );
@@ -137,7 +148,7 @@ fn snare_squad_asks_no_target_without_white_mana() {
 #[test]
 fn snare_squad_asks_its_target_with_white_mana() {
     let kinds = asked(
-        &snare_squad(&[HAAZDA_SNARE_SQUAD, PLAINS]),
+        &attacker(&[HAAZDA_SNARE_SQUAD, PLAINS]),
         HAAZDA_SNARE_SQUAD,
         StopsSetting::SMART,
     );

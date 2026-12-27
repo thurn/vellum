@@ -183,12 +183,17 @@ pub(crate) fn pointless_trigger_target<L: Layout>(
     else {
         return false;
     };
+    // X is chosen on resolution (see CR 107.3f). Test the minimum payment here,
+    // keeping the printed symbols for mana restricted to costs with X or {C}.
+    let paying = Paying::NOTHING
+        .with_x(cost.x > 0)
+        .with_colorless(crate::mana::has_colorless_symbol(&cost));
     !t.listens_anywhere().hears(EventKind::Crime)
         && (t.tally_place(crate::state::Count::Crimes, vellum_card::Span::ThisTurn)).is_none()
         && !ability_targets_heard::<L>(t)
         // A list too full to tell asks, as the rules do.
         && matches!(
-            crate::casting::color_for_life::payable(s, t, d.player, cost, Bitboard::EMPTY, Paying::NOTHING),
+            crate::casting::color_for_life::payable(s, t, d.player, cost.with_x(0), Bitboard::EMPTY, paying),
             Ok(false)
         )
 }
