@@ -11373,5 +11373,12 @@
     "card": "Everbark Shaman",
     "scenario": "generated 3: activate ability 0 on the battlefield with graveyard payment",
     "gap": "The script that pays for exiling a Treefolk card from the graveyard names a target, and XMage counts its targets differently."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scarscale Ritual",
+    "scenario": "generated 1: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
   }
 ]

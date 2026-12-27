@@ -12433,5 +12433,128 @@
     "extra": [
       "among"
     ]
+  },
+  "Consign to Dream": {
+    "reason": "wording",
+    "note": "The renderer says \"otherwise, return it\" where the card says \"instead\". The permanent is moved once, to the library if red or green and to hand if not.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Cragganwick Cremator": {
+    "reason": "wording",
+    "note": "\"If it's a creature card\" asks about the card just discarded. With no card discarded, nothing is dealt, as with \"if you discard a creature card this way\".",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "discard, discard, deal -> discard, deal"
+  },
+  "Din of the Fireherd": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent, and the two sacrifices stay in order in separate sentences, so the second count is read after the first sacrifice.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Ember Gale": {
+    "reason": "wording",
+    "note": "The renderer says \"you control\" for the creatures of the player who can't block, which is the targeted player, and that player's white or blue creatures are each dealt 1 damage once.",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Firespout": {
+    "reason": "wording",
+    "note": "The renderer says the case with both colors first as one damage event to each creature, then each single color. Each creature is dealt 3 damage in exactly the cases the card names, all at once.",
+    "missing": [],
+    "extra": [
+      "3",
+      "otherwise",
+      "{g}",
+      "{r}"
+    ],
+    "order": "deal -> deal, deal, deal"
+  },
+  "Impromptu Raid": {
+    "reason": "wording",
+    "note": "The card comes from your library, so returning it under its owner's control is putting it onto the battlefield under yours.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Knollspine Dragon": {
+    "reason": "wording",
+    "note": "Declining does neither the discard nor the draw, and the amount of damage the target opponent was dealt is the damage dealt to that player.",
+    "missing": [],
+    "extra": [
+      "amount",
+      "was"
+    ]
+  },
+  "Kulrath Knight": {
+    "reason": "wording",
+    "note": "The renderer says the attack and block restrictions as two sentences, and both cover the opponents' creatures with any counter.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Leech Bonder": {
+    "reason": "wording",
+    "note": "\"A second target creature\" is a target creature other than the first one, which the renderer says as \"another target creature\".",
+    "missing": [
+      "second"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Pale Wayfarer": {
+    "reason": "wording",
+    "note": "The renderer says \"your choice\" after naming the creature's controller as the chooser, so the controller of the target chooses the color.",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
+  },
+  "Scarscale Ritual": {
+    "reason": "wording",
+    "note": "To blight 1 is to put a -1/-1 counter on a creature you control (CR 701.68a).",
+    "missing": [
+      "-1/-1",
+      "control",
+      "counter",
+      "creature",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "blight"
+    ],
+    "order": "draw 2 -> blight, draw 2"
+  },
+  "Advice from the Fae": {
+    "reason": "wording",
+    "note": "The renderer says the condition before the look, as your count being greater than the greatest among each other player, which is more than each of them, and repeats the look in both cases. Looking changes no creature count, so the same cards go to hand.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "5",
+      "among",
+      "greater",
+      "greatest"
+    ],
+    "order": "look -> look, look"
   }
 }
