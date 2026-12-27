@@ -459,8 +459,8 @@ CARD_NAME_INPUTS: list[str] = [
     *CARD_NAME_MODULES,
 ]
 
-SCENARIO_FIXTURE_INPUTS = (module("scenario_fixtures"), *CARD_NAME_MODULES)
-PHASE_DRAFT_INPUTS = (
+SCENARIO_FIXTURE_INPUTS: tuple[str, ...] = (module("scenario_fixtures"), *CARD_NAME_MODULES)
+PHASE_DRAFT_INPUTS: tuple[str, ...] = (
     f"{draft_scope.CARDS}/**",
     draft_scope.STORE,
     *(p + "**" if p.endswith("/") else p for p in draft_scope.SHARED),
@@ -756,7 +756,7 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
             changed = None
     lines: list[dict[str, str | list[str]]] = []
     for c in family_checks(family):
-        inputs = c.inputs
+        inputs: Sequence[str] = c.inputs
         if changed is not None:
             touched = tuple(
                 p
@@ -768,7 +768,8 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
             if c.file_local:
                 shared = tuple(p for p in inputs if "*" not in p)
                 if not set(shared).intersection(touched):
-                    inputs = (*shared, *(p for p in touched if (root / p).is_file()))
+                    live = [p for p in touched if (root / p).is_file()]
+                    inputs = [*shared, *live]
         line: dict[str, str | list[str]] = {
             "check": c.full,
             "inputs": [SELF, *matching(root, inputs)],
