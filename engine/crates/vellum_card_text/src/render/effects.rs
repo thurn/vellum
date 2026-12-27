@@ -135,7 +135,10 @@ impl Ctx {
             Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::ExchangeLifeAndPower { player, object } => {
-                vec![self.life_and_power_exchange(player, object)]
+                vec![self.life_and_stat_exchange(player, object, "power")]
+            }
+            Effect::ExchangeLifeAndToughness { player, object } => {
+                vec![self.life_and_stat_exchange(player, object, "toughness")]
             }
             Effect::ExchangeLifeBetween(players) => vec![self.life_exchange_between(players)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),

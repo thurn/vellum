@@ -95,6 +95,13 @@ pub const fn exchange_life_and_power(player: Players, object: Objects) -> Effect
     Effect::ExchangeLifeAndPower { player, object }
 }
 
+/// [`Effect::ExchangeLifeAndToughness`]: "exchange [player]'s life total with [object]'s
+/// toughness", as [`exchange_life_and_power`] does with power (see CR 701.12g). Tree of
+/// Perdition.
+pub const fn exchange_life_and_toughness(player: Players, object: Objects) -> Effect {
+    Effect::ExchangeLifeAndToughness { player, object }
+}
+
 /// [`Effect::ChangeRule`]: "[rule change] [duration]".
 pub const fn change_rule(rule: &'static RuleChange, duration: Duration) -> Effect {
     Effect::ChangeRule { rule, duration }

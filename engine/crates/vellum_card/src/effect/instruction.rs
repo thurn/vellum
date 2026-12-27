@@ -53,8 +53,7 @@ pub enum Effect {
         starting_with_you: bool,
         effect: &'static Effect,
     },
-    /// "For each of those cards, [effect]": once for each of `objects` as read at the start, each
-    /// [`Objects::Each`] in turn. The interpreter says who chooses the order, if anyone does.
+    /// "For each of those cards, [effect]": once per [`Objects::Each`] of `objects` as first read.
     ForEachObject {
         objects: Objects,
         effect: &'static Effect,
@@ -568,6 +567,8 @@ pub enum Effect {
     ExchangeLife { with: Players },
     /// "Exchange [player]'s life total with [object]'s power" (`build::exchange_life_and_power`).
     ExchangeLifeAndPower { player: Players, object: Objects },
+    /// "Exchange [player]'s life total with [object]'s toughness", as above.
+    ExchangeLifeAndToughness { player: Players, object: Objects },
     /// Have the two players named by `Players` exchange life totals (see CR 701.12c).
     ExchangeLifeBetween(Players),
     /// "Attach [objects] to [host]" (see CR 701.3a), as equip does ([`crate::Ability::equip`]).
@@ -681,8 +682,7 @@ pub enum Effect {
     /// "[Player] gets an emblem with [abilities]"
     /// ([CR 114.2](https://yawgatog.com/resources/magic-rules/#R1142)): "This means that
     /// [player] puts an emblem with [ability] into the command zone. The emblem is both
-    /// owned and controlled by that player." The emblem's definition is its abilities; its
-    /// card lists it among what it creates ([`CardDef::tokens`]).
+    /// owned and controlled by that player." Its card lists it in [`CardDef::tokens`].
     GetEmblem {
         player: Players,
         emblem: &'static CardDef,

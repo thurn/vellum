@@ -590,7 +590,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 life::exchange_instruction(self, effect)?
             }
             Effect::ExchangeLifeAndPower { player, object } => {
-                life::exchange_power_instruction(self, player, object)?
+                life::exchange_stat_instruction(self, player, object, life::Stat::Power)?
+            }
+            Effect::ExchangeLifeAndToughness { player, object } => {
+                life::exchange_stat_instruction(self, player, object, life::Stat::Toughness)?
             }
             Effect::DealDamageSplit { from, parts } => {
                 let lost = self.sum_life_lost();

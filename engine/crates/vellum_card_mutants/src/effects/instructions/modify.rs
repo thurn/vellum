@@ -117,16 +117,17 @@ pub(super) fn exchange_life(with: Players, add: &mut impl FnMut(Kind, String, Ef
     }
 }
 
-/// The player whose life total is exchanged with a creature's power, and the creature, changed.
-pub(super) fn exchange_life_and_power(
+/// The player whose life total is exchanged with a creature's power or toughness, and the
+/// creature, changed.
+pub(super) fn exchange_life_and_stat(
     player: Players,
     object: Objects,
+    build: fn(Players, Objects) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     for (name, player) in recipients(player) {
-        let mutant = Effect::ExchangeLifeAndPower { player, object };
-        add(Kind::EffectPlayers, name, mutant);
+        add(Kind::EffectPlayers, name, build(player, object));
     }
-    let exchange = |object| Effect::ExchangeLifeAndPower { player, object };
+    let exchange = |object| build(player, object);
     objects_of(object, exchange, add);
 }

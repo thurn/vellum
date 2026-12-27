@@ -106,7 +106,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::ExchangeLife { with } => modify::exchange_life(with, &mut add),
         Effect::ExchangeLifeAndPower { player, object } => {
-            modify::exchange_life_and_power(player, object, &mut add);
+            let build = |player, object| Effect::ExchangeLifeAndPower { player, object };
+            modify::exchange_life_and_stat(player, object, build, &mut add);
+        }
+        Effect::ExchangeLifeAndToughness { player, object } => {
+            let build = |player, object| Effect::ExchangeLifeAndToughness { player, object };
+            modify::exchange_life_and_stat(player, object, build, &mut add);
         }
         Effect::ExchangeLifeBetween(players) => {
             for (name, players) in chooser(players) {

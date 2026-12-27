@@ -216,7 +216,8 @@ impl Effect {
                 amount: *subtract,
                 ..Operands::of_players(player)
             },
-            Effect::ExchangeLifeAndPower { player, object } => Operands {
+            Effect::ExchangeLifeAndPower { player, object }
+            | Effect::ExchangeLifeAndToughness { player, object } => Operands {
                 players: Some(player),
                 ..Operands::of_objects(object)
             },

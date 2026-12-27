@@ -186,6 +186,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::NoteLifeTotal(_)
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeLifeAndPower { .. }
+        | Effect::ExchangeLifeAndToughness { .. }
         | Effect::ExchangeLifeBetween(_)
         | Effect::SetLife { .. }
         | Effect::ExchangeControl(..)

@@ -547,6 +547,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLifeAndPower { .. }
+        | Effect::ExchangeLifeAndToughness { .. }
         | Effect::Attach { .. }
         | Effect::EquipPlaneswalker(_)
         | Effect::ChangeRule { .. }

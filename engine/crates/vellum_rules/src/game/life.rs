@@ -548,28 +548,43 @@ pub(crate) fn exchange_instruction<L: Layout>(
     )
 }
 
-/// [`Effect::ExchangeLifeAndPower`](vellum_card::Effect::ExchangeLifeAndPower): "exchange
-/// [player]'s life total with [object]'s power" ([CR 701.12g]): "In such an exchange, each value
+/// The characteristic of a creature that [`exchange_stat_instruction`] exchanges with a life
+/// total.
+#[derive(Clone, Copy)]
+pub(crate) enum Stat {
+    Power,
+    Toughness,
+}
+
+/// [`Effect::ExchangeLifeAndPower`](vellum_card::Effect::ExchangeLifeAndPower) and
+/// [`Effect::ExchangeLifeAndToughness`](vellum_card::Effect::ExchangeLifeAndToughness): "exchange
+/// [player]'s life total with [object]'s power" or toughness ([CR 701.12g]): "In such an exchange, each value
 /// becomes equal to the previous value of the other. If either of those values is a life total,
 /// the affected player gains or loses the amount of life necessary to equal the other value.
 /// Replacement effects may modify this gain or loss, and triggered abilities may trigger on it."
-/// Both are read before either changes. The power becomes the previous life total by a layer 7b
-/// effect that lasts for the rest of the game (see CR 613.4b), whatever a replacement effect makes
-/// of the life gained or lost, and counters and other changes of power apply after it.
+/// Both are read before either changes. The power or toughness becomes the previous life total by
+/// a layer 7b effect that lasts for the rest of the game (see [CR 613.4b]): "Effects that set power
+/// and/or toughness to a specific number or value are applied." Whatever a replacement effect
+/// makes of the life gained or lost, counters and other changes of it apply after it. The life
+/// total is set as [CR 119.5] says: "the player gains or loses the necessary amount of life to end
+/// up with the new total."
 ///
 /// Nothing happens unless all of it can: "A player who can't gain life can't be given a higher life
 /// total this way, and a player who can't lose life can't be given a lower life total this way", and
-/// an object that has left the battlefield or is no creature has no power to exchange (see
-/// CR 208.3). A negative power is exchanged as it is, because the effect sets a life total (see
-/// CR 107.1b). The life and the power are shown changing together. The outcome is the creature.
+/// an object that has left the battlefield or is no creature has neither to exchange (see
+/// CR 208.3). A negative value is exchanged as it is, because the effect sets a life total (see
+/// CR 107.1b). The life and the creature are shown changing together. The outcome is the creature.
 ///
+/// [CR 119.5]: https://yawgatog.com/resources/magic-rules/#R1195
+/// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
 /// [CR 701.12g]: https://yawgatog.com/resources/magic-rules/#R70112g
 #[cold]
 #[inline(never)]
-pub(crate) fn exchange_power_instruction<L: Layout>(
+pub(crate) fn exchange_stat_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
     object: Objects,
+    stat: Stat,
 ) -> Result<Outcome<L>, Full> {
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
@@ -583,8 +598,11 @@ pub(crate) fn exchange_power_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let life = s.player(player).life().to_i64();
-    let power = s.power(t, slot).to_i64();
-    let possible = match life.cmp(&power) {
+    let value = match stat {
+        Stat::Power => s.power(t, slot).to_i64(),
+        Stat::Toughness => s.toughness(t, slot).to_i64(),
+    };
+    let possible = match life.cmp(&value) {
         std::cmp::Ordering::Less => rule_change::life_can_rise(s, t, player),
         std::cmp::Ordering::Greater => rule_change::life_can_change(s, t, player),
         std::cmp::Ordering::Equal => true,
@@ -592,17 +610,21 @@ pub(crate) fn exchange_power_instruction<L: Layout>(
     if !possible || !s.types(t, slot).contains(Types::CREATURE) {
         return Ok(Outcome::NOTHING);
     }
-    let new_power = L::Pt::try_from_i64(life).ok_or(Full::here())?;
-    let by = i64::try_from(life.abs_diff(power)).map_err(|_| Full::here())?;
+    let new_value = L::Pt::try_from_i64(life).ok_or(Full::here())?;
+    let change = match stat {
+        Stat::Power => LayerChange::SetBasePower(new_value),
+        Stat::Toughness => LayerChange::SetBaseToughness(new_value),
+    };
+    let by = i64::try_from(life.abs_diff(value)).map_err(|_| Full::here())?;
     let by = L::Life::try_from_i64(by).ok_or(Full::here())?;
     game.sink.together();
-    let exchanged = match life.cmp(&power) {
+    let exchanged = match life.cmp(&value) {
         std::cmp::Ordering::Less => gain(game, player, by),
         std::cmp::Ordering::Greater => lose(game, player, by),
         std::cmp::Ordering::Equal => Ok(()),
     }
     .and_then(|()| {
-        let base = Continuous::Layer(creature, LayerChange::SetBasePower(new_power));
+        let base = Continuous::Layer(creature, change);
         crate::continuous::start(game, resolution, base, Duration::Indefinite)
     });
     game.sink.apart();
