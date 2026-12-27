@@ -17,15 +17,18 @@ pub static CARD: CardDef = Printed::PeemaAetherSeer
             kind: CounterKind::Energy,
             count: Amount::Greatest(Stat::Power, &permanents(creature_you_control())),
         }),
-        Ability::activated(Cost::of_parts(&[CostPart::PayCounters(CounterKind::Energy, 3)]))
-            .target(&TargetSpec::creature())
-            .effect(&change_rule(
-                &RuleChange {
-                    players: Players::You,
-                    what: Governed::BlocksAnyIfAble(target()),
-                    when: When::AsUsual,
-                },
-                Duration::EndOfTurn,
-            )),
+        Ability::activated(Cost::of_parts(&[CostPart::PayCounters(
+            CounterKind::Energy,
+            3,
+        )]))
+        .target(&TargetSpec::creature())
+        .effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::BlocksAnyIfAble(target()),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        )),
     ])
     .card();

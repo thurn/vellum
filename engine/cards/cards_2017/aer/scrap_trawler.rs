@@ -35,27 +35,28 @@ pub static CARD: CardDef = Printed::ScrapTrawler
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "A lesser artifact returns and one of equal mana value stays",
-    )
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Card::ScrapTrawler,
-            Card::Millstone,
-            Card::Mountain,
-            Card::Mountain,
-        ],
-    )
-    .graveyard(P0, &[Card::SolRing, Card::Millstone])
-    .hand(P0, &[Card::Shatter])
-    .interaction(&[Card::Millstone, Card::Shatter, Card::SolRing])
-    .actions(&[
-        ME.casts(Card::Shatter),
-        ME.targets(Card::Millstone),
-        Resolve,
-        Resolve,
-        ME.has(Zone::Hand, Card::SolRing, 1),
-        ME.has(Zone::Graveyard, Card::Millstone, 2),
-    ])];
+            Scenario::new("A lesser artifact returns and one of equal mana value stays")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::ScrapTrawler,
+                        Card::Millstone,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .graveyard(P0, &[Card::SolRing, Card::Millstone])
+                .hand(P0, &[Card::Shatter])
+                .interaction(&[Card::Millstone, Card::Shatter, Card::SolRing])
+                .actions(&[
+                    ME.casts(Card::Shatter),
+                    ME.targets(Card::Millstone),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Hand, Card::SolRing, 1),
+                    ME.has(Zone::Graveyard, Card::Millstone, 2),
+                ]),
+        ];
 }

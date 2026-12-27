@@ -28,7 +28,11 @@ pub static CARD: CardDef = Printed::AjanisAid
         )),
         Ability::activated(Cost::of_parts(&[CostPart::This(CostAction::Sacrifice)])).effect(
             &sequence(&[
-                choose(you(), permanents(creature()), Prompt::new(Purpose::Choose).most(1)),
+                choose(
+                    you(),
+                    permanents(creature()),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
                 prevent_all_combat_damage(those(), PreventSide::By),
             ]),
         ),

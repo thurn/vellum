@@ -12,11 +12,14 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::AethergeodeMiner
     .abilities(&[
         whenever_attacks(&add_player_counters(you(), CounterKind::Energy, 2)),
-        Ability::activated(Cost::of_parts(&[CostPart::PayCounters(CounterKind::Energy, 2)]))
-            .effect(&sequence(&[
-                exile(this()),
-                put_onto_battlefield(&onto_battlefield(those())),
-            ])),
+        Ability::activated(Cost::of_parts(&[CostPart::PayCounters(
+            CounterKind::Energy,
+            2,
+        )]))
+        .effect(&sequence(&[
+            exile(this()),
+            put_onto_battlefield(&onto_battlefield(those())),
+        ])),
     ])
     .card();
 
