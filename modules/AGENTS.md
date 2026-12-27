@@ -33,13 +33,13 @@ Never copy core code into a module to get around the boundary.
   contributor runs `just module check <id>`, which doesn't need Ignite, and
   opens a pull request.
 - Use the API crates for your crate's role. Only tests may depend on
-  `vellum_module_testing` and `vellum_module_client_testing`. Use their in-memory
-  fixtures for positions, player views and message formatting. Leave `needs`
-  empty. A dependency on another module would rebuild yours when it changed.
-  Each new rules dependency needs a separate review. A third-party crate needs a
-  license compatible with Apache 2.0 and a comment in `Cargo.toml` explaining
-  its purpose. If it changes a core dependency, land the change to the core
-  first.
+  `vellum_module_testing` and `vellum_module_client_testing`. Use their
+  in-memory fixtures for positions, player views and message formatting. Leave
+  `needs` empty. A dependency on another module would rebuild yours when it
+  changed. Each new rules dependency needs a separate review. A third-party
+  crate needs a license compatible with Apache 2.0 and a comment in `Cargo.toml`
+  explaining its purpose. If it changes a core dependency, land the change to
+  the core first.
 - The `rules` crate is deterministic. It reads no clock, file, socket or global,
   and takes random numbers only from the kernel. The `client` crate may use the
   file system and the network.
