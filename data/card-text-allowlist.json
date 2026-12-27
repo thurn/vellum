@@ -10719,5 +10719,68 @@
     "missing": [],
     "extra": [],
     "order": "create -> create, create"
+  },
+  "Distant Memories": {
+    "reason": "wording",
+    "note": "Searching your own library means the exiled card's owner is you, and \"otherwise\" is the case where no opponent has it returned.",
+    "missing": [
+      "no",
+      "player",
+      "you"
+    ],
+    "extra": [
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Galvanoth": {
+    "reason": "wording",
+    "note": "The free cast is offered only if the looked-at card is an instant or sorcery card, which is what the condition on the spell says.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
+  },
+  "Phyrexian Hydra": {
+    "reason": "wording",
+    "note": "The counters put on it equal the damage prevented, one for each 1 damage.",
+    "missing": [
+      "1",
+      "prevented"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Praetor's Counsel": {
+    "reason": "wording",
+    "note": "Your graveyard holds only cards in this spell's return, so returning your graveyard returns all cards from it.",
+    "missing": [
+      "card"
+    ],
+    "extra": []
+  },
+  "Red Sun's Zenith": {
+    "reason": "wording",
+    "note": "The permanents the damage was dealt to are read, so \"if it's a creature card\" holds only for a creature that was dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Septic Rats": {
+    "reason": "wording",
+    "note": "A player is poisoned if they have one or more poison counters.",
+    "missing": [
+      "poisoned"
+    ],
+    "extra": [
+      "1",
+      "counter",
+      "least",
+      "poison"
+    ]
   }
 }

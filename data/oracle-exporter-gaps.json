@@ -120,6 +120,12 @@
     "gap": "XMage asks the opponent which creatures to sacrifice even when they control exactly two. Vellum sacrifices both without asking, so the exporter has no answer to this extra choice."
   },
   {
+    "oracle": "xmage",
+    "card": "Mitotic Manipulation",
+    "scenario": "generated 17: cast from hand with no creature among the top six cards",
+    "gap": "XMage asks \"Put a card on the battlefield?\" as a yes or no question before the card is chosen, and the exporter writes no answer for it, so XMage fails with \"Missing CHOICE def\"."
+  },
+  {
     "oracle": "forge",
     "card": "Qutrub Forayer",
     "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
@@ -10058,12 +10064,6 @@
     "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   },
   {
-    "oracle": "forge",
-    "card": "Psychic Spiral",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
-  },
-  {
     "oracle": "xmage",
     "card": "See the Unwritten",
     "scenario": "See the Unwritten takes one card once the only 6/4 creature has died",
@@ -10207,5 +10207,11 @@
     "card": "Uncovered Clues",
     "scenario": "generated 28: take the last of 4 cards looked at from hand",
     "gap": "Vellum takes the one instant among the four cards through an \"up to two\" choice. XMage's class asks for both in one selection, the exporter's single answer does not put the card into XMage's hand, and XMage ends with 3 cards where Vellum has 4. Forge passes the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   }
 ]
