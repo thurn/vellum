@@ -50,6 +50,7 @@ was not found and fixed in the same session. Newest first.
   the lent card alone. Its name now also says which of the effects lent it.
   Guard: `two_effects_lend_one_card_twice` in
   `engine/crates/vellum_rules_tests/tests/all/lent_carried.rs`.
+
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
   panicked as it resolved with a creature on the battlefield. The check accepted
