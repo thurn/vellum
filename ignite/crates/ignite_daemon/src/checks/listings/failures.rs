@@ -17,13 +17,37 @@ impl Attempts {
     }
 
     fn observe(&mut self, targeted: bool, bytes: Vec<u8>) -> bool {
-        let attempt = (targeted, bytes);
+        let attempt = (targeted, comparison_key(bytes));
         if self.0.contains(&attempt) {
             return true;
         }
         self.0.push(attempt);
         false
     }
+}
+
+/// Rust prints a new numeric thread ID on every run. Compare the rest of each panic
+/// header and all other bytes, leaving the log intact for the repair ticket.
+fn comparison_key(bytes: Vec<u8>) -> Vec<u8> {
+    let Ok(text) = std::str::from_utf8(&bytes) else {
+        return bytes;
+    };
+    let mut key = Vec::with_capacity(bytes.len());
+    for line in text.split_inclusive('\n') {
+        if line.starts_with("thread '")
+            && let Some((name, rest)) = line.split_once("' (")
+            && let Some((id, location)) = rest.split_once(") panicked at ")
+            && !id.is_empty()
+            && id.bytes().all(|b| b.is_ascii_digit())
+        {
+            key.extend_from_slice(name.as_bytes());
+            key.extend_from_slice(b"' (0) panicked at ");
+            key.extend_from_slice(location.as_bytes());
+        } else {
+            key.extend_from_slice(line.as_bytes());
+        }
+    }
+    key
 }
 
 pub(in crate::checks) fn tail(path: &Path) -> Option<String> {
@@ -45,4 +69,18 @@ fn different_outputs_and_a_fallback_with_the_same_tail_still_retry() {
     assert!(!attempts.observe(false, log(1)));
     assert!(!attempts.observe(false, log(2)));
     assert!(attempts.observe(false, log(1)));
+}
+
+#[test]
+fn only_the_thread_ids_can_change_in_a_repeated_panic() {
+    let mut attempts = Attempts::default();
+    let log = |name: &str, id, line, count| {
+        format!("thread '{name}' ({id}) panicked at src/lib.rs:{line}:5:\nexpected {count}\nthread 'main' ({id}) panicked at src/main.rs:3:5:\n").into_bytes()
+    };
+    assert!(!attempts.observe(false, log("worker", 12, 103, 500)));
+    assert!(!attempts.observe(false, log("other", 34, 103, 500)));
+    assert!(!attempts.observe(false, log("worker", 34, 104, 500)));
+    assert!(!attempts.observe(false, log("worker", 34, 103, 501)));
+    assert!(!attempts.observe(true, log("worker", 34, 103, 500)));
+    assert!(attempts.observe(false, log("worker", 345, 103, 500)));
 }
