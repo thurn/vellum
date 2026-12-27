@@ -49,14 +49,15 @@ was not found and fixed in the same session. Newest first.
   phased-out permanent (CR 702.26b). Guard: the test
   `a_blocker_that_phased_out_is_not_one_of_those_creatures`.
 - "Cards exiled with this permanent" were wrong in three cases. An ability that
-  resolved after its source had left linked nothing, so Currency Converter's last
-  ability found no card to put into the graveyard when the artifact was destroyed
-  first. A token counted as a card for the rest of the resolution that exiled it.
-  Of a melded or mutated permanent only one card was linked, so Parallax Wave
-  returned Gisela and left Bruna in exile, and so did a permanent that exiled
-  Brisela until it left the battlefield. `linked::link` is now the one place that
-  links cards to what exiled them. Guard: the scenarios in `library/linked.rs`
-  and `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
+  resolved after its source had left linked nothing, so Currency Converter's
+  last ability found no card to put into the graveyard when the artifact was
+  destroyed first. A token counted as a card for the rest of the resolution that
+  exiled it. Of a melded or mutated permanent only one card was linked, so
+  Parallax Wave returned Gisela and left Bruna in exile, and so did a permanent
+  that exiled Brisela until it left the battlefield. `linked::link` is now the
+  one place that links cards to what exiled them. Guard: the scenarios in
+  `library/linked.rs` and
+  `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
