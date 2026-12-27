@@ -62,6 +62,12 @@ was not found and fixed in the same session. Newest first.
   The new damage choice did not split the chosen token from its stack. It splits it
   now. Guard: none; only the large game layout stacks tokens, and no card here makes
   stacked planeswalker tokens.
+- Curse of the Pierced Heart's damage to one of several identical planeswalker
+  tokens would have been marked on the whole stack of them. The new damage
+  choice did not split the chosen token from its stack. It splits it now. Guard:
+  none; only the large game layout stacks tokens, and no card here makes stacked
+  planeswalker tokens.
+
 - Destroying Curse of Misfortunes in response to its trigger let its controller
   find a duplicate Curse and left the card in the library. The engine remembered
   only attached objects. It now keeps the enchanted player when an Aura leaves
