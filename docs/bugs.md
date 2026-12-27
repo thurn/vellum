@@ -97,6 +97,7 @@ was not found and fixed in the same session. Newest first.
   choice did not split the chosen token from its stack. It splits it now. Guard:
   none; only the large game layout stacks tokens, and no card here makes stacked
   planeswalker tokens.
+
 - Metallic Mimic missed a counter when Master Biomancer made Grizzly Bears a
   Mutant as it entered. Other replacements now see the types already granted.
   The Master Biomancer scenario checks both types and all three counters with

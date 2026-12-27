@@ -200,7 +200,9 @@ impl Ctx {
                 "that creature".to_owned()
             }
             Objects::Convoked => "each creature that convoked it".to_owned(),
-            Objects::BlockedEarlierBy(&Objects::This) => "each creature it blocked this combat".into(),
+            Objects::BlockedEarlierBy(&Objects::This) => {
+                "each creature it blocked this combat".into()
+            }
             Objects::BlockedEarlierBy(&blockers) => {
                 let who = self.objects(blockers);
                 let who = if who == "it" { "that creature" } else { &who };
