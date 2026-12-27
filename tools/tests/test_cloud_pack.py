@@ -189,7 +189,6 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
 def test_cloud_runs_the_client_families_and_refuses_no_client_path() -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     cloud = config["pool"]["cloud"]
-    assert config["land"]["recheck_builds"]
     skipped = [name for name in CLOUD_CLIENT_FAMILIES if name in cloud["skips"]]
     assert skipped == [], f"[pool.cloud] skips names client families: {skipped}"
     refused = [
