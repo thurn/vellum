@@ -69,6 +69,14 @@ impl Ctx {
                     "whenever {what}'s ability causes you to add one or more mana of the chosen color, add an additional one mana of that color"
                 )
             }
+            ManaChange::AddsWhenTappedForChosenColor { tapped } => {
+                let what = self
+                    .noun(tapped, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "whenever {what} is tapped for mana of the chosen color, its controller adds an additional one mana of that color"
+                )
+            }
             ManaChange::ReplaceIfAtLeast {
                 tapped,
                 min_amount,

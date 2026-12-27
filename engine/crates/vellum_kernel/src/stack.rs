@@ -565,6 +565,22 @@ impl<L: Layout> State<L> {
             .retain(|tr| tr.of != trigger.of || tr.info.amount != trigger.info.amount);
     }
 
+    /// Discards the waiting triggers that `ends` accepts, but for the first `kept`, which waited
+    /// before the event that `ends` is about.
+    #[cold]
+    #[inline(never)]
+    pub fn discard_triggers_since(
+        &mut self,
+        kept: usize,
+        ends: &dyn Fn(&PendingTrigger<L>) -> bool,
+    ) {
+        let mut place = 0;
+        self.triggers.retain(|trigger| {
+            place += 1;
+            place <= kept || !ends(trigger)
+        });
+    }
+
     /// Whether `trigger`'s controller has left the game, so that it is never put on the stack
     /// (see [CR 800.4d]): "If a triggered ability that would be controlled by a player who has
     /// left the game would be put onto the stack, it isn't put on the stack." Always false in

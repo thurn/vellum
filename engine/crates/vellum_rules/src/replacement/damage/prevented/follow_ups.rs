@@ -1,4 +1,5 @@
-//! What happens at once after damage is prevented: cards exiled, or damage a spell deals.
+//! What happens at once after damage is prevented or replaced: cards exiled, permanents
+//! sacrificed, or damage a spell deals.
 //!
 //! Implements: none. Part of the prevention effects that its parent module applies.
 
@@ -66,6 +67,98 @@ pub(super) fn exile_from_graveyard<L: Layout>(
         picked.insert((choice.candidates.object(answer)).expect("a card offered to exile"));
     }
     crate::zones::move_all_by(game, player, picked, Zone::Exile, Reason::Effect)
+}
+
+/// Has the controller of each permanent whose damage was replaced sacrifice that many permanents
+/// ([`Then::Sacrifice`]). The players choose in turn order, and then all that was chosen is
+/// sacrificed at once (see [CR 101.4]): "the active player ... makes any choices required, then the
+/// next player in turn order ... Then the actions happen simultaneously."
+///
+/// They leave as the damage of the same time is dealt, so none of them is there to see it: their
+/// abilities that triggered on it, which are not among the `waiting` that triggered before, are
+/// discarded, as the ruling on the card that says this has it.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+pub(super) fn sacrifices<L: Layout>(
+    game: &mut Game<'_, L>,
+    rows: &[Option<Cards<L>>],
+    waiting: usize,
+) -> Result<(), Full> {
+    let rows = rows
+        .iter()
+        .flatten()
+        .filter(|row| row.then == Then::Sacrifice);
+    let Some(first) = rows.clone().next() else {
+        return Ok(());
+    };
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let mut picked = Bitboard::EMPTY;
+    for player in game.state.players_in_turn_order(game.state.players()) {
+        for row in rows.clone().filter(|row| row.you == player) {
+            choose_sacrifices(game, row, &mut picked)?;
+        }
+    }
+    let (s, t) = (&*game.state, game.table);
+    let gone: Vec<_> = (picked.sorted(|slot| slot).into_iter())
+        .map(|slot| s.object_ref(slot))
+        .collect();
+    game.state.discard_triggers_since(waiting, &|trigger| {
+        (trigger.of.source).is_some_and(|source| gone.contains(&source))
+            && (crate::stack::trigger::ability(t, &trigger.of).trigger())
+                .is_some_and(|on| on.event.is_damage())
+    });
+    if let Some(by) = first.by {
+        game.sink.enter_source(|| by);
+    }
+    let permanents = game.state.permanents_in(picked);
+    let done = crate::actions::sacrifice::sacrifice_all(game, permanents);
+    if first.by.is_some() {
+        game.sink.leave();
+    }
+    done
+}
+
+/// Adds to `picked` the permanents that the controller of `row` chooses to sacrifice for it, or all
+/// they still have where that is no more, which asks nothing (see [CR 609.3]): "If an effect
+/// attempts to do something impossible, it does only as much as possible." Each token of a stack is
+/// a permanent of its own.
+///
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+fn choose_sacrifices<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    picked: &mut Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    use crate::decision::{Decision, DecisionKind, collapse};
+    use vellum_card::{Prompt, Purpose};
+    let s = &*game.state;
+    let theirs = (s.in_zone(Zone::Battlefield)).filter(|slot| s.controller(slot) == row.you);
+    let mut able = crate::continuous::rule_change::sacrificable(s, game.table, theirs) & !*picked;
+    let mut left = row.amount.to_u64();
+    if s.count_objects(able) <= left {
+        *picked |= able;
+        return Ok(());
+    }
+    while left > 0 {
+        let mut choice = Decision::objects(
+            row.you,
+            DecisionKind::ChooseObject,
+            collapse(game.state, able),
+            Prompt::new(Purpose::Sacrifice).most(u16::try_from(left).unwrap_or(u16::MAX)),
+        );
+        if let Some(by) = row.by.filter(|&by| game.state.is_current(by)) {
+            choice = choice.about(Bitboard::single(by.slot));
+        }
+        let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
+        let slot = (choice.candidates.object(answer)).expect("a permanent offered");
+        let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+        if one == slot {
+            able.remove(slot);
+        }
+        picked.insert(one);
+        left -= 1;
+    }
+    Ok(())
 }
 
 /// Has the controllers of the sources whose damage was prevented draw their cards

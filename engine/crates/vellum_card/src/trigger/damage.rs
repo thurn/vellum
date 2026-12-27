@@ -115,6 +115,20 @@ impl DamageTaker {
 }
 
 impl TriggerEvent {
+    /// Whether it is damage being dealt, whoever deals it or is dealt it.
+    pub const fn is_damage(&self) -> bool {
+        matches!(
+            self,
+            TriggerEvent::DealsDamage { .. }
+                | TriggerEvent::IsDealtDamage { .. }
+                | TriggerEvent::IsDealtDamageAtLeast(_)
+                | TriggerEvent::CombatDamageBatch
+                | TriggerEvent::CombatDamageBatchOrBattle
+                | TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::DealtExcessDamage
+        )
+    }
+
     /// Whether it is damage to "one or more" permanents, counted once for all of them
     /// ([`Trigger::deals_damage_to_one_or_more`]).
     pub const fn damages_one_or_more(&self) -> bool {

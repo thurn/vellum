@@ -299,6 +299,20 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
                 push(name, ManaChange::AddsChosenColor { source: f });
             }
         }
+        ManaChange::AddsWhenTappedForChosenColor { tapped } => {
+            // Every tap adds the mana, whatever color it made.
+            push(
+                "any mana produced".to_owned(),
+                ManaChange::adds(Tapped::A(tapped), Added::ChosenColor),
+            );
+            push(
+                "your permanents".to_owned(),
+                ManaChange::AddsChosenColor { source: tapped },
+            );
+            for (name, tapped) in super::filters(tapped) {
+                push(name, ManaChange::AddsWhenTappedForChosenColor { tapped });
+            }
+        }
         ManaChange::Multiplies { tapped, by } => {
             for (name, f) in super::filters(tapped) {
                 push(name, ManaChange::Multiplies { tapped: f, by });

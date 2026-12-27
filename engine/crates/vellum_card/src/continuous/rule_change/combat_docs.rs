@@ -115,6 +115,15 @@
 //! applies only to the stated action." Made with [`When::AsUsual`] for "you" by a static ability.
 //! Dragon Hunter.
 //!
+//! # `BlocksShadow`
+//!
+//! "This creature can block creatures with shadow as though they didn't have shadow.": these
+//! creatures can be declared as blockers of an attacker with shadow without having it themselves
+//! (see CR 702.28b). The attacker keeps shadow for everything else ([CR 609.4]). One of these
+//! creatures that has shadow itself can block nothing: a creature with shadow can't block one
+//! without it, and for these every attacker counts as one without it, as the cards' rulings say.
+//! Made with [`When::AsUsual`] for "you" by a static ability. Aetherflame Wall, Aether Web.
+//!
 //! # `AttackDespiteDefender`
 //!
 //! The creatures `Objects` names can attack as though they didn't have defender (see

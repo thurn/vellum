@@ -406,6 +406,7 @@ impl Ability {
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadSacrificePermanents
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::SearchTop(_)
@@ -695,6 +696,7 @@ impl crate::RuleChange {
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
+            | Governed::BlocksShadow(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

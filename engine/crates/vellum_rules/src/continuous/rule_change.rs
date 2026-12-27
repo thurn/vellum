@@ -351,6 +351,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::RequireBlock { .. }
         | Governed::BeBlocked(_)
         | Governed::ReachAgainst(..)
+        | Governed::BlocksShadow(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)

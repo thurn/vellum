@@ -174,6 +174,7 @@ impl Governed {
                 creatures: objects, ..
             }
             | Governed::ReachAgainst(objects, _)
+            | Governed::BlocksShadow(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

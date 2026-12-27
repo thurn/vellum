@@ -75,6 +75,12 @@ impl Ctx {
                 let blockers = self.objects(objects);
                 format!("{blockers} can block {attackers} as though {they} had reach")
             }
+            Governed::BlocksShadow(objects) => {
+                let blockers = self.objects(objects);
+                format!(
+                    "{blockers} can block creatures with shadow as though they didn't have shadow"
+                )
+            }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),

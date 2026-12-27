@@ -509,6 +509,9 @@ impl Ctx {
             (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
                 super::prevention::source_controller_draws(&this)
             }
+            (Replaced::DamageToThis, Rewrite::InsteadSacrificePermanents) => vec![format!(
+                "if damage would be dealt to {this}, sacrifice that many permanents instead"
+            )],
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
                 let mut clauses = vec![format!(
                     "if damage would be dealt to {this}, prevent that damage"
@@ -627,6 +630,7 @@ impl Ctx {
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
+                | Rewrite::InsteadSacrificePermanents
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)

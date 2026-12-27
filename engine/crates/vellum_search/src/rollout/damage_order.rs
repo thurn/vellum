@@ -71,7 +71,9 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndExileFromGraveyard
                     // Or it has the source's controller, most often an opponent, draw what a shield
                     // did not prevent, before a multiplier would make it more.
-                    | Rewrite::PreventAndSourceControllerDraws,
+                    | Rewrite::PreventAndSourceControllerDraws
+                    // Or it has the permanent's controller sacrifice for what a shield left.
+                    | Rewrite::InsteadSacrificePermanents,
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
@@ -139,7 +141,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndRemoveCounters(..)
                     | Rewrite::PreventAndRemoveUpTo(_)
                     | Rewrite::PreventAndTrigger(_)
-                    | Rewrite::PreventAndSourceControllerDraws),
+                    | Rewrite::PreventAndSourceControllerDraws
+                    | Rewrite::InsteadSacrificePermanents),
                 )
                 | (
                     Replaced::NoncombatDamageToThis,

@@ -91,7 +91,7 @@ impl<L: Layout> Gathered<L> {
                 rows: Vec::new(),
                 parted: Vec::new(),
                 before_last: 0,
-                prevented: Prevented::new(),
+                prevented: Prevented::new(s),
                 combat,
             })
         })
@@ -318,7 +318,8 @@ impl<L: Layout> Gathered<L> {
             let row = Row { to, amount, ..row };
             dealt(game, row, lifelink, noted)?;
         }
-        std::mem::replace(&mut self.prevented, Prevented::new()).put(game)
+        let next = Prevented::new(game.state());
+        std::mem::replace(&mut self.prevented, next).put(game)
     }
 
     /// Deals the noncombat damage kept, of any number of sources, noting its `excess`, and in

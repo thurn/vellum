@@ -802,12 +802,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::PlayFromExileOnceEachTurn { cards, any_color } => {
             exiled::played_once_each_turn(cards, any_color)
         }
-        // A number of extra land plays of none is refused by the card table.
+        // The card table refuses no extra land plays, and the definition check no activations.
         G::ExtraLandPlays(n) => costs::unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (format!("extra land plays {n}"), G::ExtraLandPlays(n)))
             .collect(),
-        // The definition check refuses none here too.
         G::ExtraLoyaltyActivations(n) => costs::unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| {
@@ -825,6 +824,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksOnly { .. }
         | G::BlocksIfAble { .. }
         | G::ReachAgainst(..)
+        | G::BlocksShadow(_)
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)

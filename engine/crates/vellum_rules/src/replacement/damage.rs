@@ -297,6 +297,9 @@ enum Change {
     /// Prevents all of it, and the controller of its source draws that many cards ([`prevented`]).
     /// It applies only to damage that can be prevented.
     PreventForSourceDraw,
+    /// The controller of the permanent it would be dealt to sacrifices that many permanents instead
+    /// ([`prevented`]). No prevention, so it replaces damage that can't be prevented too.
+    InsteadSacrifice,
 }
 
 impl Change {
@@ -363,7 +366,7 @@ fn replaced<L: Layout>(
     let mut own = None;
     let counters = match together {
         Some(together) => together,
-        None => own.insert(Prevented::new()),
+        None => own.insert(Prevented::new(game.state())),
     };
     let p = rewritten(game, p, counters, Applied::<L>::default())?;
     if let Some(own) = own {
@@ -480,6 +483,12 @@ fn rewritten<L: Layout>(
             Change::PreventForSourceDraw => {
                 if let Key::Ability(by, ability) = c.key {
                     counters.source_draws(game, (by, ability), p.source, p.amount)?;
+                }
+                L::Count::default()
+            }
+            Change::InsteadSacrifice => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.sacrifice(game, (by, ability), (p.amount, p.combat))?;
                 }
                 L::Count::default()
             }
