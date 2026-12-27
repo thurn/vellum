@@ -9,10 +9,11 @@ was not found and fixed in the same session. Newest first.
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted
-  number was 0. `refused_in_force` now counts it as blockers are declared. Guard:
-  the card's scenario "A creature with power less than your Islands can't block
-  the Kraken". Nothing yet refuses a counted amount in another rule that cannot
-  read it.
+  number was 0. `refused_in_force` now counts it as blockers are declared.
+  Guard: the card's scenario "A creature with power less than your Islands can't
+  block the Kraken". Nothing yet refuses a counted amount in another rule that
+  cannot read it.
+
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
   panicked as it resolved with a creature on the battlefield. The check accepted
@@ -27,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   regenerate creatures. It now excludes the spell's target. The scenario "Spell
   mastery shields each creature once" deals lethal damage twice to both
   creatures after the draw.
+
 - A spell or ability that divides X damage or counters "among any number of
   targets" made its controller choose at least one target when X was 1 or more.
   With Rolling Thunder and an X of 1, the player could not choose no target,
@@ -35,13 +37,15 @@ was not found and fixed in the same session. Newest first.
   must receive at least one" as if it demanded a target. The fewest targets now
   always comes from the card's `TargetSpec`. Guard:
   `a_positive_x_may_be_divided_among_no_targets` in the rules tests.
-- A manifested or cloaked Ornithopter could not turn face up for `{0}`.
-  The engine treated a cost of zero as a missing mana cost. It now checks
-  `has_mana_cost` on the front face of the card the permanent represents.
-  The regression test
-  `manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost`
-  checks that only Mastery of the Unseen triggers, its controller gains one
-  life, and Dryad Arbor has no such action because it has no mana cost.
+
+- A manifested or cloaked Ornithopter could not turn face up for `{0}`. The
+  engine treated a cost of zero as a missing mana cost. It now checks
+  `has_mana_cost` on the front face of the card the permanent represents. The
+  regression test
+  `manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost` checks
+  that only Mastery of the Unseen triggers, its controller gains one life, and
+  Dryad Arbor has no such action because it has no mana cost.
+
 - A manifested or cloaked Ornithopter could not turn face up for `{0}`. The
   engine treated a cost of zero as a missing mana cost. It now checks
   `has_mana_cost` on the front face of the card the permanent represents. The
@@ -50,6 +54,7 @@ was not found and fixed in the same session. Newest first.
   that only Mastery of the Unseen triggers, its controller gains one life, and
   Dryad Arbor has no such action because it has no mana cost.
   [Fix](https://github.com/thurn/vellum/commit/c6542e2c6a29a188457827a8332729440cc4f34b).
+
 - An ability that costs mana and "Sacrifice X creatures" offered too small an X
   to a player who needed one of those creatures for the mana. With Champion of
   Stray Souls, four Swamps and a Llanowar Elves, X could only be 0, although the
@@ -151,6 +156,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/token_creator.rs`. The copy paths
   now carry one `Inherited` value in place of a bare X, so a new thing that a
   copy must remember is a field there and reaches all of them.
+
 - In a shared-deck game, a card such as Jack-o'-Lantern in the shared graveyard
   made no mana. Nobody owns a card there, and `mana/graveyard.rs` took the payer
   from the card's owner, so the engine did not offer a spell that the player

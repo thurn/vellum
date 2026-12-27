@@ -26,9 +26,7 @@ pub static CARD: CardDef = Printed::Peregrination
         },
         scry(you(), 1),
     ]))])
-    .wordings(&[Wording::of(0)
-        .says_shuffle_apart()
-        .joined(&[Join::Then])])
+    .wordings(&[Wording::of(0).says_shuffle_apart().joined(&[Join::Then])])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -437,7 +437,9 @@ impl Ctx {
                 // every instruction of a card that names you.
                 Some(_) => {
                     (then || and)
-                        && !(self.wording.is_some_and(|w| w.names_you_at(self.joins_written)))
+                        && !(self
+                            .wording
+                            .is_some_and(|w| w.names_you_at(self.joins_written)))
                         && !(subject_of(effect) == Some(Players::You)
                             && (self.names_you() || matches!(effect, Effect::GainLife { .. })))
                 }
