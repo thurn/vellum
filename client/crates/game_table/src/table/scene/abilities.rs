@@ -14,6 +14,7 @@ use crate::table::scroll::Saga;
 use crate::table::{station, water};
 use kit_frame::frame::{FrameBuilder, StateBits, ability_element};
 use kit_fx::effects;
+use kit_space::motion::Track;
 
 impl Table {
     /// Writes each ability on the stack as a card: those of the view the table shows, and
@@ -63,15 +64,13 @@ impl Table {
         }
         let lit = drawn.station.is_some()
             && self.shown_abilities(motion).any(|id| {
-                let shown = self.ability_at(id, view, motion, builder);
-                shown.is_some_and(|(object, (_, item), _)| {
-                    object.visible
-                        && matches!(
-                            item,
-                            StackItem::Ability { station: true, source: Some(source), .. }
-                                if *source == drawn.slot
-                        )
-                })
+                let ours = matches!(
+                    self.ability_item(id, view, motion),
+                    Some((_, StackItem::Ability { station: true, source: Some(source), .. }))
+                        if *source == drawn.slot
+                );
+                ours && (self.ability_at(id, view, motion, builder))
+                    .is_some_and(|(object, _, _)| object.visible)
             });
         self.fields.at(slot, lit, now)
     }
@@ -90,18 +89,21 @@ impl Table {
         // second pass adds that Saga's other chapters.
         for _ in 0..2 {
             for id in self.shown_abilities(motion) {
-                let Some((object, (held, item), _)) = self.ability_at(id, view, motion, builder)
+                // Only a chapter ability's pose matters here, so read its item first.
+                let Some((
+                    held,
+                    item @ StackItem::Ability {
+                        source,
+                        name,
+                        chapter: Some(chapter),
+                        chapters: Some(chapters),
+                        ..
+                    },
+                )) = self.ability_item(id, view, motion)
                 else {
                     continue;
                 };
-                let StackItem::Ability {
-                    source,
-                    name,
-                    chapter: Some(chapter),
-                    chapters: Some(chapters),
-                    ..
-                } = item
-                else {
+                let Some((object, _, _)) = self.ability_at(id, view, motion, builder) else {
                     continue;
                 };
                 if !object.visible {
@@ -169,25 +171,20 @@ impl Table {
         builder: &mut FrameBuilder,
     ) -> Option<(SceneObject, (&'v PlayerView, &'v StackItem), bool)> {
         let resting = self.objects.ability(id);
-        let track = motion.and_then(|motion| {
-            let track = ability_track(motion.ability_tracks, id)?;
-            (!track.segments().is_empty()).then_some((motion, track))
-        });
-        let Some((motion, track)) = track else {
+        let Some((motion, track)) = ability_moving(id, motion) else {
             return resting
                 .and_then(|object| Some((object, (view, item_of(view, &object)?), false)));
         };
         builder.segment();
         let pose = track.pose_at(motion.t);
-        let (object, item) = match (motion.finals.ability(id), resting) {
-            (Some(object), _) => (object, (motion.view, item_of(motion.view, &object)?)),
-            (None, Some(object)) => (object, (view, item_of(view, &object)?)),
-            (None, None) => {
-                let item = emerging_item(motion.view, id)?;
-                let StackItem::Ability { controller, .. } = item else {
+        let item = self.ability_item(id, view, Some(motion))?;
+        let object = match motion.finals.ability(id).or(resting) {
+            Some(object) => object,
+            None => {
+                let StackItem::Ability { controller, .. } = item.1 else {
                     return None;
                 };
-                let object = SceneObject {
+                SceneObject {
                     pose,
                     place: Place::Card {
                         zone: ZoneName::Stack,
@@ -196,12 +193,11 @@ impl Table {
                     },
                     visible: true,
                     tapped: false,
-                    copies: item.count(),
+                    copies: item.1.count(),
                     overlapped: false,
                     view_index: 0,
                     partner: None,
-                };
-                (object, (motion.view, item))
+                }
             }
         };
         let object = SceneObject {
@@ -214,6 +210,25 @@ impl Table {
             item,
             track.moving(motion.t) || track.paused(motion.t),
         ))
+    }
+
+    /// The stack item of the ability numbered `id` and the view that holds it, as `ability_at`
+    /// gives them, found without evaluating the ability's pose.
+    fn ability_item<'v>(
+        &self,
+        id: u32,
+        view: &'v PlayerView,
+        motion: Option<Motion<'v>>,
+    ) -> Option<(&'v PlayerView, &'v StackItem)> {
+        let resting = self.objects.ability(id);
+        let Some((motion, _)) = ability_moving(id, motion) else {
+            return Some((view, item_of(view, &resting?)?));
+        };
+        match (motion.finals.ability(id), resting) {
+            (Some(object), _) => Some((motion.view, item_of(motion.view, &object)?)),
+            (None, Some(object)) => Some((view, item_of(view, &object)?)),
+            (None, None) => Some((motion.view, emerging_item(motion.view, id)?)),
+        }
     }
 
     /// Writes the resolved element and the draw record of the ability numbered `id`: `object`,
@@ -322,6 +337,13 @@ fn station_unpaid(view: &PlayerView, item: &StackItem) -> bool {
 /// The item of `view`'s stack that `object`, one of its abilities, stands for.
 fn item_of<'v>(view: &'v PlayerView, object: &SceneObject) -> Option<&'v StackItem> {
     view.stack_with_resolving().nth(object.view_index as usize)
+}
+
+/// The script's motion and the track that moves the ability numbered `id`, if one does.
+fn ability_moving<'v>(id: u32, motion: Option<Motion<'v>>) -> Option<(Motion<'v>, &'v Track)> {
+    let motion = motion?;
+    let track = ability_track(motion.ability_tracks, id)?;
+    (!track.segments().is_empty()).then_some((motion, track))
 }
 
 /// The item that the `emerge` step of `view`'s script puts on the stack as the ability numbered

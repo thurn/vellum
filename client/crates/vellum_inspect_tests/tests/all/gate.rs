@@ -2,6 +2,7 @@
 
 use kit_frame::frame::{Frame, Role, Work};
 use vellum_inspect::gate::{Phase, REST_FRAMES, play, rank, total};
+use vellum_inspect::stress::Board;
 
 #[test]
 fn rank_picks_the_frames_with_the_most_work() {
@@ -67,6 +68,21 @@ fn a_stress_board_rests_then_flies_until_its_script_ends() {
         // frames at 60 a second, and the frame that shows the board at rest after them.
         assert_eq!(phases.len() - REST_FRAMES, 97, "{name}");
     }
+}
+
+#[test]
+fn a_full_stack_evaluates_each_items_pose_once_a_frame() {
+    // A search of the stack for a Saga's chapter once evaluated every ability's pose again.
+    let items = Board::Stack.build().views[0].stack.len();
+    let mut most = 0;
+    assert!(play("stress-stack", |_, frame| {
+        most = most.max(frame.work.segments);
+    }));
+    assert!(most > 0, "no frame of stress-stack moved anything");
+    assert!(
+        most as usize <= items,
+        "{most} poses evaluated in a frame for {items} stack items"
+    );
 }
 
 #[test]
