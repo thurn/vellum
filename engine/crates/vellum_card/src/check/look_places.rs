@@ -130,6 +130,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         {
             Err(Malformed::Dig)
         }
+        // "Then put the other on the top or bottom of your library" follows a choice.
+        (take, LibraryRest::TopOrBottom) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
+            Err(Malformed::Dig)
+        }
         // "Then shuffle" is worded only after a choice of cards to put somewhere.
         (take, LibraryRest::Shuffled) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
             Err(Malformed::Dig)

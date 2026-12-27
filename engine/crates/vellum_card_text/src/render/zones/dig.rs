@@ -434,8 +434,20 @@ impl Ctx {
             }
             Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
         };
-        // "Put any number of land cards from among them onto the battlefield tapped, then
-        // shuffle."
+        // "Manifest one of those cards, then put the other on the top or bottom of your
+        // library."
+        if rest == LibraryRest::TopOrBottom
+            && let Taken::Choose(&choose) = take
+            && let PutTo::BattlefieldFaceDown(way) = choose.to
+        {
+            let chosen = self.clause(player, way.verbs(), |_| {
+                format!("{} of those cards", number(choose.count))
+            });
+            let other = self.clause(player, ("put", "puts"), |c| {
+                format!("the other {}", other_place(rest, &c.possessive(player)))
+            });
+            return vec![looks, format!("{chosen}, then {other}")];
+        }
         if rest == LibraryRest::Shuffled {
             let shuffle = self.verb("shuffle", "shuffles");
             return vec![looks, format!("{takes}, then {shuffle}")];

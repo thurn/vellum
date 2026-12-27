@@ -195,6 +195,26 @@ static TAPPED_PILE: CardDef = card(
     }],
 );
 
+/// "Exile each creature you control with disguise in a face-down pile, shuffle that pile, then
+/// manifest those cards."
+static MANIFEST_PILE: CardDef =
+    card(
+        "Test Manifest Pile",
+        &[Face {
+            types: Types::INSTANT,
+            abilities: &[Ability::spell().effect(&Effect::Keyword(
+                &KeywordEffect::ManifestShuffled(DISGUISED_PERMANENTS_PILE),
+            ))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+
+const DISGUISED_PERMANENTS_PILE: Objects = Objects::All {
+    zone: vellum_card::Zone::Battlefield,
+    filter: Filter::All(&[Filter::Whose(&Players::You), Filter::HasDisguise]),
+};
+
 static DISGUISED_PERMANENTS: Objects = Objects::All {
     zone: vellum_card::Zone::Battlefield,
     filter: Filter::All(&[Filter::Whose(&Players::You), Filter::HasDisguise]),
@@ -340,6 +360,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TWO_FACED,
     &TAPPED_PILE,
     &UNCOVER,
+    &MANIFEST_PILE,
 ]);
 
 fn game() -> Game {
@@ -357,6 +378,7 @@ fn game() -> Game {
         (2, GLANCE.name),
         (1, PILE.name),
         (1, TAPPED_PILE.name),
+        (1, MANIFEST_PILE.name),
         (1, MOURNER.name),
         (1, SWEEP.name),
         (1, RETURN.name),
@@ -641,6 +663,26 @@ fn a_shuffled_pile_hides_which_creature_is_which() {
     for slot in pile {
         assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
         assert_eq!(g.s.object(slot).face(), FaceIx::DOWN_WARD);
+        assert!(g.s.knows(me, slot));
+        assert!(!g.s.knows(them, slot));
+        assert!(cards.contains(&name_of(&g, slot)));
+    }
+    assert_ne!(name_of(&g, pile[0]), name_of(&g, pile[1]));
+}
+
+/// A manifested pile is shuffled as a cloaked one is, so the opponent can't tell which creature
+/// is which, but its creatures have no ward and are remembered as manifested
+/// (see CR 701.40a).
+#[test]
+fn a_manifested_pile_hides_which_creature_is_which_and_gives_no_ward() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let pile = [HIDDEN.name, MASKED.name].map(|name| g.give(me, name, Zone::Battlefield));
+    let cards = pile.map(|slot| name_of(&g, slot));
+    play(&mut g, me, MANIFEST_PILE.name, None);
+    for slot in pile {
+        assert_eq!(g.s.object(slot).face(), FaceIx::DOWN);
+        assert!(g.s.manifested(slot));
         assert!(g.s.knows(me, slot));
         assert!(!g.s.knows(them, slot));
         assert!(cards.contains(&name_of(&g, slot)));

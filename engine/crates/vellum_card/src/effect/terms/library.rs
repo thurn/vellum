@@ -38,4 +38,8 @@ pub enum LibraryRest {
     ///
     /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
     Shuffled,
+    /// "Put the other looked-at card on top of or on the bottom of that library": the player
+    /// who looked chooses for each card left, a yes for the top. Only beside a
+    /// [`Taken::Choose`], with nothing kept on top. Write into Being.
+    TopOrBottom,
 }

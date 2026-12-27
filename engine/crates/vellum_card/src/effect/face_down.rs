@@ -78,7 +78,7 @@ impl FaceDownWay {
 impl Effect {
     /// Whether this instruction, not one inside it, puts cards onto the battlefield face down in
     /// a way `asked` accepts: [`Effect::Manifest`], a pile cloaked
-    /// ([`super::KeywordEffect::CloakShuffled`],
+    /// ([`super::KeywordEffect::CloakShuffled`], [`super::KeywordEffect::ManifestShuffled`],
     /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
     /// face down ([`crate::PutTo::BattlefieldFaceDown`]).
     pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
@@ -90,6 +90,8 @@ impl Effect {
         ) = self
         {
             asked(FaceDownWay::Cloak)
+        } else if let Effect::Keyword(super::KeywordEffect::ManifestShuffled(_)) = self {
+            asked(FaceDownWay::Manifest)
         } else if let Effect::Dig {
             take:
                 Taken::Choose(choose)

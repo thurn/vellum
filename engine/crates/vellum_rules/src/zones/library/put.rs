@@ -20,7 +20,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::Reason;
+use crate::replacement::event::{Event, Reason};
 use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::zone::Place;
@@ -530,6 +530,34 @@ pub(crate) fn put_rest<L: Layout>(
         LibraryRest::Exile => revealed::rest_to_exile(game, player, left)?,
         LibraryRest::Hand => revealed::rest_to_hand(game, player, left)?,
         LibraryRest::Shuffled => crate::actions::shuffle::shuffle(game, player)?,
+        LibraryRest::TopOrBottom => top_or_bottom(game, resolution, player, left)?,
+    }
+    Ok(())
+}
+
+/// [`LibraryRest::TopOrBottom`]: `player` chooses for each card of `left` whether it goes back on
+/// top of their library or to its bottom, a yes for the top
+/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a
+/// spell or ability offers any choices other than choices already made as part of casting the
+/// spell, activating the ability, or otherwise putting the spell or ability on the stack, the
+/// player announces these while applying the effect."
+#[cold]
+#[inline(never)]
+fn top_or_bottom<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    left: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    let ask = Prompt::new(Purpose::TopOrBottom).places(prompt::Place::Top, prompt::Place::Bottom);
+    for &slot in game.state.in_game_order(game.table, left)?.iter() {
+        let top = choices::yes_no(game, resolution, player, ask, Bitboard::single(slot))?;
+        let place = if top { Place::Top } else { Place::Bottom };
+        put_into(game, player, game.state.object_ref(slot), place)?;
+        game.sink.note(Event::TopOrBottom {
+            player,
+            from_top: top.then_some(1),
+        });
     }
     Ok(())
 }

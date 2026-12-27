@@ -128,7 +128,9 @@ impl Ctx {
                 };
                 vec![exile, self.may_look_at_exiled(viewer, that)]
             }
-            KeywordEffect::CloakShuffled(_) | KeywordEffect::ReturnFaceDown(_) => {
+            KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::ManifestShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_) => {
                 vec![self.put_face_down(effect)]
             }
             KeywordEffect::CloakShuffledTapped(objects) => {
@@ -337,6 +339,12 @@ impl Ctx {
         if let KeywordEffect::CloakShuffled(objects) = *effect {
             let what = self.objects(objects);
             return format!("exile {what} in a face-down pile, shuffle that pile, then cloak them");
+        }
+        if let KeywordEffect::ManifestShuffled(objects) = *effect {
+            let what = self.objects(objects);
+            return format!(
+                "exile {what} in a face-down pile, shuffle that pile, then manifest those cards"
+            );
         }
         let KeywordEffect::ReturnFaceDown(objects) = *effect else {
             unreachable!("an instruction that puts permanents onto the battlefield face down");

@@ -88,6 +88,13 @@ def sacrifices_up_to_one(card: str) -> bool:
     )
 
 
+def asks_to_bottom(card: str) -> bool:
+    """Whether XMage's class for `card` asks "Put <card> on bottom of library?", a yes for
+    the bottom, where Vellum's top-or-bottom prompt takes a yes for the top, as Write into
+    Being's does."""
+    return uses(card, ' on bottom of library?"')
+
+
 def xmage_cards(checkout: Path) -> set[str]:
     """The card names XMage implements: every set file lists its cards as
     `new SetCardInfo("Name", ...`. A set lists a card XMage has not implemented

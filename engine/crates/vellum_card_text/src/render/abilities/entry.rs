@@ -70,6 +70,7 @@ impl Ctx {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Populate { .. }
