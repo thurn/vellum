@@ -30,7 +30,6 @@ pub(in crate::mana) use added::{
 };
 
 use super::KINDS;
-use super::resolved::Addition;
 
 /// Maximum mana amount or multiplier tracked in [`MatchingChanges`], matching `Large::ManaSupply`'s
 /// `i64::MAX` cap.
@@ -567,54 +566,6 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             }));
     }
     Ok(out)
-}
-
-/// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana
-/// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
-/// with no permanent as its source, as High Tide's does, is not among them. With `tapped` false
-/// the ability that resolves has no {T} in its cost, so only the changes that ask for no tap
-/// trigger ([`ManaChange::AddsChosenColor`]).
-#[cold]
-#[inline(never)]
-pub(super) fn additions<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    tapped: bool,
-) -> Vec<Addition<L>> {
-    if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
-        return Vec::new();
-    }
-    let controller = s.controller(slot);
-    active(s, t)
-        .filter(|change| {
-            (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))
-                && change.matches_source(s, t, slot, controller)
-        })
-        .filter_map(|change| {
-            let source = change.source?;
-            let (added, produced) = match *change.change {
-                ManaChange::Adds {
-                    added, produced, ..
-                } => (added, produced),
-                ManaChange::AddsChosenColor { .. } => {
-                    (Added::ChosenColor, Some(super::chosen_color(s, source)?))
-                }
-                ManaChange::Multiplies { .. } | ManaChange::ReplaceIfAtLeast { .. } => return None,
-            };
-            let amount = match added {
-                Added::Of(mana) => u64::from(mana.amount),
-                Added::TypeProduced => 1,
-                Added::AnyColor(n) => u64::from(n),
-                Added::ChosenColor => u64::from(super::chosen_color(s, source).is_some()),
-            };
-            Some(Addition {
-                source: s.object_ref(source),
-                amount,
-                produced,
-            })
-        })
-        .collect()
 }
 
 /// The kinds of mana `slot`'s intrinsic or simple tap-for-mana abilities make when live mana

@@ -15,6 +15,8 @@ use vellum_kernel::Number as _;
 
 use super::{MAX_CHANGE_AMOUNT, MatchingChanges};
 use crate::mana::KINDS;
+use crate::mana::resolved::Addition;
+use crate::table::Capability;
 
 /// Bitmask of the five colors of mana (W, U, B, R, G), excluding colorless.
 pub(in crate::mana) const ANY_COLOR_KINDS: u8 = (1 << ManaColor::White.index())
@@ -83,6 +85,54 @@ pub(in crate::mana) fn of_cost<L: Layout>(
         super::active(s, t)
             .filter(|active| matches!(active.change, ManaChange::AddsChosenColor { .. }))
     })
+}
+
+/// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana
+/// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
+/// with no permanent as its source, as High Tide's does, is not among them. With `tapped` false
+/// the ability that resolves has no {T} in its cost, so only the changes that ask for no tap
+/// trigger ([`ManaChange::AddsChosenColor`]).
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn additions<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    tapped: bool,
+) -> Vec<Addition<L>> {
+    if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
+        return Vec::new();
+    }
+    let controller = s.controller(slot);
+    active(s, t)
+        .filter(|change| {
+            (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))
+                && change.matches_source(s, t, slot, controller)
+        })
+        .filter_map(|change| {
+            let source = change.source?;
+            let (added, produced) = match *change.change {
+                ManaChange::Adds {
+                    added, produced, ..
+                } => (added, produced),
+                ManaChange::AddsChosenColor { .. } => {
+                    (Added::ChosenColor, Some(super::chosen_color(s, source)?))
+                }
+                ManaChange::Multiplies { .. } | ManaChange::ReplaceIfAtLeast { .. } => return None,
+            };
+            let amount = match added {
+                Added::Of(mana) => u64::from(mana.amount),
+                Added::TypeProduced => 1,
+                Added::AnyColor(n) => u64::from(n),
+                Added::ChosenColor => u64::from(super::chosen_color(s, source).is_some()),
+            };
+            Some(Addition {
+                source: s.object_ref(source),
+                amount,
+                produced,
+            })
+        })
+        .collect()
 }
 
 /// Appends non-zero entries of `extra` and any `any_color` units onto `terms` starting at
