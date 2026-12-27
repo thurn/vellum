@@ -350,6 +350,9 @@ impl Holes<'_> {
                     (Some(Zone::Exile), Some(what)) if most <= 1 => {
                         Msg::prompt_choose_from_exile(what)
                     }
+                    (_, Some(what)) if most > i64::from(u8::MAX) => {
+                        Msg::prompt_choose_any_number_of(what)
+                    }
                     _ => Msg::default(),
                 },
                 // "Any number of" has no most to say: each pick of the run asks for more

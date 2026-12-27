@@ -222,6 +222,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
         | Amount::Count(_)
         | Amount::Times(..)
         | Amount::DividedBy { .. }

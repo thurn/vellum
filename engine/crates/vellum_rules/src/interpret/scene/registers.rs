@@ -121,6 +121,10 @@ pub(crate) struct Registers<L: Layout> {
     /// What each player in turn chose from a shared graveyard to move, until the move: each
     /// card then enters under the control of the player who chose it.
     pub(crate) shared_picks: Vec<(Seat, Bitboard<L::Slot>)>,
+    /// How many hand cards and permanents each player owned in the last
+    /// [`vellum_card::Effect::ShuffleTogether`] of this resolution
+    /// ([`vellum_card::Amount::ShuffledFor`]).
+    pub(crate) shuffled_for: PerPlayer<L, L::Count>,
     /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
     pub(crate) roll_again: bool,
 }
@@ -163,12 +167,22 @@ impl<L: Layout> Default for Registers<L> {
             picked: Vec::new(),
             source_counters: None,
             shared_picks: Vec::new(),
+            shuffled_for: Table::filled(L::Count::from(0_u8)),
             roll_again: false,
         }
     }
 }
 
 impl<L: Layout> Registers<L> {
+    /// Count of hand cards and permanents `who` owned in the last `ShuffleTogether`.
+    pub(crate) fn shuffled_for(&self, who: PlayerSet) -> i64 {
+        who.in_seat_order().fold(0i64, |acc, player| {
+            acc.saturating_add(vellum_kernel::Number::to_i64(
+                self.shuffled_for[player.index()],
+            ))
+        })
+    }
+
     /// Keeps cards among `destroyed` in a graveyard and pre-move refs that left (see CR 608.2h), and
     /// counts the latter: each of `refs` comes with how many permanents it stood for.
     pub(crate) fn keep_destroyed(

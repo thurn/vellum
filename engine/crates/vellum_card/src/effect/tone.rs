@@ -95,7 +95,7 @@ impl Effect {
                     ToneAcc::One(TargetTone::Harmful)
                 }
             }
-            Effect::ShuffleInto { cards, .. } => {
+            Effect::ShuffleInto { cards, .. } | Effect::ShuffleTogether { cards, .. } => {
                 if is_target_obj(cards, target) {
                     ToneAcc::One(TargetTone::Harmful)
                 } else {

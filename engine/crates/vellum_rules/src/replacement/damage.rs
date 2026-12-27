@@ -689,6 +689,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Shuffle { .. }
         | Effect::ChangeSpeed { .. }
         | Effect::ShuffleInto { .. }
+        | Effect::ShuffleTogether { .. }
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }

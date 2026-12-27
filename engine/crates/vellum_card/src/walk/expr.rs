@@ -316,6 +316,7 @@ impl Amount {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
+            | Amount::ShuffledFor(players)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)

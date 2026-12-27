@@ -11,17 +11,14 @@ use crate::actions::{
     earthbend, exile, explore, fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry,
     search, shuffle, surveil, tap, transform,
 };
-use crate::card::Stop;
 use crate::casting::{payment, start};
-use crate::fixed::Full;
 use crate::game::{designations, ending, life, restart, subgame};
 use crate::interpret::run::{Run, exchanged};
 use crate::interpret::{Outcome, bring, choose, fight, may, named, repeat};
-use crate::keywords::flashback;
-use crate::layout::Layout;
 use crate::objects::{copy, linked, one_shot, phasing};
 use crate::stack::delayed_triggers::{self, reflexive};
 use crate::zones::{self, counters, drawing, emblems, library, proliferate, tokens};
+use crate::{card::Stop, fixed::Full, keywords::flashback, layout::Layout};
 use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -308,6 +305,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Shuffle { player } => shuffle::instruction(self, player)?,
             Effect::ShuffleInto { player, cards } => {
                 shuffle::into_instruction(self, player, cards)?
+            }
+            Effect::ShuffleTogether { players, cards } => {
+                shuffle::together_instruction(self, players, cards)?
             }
             Effect::Dig {
                 player,
@@ -790,6 +790,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PutIntoLibrary { .. }
             | Effect::Shuffle { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Discard { .. }
             | Effect::DiscardCards(_)
             | Effect::DiscardUpTo { .. }

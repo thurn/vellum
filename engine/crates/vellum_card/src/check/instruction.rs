@@ -593,6 +593,7 @@ impl Scope<'_> {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::ExileUntil { .. }
             | Effect::Wish { .. }
             | Effect::Bring(_)

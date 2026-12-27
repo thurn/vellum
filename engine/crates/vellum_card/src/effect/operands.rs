@@ -1,13 +1,11 @@
 //! The expressions each instruction holds, whichever entry it is: every check reads these.
 
 use super::taken_filters::{first_taken_of, taken_of};
-use crate::PutOnto;
-use crate::cost::CostPart;
 use crate::effect::{
     Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
     Taken,
 };
-use crate::filter::Filter;
+use crate::{PutOnto, cost::CostPart, filter::Filter};
 
 mod chosen;
 mod separated;
@@ -19,18 +17,13 @@ use separated::separated;
 /// The expressions one instruction holds itself, without those of instructions inside it.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Operands<'a> {
-    /// The players who do it or have it done to them.
     pub players: Option<&'a Players>,
-    /// A second set of players, as the players whose library another looks at.
     pub others: Option<&'a Players>,
     pub objects: Option<&'a Objects>,
-    /// A second set of objects, as the creature an Equipment is attached to.
     pub to: Option<&'a Objects>,
     pub amount: Option<&'a Amount>,
-    /// A second amount, as the size of the X/X tokens [`Effect::CreateSizedTokens`] creates.
     pub size: Option<&'a Amount>,
     pub filter: Option<&'a Filter>,
-    /// A second filter, as the first of a look's two picks where it names a kind of card.
     pub also: Option<&'a Filter>,
     pub condition: Option<&'a Condition>,
     /// The recipients and amounts of an [`Effect::DealDamageSplit`]; empty for any other.
@@ -530,6 +523,10 @@ impl Effect {
             },
             Effect::ShuffleInto {
                 player,
+                cards: objects,
+            }
+            | Effect::ShuffleTogether {
+                players: player,
                 cards: objects,
             }
             | Effect::PermitCast {

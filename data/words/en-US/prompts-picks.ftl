@@ -286,6 +286,8 @@ prompt-choose =
 # Arena: RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5, 42:14.5, 61:07.5.
 # The ability names the eligible exiled cards below Choose One.
 prompt-choose-from-exile = Choose { $what }.
+# Composed: private pick of any number of cards matching a filter.
+prompt-choose-any-number-of = Choose any number of { $what }.
 
 # Composed: the instruction of an effect that returns one of the cards it put into graveyards.
 # `$what` is "a creature card".

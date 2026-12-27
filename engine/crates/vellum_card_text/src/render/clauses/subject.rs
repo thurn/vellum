@@ -38,6 +38,9 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Shuffle { player }
         | Effect::ChangeSpeed { player, .. }
         | Effect::ShuffleInto { player, .. }
+        | Effect::ShuffleTogether {
+            players: player, ..
+        }
         | Effect::Dig { player, .. }
         | Effect::ExileUntil { player, .. }
         | Effect::RevealUntil { player, .. }

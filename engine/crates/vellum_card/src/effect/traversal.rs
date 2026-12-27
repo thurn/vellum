@@ -121,6 +121,7 @@ impl Effect {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Dig { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
@@ -382,6 +383,7 @@ impl Effect {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Dig { .. }
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }
@@ -712,6 +714,7 @@ impl Effect {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Dig { .. }
             | Effect::ExileUntil { .. }
             | Effect::Fateseal { .. }

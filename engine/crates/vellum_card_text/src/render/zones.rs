@@ -589,7 +589,7 @@ impl Ctx {
         // A pick of several says "up to" where a pick of one says "may": "Put up to two
         // creature cards from your hand onto the battlefield" (Tooth and Nail).
         let several = prompt.most > 1;
-        self.may = !several;
+        self.may = !several || (prompt.most == u16::MAX && players.is_some());
         // "If that card is an enchantment card, it enters tapped and attacking."
         // The controller chooses what it attacks, which goes unsaid (Arni Metalbrow).
         let attacks_any = attacking == Some(Attacking::Players(Defenders::EachOpponent))

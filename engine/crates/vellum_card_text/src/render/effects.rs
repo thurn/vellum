@@ -1,12 +1,10 @@
-//! One template per [`Effect`] instruction: what it says, as the clauses of a spell or an
-//! ability ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller
-//! of the spell or ability follows its instructions in the order written."
+//! One template per [`Effect`] ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)):
+//! "The controller of the spell or ability follows its instructions in the order written."
 //!
 //! [`Ctx::effect`] names every instruction once and hands it to the template for its kind:
-//! instructions that hold others (here), moves by what happens to an object (`moves.rs`) and
-//! by where it goes (`zones.rs`), what a player gets or loses (`resources.rs`), permissions
-//! and rule changes (`permissions.rs`), copies (`copies.rs`), continuous effects
-//! (`modify.rs`), damage and its prevention (`prevention.rs`), and turns (`phases.rs`).
+//! nested ones here, moves (`moves.rs`, `zones.rs`), resources (`resources.rs`), permissions
+//! (`permissions.rs`), copies (`copies.rs`), continuous effects (`modify.rs`), damage
+//! (`prevention.rs`), and turns (`phases.rs`).
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
@@ -376,11 +374,13 @@ impl Ctx {
             }
             Effect::ShuffleInto { player, cards } => {
                 vec![self.clause(player, ("shuffle", "shuffles"), |c| {
-                    let cards = c.objects(cards);
-                    let cards = cards.replacen(" in your graveyard", " from your graveyard", 1);
+                    let cards =
+                        c.objects(cards)
+                            .replacen(" in your graveyard", " from your graveyard", 1);
                     format!("{cards} into {} library", c.possessive(player))
                 })]
             }
+            Effect::ShuffleTogether { players, cards } => self.shuffle_together(players, cards),
             Effect::ExileUntil {
                 player,
                 matching,

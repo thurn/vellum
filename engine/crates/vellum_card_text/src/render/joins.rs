@@ -407,10 +407,21 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::Discard { .. }
                 | Effect::DiscardAtRandom { .. }
                 | Effect::ShuffleInto { .. }
+                | Effect::ShuffleTogether { .. }
                 | Effect::PutAnyOnBottom { .. }
                 | Effect::ExchangeZones(_)
                 | Effect::Scry { .. },
             Effect::Draw { .. }
+        ) | (
+            Effect::ShuffleTogether { .. },
+            Effect::ForEachPlayer {
+                starting_with_you: false,
+                effect: Effect::Draw {
+                    player: Players::ThatPlayer,
+                    count: crate::Amount::ShuffledFor(Players::ThatPlayer),
+                },
+                ..
+            }
         ) | (
             // "You get X {E}, then you may pay any amount of {E}".
             Effect::AddPlayerCounters { .. },
@@ -523,6 +534,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 // "Exile ~, then return target card to your hand."
                 | Effect::ReturnToHand(_)
                 | Effect::ShuffleInto { .. }
+                | Effect::ShuffleTogether { .. }
         )
     )
 }

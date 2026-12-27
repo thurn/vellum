@@ -473,6 +473,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutAnyOnBottom { .. }
         | Effect::ExchangeZones(_)
         | Effect::ShuffleInto { .. }
+        | Effect::ShuffleTogether { .. }
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }

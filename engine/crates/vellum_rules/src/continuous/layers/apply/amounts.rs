@@ -331,6 +331,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

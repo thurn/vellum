@@ -258,13 +258,13 @@ pub enum Effect {
     /// The player chooses any number of hand cards and their order on the library bottom (see
     /// [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)). The outcome is the cards.
     PutAnyOnBottom { player: Players },
-    /// "[Player] shuffles [cards] into their library": the cards go to their owners'
-    /// libraries (CR 400.3) and each of the players shuffles
-    /// ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a)): "To shuffle a
-    /// library or a face-down pile of cards, randomize the cards within it so that no player
-    /// knows their order." A player shuffles though none of the cards were theirs
-    /// ([CR 701.24d](https://yawgatog.com/resources/magic-rules/#R70124d)).
+    /// "[Player] shuffles [cards] into their library": the cards go to their owners' libraries
+    /// (CR 400.3) and each player shuffles ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a)):
+    /// "To shuffle a library or a face-down pile of cards, randomize the cards within it so that
+    /// no player knows their order." Even with none ([CR 701.24d](https://yawgatog.com/resources/magic-rules/#R70124d)).
     ShuffleInto { player: Players, cards: Objects },
+    /// Shuffle the sets into their owners' libraries together and remember each owner's count.
+    ShuffleTogether { players: Players, cards: Objects },
     /// "[Player] looks at the top [look] cards of their library", takes what [`Taken`] says, puts
     /// `top` of them (with `top_optional`, up to `top`) back on top and the rest where
     /// [`LibraryRest`] names (see CR 401.2). `library` is another player's, if it is given.

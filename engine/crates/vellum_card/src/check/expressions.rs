@@ -451,6 +451,7 @@ impl Scope<'_> {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
+            | Amount::ShuffledFor(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)

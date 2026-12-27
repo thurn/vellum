@@ -81,6 +81,7 @@ impl Ctx {
                 ..
             } if unit == "life" => self.amount(amount),
             other @ (Amount::ThoseOf(_)
+            | Amount::ShuffledFor(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }

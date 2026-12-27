@@ -107,6 +107,8 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     ThoseOf(Players),
+    /// How many hand cards and permanents those players owned in this shuffle.
+    ShuffledFor(Players),
     /// "The number of [objects]", "for each [object]".
     Count(&'static Objects),
     /// "[n] for each ...": `n` times an amount, as "you lose 2 life for each card in your
@@ -667,6 +669,7 @@ impl Amount {
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
+            | Amount::ShuffledFor(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
@@ -800,6 +803,7 @@ impl Amount {
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
+            | Amount::ShuffledFor(players)
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
             | Amount::PlayerCount(players)

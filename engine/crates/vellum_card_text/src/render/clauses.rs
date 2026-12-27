@@ -744,8 +744,56 @@ impl Ctx {
             ) if taken == untapped && self.untaps_that_creature(*taken, change) => {
                 vec!["untap that creature".to_owned()]
             }
+            (
+                Some(Effect::ShuffleTogether { players, .. }),
+                Effect::ForEachPlayer {
+                    players: draw_players,
+                    starting_with_you: false,
+                    effect:
+                        Effect::Draw {
+                            player: Players::ThatPlayer,
+                            count: crate::Amount::ShuffledFor(Players::ThatPlayer),
+                        },
+                },
+            ) if players == draw_players => {
+                let draw = if *players == Players::You {
+                    "draw"
+                } else {
+                    "draws"
+                };
+                vec![format!("{draw} that many cards")]
+            }
             _ => self.effect_after(previous, effect),
         }
+    }
+
+    pub(super) fn shuffle_together(&mut self, players: Players, cards: Objects) -> Vec<String> {
+        let clause = self.clause(players, ("shuffle", "shuffles"), |c| {
+            let into = c.possessive(players);
+            let what = match cards {
+                Objects::And(
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Hand,
+                        filter: Filter::Any,
+                        ..
+                    },
+                    Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        filter: Filter::Any,
+                    },
+                ) => {
+                    let own = if players == Players::You {
+                        "you own"
+                    } else {
+                        "they own"
+                    };
+                    format!("all cards from {into} hand and all permanents {own}")
+                }
+                other => c.objects(other),
+            };
+            format!("{what} into {into} library")
+        });
+        vec![clause]
     }
 }
 

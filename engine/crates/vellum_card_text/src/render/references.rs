@@ -645,6 +645,12 @@ impl Ctx {
             Amount::NontokensExiledThisWay => {
                 "the number of nontoken permanents exiled this way".to_owned()
             }
+            Amount::ShuffledFor(players) => {
+                let who = self.player(players);
+                format!(
+                    "the number of cards and permanents {who} shuffled into their library this way"
+                )
+            }
             Amount::Count(objects) => format!("the number of {}", self.tallied(*objects)),
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))

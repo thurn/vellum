@@ -97,7 +97,12 @@ def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
 
 
 def picks_hand_targets(
-    exporter: Exporter, who: str, at: Position, card: str | None, source: str | None
+    exporter: Exporter,
+    who: str,
+    at: Position,
+    card: str | None,
+    source: str | None,
+    action: Json | None = None,
 ) -> bool:
     """Answers a discard of any number of hand cards whose number the rest of the effect
     keeps ("discard any number of land cards. Put that many ..."), which XMage asks once,
@@ -107,16 +112,24 @@ def picks_hand_targets(
         (i["kind"], i.get("hidden"))
         for i in (exporter.cards.instructions(source) if source else [])
     ]
-    if (
-        at.purpose != "discard"
-        or ("Choose", True) not in kinds
-        or all(k != "WithSavedCount" for k, _ in kinds)
+    purpose = action.get("purpose", at.purpose) if action is not None else at.purpose
+    if not (
+        ("Choose", True) in kinds
+        and (
+            (purpose == "discard" and any(k == "WithSavedCount" for k, _ in kinds))
+            or (purpose == "choose" and any(k == "ShuffleTogether" for k, _ in kinds))
+        )
     ):
         return False
     queued = exporter.discard_queued
     if card is not None:
         queue_discard(exporter, who, at.object_name(card))
-    elif not (queued and exporter.lines and exporter.lines[-1] is queued[2]):
+    elif not (
+        queued
+        and queued[0] == who
+        and exporter.lines
+        and exporter.lines[-1] is queued[2]
+    ):
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     return True
 

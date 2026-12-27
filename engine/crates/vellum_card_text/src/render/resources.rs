@@ -174,6 +174,7 @@ impl Ctx {
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
+            | Amount::ShuffledFor(_)
             | Amount::Count(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
@@ -265,6 +266,7 @@ impl Ctx {
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::ThoseOf(_)
+            | Amount::ShuffledFor(_)
             | Amount::Count(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
@@ -413,6 +415,7 @@ impl Ctx {
                         | Amount::DestroyedThisWay
                         | Amount::Carried
                         | Amount::ThoseOf(_)
+                        | Amount::ShuffledFor(_)
                         | Amount::Count(_)
                         | Amount::Times(..)
                         | Amount::Plus(..)
@@ -745,6 +748,7 @@ impl Ctx {
                 | Amount::DestroyedThisWay
                 | Amount::Carried
                 | Amount::ThoseOf(_)
+                | Amount::ShuffledFor(_)
                 | Amount::Count(_)
                 | Amount::Times(..)
                 | Amount::DividedBy { .. }

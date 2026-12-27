@@ -226,6 +226,17 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
             objects_of(cards, |cards| Effect::ShuffleInto { player, cards }, &mut add);
         }
+        Effect::ShuffleTogether { players, cards } => {
+            for (name, players) in recipients(players) {
+                let shuffled = Effect::ShuffleTogether { players, cards };
+                add(Kind::EffectPlayers, name, shuffled);
+            }
+            objects_of(
+                cards,
+                |cards| Effect::ShuffleTogether { players, cards },
+                &mut add,
+            );
+        }
         Effect::Dig { .. } => dig::neighbours(effect, &mut add),
         Effect::Fateseal {
             player,

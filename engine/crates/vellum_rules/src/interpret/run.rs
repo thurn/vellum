@@ -627,6 +627,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         Ok(())
     }
 
+    /// Records each owner's shuffled count from [`vellum_card::Effect::ShuffleTogether`]
+    /// for [`vellum_card::Amount::ShuffledFor`].
+    pub(crate) fn set_shuffled_for(&mut self, counts: crate::layout::PerPlayer<L, L::Count>) {
+        self.registers.shuffled_for = counts;
+    }
+
     /// The players `players` names, in the order they act (CR 101.4).
     pub(crate) fn in_turn_order(
         &self,

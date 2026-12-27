@@ -244,6 +244,7 @@ impl Effect {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Fateseal { .. }
             | Effect::Wish { .. }
             | Effect::Bring(_)

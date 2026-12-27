@@ -49,6 +49,7 @@ impl Those {
                 | Effect::PutIntoGraveyard(_)
                 | Effect::PutIntoLibrary { .. }
                 | Effect::ShuffleInto { .. }
+                | Effect::ShuffleTogether { .. }
         ) {
             Those::Left
         } else {

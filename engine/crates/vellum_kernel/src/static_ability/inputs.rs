@@ -6,9 +6,7 @@ mod player_rules;
 
 use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects};
 
-use crate::layout::Layout;
-use crate::state::State;
-use crate::table::GameTable;
+use crate::{layout::Layout, state::State, table::GameTable};
 
 use super::condition::inputs_read;
 use super::mentions::{
@@ -385,6 +383,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
+            | Amount::ShuffledFor(_)
             | Amount::Count(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
@@ -522,6 +521,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
@@ -604,6 +604,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
         | Amount::Count(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
@@ -694,6 +695,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
+        | Amount::ShuffledFor(_)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

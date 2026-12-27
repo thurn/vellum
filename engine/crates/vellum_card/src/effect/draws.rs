@@ -235,6 +235,7 @@ impl Effect {
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
             | Effect::ShuffleInto { .. }
+            | Effect::ShuffleTogether { .. }
             | Effect::Surveil { .. }
             | Effect::TakeDesignation { .. }
             | Effect::Tap(_)

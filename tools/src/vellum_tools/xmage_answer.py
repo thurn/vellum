@@ -339,11 +339,11 @@ def queue_answer(
     if kind == "ChooseUpTo" and purpose_of(action, p) == "splice":
         splice_pick(exporter, who, source, card, p)
         return
-    if kind == "ChooseUpTo" and picks_hand_targets(exporter, who, p, card, source):
+    if kind == "ChooseUpTo" and picks_hand_targets(
+        exporter, who, p, card, source, action
+    ):
         return
     if kind == "ChooseUpTo" and puts_hand_card_without_asking(exporter, source):
-        # XMage's `PutCardIntoPlayWithHasteAndSacrificeEffect` takes one card or none from the
-        # hand by choice, with no yes or no before it.
         name = (
             "TestPlayer.CHOICE_SKIP"
             if card is None

@@ -91,6 +91,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Shuffle { .. }
         | Effect::ChangeSpeed { .. }
         | Effect::ShuffleInto { .. }
+        | Effect::ShuffleTogether { .. }
         | Effect::Dig { .. }
         | Effect::ExileUntil { .. }
         | Effect::RevealUntil { .. }
