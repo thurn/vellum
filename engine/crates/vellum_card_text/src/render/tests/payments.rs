@@ -69,3 +69,25 @@ fn a_reduction_names_the_enchanted_player_as_a_target() {
         "Spells you cast that target enchanted player cost {1} less to cast."
     );
 }
+
+/// "This Equipment's equip ability costs {2} less to activate if it targets a colorless creature."
+#[test]
+fn an_equipment_names_the_targets_that_lower_its_own_equip_cost() {
+    static LESS: RuleChange = RuleChange::ability_costs(
+        Players::You,
+        AbilityCost {
+            sources: AbilitySources::Matching(Filter::OneOf(&Objects::This)),
+            mana_abilities: false,
+            less: 2,
+            min_mana: 0,
+            more: 0,
+            only: CostedAbilities::Equip,
+            targeting: Some(&Filter::All(&[creature(), Filter::Colorless])),
+        },
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&LESS)),
+        "This permanent's equip ability costs {2} less to activate if it targets a colorless \
+         creature."
+    );
+}

@@ -133,7 +133,10 @@ pub enum CostedAbilities {
 /// accepts, and only a permanent is accepted, as Kopala, Warden of Waves' "Abilities your
 /// opponents activate that target a Merfolk you control cost {2} more to activate." says. A source
 /// that says `Filter::OneOf(&Objects::This)`, here or in `sources`, names the permanent
-/// with the static ability. A `targeting` reduction has no `min_mana`.
+/// with the static ability. So "This Equipment's equip ability costs {2} less to activate if it
+/// targets a colorless creature.", as Ghostfire Blade says, has that filter as its `sources`,
+/// [`CostedAbilities::Equip`] as its `only` and colorless creatures as its `targeting`. A
+/// `targeting` reduction has no `min_mana`.
 ///
 /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f

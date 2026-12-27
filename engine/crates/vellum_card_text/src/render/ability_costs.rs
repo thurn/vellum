@@ -5,7 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
-use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects, Players, Zone};
+use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Filter, Objects, Players, Zone};
 
 /// "Foretelling cards from your hand can be done on any player's turn"
 /// ([`crate::PlayerRules::FORETELL_ANY_TURN`]).
@@ -54,24 +54,13 @@ impl Ctx {
             return format!("{verb} cards from {whose} costs {change} {way}");
         }
         if cost.only == CostedAbilities::FirstEachTurn {
-            let change = if let Some(amount) = by {
-                self.less_by(amount, "activate")
-            } else if cost.more > 0 {
-                let more = mana_text(crate::ManaCost::generic(cost.more));
-                format!("{more} more to activate")
-            } else {
-                let less = mana_text(crate::ManaCost::generic(cost.less));
-                format!("{less} less to activate")
-            };
-            let activate = if who == "you" {
-                "activate"
-            } else {
-                "activates"
-            };
-            return format!(
-                "the first activated ability of an artifact {who} {activate} each turn costs \
-                 {change}"
-            );
+            return self.first_ability_cost_change(cost, by, who);
+        }
+        if let (CostedAbilities::Equip, AbilitySources::Matching(source), Some(filter), None) =
+            (cost.only, cost.sources, cost.targeting, by)
+            && crate::continuous::names_maker(&source)
+        {
+            return self.own_equip_cost_change(cost, filter);
         }
         let mut abilities = self.activated_abilities_of(cost.sources, who);
         let kind = match cost.only {
@@ -130,6 +119,52 @@ impl Ctx {
             );
         }
         text
+    }
+
+    /// "The first activated ability of an artifact you activate each turn costs {2} less to
+    /// activate" ([`CostedAbilities::FirstEachTurn`]).
+    fn first_ability_cost_change(
+        &mut self,
+        cost: AbilityCost,
+        by: Option<Amount>,
+        who: &str,
+    ) -> String {
+        let change = if let Some(amount) = by {
+            self.less_by(amount, "activate")
+        } else if cost.more > 0 {
+            let more = mana_text(crate::ManaCost::generic(cost.more));
+            format!("{more} more to activate")
+        } else {
+            let less = mana_text(crate::ManaCost::generic(cost.less));
+            format!("{less} less to activate")
+        };
+        let activate = if who == "you" {
+            "activate"
+        } else {
+            "activates"
+        };
+        format!(
+            "the first activated ability of an artifact {who} {activate} each turn costs \
+             {change}"
+        )
+    }
+
+    /// What an Equipment says of its own equip ability's cost for some targets: "this Equipment's
+    /// equip ability costs {2} less to activate if it targets a colorless creature".
+    fn own_equip_cost_change(&mut self, cost: AbilityCost, filter: &Filter) -> String {
+        let equipment = self.objects(Objects::This);
+        let (change, way) = if cost.more > 0 {
+            (cost.more, "more")
+        } else {
+            (cost.less, "less")
+        };
+        let change = mana_text(crate::ManaCost::generic(change));
+        let target = self
+            .noun(*filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!(
+            "{equipment}'s equip ability costs {change} {way} to activate if it targets {target}"
+        )
     }
 
     /// The activated abilities of the sources a rule change names: "enchanted artifact's

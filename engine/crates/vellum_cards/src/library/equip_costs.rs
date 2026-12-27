@@ -355,7 +355,126 @@ pub const UNATTACHED: &[Scenario] = &[
         ]),
 ];
 
+const BLADE: &str = names::GHOSTFIRE_BLADE;
+const ORNITHOPTER: &str = props::COLORLESS_CREATURE.card;
+/// A white artifact creature.
+const HOMUNCULUS: &str = names::COURT_HOMUNCULUS;
+const HEADMASTER: &str = names::BUREAU_HEADMASTER;
+const WISPS: &str = names::CERULEAN_WISPS;
+const IXIDRON: &str = names::IXIDRON;
+const ISLAND: &str = names::ISLAND;
+
+/// "This Equipment's equip ability costs {2} less to activate if it targets a colorless
+/// creature." The target is chosen before the total cost is found, and that cost then stays as it
+/// is (see CR 601.2c and CR 601.2f).
+pub const COLORLESS_TARGET: &[Scenario] = &[
+    // With one land, the green creature is no target the player could pay for.
+    Scenario::new("Ghostfire Blade equips a colorless creature for one mana")
+        .battlefield(P0, &[BLADE, ORNITHOPTER, BEARS, PLAINS])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            Resolve,
+            ME.tapped(PLAINS, 1),
+            ME.pt(ORNITHOPTER, 2, 4),
+            ME.pt(BEARS, 2, 2),
+        ]),
+    Scenario::new("Ghostfire Blade equips a green creature for its whole cost")
+        .battlefield(P0, &[BLADE, ORNITHOPTER, BEARS, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            ME.targets(BEARS),
+            Resolve,
+            ME.tapped(PLAINS, 3),
+            ME.pt(BEARS, 4, 4),
+        ]),
+    Scenario::new("Ghostfire Blade costs one mana for the colorless one of two creatures")
+        .battlefield(P0, &[BLADE, ORNITHOPTER, BEARS, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            ME.targets(ORNITHOPTER),
+            Resolve,
+            ME.tapped(PLAINS, 1),
+            ME.pt(ORNITHOPTER, 2, 4),
+        ]),
+    Scenario::new("Ghostfire Blade costs no less for an artifact creature with a color")
+        .interaction(&[HOMUNCULUS])
+        .battlefield(P0, &[BLADE, HOMUNCULUS, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            Resolve,
+            ME.tapped(PLAINS, 3),
+            ME.pt(HOMUNCULUS, 4, 4),
+        ]),
+    Scenario::new("Ghostfire Blade equips a face-down creature for one mana")
+        .interaction(&[IXIDRON])
+        .battlefield(
+            P0,
+            &[BLADE, BEARS, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .hand(P0, &[IXIDRON])
+        .actions(&[
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(BEARS, 1),
+            ME.activates(BLADE, 1),
+            Resolve,
+            ME.tapped(ISLAND, 6),
+            ME.pt(BEARS, 4, 4),
+        ]),
+    Scenario::new("A target that gains a color in response does not raise Ghostfire Blade's cost")
+        .interaction(&[WISPS])
+        .battlefield(P0, &[BLADE, ORNITHOPTER, ISLAND, ISLAND])
+        .hand(P0, &[WISPS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            ME.tapped(ISLAND, 1),
+            ME.casts(WISPS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.tapped(ISLAND, 2),
+            ME.pt(ORNITHOPTER, 2, 4),
+        ]),
+    Scenario::new("Ghostfire Blade costs its whole cost for a creature that became blue")
+        .interaction(&[WISPS])
+        .battlefield(P0, &[BLADE, ORNITHOPTER, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[WISPS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.can_activate(BLADE, true),
+            ME.casts(WISPS),
+            Resolve,
+            ME.can_activate(BLADE, false),
+        ]),
+    Scenario::new("Two discounts let Ghostfire Blade equip a colorless creature for nothing")
+        .interaction(&[HEADMASTER])
+        .battlefield(P0, &[BLADE, ORNITHOPTER, HEADMASTER])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            Resolve,
+            ME.pt(ORNITHOPTER, 2, 4),
+            ME.pt(HEADMASTER, 2, 2),
+        ]),
+    Scenario::new("Ghostfire Blade does not lower the cost of another Equipment")
+        .interaction(&[SWORD])
+        .battlefield(
+            P0,
+            &[BLADE, SWORD, ORNITHOPTER, PLAINS, PLAINS, PLAINS, PLAINS],
+        )
+        .actions(&[ME.can_activate(SWORD, false), ME.can_activate(BLADE, true)]),
+    Scenario::new("Each of two Ghostfire Blades lowers only its own equip cost")
+        .battlefield(P0, &[BLADE, BLADE, ORNITHOPTER, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(BLADE, 1),
+            Resolve,
+            ME.tapped(PLAINS, 1),
+            ME.pt(ORNITHOPTER, 2, 4),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (BLADE, COLORLESS_TARGET),
     (HOOK, UNATTACHED),
     (names::DARK_KNIGHTS_GREATSWORD, LIFE),
     (names::CLOUD_PLANETS_CHAMPION, DISCOUNT),
