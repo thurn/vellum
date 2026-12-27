@@ -588,7 +588,7 @@ fn number<T: std::str::FromStr>(text: &str, n: &str) -> Result<T, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vellum_session::protocol::{Kind, Step, ZoneName};
+    use vellum_session::protocol::{Counter, Kind, Step, ZoneName};
 
     use self::condition::Mark;
 
@@ -641,6 +641,15 @@ mod tests {
             Ok(Condition::Castable("Mana Drain".to_owned()))
         );
         assert_eq!(Condition::parse("blocking"), Ok(Condition::Blocking));
+        // The Millennium Calendar doubles its counters to 1,000, past what a byte holds.
+        assert_eq!(
+            Condition::parse("The Millennium Calendar has 1000 time"),
+            Ok(Condition::Has(
+                "The Millennium Calendar".to_owned(),
+                1000,
+                Counter::Time
+            ))
+        );
         assert_eq!(
             Condition::parse("playable Sink into Stupor"),
             Ok(Condition::Playable("Sink into Stupor".to_owned()))

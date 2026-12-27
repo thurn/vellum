@@ -134,7 +134,7 @@ pub(crate) enum Condition {
     /// The game is over.
     GameOver,
     /// A permanent of this name has this many counters of this kind.
-    Has(String, u8, Counter),
+    Has(String, i64, Counter),
 }
 
 /// What the table draws on a permanent beyond its frame.
@@ -511,7 +511,7 @@ impl Condition {
                         .iter()
                         .find(|c| c.kind == *kind)
                         .map_or(0, |c| c.count)
-                        == i64::from(*n)
+                        == *n
             }),
             _ => unreachable!("not a spec's condition"),
         }
