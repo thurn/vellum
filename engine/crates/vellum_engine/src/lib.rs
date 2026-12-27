@@ -31,6 +31,7 @@ pub use vellum_rules::keywords::echo::came_under_control as echo_came_under_cont
 pub use vellum_rules::replacement::entering_cost;
 pub use vellum_rules::replacement::event;
 pub use vellum_rules::replacement::protected as protected_from_source;
+pub use vellum_rules::replacement::turns::next_turn_player;
 pub use vellum_rules::{card, coverage, engine, layout, profile};
 
 pub use bitboard::Bitboard;

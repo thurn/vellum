@@ -27,6 +27,7 @@ mod put_into;
 mod searched;
 mod this_dies;
 mod turned_up;
+mod turns;
 mod untapping;
 pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
@@ -294,6 +295,8 @@ pub enum Replaced {
     },
     /// The controller of this permanent beginning their turn.
     BeginTurn,
+    /// One of these players beginning an extra turn ([`Replacement::skips_extra_turns`]).
+    BeginExtraTurn(Players),
     /// Damage a source would deal to a permanent or a player, of the sources, recipients and
     /// kind of damage the [`DamageMatch`] accepts
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use
@@ -503,6 +506,11 @@ pub enum Rewrite {
     EntersWithCounters(CounterKind, &'static Amount),
     /// While this permanent is tapped, its controller may skip the turn to untap it.
     MaySkipTurnToUntap,
+    /// The turn that would begin is skipped ([`Replacement::skips_extra_turns`]).
+    SkipExtraTurn,
+    /// The permanent is exiled instead and its controller takes an extra turn after this one
+    /// ([`Replacement::EXILED_FOR_EXTRA_TURN`]).
+    ExileAndTakeTurn,
     /// Remove a counter of the kind from the permanent, and untap it if one was removed
     /// ([`Replacement::untaps_by_removing`]).
     RemoveCounterToUntap(CounterKind),

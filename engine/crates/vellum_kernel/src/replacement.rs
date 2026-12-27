@@ -408,10 +408,11 @@ fn kinds(
                 }
             }
             // See CR 616.1e: "Any of the applicable replacement and/or prevention effects
-            // may be chosen." Exile with counters is a distinct choice from ordinary exile.
+            // may be chosen." Exile with counters, or with an extra turn, is a distinct choice
+            // from ordinary exile.
             (
                 Replaced::ThisDies,
-                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..),
+                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..) | Rewrite::ExileAndTakeTurn,
             ) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
@@ -526,6 +527,10 @@ fn kinds(
                 mask = mask | ReplacementKind::Untap;
             }
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => {
+                mask = mask | ReplacementKind::BeginTurn;
+            }
+            (Replaced::BeginExtraTurn(players), Rewrite::SkipExtraTurn) => {
+                reads_players(players)?;
                 mask = mask | ReplacementKind::BeginTurn;
             }
             (Replaced::Damage(matching), Rewrite::Multiply(n)) if n > 1 => {
@@ -722,6 +727,7 @@ fn kinds(
                 | Replaced::Destroyed(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
+                | Replaced::BeginExtraTurn(_)
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
@@ -775,6 +781,8 @@ fn kinds(
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::SkipExtraTurn
+                | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also

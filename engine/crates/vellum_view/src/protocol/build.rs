@@ -258,7 +258,7 @@ pub fn player_view_after<L: Layout>(
             starting: obs.starting_player().map(|p| side(obs, p)),
             flip_winner: None,
             controlled_by: turn.controller().map(|p| side(obs, p)),
-            next_active: Some(side(obs, obs.shown().next_turn_player())),
+            next_active: Some(side(obs, vellum_engine::next_turn_player(obs.shown(), t))),
         },
         players,
         battlefield: slots(obs.battlefield().iter().chain(&phased_out).copied()),

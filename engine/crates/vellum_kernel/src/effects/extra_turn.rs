@@ -36,11 +36,16 @@ impl<L: Layout> Effects<L> {
     /// The next extra turn from newest to oldest, with any ability that will trigger in it and
     /// any rule changed during it.
     pub(crate) fn next_extra_turn(&self) -> Option<(usize, ExtraTurn<L>)> {
+        self.extra_turns().next()
+    }
+
+    /// Every extra turn that waits, from newest to oldest ([`Self::next_extra_turn`]).
+    pub(crate) fn extra_turns(&self) -> impl Iterator<Item = (usize, ExtraTurn<L>)> + '_ {
         self.of(Kinds::EXTRA_TURN)
             .iter()
             .enumerate()
             .rev()
-            .find_map(|(index, entry)| match (entry.affected, entry.payload) {
+            .filter_map(|(index, entry)| match (entry.affected, entry.payload) {
                 (Affects::Player(player), Payload::ExtraTurn(trigger, rule)) => {
                     let rule = rule.map(|rule| (entry.source, rule));
                     Some((

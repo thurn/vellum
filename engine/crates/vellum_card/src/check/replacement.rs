@@ -157,6 +157,8 @@ impl Scope<'_> {
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::SkipExtraTurn
+                | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)

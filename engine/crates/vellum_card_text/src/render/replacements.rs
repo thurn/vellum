@@ -403,6 +403,13 @@ impl Ctx {
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => vec![format!(
                 "if you would begin your turn while {this} is tapped, you may skip that turn instead. If you do, untap {this}"
             )],
+            (Replaced::BeginExtraTurn(players), Rewrite::SkipExtraTurn) => {
+                vec![self.skipped_extra_turn(players)]
+            }
+            (Replaced::ThisDies, Rewrite::ExileAndTakeTurn) => vec![format!(
+                "if {this} would be put into a graveyard from the battlefield, instead exile it \
+                 and take an extra turn after this one"
+            )],
             (Replaced::Damage(matching), Rewrite::Multiply(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Times(n))]
             }
@@ -552,6 +559,7 @@ impl Ctx {
                 | Replaced::Destroyed(_)
                 | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
+                | Replaced::BeginExtraTurn(_)
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
@@ -580,6 +588,8 @@ impl Ctx {
                 | Rewrite::ToZoneWithCounters(..)
                 | Rewrite::ExileLinked
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::SkipExtraTurn
+                | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
@@ -786,6 +796,7 @@ impl Ctx {
             | Replaced::Destroyed(_)
             | Replaced::NextEnter(_)
             | Replaced::BeginTurn
+            | Replaced::BeginExtraTurn(_)
             | Replaced::ThisUntapsInUntapStep
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
@@ -804,47 +815,5 @@ impl Ctx {
             | Replaced::DamageToThis
             | Replaced::NoncombatDamageToThis => String::new(),
         }
-    }
-
-    /// "If an effect would create one or more tokens under [players'] control, it creates
-    /// [count] instead."
-    fn replaced_tokens(&mut self, players: Players, count: Count) -> String {
-        let under = match players {
-            Players::You => "your".to_owned(),
-            Players::EachOpponent => "an opponent's".to_owned(),
-            Players::EachPlayer => "a player's".to_owned(),
-            players @ (Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::OpponentsUnable
-            | Players::SacrificedThisWay
-            | Players::DamagedThisWay
-            | Players::Unpaid
-            | Players::DidntDiscard(_)
-            | Players::DealtCombatDamageByThisThisTurn
-            | Players::AttackedByThisTurn(_)
-            | Players::OpponentsWhoAttackedYou
-            | Players::EachOther(_)) => format!("{}'s", self.player(players)),
-        };
-        let many = match count {
-            Count::Multiply(2) => "twice that many of those tokens".to_owned(),
-            Count::Multiply(n) => format!("{} times that many of those tokens", number(n)),
-            Count::Plus(1) => "those tokens plus an additional token".to_owned(),
-            Count::Plus(n) => format!("that many tokens plus {}", number(n)),
-            Count::Half => "half that many of those tokens, rounded down,".to_owned(),
-            Count::Minus(n) => format!("that many tokens minus {}", number(n)),
-        };
-        format!(
-            "if an effect would create one or more tokens under {under} control, it creates {many} \
-             instead"
-        )
     }
 }

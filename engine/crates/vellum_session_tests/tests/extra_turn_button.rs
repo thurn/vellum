@@ -1,7 +1,7 @@
 //! The pass button at an end step before an extra turn: its words say whose turn comes next,
 //! not only whose turn it is now.
 
-use vellum_cards::names::{CAPTURE_OF_JINGZHOU, ISLAND};
+use vellum_cards::names::{CAPTURE_OF_JINGZHOU, ISLAND, UGINS_NEXUS};
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario, TurnStep};
 use vellum_session::protocol::{Candidate, Side};
 
@@ -30,6 +30,25 @@ fn each_seat_sees_whose_turn_comes_next() {
     let first = &views[0];
     assert_eq!(first[0].turn.next_active, Some(Side::OPPONENT));
     assert_eq!(first[1].turn.next_active, Some(Side::YOU));
+}
+
+/// [`CAST`] with a permanent on the battlefield that has every extra turn skipped.
+const SKIPPED: &Scenario = &Scenario::new("a queued extra turn will be skipped")
+    .at(1, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[CAPTURE_OF_JINGZHOU])
+    .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, UGINS_NEXUS])
+    .library(P0, &[ISLAND; 12])
+    .library(P1, &[ISLAND; 12])
+    .actions(&[ME.casts(CAPTURE_OF_JINGZHOU), Resolve]);
+
+/// The queued turn never comes there, so both seats see the other side's turn next
+/// (see CR 614.10).
+#[test]
+fn a_turn_that_will_be_skipped_is_not_shown_as_next() {
+    let views = common::views(SKIPPED, |_, _, _| {});
+    let [mine, theirs] = views.last().expect("a view");
+    assert_eq!(mine.turn.next_active, Some(Side::OPPONENT));
+    assert_eq!(theirs.turn.next_active, Some(Side::YOU));
 }
 
 /// Where passing ends a turn with an extra turn queued for its own player, the viewer's

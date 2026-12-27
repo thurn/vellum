@@ -24,6 +24,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         // flips a coin yet: a card's own scenarios do. The generated openings turn the source face
         // up (`permanents::add`).
         Replaced::None
+        // Its openings come late ([`super::extra_turns`]).
+        | Replaced::BeginExtraTurn(_)
         | Replaced::ThisTransforms
         | Replaced::ThisTurnedFaceUp
         | Replaced::NextEnter(_)
@@ -213,6 +215,7 @@ pub(in crate::derive) fn extra_replacement_openings(def: &'static CardDef) -> Ve
     let mut out = Vec::new();
     combat_exiled_instead_openings(def, &mut out);
     counter_replacement_openings(def, &mut out);
+    super::extra_turns::openings(def, &mut out);
     out
 }
 

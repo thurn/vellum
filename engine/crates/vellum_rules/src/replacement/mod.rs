@@ -77,7 +77,7 @@ use run_asks::{dredge_may_ask, dredge_may_ask_in_step, exile_may_ask};
 use run_asks::{miracle_may_ask, miracle_may_ask_in_step};
 pub(crate) mod protection;
 pub(crate) use searched::library_searched;
-pub(crate) mod turns;
+pub mod turns;
 
 pub(crate) use damage::ability_of;
 pub use draws::dredges;

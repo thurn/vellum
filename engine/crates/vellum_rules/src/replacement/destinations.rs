@@ -86,6 +86,14 @@ pub(super) fn static_destinations<'a, L: Layout>(
         {
             Some((&Filter::Any, instead.into()))
         }
+        (Replaced::ThisDies, Rewrite::ExileAndTakeTurn)
+            if p == slot
+                && a.kind() == AbilityKind::Replacement
+                && from == Zone::Battlefield
+                && to == Zone::Graveyard =>
+        {
+            Some((&Filter::Any, Zone::Exile.into()))
+        }
         (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary)
             if p == slot && a.kind() == AbilityKind::Replacement && zone == to =>
         {
@@ -107,11 +115,13 @@ pub(super) fn static_destinations<'a, L: Layout>(
             crate::coverage::hit(a);
             // Each such ability exiles it with its own permanent, so each is another result.
             // So does "exile it instead" of a permanent with an ability about "cards exiled
-            // with" it (see CR 607.2b).
+            // with" it (see CR 607.2b), and an exile that gives an extra turn.
             let rewrite = a.replacement().map(|r| r.rewrite);
-            let linked = rewrite == Some(Rewrite::ExileLinked)
-                || rewrite == Some(Rewrite::ToZone(Zone::Exile))
-                    && may_replace(s, t, p, ReplacementKind::ExileLink);
+            let linked = matches!(
+                rewrite,
+                Some(Rewrite::ExileLinked | Rewrite::ExileAndTakeTurn)
+            ) || rewrite == Some(Rewrite::ToZone(Zone::Exile))
+                && may_replace(s, t, p, ReplacementKind::ExileLink);
             let then = linked.then_some((p, ability));
             Some((p, ability, Destination { then, ..instead }))
         },

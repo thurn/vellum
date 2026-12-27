@@ -375,7 +375,8 @@ vellum_card::bit_kinds! {
         /// Damage (`vellum_card`'s `Replaced::Damage`, `Replaced::DamageTo` and
         /// `Replaced::DamageToThis`).
         Damage,
-        /// A player beginning a turn (`vellum_card`'s `Replaced::BeginTurn`).
+        /// A player beginning a turn (`vellum_card`'s `Replaced::BeginTurn` and
+        /// `Replaced::BeginExtraTurn`).
         BeginTurn,
         /// Token creation (`vellum_card`'s `Replaced::Tokens`).
         Tokens,

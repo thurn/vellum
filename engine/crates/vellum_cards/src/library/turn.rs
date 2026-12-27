@@ -11,6 +11,7 @@ use crate::{names, props};
 
 mod added_steps;
 mod combat_control;
+mod skipped_extra_turns;
 
 pub use combat_control::COMBAT_CONTROL;
 
@@ -347,6 +348,8 @@ const RINGS: Scenario =
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TEFERIS_PROTECTION, &[RINGS]),
     (names::MINDSLAVER, CONTROLLED_TURN),
+    (skipped_extra_turns::NEXUS, skipped_extra_turns::SKIPPED),
+    (skipped_extra_turns::NEXUS, skipped_extra_turns::EXILED),
     (added_steps::OBEKA, added_steps::UPKEEPS_AFTER_COMBAT),
     (combat_control::SECRET, COMBAT_CONTROL),
     (names::ISLAND, FIRST_DRAW),

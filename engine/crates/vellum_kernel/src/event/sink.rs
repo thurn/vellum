@@ -98,7 +98,7 @@ pub struct LinkedCopy<L: Layout = Small> {
 }
 
 /// A permanent that a replacement effect of another permanent exiles instead of having it die
-/// ([`vellum_card::Rewrite::ExileLinked`]), kept from the choice of the effect until the batch has
+/// ([`vellum_card::Rewrite::ExileLinked`], [`vellum_card::Rewrite::ExileAndTakeTurn`]), kept from the choice of the effect until the batch has
 /// moved and the rest of the effect is done. The other permanent may leave in the same batch,
 /// so this names the card and face that print the ability.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

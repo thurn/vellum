@@ -3,14 +3,16 @@
 //! exile it and you gain 2 life."
 //!
 //! A permanent that exiles cards instead of them being put into a graveyard, and has an ability
-//! about the cards "exiled with" it, only links them ([`ReplacementKind::ExileLink`]).
+//! about the cards "exiled with" it, only links them ([`ReplacementKind::ExileLink`]). One that is
+//! exiled instead and gives an extra turn ([`Rewrite::ExileAndTakeTurn`]) links nothing.
 //!
 //! Implements: none. Finishes the moves its parent module replaces.
 //!
+//! [`Rewrite::ExileAndTakeTurn`]: vellum_card::Rewrite::ExileAndTakeTurn
 //! [`Rewrite::ExileLinked`]: vellum_card::Rewrite::ExileLinked
 //! [`ReplacementKind::ExileLink`]: vellum_kernel::event::ReplacementKind::ExileLink
 
-use vellum_card::ObjectAbility;
+use vellum_card::{ObjectAbility, Rewrite};
 use vellum_kernel::event::ExiledBy;
 use vellum_kernel::memos::LinkKind;
 
@@ -22,7 +24,9 @@ use crate::interpret;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
-use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone};
+use crate::state::{
+    AbilityRef, Continuous, Duration, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
+};
 use crate::table::GameTable;
 
 /// Notes that `ability` of `permanent` exiles the permanent in `exiled`, before anything of the
@@ -50,7 +54,8 @@ pub(super) fn note<L: Layout>(
 }
 
 /// Once the batch has moved, links each card exiled this way to the permanent whose ability
-/// exiled it, and does the rest of the ability, in the order the cards moved.
+/// exiled it, and does the rest of the ability, in the order the cards moved. The extra turns
+/// that some of them give are added last ([`take_turns`]).
 #[cold]
 #[inline(never)]
 pub(super) fn finish<L: Layout>(
@@ -59,8 +64,14 @@ pub(super) fn finish<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     // What the rest does may move something else, which starts with none of these.
-    for by in std::mem::take(&mut sink.exiled_by) {
+    let exiled_by = std::mem::take(&mut sink.exiled_by);
+    let mut turns = false;
+    for by in &exiled_by {
         if s.object(by.exiled).zone() != Zone::Exile {
+            continue;
+        }
+        if gives_turn(t, by) {
+            turns = true;
             continue;
         }
         let mut game = Game::new(&mut *s, t, &mut *sink);
@@ -74,6 +85,46 @@ pub(super) fn finish<L: Layout>(
             controller: by.controller.into(),
         };
         carry_out(&mut game, of, TriggerInfo::default())?;
+    }
+    if turns {
+        take_turns(s, t, &exiled_by)?;
+    }
+    Ok(())
+}
+
+/// Whether the ability that exiled this permanent gives its controller an extra turn.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the ability is one printed on the face it was read from, whose permanent has left"
+)]
+fn gives_turn<L: Layout>(t: &GameTable, by: &ExiledBy<L>) -> bool {
+    let face = t.def(by.card).face(by.face);
+    (TriggeredAbility::own(by.ability)
+        .of_face(face)
+        .replacement())
+    .is_some_and(|r| r.rewrite == Rewrite::ExileAndTakeTurn)
+}
+
+/// Adds an extra turn after this one for each permanent exiled by an ability that gives one, to
+/// the player who last controlled it. Permanents of several players may go at once (see CR 500.7:
+/// "If multiple players are given extra turns, the extra turns are added one at a time, in APNAP
+/// order").
+fn take_turns<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    exiled_by: &[ExiledBy<L>],
+) -> Result<(), Full> {
+    for player in s.players_in_turn_order(s.players()) {
+        for by in exiled_by {
+            if by.controller == player
+                && s.object(by.exiled).zone() == Zone::Exile
+                && gives_turn(t, by)
+            {
+                // It lasts until its turn begins or is skipped.
+                let turn = Continuous::ExtraTurn(player, None, None);
+                s.start_effect(by.card, turn, Duration::Indefinite)?;
+            }
+        }
     }
     Ok(())
 }

@@ -344,6 +344,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Choose(..)
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::SkipExtraTurn
+            | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::MayCreateCopiesOf(_)

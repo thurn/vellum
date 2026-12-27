@@ -249,6 +249,17 @@ impl Ctx {
         };
         (self.would_draw(players), they)
     }
+
+    /// "If a player would begin an extra turn, that player skips that turn instead."
+    pub(super) fn skipped_extra_turn(&mut self, players: Players) -> String {
+        let (who, they) = self.who_would(players);
+        let skips = if they == "you" {
+            "you skip"
+        } else {
+            "that player skips"
+        };
+        format!("if {who} would begin an extra turn, {skips} that turn instead")
+    }
 }
 
 /// "Twice", "three times".

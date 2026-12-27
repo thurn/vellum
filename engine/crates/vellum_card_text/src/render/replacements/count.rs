@@ -1,6 +1,9 @@
 //! How a replacement of a number of tokens or counters rewrites it.
 
 use crate::continuous::Rewrite;
+use crate::effect::Players;
+use crate::render::Ctx;
+use crate::render::words::number;
 
 /// How a replacement of a number of tokens or counters rewrites it.
 #[derive(Clone, Copy)]
@@ -58,6 +61,8 @@ impl Count {
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::SkipExtraTurn
+            | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
             | Rewrite::Also
@@ -102,5 +107,49 @@ impl Count {
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
+    }
+}
+
+impl Ctx {
+    /// "If an effect would create one or more tokens under [players'] control, it creates
+    /// [count] instead."
+    pub(super) fn replaced_tokens(&mut self, players: Players, count: Count) -> String {
+        let under = match players {
+            Players::You => "your".to_owned(),
+            Players::EachOpponent => "an opponent's".to_owned(),
+            Players::EachPlayer => "a player's".to_owned(),
+            players @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::Unable
+            | Players::OpponentsUnable
+            | Players::SacrificedThisWay
+            | Players::DamagedThisWay
+            | Players::Unpaid
+            | Players::DidntDiscard(_)
+            | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
+            | Players::OpponentsWhoAttackedYou
+            | Players::EachOther(_)) => format!("{}'s", self.player(players)),
+        };
+        let many = match count {
+            Count::Multiply(2) => "twice that many of those tokens".to_owned(),
+            Count::Multiply(n) => format!("{} times that many of those tokens", number(n)),
+            Count::Plus(1) => "those tokens plus an additional token".to_owned(),
+            Count::Plus(n) => format!("that many tokens plus {}", number(n)),
+            Count::Half => "half that many of those tokens, rounded down,".to_owned(),
+            Count::Minus(n) => format!("that many tokens minus {}", number(n)),
+        };
+        format!(
+            "if an effect would create one or more tokens under {under} control, it creates {many} \
+             instead"
+        )
     }
 }

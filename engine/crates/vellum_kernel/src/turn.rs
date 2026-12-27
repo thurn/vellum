@@ -249,6 +249,22 @@ impl<L: Layout> State<L> {
         )
     }
 
+    /// The player whose turn begins next once no extra turn is waiting.
+    pub fn next_regular_turn_player(&self) -> Seat {
+        if self.turn.number == 0 && self.turn.after_extra.is_none() {
+            return self.turn.starting_player;
+        }
+        self.next_player(self.turn.after_extra.unwrap_or(self.turn.active))
+    }
+
+    /// The players of the extra turns that wait, from the one taken first to the one taken last.
+    /// See [CR 500.7]: "The most recently created turn will be taken first."
+    ///
+    /// [CR 500.7]: https://yawgatog.com/resources/magic-rules/#R5007
+    pub fn extra_turn_players(&self) -> impl Iterator<Item = Seat> + '_ {
+        self.effects.extra_turns().map(|(_, extra)| extra.player)
+    }
+
     /// Consumes the turn that would begin next, without starting it or taking a waiting
     /// player-controlling effect. See [CR 614.10a]: "Anything scheduled for a skipped step,
     /// phase, or turn won't happen." See [CR 724.1b]: "If a turn is skipped, any pending

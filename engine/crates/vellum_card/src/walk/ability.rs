@@ -199,6 +199,7 @@ impl Ability {
                 | Replaced::Tokens { players, .. }
                 | Replaced::Mill(players)
                 | Replaced::GainLife(players)
+                | Replaced::BeginExtraTurn(players)
                 | Replaced::LosingGame(players)
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
@@ -370,6 +371,8 @@ impl Ability {
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::SkipExtraTurn
+                | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also

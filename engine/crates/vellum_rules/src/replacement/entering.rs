@@ -394,6 +394,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Dredge(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::SkipExtraTurn
+            | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness

@@ -77,7 +77,7 @@ pub fn begin_turn<L: Layout>(
         return Ok(());
     }
     if t.replaces_any().replaces(ReplacementKind::BeginTurn)
-        && let Some(question) = turns::choose(s, t)?
+        && let Some(question) = turns::question(s, t)?
     {
         s.pause_run(Default::default(), question, PausedRun::TurnStart);
         return Ok(());
@@ -103,9 +103,13 @@ fn replay_turn_replacements<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let mut untaps = <L::Queue<_, 32>>::default();
-    while let Some(choice) = turns::choose(s, t)? {
+    while let Some(choice) = turns::question(s, t)? {
         let answer = replacement::answer(s, sink, &choice)?;
         let Some(Opt::Object(slot)) = choice.candidates.option(answer) else {
+            // The player declined, and another effect may still skip an extra turn.
+            if turns::skip_extra_turn(s, t) {
+                continue;
+            }
             break;
         };
         untaps.push(s.object_ref(slot))?;
