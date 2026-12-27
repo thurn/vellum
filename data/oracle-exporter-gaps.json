@@ -10448,5 +10448,12 @@
     "scenario": "generated 10: attack on the battlefield",
     "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
     "gap": "The exporter does not queue the target answer XMage uses to choose which of the top four cards goes into the hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Oblivion",
+    "scenario": "generated 2: cast from hand",
+    "failure": "Missing TARGET def for turn 2, step UPKEEP, PlayerB",
+    "gap": "XMage's ExileFromZoneTargetEffect asks the enchanted player to choose the two cards as a target in their upkeep, while Vellum asks it as a pick among their graveyard, which the exporter does not queue as a target."
   }
 ]

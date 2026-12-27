@@ -11024,5 +11024,71 @@
       "least"
     ],
     "extra": []
+  },
+  "Blazing Torch": {
+    "reason": "wording",
+    "note": "\"Vampires or Zombies\" blocking are Vampire or Zombie creatures, since only creatures block.",
+    "missing": [
+      "zomby"
+    ],
+    "extra": [
+      "zombie"
+    ]
+  },
+  "Bonds of Faith": {
+    "reason": "wording",
+    "note": "\"Otherwise, it can't attack or block\" applies exactly unless the enchanted creature is a Human.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "unless"
+    ]
+  },
+  "Curse of Oblivion": {
+    "reason": "wording",
+    "note": "The player chooses two cards among those in their graveyard and exiles them, which is what exiling two cards from it means.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Grimoire of the Dead": {
+    "reason": "wording",
+    "note": "Returning the creature cards in each player's graveyard is putting all creature cards from all graveyards onto the battlefield, and they become black Zombies in addition.",
+    "missing": [
+      "zomby"
+    ],
+    "extra": [
+      "become",
+      "player",
+      "zombie"
+    ]
+  },
+  "Heretic's Punishment": {
+    "reason": "wording",
+    "note": "The target is chosen as the ability is activated, and the greatest mana value among them is read from the milled cards.",
+    "missing": [
+      "milled"
+    ],
+    "extra": []
+  },
+  "Trepanation Blade": {
+    "reason": "wording",
+    "note": "The revealed cards go to the defending player's graveyard as part of the reveal rather than after the creature's bonus, in one resolution in which nobody can act between the two, and the bonus counts the same cards.",
+    "missing": [
+      "thi"
+    ],
+    "extra": []
+  },
+  "Cellar Door": {
+    "reason": "wording",
+    "note": "The bottom card of the target player's library goes to its owner's graveyard, which is that player's, and \"create\" with no subject means you.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
