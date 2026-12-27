@@ -339,9 +339,9 @@ wreck the game, such as paying life to death.
 > `just card check` in a loop, `just fuzz`, a full window matrix, `just count-gate`
 > or a whole check family for a card file. A `tier:high` ticket that changes the
 > engine, or any ticket that changes `engine/crates/vellum_kernel/`, also runs
-> `just count-gate`, once, at the end. If it fails, `just count-gate --relative`
-> says how much of the excess is this change's own: only that part is yours to
-> remove. A `tier:light` ticket that leaves the kernel alone does not run it, and
+> `just count-gate`, once, at the end. If the count exceeds the tolerance,
+> the same run compares with the base. Remove only the cost this change adds.
+> A `tier:light` ticket that leaves the kernel alone does not run it, and
 > its acceptance criteria don't ask for it: a daily run counts what has landed.
 > The random games, the full windows and the mutants have tickets of their own.
 >

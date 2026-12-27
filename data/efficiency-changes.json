@@ -1,5 +1,10 @@
 [
   {
+    "label": "Workers compare over-budget champion counts with a shared base count in one run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Rust test builds hash external compile inputs only for packages that depend on them and reuse test listings across runtime fixture edits.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
