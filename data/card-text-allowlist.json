@@ -9570,5 +9570,13 @@
       "4",
       "instead"
     ]
+  },
+  "Chainer's Torment": {
+    "reason": "wording",
+    "note": "\"Half your life, rounded up\" and \"half your life total, rounded up\" are the same number.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
   }
 }

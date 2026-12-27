@@ -140,12 +140,17 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
 /// ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004): "The term dies means 'is put
 /// into a graveyard from the battlefield.'").
 pub(in crate::render) fn need_not_be_creature(filter: &Filter) -> bool {
-    let subtype_of_noncreature = |filter: &Filter| {
-        matches!(filter, Filter::SubtypeWord(word) if !word
-            .read(&crate::Words::NONE)
-            .card_type()
-            .contains(Types::CREATURE))
-    };
+    fn subtype_of_noncreature(filter: &Filter) -> bool {
+        match filter {
+            Filter::SubtypeWord(word) => !word
+                .read(&crate::Words::NONE)
+                .card_type()
+                .contains(Types::CREATURE),
+            // "An Aura or Equipment": neither half need be a creature.
+            Filter::AnyOf(parts) => !parts.is_empty() && parts.iter().all(subtype_of_noncreature),
+            _ => false,
+        }
+    }
     names_noncreatures(filter) == Some(true)
         || if let Filter::All(parts) = filter {
             names_noncreatures(filter).is_none() && parts.iter().any(subtype_of_noncreature)

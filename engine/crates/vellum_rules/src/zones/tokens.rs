@@ -387,6 +387,11 @@ pub(crate) fn create_sized_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let size = run.scene().amount(sized.size)?;
+    // The size defines the ability's X from here on, as in "It deals X damage to you" (see
+    // CR 107.3i): "all instances of X on an object have the same value at any given time".
+    if sized.size != vellum_card::Amount::X {
+        run.keep_paid_x(size);
+    }
     let defending = attacked_players(run, arrival);
     let who = run.scene().players(sized.player);
     if who.sole().is_none() && arrival.attacking.is_none() {

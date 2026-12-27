@@ -243,6 +243,7 @@ mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
 mod power_costs;
+pub mod preserved_references;
 mod prevented_this_way;
 mod priced_by_targets;
 mod processing;
@@ -439,6 +440,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     land_copies::BY_CARD,
     land_entry_and_sacrifice::BY_CARD,
     cost_took::BY_CARD,
+    preserved_references::BY_CARD,
     costs::BY_CARD,
     costs_that_read_payment::BY_CARD,
     costs_that_take_many::BY_CARD,
