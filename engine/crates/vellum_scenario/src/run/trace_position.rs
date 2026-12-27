@@ -384,15 +384,24 @@ impl<L: Layout> Runner<L> {
                 _ => None,
             })
         });
+        let mut best_rank: BTreeMap<&'static str, u8> = BTreeMap::new();
         for slot in offered {
-            let (zone, offered) = match self.s.object(slot).zone() {
+            let slot_zone = self.s.object(slot).zone();
+            let (zone, offered) = match slot_zone {
                 Zone::Battlefield => ("permanents", &mut gives.permanents),
                 Zone::Graveyard => ("graveyard", &mut gives.graveyard),
                 _ => ("cards", &mut gives.cards),
             };
-            offered.push(self.name(slot));
+            let name = self.name(slot);
+            offered.push(name);
             if d.prompt.exiles_one_of_own() {
-                gives.picked_from.entry(self.name(slot)).or_insert(zone);
+                // Match `answer.rs`'s zone-rank tie-break instead of slot order so traces agree
+                // across slot numberings when the same card name appears in more than one zone.
+                let rank = super::answer::cast_zone_rank(slot_zone);
+                if best_rank.get(name).is_none_or(|&prev| rank < prev) {
+                    best_rank.insert(name, rank);
+                    gives.picked_from.insert(name, zone);
+                }
             }
         }
         // By name, since the order of the options follows how the slots are numbered.

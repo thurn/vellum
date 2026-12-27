@@ -359,6 +359,14 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
                 assert_battlefield_candidates_exclude_subject(state, d, "encoded card", &at);
             }
+            // Separating permanents into piles: `about` names the permanents already placed in a
+            // pile, which are excluded from the remaining candidates offered for the next pile.
+            (Shape::Split, Part::First) if d.prompt.purpose == Purpose::SeparateRevealed => {
+                assert!(
+                    (offered(d) & d.about).is_empty(),
+                    "permanent already in a pile is a candidate: {at}"
+                );
+            }
             // The pick after a `Whether` keeps the set its candidates stand for.
             _ => assert!(
                 (offered(d) & !d.about).is_empty() || d.about.is_empty(),

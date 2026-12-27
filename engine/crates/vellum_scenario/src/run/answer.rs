@@ -24,7 +24,7 @@ pub(super) fn option_index<L: Layout>(
 /// Order in which [`cast_option`] breaks ties between casts of the same card, face and costs
 /// from different zones, so the choice does not depend on slot numbering. Hand comes first,
 /// since a player who holds a copy casts it before spending a graveyard or exile permission.
-fn cast_zone_rank(zone: Zone) -> u8 {
+pub(super) fn cast_zone_rank(zone: Zone) -> u8 {
     match zone {
         Zone::Hand => 0,
         Zone::Exile => 1,

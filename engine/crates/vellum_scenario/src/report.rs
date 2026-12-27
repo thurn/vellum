@@ -456,8 +456,8 @@ pub struct GivesUp {
     /// The cards in the graveyard that may be exiled.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub graveyard: Vec<&'static str>,
-    /// For an exile, each name offered with the zone of the first candidate of that name, which is
-    /// the one a pick of the name takes.
+    /// For an exile, each name offered with the zone that a pick of that name takes (ordered by
+    /// zone rank rather than slot numbering).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub picked_from: BTreeMap<&'static str, &'static str>,
     /// How many picks are left, this one among them.
