@@ -10041,5 +10041,13 @@
       "not",
       "permanent"
     ]
+  },
+  "Skull Rend": {
+    "reason": "wording",
+    "note": "\"Each opponent discards two cards at random\" and \"those players each discard two cards at random\" refer to the same opponents after the preceding sentence deals damage to each opponent.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }
