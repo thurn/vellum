@@ -27,11 +27,12 @@ was not found and fixed in the same session. Newest first.
   `a_mandatory_process_that_changes_nothing_draws_the_game` in
   `engine/crates/vellum_rules_tests/tests/all/repeat.rs`.
 
-- Curse of the Pierced Heart's damage to one of several
-  identical planeswalker tokens would have been marked on the whole stack of them.
-  The new damage choice did not split the chosen token from its stack. It splits it
-  now. Guard: none; only the large game layout stacks tokens, and no card here makes
-  stacked planeswalker tokens.
+- Curse of the Pierced Heart's damage to one of several identical planeswalker
+  tokens would have been marked on the whole stack of them. The new damage
+  choice did not split the chosen token from its stack. It splits it now. Guard:
+  none; only the large game layout stacks tokens, and no card here makes stacked
+  planeswalker tokens.
+
 - Curse of the Pierced Heart's damage to one of several identical planeswalker
   tokens would have been marked on the whole stack of them. The new damage
   choice did not split the chosen token from its stack. It splits it now. Guard:
