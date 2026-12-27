@@ -1,12 +1,13 @@
 //! Where a card's zone and owner are said.
 
 use crate::effect::build::{
-    exile, return_to_battlefield, return_to_hand, sequence, skip_next_untap, target, this,
+    cards_in, choose_cards_among, exile, exists, if_then, permanents, return_to_battlefield,
+    return_to_hand, sequence, skip_next_untap, target, this,
 };
 use crate::ids::Zone;
 use crate::prelude::{
-    Ability, Effect, Filter, Players, TargetKind, TargetSpec, discard, mana_value_is, nth_target,
-    that_card, you,
+    Ability, Condition, Effect, Filter, Players, TargetKind, TargetSpec, discard, hand_of,
+    mana_value_is, nth_target, target_player, that_card, those, win_game, you,
 };
 use crate::render::render_ability;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -152,5 +153,49 @@ fn a_dead_creature_you_own_returns_to_your_hand() {
     assert_eq!(
         render_ability(&Ability::triggered(&CONTROLLED).effect(&BACK)),
         "Whenever another creature you control dies, return it to its owner's hand."
+    );
+}
+
+#[test]
+fn a_card_owned_in_each_of_several_zones_is_named_once() {
+    const NAMED: Filter = Filter::Named("Test Hedron");
+    const EXILED: Objects = Objects::All {
+        zone: Zone::Exile,
+        filter: Filter::All(&[NAMED, Filter::Owned(&Players::You)]),
+    };
+    const IN_PLAY: Objects = permanents(Filter::All(&[
+        NAMED,
+        Filter::Owned(&Players::You),
+        Filter::Not(&Filter::Token),
+    ]));
+    static WIN: Effect = if_then(
+        Condition::All(&[
+            exists(&EXILED),
+            exists(&cards_in(Zone::Hand, &Players::You, NAMED)),
+            exists(&cards_in(Zone::Graveyard, &Players::You, NAMED)),
+            exists(&IN_PLAY),
+        ]),
+        &win_game(you()),
+    );
+    let said = render_ability(&Ability::spell().effect(&WIN));
+    assert!(
+        said.contains(
+            "you own a card named Test Hedron in exile, in your hand, in your graveyard, and on the \
+             battlefield"
+        ),
+        "{said}"
+    );
+}
+
+#[test]
+fn cards_a_player_chooses_from_their_hand_to_exile_are_one_instruction() {
+    static EXILED: Effect = sequence(&[
+        choose_cards_among(target_player(), hand_of(&target_player()), 2),
+        exile(those()),
+    ]);
+    static OPPONENT: TargetSpec = TargetSpec::opponent();
+    assert_eq!(
+        render_ability(&Ability::spell().target(&OPPONENT).effect(&EXILED)),
+        "Target opponent exiles two cards from their hand."
     );
 }

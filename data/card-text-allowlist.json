@@ -4114,14 +4114,6 @@
     ],
     "order": "scry 1, draw -> draw, scry 1"
   },
-  "Aim for the Head": {
-    "reason": "wording",
-    "note": "The target opponent chooses two cards in their hand and exiles them, which is exiling two cards from their hand.",
-    "missing": [],
-    "extra": [
-      "among"
-    ]
-  },
   "By Invitation Only": {
     "reason": "wording",
     "note": "Each player sacrifices creatures equal to the chosen number, of their own choice as a sacrifice always is, which is that many creatures of their choice.",
@@ -8673,14 +8665,6 @@
     ],
     "extra": []
   },
-  "Nicol Bolas, God-Pharaoh": {
-    "reason": "wording",
-    "note": "Each opponent chooses two cards from their own hand and exiles them.",
-    "missing": [],
-    "extra": [
-      "among"
-    ]
-  },
   "Nimble Obstructionist": {
     "reason": "wording",
     "note": "Without teammates, the abilities you don't control are exactly the abilities an opponent controls.",
@@ -9627,14 +9611,6 @@
     ],
     "extra": [
       "otherwise"
-    ]
-  },
-  "Vessel of Malignity": {
-    "reason": "wording",
-    "note": "The target opponent chooses two cards in their hand and exiles them, which is exiling two cards from their hand.",
-    "missing": [],
-    "extra": [
-      "among"
     ]
   },
   "Xenagos, the Reveler": {

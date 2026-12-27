@@ -68,12 +68,105 @@ static SHRINE: CardDef = card(
         })])],
 );
 
+/// "Equipped creature gets +1/+1 for each other creature you control that shares a creature type
+/// with it", said here of each creature you control.
+static KIN: Amount = Amount::Count(&Objects::ExceptThose(&permanents(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+    Filter::SharesCreatureTypeWithObjects(&Objects::Those),
+]))));
+
+static HEARTH: CardDef = card(
+    "Test Hearth",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: YOUR_CREATURES,
+            condition: None,
+            modifications: &[Modification::plus_pt_by(&KIN, &KIN)],
+        })])],
+);
+
+/// "Each creature you control is a Goblin in addition to its other types."
+static WARREN: CardDef = card(
+    "Test Warren",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: YOUR_CREATURES,
+            condition: None,
+            modifications: &[Modification::AddSubtype(Subtype::Goblin)],
+        })])],
+);
+
+/// A 1/1 creature with these creature types.
+const fn one_one(subtypes: Subtypes, keywords: Keywords) -> Face {
+    Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(subtypes)
+        .keywords(keywords)
+        .power_toughness(1, 1)
+}
+
+static HUMAN_SHAMAN: CardDef = card(
+    "Test Seer",
+    &[one_one(
+        Subtypes::of(&[Subtype::Human, Subtype::Shaman]),
+        Keywords::NONE,
+    )],
+);
+static HUMAN_WARRIOR: CardDef = card(
+    "Test Guard",
+    &[one_one(
+        Subtypes::of(&[Subtype::Human, Subtype::Warrior]),
+        Keywords::NONE,
+    )],
+);
+static GOBLIN_SHAMAN: CardDef = card(
+    "Test Hexer",
+    &[one_one(
+        Subtypes::of(&[Subtype::Goblin, Subtype::Shaman]),
+        Keywords::NONE,
+    )],
+);
+static CHANGELING: CardDef = card(
+    "Test Mimic",
+    &[one_one(
+        Subtypes::every(Types::CREATURE),
+        Keywords::CHANGELING,
+    )],
+);
+
 static OX: CardDef = card(
     "Test Ox",
     &[Face::EMPTY.types(Types::CREATURE).power_toughness(3, 3)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &OX, &MIRROR, &BANNER, &SHRINE]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &BEAR,
+    &OX,
+    &MIRROR,
+    &BANNER,
+    &SHRINE,
+    &HEARTH,
+    &WARREN,
+    &HUMAN_SHAMAN,
+    &HUMAN_WARRIOR,
+    &GOBLIN_SHAMAN,
+    &CHANGELING,
+]);
+
+const TRIBES: &Decklist = &[
+    (20, "Test Land"),
+    (4, "Test Ox"),
+    (3, "Test Seer"),
+    (2, "Test Guard"),
+    (2, "Test Hexer"),
+    (3, "Test Mimic"),
+    (1, "Test Hearth"),
+    (1, "Test Warren"),
+];
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -174,4 +267,56 @@ fn each_creature_counts_the_counters_on_the_others() {
     put(&mut g, ox, 1);
     assert_eq!(bonus(&mut g, bear, 2), 3);
     assert_eq!(bonus(&mut g, ox, 3), 3);
+}
+
+/// A creature counts once however many creature types it shares, and only its controller's
+/// creatures do. A creature with no creature type shares none, not even with another like it.
+#[test]
+fn each_creature_counts_the_others_that_share_a_creature_type() {
+    let mut g = Game::with(&CARDS, TRIBES, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let seers = [(); 2].map(|()| g.give(me, "Test Seer", Zone::Battlefield));
+    let guard = g.give(me, "Test Guard", Zone::Battlefield);
+    let hexer = g.give(me, "Test Hexer", Zone::Battlefield);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    g.give(me, "Test Ox", Zone::Battlefield);
+    let theirs = g.give(them, "Test Seer", Zone::Battlefield);
+    g.give(me, "Test Hearth", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, seers[0], 1), 3);
+    assert_eq!(bonus(&mut g, guard, 1), 2);
+    assert_eq!(bonus(&mut g, hexer, 1), 2);
+    assert_eq!(bonus(&mut g, ox, 3), 0);
+    assert_eq!(bonus(&mut g, theirs, 1), 0);
+}
+
+/// A changeling has every creature type, and two of them share those.
+#[test]
+fn a_changeling_shares_a_creature_type_with_any_creature_that_has_one() {
+    let mut g = Game::with(&CARDS, TRIBES, Profile::EXACT);
+    let me = g.me;
+    let mimic = g.give(me, "Test Mimic", Zone::Battlefield);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    g.give(me, "Test Hearth", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, mimic, 1), 0);
+    g.give(me, "Test Mimic", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, mimic, 1), 1);
+    g.give(me, "Test Guard", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, mimic, 1), 2);
+    assert_eq!(bonus(&mut g, ox, 3), 0);
+}
+
+/// Layer 4 gives the creature types that layer 7 counts by, whichever permanent came first.
+#[test]
+fn a_creature_type_that_an_effect_adds_is_shared() {
+    let mut g = Game::with(&CARDS, TRIBES, Profile::EXACT);
+    let me = g.me;
+    let guard = g.give(me, "Test Guard", Zone::Battlefield);
+    let hexer = g.give(me, "Test Hexer", Zone::Battlefield);
+    let ox = g.give(me, "Test Ox", Zone::Battlefield);
+    g.give(me, "Test Hearth", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, guard, 1), 0);
+    g.give(me, "Test Warren", Zone::Battlefield);
+    assert_eq!(bonus(&mut g, guard, 1), 2);
+    assert_eq!(bonus(&mut g, hexer, 1), 2);
+    assert_eq!(bonus(&mut g, ox, 3), 2);
 }

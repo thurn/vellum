@@ -31,6 +31,7 @@ impl Ctx {
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))
+            .or_else(|| self.chosen_cards_exiled(effect, next))
             .or_else(|| self.opposing_exile(effect, next))
             .or_else(|| self.graveyard_card_exiled(effect, next))
             .or_else(|| self.own_graveyard_card_may_be_exiled(effect, next))

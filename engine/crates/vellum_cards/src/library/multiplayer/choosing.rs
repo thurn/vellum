@@ -344,3 +344,29 @@ pub const SEPARATE_DAMAGE: &[Scenario] = &[STOCKED
         advance_to(2, TurnStep::PrecombatMain),
         Player(P1).has_cards(Zone::Hand, 1),
     ])];
+
+const WITNESS: &str = names::WITNESS_THE_END;
+
+/// "Target opponent exiles two cards from their hand and loses 2 life" is about that opponent
+/// alone. The other one keeps their hand and their life.
+pub const ONE_WITNESS: &[Scenario] = &[STOCKED
+    .titled("Witness the End leaves the opponent it doesn't target alone")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::SWAMP; 4])
+    .hand(P0, &[WITNESS])
+    .hand(P1, &[names::MOUNTAIN; 3])
+    .hand(P2, &[names::FOREST, names::PLAINS, names::MOUNTAIN])
+    .actions(&[
+        Player(P0).casts(WITNESS),
+        Player(P0).targets_player(Player(P2)),
+        Resolve,
+        Player(P2).picks(names::FOREST),
+        Player(P2).picks(names::MOUNTAIN),
+        Player(P2).has(Zone::Exile, names::FOREST, 1),
+        Player(P2).has(Zone::Exile, names::MOUNTAIN, 1),
+        Player(P2).has_cards(Zone::Hand, 1),
+        Player(P2).life(38),
+        Player(P1).has(Zone::Hand, names::MOUNTAIN, 3),
+        Player(P1).life(40),
+        Player(P0).life(40),
+    ])];

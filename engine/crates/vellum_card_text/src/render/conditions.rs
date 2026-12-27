@@ -23,6 +23,7 @@ mod designations;
 mod fewest;
 mod fixed;
 mod has;
+mod in_each_zone;
 mod is;
 mod kind;
 mod moved;
@@ -370,6 +371,9 @@ impl Ctx {
             return clause;
         }
         if let Some(clause) = self.attached_undamaging(conditions) {
+            return clause;
+        }
+        if let Some(clause) = self.owns_in_each_zone(conditions) {
             return clause;
         }
         let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();

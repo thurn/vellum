@@ -11,8 +11,8 @@ use crate::common::fixtures::{
 use vellum_cards::{CARDS, names, props};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{Observation, Seat, SlotId, Zone, ZoneKey};
-use vellum_scenario::Scenario;
 use vellum_scenario::prelude::{ME, Resolve};
+use vellum_scenario::{P0, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{
     CardType, Facing, Moment, ObjectId, ObjectView, PowerToughness, Side, player_view,
@@ -653,4 +653,47 @@ fn a_disguised_permanent_shows_its_ward_to_both_players_and_a_morph_shows_none()
     })
     .unwrap_or_else(|e| panic!("{e}"));
     assert!(checked);
+}
+
+/// "Exile all cards from your library face down" lets nobody look at them (see CR 406.3): neither
+/// Inverter of Truth's controller nor an opponent is told which card any of them is.
+#[test]
+fn a_library_exiled_face_down_is_shown_to_nobody() {
+    const INVERTED: Scenario = Scenario::new("Inverter of Truth hides the library it exiles")
+        .battlefield(P0, &[names::SWAMP; 4])
+        .hand(P0, &[names::INVERTER_OF_TRUTH, names::SWAMP])
+        .library(P0, &[names::ISLAND, names::PLAINS, names::MOUNTAIN])
+        .graveyard(P0, &[names::FOREST])
+        .actions(&[
+            ME.casts(names::INVERTER_OF_TRUTH),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Exile, 3),
+            ME.plays(names::SWAMP),
+        ]);
+    let mut moments = 0;
+    vellum_scenario::visit(&CARDS, &INVERTED, |t, s, _| {
+        for viewer in [Seat::P0, Seat::P1] {
+            let view = player_view(
+                t,
+                Observation::new(s, viewer),
+                Moment::Thinking {
+                    resolving: None,
+                    decision: None,
+                },
+                StopsSetting::SMART,
+                &[],
+            );
+            for card in (view.objects.iter()).filter(|o| o.zone == Zone::Exile.into()) {
+                moments += 1;
+                assert_eq!(card.name, None, "{viewer:?} is shown a card");
+                assert_eq!(card.facing, Facing::Down);
+            }
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        moments >= 6,
+        "both players saw three cards exiled face down"
+    );
 }

@@ -383,7 +383,12 @@ impl Ctx {
                 push_joined(&mut clauses, clause, then);
                 // "... with a memory counter on it. Then for each creature card ..."
                 let copies = |after: &&Effect| matches!(after, Effect::CreateCopies { .. });
-                previous = remaining.first().filter(copies).map(|_| next);
+                previous = if exiled_from_hand::exiles_chosen_cards(effect, next) {
+                    // "Target opponent exiles two cards from their hand and loses 2 life."
+                    Some(effect)
+                } else {
+                    remaining.first().filter(copies).map(|_| next)
+                };
                 made = None;
                 continue;
             }
