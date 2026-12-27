@@ -11114,5 +11114,51 @@
     ],
     "extra": [],
     "order": "activate -> "
+  },
+  "Lavaball Trap": {
+    "reason": "wording",
+    "note": "Two or more lands entering under an opponent's control this turn is an opponent having had them enter.",
+    "missing": [
+      "enter",
+      "had"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Mindbreak Trap": {
+    "reason": "wording",
+    "note": "Casting the spell without paying its mana cost is paying {0} rather than its mana cost.",
+    "missing": [
+      "pay",
+      "rather",
+      "{0}"
+    ],
+    "extra": [
+      "paying",
+      "without"
+    ]
+  },
+  "Whiplash Trap": {
+    "reason": "wording",
+    "note": "Two or more creatures entering under an opponent's control this turn is an opponent having had them enter.",
+    "missing": [
+      "enter",
+      "had"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Baloth Cage Trap": {
+    "reason": "wording",
+    "note": "An artifact entering under an opponent's control this turn is an opponent having had it enter.",
+    "missing": [
+      "enter",
+      "had"
+    ],
+    "extra": [
+      "entered"
+    ]
   }
 }
