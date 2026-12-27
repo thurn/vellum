@@ -157,6 +157,7 @@ impl Ctx {
                 self.this_is_it = false;
                 let prefix = keyword_prefix(ability);
                 let mut text = format!("{prefix}{cost}: {}", sentences(&body));
+                self.define_cost_x(ability, &mut text);
                 // Forecast's timing is the keyword's, said in its reminder text.
                 if !ability.is_forecast() {
                     self.activation_instructions(ability, &mut text);

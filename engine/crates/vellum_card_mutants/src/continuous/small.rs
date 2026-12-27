@@ -2,8 +2,8 @@
 
 use vellum_card::{
     Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
-    ManaColor, PermanentRule, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause,
-    TriggerSources, Types, Zone,
+    ManaColor, Objects, PermanentRule, PlayerRules, Recipients, Replaced, Rewrite, Tapped,
+    TriggerCause, TriggerSources, Types, Zone,
 };
 
 use super::{Kind, Neighbours, costs, filters, leak, objects_of};
@@ -19,6 +19,32 @@ pub(super) fn loyalty_costs(added: i8) -> Neighbours<Governed> {
             )
         })
         .collect()
+}
+
+/// "[Objects] can't be the target of [spells] your opponents control": other objects and other
+/// spells.
+pub(super) fn untargetable(objects: Objects, spells: Filter) -> Neighbours<Governed> {
+    let mut out = objects_of(objects, |objects| {
+        Governed::CantBeTargetedByOpponentsSpells { objects, spells }
+    });
+    out.extend(filters(spells).into_iter().map(|(name, spells)| {
+        (
+            name,
+            Governed::CantBeTargetedByOpponentsSpells { objects, spells },
+        )
+    }));
+    out
+}
+
+/// Hexproof that stops nothing, or ward that doesn't trigger, for other objects.
+pub(super) fn hexproof_or_ward(what: Governed) -> Neighbours<Governed> {
+    if let Governed::IgnoreHexproof(objects) = what {
+        objects_of(objects, Governed::IgnoreHexproof)
+    } else if let Governed::TriggerWard(objects) = what {
+        objects_of(objects, Governed::TriggerWard)
+    } else {
+        unreachable!("a rule about hexproof or ward");
+    }
 }
 
 /// "Your devotion is increased by N": one more.

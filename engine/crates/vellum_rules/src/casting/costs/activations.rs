@@ -28,7 +28,7 @@ pub(super) fn before_reductions<L: Layout>(
     c: &Casting<L>,
     a: &Ability,
 ) -> ManaCost<u64> {
-    let mut printed = own_mana_cost::of(s, t, entry.source().map(|o| o.slot), a);
+    let mut printed = own_mana_cost::of(s, t, entry.controller(), entry.source(), a);
     if c.pays_nothing() {
         printed = ManaCost::NONE;
     } else if c.cost_choice().is_some() {
@@ -337,7 +337,7 @@ fn changed_mana<L: Layout>(
     ability: &Ability,
     with: Option<(u64, u8)>,
 ) -> Result<ManaCost, Full> {
-    let mut cost = own_mana_cost::of(s, t, Some(slot), ability);
+    let mut cost = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), ability);
     if t.can(Capability::CostChoices) && ability.cost().pays_player_resources_or_chooses() {
         cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
     }

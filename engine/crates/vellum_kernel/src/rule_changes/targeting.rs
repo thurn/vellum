@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Filter, Governed, Objects, When, Zone};
+use vellum_card::{Colors, Filter, Governed, Objects, Types, When, Words, Zone};
 
 use super::{RuleKind, Unchecked, of_a_permanent};
 
@@ -35,6 +35,18 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     }
     if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
         return if of_battlefield_or_graveyard(objects) {
+            Ok(RuleKind::CantBeTargeted)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
+    if let (Governed::CantBeTargetedByOpponentsSpells { objects, spells }, When::Never) =
+        (what, when)
+    {
+        let read = spells.accepts_qualities(Colors::NONE, Types::NONE, &Words::NONE);
+        return if read.is_some()
+            && (objects == Objects::This || of_battlefield_or_graveyard(objects))
+        {
             Ok(RuleKind::CantBeTargeted)
         } else {
             Err(Unchecked::Filter)

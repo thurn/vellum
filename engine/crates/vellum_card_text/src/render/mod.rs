@@ -403,6 +403,9 @@ struct Ctx {
     x_is: Option<String>,
     /// Whether the ability being written calls its amount X ([`Ability::where_x`]).
     where_x: bool,
+    /// Whether the mana of the activation cost being written is its total, so that its amounts
+    /// ([`crate::CostPart::GenericMana`]) are in it already ([`render_activation_of`]).
+    mana_totaled: bool,
     /// For a modification that ends with the turn, whether it changes numbers by an amount
     /// that varies.
     lasts_turn: Option<bool>,
@@ -627,6 +630,7 @@ impl Ctx {
             zone_shown: false,
             x_is: None,
             where_x: false,
+            mana_totaled: false,
             lasts_turn: None,
             recipient_first: false,
             sacrificed: None,

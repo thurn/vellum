@@ -74,5 +74,6 @@ pub fn render_activation_of(
     ctx.words = *words;
     ctx.of_card(def);
     ctx.recorded = def.face(face).wording_of(ability);
+    ctx.mana_totaled = true;
     ctx.paragraph(&ability.with_mana_cost(mana))
 }

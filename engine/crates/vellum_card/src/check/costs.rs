@@ -8,6 +8,9 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost, Modification, Rider};
 
+mod of_a_face;
+use of_a_face::of_a_face;
+
 /// Whether the restriction on the mana an instruction adds is one the engine remembers with
 /// it: with no value its source chose, which a source that has left no longer has, and with no
 /// rider but one that gives a spell keywords or abilities of the face ([`Rider::Gains`]). The rules
@@ -444,47 +447,6 @@ pub(super) const fn offered_up_to_terms(terms: &CastTerms) -> Checked {
     offered_terms(terms, false)
 }
 
-/// Whether `kind` reads only what a face says of the spell it would be, so that it can be read
-/// of a face before it is cast ([`CastTerms::spell`]).
-#[allow(
-    clippy::wildcard_enum_match_arm,
-    reason = "a new filter is not read of a face until it is named here"
-)]
-const fn of_a_face(kind: &Filter) -> bool {
-    match kind {
-        Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::Colored
-        | Filter::Multicolored
-        | Filter::ColorCount(_)
-        // Its reader passes the card types of the objects the resolution names.
-        | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::CouldBeTargetedBy(_)
-        // Its reader evaluates the amount as the offer is made.
-        | Filter::Stat {
-            stat: crate::Stat::ManaValue,
-            cmp: crate::Comparison::Equal,
-            value: crate::StatValue::Amount(_),
-        } => true,
-        Filter::Not(inner) => of_a_face(inner),
-        Filter::All(kinds) | Filter::AnyOf(kinds) => {
-            let mut i = 0;
-            while i < kinds.len() {
-                if !of_a_face(&kinds[i]) {
-                    return false;
-                }
-                i += 1;
-            }
-            true
-        }
-        _ => false,
-    }
-}
-
 /// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
 /// resolves: those of one zone, or of several.
 const fn choosable(objects: &Objects) -> bool {
@@ -538,6 +500,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => {}
         }

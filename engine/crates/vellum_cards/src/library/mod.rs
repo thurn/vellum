@@ -257,6 +257,7 @@ mod random_and_saved_counts;
 mod random_returns;
 pub mod redirected_tokens_and_capped_damage;
 pub mod references;
+mod refused_and_exiled_spells;
 mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;
@@ -593,6 +594,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modified::BY_CARD,
     loyalty_payments::BY_CARD,
     mounted::BY_CARD,
+    refused_and_exiled_spells::BY_CARD,
     remembered_objects::BY_CARD,
     moved_and_equipped::BY_CARD,
     multiplayer::BY_CARD,

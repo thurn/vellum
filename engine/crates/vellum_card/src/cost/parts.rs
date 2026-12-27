@@ -136,6 +136,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::GenericMana(_)
             | Self::Granter(_) => false,
         }
     }
@@ -167,6 +168,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::GenericMana(_)
             | Self::Granter(_) => false,
         }
     }
@@ -227,6 +229,7 @@ impl CostPart {
             | Self::DiscardAtRandom(_)
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
+            | Self::GenericMana(_)
             | Self::Granter(_)
             | Self::Behold(_) => None,
         }
@@ -737,34 +740,6 @@ impl CostPart {
             _ => false,
         };
         (colorless && amount && cost.parts()[0].is_waterbend()).then_some(cost)
-    }
-
-    /// The costs a [`CostPart::OneOf`] chooses among, or none for any other part.
-    pub const fn alternatives(&self) -> &'static [Cost] {
-        match self {
-            Self::OneOf(costs) => costs,
-            Self::This(_)
-            | Self::Chosen(..)
-            | Self::Loyalty(_)
-            | Self::LoyaltyX
-            | Self::Life(_)
-            | Self::LifeFor(_)
-            | Self::LifeX
-            | Self::GenericFor(_)
-            | Self::ManaForOthersInGraveyard(_)
-            | Self::DiscardHand
-            | Self::PayCounters(..)
-            | Self::PayCountersFor(..)
-            | Self::PayCountersX(_)
-            | Self::Mill(_)
-            | Self::Choose(_)
-            | Self::Materials(_)
-            | Self::DiscardAtRandom(_)
-            | Self::SpendOnlyOnX(_)
-            | Self::ItsManaCost
-            | Self::Granter(_)
-            | Self::Behold(_) => &[],
-        }
     }
 
     /// "Choose a creature you control or a warped creature card you own in exile"

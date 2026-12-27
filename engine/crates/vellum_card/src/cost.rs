@@ -211,6 +211,15 @@ pub enum CostPart {
     /// "The embalm cost is equal to its mana cost" ([`crate::Effect::GrantCardAbility`]). With no
     /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
     ItsManaCost,
+    /// Generic mana equal to an amount that the text works out, as "{X}" is where "X is the mana
+    /// value of the exiled card" ([CR 107.3c]): "The controller of that spell or ability doesn’t
+    /// get to choose the value." So the player who activates it announces no X, and the amount is
+    /// added to the total cost ([CR 601.2f]). It is a cost of an activated ability alone: an effect
+    /// that asks for such mana as it resolves says [`CostPart::GenericFor`]. Elite Arcanist.
+    ///
+    /// [CR 107.3c]: https://yawgatog.com/resources/magic-rules/#R1073c
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    GenericMana(&'static Amount),
     /// "Choose a creature you control or a warped creature card you own in exile": one of these
     /// objects, to which nothing happens as the cost is paid ([CR 118.1]): "To pay a cost, a
     /// player carries out the instructions specified by the spell, ability, or effect that
@@ -327,6 +336,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::Behold(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
@@ -605,6 +615,7 @@ impl Cost {
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::SpendOnlyOnX(_)
                 | CostPart::ItsManaCost
+                | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
                 | CostPart::Choose(_)
                 | CostPart::Behold(_) => false,
@@ -686,6 +697,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
@@ -724,6 +736,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
@@ -756,6 +769,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })

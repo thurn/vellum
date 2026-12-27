@@ -54,10 +54,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
-    found |= Capabilities::when(
-        ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability),
-        Capability::MarksMana,
-    );
+    found |= mana_facts(ability);
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()
     {
@@ -826,5 +823,18 @@ pub(super) fn is_counter_payment(part: &CostPart) -> bool {
     matches!(
         part,
         CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_)
+    )
+}
+
+/// What the mana in the cost of `ability` needs: an amount that the game works out, and snow mana
+/// told apart from other mana.
+fn mana_facts(ability: &Ability) -> Capabilities {
+    let cost = ability.cost();
+    Capabilities::when(
+        cost.generic_amounts().next().is_some(),
+        Capability::GivesCardAbilities,
+    ) | Capabilities::when(
+        cost.mana.snow() > 0 || spends_snow_as_any_color(ability),
+        Capability::MarksMana,
     )
 }

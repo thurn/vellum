@@ -505,3 +505,32 @@ fn snow_mana_of_any_color_and_of_a_spells_own_colors() {
          cast it, you gain 1 life."
     );
 }
+
+/// Elite Arcanist's X is said after the effect, and not at all once the mana it comes to is known.
+#[test]
+fn an_x_the_text_defines_gives_way_to_the_mana_it_comes_to() {
+    use crate::prelude::{exiled_with_this, may_cast_any_number_of_copies};
+    use crate::{CastTerms, Cost, CostPart, Face, FaceIx, ManaCost, Types, Words};
+    static COPIES: Effect =
+        may_cast_any_number_of_copies(you(), exiled_with_this(), &CastTerms::FREE);
+    static ABILITIES: [Ability; 1] = [Ability::activated(Cost::of_parts(&[
+        CostPart::GenericMana(&Amount::ManaValue(exiled_with_this())),
+        CostPart::TAP,
+    ]))
+    .effect(&COPIES)];
+    static CARD: crate::CardDef = crate::prelude::card(
+        "Test Arcanist",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&ABILITIES)],
+    );
+    let said = "{T}: Copy the exiled card. You may cast the copy without paying its mana cost.";
+    assert_eq!(
+        render_ability(&ABILITIES[0]),
+        format!("{{X}}, {said} X is the mana value of the exiled card.")
+    );
+    let two = ManaCost::generic(2);
+    let words = Words::NONE;
+    assert_eq!(
+        crate::render::render_activation_of(&CARD, FaceIx::FRONT, &ABILITIES[0], &words, two),
+        format!("{{2}}, {said}")
+    );
+}

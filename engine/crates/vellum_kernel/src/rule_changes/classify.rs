@@ -590,6 +590,7 @@ impl RuleKind {
                 Governed::IgnoreHexproof(_)
                 | Governed::TriggerWard(_)
                 | Governed::CantBeTargetedByOpponents(_)
+                | Governed::CantBeTargetedByOpponentsSpells { .. }
                 | Governed::IgnoreOpponentHexproof
                 | Governed::IgnoreOpponentHexproofFor(_),
                 _,

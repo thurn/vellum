@@ -1,7 +1,7 @@
 //! The filters that a protection ability can name as its quality.
 
 use super::{Filter, Stat, StatValue};
-use crate::{ChosenKind, Players, Zone};
+use crate::{ChosenKind, Colors, Players, Types, Words, Zone};
 
 impl Filter {
     /// Whether this can be the quality of a protection ability ([`crate::Protection::From`]):
@@ -46,6 +46,35 @@ impl Filter {
                     ..
                 }
         )
+    }
+
+    /// Whether an object with these `colors` and card `types` passes this, its color words read
+    /// through `words`. `None` if it asks for anything but colors and card types, itself or
+    /// through a filter it is made of. A spell that is not on the stack yet, and a copy of one,
+    /// has both to read ([`crate::Governed::CantBeTargetedByOpponentsSpells`]).
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "a new filter is not read of colors and types until it is named here"
+    )]
+    pub fn accepts_qualities(&self, colors: Colors, types: Types, words: &Words) -> Option<bool> {
+        let passes = |filter: &Filter| filter.accepts_qualities(colors, types, words);
+        // Every filter is asked, so that `None` never depends on the colors and types.
+        Some(match self {
+            Filter::Any => true,
+            Filter::Types(any) => types.intersects(*any),
+            Filter::ColorWords(any) => colors.intersects(any.read(words)),
+            Filter::Colorless => colors.is_empty(),
+            Filter::Colored => !colors.is_empty(),
+            Filter::Multicolored => colors.is_multicolored(),
+            Filter::Not(filter) => !passes(filter)?,
+            Filter::All(filters) => filters
+                .iter()
+                .try_fold(true, |all, filter| Some(passes(filter)? && all))?,
+            Filter::AnyOf(filters) => filters
+                .iter()
+                .try_fold(false, |any, filter| Some(passes(filter)? || any))?,
+            _ => return None,
+        })
     }
 
     /// Whether this asks for a counter on an object, itself or through a filter it is made of.

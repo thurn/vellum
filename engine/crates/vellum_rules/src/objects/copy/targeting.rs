@@ -10,6 +10,7 @@ use super::{Copies, departed_original, refuses_copies};
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting;
+use crate::continuous::rule_change;
 use crate::interpret::{Outcome, Run, Scene};
 use crate::layout::{Layout, Queue as _};
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace};
@@ -81,7 +82,7 @@ pub(crate) fn instruction<L: Layout>(
         costs: original.costs(),
         paid: original.paid(),
     };
-    let qualities = (t.can(Capability::Hexproof)).then(|| (what.colors(t), what.types(t)));
+    let qualities = rule_change::asks_what_targets(t).then(|| (what.colors(t), what.types(t)));
     let itself = casting::Itself::copy(true, qualities)
         .naming_triggered_on(&probe)
         .choosing(casting::chosen_type::of_spell(
