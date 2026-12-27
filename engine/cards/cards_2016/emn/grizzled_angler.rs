@@ -28,12 +28,10 @@ pub static CARD: CardDef = card_with_shape(
     Card::GrizzledAngler,
     PrintedShape::GrizzledAngler,
     &[
-        Printed::GrizzledAngler.abilities(&[Ability::activated(Cost::TAP).effect(&sequence(
-            &[
-                mill(you(), 2),
-                if_then(COLORLESS_CREATURE_IN_GY, &transform(this())),
-            ],
-        ))]),
+        Printed::GrizzledAngler.abilities(&[Ability::activated(Cost::TAP).effect(&sequence(&[
+            mill(you(), 2),
+            if_then(COLORLESS_CREATURE_IN_GY, &transform(this())),
+        ]))]),
         Printed::GrislyAnglerfish.abilities(&[Ability::activated(Cost::mana(mana("{6}"))).effect(
             &change_rule(
                 &RuleChange {
