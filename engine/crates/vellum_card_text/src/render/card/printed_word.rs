@@ -36,7 +36,12 @@ fn with_later_word(text: String, flavor: &FlavorWord) -> String {
     let sentence = match flavor.place {
         WordPlace::Opening => return text,
         // "You may choose new targets for the copy" goes on from the sentence that copies.
-        WordPlace::Last => text.strip_suffix(NEW_TARGETS).unwrap_or(&text).rfind(". "),
+        WordPlace::Last => {
+            let body = text.strip_suffix(NEW_TARGETS).unwrap_or(&text);
+            // "If you do, discard a card" goes on from the instruction it depends on.
+            let body = (body.rfind(". If you do, ")).map_or(body, |at| &body[..at]);
+            body.rfind(". ")
+        }
         WordPlace::Instead { .. } => (text.find(" instead")).and_then(|at| text[..at].rfind(". ")),
     };
     match sentence {

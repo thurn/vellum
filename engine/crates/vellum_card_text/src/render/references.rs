@@ -352,21 +352,6 @@ impl Ctx {
         }
     }
 
-    /// Objects but the ones the instruction before acted on: "all other Nightmare tokens you
-    /// control" than the token just created, "all other nonland permanents" than those chosen,
-    /// and of another zone "... other than those".
-    fn except_those(&mut self, objects: Objects) -> String {
-        if let Objects::All {
-            zone: crate::Zone::Battlefield,
-            filter,
-        } = objects
-        {
-            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-            return format!("all other {noun}");
-        }
-        format!("{} other than those", self.objects(objects))
-    }
-
     /// Whether the objects may be several, so a verb about them is plural.
     pub(super) fn is_plural(&self, objects: Objects) -> bool {
         match objects {

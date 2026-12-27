@@ -33,6 +33,20 @@ impl Ctx {
         text
     }
 
+    /// `chosen`, which its controller sacrifices, with "they control" for them unless the
+    /// card says "that player controls".
+    pub(super) fn of_the_sacrificer(&self, chosen: String) -> String {
+        if (self.wording).is_some_and(|wording| wording.names_that_player()) {
+            return chosen;
+        }
+        chosen.replace(" that player controls", " they control")
+    }
+
+    /// Whether the card's text calls the spell just cast "that spell".
+    pub(super) fn names_that_spell(&self) -> bool {
+        (self.wording).is_some_and(|wording| wording.names_that_spell())
+    }
+
     /// Whether the card's text names "you" for its controller's instructions.
     pub(super) fn names_you(&self) -> bool {
         // A card that lists the instructions that name "you" means those after "if you do"

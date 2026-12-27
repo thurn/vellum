@@ -317,6 +317,17 @@ impl Ctx {
             self.group,
         );
         self.begin(ability.targets(), ability.trigger());
+        // A delayed ability that the card words apart is read by its own marks. Words for
+        // named objects are replaced over the whole paragraph, so a wording that records
+        // them is left to its own paragraph.
+        let own = (self.face.and_then(|face| face.wording_of(ability)))
+            .filter(|wording| wording.references().is_empty())
+            .map(|wording| {
+                (
+                    self.wording.replace(wording),
+                    std::mem::take(&mut self.joins_written),
+                )
+            });
         let clauses = match (ability.trigger(), ability.body()) {
             // The time belongs to the creation of the copy. Describe how it enters separately.
             (
@@ -363,6 +374,9 @@ impl Ctx {
             }
             (Some(_) | None, Behavior::Data(_) | Behavior::Custom(_)) => self.triggered(ability),
         };
+        if let Some(own) = own {
+            (self.wording, self.joins_written) = own;
+        }
         (
             self.targets,
             self.mentioned,

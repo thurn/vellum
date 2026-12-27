@@ -142,25 +142,28 @@ impl Ctx {
         changes: PlayerRules,
         clauses: &mut Vec<String>,
     ) {
+        // One permission for both is one sentence: "at the top card of your library and at
+        // face-down creatures you don't control".
+        let mut seen = Vec::new();
         if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY) {
-            let who = self.player(players);
             let whose = self.possessive(players);
-            clauses.push(format!(
-                "{who} may look at the top card of {whose} library any time"
-            ));
+            seen.push(format!("at the top card of {whose} library"));
         }
         if changes.contains(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN) {
-            let who = self.player(players);
             let whose = self.possessive(players);
+            let who = self.player(players);
             // "You may look at face-down creatures you don't control any time."
             let theirs = if self.wording.is_some_and(|w| w.says_not_yours()) {
                 format!("{who} don't control")
             } else {
                 format!("{whose} opponents control")
             };
-            clauses.push(format!(
-                "{who} may look at face-down creatures {theirs} any time"
-            ));
+            seen.push(format!("at face-down creatures {theirs}"));
+        }
+        if !seen.is_empty() {
+            let who = self.player(players);
+            let seen = seen.join(" and ");
+            clauses.push(format!("{who} may look {seen} any time"));
         }
     }
 
