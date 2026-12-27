@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tarfile
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -792,7 +792,7 @@ def test_workers_share_one_base_and_only_pay_for_their_change(
     monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
     monkeypatch.setattr(bench, "read_stored", lambda _: None)
     calls: list[str | None] = []
-    values = iter([1_030_200, 1_020_000, 1_030_201])
+    values: Iterator[int] = iter([1_030_200, 1_020_000, 1_030_201])
 
     def count(*_args: object, root: Path, **_kw: object) -> tuple[int, str]:
         calls.append(count_gate.measured_commit(root))
