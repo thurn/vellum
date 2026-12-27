@@ -32,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   asked whether every milled card matched (`Condition::Is`), where the card asks
   whether one did. It now counts the matching cards. Guard: the card's Water
   Crystal scenario.
+
 - A card that a search was to put onto the battlefield, and that an effect kept
   out (Grafdigger's Cage), was still "it" to the next instruction, so Nahiri,
   the Harbinger's delayed return took it from the library to hand. A search's
@@ -46,11 +47,13 @@ was not found and fixed in the same session. Newest first.
   was cast from, but not who cast it. It now also requires that you control the
   permanent the spell became. Guard: the scenario of Prized Amalgam and
   Tinybones.
-- While "that player copies that spell for each other creature they control"
-  was being written, the copies went to whoever controlled the spell as the
-  ability resolved. A player who took control of the spell with Invert Polarity
-  would have got the caster's copies. The copies now go to the player the cast
-  trigger recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
+
+- While "that player copies that spell for each other creature they control" was
+  being written, the copies went to whoever controlled the spell as the ability
+  resolved. A player who took control of the spell with Invert Polarity would
+  have got the caster's copies. The copies now go to the player the cast trigger
+  recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
+
 - While "that player copies that spell for each other creature they control" was
   being written, the copies went to whoever controlled the spell as the ability
   resolved. A player who took control of the spell with Invert Polarity would
