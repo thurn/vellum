@@ -1,7 +1,8 @@
 //! How many lands a player may play this turn: the format's number and the extra land plays
 //! the rule changes in force for them add (see [CR 305.2]): "A player can normally play one
-//! land during their turn; however, continuous effects may increase this number." A game whose
-//! cards make no such change asks one test of its table.
+//! land during their turn; however, continuous effects may increase this number." None while a
+//! rule change says that they can't play lands. A game whose cards make no such change asks one
+//! test of its table.
 //!
 //! [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
 //!
@@ -21,18 +22,36 @@ use crate::table::GameTable;
 /// lands the player can play this turn with the number of lands they have already played this
 /// turn". The format's number, one in every format so far, and the extra plays of each
 /// permanent whose static ability makes a [`Governed::ExtraLandPlays`] for `player` and of each
-/// resolved spell or ability that made one. After one
-/// test, the format's number in a game whose cards make no such change.
+/// resolved spell or ability that made one. None for a player who can't play lands
+/// ([`cant_play_lands`]), before any extra play is counted. After one test, the format's number in
+/// a game whose cards make no such change.
 ///
 /// [CR 305.2a]: https://yawgatog.com/resources/magic-rules/#R3052a
 #[inline]
 pub(crate) fn land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32 {
     let normal = u32::from(t.format().lands_each_turn());
+    if !t.changes_land_plays() {
+        return normal;
+    }
+    if cant_play_lands(s, t, player) {
+        return 0;
+    }
     let of_kind = t.rules_of(RuleKind::ExtraLandPlays);
     if of_kind.is_empty() {
         return normal;
     }
     normal + extra_land_plays(s, t, player, of_kind)
+}
+
+/// Whether a rule change in force stops `player` from playing any land ([`Governed::PlayLands`]),
+/// whatever lets them play one (see [CR 101.2]): "When a rule or effect allows or directs something to
+/// happen, and another effect states that it can't happen, the "can't" effect takes precedence."
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+#[inline]
+pub(crate) fn cant_play_lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantPlayLands);
+    !of_kind.is_empty() && !s.rules_for(player).common(of_kind).is_empty()
 }
 
 /// How many more lands `player` may play this turn ([`land_plays`]), none once they have played

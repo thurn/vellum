@@ -213,6 +213,9 @@ pub enum RuleKind {
     ///
     /// [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
     ExtraLandPlays,
+    /// The players this applies to can't play lands ([`vellum_card::Governed::PlayLands`]), whatever
+    /// lets them play one (see CR 101.2).
+    CantPlayLands,
     /// The creature this is about is goaded (see [CR 701.15b]): it "attacks each combat if
     /// able and attacks a player other than the controller of the permanent, spell, or
     /// ability that caused it to be goaded if able". Only an effect starts it, once for each

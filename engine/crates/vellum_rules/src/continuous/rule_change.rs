@@ -120,7 +120,7 @@ pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
 pub(crate) use zone::{
     prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
-    prohibits_play_from_zone,
+    prohibits_play_land_from_zone,
 };
 
 /// Whether a rule change in force has `player` cast the spell `face` would be only when
@@ -358,6 +358,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
         | Governed::PlayMatchingLandsFrom { .. }

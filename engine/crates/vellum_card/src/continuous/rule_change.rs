@@ -465,6 +465,8 @@ pub enum Governed {
     ///
     /// [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
     ExtraLandPlays(u8),
+    /// "You can't play lands", from any zone, made with [`When::Never`]. Aggressive Mining.
+    PlayLands,
     /// "You may play lands from your graveyard": lets the players it applies to play land
     /// cards from the named zone using their normal land plays and timing ([CR 116.2a]): "To
     /// play a land, a player puts that land onto the battlefield from the zone it was in

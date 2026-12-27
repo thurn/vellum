@@ -179,6 +179,7 @@ impl Ctx {
             | Governed::ExtraDevotion(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
+            | Governed::PlayLands
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
             | Governed::PlayMatchingLandsFrom { .. }

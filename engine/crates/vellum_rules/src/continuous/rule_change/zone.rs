@@ -10,6 +10,7 @@ use crate::state::{RuleKind, Rules, State, Zone};
 use crate::table::GameTable;
 
 use super::accepts;
+use crate::continuous::land_plays::cant_play_lands;
 
 /// A casting permission loses to a prohibition (see CR 601.3): "no rule or effect
 /// prohibits that player from casting it." Use the face being cast and the card's current zone.
@@ -46,30 +47,8 @@ fn stops_playing(rule: &RuleChange, from: Zone) -> bool {
     matches!(rule.what, Governed::PlayFromZone { zones } if zones.contains(from))
 }
 
-/// Whether a rule change in force stops `player` from playing any card from `from`, as Memory
-/// Vessel's "they can't play cards from their hand" does. It stops a land from being played too
-/// (see CR 701.18b), whatever lets the player play it (see CR 101.2): "the 'can't' effect takes
-/// precedence."
-#[inline]
-pub(crate) fn prohibits_play_from_zone<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    from: Zone,
-) -> bool {
-    let kind = t.rules_of(RuleKind::CantCastFromZone);
-    !kind.is_empty() && play_from_zone(t, s.rules_for(player).common(kind), from)
-}
-
-#[cold]
-#[inline(never)]
-fn play_from_zone(t: &GameTable, rules: Rules, from: Zone) -> bool {
-    rules.iter().any(|id| stops_playing(t.rule(id), from))
-}
-
-/// Whether `player` can't play the land in `slot` from `from`, the zone it is in: because no card
-/// may be played from there ([`prohibits_play_from_zone`]), because land cards can't be played
-/// from there ([`Governed::PlayLandsFrom`] with `When::Never`), or because it can't enter the
+/// Whether `player` can't play the land in `slot` from `from`, the zone it is in: because they
+/// can't play lands from there ([`prohibits_play_land_from_zone`]), or because it can't enter the
 /// battlefield from there ([`prohibits_enter_from_zone`]).
 #[inline]
 pub(crate) fn prohibits_land_from_zone<L: Layout>(
@@ -83,8 +62,13 @@ pub(crate) fn prohibits_land_from_zone<L: Layout>(
         || prohibits_enter_from_zone(s, t, slot, from, Some(player))
 }
 
+/// Whether a rule change in force stops `player` from playing lands from `from`, whatever lets them
+/// play one (see CR 101.2): "the 'can't' effect takes precedence." Because they can't play lands at
+/// all ([`cant_play_lands`]), because no card may be played from there, as Memory Vessel's "they
+/// can't play cards from their hand" says (see CR 701.18b), or because land cards can't be played
+/// from there ([`Governed::PlayLandsFrom`] with `When::Never`).
 #[inline]
-fn prohibits_play_land_from_zone<L: Layout>(
+pub(crate) fn prohibits_play_land_from_zone<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -92,6 +76,7 @@ fn prohibits_play_land_from_zone<L: Layout>(
 ) -> bool {
     let kind = t.rules_of(RuleKind::CantCastFromZone);
     !kind.is_empty() && play_land_from_zone(t, s.rules_for(player).common(kind), from)
+        || cant_play_lands(s, t, player)
 }
 
 #[cold]

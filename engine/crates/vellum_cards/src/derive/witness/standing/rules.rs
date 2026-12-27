@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, CardDef, ChosenKind, CounterKind, Designation, Effect, FaceDownWay,
-    Filter, Governed, HandSize, ManaColor, Manifest, Node, Objects, PlayerRules, Players,
+    Filter, Governed, HandSize, ManaColor, Manifest, Node, Objects, PlayerRules, Players, Seat,
     SpellCost, Types, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
@@ -55,6 +55,9 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                 change: SpellCost::Less(n),
                 ..
             } => out.extend(noncreature_spell(def, place, n)),
+            Governed::PlayLands => {
+                out.extend([P0, P1].map(|player| land_in_hand(def, place, player)));
+            }
             Governed::ExtraLandPlays(extra) => out.extend(no_more_lands(def, place, extra)),
             _ => {}
         }
@@ -64,6 +67,29 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             out.extend(mana_not_offered(def, place, i));
         }
     }
+}
+
+/// "You can't play lands.": `player`, with no land on the battlefield, tries to play the one in
+/// their hand. The artifact there keeps their priority a decision.
+fn land_in_hand(def: &'static CardDef, place: Place, player: Seat) -> Opening {
+    let mut opening = Opening::new(def, place, format!("a land in the hand of {player}"));
+    opening.own_turn(player);
+    board::retain(&mut opening, P0, |p| p.card == def.name);
+    board::retain(&mut opening, P1, |p| p.card == def.name);
+    opening.start.setup.players[player.index()].hand = &[names::FOREST, props::ARTIFACT.card];
+    opening.stimuli.extend([
+        Stimulus::Try(Action::PlayLand {
+            player,
+            card: names::FOREST,
+        }),
+        Stimulus::Try(Action::assert(Assertion::Decision {
+            player,
+            kind: DecisionKind::Priority,
+            candidates: 2,
+        })),
+        Stimulus::Keep,
+    ]);
+    opening
 }
 
 /// "You may play an additional land on each of your turns", on a card with an activated ability

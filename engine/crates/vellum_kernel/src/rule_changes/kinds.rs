@@ -47,6 +47,7 @@ impl RuleKind {
                 | RuleKind::MaximumHandSize
                 | RuleKind::UnlockCost
                 | RuleKind::ExtraLandPlays
+                | RuleKind::CantPlayLands
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop

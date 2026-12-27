@@ -661,6 +661,7 @@ impl RuleKind {
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
             }
+            (Governed::PlayLands, When::Never) => for_players(RuleKind::CantPlayLands),
             (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
             (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
                 for_players(RuleKind::CantCastFromZone)
@@ -681,10 +682,7 @@ impl RuleKind {
                 }
                 for_players(RuleKind::PlayLandsFrom)
             }
-            (
-                Governed::CastFromLibraryTop { spells, .. },
-                When::AsUsual,
-            ) => {
+            (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
                 if !of_library_casts_or_the_chosen_type(spells) {
                     return Err(Unchecked::Filter);
                 }
@@ -786,6 +784,7 @@ impl RuleKind {
                 | Governed::MaximumHandSize(_)
                 | Governed::UnlockCosts(_)
                 | Governed::ExtraLandPlays(_)
+                | Governed::PlayLands
                 | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)
                 | Governed::PlayMatchingLandsFrom { .. }

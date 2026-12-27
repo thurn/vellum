@@ -460,6 +460,13 @@ impl Ctx {
                 };
                 return format!("{whose} maximum hand size is {change}");
             }
+            // "You can't play lands."
+            Governed::PlayLands => {
+                if rule.players == Players::EachPlayer {
+                    return "players can't play lands".to_owned();
+                }
+                "play lands".to_owned()
+            }
             // "You may play an additional land on each of your turns."
             Governed::ExtraLandPlays(n) => {
                 let lands = if n == 1 {

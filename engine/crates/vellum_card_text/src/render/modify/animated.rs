@@ -134,6 +134,7 @@ impl Ctx {
         // "Becomes a legendary 0/0 Elemental creature with haste named Vitu-Ghazi".
         let mut supertype = None;
         let mut named = None;
+        let mut lost = None;
         for &modification in modifications {
             match modification {
                 Modification::AddTypes(set) if creature.is_none() => creature = Some(set),
@@ -168,6 +169,7 @@ impl Ctx {
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
                 Modification::AddSupertypes(set) if supertype.is_none() => supertype = Some(set),
                 Modification::SetName(name) if named.is_none() => named = Some(name),
+                Modification::RemoveSubtype(set) if lost.is_none() => lost = Some(set),
                 Modification::Grant(ix)
                     if (is_land || objects == Objects::This) && granted.is_none() =>
                 {
@@ -314,6 +316,11 @@ impl Ctx {
         if let Some(size) = size {
             text.push_str(" and gains ");
             text.push_str(&size);
+        }
+        // "This permanent becomes a 4/4 Spirit artifact creature that's no longer an Equipment."
+        if let Some(subtype) = lost {
+            text.push_str(" that's no longer ");
+            text.push_str(&with_article(subtype.name()));
         }
         // A following "it's still a land" says it.
         Some((text, is_land && !said_after))

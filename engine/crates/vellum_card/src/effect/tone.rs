@@ -521,15 +521,11 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
                 PtSigns::Minus => ToneAcc::One(TargetTone::Harmful),
                 PtSigns::PlusMinus | PtSigns::MinusPlus => ToneAcc::None,
             },
-            Modification::AddKeywords(kw) => {
-                if kw == Keywords::NONE {
-                    ToneAcc::None
-                } else if kw == Keywords::DEFENDER {
-                    ToneAcc::One(TargetTone::Harmful)
-                } else {
-                    ToneAcc::One(TargetTone::Beneficial)
-                }
-            }
+            Modification::AddKeywords(kw) => match kw {
+                Keywords::NONE => ToneAcc::None,
+                Keywords::DEFENDER => ToneAcc::One(TargetTone::Harmful),
+                _ => ToneAcc::One(TargetTone::Beneficial),
+            },
             Modification::AddProtection(_)
             | Modification::Grant(_)
             | Modification::GrantOthers
@@ -625,6 +621,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
             rule: PermanentRule::CantGetAnyCounters,
         } if matches_obj(permanents) => harmful,
         Governed::TakeStep(_)
+        | Governed::PlayLands
         | Governed::GetAnyCounters
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             if restricting && matches_player(rule.players) =>
@@ -731,6 +728,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CombatCostOn(_, _)
         | Governed::ChooseBlocks(_)
         | Governed::ExtraLandPlays(_)
+        | Governed::PlayLands
         | Governed::PayLifeFromLibrary
         | Governed::PlayLandsFrom(_)
         | Governed::PlayMatchingLandsFrom { .. }
