@@ -101,6 +101,16 @@ impl Ctx {
         }
     }
 
+    /// The verb of [`crate::TriggerEvent::AttacksAndIsntBlocked`]: every player a creature can
+    /// attack is an opponent, so a trigger that names opponents says "a player".
+    pub(super) fn unblocked_verb(trigger: &Trigger) -> String {
+        if trigger.whose == Players::EachOpponent {
+            "attacks a player and isn't blocked".to_owned()
+        } else {
+            "attacks and isn't blocked".to_owned()
+        }
+    }
+
     /// The verb of [`crate::TriggerEvent::AttacksWith`] after its subject: "attacks alone", or
     /// "and at least two other creatures attack".
     pub(super) fn attacks_with_verb(declared: Declared) -> String {

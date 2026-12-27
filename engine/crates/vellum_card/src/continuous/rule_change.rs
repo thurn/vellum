@@ -441,6 +441,9 @@ pub enum Governed {
         block: bool,
         creatures: Objects,
     },
+    /// "[Creatures] can only attack alone": a restriction on each of these creatures as an
+    /// attacker. [Rules](combat_docs#onlyattacksalone).
+    OnlyAttacksAlone(Objects),
     /// "No more than [n] creatures can attack each combat", and the same of blocking: a
     /// restriction on the declaration as a whole. [Rules](combat_docs#combatlimit).
     CombatLimit {

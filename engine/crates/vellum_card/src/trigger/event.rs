@@ -1,6 +1,7 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
 use super::{DamageTaker, DealtTo, TriggerEvent};
+use crate::effect::Players;
 use crate::ids::{Zone, ZoneSet};
 
 /// Which event caused a second ability to trigger.
@@ -140,9 +141,14 @@ impl super::Trigger {
     /// Whether the effect may refer to a player as "that player": the one its event names, or the one
     /// whose graveyard a card was put into, "Whenever a card is put into an opponent's graveyard from
     /// anywhere this turn, that player loses 1 life." An ability about "one or more" such cards
-    /// records no player. Duskmantle Guildmage.
+    /// records no player. Duskmantle Guildmage. "Attacks an opponent" and "attacks a player and isn't
+    /// blocked" record that opponent as the player attacked (see CR 508.3a).
     pub const fn names_a_player(&self) -> bool {
         self.event.names_a_player()
+            || matches!(
+                self.event,
+                TriggerEvent::Attacks | TriggerEvent::AttacksAndIsntBlocked
+            ) && matches!(self.whose, Players::EachOpponent)
             || !self.batched
                 && matches!(
                     self.event,

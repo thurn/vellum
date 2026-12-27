@@ -174,6 +174,7 @@ impl Governed {
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksPermanentIfAble(objects, _)
             | Governed::AttacksOthersIfAble(objects)
+            | Governed::OnlyAttacksAlone(objects)
             | Governed::Alone {
                 creatures: objects, ..
             }

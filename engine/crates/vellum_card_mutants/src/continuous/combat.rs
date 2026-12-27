@@ -488,6 +488,18 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 })
                 .collect()
         }
+        // Only with company instead of only without it.
+        G::OnlyAttacksAlone(creatures) => {
+            operands::fixed_object(creatures);
+            vec![(
+                "can't attack alone".to_owned(),
+                G::Alone {
+                    attack: true,
+                    block: false,
+                    creatures,
+                },
+            )]
+        }
         G::CombatLimit {
             attackers,
             blockers,

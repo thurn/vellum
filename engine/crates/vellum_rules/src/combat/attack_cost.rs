@@ -455,7 +455,9 @@ fn pays_for_company<L: Layout>(
 ) -> Result<bool, Full> {
     let alone = Bitboard::single(chosen);
     let owed = total_with(s, t, alone, Some((chosen, target)))?;
-    for other in super::eligible_attackers::<L, false>(s, t).filter(|&slot| slot != chosen) {
+    for other in super::eligible_attackers::<L, false>(s, t)
+        .filter(|&slot| slot != chosen && super::requirements::may_join(s, t, alone, slot))
+    {
         let mut both = alone;
         both.insert(other);
         for &opt in super::attackable::targets(s, t, other)?.as_slice() {

@@ -699,6 +699,7 @@ impl crate::RuleChange {
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksOthersIfAble(objects)
+            | Governed::OnlyAttacksAlone(objects)
             | Governed::AssignsCombatDamage {
                 creatures: objects, ..
             }

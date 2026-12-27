@@ -597,6 +597,7 @@ impl Ctx {
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::Goaded
             | Governed::Alone { .. }
+            | Governed::OnlyAttacksAlone(_)
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)

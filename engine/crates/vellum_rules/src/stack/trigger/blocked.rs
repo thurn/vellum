@@ -5,12 +5,12 @@
 //!
 //! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3g
 
-use vellum_card::{CounterKind, Filter, Trigger, Words};
+use vellum_card::{CounterKind, Filter, Players, Trigger, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{BlockedTrigger, ClassifiedTrigger};
 
-use super::attack::names_carried;
+use super::attack::{attacks_one_of, names_carried};
 use super::subject::MatchSubject;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
@@ -189,7 +189,9 @@ pub(super) fn carry_opposing<L: Layout>(
 /// no blocker was declared for ([CR 509.3g]): such an ability "triggers if no creatures are
 /// declared as blockers for that creature. It will trigger even if the creature was never
 /// declared as an attacker (for example, if it entered the battlefield attacking)." The
-/// attacker is its object and the player it attacks the player.
+/// attacker is its object and the player it attacks the player. An ability that names the players
+/// attacked, "attacks a player and isn't blocked", never triggers on an attack on a planeswalker or
+/// a battle.
 ///
 /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
 #[cold]
@@ -197,11 +199,16 @@ pub(super) fn carry_opposing<L: Layout>(
 pub(super) fn unblocked<L: Layout>(
     subject: &MatchSubject<'_, L>,
     kind: BlockedTrigger,
+    whose: &Players,
     attacker: ObjectRef<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    (matches!(kind, BlockedTrigger::Unblocked) && subject.matches(attacker, words))
-        .then(|| of_attacker(subject.state, attacker))
+    let attacks_one_named = *whose == Players::EachPlayer
+        || attacks_one_of(subject.state, attacker.slot, whose, subject.controller);
+    (matches!(kind, BlockedTrigger::Unblocked)
+        && attacks_one_named
+        && subject.matches(attacker, words))
+    .then(|| of_attacker(subject.state, attacker))
 }
 
 /// What a trigger about `attacker` alone carries: that creature, and the player it attacks. See

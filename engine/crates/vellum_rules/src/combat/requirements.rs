@@ -40,6 +40,7 @@ mod attack_scores;
 mod blocks;
 mod hosts;
 mod places;
+mod solitary;
 
 use attack_scores::best_of;
 use blocks::BlockBoard;
@@ -47,6 +48,9 @@ pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
 use places::free_places;
 pub(super) use places::leaves_a_requirement;
+use solitary::Solitary;
+pub(super) use solitary::may_join;
+pub use solitary::only_attacks_alone;
 
 /// Populates the legal attacker picks (including `Opt::Done` and banding options) when
 /// [`Capability::CombatRequirements`] is set ([CR 508.1c], [CR 508.1d]).
@@ -83,7 +87,7 @@ pub(super) fn attack_options<L: Layout>(
     let mut always_pay = Bitboard::EMPTY;
     if costs.is_some() {
         for slot in eligible_attackers::<L, false>(s, t) {
-            if attackable::always_pays(s, t, slot)? {
+            if may_join(s, t, declared, slot) && attackable::always_pays(s, t, slot)? {
                 always_pay.insert(slot);
             }
         }
@@ -160,27 +164,36 @@ pub(super) fn attack_options<L: Layout>(
             limit,
             paying: costs.map_or(0, |_| attack_cost::attacking_at_a_cost(s, t, declared)),
             eligible: eligible_attackers::<L, false>(s, t)
-                .filter(|&slot| !always_pay.contains(slot))
+                .filter(|&slot| !always_pay.contains(slot) && may_join(s, t, declared, slot))
                 .map(rules)
                 .collect::<Result<_, _>>()?,
         };
+        let solitary = Solitary::split_from(&mut board, s, t, &unmet, costs)?;
         let hosts = Hosts::of(s, t, unmet, &mut board.eligible, costs)?;
-        let goal = hosts.best(&board, s, t, None, costs)?.unwrap_or(0);
+        let goal = (hosts.best(&board, s, t, None, costs)?)
+            .max(solitary.best(s, t, None, costs)?)
+            .unwrap_or(0);
         let done = chosen.count <= limit
             && !(chosen.count == 1 && chosen.sole_alone)
             && chosen.obeyed >= goal;
-        let allows =
-            |pick: AttackPick<L::Slot>| match hosts.best(&board, s, t, Some(pick), costs)? {
+        let paid_company = always_pay.any(|slot| !only_attacks_alone(s, t, slot));
+        let allows = |pick: AttackPick<L::Slot>| {
+            if only_attacks_alone(s, t, pick.slot) {
+                let best = solitary.best(s, t, Some(pick), costs)?;
+                return Ok(best.is_some_and(|n| n >= goal));
+            }
+            match hosts.best(&board, s, t, Some(pick), costs)? {
                 Some(n) => Ok(n >= goal),
                 // The completions counted add only creatures that can attack for free. One that owes a
                 // cost is company too for a creature that can't attack alone.
                 None if pick.alone && chosen.count == 0 && limit > 1 && goal == 0 => {
-                    Ok(!always_pay.is_empty() && attackable::payable(s, t, pick.slot)?)
+                    Ok(paid_company && attackable::payable(s, t, pick.slot)?)
                 }
                 None => Ok::<_, Full>(false),
-            };
+            }
+        };
         let mut kept = Bitboard::EMPTY;
-        for &pick in &board.eligible {
+        for &pick in board.eligible.iter().chain(solitary.eligible()) {
             if attackers.contains(pick.slot) && allows(pick)? {
                 kept.insert(pick.slot);
             }

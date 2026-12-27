@@ -6,7 +6,9 @@ use crate::{
     Ability, Amount, Comparison, Condition, Filter, Governed, Objects, Players, RuleChange,
     Subject, TargetKind, TargetSpec, Trigger, TriggerEvent, Types, When,
 };
-use vellum_card::effect::build::{destroy, permanents, permanents_controlled_by, target};
+use vellum_card::effect::build::{
+    destroy, lose_life, permanents, permanents_controlled_by, target,
+};
 
 static CANT_ATTACK: RuleChange = RuleChange {
     players: Players::You,
@@ -60,6 +62,25 @@ fn a_creatures_own_attack_asks_what_the_defending_player_controls() {
     ] {
         assert_eq!(render_ability(ability), text);
     }
+}
+
+#[test]
+fn a_creature_attacks_alone_and_attacks_a_player_unblocked() {
+    static ONLY_ALONE: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::OnlyAttacksAlone(Objects::This),
+        when: When::AsUsual,
+    };
+    static LOSES: Ability = Ability::triggered(&Trigger::ATTACKS_A_PLAYER_AND_ISNT_BLOCKED)
+        .effect(&lose_life(Players::ThatPlayer, 2));
+    assert_eq!(
+        render_ability(&Ability::rule_change(&ONLY_ALONE)),
+        "This permanent can only attack alone."
+    );
+    assert_eq!(
+        render_ability(&LOSES),
+        "Whenever this permanent attacks a player and isn't blocked, that player loses 2 life."
+    );
 }
 
 #[test]

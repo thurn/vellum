@@ -77,14 +77,6 @@ impl Scope<'_> {
             Players::ThatPlayer if self.for_a_player => Ok(()),
             Players::ThatPlayer => match self.ability.trigger() {
                 Some(trigger) if trigger.names_a_player() => Ok(()),
-                // "Attacks an opponent" records that opponent as the player attacked (see CR
-                // 508.3a).
-                Some(trigger)
-                    if matches!(trigger.event, crate::TriggerEvent::Attacks)
-                        && matches!(trigger.whose, Players::EachOpponent) =>
-                {
-                    Ok(())
-                }
                 // "Whenever a creature enchanted player controls enters, that player loses 1 life"
                 // records the enchanted player, whom an entry otherwise doesn't name.
                 Some(trigger)

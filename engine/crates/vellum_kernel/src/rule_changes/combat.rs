@@ -14,14 +14,20 @@ use vellum_card::{BlockedBy, Governed, Objects, Players, RuleChange, When, Zone}
 use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
 
-/// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`.
+/// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`. A resolving effect may
+/// ban its target's owner or controller from casting: "Counter target spell. Its controller can't
+/// cast spells this turn."
 pub(super) const fn cast_spells_players_allowed(
     players: Players,
     when: When,
     supported_players: bool,
 ) -> bool {
     let named = matches!(players, Players::Target(_) | Players::ThatPlayer)
-        || matches!(when, When::Never) && matches!(players, Players::OwnerOf(Objects::Target(_)));
+        || matches!(when, When::Never)
+            && matches!(
+                players,
+                Players::OwnerOf(Objects::Target(_)) | Players::ControllerOf(Objects::Target(_))
+            );
     let attackers = matches!(when, When::Never)
         && matches!(
             players,
@@ -253,6 +259,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             block,
             creatures: Objects::This | Objects::AttachedTo,
         } if attack || block => for_controller(rule, RuleKind::Alone),
+        // Of the same creatures, or of the creature an effect names as it resolves.
+        Governed::OnlyAttacksAlone(Objects::This | Objects::AttachedTo | Objects::Target(_)) => {
+            for_controller(rule, RuleKind::Alone)
+        }
         Governed::CombatLimit {
             attackers,
             blockers,
@@ -310,6 +320,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::Alone { .. }
+        | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }

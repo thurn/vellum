@@ -444,7 +444,8 @@ pub enum TriggerEvent {
     /// "triggers if no creatures are declared as blockers for that creature. It will trigger
     /// even if the creature was never declared as an attacker (for example, if it entered the
     /// battlefield attacking)." The creature is the trigger's object, and the player its
-    /// controller. Murk Dwellers' and frenzy's (see CR 702.68a).
+    /// controller. Murk Dwellers' and frenzy's (see CR 702.68a). With [`Players::EachOpponent`]
+    /// ([`Trigger::whose`]) it is "attacks a player and isn't blocked".
     ///
     /// [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
     AttacksAndIsntBlocked,

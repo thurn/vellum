@@ -7,9 +7,9 @@ use crate::play;
 
 use play::{Play, cards};
 use vellum_cards::names::{
-    ADELINE_RESPLENDENT_CATHAR, ELITE_SPELLBINDER, ISLAND, OVERLORD_OF_THE_MISTMOORS, PALACE_GUARD,
-    SAVANNAH_LIONS, SNAPCASTER_MAGE, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
-    THUNDERTRAP_TRAINER, TRINKET_MAGE,
+    ADELINE_RESPLENDENT_CATHAR, ELITE_SPELLBINDER, ISLAND, MASTER_OF_CRUELTIES,
+    OVERLORD_OF_THE_MISTMOORS, PALACE_GUARD, SAVANNAH_LIONS, SNAPCASTER_MAGE, TEFERI_TIME_RAVELER,
+    THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THUNDERTRAP_TRAINER, TRINKET_MAGE,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, Layout, Observation, Opt, TurnStep};
@@ -175,6 +175,56 @@ fn no_attack_is_declared_by_its_button() {
     assert_eq!(play.press(ButtonId::Decline), None);
     assert_eq!(play.game.state(), picked.game.state());
     assert_eq!(play.game.replay().log, picked.game.replay().log);
+}
+
+/// The human's turn with a Master of Cruelties, which can only attack alone, beside two others.
+const ALONE: Scenario = Scenario::new("attack alone")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .permanents(
+        P0,
+        &[
+            Permanent::new(MASTER_OF_CRUELTIES),
+            Permanent::new(SNAPCASTER_MAGE),
+            Permanent::new(ELITE_SPELLBINDER),
+        ],
+    )
+    .library(P0, &[ISLAND; 6])
+    .library(P1, &[ISLAND; 6]);
+
+/// A creature that can only attack alone (see CR 508.1c) can't be picked beside another, and
+/// nothing can be picked beside it, so that the declaration confirmed is the one shown. "All Attack"
+/// leaves it out.
+#[test]
+fn a_creature_that_only_attacks_alone_is_picked_alone() {
+    let mut play = Play::scenario(&ALONE);
+    pass_to(&mut play, Kind::Attacker);
+    let on_table = |name| play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+    let master = on_table(MASTER_OF_CRUELTIES);
+    let mage = on_table(SNAPCASTER_MAGE);
+    let binder = on_table(ELITE_SPELLBINDER);
+    let open = play.prompt();
+    assert!(open.contains(&format!("eligible {}\n", cards(&[master, mage, binder]))));
+    let shown =
+        |marks: &str, count: &str| format!("{marks}confirm[{count}]* decline[Cancel Attacks]\n");
+    let alone = play.on(master).expect("a click on the Master");
+    assert!(
+        alone.ends_with(&shown(&format!("selected #{master}\n"), "1 Attacker")),
+        "{alone}"
+    );
+    assert!(!alone.contains("eligible"), "{alone}");
+    // A click on another creature changes nothing.
+    assert_eq!(play.on(mage).as_deref(), Some(alone.as_str()));
+    assert_eq!(play.on(master).as_deref(), Some(open.as_str()));
+
+    let beside = play.on(mage).expect("a click on the Mage");
+    assert!(
+        beside.contains(&format!("eligible #{binder}\n")),
+        "{beside}"
+    );
+    assert!(play.press(ButtonId::Decline).is_some());
+    let all = play.press(ButtonId::Auto).expect("All Attack");
+    let two = format!("selected {}\n", cards(&[mage, binder]));
+    assert!(all.ends_with(&shown(&two, "2 Attackers")), "{all}");
 }
 
 /// The human's turn with a Snapcaster Mage and an Elite Spellbinder, and a Teferi, Time

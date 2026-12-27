@@ -175,7 +175,7 @@ pub enum RuleKind {
     MustAttack,
     /// The creature this is about can't attack alone, block alone, or either (see
     /// [CR 508.1c], see [CR 509.1b]): restrictions on a declaration in which it is the only
-    /// creature.
+    /// creature. Or it can only attack alone: a restriction on one in which it isn't.
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
