@@ -82,6 +82,16 @@
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
   },
+  "Devout Invocation": {
+    "reason": "wording",
+    "note": "The player chooses the untapped creatures as the spell resolves, taps them and gets one Angel for each; the renderer says the choice, the tap and the count as three steps.",
+    "missing": [
+      "tapped"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
   "Don't Make a Sound": {
     "reason": "wording",
     "note": "\"If they do, surveil 2\" tells the spell's controller to surveil; the renderer names that player as \"you\".",
@@ -110,6 +120,18 @@
     ],
     "extra": []
   },
+  "Elixir of Immortality": {
+    "reason": "wording",
+    "note": "Both branches gain the life and shuffle the artifact and your graveyard into their owners' libraries; the branch only makes another player who owns the artifact shuffle too, without shuffling your one library twice.",
+    "missing": [],
+    "extra": [
+      "opponent",
+      "otherwise",
+      "own",
+      "permanent"
+    ],
+    "order": "shuffle -> shuffle, shuffle, shuffle"
+  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
@@ -119,6 +141,15 @@
     "extra": [
       "owner"
     ]
+  },
+  "Grim Return": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"that was put there from the battlefield this turn\", which the target's filter still requires.",
+    "missing": [
+      "turn",
+      "was"
+    ],
+    "extra": []
   },
   "Grow from the Ashes": {
     "reason": "wording",
@@ -236,6 +267,19 @@
     "extra": [
       "1"
     ]
+  },
+  "Pay No Heed": {
+    "reason": "wording",
+    "note": "Preventing what the chosen source would deal to each permanent and each player is preventing all damage it would deal.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt",
+      "permanent",
+      "player"
+    ],
+    "order": "deal -> "
   },
   "Rite of the Moth": {
     "reason": "wording",
