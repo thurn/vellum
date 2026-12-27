@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::YusriFortunesFlame
     .abilities(&[whenever_attacks(&Effect::flip_coins(&CoinFlips {
         min: 1,
         max: 5,
+        faces_only: false,
         per_win: &Effect::Draw {
             player: you(),
             count: Amount::ThatMany,

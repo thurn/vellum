@@ -18,7 +18,10 @@ pub struct CoinFlips {
     pub min: u8,
     /// The most coins the player may choose to flip. Where it is `min`, nobody is asked.
     pub max: u8,
-    /// "For each flip you win", where `ThatMany` is how many flips were won.
+    /// Whether the instruction counts coin faces without wins or losses (CR 705.2).
+    pub faces_only: bool,
+    /// "For each flip you win" or "For each coin that comes up heads". `ThatMany` counts
+    /// wins or heads according to the instruction.
     pub per_win: &'static Effect,
     /// "For each flip you lose", where `ThatMany` is how many flips were lost.
     pub per_lose: &'static Effect,
@@ -33,9 +36,18 @@ impl CoinFlips {
         CoinFlips {
             min: n,
             max: n,
+            faces_only: false,
             per_win,
             per_lose: &Effect::NOTHING,
             if_all_won: None,
+        }
+    }
+
+    /// "Flip [n] coins", then apply the instruction for each coin that comes up heads.
+    pub const fn count_heads(n: u8, per_head: &'static Effect) -> CoinFlips {
+        CoinFlips {
+            faces_only: true,
+            ..Self::exactly(n, per_head)
         }
     }
 

@@ -2,7 +2,7 @@
 //! instead.
 
 use crate::Amount;
-use crate::characteristics::Keywords;
+use crate::characteristics::{Keywords, Subtype};
 use crate::continuous::Duration;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;

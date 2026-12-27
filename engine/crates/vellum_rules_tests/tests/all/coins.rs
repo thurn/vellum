@@ -20,6 +20,7 @@ use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile, Scratch};
 static FLIPS: Effect = Effect::flip_coins(&CoinFlips {
     min: 1,
     max: 5,
+    faces_only: false,
     per_win: &Effect::Draw {
         player: you(),
         count: Amount::ThatMany,
@@ -98,14 +99,40 @@ static THREE_COINS: CardDef = card(
         ))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &COSTLY, &FLIPPER, &ONE_COIN, &THREE_COINS, &WATCHER]);
+/// "{0}: Flip three coins. Draw a card for each coin that comes up heads."
+static COUNT_HEADS: CardDef = card(
+    "Test Count Heads",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&Effect::flip_coins(
+            &CoinFlips::count_heads(
+                3,
+                &Effect::Draw {
+                    player: you(),
+                    count: Amount::ThatMany,
+                },
+            ),
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &COSTLY,
+    &FLIPPER,
+    &ONE_COIN,
+    &THREE_COINS,
+    &COUNT_HEADS,
+    &WATCHER,
+]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
     (1, COSTLY.name),
     (1, FLIPPER.name),
     (1, ONE_COIN.name),
     (1, THREE_COINS.name),
+    (1, COUNT_HEADS.name),
     (3, WATCHER.name),
 ];
 
@@ -249,6 +276,20 @@ fn a_fixed_number_of_coins_is_flipped_without_a_question() {
         assert_eq!(hand_size(&game) - before.0, drawn, "{flips:?}");
         assert_eq!(life(&game), before.1);
     }
+}
+
+/// The two heads each draw a card without triggering the ability that watches for wins.
+#[test]
+fn counting_heads_does_not_win_flips() {
+    let flips = [true, false, true];
+    let (mut game, flipper) = game(COUNT_HEADS.name, &flips);
+    game.give(game.me, WATCHER.name, Zone::Battlefield);
+    let (hand, before) = (hand_size(&game), life(&game));
+    activate(&mut game, flipper);
+    settle_triggers(&mut game);
+    assert_eq!(happened(&mut game).0, flips);
+    assert_eq!(hand_size(&game) - hand, 2);
+    assert_eq!(life(&game), before);
 }
 
 /// "If you won five flips this way, you may cast spells from your hand this turn without paying
