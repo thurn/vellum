@@ -12747,5 +12747,137 @@
       "white"
     ],
     "order": "lose -> lose, lose, lose, lose, lose, lose"
+  },
+  "Boldwyr Heavyweights": {
+    "reason": "wording",
+    "note": "Each search shuffles that player's library, so exactly the opponents who choose to search shuffle.",
+    "missing": [
+      "player",
+      "searched"
+    ],
+    "extra": []
+  },
+  "Cream of the Crop": {
+    "reason": "wording",
+    "note": "Looking at cards equal to its power and putting one of them on top is what X defined as that creature's power says, and declining the \"may\" does neither.",
+    "missing": [
+      "among",
+      "if-done"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Fendeep Summoner": {
+    "reason": "wording",
+    "note": "Becoming a 3/5 Treefolk Warrior creature sets base power and toughness to 3/5 and adds the types.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
+  "Grimoire Thief": {
+    "reason": "wording",
+    "note": "The exiled cards are the same whoever the renderer says exiles them, and \"those names\" are the names of the cards exiled with this creature.",
+    "missing": [],
+    "extra": [
+      "same"
+    ]
+  },
+  "Reins of the Vinesteed": {
+    "reason": "wording",
+    "note": "The card returned is the Aura itself, which is in its owner's graveyard when the ability resolves.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": []
+  },
+  "Slithermuse": {
+    "reason": "wording",
+    "note": "The difference is counted only when the chosen player has more cards in hand than you, as the card says.",
+    "missing": [
+      "more",
+      "you"
+    ],
+    "extra": [
+      "chosen",
+      "greater",
+      "your"
+    ]
+  },
+  "Vendilion Clique": {
+    "reason": "wording",
+    "note": "The card chosen from that player's hand is revealed, goes to the bottom of its owner's library, which is that player's, and that player draws.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Vengeful Firebrand": {
+    "reason": "wording",
+    "note": "A Warrior card is in your graveyard exactly when there are one or more Warrior cards in it.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Warren Weirding": {
+    "reason": "wording",
+    "note": "A Goblin is sacrificed this way exactly when the one creature sacrificed was a Goblin.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Stomping Slabs": {
+    "reason": "wording",
+    "note": "The seven revealed cards go to the bottom in the chosen order whether or not one is named ~, and no player can act between the damage and that move.",
+    "missing": [
+      "order",
+      "revealed",
+      "was"
+    ],
+    "extra": [
+      "1",
+      "7",
+      "among",
+      "least",
+      "owner"
+    ]
+  },
+  "Stonehewer Giant": {
+    "reason": "wording",
+    "note": "The Equipment card found is put onto the battlefield attached to a creature you control, under its owner's (your) control, and then you shuffle.",
+    "missing": [
+      "attach",
+      "battlefield"
+    ],
+    "extra": [
+      "attached",
+      "owner"
+    ],
+    "order": "attach, shuffle -> shuffle"
+  },
+  "Declaration of Naught": {
+    "reason": "wording",
+    "note": "\"That name\" in the activated ability is the card name chosen as the enchantment entered.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Pack's Disdain": {
+    "reason": "wording",
+    "note": "\"That type\" is the creature type chosen just before, as the spell resolves.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
   }
 }

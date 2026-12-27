@@ -11561,5 +11561,35 @@
     "card": "Sunken Hope",
     "scenario": "Sunken Hope returns a creature of the player whose upkeep it is",
     "gap": "XMage asks the player whose upkeep it is to choose which of their creatures to return, and our script gives no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cream of the Crop",
+    "scenario": "Cream of the Crop reads the last known power of a creature that has died",
+    "gap": "XMage asks for the card to put on top as a target (chooseTarget among cards in the library). The exporter scripts no target for it (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cream of the Crop",
+    "scenario": "generated 2: cast a matching spell on the battlefield",
+    "gap": "XMage asks for the card to put on top as a target (chooseTarget among cards in the library). The exporter scripts no target for it (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fendeep Summoner",
+    "scenario": "generated 16: activate ability 0 on the battlefield with every permanent an enchantment",
+    "gap": "The ability takes up to two Swamps and the scenario chooses none. XMage still asks for the target, and the exporter scripts no skip for it (\"Missing TARGET def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stomping Slabs",
+    "scenario": "Stomping Slabs deals 7 damage when it reveals another Stomping Slabs",
+    "gap": "XMage asks the player to order the cards going to the bottom of the library, and the exporter scripts no answer in the form XMage asks (\"Missing CHOICE def\")."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stomping Slabs",
+    "scenario": "Stomping Slabs deals no damage when it reveals no other Stomping Slabs",
+    "gap": "XMage asks the player to order the cards going to the bottom of the library, and the exporter scripts no answer in the form XMage asks (\"Missing CHOICE def\")."
   }
 ]
