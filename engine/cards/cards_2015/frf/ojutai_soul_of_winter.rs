@@ -42,18 +42,18 @@ pub static CARD: CardDef = Printed::OjutaiSoulOfWinter
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-
-        Scenario::new("An attack freezes a tapped noncreature permanent")
-            .interaction(&[Card::SolRing])
-            .battlefield(P0, &[Card::OjutaiSoulOfWinter])
-            .permanents(P1, &[Permanent::new(Card::SolRing).tapped()])
-            .library(P1, &[Card::Island, Card::Island])
-            .actions(&[
-                ME.attacks_with(Card::OjutaiSoulOfWinter),
-                Resolve,
-                advance_to(2, TurnStep::PrecombatMain),
-                THEM.tapped(Card::SolRing, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("An attack freezes a tapped noncreature permanent")
+                .interaction(&[Card::SolRing])
+                .battlefield(P0, &[Card::OjutaiSoulOfWinter])
+                .permanents(P1, &[Permanent::new(Card::SolRing).tapped()])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.attacks_with(Card::OjutaiSoulOfWinter),
+                    Resolve,
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.tapped(Card::SolRing, 1),
+                ]),
+        ];
 }

@@ -44,29 +44,29 @@ pub static CARD: CardDef = Printed::WildSlash
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-
-        Scenario::new("With ferocious, a later prevention effect stops nothing this turn")
-            .interaction(&[Card::SporeFrog])
-            .hand(P0, &[Card::WildSlash])
-            .permanents(
-                P0,
-                &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 2)],
-            )
-            .battlefield(P0, &[Card::Mountain])
-            .battlefield(P1, &[Card::SporeFrog])
-            .actions(&[
-                ME.casts(Card::WildSlash),
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.life(18),
-                ME.passes(),
-                THEM.passes(),
-                THEM.passes(),
-                ME.attacks_with(Prop::GreenCreature),
-                THEM.activates(Card::SporeFrog, 0),
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.life(14),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("With ferocious, a later prevention effect stops nothing this turn")
+                .interaction(&[Card::SporeFrog])
+                .hand(P0, &[Card::WildSlash])
+                .permanents(
+                    P0,
+                    &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 2)],
+                )
+                .battlefield(P0, &[Card::Mountain])
+                .battlefield(P1, &[Card::SporeFrog])
+                .actions(&[
+                    ME.casts(Card::WildSlash),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(18),
+                    ME.passes(),
+                    THEM.passes(),
+                    THEM.passes(),
+                    ME.attacks_with(Prop::GreenCreature),
+                    THEM.activates(Card::SporeFrog, 0),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(14),
+                ]),
+        ];
 }

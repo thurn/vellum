@@ -11,5 +11,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SultaiEmissary
-    .abilities(&[Ability::triggered(&Trigger::DIES).effect(&Effect::manifest_top(&Players::You, 1))])
+    .abilities(
+        &[Ability::triggered(&Trigger::DIES).effect(&Effect::manifest_top(&Players::You, 1))],
+    )
     .card();

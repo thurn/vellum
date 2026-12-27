@@ -31,12 +31,14 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-
         // The opponent's upkeep passes, and both returned creatures are exiled at the
         // caster's next one.
         Scenario::new("The returned creatures are exiled at the caster's next upkeep")
             .hand(P0, &[Card::RallyTheAncestors])
-            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
             .graveyard(P0, &[Prop::GreenCreature, Prop::Vanilla, Prop::Flier])
             .library(P0, &[Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island])

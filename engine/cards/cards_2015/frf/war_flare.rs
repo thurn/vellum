@@ -25,29 +25,26 @@ pub static CARD: CardDef = Printed::WarFlare
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-
-        Scenario::new("It untaps the attackers it pumps")
-            .hand(P0, &[Card::WarFlare])
-            .battlefield(
-                P0,
-                &[
-                    Prop::GreenCreature,
-                    Card::Mountain,
-                    Card::Mountain,
-                    Card::Plains,
-                    Card::Plains,
-                ],
-            )
-            .actions(&[
-                ME.passes(),
-                ME.passes(),
-                ME.attacks_with(Prop::GreenCreature),
-                ME.tapped(Prop::GreenCreature, 1),
-                ME.casts(Card::WarFlare),
-                Resolve,
-                ME.tapped(Prop::GreenCreature, 0),
-                ME.pt(Prop::GreenCreature, 4, 3),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("It untaps the attackers it pumps")
+        .hand(P0, &[Card::WarFlare])
+        .battlefield(
+            P0,
+            &[
+                Prop::GreenCreature,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
+        .actions(&[
+            ME.passes(),
+            ME.passes(),
+            ME.attacks_with(Prop::GreenCreature),
+            ME.tapped(Prop::GreenCreature, 1),
+            ME.casts(Card::WarFlare),
+            Resolve,
+            ME.tapped(Prop::GreenCreature, 0),
+            ME.pt(Prop::GreenCreature, 4, 3),
+        ])];
 }

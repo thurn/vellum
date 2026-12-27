@@ -53,7 +53,6 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-
         // A blocker is a nonattacking creature: deathtouch lets it destroy a larger attacker.
         Scenario::new("A nonattacking blocker gains deathtouch")
             .permanents(
@@ -61,7 +60,15 @@ pub mod scenarios {
                 &[Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 4)],
             )
             .hand(P1, &[Card::RuthlessInstincts])
-            .battlefield(P1, &[Prop::GreenCreature, Card::Forest, Card::Forest, Card::Forest])
+            .battlefield(
+                P1,
+                &[
+                    Prop::GreenCreature,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
             .actions(&[
                 THEM.passes(),
                 THEM.passes(),

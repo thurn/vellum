@@ -34,11 +34,10 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
-
         // The target is chosen as the ability goes on the stack, before the payment, and
         // prowess is a separate object.
         Scenario::new("The target is chosen before paying, and prowess triggers on its own")
-        .interaction(&[Card::LightningBolt])
+            .interaction(&[Card::LightningBolt])
             .battlefield(
                 P0,
                 &[

@@ -17,17 +17,17 @@ pub static CARD: CardDef = Printed::SoulSummons
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-
-        Scenario::new("With an empty library, nothing is manifested")
-            .hand(P0, &[Card::SoulSummons])
-            .battlefield(P0, &[Card::Plains, Card::Plains])
-            .library(P0, &[])
-            .actions(&[
-                ME.casts(Card::SoulSummons),
-                Resolve,
-                ME.has(Zone::Graveyard, Card::SoulSummons, 1),
-                stack(0),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("With an empty library, nothing is manifested")
+                .hand(P0, &[Card::SoulSummons])
+                .battlefield(P0, &[Card::Plains, Card::Plains])
+                .library(P0, &[])
+                .actions(&[
+                    ME.casts(Card::SoulSummons),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::SoulSummons, 1),
+                    stack(0),
+                ]),
+        ];
 }

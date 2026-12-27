@@ -12,7 +12,19 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Fascination
     .abilities(&[Ability::modal(&Modal::choose_one(&[
-        Mode::new(&Effect::Draw { player: each_player(), count: Amount::X }, &[]),
-        Mode::new(&Effect::Mill { player: each_player(), count: Amount::X }, &[]),
+        Mode::new(
+            &Effect::Draw {
+                player: each_player(),
+                count: Amount::X,
+            },
+            &[],
+        ),
+        Mode::new(
+            &Effect::Mill {
+                player: each_player(),
+                count: Amount::X,
+            },
+            &[],
+        ),
     ]))])
     .card();

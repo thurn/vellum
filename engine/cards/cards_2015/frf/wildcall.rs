@@ -25,17 +25,17 @@ pub static CARD: CardDef = Printed::Wildcall
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-
-        Scenario::new("With X zero, the manifested card gets no counters")
-            .hand(P0, &[Card::Wildcall])
-            .battlefield(P0, &[Card::Forest, Card::Forest])
-            .library(P0, &[Prop::GreenCreature])
-            .actions(&[
-                ME.casts(Card::Wildcall),
-                Resolve,
-                ME.face_down(Prop::GreenCreature, 1),
-                ME.pt(Prop::GreenCreature, 2, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("With X zero, the manifested card gets no counters")
+                .hand(P0, &[Card::Wildcall])
+                .battlefield(P0, &[Card::Forest, Card::Forest])
+                .library(P0, &[Prop::GreenCreature])
+                .actions(&[
+                    ME.casts(Card::Wildcall),
+                    Resolve,
+                    ME.face_down(Prop::GreenCreature, 1),
+                    ME.pt(Prop::GreenCreature, 2, 2),
+                ]),
+        ];
 }
