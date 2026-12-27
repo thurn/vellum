@@ -220,6 +220,14 @@
     ],
     "extra": []
   },
+  "Mind's Dilation": {
+    "reason": "wording",
+    "note": "\"That player exiles the top card of their library\" and \"exile the top card of that player's library\" move the same card, and \"if it was nonland\" asks about that exiled card.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",

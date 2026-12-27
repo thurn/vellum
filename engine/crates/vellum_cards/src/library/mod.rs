@@ -138,6 +138,7 @@ mod exerts_and_named_finds;
 pub mod exhaust;
 mod exile_for_life;
 mod exile_return;
+pub mod exiled_and_cast;
 pub mod exiled_and_returned;
 mod exiled_as_it_enters;
 pub mod exiled_by_type;
@@ -510,6 +511,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exerts_and_named_finds::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
+    exiled_and_cast::BY_CARD,
     random_returns::BY_CARD,
     exile_for_life::BY_CARD,
     linked_exile_faces::BY_CARD,
