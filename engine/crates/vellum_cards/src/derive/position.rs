@@ -361,6 +361,11 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         if def.front().is_legendary_spell() {
             battlefield.push(Permanent::new(props::PLANESWALKER.card));
         }
+        battlefield.extend(
+            funds::restricted_mana_sources(def)
+                .into_iter()
+                .map(Permanent::new),
+        );
     }
     battlefield.extend(apart::candidates(def, place));
     let library = leak(without(LIBRARY, card));

@@ -280,3 +280,45 @@ pub(super) fn colorless_symbols(def: &CardDef, place: Place) -> usize {
         .map(|ability| symbols(ability.cost().mana));
     casting.chain(activations).max().unwrap_or_default()
 }
+
+/// Mana-producing permanents for a spell that accepts only mana produced by permanents of
+/// certain card types ([`Ability::spend_only_mana_from`], see CR 106.3).
+pub(super) fn restricted_mana_sources(def: &CardDef) -> Vec<&'static str> {
+    let mut sources = Vec::new();
+    for face in def.faces {
+        let Some(types) = face
+            .abilities
+            .iter()
+            .filter_map(Ability::spends_only_mana_from)
+            .reduce(Types::union)
+        else {
+            continue;
+        };
+        if types.contains(Types::LAND) {
+            continue;
+        }
+        let count = usize::try_from(face.cost.total(0)).unwrap_or(0);
+        if count == 0 {
+            continue;
+        }
+        let needs_other_color = [
+            ManaColor::White,
+            ManaColor::Blue,
+            ManaColor::Black,
+            ManaColor::Red,
+        ]
+        .into_iter()
+        .any(|color| face.cost.symbols[color.index()] > 0);
+        let source = if types.contains(Types::CREATURE) {
+            if needs_other_color {
+                names::BIRDS_OF_PARADISE
+            } else {
+                names::LLANOWAR_ELVES
+            }
+        } else {
+            continue;
+        };
+        sources.extend(std::iter::repeat_n(source, count));
+    }
+    without(&sources, def.name)
+}
