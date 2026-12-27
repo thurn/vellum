@@ -11184,7 +11184,8 @@ was not found and fixed in the same session. Newest first.
   because its definition sized the token with `Amount::ThatMany`, the destroy
   instruction's outcome, which counts each card of a merged or melded permanent.
   It now reads `Amount::DestroyedThisWay`, which counts permanents. Guard: its
-  scenario that destroys a mutated creature. The fault was found before it landed.
+  scenario that destroys a mutated creature. The fault was found before it
+  landed.
 
 - `Sphinx Ambassador` put onto the battlefield a creature card whose name the
   opponent had chosen: the test for the chosen name read only cards in public
@@ -11198,10 +11199,10 @@ was not found and fixed in the same session. Newest first.
   them too. Guard: `Master of the Wild Hunt`'s scenario with two Wolf tokens.
   The fault was found before it landed.
 
-- `Paraselene`, `Fumigate`, `Culling Ritual`, `Death Begets Life` and `Decree of
-  Pain` gave 2 life, mana or cards for one destroyed mutated or melded creature,
-  because each read `Amount::ThatMany`, which counts cards. They now read
-  `Amount::DestroyedThisWay`, and the Phase drafting tool writes it after a
-  destroy. Guard: the text renderer writes "for each ... destroyed this way"
-  only for `DestroyedThisWay`, so `card-text` fails a card that reads
+- `Paraselene`, `Fumigate`, `Culling Ritual`, `Death Begets Life` and
+  `Decree of Pain` gave 2 life, mana or cards for one destroyed mutated or
+  melded creature, because each read `Amount::ThatMany`, which counts cards.
+  They now read `Amount::DestroyedThisWay`, and the Phase drafting tool writes
+  it after a destroy. Guard: the text renderer writes "for each ... destroyed
+  this way" only for `DestroyedThisWay`, so `card-text` fails a card that reads
   `ThatMany` there. Each of the five also has a mutated-creature scenario.
