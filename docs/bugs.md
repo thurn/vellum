@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   `Run::remember` now keeps it for what the resolving ability triggered on.
   Guard: `departed_toughness.rs` in the same directory, and the card check,
   which refuses any other number read of what an instruction has moved.
+
 - A search for "up to X cards, where X is the number of permanents destroyed
   this way" neither searched nor shuffled when nothing was destroyed. The search
   skipped a count of 0 unless the amount was X or a count of objects. Guard: the
