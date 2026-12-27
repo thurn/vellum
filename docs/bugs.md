@@ -56,6 +56,10 @@ was not found and fixed in the same session. Newest first.
   it had mutated over a Soldier Token. A merged permanent stays in the slot of
   the permanent it was, and `Filter::Token` read whether that slot holds a
   token. The permanent is a token only if its top component is (CR 731.2d).
+- Swift Spiral ("Exile target nontoken creature") could not target Gemrazer
+  after it had mutated over a Soldier Token. A merged permanent stays in the
+  slot of the permanent it was, and `Filter::Token` read whether that slot holds
+  a token. The permanent is a token only if its top component is (CR 731.2d).
   Token filters on the battlefield, the "is a token" condition and populate now
   read `Object::is_token_permanent`, the permanent's answer. Guard: the
   scenarios in `engine/cards/cards_2023_h2/woe/twining_twins.rs`. No lint can
