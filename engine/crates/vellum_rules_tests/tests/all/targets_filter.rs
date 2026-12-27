@@ -344,7 +344,7 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
             .abilities(&[Ability::triggered(&Trigger::casts(
                 Players::You,
                 Filter::Targets {
-                    what: &Recipients::Players(Players::EachPlayer),
+                    what: &Recipients::Players(Players::DefendingPlayer),
                     only: false,
                 },
             ))
@@ -410,6 +410,26 @@ fn the_check_refuses_targets_outside_a_spell_being_cast() {
     assert_eq!(INNER_CHOSEN.check(), Err(Malformed::SpellTargets));
     assert_eq!(HEROIC.check(), Ok(()));
     assert_eq!(LONE.check(), Ok(()));
+}
+
+/// The definition check accepts `Players::EachPlayer` in a `Filter::Targets` trigger subject.
+#[test]
+fn the_check_accepts_each_player_as_target() {
+    static ANY_PLAYER: CardDef = unchecked(
+        "Test Any Player Target",
+        &Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&Trigger::casts(
+                Players::You,
+                Filter::Targets {
+                    what: &Recipients::Players(Players::EachPlayer),
+                    only: false,
+                },
+            ))
+            .effect(&gain_life(you(), 1))]),
+    );
+    assert_eq!(ANY_PLAYER.check(), Ok(()));
 }
 
 /// CR 115.9b: a player target who has left the game is ignored when checking whether a spell
