@@ -639,11 +639,14 @@ prompt-keep-by-type =
 
 # Arena: TbrYIs2juCw 32:00.5, 9-iWvWANENU 38:08.5, EyXrltZ1IBE 14:06.5 ("Exile a blue card.");
 # 9-iWvWANENU 34:25.7 ("Exile three cards."); Jid9FrYiQSs 23:28.0, 29:17.5 ("(Gemstone Caverns)
-# Exile a card.", a choice from the chooser's hand). Composed: the single card of a graveyard.
+# Exile a card.", a choice from the chooser's hand). Composed: the single card of a graveyard, and
+# `.whether`, champion's question over the permanents it may exile, modelled on exploit's
+# "Sacrifice a creature?". Decline sacrifices the permanent that champions, as its text says.
 prompt-exile-cost =
     .title = Exile { $what }.
     .unnamed = Exile a card.
     .many = Exile { prompt-number-word } cards.
+    .whether = Exile { $what }?
 
 # Arena: T83EnnSBzLA 8:58.1, XYkigNjhINU 29:38.0 ("Exile five other cards.", "Exile three other
 # cards."). Composed: one other card.

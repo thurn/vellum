@@ -41,7 +41,8 @@ pub(super) fn attack_keyword(ability: &Ability, reminder: bool) -> Option<String
 }
 
 /// The keyword alone of a triggered keyword ability that names it whole, for its plate on the
-/// stack, including Equipment that creates its own bearer. None for other abilities.
+/// stack, including Equipment that creates its own bearer, or what champion's abilities do. None
+/// for other abilities.
 pub fn trigger_keyword_label(ability: &Ability, words: &crate::words::Words) -> Option<String> {
     attack_keyword(ability, false)
         .or_else(|| super::block_keywords::block_keyword(ability, false))
@@ -51,4 +52,5 @@ pub fn trigger_keyword_label(ability: &Ability, words: &crate::words::Words) -> 
                 .map(|(keyword, _)| keyword.to_owned())
         })
         .or_else(|| super::abilities::firebending_label(ability, words))
+        .or_else(|| super::abilities::champion_label(ability, words))
 }

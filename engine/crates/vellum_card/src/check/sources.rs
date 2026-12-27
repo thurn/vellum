@@ -12,7 +12,10 @@ const fn needs_source(effect: &Effect) -> bool {
         Effect::DealDamage { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
-            | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })
+            | Effect::Keyword(
+                crate::KeywordEffect::DestroyThenDamageByPower { .. }
+                    | crate::KeywordEffect::Champion { .. },
+            )
             | Effect::DealDamageSplit {
                 from: Objects::This,
                 ..

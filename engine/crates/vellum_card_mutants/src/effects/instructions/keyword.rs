@@ -57,6 +57,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
+        KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishOntoLibrary { filter } => {
             // The card revealed into the hand instead, and no card at all.
             add(
@@ -407,6 +408,16 @@ fn behold(quality: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
     for (name, filter) in filters_in(quality, Scope::for_zone(Zone::Hand)) {
         let filter = leak(filter);
         let changed = Effect::Keyword(leak(KeywordEffect::Behold { filter }));
+        add(Kind::EffectObjects, name, changed);
+    }
+}
+
+/// Champion's neighbours are no choice at all and another quality.
+fn champion(quality: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(Kind::Keyword, "no champion".to_owned(), Effect::NOTHING);
+    for (name, filter) in filters_in(quality, Scope::for_zone(Zone::Battlefield)) {
+        let filter = leak(filter);
+        let changed = Effect::Keyword(leak(KeywordEffect::Champion { filter }));
         add(Kind::EffectObjects, name, changed);
     }
 }

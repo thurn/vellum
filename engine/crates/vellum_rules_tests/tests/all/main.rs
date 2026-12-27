@@ -85,6 +85,7 @@ mod cast_zone;
 mod casting;
 mod casting_grants;
 mod casting_permissions;
+mod champion;
 mod choices_edges;
 mod choose_cards;
 mod chosen;

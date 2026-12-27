@@ -31,6 +31,7 @@ mod candidates;
 mod card_records;
 mod card_shapes;
 mod casting_and_combat;
+mod champion;
 mod chance;
 mod checkpoints;
 mod chosen_prompts;

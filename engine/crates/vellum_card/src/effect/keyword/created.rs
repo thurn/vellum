@@ -35,6 +35,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis

@@ -118,6 +118,16 @@ pub(crate) fn exile_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let cards = run.elsewhere_than(cards, Zone::Exile);
+    exile_objects(run, cards, source)
+}
+
+/// Exiles `cards`, none of which is in exile, linked to `source`, whose ability is resolving
+/// (CR 607.2a). The outcome is the cards that are in exile.
+pub(crate) fn exile_objects<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    source: ObjectRef<L>,
+) -> Result<Outcome<L>, Full> {
     run.remember(cards)?;
     let found = run.with_piles(cards);
     let taker = run.taker();

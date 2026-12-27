@@ -70,6 +70,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::PairedWith(_)
         | KeywordEffect::Echo
         | KeywordEffect::Pair { .. }
+        | KeywordEffect::Champion { .. }
         | KeywordEffect::Blight { .. }
         | KeywordEffect::Harness
         | KeywordEffect::IgnoreThis

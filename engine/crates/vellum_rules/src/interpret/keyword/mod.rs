@@ -2,13 +2,14 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 407.4, CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.72, CR 702.95, CR 702.99, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod ante;
 mod attached;
 mod behold;
 mod blight;
 mod bolster;
+mod champion;
 mod cipher;
 mod clash;
 mod connive;
@@ -127,6 +128,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Fabricate { count, token } => fabricate::instruction(run, count, token),
         KeywordEffect::BecomeRenowned(objects) => Ok(renown::instruction(run, objects)?),
         KeywordEffect::Pair { with } => pair::instruction(run, with),
+        KeywordEffect::Champion { filter } => champion::instruction(run, *filter),
         KeywordEffect::PairedWith(objects) => Ok(pair::partners(run, objects)),
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),

@@ -3,8 +3,8 @@
 //! cumulative upkeep, ward, annihilator, mobilize and encore. Those that put counters on a
 //! permanent as it enters, and count them down, are in `counters`, those that trigger as
 //! their permanent dies are in `dies`, devour and exploit are in `entry`, firebending is in
-//! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`, and
-//! soulbond is in `soulbond`.
+//! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`,
+//! champion is in `champion`, and soulbond is in `soulbond`.
 
 mod dies;
 mod firebending;
@@ -28,6 +28,7 @@ mod reconfigure;
 mod reinforce;
 mod scavenge;
 pub(crate) use permanent_costs::ECHO_TRIGGER;
+mod champion;
 mod soulbond;
 mod special_actions;
 pub use special_actions::{SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP};

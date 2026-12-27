@@ -5432,6 +5432,18 @@ def test_a_card_to_put_back_on_top_is_queued_where_xmage_asks_for_it(
     assert xmage_optional.optional_pick(exporter, name) == (False, queue)
 
 
+def test_champion_asks_whether_to_exile_and_then_which_permanent() -> None:
+    name = "Made-Up Champion"
+    ability = {
+        "index": "Own 0",
+        "kind": "Triggered",
+        "instructions": [{"kind": "Champion"}],
+    }
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+    assert xmage_optional.optional_pick(exporter, name) == (True, "setChoice")
+
+
 def test_a_card_exiled_from_a_graveyard_is_a_choice_unless_another_is_open() -> None:
     name = "Made-Up Warden"
     instructions = [

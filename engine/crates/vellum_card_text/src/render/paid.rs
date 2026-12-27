@@ -667,7 +667,8 @@ impl Ctx {
     }
 }
 
-/// What a cost beholds ([`CostPart::Behold`]), read through text changes: "a Dragon".
+/// What a cost beholds ([`CostPart::Behold`]) or champion exiles, read through text changes: "a
+/// Dragon".
 pub fn render_beheld(quality: Filter, words: &Words) -> String {
     let mut ctx = Ctx {
         words: *words,

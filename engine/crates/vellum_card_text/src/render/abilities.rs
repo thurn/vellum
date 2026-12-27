@@ -20,6 +20,8 @@ use crate::index::GrantIx;
 use crate::prelude::{exists, this_card_in_graveyard};
 use crate::trigger::{Subject, TriggerEvent};
 mod backup;
+mod champion;
+pub(super) use champion::champion_label;
 mod commander;
 mod companion;
 pub(super) mod counters;

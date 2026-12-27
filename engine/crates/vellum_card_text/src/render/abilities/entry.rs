@@ -83,6 +83,7 @@ impl Ctx {
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Unsuspect(_)

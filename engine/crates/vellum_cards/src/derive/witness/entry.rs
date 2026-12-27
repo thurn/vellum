@@ -1,6 +1,6 @@
 //! Witnesses for the choices a creature makes as it enters or as its enters trigger resolves:
 //! devour's and exploit's sacrifices, amplify's reveal, a creature entering after it for
-//! evolve, and the creatures soulbond may pair it with.
+//! evolve, the creatures soulbond may pair it with, and the permanent champion exiles.
 
 use vellum_card::{Amount, EntryAction, KeywordEffect, Node, Rewrite, Types};
 use vellum_engine::card::{Behavior, CardDef, Effect};
@@ -210,6 +210,36 @@ pub(super) fn evolve_openings(def: &'static CardDef) -> Vec<Opening> {
         out.push(opening);
     }
     out
+}
+
+/// Champion with one changeling (CR 702.73a) of player 0's, which every champion card may exile,
+/// beside a creature that no quality but "creature" accepts, so that exiling it or not is told
+/// apart, and what may be exiled is seen.
+const CHANGELING_AND_ANOTHER: Witness = Witness {
+    words: "with a changeling and another creature",
+    mine: &[
+        Permanent::new(names::WOODLAND_CHANGELING),
+        Permanent::new(props::VANILLA.card),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// The witnesses of `def`'s champion ability ([`vellum_card::Ability::champion`]). The starting
+/// positions already give it nothing to exile.
+pub(super) fn champion_witnesses(def: &CardDef) -> &'static [&'static Witness] {
+    let champions = (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .any(vellum_card::Ability::is_champion);
+    if champions {
+        &[&CHANGELING_AND_ANOTHER]
+    } else {
+        &[]
+    }
 }
 
 /// The witnesses of `def`'s soulbond abilities ([`vellum_card::Ability::soulbond`]): one and
