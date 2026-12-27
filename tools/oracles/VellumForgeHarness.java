@@ -6209,7 +6209,11 @@ public final class VellumForgeHarness {
             }
             // "Put them back in any order": Vellum picks from the top down, and Forge moves each
             // onto the last, so its list runs from the bottom up.
-            if (source != null && source.getApi() == ApiType.RearrangeTopOfLibrary && cards.size() > 1) {
+            boolean topOfLibrary = source != null && (
+                    source.getApi() == ApiType.RearrangeTopOfLibrary
+                    || (destination == ZoneType.Library && source.getApi() == ApiType.ChangeZone
+                        && "0".equals(source.getParamOrDefault("LibraryPosition", "0"))));
+            if (topOfLibrary && cards.size() > 1) {
                 List<Card> rest = new ArrayList<>(cards);
                 List<Card> topDown = new ArrayList<>();
                 while (rest.size() > 1) {

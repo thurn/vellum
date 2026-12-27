@@ -504,7 +504,8 @@ impl Ctx {
             owners(plural, "library")
         };
         match position {
-            LibraryPosition::Top => {
+            // The rules let the owner order the cards even when the card does not say so.
+            LibraryPosition::Top | LibraryPosition::TopOwnerOrder => {
                 vec![self.acts(("put", "puts"), objects, &format!(" on top of {library}"))]
             }
             LibraryPosition::TopAnyOrder => vec![self.acts(

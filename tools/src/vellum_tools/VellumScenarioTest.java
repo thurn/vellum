@@ -917,7 +917,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             if (effectsMap.size() > 1 && !named) {
                 List<String> keys = new ArrayList<>(effectsMap.keySet());
                 long sources = keys.stream().map(key -> objectsMap.get(key).getName()).distinct().count();
-                if (sources == 1) {
+                if (sources == 1 || effectsMap.values().stream().allMatch(
+                        text -> text.endsWith(" enters tapped.") || text.endsWith(" enter tapped."))) {
                     return 0;
                 }
                 // The order of two effects that both only tap an entering land changes

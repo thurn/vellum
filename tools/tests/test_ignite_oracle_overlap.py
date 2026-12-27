@@ -187,6 +187,28 @@ def test_a_large_random_batch_is_played_in_chunks(
     assert sorted(line["check"] for line in lines) == sorted(names)
 
 
+def test_a_database_fault_leaves_only_the_affected_engine_incomplete(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, results = random_scenarios(monkeypatch, tmp_path, 2, set())
+    problem = "XMage could not load its card database"
+
+    def unavailable(*_args: object) -> dict[str, object]:
+        raise oracles.StepFailed(problem)
+
+    monkeypatch.setattr(oracles, "check_xmage", unavailable)
+    names = [f"oracle-generated:7/{engine}" for engine in oracle.ENGINES]
+    oracle.run_checks("oracle-generated", names, tmp_path, results)
+    verdicts = [json.loads(text) for text in results.read_text().splitlines()]
+    lines = {line["check"]: line for line in verdicts}
+    assert lines[names[0]] == {
+        "check": names[0],
+        "outcome": "incomplete",
+        "message": problem,
+    }
+    assert lines[names[1]]["outcome"] == "pass"
+
+
 def test_a_seed_that_panics_the_engine_fails_alone(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

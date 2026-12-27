@@ -45,8 +45,11 @@ class Surveil:
         ]
 
 
-def only_reorders(cards: Cards, source: str) -> bool:
-    """Whether resolving `source` looks at cards and puts them all back in an order."""
+def orders_library_top(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` puts cards back on top in the order chosen by their owner."""
+    move = cards.instruction(source, "PutIntoLibrary")
+    if move is not None and move.get("rest") == "TopOwnerOrder":
+        return True
     dig = cards.instruction(source, "Dig")
     return (
         dig is not None

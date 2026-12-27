@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Plow Under put two lands on top of the same library in a fixed order.
+  Its definition used the single-card placement, which never asks the owner
+  to arrange the cards. It now uses the placement that asks each owner to
+  order their own lands under CR 401.4. The card's scenario checks that the
+  opponent chooses which land goes on top.
+
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the
   card's color can change a power, and the engine then read the next player's

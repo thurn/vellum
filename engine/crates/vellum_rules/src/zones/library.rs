@@ -572,7 +572,9 @@ pub(crate) fn put_instruction<L: Layout>(
         LibraryPosition::FromTop(n) => Place::UnderTop(n - 1),
         LibraryPosition::TopOrBottom => return put_at_owners_choice(run, objects, 1),
         LibraryPosition::FromTopOrBottom(n) => return put_at_owners_choice(run, objects, n),
-        LibraryPosition::TopAnyOrder => return put_in_any_order(run, objects, Place::Top),
+        LibraryPosition::TopAnyOrder | LibraryPosition::TopOwnerOrder => {
+            return put_in_any_order(run, objects, Place::Top);
+        }
         LibraryPosition::BottomAnyOrder => return put_in_any_order(run, objects, Place::Bottom),
     };
     Ok(zones::put_instruction(run, objects, Zone::Library, place)?)
@@ -623,15 +625,12 @@ fn put_at_owners_choice<L: Layout>(
     Ok(run.now_in(objects, Zone::Library))
 }
 
-/// [`LibraryPosition::TopAnyOrder`] and [`LibraryPosition::BottomAnyOrder`]: the cards go to
-/// their owners' libraries at `place` in one batch, and then each owner, in turn order,
-/// arranges their own there
+/// Moves the cards to `place` in one batch. Each owner arranges their cards in turn order
 /// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two or
 /// more cards in a specific position in a library at the same time, the owner of those cards
 /// may arrange them in any order. That library's owner doesn't reveal the order in which the
-/// cards go into the library." A card already in its library is moved within it. A card of a
-/// shared library has no owner, and the player who performs the instruction arranges it. The
-/// outcome is the cards that are in a library.
+/// cards go into the library." The player performing the instruction arranges cards of a
+/// shared library. The outcome is the cards in a library.
 #[cold]
 #[inline(never)]
 fn put_in_any_order<L: Layout>(

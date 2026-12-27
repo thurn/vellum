@@ -153,6 +153,7 @@ impl Effect {
                     LibraryPosition::TopOrBottom
                     | LibraryPosition::FromTopOrBottom(_)
                     | LibraryPosition::TopAnyOrder
+                    | LibraryPosition::TopOwnerOrder
                     | LibraryPosition::BottomAnyOrder,
                 ..
             } => true,
