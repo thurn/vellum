@@ -22,6 +22,16 @@
     ],
     "extra": []
   },
+  "Chimeric Staff": {
+    "reason": "wording",
+    "note": "Becoming an X/X Construct artifact creature is setting base power and toughness to X/X while becoming an artifact creature and a Construct, which the renderer says in three parts.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
+  },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",
@@ -29,6 +39,14 @@
     "extra": [
       "among"
     ]
+  },
+  "Cryoclasm": {
+    "reason": "wording",
+    "note": "The permanent the renderer names is the targeted Plains or Island, which the card calls that land.",
+    "missing": [
+      "land"
+    ],
+    "extra": []
   },
   "Currency Converter": {
     "reason": "wording",
@@ -191,6 +209,17 @@
       "value"
     ],
     "extra": []
+  },
+  "March of the Machines": {
+    "reason": "wording",
+    "note": "A noncreature artifact that is an artifact creature keeps its other types (the card's 2004 ruling), and its given power and toughness are base values.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "type"
+    ]
   },
   "Master's Guide-Mural // Master's Manufactory": {
     "reason": "wording",
