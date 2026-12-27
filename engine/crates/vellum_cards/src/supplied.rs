@@ -17,6 +17,12 @@ fn supplied() {
     supply(&POOL);
 }
 
+/// Runs `vellum_scenario` with this registry available to every command.
+pub fn scenario_command() -> std::process::ExitCode {
+    supplied();
+    vellum_card_checks::scenario_command()
+}
+
 /// The scenarios generated from a card's definition.
 pub mod derive {
     use vellum_card_checks::derive;

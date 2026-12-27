@@ -11,6 +11,12 @@ pub mod library;
 pub mod mutation;
 pub mod scenario_names;
 
+// Only the executable calls the command. Integration tests run that executable.
+#[cfg(not(test))]
+mod command;
+#[cfg(not(test))]
+pub use command::scenario_command;
+
 pub(crate) use vellum_card_names::names;
 pub(crate) use vellum_card_shared::{props, tokens};
 

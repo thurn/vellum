@@ -22,8 +22,6 @@ vellum_card = { path = "../vellum_card" }
 # The scenario generator, the rules library's scenarios and the checks that play them, whose
 # sources are in this directory (its manifest says why it is a crate of its own).
 vellum_card_checks = { path = "../vellum_card_checks", optional = true }
-# The rules text that `vellum_scenario render` prints and the tests compare.
-vellum_card_text = { path = "../vellum_card_text", optional = true }
 # The card names and the fixed decklists, re-exported here.
 vellum_card_names = { path = "../vellum_card_names" }
 # The tokens and props card files share, re-exported here.
@@ -31,8 +29,6 @@ vellum_card_shared = { path = "../vellum_card_shared" }
 vellum_engine = { path = "../vellum_engine" }
 # The integration tests read what a game tracks.
 vellum_kernel = { path = "../vellum_kernel", optional = true }
-# The scenario program prints what it finds as JSON.
-serde_json = { version = "1", optional = true }
 # Behind the `scenarios` feature: the scenarios' value types, all a card file's
 # scenarios name, and the runner, for the dump binary and the tests.
 vellum_scenario = { path = "../vellum_scenario", optional = true }
@@ -98,6 +94,8 @@ cards_2026_q4 = { path = "../../cards/cards_2026_q4" }
 vellum_card_build = { path = "../vellum_card_build" }
 
 [dev-dependencies]
+# Integration tests read the scenario program's JSON output.
+serde_json = "1"
 # Opens repository files and records each read, so Ignite reruns the tests when one changes.
 vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this
@@ -113,11 +111,9 @@ vellum_exhaust = { path = "../vellum_exhaust" }
 # Tests and tools turn it on; the app never does.
 scenarios = [
     "dep:vellum_card_checks",
-    "dep:vellum_card_text",
     "dep:vellum_kernel",
     "dep:vellum_scenario",
     "dep:vellum_scenario_types",
-    "dep:serde_json",
     "cards_1993/scenarios",
     "cards_1994/scenarios",
     "cards_1995/scenarios",

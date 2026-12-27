@@ -5,50 +5,45 @@
 //! "text": ..}]}`, which `just card render` reads.
 //!
 //! `vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
-//! writes every card's scenarios as JSON lines, one scenario per line, to PATH or to standard
-//! output, for the oracle exporters (architecture §17.2). The scenarios are each card's own and
-//! its rules library entries', those of the scenarios generated for each card built from
-//! library effects ([`vellum_cards::derive`]) that are exported to the oracles
-//! ([`vellum_cards::mutation::witnesses_among`]), and the generated scenarios
-//! ([`vellum_cards::generate`]) of the N seeds from S on (S is 1 by default; N is 0, so none,
-//! by default). A seed whose script the runner refuses gives no scenario. A card complete from
-//! the card store, which has no file, gets its generated scenarios only when a `--card` names
-//! it: there are hundreds, and no sweep plays them all. When a `--card` names cards, only
-//! their generated scenarios are made, so another card can't crash the dump. The lines are sorted by card, then by
-//! scenario name, and are the same however many threads write them: one per core, or as many
-//! as Ignite grants while it runs (`IGNITE_CORES_FILE`, `IGNITE_CORES`). `--names FILE` writes only the scenarios FILE names, one
-//! `CARD / SCENARIO` per line, and `--cards FILE` writes only the scenarios of the cards FILE
-//! names, one `CARD` per line; both skip generating derived scenarios, choosing witnesses, and
-//! generating random seeds for cards they do not select. `--page OFFSET SIZE` takes a page of
-//! sorted card names and appends `# ROWS MORE` with the scenario count and a boolean indicating
-//! whether another page follows. This lets the nightly listing resume at a card boundary. It lives
-//! here rather than in `vellum_scenario` because it needs the cards, and the cards depend on
-//! that crate.
+//! Write one JSON line per scenario to PATH or stdout for the oracle exporters (§17.2).
+//! Include written and rules library scenarios, generated witnesses from [`crate::derive`]
+//! selected by [`crate::mutation::witnesses_among`], and [`crate::generate`]'s N seeds from S
+//! (defaults 0 and 1). Skip seeds whose scripts the runner refuses.
+//!
+//! `--card` limits witness generation to named cards, including those complete from the
+//! store, which otherwise get no witnesses. This keeps an unrelated draft from breaking a
+//! scoped dump. `--names` selects one `CARD / SCENARIO` per line and `--cards` one `CARD`
+//! per line. Both skip generation and witness selection for cards they exclude.
+//!
+//! Lines sort by card and scenario name regardless of the core grant (`IGNITE_CORES_FILE`,
+//! `IGNITE_CORES`). `--page OFFSET SIZE` takes a page of sorted card names and appends
+//! `# ROWS MORE` with the scenario count and whether another page follows, so the nightly
+//! listing can resume at a card boundary.
 //!
 //! `vellum_scenario run --card NAME`: plays one card's scenarios in the strict runner
 //! ([`vellum_scenario::run`]), for `just card check`: the hand-written ones of its file, those of
 //! the rules library's entries it is listed under, and the ones generated for it. It
 //! prints a line per scenario and a count of each kind, and exits 1 when any fails, a
 //! generated run could not be played or a scenario names a card it may not
-//! ([`vellum_cards::scenario_names`]), and 2 when no card has that name.
+//! ([`crate::scenario_names`]), and 2 when no card has that name.
 //!
 //! `vellum_scenario check [--card NAME]...`: runs each named card's check
-//! ([`vellum_cards::card_check`]), or that of each card named on a line of standard input when
+//! ([`crate::card_check`]), or that of each card named on a line of standard input when
 //! no `--card` names one, the cards and each card's scenarios and mutants shared among as many
 //! threads as `IGNITE_CORES` grants, and prints and flushes one JSON object per
 //! card and line as each card finishes, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
-//! [..]}` ([`vellum_cards::card_check::Findings`]), for the
+//! [..]}` ([`crate::card_check::Findings`]), for the
 //! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
-//! both lists are empty. The name [`vellum_cards::card_check::LIBRARY`] runs the check of the
+//! both lists are empty. The name [`crate::card_check::LIBRARY`] runs the check of the
 //! rules library's scenarios that no card's check plays, and
-//! [`vellum_cards::card_check::NAMES`] checks which cards every hand-written scenario names
-//! ([`vellum_cards::scenario_names::hand_written_problems`]) and plays none. A name no built card has, or a check
+//! [`crate::card_check::NAMES`] checks which cards every hand-written scenario names
+//! ([`crate::scenario_names::hand_written_problems`]) and plays none. A name no built card has, or a check
 //! that panics, is a failure of that card. It exits 1 when any card fails.
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
 //! "interaction": [..], "digest": HASH}`, in the order of the card files: the cards the
 //! hand-written scenarios its check plays list as `interaction`, and a hash of what decides its
-//! generated scenarios ([`vellum_cards::derive::plan`]), which are not played. The few cards
+//! generated scenarios ([`crate::derive::plan`]), which are not played. The few cards
 //! that need play to say what decides them get the hash of the scenarios, whose `interaction`
 //! cards are listed too. The `card-scenarios` family puts the hash in each check's digest, so an
 //! edit to one card file reruns only the checks whose sources it changed.
@@ -65,20 +60,17 @@
 //! `vellum_scenario same FILE` reads a JSON list of `{"card", "ability", "audited"}` from FILE and
 //! prints one JSON line for each with `"same"` added: whether the ability at index `ability` of
 //! `card`'s first face has the same value as the first ability of `audited`'s
-//! ([`vellum_cards::agree`]). Each line also holds both abilities as `Debug` prints them, under
+//! ([`crate::agree`]). Each line also holds both abilities as `Debug` prints them, under
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
-#[path = "vellum_scenario/selectors.rs"]
 mod selectors;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::process::ExitCode;
 
+use crate::{crew::Crew, derive, generate};
 use selectors::{Cards, Page, PageStream, take_lines_flag, write_pages};
-
-use vellum_cards::crew::Crew;
-use vellum_cards::{derive, generate};
 use vellum_engine::CardTable;
 use vellum_scenario::Scenario;
 
@@ -95,7 +87,8 @@ fn usage() -> ExitCode {
     ExitCode::from(2)
 }
 
-fn main() -> ExitCode {
+/// Runs the scenario command against the supplied card registry.
+pub fn scenario_command() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "render") {
         return render(&args[1..]);
@@ -264,16 +257,16 @@ fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> st
     } else {
         Vec::new()
     };
-    let mut cards = vellum_cards::scenarios().to_vec();
+    let mut cards = crate::scenarios().to_vec();
     // The rules library's entries' scenarios, each as its card's.
-    for (card, of_entry) in vellum_cards::library::by_card() {
+    for (card, of_entry) in crate::library::by_card() {
         cards.push((card, of_entry));
     }
     // The generated scenarios of the cards built from library effects, and of the named
     // cards complete from the store, each as its card's. A dump for named cards or a scoped
     // selection generates only the cards it will keep, so it skips unrelated cards and a draft
     // it was not asked for can't make it crash.
-    let defs: Vec<_> = vellum_cards::CARDS
+    let defs: Vec<_> = crate::CARDS
         .cards()
         .iter()
         .copied()
@@ -287,7 +280,7 @@ fn dump_lines(dump: &Dump, write: impl FnMut(&str) -> std::io::Result<()>) -> st
         report("generated scenarios for", derived.len(), defs.len());
     }
     derived.retain(|(_, scenarios)| !scenarios.is_empty());
-    for &def in vellum_cards::CARDS.from_store() {
+    for &def in crate::CARDS.from_store() {
         if dump.named.contains(def.name) && dump.wants_card(def.name) {
             derived.push((def, derive::for_card(def).scenarios.leak()));
         }
@@ -323,7 +316,7 @@ fn write_wanted(
                     scope.spawn(move || {
                         part.iter()
                             .map(|&(card, scenario)| {
-                                vellum_scenario::entry_json(&vellum_cards::CARDS, card, scenario)
+                                vellum_scenario::entry_json(&crate::CARDS, card, scenario)
                             })
                             .collect()
                     })
@@ -360,7 +353,7 @@ fn cores() -> usize {
 }
 
 /// Each card's generated scenarios that are exported to the oracles
-/// ([`vellum_cards::mutation::witnesses_among`]), in the order of `derived`, the cards shared
+/// ([`crate::mutation::witnesses_among`]), in the order of `derived`, the cards shared
 /// among threads.
 fn witnesses_of(
     derived: &[(&'static vellum_card::CardDef, &[Scenario])],
@@ -368,7 +361,7 @@ fn witnesses_of(
     let mut chosen = Vec::with_capacity(derived.len());
     for part in derived.chunks(REPORTED) {
         chosen.extend(crew().map(part, |&(def, generated)| {
-            let names = vellum_cards::mutation::witnesses_among(def, generated);
+            let names = crate::mutation::witnesses_among(def, generated);
             let kept = generated
                 .iter()
                 .filter(|s| names.contains(&s.name))
@@ -396,7 +389,7 @@ fn report(done: &str, cards: usize, of: usize) {
 /// The card called `name`: by Vellum's name, or by the card store's, which names a double-faced
 /// card "Front // Back" where Vellum names it by its front face (CR 712.6a).
 fn find(name: &str) -> Option<&'static vellum_card::CardDef> {
-    find_in(&vellum_cards::CARDS, name)
+    find_in(&crate::CARDS, name)
 }
 
 fn find_in(table: &CardTable, name: &str) -> Option<&'static vellum_card::CardDef> {
@@ -411,8 +404,8 @@ fn run_card(name: &str) -> ExitCode {
         return ExitCode::from(2);
     };
     let written: Vec<&Scenario> =
-        std::iter::once((def.name, vellum_cards::written_scenarios_for(def.name)))
-            .chain(vellum_cards::library::by_card())
+        std::iter::once((def.name, crate::written_scenarios_for(def.name)))
+            .chain(crate::library::by_card())
             .filter(|&(card, _)| card == def.name)
             .flat_map(|(_, scenarios)| scenarios)
             .collect();
@@ -424,7 +417,7 @@ fn run_card(name: &str) -> ExitCode {
             .flat_map(|d| &d.scenarios)
             .map(|s| ("generated", s)),
     ) {
-        match vellum_scenario::run(&vellum_cards::CARDS, scenario) {
+        match vellum_scenario::run(&crate::CARDS, scenario) {
             Ok(()) => println!("pass {kind}: {}", scenario.name),
             Err(e) => {
                 failed += 1;
@@ -436,7 +429,7 @@ fn run_card(name: &str) -> ExitCode {
     for why in unplayable {
         println!("fail generated: a run could not be played: {why}");
     }
-    let naming = vellum_cards::scenario_names::problems(
+    let naming = crate::scenario_names::problems(
         def.name,
         written
             .iter()
@@ -501,14 +494,19 @@ fn check_cards(names: &[String]) -> ExitCode {
 /// Each card file's `sources` line, the cards shared among threads.
 fn sources() -> ExitCode {
     let mut library_by_card: BTreeMap<&'static str, Vec<&'static [Scenario]>> = BTreeMap::new();
-    for (card, scenarios) in vellum_cards::library::by_card() {
+    for (card, scenarios) in crate::library::by_card() {
         library_by_card.entry(card).or_default().push(scenarios);
     }
     let out = std::io::stdout();
     let mut out = std::io::BufWriter::new(out.lock());
-    for line in crew().map(vellum_cards::CARDS.cards(), |&def| {
+    // The registry lists scenarios in card order. Look up each definition by name once
+    // instead of scanning the scenario table for each card.
+    for line in crew().map(crate::scenarios(), |&(name, written)| {
+        let def = crate::CARDS
+            .get(name)
+            .expect("one definition per card file");
         // `check` plays the scenarios again with the engine checks this skips.
-        vellum_scenario::without_engine_checks(|| sources_of(def, &library_by_card))
+        vellum_scenario::without_engine_checks(|| sources_of(def, written, &library_by_card))
     }) {
         use std::io::Write as _;
         if writeln!(out, "{line}").is_err() {
@@ -523,6 +521,7 @@ fn sources() -> ExitCode {
 /// ([`derive::plan`]), or of the scenarios themselves for a card that has no plan.
 fn sources_of(
     def: &'static vellum_card::CardDef,
+    written: &[Scenario],
     library_by_card: &BTreeMap<&'static str, Vec<&'static [Scenario]>>,
 ) -> String {
     let plan = derive::plan(def);
@@ -530,7 +529,7 @@ fn sources_of(
         Some(_) => Vec::new(),
         None => derive_card(def).map_or_default(|d| d.scenarios),
     };
-    let mut interaction: Vec<&str> = vellum_cards::written_scenarios_for(def.name)
+    let mut interaction: Vec<&str> = written
         .iter()
         .chain(
             library_by_card
@@ -569,8 +568,8 @@ fn sources_of(
 }
 
 /// What the check of the card called `name` found, a panic among it.
-fn check_card(name: &str, crew: &Crew) -> vellum_cards::card_check::Findings {
-    use vellum_cards::card_check::{self, Findings};
+fn check_card(name: &str, crew: &Crew) -> crate::card_check::Findings {
+    use crate::card_check::{self, Findings};
 
     let failed = |failures| Findings {
         failures,
@@ -579,7 +578,7 @@ fn check_card(name: &str, crew: &Crew) -> vellum_cards::card_check::Findings {
     let check: Box<dyn Fn() -> Findings> = if name == card_check::LIBRARY {
         Box::new(move || failed(card_check::library()))
     } else if name == card_check::NAMES {
-        Box::new(move || failed(vellum_cards::scenario_names::hand_written_problems()))
+        Box::new(move || failed(crate::scenario_names::hand_written_problems()))
     } else if let Some(def) = find(name) {
         Box::new(move || card_check::check(def, crew))
     } else {
@@ -618,8 +617,8 @@ fn generated_cards(names: &[String]) -> ExitCode {
 
 /// Prints one card's mutation report; false when its generated runs could not be played.
 fn generated_card(def: &'static vellum_card::CardDef) -> bool {
-    let written = vellum_cards::written_scenarios_for(def.name).len()
-        + vellum_cards::library::by_card()
+    let written = crate::written_scenarios_for(def.name).len()
+        + crate::library::by_card()
             .filter(|&(card, _)| card == def.name)
             .map(|(_, scenarios)| scenarios.len())
             .sum::<usize>();
@@ -637,8 +636,8 @@ fn generated_card(def: &'static vellum_card::CardDef) -> bool {
     } else {
         (&[][..], 0)
     };
-    let report = vellum_cards::mutation::generated(def, scenarios, &crew());
-    let exported = vellum_cards::mutation::witnesses_among(def, scenarios).len();
+    let report = crate::mutation::generated(def, scenarios, &crew());
+    let exported = crate::mutation::witnesses_among(def, scenarios).len();
     println!(
         "{}",
         serde_json::json!({
@@ -680,7 +679,7 @@ fn same(file: &str) -> ExitCode {
             eprintln!("vellum_scenario: no built card for {pair}");
             return ExitCode::from(2);
         };
-        let Some(compared) = vellum_cards::agree::compare(def, index, checked) else {
+        let Some(compared) = crate::agree::compare(def, index, checked) else {
             eprintln!("vellum_scenario: no such ability: {pair}");
             return ExitCode::from(2);
         };
@@ -694,7 +693,7 @@ fn same(file: &str) -> ExitCode {
 }
 
 fn inventory() -> ExitCode {
-    let table = &vellum_cards::CARDS;
+    let table = &crate::CARDS;
     let cards: Vec<_> = table
         .cards()
         .iter()
@@ -723,13 +722,13 @@ fn render(args: &[String]) -> ExitCode {
             eprintln!("vellum_scenario: could not read card names from stdin");
             return ExitCode::FAILURE;
         };
-        let table = CardTable::new(vellum_cards::CARDS.cards());
+        let table = CardTable::new(crate::CARDS.cards());
         names
             .iter()
             .filter_map(|name| find_in(&table, name))
             .collect()
     } else if names.is_empty() {
-        vellum_cards::CARDS.cards().to_vec()
+        crate::CARDS.cards().to_vec()
     } else {
         let mut defs = Vec::new();
         for name in names {

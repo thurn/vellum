@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use vellum_scenario::Scenario;
 
 use super::{Dump, REPORTED, crew, report, usage, witnesses_of, write_wanted};
-use vellum_cards::{derive, generate};
+use crate::{derive, generate};
 
 pub(super) struct Cards<'a> {
     exact: BTreeSet<&'a str>,
@@ -83,7 +83,7 @@ pub(super) fn take_lines_flag<T: FromIterator<String>>(
 /// All card names in the union of the dump's sources that match `dump`'s card filters,
 /// sorted in exact name order.
 pub(super) fn all_card_names(dump: &Dump<'_>) -> Vec<&'static str> {
-    let table = &vellum_cards::CARDS;
+    let table = &crate::CARDS;
     let names: BTreeSet<_> = table
         .cards()
         .iter()
@@ -94,9 +94,9 @@ pub(super) fn all_card_names(dump: &Dump<'_>) -> Vec<&'static str> {
                 .filter(|def| dump.named.contains(def.name)),
         )
         .map(|def| def.name)
-        .chain(vellum_cards::scenarios().iter().map(|&(card, _)| card))
-        .chain(vellum_cards::library::by_card().map(|(card, _)| card))
-        .chain([vellum_cards::generate::CARD])
+        .chain(crate::scenarios().iter().map(|&(card, _)| card))
+        .chain(crate::library::by_card().map(|(card, _)| card))
+        .chain([crate::generate::CARD])
         .filter(|card| dump.wants_card(card))
         .collect();
     names.into_iter().collect()
@@ -162,21 +162,21 @@ pub(super) fn write_pages(
         return out.flush();
     }
     let mut static_scenarios: BTreeMap<&'static str, Vec<&'static [Scenario]>> = BTreeMap::new();
-    for &(card, scenarios) in vellum_cards::scenarios() {
+    for &(card, scenarios) in crate::scenarios() {
         static_scenarios.entry(card).or_default().push(scenarios);
     }
-    for (card, of_entry) in vellum_cards::library::by_card() {
+    for (card, of_entry) in crate::library::by_card() {
         static_scenarios.entry(card).or_default().push(of_entry);
     }
     let mut card_defs: BTreeMap<&'static str, Vec<&'static vellum_card::CardDef>> = BTreeMap::new();
-    for &def in vellum_cards::CARDS.cards() {
+    for &def in crate::CARDS.cards() {
         if dump.named.is_empty() || dump.named.contains(def.name) {
             card_defs.entry(def.name).or_default().push(def);
         }
     }
     let mut store_defs: BTreeMap<&'static str, Vec<&'static vellum_card::CardDef>> =
         BTreeMap::new();
-    for &def in vellum_cards::CARDS.from_store() {
+    for &def in crate::CARDS.from_store() {
         if dump.named.contains(def.name) {
             store_defs.entry(def.name).or_default().push(def);
         }
