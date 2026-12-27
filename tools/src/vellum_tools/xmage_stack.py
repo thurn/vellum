@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .xmage_java import java_string
+from .xmage_java import java_string, spell_cast
 from .xmage_trace import Position
 
 if TYPE_CHECKING:
@@ -29,16 +29,24 @@ def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
         return
     seat = exporter.actions[exporter.index].get("player")
     objects = [(item["name"], item["spell"]) for item in p.stack]
+    cleared = False
+    reused = False
     for i in range(exporter.index - 1, -1, -1):
         q, action = exporter.trace[i], exporter.actions[i]
         if (q.turn, q.step) != (p.turn, p.step):
             return
         if action["action"] in _COMMANDS and action.get("player") == seat:
             return
+        if not q.stack:
+            cleared = True
+        elif cleared and [(item["name"], item["spell"]) for item in q.stack] == objects:
+            reused = True
         if q.stack and [(item["name"], item["spell"]) for item in q.stack] != objects:
             break
     else:
         return
+    if reused:
+        exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     spells = sum(1 for item in p.stack if item["spell"])
     top = java_string(cast(str, p.stack[-1]["name"]))
     exporter.emit(
@@ -58,3 +66,45 @@ def ward_triggers(cards: Cards, p: Position) -> list[Json]:
         and cards.has_ward(cast(str, item["name"]))
         and any(other["controller"] != item["controller"] for other in p.stack)
     ]
+
+
+def resolve_cast_after_choice(
+    exporter: Exporter, before: Position, after: Position
+) -> None:
+    """Pass to let the response resolve if Vellum is already back at the
+    underlying stack. XMage must see the response on top before passing."""
+    if (
+        before.kept is None
+        and (before.turn, before.step) == (after.turn, after.step)
+        and after.kind == "Priority"
+        and after.decider is not None
+        and after.stack
+        and before.stack[:-1] == after.stack
+        and before.spell_on_top() is not None
+    ):
+        who = exporter.player(after.decider)
+        name = java_string(cast(str, before.spell_on_top()))
+        exporter.emit(f"resolveSpell({exporter.at(after)}, {who}, {name});")
+
+
+def resolve_cast_without_choice(
+    exporter: Exporter, action: Json, before: Position, after: Position
+) -> None:
+    """Pass to let a response cast with no choices resolve if Vellum is
+    already back at the underlying stack."""
+    if (
+        (before.turn, before.step) == (after.turn, after.step)
+        and after.kind == "Priority"
+        and after.decider is not None
+        and before.stack
+        and before.stack == after.stack
+    ):
+        who = exporter.player(after.decider)
+        card = cast(str, action["card"])
+        face = cast(int, action["face"])
+        chosen = spell_cast(
+            exporter.cards, card, face, before.supported_castings(action)
+        )
+        exporter.emit(
+            f"resolveSpell({exporter.at(after)}, {who}, {java_string(chosen.name)});"
+        )

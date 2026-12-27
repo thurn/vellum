@@ -56,6 +56,12 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         # XMage would run this at an earlier priority before the object finished resolving
         # (including when the other player tapped a mana source and reset priority).
         exporter.emit(p.stack_wait(exporter.at(p), who))
+        exporter.assert_stack = (who, p.stack)
+    elif p.stack and exporter.assert_stack != (who, p.stack):
+        # An earlier action in this step (such as resolveTop followed by Cast) may have given
+        # `who` priority while an earlier object was still on the stack.
+        exporter.emit(p.stack_wait(exporter.at(p), who))
+        exporter.assert_stack = (who, p.stack)
     exporter.resolver = None
     exporter.resolved_spell = None
     exporter.emit(

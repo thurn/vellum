@@ -8173,13 +8173,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "God-Eternal Kefnet",
-    "scenario": "The revealed sorcery can be copied after it is discarded",
-    "gap": "XMage asks to cast the copy during the draw in GodEternalKefnetDrawCardReplacementEffect.replaceEvent. The script has to discard the two cards from Faithless Looting before it answers the cast offer, so XMage leaves 54 actions unplayed.",
-    "failure": "Player PlayerA must have 0 actions but found 54"
-  },
-  {
-    "oracle": "xmage",
     "card": "Domri, Chaos Bringer",
     "scenario": "a creature spell Domri's mana paid for has haste without the counter",
     "gap": "XMage asks for red or green as a yes-or-no question. The script answers with a choice of mana color, which that question never reads, so the mana's color and every later answer are not the scripted ones."
