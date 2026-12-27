@@ -198,10 +198,11 @@ by repeating this procedure and recording the new shares here.
 
 - `lucca_steps` prints the same line per pairing, and one for Dandân, from a
   native run. The gate does not build it: linking a benchmark program optimizes
-  the whole engine again, for several CPU-minutes. It also prints the share of the steps each search phase
-  took. `-- --reference` searches the 72 pairing decisions at `DEEP_WORK` on
-  every core with no miniature and prints each line's largest gap from it;
-  `--work`, `--pimc` and `--scoring` try other settings.
+  the whole engine again, for several CPU-minutes. It also prints the share of
+  the steps each search phase took. `-- --reference` searches the 72 pairing
+  decisions at `DEEP_WORK` on every core with no miniature and prints each
+  line's largest gap from it; `--work`, `--pimc` and `--scoring` try other
+  settings.
 
 - `lucca_timing` (Criterion) and `lucca_abba` time the same decisions.
 

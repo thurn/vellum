@@ -353,7 +353,9 @@ def test_static_count_benchmarks_build_without_openssl() -> None:
         and not {"lib", "custom-build"} & set(unit["target"]["kind"])
     }
     assert linked == {"lucca_counts"}
-    assert not {"vellum_scenario", "vellum_card_checks", "vellum_card_mutants"} & packages
+    assert (
+        not {"vellum_scenario", "vellum_card_checks", "vellum_card_mutants"} & packages
+    )
 
 
 def test_a_product_of_one_program_compiles_nothing_only_the_other_needs() -> None:

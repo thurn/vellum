@@ -294,7 +294,10 @@ def test_the_calibrated_gate_builds_once_then_measures_in_order(
     ) -> tuple[int, str]:
         assert name == bench.GATE_NAME and key is None
         assert cargo[cargo.index("-p") + 1] == "vellum_bench"
-        assert body.count("cargo bench") == 1 and f"count_jobs={bench.count_jobs()}" in body
+        assert (
+            body.count("cargo bench") == 1
+            and f"count_jobs={bench.count_jobs()}" in body
+        )
         assert (
             body.index("build:")
             < body.index(shlex.join(cargo))
