@@ -105,7 +105,9 @@ impl Ctx {
         condition: Condition,
         previous: Option<&Effect>,
     ) -> Option<(SpecIx, String)> {
-        let asks = self.wording.is_some_and(|wording| wording.asks_if_destroyed());
+        let asks = self
+            .wording
+            .is_some_and(|wording| wording.asks_if_destroyed());
         if condition != Condition::Did || !asks {
             return None;
         }
