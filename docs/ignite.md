@@ -3996,8 +3996,8 @@ was short.
 
 The first recheck of a landing also builds what the later ones find built, so
 its time alone rules no turn out once its checks have begun, unless a check has
-to run on `staging` as well. On December 27, 2026 a landing's first recheck
-was ended after 243 seconds and none of the checks of its second one began. Its
+to run on `staging` as well. On December 27, 2026 a landing's first recheck was
+ended after 243 seconds and none of the checks of its second one began. Its
 third pass was refused a turn for those 243 seconds, and the landing took eight
 passes and 226 minutes. It would now have its turn in the third pass, which
 still ends after 4 minutes.
@@ -4041,14 +4041,14 @@ fleet to judge the check.
 
 A landing by verdict takes no turn when its next recheck needs more than 4
 minutes. That is the time that the checks it still has to run last took on the
-replay, plus the time of those it first runs on `staging`. It then rechecks without the lease, takes the
-lease only for its push, and lands in a pass that `staging` stands still for,
-within the usual 20 passes. When the recheck needs more than a quarter of an
-hour, it gives up after losing three such passes. Turns were once longer. From
-3:39 to 4:16 PM Pacific on December 23, 2026, three cloud landings in a row held
-the lease for 777, 494 and 916 seconds to run a check on `staging` and then on
-the replay. None of them landed, and three other landings waited over 40 minutes
-each for the lease.
+replay, plus the time of those it first runs on `staging`. It then rechecks
+without the lease, takes the lease only for its push, and lands in a pass that
+`staging` stands still for, within the usual 20 passes. When the recheck needs
+more than a quarter of an hour, it gives up after losing three such passes.
+Turns were once longer. From 3:39 to 4:16 PM Pacific on December 23, 2026, three
+cloud landings in a row held the lease for 777, 494 and 916 seconds to run a
+check on `staging` and then on the replay. None of them landed, and three other
+landings waited over 40 minutes each for the lease.
 
 A check that the gate left to the replay is run by its name, and its family is
 listed only for the check's group when it has `list_groups`. Until December 23,
