@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Seasoned Pyromancer made only one Elemental when a player discarded Darksteel
+  Colossus and another nonland card. The discard count skipped the Colossus
+  because it had shuffled into the library. The engine now keeps the revealed
+  card's characteristics and who discarded it separately from the cards an
+  effect can move. A scenario checks for two Elementals, and the
+  `discarded_by` tests compare the types of two players' discards across a
+  shared library shuffle.
+
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed
   zones. Token creation for each target's controller now includes legal targets

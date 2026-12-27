@@ -613,6 +613,12 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // A card that enters a shared graveyard has no owner after the move, so the player who
     // put it there is read now.
     let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice(), topped));
+    if (shuffled.is_some() || topped.is_some())
+        && matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
+        && let Some(kept) = &mut sink.revealed_discards
+    {
+        left::revealed_discards(s, moves.as_slice(), shuffled, topped, kept);
+    }
     let on_top = match topped {
         None => None,
         Some(topped) => Some(topped::reveal(s, sink, topped, moves.as_slice())?),

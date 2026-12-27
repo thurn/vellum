@@ -33,7 +33,11 @@ impl<L: Layout> Run<'_, '_, L> {
             return discarding(self);
         }
         let hands = self.hands();
-        let outcome = discarding(self)?;
+        let outer = self.game.sink.revealed_discards.replace(Vec::new());
+        let result = discarding(self);
+        let revealed = std::mem::replace(&mut self.game.sink.revealed_discards, outer);
+        let outcome = result?;
+        self.registers.revealed_discards = revealed.unwrap_or_default();
         self.keep_discarded(&hands, outcome.objects)?;
         Ok(outcome)
     }
@@ -66,7 +70,10 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.discarded.clear();
         for player in s.players_in_turn_order(s.players()) {
             for slot in (discarded & hands[player as usize]).sorted(|slot| slot) {
-                self.registers.discarded.push((player, s.object_ref(slot)));
+                // Only a public destination can be found by later instructions (see CR 400.7j).
+                if s.object(slot).zone().is_public() {
+                    self.registers.discarded.push((player, s.object_ref(slot)));
+                }
                 let count = &mut self.registers.discard_counts[player.index()];
                 *count = count
                     .checked_add(L::Count::from(1_u8))

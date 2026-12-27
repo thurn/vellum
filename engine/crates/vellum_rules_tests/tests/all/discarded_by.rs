@@ -6,6 +6,7 @@ use vellum_card::effect::build::{
     discard, each_opponent, each_player, exists, for_each_player, if_then, lose_life, nonland,
     sequence, that_player,
 };
+use vellum_card::{Amount, Condition, Effect, Replacement};
 use vellum_kernel::format::Format;
 
 use super::cast::{Game, cast};
@@ -54,9 +55,42 @@ static NONLAND: CardDef = vellum_card::card(
         ]))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &ALIKE, &NONLAND]);
+/// "Each opponent discards a card. If the discarded card was a sorcery, each opponent loses
+/// life equal to its mana value."
+static VALUE: CardDef = vellum_card::card(
+    "Test Value",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            discard(each_opponent(), 1),
+            if_then(
+                Condition::Is(Objects::Discarded, Filter::Types(Types::SORCERY)),
+                &Effect::LoseLife {
+                    player: each_opponent(),
+                    amount: Amount::ManaValue(Objects::Discarded),
+                },
+            ),
+        ]))])],
+);
+
+/// A sorcery that reveals itself and shuffles into its owner's library instead of going
+/// to a graveyard. Its type matches the other sorcery even in a shared library.
+static RETURNING: CardDef = vellum_card::card(
+    "Test Returning",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(4))
+        .types(Types::SORCERY)
+        .abilities(&[
+            Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere(),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &ALIKE, &NONLAND, &VALUE, &RETURNING]);
 const DECK: &Decklist = &[
-    (36, LAND.name),
+    (34, LAND.name),
+    (1, VALUE.name),
+    (1, RETURNING.name),
     (2, SPELL_A.name),
     (1, ALIKE.name),
     (1, NONLAND.name),
@@ -96,7 +130,12 @@ fn life_after(spell: &CardDef, mine: &str, theirs: &str) -> i64 {
     let before = i64::from(g.s.player(them).life());
     g.pick(cast(spell));
     g.pass_both();
-    assert_eq!(g.s.object(discarded[1]).zone(), Zone::Graveyard);
+    let destination = if theirs == RETURNING.name {
+        Zone::Library
+    } else {
+        Zone::Graveyard
+    };
+    assert_eq!(g.s.object(discarded[1]).zone(), destination);
     assert!(!g.s.has_owner(discarded[1]));
     20 - (before - i64::from(g.s.player(them).life()))
 }
@@ -112,4 +151,19 @@ fn each_players_own_discard_is_told_apart_in_a_shared_graveyard() {
 fn a_nonland_card_discarded_into_a_shared_graveyard_counts_for_its_discarder() {
     assert_eq!(life_after(&NONLAND, LAND.name, SPELL_A.name), 20);
     assert_eq!(life_after(&NONLAND, LAND.name, LAND.name), 17);
+}
+
+#[test]
+fn a_revealed_discard_keeps_its_type_and_discarder_through_a_shared_shuffle() {
+    assert_eq!(life_after(&ALIKE, RETURNING.name, SPELL_A.name), 17);
+    assert_eq!(life_after(&ALIKE, SPELL_A.name, RETURNING.name), 17);
+    assert_eq!(life_after(&ALIKE, LAND.name, RETURNING.name), 20);
+    assert_eq!(life_after(&NONLAND, LAND.name, RETURNING.name), 20);
+}
+
+#[test]
+fn a_revealed_discard_keeps_its_mana_value_after_the_shuffle() {
+    assert_eq!(life_after(&VALUE, LAND.name, RETURNING.name), 16);
+    assert_eq!(life_after(&VALUE, LAND.name, SPELL_A.name), 19);
+    assert_eq!(life_after(&VALUE, LAND.name, LAND.name), 20);
 }

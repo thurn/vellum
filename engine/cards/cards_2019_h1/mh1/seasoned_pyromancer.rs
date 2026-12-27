@@ -42,3 +42,30 @@ pub static CARD: CardDef = Printed::SeasonedPyromancer
     .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&ELEMENTAL]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PYROMANCER: &str = Card::SeasonedPyromancer;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Seasoned Pyromancer counts a revealed nonland shuffled into the library",
+            )
+            .interaction(&[Card::DarksteelColossus])
+            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain])
+            .hand(P0, &[PYROMANCER, Card::DarksteelColossus, Prop::Vanilla])
+            .library(P0, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.casts(PYROMANCER),
+                Resolve,
+                Resolve,
+                ME.picks(Card::DarksteelColossus),
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                ME.has(Zone::Graveyard, Card::DarksteelColossus, 0),
+                ME.controls(Token::ElementalTokenR11.name, 2),
+            ]),
+        ];
+}

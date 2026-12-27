@@ -614,11 +614,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaValue(Objects::Carried) if self.carries_departed_spell() => {
                 self.departed_triggered_on_mana_value()
             }
-            Amount::ManaValue(objects) => self.total(
-                objects,
-                |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
-                |known| i64::from(known.mana_value),
-            ),
+            Amount::ManaValue(objects) => self.mana_value_named(objects),
             // See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
             // last known information." An attacker that has left is read from the row kept
             // as it left.

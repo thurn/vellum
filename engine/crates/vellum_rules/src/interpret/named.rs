@@ -429,7 +429,10 @@ impl<L: Layout> Scene<'_, L> {
         let moved = (self.moved(named)).fold(vellum_card::Types::NONE, |types, known| {
             types.union(known.types)
         });
-        (self.objects(named)).fold(moved, |types, slot| {
+        let known = self
+            .revealed_discards(named)
+            .fold(moved, |types, (_, card)| types.union(card.types(self.t)));
+        (self.objects(named)).fold(known, |types, slot| {
             let last = (named == Objects::Each)
                 .then(|| self.target_moved(slot))
                 .flatten();

@@ -204,6 +204,9 @@ pub struct Sink<L: Layout = Small> {
     /// `None` for a discard that no spell or ability causes as it resolves: a cost of casting or
     /// activating, and the cleanup step's.
     pub discard_by: Option<Seat>,
+    /// While an instruction records discards, the cards revealed on their way to a library,
+    /// with the players who discarded them. A shuffle can reassign their slots (see CR 701.20d).
+    pub revealed_discards: Option<Vec<(Seat, Copiable<L>)>>,
     /// The spell whose instructions are being carried out, for "whenever a [filter] spell causes
     /// you to gain life" (`vellum_card`'s `TriggerEvent::GainsLifeFromSpell`): it causes all that
     /// they do, the lifelink of a source it has deal damage and what a replacement effect makes
@@ -340,6 +343,7 @@ impl<L: Layout> Sink<L> {
             applied: Default::default(),
             taker: None,
             discard_by: None,
+            revealed_discards: None,
             resolving_spell: None,
             looked: None,
             parted: Default::default(),

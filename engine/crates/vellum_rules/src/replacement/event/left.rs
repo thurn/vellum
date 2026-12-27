@@ -448,6 +448,33 @@ fn sacrificed_of<L: Layout>(
     Ok(counts)
 }
 
+/// See [CR 701.9c]: "If a card is discarded, but an effect causes it to be put into a hidden
+/// zone instead of into its owner's graveyard without being revealed, all values of that card's
+/// characteristics are considered to be undefined." Keep only the cards the replacement reveals,
+/// before a shuffle can change which card occupies each slot (see CR 701.20d).
+///
+/// [CR 701.9c]: https://yawgatog.com/resources/magic-rules/#R7019c
+#[cold]
+#[inline(never)]
+pub(super) fn revealed_discards<L: Layout>(
+    s: &State<L>,
+    moves: &[PreparedMove<L>],
+    shuffled: Option<crate::bitboard::Bitboard<L::Slot>>,
+    topped: Option<crate::bitboard::Bitboard<L::Slot>>,
+    kept: &mut Vec<(Seat, crate::query::Copiable<L>)>,
+) {
+    for &(slot, from, to, ..) in moves {
+        if from == Zone::Hand
+            && to == Zone::Library
+            && (shuffled.is_some_and(|cards| cards.contains(slot))
+                || topped.is_some_and(|cards| cards.contains(slot)))
+            && let Some(owner) = s.object(slot).owner()
+        {
+            kept.push((owner, s.copiable_of_card(slot)));
+        }
+    }
+}
+
 /// Whether a card of the game reads the cards a player discarded this turn: one load of the
 /// table.
 #[inline]
