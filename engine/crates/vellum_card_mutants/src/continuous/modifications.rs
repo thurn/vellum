@@ -504,6 +504,10 @@ pub(super) fn other_rewrites(
         ),
         Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
         Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
+        Rewrite::PreventAllBut(n) => (
+            "one more damage left",
+            Rewrite::PreventAllBut(n.saturating_add(1)),
+        ),
         _ => return,
     };
     out.push((

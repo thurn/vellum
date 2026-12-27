@@ -544,6 +544,8 @@ pub enum Rewrite {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     CreateInstead(AddedToken),
+    /// The named player creates those tokens instead ([`Replacement::tokens_created_under`]).
+    CreateUnder(Players),
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,
@@ -652,6 +654,9 @@ pub enum Rewrite {
     /// Prevents N of the damage ([`Replaced::Damage`]) each time a source would deal some
     /// ([`Replacement::prevents_some_damage`]).
     Prevent(u8),
+    /// Prevent damage from each matching source to each matching recipient in excess of this
+    /// amount ([`Replacement::prevents_all_but`]).
+    PreventAllBut(u8),
     /// Halves the replaced number of counters ([`Replaced::Counters`]), rounded down: "half that
     /// many of each of those kinds of counters ... rounded down". One counter becomes none.
     HalveRoundedDown,

@@ -11,6 +11,7 @@ impl Scope<'_> {
     /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
     /// the resolving spell or ability, until an end that no object bounds. More tokens may be
     /// created under your control, as "twice that many of those tokens are created instead" says.
+    /// Tokens an opponent would create may be created by you instead.
     /// Other kinds act on objects the filter tells apart by what they are: an
     /// exile instead of a graveyard, more counters on permanents, as "if you would put one or more
     /// +1/+1 counters on a creature you control, put that many plus one" says, an exile instead of
@@ -42,9 +43,20 @@ impl Scope<'_> {
         }
         let (filter, counters) = match *replacement {
             _ if super::durations::more_tokens(replacement) => return Ok(()),
+            // "Each token that would be created under an opponent's control this turn is created
+            // under your control instead."
+            crate::Replacement {
+                replaces:
+                    crate::Replaced::Tokens {
+                        players: Players::EachOpponent,
+                        first_each_turn: false,
+                        of: None,
+                    },
+                rewrite: crate::Rewrite::CreateUnder(Players::You),
+            }
             // "Damage that would reduce your life total to less than 1 reduces it to 1 instead"
             // (see CR 120.3a) is about a player, so there is no filter of objects to check.
-            crate::Replacement {
+            | crate::Replacement {
                 replaces: crate::Replaced::DamageTo(Players::You),
                 rewrite: crate::Rewrite::DamageLifeFloor(1..),
             } => return Ok(()),
@@ -78,7 +90,7 @@ impl Scope<'_> {
             } => (objects, true),
             _ => {
                 return Err(Malformed::NotYet(
-                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens or a floor on life lost to damage",
+                    "a lasting replacement other than exile, more counters, counters to enter with, entering tapped, more tokens, tokens under your control or a floor on life lost to damage",
                 ));
             }
         };

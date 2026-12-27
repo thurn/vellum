@@ -175,6 +175,8 @@ impl Scope<'_> {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
+                | Rewrite::PreventAllBut(_)
+                | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
                 | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)

@@ -140,6 +140,8 @@ impl Change {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
+            | Rewrite::PreventAllBut(_)
+            | Rewrite::CreateUnder(_)
             | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::AsCounters(_)

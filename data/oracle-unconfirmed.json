@@ -2114,5 +2114,25 @@
       "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
       "Activated Abilities.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crafty Cutpurse",
+    "scenario": [
+      "two opposing Crafty Cutpurses leave the tokens with who would create ",
+      "them"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "The tokens stay with the first opponent, as if only one of the two ",
+      "effects applied. The loop that applies replacements looks right, and ",
+      "the cause was not found."
+    ],
+    "cr": [
+      "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A ",
+      "replacement effect doesn't invoke itself repeatedly; it gets only one ",
+      "opportunity to affect an event or any modified events that may replace ",
+      "that event.\""
+    ]
   }
 ]

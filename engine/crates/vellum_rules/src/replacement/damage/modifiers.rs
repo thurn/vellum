@@ -21,7 +21,7 @@ use vellum_card::prompt::Purpose;
 use vellum_card::{
     ChosenKind, DamageMatch, Filter, Governed, Objects, Prompt, Recipients, Types, Words,
 };
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
 /// For a source filter, "you" is the current controller of each permanent making
@@ -57,7 +57,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), put counters
 /// instead of it ([`Rewrite::AsCounters`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`]) if it is `preventable`, or prevent it and put one
+/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or all but N of what each of its
+/// `sources` deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
 /// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
 /// ([`Rewrite::PreventAndMill`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
@@ -69,7 +70,7 @@ pub(super) fn changed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: &Damage<L>,
-    preventable: bool,
+    (preventable, sources): (bool, u64),
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     let changes = |_, a: &Ability, r: &Replacement| match *r {
@@ -84,11 +85,16 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
+                | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf),
         } if a.kind() == AbilityKind::Replacement
-            && (preventable || !matches!(change, Rewrite::PreventAll | Rewrite::Prevent(_))) =>
+            && (preventable
+                || !matches!(
+                    change,
+                    Rewrite::PreventAll | Rewrite::Prevent(_) | Rewrite::PreventAllBut(_)
+                )) =>
         {
             Some((matching, change))
         }
@@ -127,6 +133,12 @@ pub(super) fn changed<L: Layout>(
                 }
             } else if let Rewrite::Prevent(n) = rewrite {
                 Change::PreventEach(n)
+            } else if let Rewrite::PreventAllBut(n) = rewrite {
+                // Damage no greater than that waits for an effect that makes it more.
+                if p.amount.to_u64() <= u64::from(n).saturating_mul(sources) {
+                    continue;
+                }
+                Change::PreventAllBut(n)
             } else if let Rewrite::PreventAndMill(players) = rewrite {
                 Change::PreventForMill {
                     mills: (players, 1),
@@ -502,6 +514,10 @@ fn shown_by_its_card<L: Layout>(
 /// there is comes before a shield counter and a shield that prevents the next damage, and so uses
 /// up neither.
 ///
+/// An ability that prevents all but some of the damage ([`Change::PreventAllBut`]) is a kind of its
+/// own: before a shield of an amount it spares the shield, and after a multiplier or an addition it
+/// leaves less. Two of them leave the lesser amount in either order.
+///
 /// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
 /// and redirections. Effects of one of those kinds give the same damage in any order, so shields
 /// are applied in the order they began, after an ability that prevents some of each damage
@@ -618,10 +634,8 @@ pub(super) fn choose<L: Layout>(
         }
         (prevention, _) => prevention,
     };
-    let shield = found()
-        .find(|c| matches!(c.change, Change::PreventEach(_)))
-        .or_else(|| found().find(|c| c.change == Change::PreventSome))
-        .filter(|_| for_counters.is_none());
+    let [all_but, shield] =
+        super::shields::partial(&found()).map(|c| c.filter(|_| for_counters.is_none()));
     let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
     // Damage that can't be prevented meets both, in either order alike.
     let other_mill = found().find(|c| {
@@ -645,6 +659,7 @@ pub(super) fn choose<L: Layout>(
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
     let mut kinds = [
         prevention,
+        all_but,
         shield,
         as_counters,
         for_mill,
@@ -663,7 +678,8 @@ pub(super) fn choose<L: Layout>(
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
         // Damage that can't be prevented uses up a shield counter only if it is still there.
-        return Ok(for_counters.or(as_counters).or_else(|| found().next()));
+        let only = for_counters.or(as_counters).or(all_but);
+        return Ok(only.or_else(|| found().next()));
     };
     if let Some(shield) = prevention.or(shield)
         && shield.shown.is_none()

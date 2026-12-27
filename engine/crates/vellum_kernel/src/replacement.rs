@@ -513,13 +513,12 @@ fn kinds(
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Damage(matching), Rewrite::Plus(n) | Rewrite::Prevent(n)) if n > 0 => {
-                damage_match(matching)?;
-                mask = mask | ReplacementKind::Damage;
-            }
             (
                 Replaced::Damage(matching),
-                Rewrite::PlusAmount(_)
+                Rewrite::Plus(1..)
+                | Rewrite::Prevent(1..)
+                | Rewrite::PreventAllBut(1..)
+                | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
@@ -790,6 +789,8 @@ fn kinds(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
+                | Rewrite::PreventAllBut(_)
+                | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
                 | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)

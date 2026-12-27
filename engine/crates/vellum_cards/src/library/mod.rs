@@ -246,6 +246,7 @@ mod proliferating;
 pub mod punisher;
 mod random_and_saved_counts;
 mod random_returns;
+pub mod redirected_tokens_and_capped_damage;
 pub mod references;
 mod remembered_objects;
 pub mod remembered_turn;
@@ -599,6 +600,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     plotting::BY_CARD,
     pilots::BY_CARD,
     player_counter_triggers::BY_CARD,
+    redirected_tokens_and_capped_damage::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,
     replaced_moves::BY_CARD,

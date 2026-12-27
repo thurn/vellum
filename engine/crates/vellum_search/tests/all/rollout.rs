@@ -736,3 +736,48 @@ fn the_rollout_policy_orders_damage_modifiers_for_the_least_damage() {
     let c = RolloutPolicy::new(t).choose(t, obs, &d);
     assert_eq!(live.name_of(&d, c), Some(names::MENDING_HANDS));
 }
+
+/// Lightning Bolt at a Dinosaur beside Temple Altisaur, under Furnace of Rath and Mending Hands'
+/// shield of 4. Doubling first, then preventing all but 1 and then using the shield deals nothing and
+/// keeps the most of the shield, so the policy never starts with what prevents.
+#[test]
+fn the_rollout_policy_multiplies_damage_before_it_prevents_all_but_some() {
+    const ORDER: Scenario = Scenario::new("Furnace of Rath, Temple Altisaur and Mending Hands")
+        .battlefield(
+            P0,
+            &[
+                names::FURNACE_OF_RATH,
+                names::TEMPLE_ALTISAUR,
+                names::STEADFAST_ARMASAUR,
+                names::PLAINS,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(
+            P0,
+            &[names::MENDING_HANDS, names::LIGHTNING_BOLT, names::PLAINS],
+        );
+    let mut live = Live::new(&CARDS, &ORDER).unwrap();
+    for action in [
+        ME.casts(names::MENDING_HANDS),
+        ME.targets(names::STEADFAST_ARMASAUR),
+        Resolve,
+        ME.casts(names::LIGHTNING_BOLT),
+        ME.targets(names::STEADFAST_ARMASAUR),
+        Resolve,
+    ] {
+        live.act(action).unwrap();
+    }
+    for first in [names::FURNACE_OF_RATH, names::TEMPLE_ALTISAUR] {
+        let Step::Decide(d) = live.position(ME.picks(first)).unwrap() else {
+            panic!("the game ended");
+        };
+        assert_eq!(d.prompt.purpose, vellum_engine::card::Purpose::Replace);
+        let t = live.table();
+        let mut x = Scratch::new();
+        let obs = observe(live.state(), t, &mut x, d.decider);
+        let c = RolloutPolicy::new(t).choose(t, obs, &d);
+        assert_eq!(live.name_of(&d, c), Some(first));
+        live.act(ME.picks(first)).unwrap();
+    }
+}

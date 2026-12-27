@@ -91,6 +91,13 @@ was not found and fixed in the same session. Newest first.
   battlefield, and a stack holds many tokens in one. It now counts the objects.
   Guard: the test `choosing_four_permanents_takes_four_tokens_of_a_stack`. No
   type stops the class, since a `Bitboard` counts places.
+- A damage shield whose card is in no public zone was used up before Temple
+  Altisaur's "prevent all but 1 of that damage", without asking, so 5 damage met
+  by a shield of 3 dealt 1 damage where the player could have had none. A shield
+  that can't be shown to the player was always applied first, which was never
+  worse beside the changes that existed then. Such a shield now waits for an
+  ability that prevents all but some of the damage. Guard:
+  `a_shield_that_cannot_be_shown_prevents_what_is_left` in `vellum_rules_tests`.
 
 - A payment of {1}{G} exerted Oasis Ritualist although an untapped Forest could
   have paid with it. The payer drops a plan as wasteful when the cost can be
