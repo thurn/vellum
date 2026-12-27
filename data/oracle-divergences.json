@@ -10968,5 +10968,53 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alhammarret, High Arbiter",
+    "scenario": [
+      "A stolen Alhammarret stops the opponents of its new controller"
+    ],
+    "reason": [
+      "its rule effect keeps the controller of the ability that made it, so ",
+      "after a control change it still stops the opponents of the first ",
+      "controller"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AlhammarretHighArbiter.java",
+      "#AlhammarretHighArbiterCantCastEffect"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alhammarret, High Arbiter",
+    "scenario": "Alhammarret chooses a name anew as it returns from exile",
+    "reason": [
+      "its rule effect never ends when Alhammarret leaves the battlefield: ",
+      "isInactive compares the zone change counter of the ability's ID and ",
+      "not of the card's, so the first name stays stopped"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/AlhammarretHighArbiter.java",
+      "#AlhammarretHighArbiterCantCastEffect"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

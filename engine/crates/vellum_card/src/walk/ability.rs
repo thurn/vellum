@@ -301,6 +301,10 @@ impl Ability {
                 | Rewrite::PreventAndMillTimes { players, .. } => {
                     players.walk(visit);
                 }
+                Rewrite::NameFromHands(players, among) => {
+                    players.walk(visit);
+                    among.walk(visit);
+                }
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent { among: of, .. } => {
                     of.walk(visit);
                 }

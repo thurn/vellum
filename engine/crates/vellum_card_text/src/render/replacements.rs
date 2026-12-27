@@ -296,6 +296,9 @@ impl Ctx {
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]
             }
+            (_, Rewrite::NameFromHands(players, among)) => {
+                self.name_from_hands(&this, players, *among)
+            }
             // "As this creature enters, choose a card type other than creature".
             (_, Rewrite::Choose(ChosenKind::CardType, Some(among))) => {
                 vec![format!(

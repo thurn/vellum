@@ -70,8 +70,8 @@ impl Objects {
     ) -> Option<Objects> {
         let prompt = &decision.prompt;
         let lies = prompt.from?;
-        let cards = table.laid_out(lies, table.record.count);
         let offered = offered(decision);
+        let cards = shown_cards(table, lies, &offered);
         let in_graveyard = lies.zone == ZoneName::Graveyard;
         let exile_cost = matches!(
             purpose,
@@ -173,6 +173,28 @@ impl Objects {
             evidence,
         })
     }
+}
+
+/// The cards the choice shows: those that lie as `lies`, and for a card of an opponent's hand,
+/// the hand of each other opponent that has one of `offered`, as where each opponent reveals
+/// their hand and one card is chosen among them all.
+fn shown_cards<L: Layout>(table: &Table<'_, L>, lies: Lies, offered: &[ObjectId]) -> Vec<ObjectId> {
+    let mut cards = table.laid_out(lies, table.record.count);
+    if lies.zone != ZoneName::Hand || lies.player == Side::YOU {
+        return cards;
+    }
+    for &slot in offered {
+        if cards.contains(&slot) {
+            continue;
+        }
+        if let Some(object) = table.object(slot)
+            && object.zone == ZoneName::Hand
+        {
+            let player = object.owner;
+            cards.extend(table.laid_out(Lies { player, ..lies }, 0));
+        }
+    }
+    cards
 }
 
 /// Opens a choice from one zone and includes every card the engine offers.

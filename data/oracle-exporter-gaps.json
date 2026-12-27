@@ -9112,5 +9112,23 @@
     "card": "Voldaren Pariah",
     "scenario": "generated 3: draw and discard from hand",
     "gap": "XMage stops with scripted actions unrun ('Player PlayerA must have 0 actions but found 75') on the generated draw-and-discard scenario for Voldaren Pariah. Vellum and Forge play the scenario cleanly."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alhammarret, High Arbiter",
+    "scenario": "Alhammarret names nothing where only lands are revealed",
+    "gap": "XMage asks for a target among the revealed cards even when none is a nonland card. The test player's strict mode fails on a question with no legal answer, and its skip is refused because one target is required."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alhammarret, High Arbiter",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for a target among the revealed cards even when none is a nonland card. The test player's strict mode fails on a question with no legal answer, and its skip is refused because one target is required."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alhammarret, High Arbiter",
+    "scenario": "Alhammarret names one half of a revealed split card",
+    "gap": "XMage takes the revealed split card and stops spells with the name of the whole card. It never asks for one half, so the script has no command for the second choice."
   }
 ]

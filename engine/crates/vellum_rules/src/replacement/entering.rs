@@ -342,6 +342,9 @@ pub(super) fn entering<L: Layout>(
                 sink.chosen.push((slot, ChosenValue::Number(chosen)))?;
             }
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
+            Rewrite::NameFromHands(_, among) => {
+                choose::name_from_hands(s, t, sink, slot, controller, among)?;
+            }
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }

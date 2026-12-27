@@ -4,11 +4,11 @@ use crate::common::{english, views};
 use crate::play::Play;
 use crate::shortcuts::recorded_among;
 use vellum_cards::names::{
-    BARTER_IN_BLOOD, BYGONE_COLOSSUS, CLOSE_ENCOUNTER, COLDSTEEL_HEART, CONVINCING_MIRAGE,
-    EARTH_KINGDOM_SOLDIER, FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS,
-    HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE,
-    NYXATHID, ORNITHOPTER, PLAINS, SORCEROUS_SPYGLASS, STUFFY_DOLL, SWAMP, TAPESTRY_WARDEN,
-    TRINKET_MAGE, WARMAKER_GUNSHIP, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
+    ALHAMMARRET_HIGH_ARBITER, BARTER_IN_BLOOD, BYGONE_COLOSSUS, CLOSE_ENCOUNTER, COLDSTEEL_HEART,
+    CONVINCING_MIRAGE, EARTH_KINGDOM_SOLDIER, FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS,
+    GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN,
+    MULTIVERSAL_PASSAGE, NYXATHID, ORNITHOPTER, PLAINS, SORCEROUS_SPYGLASS, STUFFY_DOLL, SWAMP,
+    TAPESTRY_WARDEN, TRINKET_MAGE, WARMAKER_GUNSHIP, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
 };
 use vellum_scenario::Permanent;
 use vellum_scenario::prelude::{ME, P0, P1, P2, Resolve, Scenario, TurnStep};
@@ -227,6 +227,54 @@ fn a_look_holds_up_only_the_hand_just_looked_at() {
             assert_eq!(names, hand);
             play.click(Click::Entry { index: 0 });
             play.press(ButtonId::Confirm);
+        }
+    }
+}
+
+/// Each opponent reveals their hand, and one tray lays out every hand that has a card to name,
+/// lands too, whichever opponent's hand the first of those cards is in.
+#[test]
+fn a_name_is_chosen_from_one_tray_of_every_revealed_hand() {
+    for (first, second, laid_out, offered) in [
+        (
+            &[GRIZZLY_BEARS, FOREST][..],
+            &[ORNITHOPTER, SWAMP][..],
+            4,
+            2,
+        ),
+        (&[FOREST], &[ORNITHOPTER, GRIZZLY_BEARS, SWAMP], 3, 2),
+    ] {
+        let scenario = Scenario::new("two opponents reveal their hands")
+            .seats(3)
+            .at(3, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[ISLAND; 7])
+            .hand(P0, &[ALHAMMARRET_HIGH_ARBITER])
+            .library(P0, &[ISLAND; 3])
+            .hand(P1, first)
+            .hand(P2, second);
+        // Only the large layout seats a third player, so the game starts from a checkpoint.
+        let (game, view) = recorded_among(&scenario, &[0], &[], |view| {
+            matches!(&view.status, Status::Deciding { decision }
+                if decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { .. })))
+        });
+        let mut play = Play { game, view };
+        play.choose(|c| matches!(c, Candidate::Cast { .. }));
+        while play.decision().kind == Kind::Priority {
+            play.choose(|c| *c == Candidate::Pass);
+        }
+        let decision = play.decision();
+        assert!(decision.prompt.is(Purpose::Choose));
+        assert_eq!(english(&decision.prompt.subtitle), "Choose a nonland card.");
+        assert_eq!(decision.candidates.len(), offered);
+        let ShapeBody::Pick { tray, .. } = &decision.prompt.body else {
+            panic!("a pick of a card, not {:?}", decision.prompt.body);
+        };
+        assert_eq!(tray.len(), laid_out);
+        for candidate in &decision.candidates {
+            let Candidate::Object { slot } = candidate.option else {
+                panic!("a card, not {:?}", candidate.option);
+            };
+            assert!(tray.contains(&slot), "each card to name is in the tray");
         }
     }
 }

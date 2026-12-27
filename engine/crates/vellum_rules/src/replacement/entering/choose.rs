@@ -5,6 +5,8 @@
 //! CR 614.12a). In a two-player game an opponent is the one player offered, so nobody is asked.
 //! Looking at an opponent's hand as the permanent enters ([`vellum_card::Rewrite::LookAtHand`])
 //! chooses the opponent the same way.
+//! A card name chosen among the hands opponents reveal ([`vellum_card::Rewrite::NameFromHands`]) is
+//! one pick among the revealed cards ([`name_from_hands`]).
 //! A permanent another chooses as it enters ([`vellum_card::Rewrite::ChoosePermanent`]) is one pick
 //! among those on the battlefield, and remembers which chose it. One of its controller's own that it
 //! puts a counter on ([`vellum_card::Rewrite::PutCounterOnControlled`]) is chosen the same way.
@@ -13,13 +15,13 @@
 //! Implements: none. Asks the choice the parent module's rule makes.
 
 use vellum_card::{ChosenKind, Face, Filter, Prompt, Purpose, Rewrite, Words};
-use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
 
 use super::super::answer;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
-use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -233,4 +235,67 @@ pub(super) fn look_at_hand<L: Layout>(
         sink.looked = Some((slot, opponent));
     }
     Ok(())
+}
+
+/// Has each opponent of `player`, who will control the permanent in `slot`, reveal their hand,
+/// and `player` choose the name of one of the revealed cards `among` accepts
+/// ([`vellum_card::Rewrite::NameFromHands`]). It is one name however many opponents there are,
+/// chosen by one pick among all the revealed cards, and with none to pick there is no name. The
+/// name is kept as any value chosen as a permanent enters is, before the permanent enters (see
+/// [CR 614.12a]): "If a replacement effect that modifies how a permanent enters the battlefield
+/// requires a choice, that choice is made before the permanent enters the battlefield."
+///
+/// A split card in a hand has the names of both halves, of which the player then chooses one
+/// (see [CR 201.4b]): "If a player wants to choose the name of a split card, the player must
+/// choose the name of one of its halves, but not both." Any other card has one name there, so
+/// nothing more is asked.
+///
+/// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+/// [CR 201.4b]: https://yawgatog.com/resources/magic-rules/#R2014b
+#[cold]
+#[inline(never)]
+pub(super) fn name_from_hands<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    among: &Filter,
+) -> Result<(), Full> {
+    let mut revealed = Bitboard::EMPTY;
+    let opponents = s.opponents_of(player);
+    for opponent in s.players_in_turn_order_from(player, opponents) {
+        let hand = s.only_cards(s.zone(ZoneKey::Of(opponent, Zone::Hand)));
+        for &card in s.in_game_order(t, hand)?.iter() {
+            s.reveal(sink, opponent, card);
+        }
+        revealed |= hand;
+    }
+    let able = among.select(s, t, revealed, player, &Words::NONE);
+    let able = crate::engine::collapse(s, able);
+    if able.is_empty() {
+        return Ok(());
+    }
+    let about = Bitboard::single(slot);
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let d = Decision::objects(player, DecisionKind::ChooseObject, able, prompt).about(about);
+    let Some(card) = d.candidates.object(answer(s, sink, &d)?) else {
+        return Ok(());
+    };
+    let names = s.names_of(t, card);
+    let is_its_name = |n| {
+        n != ANOTHER
+            && ChosenValue::<L>::of_number(ChosenKind::CardName, n)
+                .and_then(|value| value.card_name(t))
+                .is_some_and(|name| names.contains(&Some(name)))
+    };
+    let prompt = Prompt::new(Purpose::CardNameOfKind);
+    let d = catalog::decision_among(t, player, ChosenKind::CardName, prompt, about, is_its_name)?;
+    let choice = match d.len() {
+        0 => return Ok(()),
+        1 => Choice(0),
+        _ => answer(s, sink, &d)?,
+    };
+    let name = catalog::value(ChosenKind::CardName, d.candidates.option(choice));
+    sink.chosen.push((slot, name))
 }

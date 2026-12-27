@@ -93,6 +93,7 @@ impl Count {
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
+            | Rewrite::NameFromHands(..)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }

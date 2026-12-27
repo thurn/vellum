@@ -110,6 +110,7 @@ impl Change {
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
+            | Rewrite::NameFromHands(..)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

@@ -331,6 +331,27 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
     )
 
 
+def names_revealed_card(exporter: Exporter, source: str) -> bool:
+    """Whether a `Purpose::Choose` pick as `source` resolves names a card revealed as a
+    permanent enters, as Alhammarret, High Arbiter does: XMage asks which card with
+    `chooseTarget`. The permanent may be `source`, or a card cast before that `source`, which
+    chooses nothing itself, returns to the battlefield, as Cloudshift does.
+    """
+    cards = exporter.cards
+    names = {source}
+    if not any(i["kind"] == "Choose" for i in cards.instructions(source)):
+        names |= {
+            str(action["card"]) for action in exporter.actions if "card" in action
+        }
+    return any(
+        re.search(
+            r"choose the name of an? [^.]*card revealed this way",
+            cards.oracle.get(name, ""),
+        )
+        for name in names
+    )
+
+
 def exiles_as_target(source: str) -> bool:
     """Whether resolving `source` has a player exile a card with XMage's
     `ExileFromZoneTargetEffect` ("target opponent exiles a card from their hand"), which
@@ -445,6 +466,8 @@ def zone_pick(
     `chooseTarget` and its controller choose a card in exile with `choose`.
     The latter uses XMage's choice queue even when both abilities are on the card."""
     cards = exporter.cards
+    if p.purpose == "choose" and names_revealed_card(exporter, source):
+        return "addTarget"
     if (
         p.purpose == "choose"
         and p.stack

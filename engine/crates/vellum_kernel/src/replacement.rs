@@ -174,10 +174,14 @@ fn kinds(
             continue;
         };
         match (replaces, rewrite.explicit_counter_count()) {
-            // Its controller looks at one opponent's hand as it enters. A land being played asks
-            // what it chooses before it moves (`Pending::EnterChoosing`), so a look made by the
-            // move would come after the choice: no land has one.
-            (Replaced::ThisEnters, Rewrite::LookAtHand(players)) => {
+            // Its controller looks at one opponent's hand as it enters, or names a card of the hands
+            // each reveals. A land being played asks what it chooses before it moves
+            // (`Pending::EnterChoosing`), so a look or a reveal made by the move would come after
+            // the choice: no land has one.
+            (
+                Replaced::ThisEnters,
+                Rewrite::LookAtHand(players) | Rewrite::NameFromHands(players, _),
+            ) => {
                 if players != Players::EachOpponent {
                     return Err(Unreplaced::Players);
                 }
@@ -751,6 +755,7 @@ fn kinds(
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
+                | Rewrite::NameFromHands(..)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

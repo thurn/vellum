@@ -765,6 +765,12 @@ pub enum Rewrite {
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     LookAtHand(Players),
+    /// Reveal those hands and choose one qualifying revealed card's name as this enters. The
+    /// permanent remembers the name as [`Rewrite::Choose`] of a card name does, and none where no
+    /// card qualifies ([CR 614.1c], [`Replacement::name_from_hands_as_enters`]).
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    NameFromHands(Players, &'static Filter),
     /// Choose a permanent before entry (see CR 614.12a). [`Objects::ChosenPermanent`]
     /// names it unless the choice was declined or impossible (see CR 607.2d).
     ChoosePermanent {

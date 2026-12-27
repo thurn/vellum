@@ -673,7 +673,7 @@ fn decision_what<L: Layout>(
     // A choice from exile can name a filter over the entire zone, rather than filtering
     // one player's pile. In that case the decision carries no filter index.
     if d.prompt.purpose == Purpose::Choose
-        && shown(d).is_some_and(|slot| obs.object(slot).zone() == Zone::Exile)
+        && shown(obs, d).is_some_and(|slot| obs.object(slot).zone() == Zone::Exile)
         && let Some(subject) = resolving.and_then(|entry| exiled_counter_choice(t, entry))
     {
         return Some(subject);
@@ -731,7 +731,8 @@ fn entering_copy_what<L: Layout>(
 
 /// What the permanent entering from `slot` chooses as it enters
 /// ([`Rewrite::ChoosePermanent`]), or puts a counter on ([`Rewrite::PutCounterOnControlled`]):
-/// "creature you control".
+/// "creature you control". Of a revealed card it names ([`Rewrite::NameFromHands`]), "a nonland
+/// card".
 fn chosen_as_enters_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -750,6 +751,8 @@ fn chosen_as_enters_what<L: Layout>(
         } else if let Rewrite::PutCounterOnControlled { among, .. } = ability.replacement()?.rewrite
         {
             what(among).map(|what| format!("{what} you control"))
+        } else if let Rewrite::NameFromHands(_, among) = ability.replacement()?.rewrite {
+            Some(render_card_filter(*among, &Words::NONE))
         } else {
             None
         }

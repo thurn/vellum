@@ -7,6 +7,7 @@ use super::super::filters::Kind;
 use crate::ability::Ability;
 use crate::continuous::{Replacement, Rewrite};
 use crate::effect::Players;
+use crate::filter::Filter;
 
 impl Ctx {
     /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for
@@ -90,6 +91,25 @@ impl Ctx {
             self.possessive(players).clone()
         };
         format!("look at {whose} hand")
+    }
+
+    /// "As this creature enters, each opponent reveals their hand. You choose the name of a nonland
+    /// card revealed this way."
+    pub(super) fn name_from_hands(
+        &mut self,
+        this: &str,
+        players: Players,
+        among: Filter,
+    ) -> Vec<String> {
+        let kind = Kind::Card(None);
+        let card = self.noun(among, kind).indefinite(kind);
+        vec![
+            format!(
+                "as {this} enters, {} reveals their hand",
+                self.player(players)
+            ),
+            format!("you choose the name of {card} revealed this way"),
+        ]
     }
 
     /// "As this creature enters, look at an opponent's hand, then choose a card type other

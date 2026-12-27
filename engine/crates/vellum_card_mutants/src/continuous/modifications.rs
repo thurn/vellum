@@ -523,7 +523,8 @@ pub(super) fn other_rewrites(
 
 /// "Choose another [permanent] you control" and "put a counter on a [permanent] you control" of
 /// each other kind of permanent ([`Rewrite::ChoosePermanent`],
-/// [`Rewrite::PutCounterOnControlled`]).
+/// [`Rewrite::PutCounterOnControlled`]), and the name of each other kind of revealed card
+/// ([`Rewrite::NameFromHands`]).
 pub(super) fn chosen_permanents(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -536,9 +537,17 @@ pub(super) fn chosen_permanents(
             Rewrite::PutCounterOnControlled { among, kind } => (among, &move |among| {
                 Rewrite::PutCounterOnControlled { among, kind }
             }),
+            Rewrite::NameFromHands(players, among) => {
+                (among, &move |among| Rewrite::NameFromHands(players, among))
+            }
             _ => return,
         };
-    let changed = targets::filters_in(*among, targets::Scope::Battlefield);
+    let scope = if let Rewrite::NameFromHands(..) = replacement.rewrite {
+        targets::Scope::Card
+    } else {
+        targets::Scope::Battlefield
+    };
+    let changed = targets::filters_in(*among, scope);
     out.extend(changed.into_iter().map(|(name, among)| {
         (
             "replacement rewrite",

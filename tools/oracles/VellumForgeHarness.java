@@ -4455,8 +4455,32 @@ public final class VellumForgeHarness {
 
         @Override
         public String chooseCardName(SpellAbility sa, List<ICardFace> faces, String message) {
+            String revealed = scriptedRevealedName(faces);
             String name = scriptedCardName();
+            if (name == null) {
+                name = revealed;
+            }
             return name != null ? name : super.chooseCardName(sa, faces, message);
+        }
+
+        /**
+         * The name of the revealed card Vellum's next answer picks, where a player names one of
+         * the cards revealed (its purpose "choose"), as Alhammarret, High Arbiter asks. Forge
+         * offers the names in place of the cards. Vellum asks for the half of a split card in a
+         * second question, about a card name.
+         */
+        private String scriptedRevealedName(List<ICardFace> faces) {
+            JsonObject pick = run.takeFollowingFor(player, "choose");
+            if (pick == null || !pick.has("card")) {
+                return null;
+            }
+            String card = pick.get("card").getAsString();
+            for (ICardFace face : faces) {
+                if (card.equals(face.getName()) || card.startsWith(face.getName() + " // ")) {
+                    return face.getName();
+                }
+            }
+            throw new StepFailed("naming " + card + " among the revealed cards");
         }
 
         /** The name Vellum's next answer chooses, if it answers a choice of a card name. */

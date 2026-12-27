@@ -100,3 +100,19 @@ def test_an_opponent_picks_from_the_library_and_the_controller_from_exile(
     p: Any = SimpleNamespace(purpose="choose", stack=[{"controller": 0}])
     assert xmage_take.zone_pick(exporter, "Source", p, 2) == "addTarget"
     assert xmage_take.zone_pick(exporter, "Source", p, 0) == "setChoice"
+
+
+def test_a_revealed_card_to_name_is_a_target_also_for_a_permanent_that_returns() -> (
+    None
+):
+    cards = Cards({"Arbiter": {"faces": [{"name": "Arbiter"}]}, "Blink": {"faces": []}})
+    cards.oracle["Arbiter"] = (
+        "As Arbiter enters, each opponent reveals their hand. "
+        "You choose the name of a nonland card revealed this way."
+    )
+    exporter: Any = SimpleNamespace(
+        cards=cards, actions=[{"action": "Cast", "card": "Arbiter"}]
+    )
+    position: Any = SimpleNamespace(purpose="choose", stack=[])
+    for source in ("Arbiter", "Blink"):
+        assert xmage_take.zone_pick(exporter, source, position, 0) == "addTarget"

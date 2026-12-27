@@ -10,13 +10,18 @@ use super::{CardHandling, side};
 /// The first of the cards `d`'s prompt shows: a card of its object set, or else an object it
 /// offers. The cards shown share an owner and a zone, so the first in candidate order says
 /// whose they are and where they lie.
-pub fn shown<L: Layout>(d: &Decision<L>) -> Option<L::Slot> {
+pub fn shown<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Option<L::Slot> {
     // For a copy choice or the choice of what an Aura or Equipment is attached to, the object
     // set names the entering card. The cards to show are the candidates.
+    let is_in_hand = |slot| obs.object(slot).zone() == Zone::Hand;
     let names_the_card = matches!(
         d.prompt.purpose,
         Purpose::EnterAsCopy | Purpose::Enchant | Purpose::AttachTo
-    );
+    )
+    // So it does for a card of a revealed hand that a permanent names as it enters.
+    || d.prompt.purpose == Purpose::Choose
+        && d.object_candidates().next().is_some_and(is_in_hand)
+        && !d.about.any(is_in_hand);
     let about = (!names_the_card)
         .then(|| d.about.min(|slot| slot))
         .flatten();
@@ -44,7 +49,7 @@ pub(super) fn card_handling<L: Layout>(
     {
         return None;
     }
-    let card = obs.object(shown(d)?);
+    let card = obs.object(shown(obs, d)?);
     // A shared library is no player's: the side named is the player who looks.
     let player = card.owner().unwrap_or(d.decider);
     match card.zone() {

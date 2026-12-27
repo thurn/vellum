@@ -198,6 +198,7 @@ impl Scope<'_> {
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)
+                | Rewrite::NameFromHands(..)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),

@@ -69,7 +69,7 @@ pub fn prompt_view<L: Layout>(
     let shown_slot = if materials {
         materials::first(obs, d)
     } else {
-        shown(d)
+        shown(obs, d)
     };
     let shown = shown_slot.map(|slot| obs.object(slot));
     // A choice of how many counters to pay names one counter of the kind: "{E}".
@@ -721,15 +721,11 @@ fn word_revealed_pick<L: Layout>(
     }
 }
 
-/// The filter stands below the title when the player picks one card from the other hand.
+/// The filter stands below the title when the player picks one card from an opponent's hand.
 fn word_hand_pick(view: &mut PromptView, holes: &Holes<'_>) {
     if view.purpose == Purpose::Choose
         && holes.most <= 1
-        && view.from
-            == Some(Lies {
-                player: Side::OPPONENT,
-                zone: ZoneName::Hand,
-            })
+        && (view.from).is_some_and(|lies| lies.zone == ZoneName::Hand && lies.player != Side::YOU)
     {
         view.subtitle = holes
             .what
