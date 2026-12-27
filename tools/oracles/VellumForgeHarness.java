@@ -4890,6 +4890,15 @@ public final class VellumForgeHarness {
                 }
                 return zone != (message.contains("graveyard") ? 0 : 1);
             }
+            // "If that land is a Plains, you may return that card to the battlefield instead":
+            // Forge asks "Hand or Battlefield?", where yes is the hand, and Vellum asks whether
+            // the card goes to the battlefield.
+            if (sa != null && mode == PlayerActionConfirmMode.ChangeZoneToAltDestination
+                    && "Hand".equals(sa.getParam("Destination"))
+                    && "Battlefield".equals(sa.getParam("DestinationAlternative"))
+                    && sa.getParamOrDefault("DestAltSVar", "").startsWith("TriggeredCard")) {
+                return !yes(YES_NO, "confirm " + message, false);
+            }
             // Cipher: Forge asks whether to encode the card and then on which creature, and Vellum
             // only which, so ending with none is the no.
             if (sa != null && sa.getApi() == ApiType.Encode) {

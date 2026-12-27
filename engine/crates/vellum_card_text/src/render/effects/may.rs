@@ -258,7 +258,10 @@ impl Ctx {
 
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
-    pub(super) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
+    pub(in crate::render) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
+        if let Some(clauses) = self.may_return_elsewhere_instead(player, effect) {
+            return clauses;
+        }
         if player == Players::You
             && let Some(clause) = self.may_have_base_pt_become(effect)
         {
