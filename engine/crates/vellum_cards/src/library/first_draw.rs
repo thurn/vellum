@@ -3,11 +3,12 @@
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, stack};
+use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
-use crate::names;
+use crate::{names, props::Prop};
 
 const GOD: &str = names::GOD_ETERNAL_KEFNET;
+const KERANOS: &str = names::KERANOS_GOD_OF_STORMS;
 const DRAW: &str = names::DIVINATION;
 const ISLAND: &str = names::ISLAND;
 const STRIKE: &str = names::DEFIANT_STRIKE;
@@ -101,4 +102,57 @@ const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-pub(super) static BY_CARD: &[(&str, &[Scenario])] = &[(GOD, SCENARIOS)];
+const KERANOS_SCENARIOS: &[Scenario] = &[
+    Scenario::new(
+        "Revealing a land as the first draw on your turn draws one card without recursion",
+    )
+    .interaction(&[DRAW])
+    .battlefield(P0, &[KERANOS, ISLAND, ISLAND, ISLAND])
+    .hand(P0, &[DRAW])
+    .library(P0, &[names::FOREST, names::MOUNTAIN, names::PLAINS])
+    .actions(&[
+        ME.casts(DRAW),
+        Resolve,
+        Resolve,
+        stack(0),
+        ME.has(Zone::Hand, names::FOREST, 1),
+        ME.has(Zone::Hand, names::MOUNTAIN, 1),
+        ME.has(Zone::Hand, names::PLAINS, 1),
+    ]),
+    Scenario::new(
+        "Revealing a nonland as the first draw on your turn deals 3 damage to any target",
+    )
+    .interaction(&[DRAW])
+    .battlefield(P0, &[KERANOS, ISLAND, ISLAND, ISLAND])
+    .hand(P0, &[DRAW])
+    .library(P0, &[DRAW, names::FOREST])
+    .actions(&[
+        ME.casts(DRAW),
+        Resolve,
+        ME.targets_player(THEM),
+        Resolve,
+        stack(0),
+        THEM.life(17),
+        ME.has(Zone::Hand, DRAW, 1),
+        ME.has(Zone::Hand, names::FOREST, 1),
+    ]),
+    Scenario::new("Drawing first on an opponent's turn does not trigger the storm god")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .interaction(&[STRIKE, DRAW])
+        .battlefield(P0, &[KERANOS, names::PLAINS, Prop::GreenCreature])
+        .battlefield(P1, &[names::PLAINS])
+        .hand(P0, &[STRIKE])
+        .hand(P1, &[STRIKE])
+        .library(P0, &[DRAW])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(STRIKE),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Hand, DRAW, 1),
+            THEM.life(20),
+        ]),
+];
+
+pub(super) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(GOD, SCENARIOS), (KERANOS, KERANOS_SCENARIOS)];

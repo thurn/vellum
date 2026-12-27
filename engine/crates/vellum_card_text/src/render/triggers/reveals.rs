@@ -21,6 +21,20 @@ impl Ctx {
         )
     }
 
+    /// "Reveal the first card you draw on each of your turns. Whenever you reveal a land card
+    /// this way".
+    pub(super) fn reveals_first_draw_on_your_turn(&mut self, trigger: &Trigger) -> String {
+        let Subject::A(filter) = trigger.subject else {
+            return String::new();
+        };
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        format!(
+            "reveal the first card you draw on each of your turns. Whenever you reveal {card} \
+             this way"
+        )
+    }
+
     /// "Dies or is put into exile", with "from the battlefield" where the ability itself has no
     /// condition.
     pub(super) fn dies_or_exiled(&self, trigger: &Trigger) -> String {

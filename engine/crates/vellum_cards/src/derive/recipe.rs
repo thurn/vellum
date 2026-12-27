@@ -463,7 +463,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Sacrifices
         | TriggerEvent::SacrificedWhileCasting(_)
         | TriggerEvent::Takes(_)
-        | TriggerEvent::RevealFirstDraw | TriggerEvent::Miracle
+        | TriggerEvent::RevealFirstDraw
+        | TriggerEvent::RevealFirstDrawOnYourTurn
+        | TriggerEvent::Miracle
         | TriggerEvent::Room(_)
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)

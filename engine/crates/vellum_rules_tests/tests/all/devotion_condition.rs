@@ -66,8 +66,47 @@ static BANNER: CardDef = vellum_card::definition::card(
         })])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &GOD, &SHRINE, &HYBRID, &PHYREXIAN, &MIMIC, &BANNER]);
+/// A blue-red God: "As long as your devotion to blue and red is less than seven, this isn't a
+/// creature."
+static TWO_COLOR_GOD: CardDef = vellum_card::definition::card(
+    "Test Two Color God",
+    &[Face {
+        types: Types::CREATURE.union(Types::ENCHANTMENT),
+        power: Some(6),
+        toughness: Some(5),
+        keywords: Keywords::INDESTRUCTIBLE,
+        abilities: &[not_creature_below_devotion(
+            Colors::BLUE.union(Colors::RED),
+            7,
+        )],
+        ..Face::EMPTY.cost(mana("{3}{U}{R}"))
+    }],
+);
+/// Two blue and two red symbols.
+static IZZET_PILLAR: CardDef = vellum_card::definition::card(
+    "Test Izzet Pillar",
+    &[Face::EMPTY
+        .cost(mana("{U}{U}{R}{R}"))
+        .types(Types::ENCHANTMENT)],
+);
+/// A blue-red hybrid symbol: counts once toward devotion to blue and red (CR 700.5).
+static IZZET_HYBRID: CardDef = vellum_card::definition::card(
+    "Test Izzet Hybrid",
+    &[Face::EMPTY.cost(mana("{U/R}")).types(Types::ENCHANTMENT)],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &GOD,
+    &SHRINE,
+    &HYBRID,
+    &PHYREXIAN,
+    &MIMIC,
+    &BANNER,
+    &TWO_COLOR_GOD,
+    &IZZET_PILLAR,
+    &IZZET_HYBRID,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -77,6 +116,9 @@ const DECK: &Decklist = &[
     (1, PHYREXIAN.name),
     (1, MIMIC.name),
     (1, BANNER.name),
+    (1, TWO_COLOR_GOD.name),
+    (1, IZZET_PILLAR.name),
+    (2, IZZET_HYBRID.name),
 ];
 
 fn game() -> Game {
@@ -322,4 +364,43 @@ fn two_gods_whose_devotion_drops_are_removed_from_combat_beside_an_attackers_sta
         assert!(!g.s.object(god).is_attacking());
         assert!(!g.s.derived(god).keywords.contains(Keywords::TRAMPLE));
     }
+}
+
+#[test]
+fn two_color_god_crosses_six_to_seven_and_back_on_control_change_keeping_state() {
+    static STEAL: Effect = modify(target(), &[Modification::Control], Duration::Indefinite);
+    let mut g = game();
+    let god = mine(&mut g, TWO_COLOR_GOD.name);
+    let id = g.s.object_ref(god);
+    g.s.board()
+        .set_counters(god, CounterKind::PlusOne, 1)
+        .unwrap();
+    g.s.board().set_tapped(god, true);
+    mine(&mut g, IZZET_PILLAR.name);
+    assert!(
+        !is_creature(&mut g, god),
+        "devotion 6: 2 from god + 4 from pillar"
+    );
+
+    let theirs = g.give(g.them, IZZET_HYBRID.name, Zone::Battlefield);
+    assert!(
+        !is_creature(&mut g, god),
+        "opponent's hybrid does not count"
+    );
+    resolve(&mut g, god, &STEAL, &[theirs]);
+    assert!(
+        is_creature(&mut g, god),
+        "devotion 7: hybrid counts once, crossing threshold"
+    );
+    assert_eq!(g.s.object_ref(god), id);
+    assert!(g.s.object(god).is_tapped());
+    assert_eq!(g.s.counters_of(god, CounterKind::PlusOne), 1);
+
+    let opponent_source = g.give(g.them, LAND.name, Zone::Battlefield);
+    resolve(&mut g, opponent_source, &STEAL, &[theirs]);
+    assert_eq!(g.s.controller(theirs), g.them);
+    assert!(!is_creature(&mut g, god), "devotion back to 6");
+    assert_eq!(g.s.object_ref(god), id);
+    assert!(g.s.object(god).is_tapped());
+    assert_eq!(g.s.counters_of(god, CounterKind::PlusOne), 1);
 }

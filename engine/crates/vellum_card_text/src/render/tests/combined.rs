@@ -346,3 +346,28 @@ fn a_land_says_on_which_turns_it_enters_untapped() {
         "This land enters tapped unless it's your first, second, or third turn of the game."
     );
 }
+
+/// Keranos, God of Storms.
+#[test]
+fn compulsory_first_draw_branches_merge_into_one_paragraph() {
+    use crate::prelude::{deal_damage_to_any_target, land, nonland};
+    static ABILITIES: [Ability; 2] = [
+        Ability::triggered(&Trigger::of(
+            TriggerEvent::RevealFirstDrawOnYourTurn,
+            Subject::A(land()),
+        ))
+        .effect(&draw(you(), 1)),
+        Ability::triggered(&Trigger::of(
+            TriggerEvent::RevealFirstDrawOnYourTurn,
+            Subject::A(nonland()),
+        ))
+        .target(&TargetSpec::any_target())
+        .effect(&deal_damage_to_any_target(3)),
+    ];
+    assert_eq!(
+        text(Types::ENCHANTMENT, &ABILITIES),
+        "Reveal the first card you draw on each of your turns. Whenever you reveal a land card \
+         this way, draw a card. Whenever you reveal a nonland card this way, this enchantment \
+         deals 3 damage to any target."
+    );
+}

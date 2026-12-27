@@ -47,6 +47,14 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
                 .to_owned(),
         ]));
     }
+    if same_reveal_first_draw_on_your_turn(before, ability) {
+        let first = ctx.paragraph(before);
+        let second = ctx.paragraph(ability);
+        let second = second
+            .strip_prefix("Reveal the first card you draw on each of your turns. ")
+            .unwrap_or(&second);
+        return Some(format!("{first} {second}"));
+    }
     if tapped_then_chooses_color(before, ability) {
         let first = format!("{} enters tapped", ctx.this);
         return Some(sentences(&[
@@ -114,6 +122,18 @@ pub(super) fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
     prohibitions_join(before, ability)
         || graveyard_lock(before, ability)
         || discounted_and_protected(before, ability).is_some()
+        || same_reveal_first_draw_on_your_turn(before, ability)
+}
+
+/// Two branches of "Reveal the first card you draw on each of your turns." printed as one
+/// paragraph, such as land and nonland triggers.
+fn same_reveal_first_draw_on_your_turn(before: &Ability, ability: &Ability) -> bool {
+    matches!(
+        (before.trigger(), ability.trigger()),
+        (Some(first), Some(second))
+            if first.event == TriggerEvent::RevealFirstDrawOnYourTurn
+                && second.event == TriggerEvent::RevealFirstDrawOnYourTurn
+    )
 }
 
 /// "Players can't cast spells from graveyards or activate abilities of cards in graveyards.": two

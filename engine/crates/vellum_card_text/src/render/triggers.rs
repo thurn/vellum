@@ -122,6 +122,9 @@ impl Ctx {
             } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
             TriggerEvent::RevealFirstDraw => self.reveals_first_draw(trigger),
+            TriggerEvent::RevealFirstDrawOnYourTurn => {
+                self.reveals_first_draw_on_your_turn(trigger)
+            }
             TriggerEvent::Miracle => "when you reveal this card this way".to_owned(),
             TriggerEvent::Room(_) => "when you move your venture marker into this room".to_owned(),
             TriggerEvent::Chapter { first, last } => {
@@ -592,6 +595,7 @@ impl Ctx {
             | TriggerEvent::PlayerLoses
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
             | TriggerEvent::ReturnedByThis
@@ -768,9 +772,9 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::ExploitsMatching(filter) => self.exploits_what(filter),
             TriggerEvent::Trains => "trains".to_owned(),
-            TriggerEvent::RevealFirstDraw | TriggerEvent::Miracle => {
-                "is revealed this way".to_owned()
-            }
+            TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
+            | TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),
             TriggerEvent::IsDealtDamage { dealing, .. } => {

@@ -819,4 +819,7 @@ pub enum TriggerEvent {
     DiscardedByOpponent,
     /// "Whenever you reveal [subject] this way", as the first card you draw in a turn.
     RevealFirstDraw,
+    /// "Reveal the first card you draw on each of your turns. Whenever you reveal [subject] this
+    /// way", compulsory on the controller's own turn (see CR 121.1, CR 603.2, CR 701.20a).
+    RevealFirstDrawOnYourTurn,
 }

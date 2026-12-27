@@ -110,8 +110,13 @@ impl Capability {
         let mut found = casting_capabilities(face) | keyword_capabilities(face.keywords);
         // These reveals share miracle's pause during a draw and its count of actual draws.
         if face.abilities.iter().chain(face.grants).any(|a| {
-            a.trigger()
-                .is_some_and(|tr| tr.event == vellum_card::TriggerEvent::RevealFirstDraw)
+            a.trigger().is_some_and(|tr| {
+                matches!(
+                    tr.event,
+                    vellum_card::TriggerEvent::RevealFirstDraw
+                        | vellum_card::TriggerEvent::RevealFirstDrawOnYourTurn
+                )
+            })
         }) {
             found |= Capability::RevealFirstDraw.bit()
                 | Capability::Miracle.bit()

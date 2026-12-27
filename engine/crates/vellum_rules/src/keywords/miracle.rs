@@ -155,11 +155,18 @@ fn reveal<L: Layout>(
     Ok(true)
 }
 
-/// The reveal is optional even for a card that cannot trigger the ability. Check the
-/// filter after the choice, and queue one trigger for every matching reveal (see CR
-/// 603.2: "Whenever a game event or game state matches a triggered ability's trigger
-/// event, that ability automatically triggers."). The trigger names both the permanent
-/// and the drawn card so each can leave independently.
+/// Handles permanents controlled by `player` that reveal the first card drawn in a turn:
+///
+/// - Compulsory on the controller's own turn (`TriggerEvent::RevealFirstDrawOnYourTurn`,
+///   see CR 121.1, see CR 603.2, see CR 701.20a): grouped by source so a permanent with
+///   several branches (such as land and nonland) reveals the card once publicly and queues
+///   only the matching branch.
+/// - Optional on each turn (`TriggerEvent::RevealFirstDraw`): offers each reveal even for
+///   a card that cannot trigger the ability, checks the filter after the choice, and queues
+///   one trigger for every matching reveal (see CR 603.2: "Whenever a game event or game
+///   state matches a triggered ability's trigger event, that ability automatically triggers.").
+///
+/// The trigger names both the permanent and the drawn card so each can leave independently.
 fn reveal_for_permanents<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
@@ -168,16 +175,22 @@ fn reveal_for_permanents<L: Layout>(
     let t = game.table;
     crate::continuous::layers::refresh(game.state, t, game.sink)?;
     let s = &*game.state;
+    let on_your_turn = s.turn().active() == player;
+    let mut compulsory: L::Queue<(PendingTrigger<L>, vellum_card::Words, bool), 16> =
+        Default::default();
     let mut offers: L::Queue<(PendingTrigger<L>, vellum_card::Words), 16> = Default::default();
     for &source in s.battlefield() {
         if s.derived(source).controller != player {
             continue;
         }
+        let mut first_compulsory_for_source = true;
         for (index, ability) in s.abilities(t, source) {
             let Some(trigger) = ability.trigger() else {
                 continue;
             };
-            if trigger.event != TriggerEvent::RevealFirstDraw {
+            let is_compulsory =
+                on_your_turn && trigger.event == TriggerEvent::RevealFirstDrawOnYourTurn;
+            if !is_compulsory && trigger.event != TriggerEvent::RevealFirstDraw {
                 continue;
             }
             let Some((definition, origin)) = crate::casting::ability_origin(s, t, source, index)
@@ -189,36 +202,59 @@ fn reveal_for_permanents<L: Layout>(
             let revealed = s.printed_card(slot).record(t).0;
             let number = L::Count::saturating_from_usize(revealed.index());
             let (card, face) = definition.record(t);
-            offers.push((
-                PendingTrigger {
-                    of: AbilityRef {
-                        source: Some(s.object_ref(source)),
-                        card,
-                        face,
-                        ability: origin.into(),
-                        controller: player.into(),
-                    },
-                    info: TriggerInfo::new(Some(s.object_ref(slot)), player, number),
-                    words: None,
-                    batch: Default::default(),
+            let pending = PendingTrigger {
+                of: AbilityRef {
+                    source: Some(s.object_ref(source)),
+                    card,
+                    face,
+                    ability: origin.into(),
+                    controller: player.into(),
                 },
-                s.ability_words(t, source, index),
-            ))?;
+                info: TriggerInfo::new(Some(s.object_ref(slot)), player, number),
+                words: None,
+                batch: Default::default(),
+            };
+            let words = s.ability_words(t, source, index);
+            if is_compulsory {
+                compulsory.push((pending, words, first_compulsory_for_source))?;
+                first_compulsory_for_source = false;
+            } else {
+                offers.push((pending, words))?;
+            }
         }
+    }
+    for &(mut pending, words, first_for_source) in compulsory.iter() {
+        if first_for_source {
+            game.state.reveal(game.sink, player, slot);
+        }
+        enqueue_if_revealed_matches(game, t, player, slot, &mut pending, words)?;
     }
     for &(mut pending, words) in offers.iter() {
         if !reveal(game, player, slot, Purpose::RevealFirstDraw)? {
             continue;
         }
-        let ability = crate::stack::trigger::ability(t, &pending.of);
-        if let Some(vellum_card::Subject::A(filter)) = ability.trigger().map(|tr| tr.subject)
-            && filter.matches(game.state, t, slot, player, &words)
-        {
-            if !words.is_none() {
-                pending.words = Some(game.state.capture_ability_words(words)?);
-            }
-            crate::stack::trigger::enqueue(game.state, t, pending)?;
+        enqueue_if_revealed_matches(game, t, player, slot, &mut pending, words)?;
+    }
+    Ok(())
+}
+
+/// Enqueues `pending` when `slot` matches its trigger's subject filter.
+fn enqueue_if_revealed_matches<L: Layout>(
+    game: &mut Game<'_, L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    pending: &mut PendingTrigger<L>,
+    words: vellum_card::Words,
+) -> Result<(), Full> {
+    let ability = crate::stack::trigger::ability(t, &pending.of);
+    if let Some(vellum_card::Subject::A(filter)) = ability.trigger().map(|tr| tr.subject)
+        && filter.matches(game.state, t, slot, player, &words)
+    {
+        if !words.is_none() {
+            pending.words = Some(game.state.capture_ability_words(words)?);
         }
+        crate::stack::trigger::enqueue(game.state, t, *pending)?;
     }
     Ok(())
 }

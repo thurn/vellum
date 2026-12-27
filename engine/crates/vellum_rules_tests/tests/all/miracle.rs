@@ -1,10 +1,12 @@
 //! Miracle: a card revealed as it is drawn, the first its owner drew this turn, and cast for its
 //! miracle cost as the linked trigger resolves, with test-only cards.
 
-use vellum_card::prelude::{Ability, CardDef, Face, Types, draw, gain_life, you};
+use vellum_card::prelude::{
+    Ability, CardDef, Face, Types, deal_damage_to_any_target, draw, gain_life, land, nonland, you,
+};
 use vellum_card::{
-    Amount, CastingOption, Castings, FaceIx, LayerSpec, ManaCost, Objects, Players, RuleChange,
-    SpellCost,
+    Amount, CastingOption, Castings, FaceIx, LayerSpec, ManaCost, Objects, Players, Replacement,
+    RuleChange, SpellCost, Subject, TargetSpec, Trigger, TriggerEvent,
 };
 
 use super::LAND;
@@ -100,6 +102,46 @@ static SCHOLAR: CardDef = CardDef {
     }],
 };
 
+/// A permanent with the storm god's compulsory first-draw-on-your-turn reveal branches.
+static STORM_GOD: CardDef = CardDef {
+    name: "Test Storm God",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::triggered(&Trigger::of(
+                TriggerEvent::RevealFirstDrawOnYourTurn,
+                Subject::A(land()),
+            ))
+            .effect(&draw(you(), 1)),
+            Ability::triggered(&Trigger::of(
+                TriggerEvent::RevealFirstDrawOnYourTurn,
+                Subject::A(nonland()),
+            ))
+            .target(&TargetSpec::any_target())
+            .effect(&deal_damage_to_any_target(3)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+/// "If you would draw a card, you gain 1 life instead."
+static DRAW_REPLACER: CardDef = CardDef {
+    name: "Test Draw Replacer",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::replacing(&Replacement::draws(Players::You)).effect(&gain_life(you(), 1))
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &MIRACLE,
@@ -108,6 +150,8 @@ static CARDS: CardTable = CardTable::new(&[
     &PONDER,
     &TAX,
     &SCHOLAR,
+    &STORM_GOD,
+    &DRAW_REPLACER,
 ]);
 
 const DECK: &Decklist = &[
@@ -118,6 +162,8 @@ const DECK: &Decklist = &[
     (2, "Test Ponder"),
     (1, "Test Tax"),
     (2, "Test Scholar"),
+    (2, "Test Storm God"),
+    (1, "Test Draw Replacer"),
 ];
 
 /// The cast of the card in `slot` for its miracle cost, its face's only casting option.
@@ -417,4 +463,211 @@ fn a_cost_increase_applies_to_the_miracle_cost() {
         lands.iter().all(|&slot| g.s.object(slot).is_tapped()),
         "both lands paid {{W}} and {{1}}"
     );
+}
+
+fn reveal_events_for(g: &Game, slot: Slot) -> usize {
+    g.x.events
+        .events()
+        .iter()
+        .filter(|e| {
+            matches!(
+                e,
+                event::Event::Reveal { slot: revealed, .. } if *revealed == slot
+            )
+        })
+        .count()
+}
+
+#[test]
+fn compulsory_first_draw_reveals_once_and_branches_on_land_or_nonland() {
+    // Land branch: reveals once publicly, queues only the land draw trigger, no recursion.
+    let mut g = setup(0);
+    g.x = crate::facade::Scratch::recording();
+    let me = g.me;
+    let them = g.them;
+    g.give(me, STORM_GOD.name, Zone::Battlefield);
+    let _bonus_draw = g.on_top(me, TAX.name);
+    let top_land = g.on_top(me, LAND.name);
+    let spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    let hand_before = g.s.zone(ZoneKey::Of(me, Zone::Hand)).count();
+    let reveals_before = reveal_events_for(&g, top_land);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(
+        reveal_events_for(&g, top_land) - reveals_before,
+        1,
+        "revealed once for both branches"
+    );
+    assert!(
+        g.s.knows(them, top_land),
+        "opponent knows the revealed card"
+    );
+    assert_eq!(g.s.stack().len(), 1, "only the land branch triggered");
+    g.pass_both();
+    assert!(g.s.stack().is_empty(), "bonus draw did not recurse");
+    assert_eq!(
+        g.s.zone(ZoneKey::Of(me, Zone::Hand)).count(),
+        hand_before + 1,
+        "cast -1, drew +2"
+    );
+
+    // Nonland branch: reveals once publicly, asks for any target, deals 3 damage.
+    let mut g = setup(0);
+    g.x = crate::facade::Scratch::recording();
+    let me = g.me;
+    let them = g.them;
+    g.give(me, STORM_GOD.name, Zone::Battlefield);
+    let nonland_card = g.on_top(me, TAX.name);
+    let spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    let reveals_before = reveal_events_for(&g, nonland_card);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(reveal_events_for(&g, nonland_card) - reveals_before, 1);
+    assert!(g.s.knows(them, nonland_card));
+    let d = g.current();
+    assert_eq!(
+        d.kind,
+        DecisionKind::Target,
+        "nonland branch asks for target"
+    );
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.player(them).life(), 17);
+}
+
+#[test]
+fn two_copies_of_compulsory_first_draw_both_trigger() {
+    let mut g = setup(0);
+    let me = g.me;
+    let them = g.them;
+    g.give(me, STORM_GOD.name, Zone::Battlefield);
+    g.give(me, STORM_GOD.name, Zone::Battlefield);
+    let nonland_card = g.on_top(me, TAX.name);
+    let spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert!(g.s.knows(them, nonland_card));
+    // Two triggers wait to be stacked: choose order, then target `them` for both.
+    for _ in 0..2 {
+        let d = g.current();
+        if d.kind == DecisionKind::TriggerOrder {
+            g.choose(Choice(0));
+        }
+        assert_eq!(g.current().kind, DecisionKind::Target);
+        g.pick(Opt::Player(them));
+    }
+    assert_eq!(g.s.stack().len(), 2);
+    g.pass_both();
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.player(them).life(), 14, "two copies dealt 6 total");
+}
+
+#[test]
+fn compulsory_first_draw_before_draw_step_uses_up_the_turn_and_skips_other_turns() {
+    // Draw on opponent's turn: does not reveal or trigger.
+    let mut g = setup(0);
+    let me = g.me;
+    let them = g.them;
+    g.give(them, STORM_GOD.name, Zone::Battlefield);
+    let their_top = g.on_top(them, TAX.name);
+    let their_spell = g.give(them, QUICK_DRAW.name, Zone::Hand);
+    g.pick(Opt::Pass);
+    g.pick(cast(their_spell));
+    g.pass_both();
+    assert!(g.s.stack().is_empty(), "no trigger on opponent's turn");
+    assert!(!g.s.knows(me, their_top), "not revealed on opponent's turn");
+
+    // Give `them` an instant so the engine stops in `them`'s upkeep, then draw before draw step.
+    let upkeep_spell = g.give(them, QUICK_DRAW.name, Zone::Hand);
+    let draw_step_card = g.on_top(them, SCHOLAR.name);
+    let upkeep_draw = g.on_top(them, DRAW_THREE.name);
+    while {
+        g.decide();
+        !(g.s.turn().active() == them && g.s.turn().step() == TurnStep::Upkeep)
+    } {
+        g.pick(Opt::Pass);
+    }
+    g.pick(cast(upkeep_spell));
+    g.pass_both();
+    assert!(g.s.knows(me, upkeep_draw), "revealed on upkeep draw");
+    assert_eq!(g.current().kind, DecisionKind::Target);
+    g.pick(Opt::Player(me));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 17);
+
+    // The draw step draw is now the second draw of `them`'s turn: no reveal or trigger.
+    while {
+        g.decide();
+        !(g.s.turn().active() == them && g.s.turn().step() == TurnStep::PrecombatMain)
+    } {
+        g.pick(Opt::Pass);
+    }
+    assert!(g.s.stack().is_empty());
+    assert!(!g.s.knows(me, draw_step_card));
+    assert_eq!(g.s.player(me).life(), 17);
+}
+
+#[test]
+fn replaced_first_draw_does_not_count_and_control_change_uses_actual_controller() {
+    // Replacement of the first draw: replaced draw does not trigger; next actual draw does.
+    let mut g = setup(0);
+    let me = g.me;
+    let them = g.them;
+    g.give(me, STORM_GOD.name, Zone::Battlefield);
+    let replacer = g.give(me, DRAW_REPLACER.name, Zone::Battlefield);
+    let top = g.on_top(me, TAX.name);
+    let first_spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    g.pick(cast(first_spell));
+    g.pass_both();
+    assert!(g.s.stack().is_empty(), "replaced draw did not trigger");
+    assert!(!g.s.knows(them, top), "replaced draw did not reveal");
+    assert_eq!(g.s.player(me).life(), 21);
+
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        replacer,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    let second_spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    g.pick(cast(second_spell));
+    g.pass_both();
+    assert!(g.s.knows(them, top), "next actual draw revealed");
+    assert_eq!(g.current().kind, DecisionKind::Target);
+    g.pick(Opt::Player(them));
+    g.pass_both();
+    assert_eq!(g.s.player(them).life(), 17);
+
+    // Change of control: new controller reveals on their turn, old controller does not.
+    let mut g = setup(0);
+    let me = g.me;
+    let them = g.them;
+    let god = g.give(me, STORM_GOD.name, Zone::Battlefield);
+    g.s.board().set_controller(god, them);
+    let my_top = g.on_top(me, TAX.name);
+    let my_spell = g.give(me, QUICK_DRAW.name, Zone::Hand);
+    g.pick(cast(my_spell));
+    g.pass_both();
+    assert!(g.s.stack().is_empty(), "old controller does not trigger");
+    assert!(!g.s.knows(them, my_top));
+
+    let their_top = g.on_top(them, TAX.name);
+    // Pass to `them`'s turn: their draw-step draw triggers for `them` (the new controller).
+    while g.decide().kind != DecisionKind::Target {
+        g.pick(Opt::Pass);
+    }
+    let d = g.current();
+    assert!(
+        g.s.knows(me, their_top),
+        "new controller's first draw revealed"
+    );
+    assert_eq!(d.player, them, "trigger is controlled by new controller");
+    g.pick(Opt::Player(me));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 17);
 }

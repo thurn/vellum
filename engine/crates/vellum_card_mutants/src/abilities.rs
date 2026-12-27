@@ -830,7 +830,10 @@ fn trigger_neighbours(
     if !trigger.delayed
         && !matches!(
             trigger.event,
-            TriggerEvent::Miracle | TriggerEvent::RevealFirstDraw | TriggerEvent::Room(_)
+            TriggerEvent::Miracle
+                | TriggerEvent::RevealFirstDraw
+                | TriggerEvent::RevealFirstDrawOnYourTurn
+                | TriggerEvent::Room(_)
         )
     {
         out.push((

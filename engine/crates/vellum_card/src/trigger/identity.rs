@@ -204,6 +204,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BecomesUnattached
             | TriggerEvent::Sacrifices
             | TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
@@ -349,6 +350,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::RevealFirstDraw
+            | TriggerEvent::RevealFirstDrawOnYourTurn
             | TriggerEvent::Miracle
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime
