@@ -568,6 +568,7 @@ impl Ctx {
             | Governed::BlockedBy { .. }
             | Governed::BlocksOnly { .. }
             | Governed::BlocksIfAble { .. }
+            | Governed::ReachAgainst(..)
             | Governed::AttackDespiteDefender(_)
             | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
@@ -582,6 +583,7 @@ impl Ctx {
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostPart { .. }
+            | Governed::CombatCost(..)
             | Governed::BlockCost(_)
             | Governed::ChooseBlocks(_) => return self.combat_rule(rule.what, &who),
         };

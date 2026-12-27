@@ -35,6 +35,7 @@ impl<L: Layout> BlockBoard<L> {
                     break;
                 }
                 if !object.is_tapped()
+                    && !self.barred.contains(b)
                     && !crate::continuous::rule_change::cant_block(s, t, b)
                     && super::can_block_restricted(s, t, b, attacker)
                 {

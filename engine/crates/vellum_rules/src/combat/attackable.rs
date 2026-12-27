@@ -37,7 +37,7 @@
 use vellum_card::Types;
 
 use super::unattackable::{cant_be_attacked, declared_targets, keep_room, limits_possible};
-use super::{attack_cost, battles};
+use super::{attack_cost, battles, own_cost};
 use crate::PlayerSet;
 use crate::continuous::{combat_rules, rule_change};
 use crate::decision::{OPTIONS, Opt};
@@ -266,12 +266,16 @@ fn targets_of<L: Layout>(
 /// Whether the creature in `slot` is barred from some player and owes a cost to attack each
 /// target it has left, a planeswalker that a cost names among them. With one defending player this
 /// is false: a creature barred from that player has at most a battle left, which costs nothing to
-/// attack, or their planeswalkers, which cost no more than the player does.
+/// attack, or their planeswalkers, which cost no more than the player does. A creature that owes a
+/// cost of its own ([`own_cost`]) pays it whatever it attacks.
 pub(super) fn always_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
 ) -> Result<bool, Full> {
+    if own_cost::owes(s, t, slot) {
+        return Ok(true);
+    }
     let barred = barred(s, t, slot);
     if barred.unattackable().is_empty()
         || t.rules_of(RuleKind::AttackCost).is_empty()

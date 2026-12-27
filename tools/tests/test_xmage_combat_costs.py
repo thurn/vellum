@@ -65,3 +65,10 @@ def test_each_permanent_returned_answers_one_attacker() -> None:
     assert next_return(actions, questions, taken) is asked
     assert next_return(actions, questions, taken) is unasked
     assert next_return(actions, questions, taken) is None
+
+
+def test_a_creature_can_owe_mana_of_its_own_to_attack_or_block() -> None:
+    oracle = {"Ogre": "This creature can't attack or block unless you pay {2}."}
+    assert attack_costs(oracle, [], planeswalker=False, attacker="Ogre") == 1
+    assert block_costs(oracle | ORACLE, ["Angel"], "Ogre") == 2
+    assert block_costs(ORACLE, ["Tax"], "Angel") == 0

@@ -10663,3 +10663,14 @@ was not found and fixed in the same session. Newest first.
   has every token deal its damage (`dealt_by_stack` in `interpret/fight.rs`).
   Guard: `stack_sources.rs` in `engine/crates/vellum_rules_tests/tests/all/`. No
   lint covers other loops over sources that could miss a stack.
+
+- While the cost of "This creature can't attack or block unless you pay {2}" was
+  being written, a player with {2} and a stack of tokens that each owe it was
+  offered a block of an attacker with menace, and then had no attacker to choose
+  and no way back. The stack was priced as one creature and counted as two
+  blockers. Each token is now a payer of its own (`requirements/blocks/paying.rs`
+  in `vellum_rules`). A creature that can't attack alone was also left out while
+  its only company was a creature that owes the cost. Guard: `stacks/owing.rs`
+  and the seeded boards of `attack_cost/own.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/`, the second against the
+  enumerating reference, which has no stacks.

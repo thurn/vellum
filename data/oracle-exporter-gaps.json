@@ -9645,5 +9645,17 @@
     "card": "Living Lore",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qal Sisma Behemoth",
+    "scenario": "Qal Sisma Behemoth attacks past Propaganda for {4}",
+    "gap": "XMage asks which of the two different costs to attack applies first, and the script answers only whether each is paid, so its test player finds no scripted choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qal Sisma Behemoth",
+    "scenario": "Qal Sisma Behemoth put onto the battlefield attacking costs nothing",
+    "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step. Forge plays the scenario."
   }
 ]

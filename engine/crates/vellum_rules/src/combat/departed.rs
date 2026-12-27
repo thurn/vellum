@@ -11,7 +11,7 @@
 
 use super::attack_cost::attacking;
 use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_declared};
-use super::{blocking_player, can_declare_attackers, defenders};
+use super::{blocking_player, can_declare_attackers, defenders, own_cost};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -132,7 +132,7 @@ pub(crate) fn settle_blocks<L: Layout>(
 
 /// Removes from combat the creatures of `player` declared as blockers, and makes unblocked
 /// each attacker that none but they blocked.
-pub(super) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
+pub(crate) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
     let theirs: Bitboard<L::Slot> = (s.battlefield().iter().copied())
         .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
         .collect();
@@ -240,8 +240,9 @@ pub(crate) fn settle_block_agreement<L: Layout>(
     let Some(player) = blocking_player(s) else {
         return blocks_declared(s, t, sink);
     };
-    if s.count_objects(block_cost::blockers(s, player)) > u64::from(block_cost::most(s, t, player))
-    {
+    let blockers = block_cost::blockers(s, player);
+    let payers = own_cost::each(s, blockers);
+    if s.count_objects(blockers) > u64::from(block_cost::most(s, t, player, &payers)) {
         withdraw_blocks(s, player);
         return settle_blocks(s, t, sink, None, done, u8::MAX);
     }

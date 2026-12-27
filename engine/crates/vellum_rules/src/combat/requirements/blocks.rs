@@ -24,8 +24,10 @@ use crate::table::GameTable;
 
 mod additional;
 mod filtered;
+mod paying;
 mod search;
 mod single;
+pub(super) use paying::Paying;
 use search::best_block;
 use single::SingleAttacker;
 
@@ -168,6 +170,12 @@ pub(super) struct BlockBoard<L: Layout> {
     declared: Bitboard<L::Slot>,
     limit: u16,
     has_alone_rule: bool,
+    /// Creatures that don't block unless they are picked: those that cost mana to block with and
+    /// that the player doesn't pay for ([`Paying`]).
+    barred: Bitboard<L::Slot>,
+    /// Those that the player pays for, a stack being listed once for each of its tokens that is
+    /// paid for: no more of its tokens can block.
+    payers: Vec<L::Slot>,
 }
 
 impl<L: Layout> BlockBoard<L> {
@@ -183,7 +191,7 @@ impl<L: Layout> BlockBoard<L> {
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     pub(super) fn of(s: &State<L>, t: &GameTable, player: crate::ids::Seat) -> Self {
-        let limit = block_limit(s, t, player);
+        let limit = block_limit(s, t, player, &[]);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
         let filtered = t.rules_of(RuleKind::RequireBlock);
@@ -207,6 +215,8 @@ impl<L: Layout> BlockBoard<L> {
             declared: Bitboard::EMPTY,
             limit: u16::from(limit),
             has_alone_rule: !t.rules_of(RuleKind::Alone).is_empty(),
+            barred: Bitboard::EMPTY,
+            payers: Vec::new(),
         };
         for &slot in s.battlefield() {
             let object = s.object(slot);

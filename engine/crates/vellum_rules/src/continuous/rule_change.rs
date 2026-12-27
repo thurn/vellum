@@ -336,6 +336,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MustBeBlocked(_)
         | Governed::RequireBlock { .. }
         | Governed::BeBlocked(_)
+        | Governed::ReachAgainst(..)
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
@@ -353,6 +354,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostPart { .. }
+        | Governed::CombatCost(..)
         | Governed::BlockCost(_)
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)

@@ -609,6 +609,7 @@ impl RuleKind {
                 | Governed::BlockedBy { .. }
                 | Governed::BlocksOnly { .. }
                 | Governed::BlocksIfAble { .. }
+                | Governed::ReachAgainst(..)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
@@ -623,6 +624,7 @@ impl RuleKind {
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostPart { .. }
+                | Governed::CombatCost(..)
                 | Governed::BlockCost(_)
                 | Governed::ChooseBlocks(_),
                 _,

@@ -291,6 +291,14 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             }
             out
         }
+        // Other attackers, and another block instead of the reach.
+        G::ReachAgainst(blockers, attackers) => {
+            targets::filters_in(*attackers, targets::Scope::Battlefield)
+                .into_iter()
+                .map(|(name, filter)| (name, G::ReachAgainst(blockers, leak(filter))))
+                .chain([("no reach".to_owned(), G::BlockAdditional(blockers, 1))])
+                .collect()
+        }
         G::AttackDespiteDefender(o) => {
             let mut out = vec![(
                 "blocked by at least two".to_owned(),
@@ -496,6 +504,15 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             );
             out
         }
+        // One mana more or less.
+        G::CombatCost(creatures, cost) => costs::unsigned(cost.generic)
+            .map(|generic| {
+                (
+                    format!("combat cost {generic}"),
+                    G::CombatCost(creatures, ManaCost { generic, ..cost }),
+                )
+            })
+            .collect(),
         G::BlockCost(cost) => costs::unsigned(cost.generic)
             .map(|generic| {
                 (

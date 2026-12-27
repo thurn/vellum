@@ -90,6 +90,15 @@
 //! These blockers can block only attackers accepted by the filter ([CR 509.1b]).
 //! Made with [`When::AsUsual`].
 //!
+//! # `ReachAgainst`
+//!
+//! "This creature can block Dragons as though it had reach.": these creatures count as having
+//! reach when they are declared as blockers of an attacker the filter accepts, and at no other
+//! time ([CR 609.4]): "Some effects state that a player may do something “as though” some
+//! condition were true or a creature can do something “as though” some condition were true. This
+//! applies only to the stated action." Made with [`When::AsUsual`] for "you" by a static ability.
+//! Dragon Hunter.
+//!
 //! # `AttackDespiteDefender`
 //!
 //! The creatures `Objects` names can attack as though they didn't have defender (see
@@ -177,6 +186,17 @@
 //! the attackers already chosen can't be chosen, and a requirement to attack doesn't make a
 //! player pay ([CR 508.1d]). Made with [`When::AsUsual`] for "you" by a static ability about
 //! [`Objects::This`]. Floodtide Serpent.
+//!
+//! # `CombatCost`
+//!
+//! "This creature can't attack or block unless you pay {2}.": its controller pays the cost once
+//! for each such creature declared as an attacker, whatever it attacks ([CR 508.1h]), and once for
+//! each declared as a blocker, however many attackers it blocks ([CR 509.1d]). The cost adds to
+//! those of [`Governed::AttackCost`] and [`Governed::BlockCost`]. No requirement to attack or to
+//! block makes a player pay it ([CR 508.1d], [CR 509.1c]), and a creature put onto the battlefield
+//! attacking or blocking owes nothing. Made with [`When::AsUsual`] for "you" by a static ability
+//! about [`Objects::This`] or [`Objects::AttachedTo`]. The cost can include generic mana and single
+//! colored or colorless symbols. Qal Sisma Behemoth.
 //!
 //! # `BlockCost`
 //!
@@ -304,6 +324,7 @@
 //! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 //! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 //! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
 //! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
 //! [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b

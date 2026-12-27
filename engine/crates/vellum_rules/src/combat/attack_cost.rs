@@ -34,6 +34,7 @@ use vellum_card::{Hybrid, ManaCost};
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::own_cost;
 use super::unattackable::{limits_possible, room};
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
@@ -68,6 +69,10 @@ pub(super) struct AttackCosts<L: Layout> {
     /// Whether some target costs nothing to attack: a planeswalker no cost names, a battle, or
     /// one of several defending players.
     walker: bool,
+    /// Whether some creature owes a cost of its own to attack ([`own_cost`]), and whether such a
+    /// cost has a symbol that not every mana pays.
+    own: bool,
+    own_symbols: bool,
     /// The active player's pool and untapped sources.
     funds: Funds<L>,
 }
@@ -88,6 +93,56 @@ impl<L: Layout> AttackCosts<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn of(s: &State<L>, t: &GameTable) -> Result<Option<AttackCosts<L>>, Full> {
+        let of_targets = Self::of_targets(s, t)?;
+        if own_cost::possible(t) {
+            Self::with_own(s, t, of_targets)
+        } else {
+            Ok(of_targets)
+        }
+    }
+
+    /// `of_targets`, what the attacked players' rules make attacking cost, with the costs that
+    /// creatures of the active player owe for themselves. Where only those cost anything, every
+    /// target is free to the other creatures.
+    #[cold]
+    #[inline(never)]
+    fn with_own(
+        s: &State<L>,
+        t: &GameTable,
+        of_targets: Option<AttackCosts<L>>,
+    ) -> Result<Option<AttackCosts<L>>, Full> {
+        let active = s.turn().active();
+        let (mut own, mut own_symbols) = (false, false);
+        for (slot, derived) in s.permanents_with_derived() {
+            if derived.controller == active && derived.types.contains(Types::CREATURE) {
+                let cost = own_cost::of(s, t, slot)?;
+                own |= !cost.is_zero();
+                own_symbols |= cost.symbol_count() != 0;
+            }
+        }
+        if !own {
+            return Ok(of_targets);
+        }
+        let costs = match of_targets {
+            Some(costs) => costs,
+            None => AttackCosts {
+                per: ManaCost::NONE,
+                declared: None,
+                walker: true,
+                own,
+                own_symbols,
+                funds: Funds::of(s, t, active)?,
+            },
+        };
+        Ok(Some(AttackCosts {
+            own,
+            own_symbols,
+            ..costs
+        }))
+    }
+
+    /// What the rules of the attacked players make attacking cost, or `None` if nothing.
+    fn of_targets(s: &State<L>, t: &GameTable) -> Result<Option<AttackCosts<L>>, Full> {
         if t.rules_of(RuleKind::AttackCost).is_empty() {
             return Ok(None);
         }
@@ -105,6 +160,8 @@ impl<L: Layout> AttackCosts<L> {
             per,
             walker: controls_planeswalker(s, t, defending) || protects_battle(s, defending),
             declared: None,
+            own: false,
+            own_symbols: false,
             funds: Funds::of(s, t, s.turn().active())?,
         }))
     }
@@ -139,8 +196,10 @@ impl<L: Layout> AttackCosts<L> {
             walker,
             declared: Some((
                 attacking_at_a_cost(s, t, attackers),
-                total(s, t, attackers)?,
+                total_of_targets(s, t, attackers, None)?,
             )),
+            own: false,
+            own_symbols: false,
             funds: Funds::of(s, t, s.turn().active())?,
         }))
     }
@@ -168,8 +227,20 @@ impl<L: Layout> AttackCosts<L> {
         self.declared.is_some()
     }
 
+    /// Whether `attackers` owe nothing, `n` of them attacking what may cost something.
+    pub(super) fn free(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        n: u64,
+        attackers: Bitboard<L::Slot>,
+    ) -> Result<bool, Full> {
+        Ok((n == 0 || self.per.is_zero())
+            && (!self.own || own_cost::total(s, t, attackers)?.is_zero()))
+    }
+
     /// Whether the active player can pay for `n` creatures attacking at a cost when
-    /// `attackers` are the creatures attacking: those of them without vigilance will be tapped
+    /// `attackers` are the creatures attacking, with what those owe for themselves: those of them without vigilance will be tapped
     /// before the cost is paid (see [CR 508.1f]): "The active player taps the chosen creatures."
     ///
     /// [CR 508.1f]: https://yawgatog.com/resources/magic-rules/#R5081f
@@ -180,7 +251,7 @@ impl<L: Layout> AttackCosts<L> {
         n: u64,
         attackers: Bitboard<L::Slot>,
     ) -> Result<bool, Full> {
-        if n == 0 {
+        if self.free(s, t, n, attackers)? {
             return Ok(true);
         }
         let total = match self.declared {
@@ -188,6 +259,11 @@ impl<L: Layout> AttackCosts<L> {
             Some((m, owed)) => {
                 times::<L::Mana>(self.per, n.saturating_sub(m)).and_then(|more| plus(owed, more))
             }
+        };
+        let total = if self.own {
+            total.and_then(|total| plus(total, own_cost::total(s, t, attackers)?))
+        } else {
+            total
         };
         let total = match total {
             Ok(total) => total,
@@ -217,7 +293,7 @@ impl<L: Layout> AttackCosts<L> {
         }
         let (kinds, amount) = self.funds.plain_source_capacity(s, t, slot)?;
         Some(AttackSource::Plain {
-            kinds: if self.per.symbol_count() == 0 {
+            kinds: if self.per.symbol_count() == 0 && !self.own_symbols {
                 0
             } else {
                 kinds
@@ -446,7 +522,10 @@ fn pays_for_company<L: Layout>(
                 continue;
             }
             let more = times(attack_cost_of(s, t, place)?, 1)?;
-            let total = plus(owed, more)?;
+            let total = plus(
+                plus(owed, more)?,
+                own_cost::total(s, t, Bitboard::single(other))?,
+            )?;
             if pays_total(s, t, funds, total, tapping(s, both))? {
                 return Ok(true);
             }
@@ -483,7 +562,7 @@ fn pays_attacking<L: Layout>(
     chosen: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    if attack_cost_of(s, t, target)?.is_zero() {
+    if attack_cost_of(s, t, target)?.is_zero() && !own_cost::owes(s, t, chosen) {
         return Ok(true);
     }
     let owed = total_with(s, t, attackers, Some((chosen, target)))?;
@@ -504,7 +583,7 @@ pub(super) fn target_of<L: Layout>(s: &State<L>, opt: Opt<L>) -> AttackTarget<L>
 
 /// The total cost to attack for the creatures declared, all now chosen (see [CR 508.1h]): what
 /// one creature attacking each target costs, once for each creature attacking it
-/// (see CR 802.3a).
+/// (see CR 802.3a), and what each creature owes for itself ([`own_cost`]).
 ///
 /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
 #[cold]
@@ -520,6 +599,21 @@ fn total<L: Layout>(
 /// [`total`] with `moved`, a creature of `attackers` and a target, counted as attacking that
 /// target whatever it attacks now.
 fn total_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+    moved: Option<(L::Slot, AttackTarget<L>)>,
+) -> Result<ManaCost<L::Mana>, Full> {
+    let of_targets = total_of_targets(s, t, attackers, moved)?;
+    if own_cost::possible(t) {
+        plus(of_targets, own_cost::total(s, t, attackers)?)
+    } else {
+        Ok(of_targets)
+    }
+}
+
+/// [`total_with`] without what the creatures owe for themselves.
+fn total_of_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attackers: Bitboard<L::Slot>,
@@ -556,8 +650,8 @@ fn total_with<L: Layout>(
     Ok(sum)
 }
 
-/// Two totals of costs to attack together. [`Full`] if a fixed layout can't count the sum.
-fn plus<N: vellum_kernel::UnsignedNumber>(
+/// Two totals of costs to attack or to block together. [`Full`] if a fixed layout can't count the sum.
+pub(super) fn plus<N: vellum_kernel::UnsignedNumber>(
     a: ManaCost<N>,
     b: ManaCost<N>,
 ) -> Result<ManaCost<N>, Full> {

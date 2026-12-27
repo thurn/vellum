@@ -1,5 +1,6 @@
-//! Costs to attack a player or their planeswalkers, and costs to block ([CR 508.1h],
-//! [CR 509.1d]).
+//! Costs to attack a player or their planeswalkers, costs to block, and what one creature costs its
+//! controller to attack or block with ([CR 508.1h], [CR 509.1d]). Also a creature that can block
+//! some attackers as though it had reach.
 //!
 //! [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
@@ -230,8 +231,222 @@ pub const BLOCKERS_PAY: &[Scenario] = &[
         ]),
 ];
 
+const BEHEMOTH: &str = names::QAL_SISMA_BEHEMOTH;
+const MOUNTAIN: &str = names::MOUNTAIN;
+const TO_MAIN: Action = advance_to(1, TurnStep::PostcombatMain);
+const ATTACKED: Action = advance_to(1, TurnStep::DeclareAttackers);
+
+/// "This creature can't attack or block unless you pay {2}.", of Qal Sisma Behemoth, a 5/5, as it
+/// attacks.
+pub const BEHEMOTH_ATTACKS: &[Scenario] = &[
+    Scenario::new("Qal Sisma Behemoth attacks for {2} beside a creature that attacks free")
+        .battlefield(P0, &[BEHEMOTH, GROUND, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(BEHEMOTH),
+            ME.attacks_with(GROUND),
+            ATTACKED,
+            ME.tapped(MOUNTAIN, 2),
+            TO_MAIN,
+            THEM.life(13),
+        ]),
+    // With one land the Behemoth isn't offered, and the other creature still is.
+    Scenario::new("with one land Qal Sisma Behemoth can't attack")
+        .battlefield(P0, &[BEHEMOTH, GROUND, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.deciding(DecisionKind::Attacker, 2),
+            ME.attacks_with(GROUND),
+            TO_MAIN,
+            ME.tapped(MOUNTAIN, 0),
+            THEM.life(18),
+        ]),
+    Scenario::new("with three lands one of two Qal Sisma Behemoths attacks")
+        .battlefield(P0, &[BEHEMOTH, BEHEMOTH, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(BEHEMOTH),
+            ATTACKED,
+            ME.attacking(BEHEMOTH, 1),
+            ME.tapped(MOUNTAIN, 2),
+            TO_MAIN,
+            THEM.life(15),
+        ]),
+    Scenario::new("two Qal Sisma Behemoths attack for {4}")
+        .battlefield(
+            P0,
+            &[BEHEMOTH, BEHEMOTH, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(BEHEMOTH),
+            ME.attacks_with(BEHEMOTH),
+            ATTACKED,
+            ME.tapped(MOUNTAIN, 4),
+            TO_MAIN,
+            THEM.life(10),
+        ]),
+    Scenario::new("Qal Sisma Behemoth attacks past Propaganda for {4}")
+        .interaction(&[names::PROPAGANDA])
+        .battlefield(P0, &[BEHEMOTH, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[names::PROPAGANDA])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(BEHEMOTH),
+            ATTACKED,
+            ME.tapped(MOUNTAIN, 4),
+            TO_MAIN,
+            THEM.life(15),
+        ]),
+    // It was never declared as an attacker, so nothing is paid (see CR 508.4).
+    Scenario::new("Qal Sisma Behemoth put onto the battlefield attacking costs nothing")
+        .interaction(&[names::ILHARG_THE_RAZE_BOAR])
+        .hand(P0, &[BEHEMOTH])
+        .battlefield(P0, &[names::ILHARG_THE_RAZE_BOAR, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(names::ILHARG_THE_RAZE_BOAR),
+            ATTACKED,
+            Resolve,
+            ME.picks_up_to(BEHEMOTH),
+            ME.tapped(BEHEMOTH, 1),
+            ME.tapped(MOUNTAIN, 0),
+            TO_MAIN,
+            THEM.life(9),
+        ]),
+];
+
+/// Qal Sisma Behemoth as it blocks.
+pub const BEHEMOTH_BLOCKS: &[Scenario] = &[
+    Scenario::new("Qal Sisma Behemoth blocks for {2} beside a creature that blocks free")
+        .interaction(&[names::COLOSSAL_DREADMAW])
+        .battlefield(P0, &[names::COLOSSAL_DREADMAW])
+        .battlefield(P1, &[BEHEMOTH, GROUND, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(names::COLOSSAL_DREADMAW),
+            ATTACKED,
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, BEHEMOTH),
+            THEM.chooses(DecisionKind::Blocker, GROUND),
+            advance_to(1, TurnStep::DeclareBlockers),
+            THEM.tapped(MOUNTAIN, 2),
+        ]),
+    Scenario::new("with one land Qal Sisma Behemoth can't block")
+        .battlefield(P0, &[GROUND])
+        .battlefield(P1, &[BEHEMOTH, MOUNTAIN])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(GROUND),
+            TO_MAIN,
+            THEM.life(18),
+            THEM.tapped(MOUNTAIN, 0),
+        ]),
+    // CR 509.1c: "that player is not required to pay that cost". Lure makes every creature block
+    // the one it enchants.
+    Scenario::new("Qal Sisma Behemoth may stay out of a block that Lure asks for")
+        .interaction(&[names::LURE])
+        .hand(P0, &[names::LURE])
+        .battlefield(P0, &[GROUND, names::FOREST, names::FOREST, names::FOREST])
+        .battlefield(P1, &[BEHEMOTH, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            ME.casts(names::LURE),
+            ME.targets(GROUND),
+            Resolve,
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(GROUND),
+            ATTACKED,
+            ME.passes(),
+            THEM.deciding(DecisionKind::Blocker, 2),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            TO_MAIN,
+            THEM.life(18),
+            THEM.tapped(MOUNTAIN, 0),
+        ]),
+];
+
+const HUNTER: &str = names::DRAGON_HUNTER;
+/// A 1/4 flier with every creature type.
+const CHANGELING: &str = names::MISTWALKER;
+/// A 5/3 Dragon with flying: "{2}{R}: This creature deals 1 damage to each creature without
+/// flying."
+const HARBINGER: &str = names::HARBINGER_OF_THE_HUNT;
+
+/// "Protection from Dragons. This creature can block Dragons as though it had reach.", of Dragon
+/// Hunter, a 2/1.
+pub const HUNTS_DRAGONS: &[Scenario] = &[
+    // The Dragon's damage to it is prevented (see CR 702.16e).
+    Scenario::new("Dragon Hunter blocks a Dragon with flying and lives")
+        .interaction(&[HARBINGER])
+        .battlefield(P0, &[HARBINGER])
+        .battlefield(P1, &[HUNTER, GROUND])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(HARBINGER),
+            ATTACKED,
+            ME.passes(),
+            // Done and the Hunter: the other creature can't block a flier.
+            THEM.deciding(DecisionKind::Blocker, 2),
+            THEM.chooses(DecisionKind::Blocker, HUNTER),
+            TO_MAIN,
+            THEM.life(20),
+            THEM.controls(HUNTER, 1),
+            ME.controls(HARBINGER, 1),
+        ]),
+    Scenario::new("Dragon Hunter blocks a changeling with flying")
+        .interaction(&[CHANGELING])
+        .battlefield(P0, &[CHANGELING])
+        .battlefield(P1, &[HUNTER])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(CHANGELING),
+            ATTACKED,
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, HUNTER),
+            TO_MAIN,
+            THEM.life(20),
+            THEM.controls(HUNTER, 1),
+        ]),
+    Scenario::new("Dragon Hunter can't block a flier that is no Dragon")
+        .battlefield(P0, &[props::FLIER.card])
+        .battlefield(P1, &[HUNTER])
+        .actions(&[
+            TO_ATTACKERS[0],
+            TO_ATTACKERS[1],
+            ME.attacks_with(props::FLIER.card),
+            // Nothing is asked of the player who can't block.
+            advance_to(1, TurnStep::CombatDamage),
+            THEM.controls(HUNTER, 1),
+            ME.controls(props::FLIER.card, 1),
+        ]),
+    Scenario::new("a Dragon's ability deals no damage to Dragon Hunter")
+        .interaction(&[HARBINGER])
+        .battlefield(P0, &[HARBINGER, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[HUNTER, GROUND])
+        .actions(&[
+            ME.activates(HARBINGER, 0),
+            Resolve,
+            THEM.controls(HUNTER, 1),
+            THEM.controls(GROUND, 0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ANGEL, TITHES),
     (ANGEL, ANOTHER_PLAYER),
     (ANGEL, BLOCKERS_PAY),
+    (BEHEMOTH, BEHEMOTH_ATTACKS),
+    (BEHEMOTH, BEHEMOTH_BLOCKS),
+    (HUNTER, HUNTS_DRAGONS),
 ];

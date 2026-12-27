@@ -33,16 +33,30 @@ BLOCK_COST: re.Pattern[str] = re.compile(
     r"as long as this creature is attacking, creatures can't block unless their controller pays",
     re.I,
 )
+OWN_MANA_COST: re.Pattern[str] = re.compile(
+    r"^[^.\n]* can't attack or block unless you pay \{", re.I | re.M
+)
+
+
+def own_mana_costs(oracle: Mapping[str, str], creature: str) -> int:
+    """How many mana costs `creature` has to be attacked or blocked with, as "This creature can't
+    attack or block unless you pay {2}." is. XMage asks about each as the creature is declared.
+    """
+    return len(OWN_MANA_COST.findall(oracle.get(creature, "")))
 
 
 def attack_costs(
-    oracle: Mapping[str, str], battlefield: Sequence[Json], planeswalker: bool
+    oracle: Mapping[str, str],
+    battlefield: Sequence[Json],
+    planeswalker: bool,
+    attacker: str = "",
 ) -> int:
     """How many permanents of `battlefield`, the defending player's at the start, make attacking
     them cost something, as "Creatures can't attack you unless their controller pays {2} for each
     creature they control that's attacking you." does. For an attacked `planeswalker` of theirs,
-    how many name those too."""
-    count = 0
+    how many name those too. The costs that `attacker` has of its own count with them.
+    """
+    count = own_mana_costs(oracle, attacker)
     for permanent in battlefield:
         text = oracle.get(cast(str, permanent["card"]), "")
         cost = ATTACK_COST.search(text)
@@ -54,9 +68,13 @@ def attack_costs(
     return count
 
 
-def block_costs(oracle: Mapping[str, str], attackers: Sequence[str]) -> int:
-    """How many of the creatures attacking make blocking cost something."""
-    return sum(1 for card in attackers if BLOCK_COST.search(oracle.get(card, "")))
+def block_costs(
+    oracle: Mapping[str, str], attackers: Sequence[str], blocker: str = ""
+) -> int:
+    """How many of the creatures attacking make blocking cost something, with the costs that
+    `blocker` has of its own."""
+    each = sum(1 for card in attackers if BLOCK_COST.search(oracle.get(card, "")))
+    return each + own_mana_costs(oracle, blocker)
 
 
 def returns_to_attack(oracle: Mapping[str, str], attacker: str) -> bool:

@@ -28,8 +28,8 @@ use super::{
 };
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::{self, AttackCosts};
-use crate::combat::attack_parts;
 use crate::combat::unattackable::{keep_room, limits_possible};
+use crate::combat::{attack_parts, own_cost};
 use crate::combat::{attackable, eligible_attackers};
 use crate::continuous::combat_rules::attack_cost_of;
 use crate::continuous::rule_change::makers;
@@ -168,7 +168,7 @@ impl Hosts {
             }
         }
         for (at, &AttackPick { slot, .. }) in eligible.iter().enumerate() {
-            if attack_parts::owes(s, t, slot) {
+            if attack_parts::owes(s, t, slot) || own_cost::owes(s, t, slot) {
                 continue;
             }
             let mut toward = vec![None; unmet.len()];

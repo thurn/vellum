@@ -18,6 +18,7 @@ use super::rule_change::{
 };
 
 mod blocked_by;
+mod reach;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -26,6 +27,7 @@ use crate::state::{AttackTarget, Continuous, Duration, RuleId, RuleKind, Rules, 
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
+pub(crate) use reach::reaches;
 
 /// Starts a requirement to attack the player named during resolution (see [CR 508.1d]):
 /// "If the number of requirements that are being obeyed is fewer than the maximum possible

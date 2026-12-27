@@ -316,8 +316,7 @@ impl Effect {
             }
             Effect::Keyword(kw) => keyword_tone(kw, target),
             Effect::Sequence(effects) => {
-                // Flicker ("Exile target permanent, then return it to the battlefield") is
-                // beneficial when exile is immediately followed by returning `Objects::Those`.
+                // Flicker is beneficial: the exile is followed at once by returning `Those`.
                 let mut acc = ToneAcc::None;
                 let mut i = 0;
                 while i < effects.len() {
@@ -808,6 +807,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackCostWithPlaneswalkers(_)
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
+        | Governed::CombatCost(..)
+        | Governed::ReachAgainst(..)
         | Governed::ChooseBlocks(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PayLifeFromLibrary

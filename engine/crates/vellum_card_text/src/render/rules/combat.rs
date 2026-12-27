@@ -60,6 +60,21 @@ impl Ctx {
                     format!("{blockers} can block only {attackers}")
                 }
             }
+            Governed::ReachAgainst(objects, attackers) => {
+                let they = if self.is_plural(objects) {
+                    "they"
+                } else {
+                    "it"
+                };
+                // "Dragons", not "Dragon creatures".
+                let attackers = if let Filter::SubtypeWord(word) = *attackers {
+                    plural(word.read(&self.words).name())
+                } else {
+                    self.creatures_matching(*attackers)
+                };
+                let blockers = self.objects(objects);
+                format!("{blockers} can block {attackers} as though {they} had reach")
+            }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
@@ -111,6 +126,19 @@ impl Ctx {
                 let creatures = self.objects(creatures);
                 let paid = self.cost_part(*cost).unwrap_or_default();
                 format!("{creatures} can't attack unless you {paid}")
+            }
+            // "This creature can't attack or block unless you pay {2}."
+            Governed::CombatCost(creatures, cost) => {
+                let pays = if creatures == Objects::This {
+                    "you pay"
+                } else {
+                    "its controller pays"
+                };
+                let creatures = self.objects(creatures);
+                format!(
+                    "{creatures} can't attack or block unless {pays} {}",
+                    mana_text(cost)
+                )
             }
             // Of every player's creatures, so it names no player.
             Governed::BlockCost(cost) => format!(

@@ -18,6 +18,7 @@ use super::attack_cost::{self, AttackCosts, AttackSource};
 use super::unattackable::limits_possible;
 use super::{
     attack_parts, attackable, attacks_others, attacks_permanent, attacks_player, block_cost,
+    own_cost,
 };
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
@@ -42,7 +43,7 @@ mod hosts;
 mod places;
 
 use attack_scores::best_of;
-use blocks::BlockBoard;
+use blocks::{BlockBoard, Paying};
 pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
 use places::free_places;
@@ -172,8 +173,8 @@ pub(super) fn attack_options<L: Layout>(
         let mut kept = Bitboard::EMPTY;
         for &pick in &board.eligible {
             if attackers.contains(pick.slot)
-                && hosts
-                    .best(&board, s, t, Some(pick), costs)?
+                && (hosts.best(&board, s, t, Some(pick), costs)?)
+                    .max(board.beside_a_payer(&hosts, s, t, pick, always_pay, costs)?)
                     .is_some_and(|n| n >= goal)
             {
                 kept.insert(pick.slot);
@@ -183,8 +184,8 @@ pub(super) fn attack_options<L: Layout>(
             if always_pay.contains(slot)
                 && attackers.contains(slot)
                 && attackable::payable(s, t, slot)?
-                && hosts
-                    .best(&board, s, t, Some(rules(slot)?), costs)?
+                && (hosts.best(&board, s, t, Some(rules(slot)?), costs)?)
+                    .max(board.beside_a_payer(&hosts, s, t, rules(slot)?, always_pay, costs)?)
                     .is_some_and(|n| n >= goal)
             {
                 kept.insert(slot);
@@ -221,7 +222,7 @@ pub(super) fn attack_options<L: Layout>(
             let mult = s.multiplicity(slot);
             // A stack may be too many for the one planeswalker that is free to attack.
             if mult > 1
-                && !attack_parts::owes(s, t, slot)
+                && !(attack_parts::owes(s, t, slot) || own_cost::owes(s, t, slot))
                 && !(costs.is_some() && limits_possible(t))
                 && count.saturating_add(usize::try_from(mult).unwrap_or(usize::MAX)) <= limit
             {
@@ -300,7 +301,10 @@ pub(super) fn block_options<L: Layout>(
 ) -> Result<(), Full> {
     let board = BlockBoard::of(s, t, player);
     let able = collapse(s, blockers_against(s, t, player, board.attackers).collect());
-    let (done, kept) = board.options(s, t, able);
+    let (done, kept) = match Paying::of(s, t, player)? {
+        Some(paying) => paying.options(able),
+        None => board.options(s, t, able),
+    };
     if done {
         list.push(Opt::Done)?;
     }
@@ -318,10 +322,14 @@ pub(super) fn block_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     blocker: L::Slot,
-) -> Bitboard<L::Slot> {
-    let board = BlockBoard::of(s, t, s.controller(blocker));
+) -> Result<Bitboard<L::Slot>, Full> {
+    let player = s.controller(blocker);
+    if let Some(paying) = Paying::of(s, t, player)? {
+        return Ok(paying.targets(blocker));
+    }
+    let board = BlockBoard::of(s, t, player);
     let attackers = collapse(s, board.legal_targets(s, t, blocker));
-    board.targets(s, t, blocker, attackers)
+    Ok(board.targets(s, t, blocker, attackers))
 }
 
 /// Checks whether to open `player`'s block declaration using the same ordinary eligibility
@@ -335,7 +343,11 @@ pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, playe
         .copied()
         .filter(|&slot| is_blockable(s.object(slot).attack_target()))
         .collect();
-    blockers_against(s, t, player, attackers).next().is_some() && block_cost::most(s, t, player) > 0
+    let mut able = blockers_against(s, t, player, attackers);
+    if own_cost::possible(t) {
+        return able.any(|blocker| block_cost::most(s, t, player, &[blocker]) > 0);
+    }
+    able.next().is_some() && block_cost::most(s, t, player, &[]) > 0
 }
 
 fn is_blockable<L: Layout>(target: Option<AttackTarget<L>>) -> bool {
@@ -380,12 +392,19 @@ fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> usize {
 }
 
 /// The maximum number of blockers `player` may declare this combat ([CR 509.1b]): no more than
-/// any restriction allows, nor than they can pay a cost to block for ([`block_cost::most`]).
+/// any restriction allows, nor than they can pay a cost to block for ([`block_cost::most`]) with
+/// `payers` among the blockers, creatures that owe a cost of their own.
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[cold]
 #[inline(never)]
-fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
+fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, payers: &[L::Slot]) -> u8 {
+    // A refusal to pay for creatures that owe a cost of their own bars those, not the others.
+    let refused = if own_cost::possible(t) && !block_cost::in_force(s, t, player) {
+        u8::MAX
+    } else {
+        super::defenders::most(s)
+    };
     let rules = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::CombatLimit));
     rules
         .iter()
@@ -398,8 +417,8 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         })
         .min()
         .unwrap_or(u8::MAX)
-        .min(block_cost::most(s, t, player))
-        .min(super::defenders::most(s))
+        .min(block_cost::most(s, t, player, payers))
+        .min(refused)
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
@@ -623,6 +642,37 @@ impl<S: SlotId> AttackBoard<S> {
         };
         Ok(best)
     }
+
+    /// The most requirements a declaration obeys that has `pick`, a creature that can't attack
+    /// alone, with one creature of `payers` that owes a cost of its own ([`own_cost`]) for company.
+    /// `None` if there is no such declaration, or if `pick` needs no company.
+    #[cold]
+    #[inline(never)]
+    fn beside_a_payer<L: Layout<Slot = S>>(
+        &self,
+        hosts: &Hosts,
+        s: &State<L>,
+        t: &GameTable,
+        pick: AttackPick<S>,
+        payers: Bitboard<S>,
+        costs: Option<&AttackCosts<L>>,
+    ) -> Result<Option<u32>, Full> {
+        let mut best = None;
+        if !pick.alone || self.chosen.count > 0 || !own_cost::possible(t) {
+            return Ok(best);
+        }
+        for &payer in s.battlefield() {
+            if payer == pick.slot || !payers.contains(payer) || !own_cost::owes(s, t, payer) {
+                continue;
+            }
+            let mut with_payer = self.clone();
+            with_payer.declared.insert(payer);
+            with_payer.chosen = self.chosen.with(0, false);
+            with_payer.paying += u64::from(costs.is_some_and(AttackCosts::new_attackers_pay));
+            best = best.max(hosts.best(&with_payer, s, t, Some(pick), costs)?);
+        }
+        Ok(best)
+    }
 }
 
 /// `picks` with only `free` of them, those that obey the most, required to attack: there are no
@@ -685,7 +735,7 @@ fn best_paid_attack<L: Layout>(
         }
         return Ok(Some(0));
     }
-    if paying == 0 {
+    if costs.free(s, t, paying, attackers)? {
         let optional = eligible.map(|pick| (pick.required, pick.alone)).collect();
         return Ok(best_of(limit, chosen, optional));
     }

@@ -408,13 +408,14 @@ pub enum Governed {
     /// or refuses, by enough or few enough creatures, or by no creature with greater power.
     /// [Rules](combat_docs#blockedby).
     BlockedBy { attackers: Objects, by: BlockedBy },
-    /// These blockers can block only attackers accepted by the filter.
-    /// [Rules](combat_docs#blocksonly).
+    /// These can block only attackers the filter accepts. [Rules](combat_docs#blocksonly).
     BlocksOnly {
         blockers: Objects,
         attackers: &'static Filter,
     },
-    /// The creatures `Objects` names can attack as though they didn't have defender.
+    /// "[Objects] can block [attackers] as though it had reach". [Rules](combat_docs#reachagainst).
+    ReachAgainst(Objects, &'static Filter),
+    /// These can attack as though they didn't have defender.
     /// [Rules](combat_docs#attackdespitedefender).
     AttackDespiteDefender(Objects),
     /// "[Objects] attacks each combat if able": a requirement of each of these creatures.
@@ -439,8 +440,7 @@ pub enum Governed {
         blockers: Option<u8>,
     },
     /// "Creatures can't attack you unless their controller pays [cost] for each creature they
-    /// control that's attacking you": a cost to attack the players it applies to.
-    /// [Rules](combat_docs#attackcost).
+    /// control that's attacking you". [Rules](combat_docs#attackcost).
     AttackCost(ManaCost),
     /// "Creatures can't attack you or planeswalkers you control unless their controller pays
     /// [cost] for each of those creatures". [Rules](combat_docs#attackcostwithplaneswalkers).
@@ -450,6 +450,8 @@ pub enum Governed {
         creatures: Objects,
         cost: &'static CostPart,
     },
+    /// "[Creatures] can't attack or block unless you pay [cost]". [Rules](combat_docs#combatcost).
+    CombatCost(Objects, ManaCost),
     /// "Creatures can't block unless their controller pays [cost]". [Rules](combat_docs#blockcost).
     BlockCost(ManaCost),
     /// "You choose how those creatures block". [Rules](combat_docs#chooseblocks).

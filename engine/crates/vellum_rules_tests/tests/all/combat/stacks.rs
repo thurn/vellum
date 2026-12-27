@@ -26,6 +26,7 @@ use crate::facade::{
 mod all_block;
 mod all_but;
 mod one_counter;
+mod owing;
 mod sources;
 
 mod dealt;
@@ -52,6 +53,7 @@ static LAND: CardDef = CardDef {
         &dealt::FRAIL,
         &dealt::STURDY,
         &dealt::HUNTER,
+        &owing::MERCENARY,
     ],
 };
 
@@ -302,6 +304,7 @@ static TABLE: CardTable = CardTable::new(&[
     &one_counter::HALO,
     &gains::BONUS,
     &all_block::KRAKEN,
+    &owing::PROWLER,
 ]);
 
 const DECK: &Decklist = &[
@@ -320,6 +323,7 @@ const DECK: &Decklist = &[
     (4, "Gain Bonus"),
     (1, all_but::WARD.name),
     (4, "Kraken"),
+    (4, "Prowler"),
 ];
 
 struct LargeGame {

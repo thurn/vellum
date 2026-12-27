@@ -644,6 +644,10 @@ impl crate::RuleChange {
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
+            Governed::ReachAgainst(creatures, filter) => {
+                creatures.walk(visit);
+                filter.walk(visit);
+            }
             Governed::AttackCostPart { creatures, cost } => {
                 creatures.walk(visit);
                 cost.walk(visit);
@@ -683,6 +687,7 @@ impl crate::RuleChange {
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
             | Governed::BeBlocked(objects)
+            | Governed::CombatCost(objects, _)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

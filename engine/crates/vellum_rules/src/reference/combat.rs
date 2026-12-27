@@ -42,6 +42,7 @@ use vellum_kernel::decision::interchangeable;
 
 mod blocking;
 mod hosts;
+mod own;
 mod parts;
 mod requirements;
 use blocking::BlockEnv;
@@ -232,10 +233,11 @@ fn enumerate_attacks<L: Layout>(
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
     };
+    let owes = |slot: L::Slot| parts::owes(s, t, slot) || own::owes(s, t, slot);
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
-        if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
+        if owes(slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
         let on = combat_rules_on(s, t, slot);
@@ -250,7 +252,9 @@ fn enumerate_attacks<L: Layout>(
             .filter(|&(i, _)| (mask & (1 << i)) != 0)
             .map(|(i, places)| (places, reqs(eligible[i]) > 0));
         let (mut paid, mut required_free) = (false, false);
+        let theirs = own::total(s, t, chosen)?;
         for (total, free) in prices.totals::<L>(added)? {
+            let total = add_checked(total, theirs).ok()?;
             if (!paid || (free && !required_free))
                 && (total.is_zero() || pays_to_attack(s, t, chosen, total)?)
             {
@@ -284,8 +288,7 @@ fn enumerate_attacks<L: Layout>(
             continue;
         }
         // No creature that owes a cost has to attack for another's requirement either.
-        let required_free =
-            required_free && !(chosen[already.len()..].iter()).any(|&c| parts::owes(s, t, c));
+        let required_free = required_free && !(chosen[already.len()..].iter()).any(|&c| owes(c));
         let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c)).collect();
         let obeyed = hosts::obeyed(s, t, already, &chosen[already.len()..], &of_each);
         legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));
@@ -482,7 +485,7 @@ fn check_block_decision<L: Layout>(
     let Some(env) = BlockEnv::build(s, t, defender, chosen) else {
         return Ok(());
     };
-    let Some(maximal) = env.enumerate(chosen) else {
+    let Some(maximal) = env.maximal(s, t, defender, chosen) else {
         return Ok(());
     };
 
@@ -674,7 +677,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
     } else if let Pending::DeclareBlockers { blocker: None, .. } = *s.pending() {
         let defender = combat::blocking_player(s).expect("defender");
         let env = BlockEnv::build(s, t, defender, None).expect("board within reference limit");
-        let maximal = env.enumerate(None).expect("within enumeration cap");
+        let maximal = (env.maximal(s, t, defender, None)).expect("within enumeration cap");
         let b_slots: Vec<L::Slot> = env.blockers.iter().map(|b| b.slot).collect();
         let a_slots: Vec<L::Slot> = env.attackers.iter().map(|a| a.slot).collect();
         let b_classes = class_of(&b_slots);

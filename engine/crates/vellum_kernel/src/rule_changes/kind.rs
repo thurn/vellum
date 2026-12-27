@@ -601,6 +601,14 @@ pub enum RuleKind {
     /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
     /// are declared, and of the attackers once they are chosen.
     AttackCostPart,
+    /// The creature this is about can't attack or block unless its controller pays mana (see
+    /// CR 508.1h, see CR 509.1d). Only a static ability makes it. Asked of each creature as
+    /// attackers and blockers are declared, and of those declared once they are chosen.
+    CombatCost,
+    /// The creature this is about can block some attackers as though it had reach (see CR 609.4).
+    /// Only a static ability makes it. Asked of a blocker without flying or reach for an attacker
+    /// with flying.
+    ReachAgainst,
 }
 
 impl RuleKind {
@@ -608,5 +616,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttackCostPart as usize + 1;
+    pub(super) const COUNT: usize = Self::ReachAgainst as usize + 1;
 }

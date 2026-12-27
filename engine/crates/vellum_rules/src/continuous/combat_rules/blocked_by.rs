@@ -12,6 +12,7 @@
 use vellum_card::{BlockedBy, Governed, Words};
 
 use super::any_rule_in_force;
+use super::reach::{accepts_reach, reaches};
 use crate::card::Types;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -62,7 +63,10 @@ fn refused_in_force<L: Layout>(
                 (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
             }
             BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
-            BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
+            BlockedBy::OnlyMatching(filter) => {
+                !(filter.matches(s, t, blocker, you, words)
+                    || (reaches(s, t, blocker, attacker) && accepts_reach(filter)))
+            }
             BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
             BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
             BlockedBy::SourceLesserPower => {

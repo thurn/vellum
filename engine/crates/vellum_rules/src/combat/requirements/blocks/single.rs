@@ -58,6 +58,7 @@ impl<S: SlotId> SingleAttacker<S> {
                     && (!defending.contains(derived.controller)
                         || !derived.types.contains(Types::CREATURE)))
                 || o.blocks(slot)
+                || board.barred.contains(blocker)
                 || rule_change::cant_block(s, t, blocker)
             {
                 continue;
@@ -82,6 +83,11 @@ impl<S: SlotId> SingleAttacker<S> {
             }
         }
         let declared = board.declared;
+        // Each token of a stack blocks as a creature of its own, if it is paid for.
+        let paid = (board.payers.iter())
+            .filter(|&&payer| available.contains(payer))
+            .count() as u64;
+        let others = available.filter(|slot| !board.payers.contains(&slot));
         Some(Self {
             slot,
             rule,
@@ -91,8 +97,7 @@ impl<S: SlotId> SingleAttacker<S> {
             last,
             limit: u32::from(board.limit),
             declared_count: declared.count(),
-            // Each token of a stack blocks as a creature of its own.
-            available_count: u32::try_from(s.count_objects(available)).unwrap_or(u32::MAX),
+            available_count: u32::try_from(s.count_objects(others) + paid).unwrap_or(u32::MAX),
             free_count: (declared & multiple).count(),
         })
     }

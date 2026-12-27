@@ -1,0 +1,88 @@
+//! "This creature can't attack or block unless you pay {2}." of the tokens of a stack: each is paid
+//! for by itself (see CR 509.1d).
+
+use super::*;
+use crate::facade::profile::Breakpoint;
+use vellum_card::Objects;
+
+pub(super) static MERCENARY: CardDef = CardDef {
+    name: "Mercenary Token",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::rule_change(
+            &const {
+                RuleChange {
+                    players: Players::You,
+                    what: Governed::CombatCost(Objects::This, ManaCost::generic(2)),
+                    when: When::AsUsual,
+                }
+            },
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+pub(super) static PROWLER: CardDef = CardDef {
+    name: "Prowler",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(3),
+        toughness: Some(3),
+        keywords: Keywords::MENACE,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// How many tokens of a stack of three block a creature with menace, for a player with `lands`.
+fn blocking_with(lands: usize) -> u64 {
+    let mut g = LargeGame::new(23);
+    let (attacker, defender) = (g.attacker, g.defender());
+    let prowler = g.put_card(attacker, PROWLER.name);
+    let stack = g.put_token_stack(defender, &MERCENARY, 3);
+    for _ in 0..lands {
+        g.put_card(defender, "Plains");
+    }
+    g.pass_to_attackers();
+    g.pick(DecisionKind::Attacker, Opt::attack(prowler));
+    g.finish_attackers();
+    g.s.set_profile(Profile {
+        breakpoint: Some(Breakpoint {
+            turn: g.s.turn().number(),
+            step: TurnStep::DeclareBlockers,
+        }),
+        ..Profile::EXACT
+    });
+    loop {
+        match g.step() {
+            Step::Decide(d) if d.kind == DecisionKind::Blocker => break,
+            Step::Decide(d) if d.kind == DecisionKind::Priority => {
+                if g.s.turn().step() >= TurnStep::DeclareBlockers {
+                    return 0;
+                }
+                apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+            }
+            other => panic!("no blockers were asked for: {other:?}"),
+        }
+    }
+    g.pick(DecisionKind::Blocker, Opt::Block(stack));
+    // A second token has to follow, so nothing more is asked before the attack is blocked.
+    let _ = g.step();
+    (g.s.battlefield().iter())
+        .filter(|&&slot| g.s.object(slot).blocks(prowler))
+        .map(|&slot| g.s.multiplicity(slot))
+        .sum()
+}
+
+#[test]
+fn a_stack_blocks_a_menacing_attacker_only_if_two_tokens_are_paid_for() {
+    assert_eq!(blocking_with(3), 0);
+    assert_eq!(blocking_with(4), 2);
+}

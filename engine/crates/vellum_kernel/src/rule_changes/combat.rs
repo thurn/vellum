@@ -87,6 +87,27 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BlocksOnly)
         }
+        // Of the creature with the ability, of the one that the permanent with it is attached to,
+        // or of the creatures a filter accepts.
+        Governed::ReachAgainst(
+            Objects::This
+            | Objects::AttachedTo
+            | Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            },
+            attackers,
+        ) => {
+            let unread = |filter: &vellum_card::Filter| {
+                filter.needs_a_resolution() || filter.reads_source_power()
+            };
+            if unread(attackers)
+                || matches!(rule.what.about(), Some(Objects::All { filter, .. }) if unread(&filter))
+            {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::ReachAgainst)
+        }
         Governed::AttackDespiteDefender(objects) => {
             if let Objects::All { filter, .. } = objects
                 && (filter.needs_a_resolution() || filter.reads_source_power())
@@ -225,6 +246,13 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Some(_) => Err(Unchecked::Filter),
             None => Err(Unchecked::Rule),
         },
+        // Of the creature with the ability or the one that the permanent with it is attached to,
+        // whose controller pays mana as attackers or blockers are declared.
+        Governed::CombatCost(Objects::This | Objects::AttachedTo, cost)
+            if cost.x == 0 && cost.hybrid.is_empty() =>
+        {
+            for_controller(rule, RuleKind::CombatCost)
+        }
         Governed::BlockCost(cost)
             if matches!(rule.players, Players::EachPlayer)
                 && cost.x == 0
@@ -251,6 +279,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttacksPermanentIfAble(..)
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
+        | Governed::CombatCost(..)
+        | Governed::ReachAgainst(..)
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
         | Governed::ChooseBlocks(_)

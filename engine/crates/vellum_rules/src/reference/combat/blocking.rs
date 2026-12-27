@@ -53,6 +53,18 @@ pub(super) struct BlockEnv<L: Layout> {
     ///
     /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
     paid_for: usize,
+    /// While some blocker owes a cost of its own: for each set of those that do, by index in
+    /// `blockers`, the most creatures the player can pay to block with, the set among them. Empty
+    /// where no creature owes one.
+    paid_with: Vec<(u32, usize)>,
+}
+
+/// A declaration that breaks no restriction and can be paid for.
+struct Declared {
+    blocks: Vec<u8>,
+    /// Which of the blockers in it owe a cost of their own, by index.
+    payers: u32,
+    obeyed: usize,
 }
 
 impl<L: Layout> BlockEnv<L> {
@@ -120,14 +132,21 @@ impl<L: Layout> BlockEnv<L> {
             })
             .min()
             .unwrap_or(u8::MAX) as usize;
-        // A player who refused to pay for blocks another player chose is proposed fewer.
+        let per = block_cost(s, t, defender).ok()?;
+        // A player who refused to pay for blocks another player chose is proposed fewer, or none
+        // by creatures that owe a cost of their own.
+        let mut refused = false;
         let limit = if let Pending::DeclareBlockers { most, .. } = *s.pending() {
-            limit.min(usize::from(most))
+            refused = most != u8::MAX;
+            if per.is_zero() && super::own::possible(t) {
+                limit
+            } else {
+                limit.min(usize::from(most))
+            }
         } else {
             limit
         };
 
-        let per = block_cost(s, t, defender).ok()?;
         let paid_for = if per.is_zero() {
             usize::MAX
         } else {
@@ -154,7 +173,8 @@ impl<L: Layout> BlockEnv<L> {
             let already_blocking = o.is_blocking();
             if !defending.contains(d.controller)
                 || (!already_blocking
-                    && (!d.types.contains(Types::CREATURE)
+                    && ((refused && super::own::owes(s, t, slot))
+                        || !d.types.contains(Types::CREATURE)
                         || o.is_tapped()
                         || rule_change::cant_block(s, t, slot)))
             {
@@ -215,15 +235,91 @@ impl<L: Layout> BlockEnv<L> {
         if total_defending_creatures > MAX_CREATURES_PER_SIDE {
             return None;
         }
+        let mut paid_with = Vec::new();
+        let owing: Vec<usize> = (0..blockers.len())
+            .filter(|&i| super::own::owes(s, t, blockers[i].slot))
+            .collect();
+        if !owing.is_empty() {
+            for chosen in 0u32..1 << owing.len() {
+                let of_set: Vec<usize> = (owing.iter().enumerate())
+                    .filter(|&(bit, _)| chosen & (1 << bit) != 0)
+                    .map(|(_, &i)| i)
+                    .collect();
+                let slots: Vec<L::Slot> = of_set.iter().map(|&i| blockers[i].slot).collect();
+                let mut total = super::own::total(s, t, &slots)?;
+                let nothing = crate::bitboard::Bitboard::EMPTY;
+                let mut most = 0;
+                if super::combat_payment(s, t, defender, total, nothing)? {
+                    while most <= MAX_CREATURES_PER_SIDE {
+                        total = add_checked(total, per).ok()?;
+                        if !super::combat_payment(s, t, defender, total, nothing)? {
+                            break;
+                        }
+                        most += 1;
+                    }
+                }
+                let set = of_set.iter().fold(0u32, |set, &i| set | 1 << i);
+                paid_with.push((set, most));
+            }
+        }
         Some(Self {
             attackers,
             blockers,
             limit,
             paid_for,
+            paid_with,
         })
     }
 
-    pub(super) fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
+    /// Each legal declaration that adds to the blocks of `s`, by what it adds, with a block of
+    /// `must_add_for` among them if one is given.
+    ///
+    /// While some creature owes a cost of its own, a declaration is legal if it obeys as many
+    /// requirements as any that has no other such creature: no requirement makes the player pay for
+    /// one more (see CR 509.1c). That compares whole declarations, so they are enumerated with
+    /// nothing declared, and those that keep the blocks of `s` are the answer.
+    pub(super) fn maximal(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        defender: crate::ids::Seat,
+        must_add_for: Option<L::Slot>,
+    ) -> Option<Vec<Vec<u8>>> {
+        if self.paid_with.is_empty() || self.blockers.iter().all(|b| !b.already_blocking) {
+            return self.enumerate(must_add_for);
+        }
+        let mut start = s.clone();
+        combat::withdraw_blocks(&mut start, defender);
+        crate::continuous::layers::refresh(
+            &mut start,
+            t,
+            &mut crate::replacement::event::Sink::default(),
+        )
+        .ok()?;
+        let whole = Self::build(&start, t, defender, None)?;
+        let have: Vec<u8> = (self.blockers.iter())
+            .map(|b| {
+                (self.attackers.iter().enumerate())
+                    .filter(|(_, atk)| s.object(b.slot).blocks(atk.slot))
+                    .fold(0, |mask, (i, _)| mask | 1 << i)
+            })
+            .collect();
+        let additions = whole.enumerate(None)?.into_iter().filter_map(|blocks| {
+            let mut added = Vec::new();
+            for (blocker, have) in self.blockers.iter().zip(&have) {
+                let at = whole.blockers.iter().position(|b| b.slot == blocker.slot);
+                let all = at.map_or(0, |at| blocks[at]);
+                if have & !all != 0 || (must_add_for == Some(blocker.slot) && all == *have) {
+                    return None;
+                }
+                added.push(all & !have);
+            }
+            Some(added)
+        });
+        Some(additions.collect())
+    }
+
+    fn enumerate(&self, must_add_for: Option<L::Slot>) -> Option<Vec<Vec<u8>>> {
         let mut total_combos = 1usize;
         for b in &self.blockers {
             // Combination budget for the debug enumerator; saturating triggers the cap below.
@@ -235,9 +331,29 @@ impl<L: Layout> BlockEnv<L> {
         let must_idx =
             must_add_for.and_then(|slot| self.blockers.iter().position(|b| b.slot == slot));
         let mut current = vec![0u8; self.blockers.len()];
-        let mut best: Option<usize> = None;
-        let mut maximal: Vec<Vec<u8>> = Vec::new();
-        self.recurse(0, must_idx, &mut current, &mut best, &mut maximal);
+        let mut all: Vec<Declared> = Vec::new();
+        self.recurse(0, must_idx, &mut current, &mut all);
+        // The most that a declaration with these payers, or some of them, obeys.
+        let most = |payers: u32| {
+            (all.iter().filter(|other| other.payers & !payers == 0))
+                .map(|other| other.obeyed)
+                .max()
+        };
+        let mut known: Vec<(u32, Option<usize>)> = Vec::new();
+        for one in &all {
+            if !known.iter().any(|&(payers, _)| payers == one.payers) {
+                known.push((one.payers, most(one.payers)));
+            }
+        }
+        let legal = |one: &Declared| {
+            known
+                .iter()
+                .any(|&(payers, most)| payers == one.payers && Some(one.obeyed) >= most)
+        };
+        let maximal: Vec<Vec<u8>> = (all.iter())
+            .filter(|one| legal(one))
+            .map(|one| one.blocks.clone())
+            .collect();
         Some(maximal)
     }
 
@@ -246,11 +362,10 @@ impl<L: Layout> BlockEnv<L> {
         idx: usize,
         must_idx: Option<usize>,
         current: &mut [u8],
-        best: &mut Option<usize>,
-        maximal: &mut Vec<Vec<u8>>,
+        all: &mut Vec<Declared>,
     ) {
         if idx == self.blockers.len() {
-            self.score(current, best, maximal);
+            all.extend(self.score(current));
             return;
         }
         for &mask in &self.blockers[idx].options {
@@ -258,23 +373,31 @@ impl<L: Layout> BlockEnv<L> {
                 continue;
             }
             current[idx] = mask;
-            self.recurse(idx + 1, must_idx, current, best, maximal);
+            self.recurse(idx + 1, must_idx, current, all);
         }
     }
 
-    fn score(&self, current: &[u8], best: &mut Option<usize>, maximal: &mut Vec<Vec<u8>>) {
+    /// The declaration `current` with how many requirements it obeys, or `None` if it breaks a
+    /// restriction or can't be paid for.
+    fn score(&self, current: &[u8]) -> Option<Declared> {
         let mut total_blockers = 0usize;
+        let mut payers = 0u32;
+        let owing = (self.paid_with.iter()).fold(0, |owing, &(set, _)| owing | set);
         let mut sole_alone = false;
         for (i, b) in self.blockers.iter().enumerate() {
             if b.already_blocking || current[i] != 0 {
                 total_blockers += 1;
+                payers |= owing & (1 << i);
                 if total_blockers == 1 {
                     sole_alone = b.alone;
                 }
             }
         }
-        if total_blockers > self.limit.min(self.paid_for) || (total_blockers == 1 && sole_alone) {
-            return;
+        let paid_for = (self.paid_with.iter())
+            .find(|&&(set, _)| set == payers)
+            .map_or(self.paid_for, |&(_, most)| most);
+        if total_blockers > self.limit.min(paid_for) || (total_blockers == 1 && sole_alone) {
+            return None;
         }
         // "That player is not required to pay that cost" (see CR 509.1c), so while blocking
         // costs something no requirement counts.
@@ -295,7 +418,7 @@ impl<L: Layout> BlockEnv<L> {
                 .count();
             let count = atk.already + added;
             if count > 0 && (count < atk.minimum || count > atk.maximum) {
-                return;
+                return None;
             }
             obeyed += atk.mb * count;
             if count >= 1 {
@@ -317,21 +440,10 @@ impl<L: Layout> BlockEnv<L> {
         if !required {
             obeyed = 0;
         }
-        match *best {
-            None => {
-                *best = Some(obeyed);
-                maximal.clear();
-                maximal.push(current.to_vec());
-            }
-            Some(b) if obeyed > b => {
-                *best = Some(obeyed);
-                maximal.clear();
-                maximal.push(current.to_vec());
-            }
-            Some(b) if obeyed == b => {
-                maximal.push(current.to_vec());
-            }
-            _ => {}
-        }
+        Some(Declared {
+            blocks: current.to_vec(),
+            payers,
+            obeyed,
+        })
     }
 }
