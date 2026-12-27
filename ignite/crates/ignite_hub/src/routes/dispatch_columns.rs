@@ -67,3 +67,31 @@ pub(crate) fn set_columns(
         },
     )
 }
+
+/// Adds `{field: [null, value]}` to the history of the ticket `id`, for an event that changes
+/// none of its columns, such as the stages of a cloud launch.
+pub(crate) fn note_history(
+    conn: &Connection,
+    id: &str,
+    actor: &str,
+    field: &str,
+    value: &Value,
+    now: Timestamp,
+) -> Result<(), StoreError> {
+    let seq = feed::next_seq(conn)?;
+    conn.execute(
+        "UPDATE tickets SET updated_at = ?1, version = ?2 WHERE id = ?3",
+        params![now.to_string(), seq.0 as i64, id],
+    )?;
+    conn.execute(
+        "INSERT INTO history (ticket, seq, actor, at, change) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![
+            id,
+            seq.0 as i64,
+            actor,
+            now.to_string(),
+            json!({ field: [null, value] }).to_string()
+        ],
+    )?;
+    Ok(())
+}

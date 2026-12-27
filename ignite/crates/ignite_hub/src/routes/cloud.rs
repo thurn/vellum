@@ -328,19 +328,27 @@ fn exchange(conn: &mut Connection, body: &[u8], now: Timestamp) -> Response {
         return failure(400, "the body must be an exchange request");
     };
     match cloud_tokens::exchange(conn, request.code.trim(), now) {
-        Ok(Some(tokens)) => Response::json(
-            200,
-            &json!(ExchangeReply {
-                machine: machine_name(tokens.session.as_str()),
-                session: tokens.session,
-                ticket: tokens.ticket,
-                work_token: tokens.work_token,
-                work_expires_at: tokens.work_expires_at,
-                report_token: tokens.report_token,
-                report_expires_at: tokens.report_expires_at,
-            }),
-        )
-        .with_header("Cache-Control", "no-store".to_owned()),
+        Ok(Some(tokens)) => {
+            // The code is spent, so a history entry that fails must not fail the exchange.
+            if let Err(error) =
+                super::dispatch::cloud_work::note_claim(conn, &tokens.ticket, &tokens.session, now)
+            {
+                eprintln!("ignite: {}'s claim was not noted: {error}", tokens.ticket);
+            }
+            Response::json(
+                200,
+                &json!(ExchangeReply {
+                    machine: machine_name(tokens.session.as_str()),
+                    session: tokens.session,
+                    ticket: tokens.ticket,
+                    work_token: tokens.work_token,
+                    work_expires_at: tokens.work_expires_at,
+                    report_token: tokens.report_token,
+                    report_expires_at: tokens.report_expires_at,
+                }),
+            )
+            .with_header("Cache-Control", "no-store".to_owned())
+        }
         Ok(None) => refused(),
         Err(error) => failure(500, &error.to_string()),
     }

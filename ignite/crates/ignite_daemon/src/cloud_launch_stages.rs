@@ -18,7 +18,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use ignite_core::protocol::cloud::OpenCloudSession;
+use ignite_core::protocol::cloud::{CloudSessionStart, OpenCloudSession};
 use ignite_core::time::Timestamp;
 
 use super::{CloudLauncher, CodexTurn, Followed};
@@ -39,6 +39,9 @@ pub struct LaunchTimes {
     /// before first contact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn_s: Option<f64>,
+    /// The start the provider reported for the Codex thread's turn, once the hub has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_started_at: Option<Timestamp>,
     /// Seconds to the worker's first contact.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub contact_s: Option<f64>,
@@ -52,6 +55,7 @@ impl LaunchTimes {
             routine_s: None,
             prompt_s: None,
             turn_s: None,
+            provider_started_at: None,
             contact_s: None,
         }
     }
@@ -161,6 +165,42 @@ impl CloudLauncher {
             times.turn_s = Some(times.since(started_at.unwrap_or(now)));
             let launch = session.launch.clone();
             self.change(&session, |s| s.launch = launch);
+        }
+        session
+    }
+
+    /// Sends the hub, once, the start the provider reports for the running turn of `session`'s
+    /// Codex thread, for the ticket's history. A turn with no reported start sends nothing.
+    /// Returns the session with what was sent.
+    pub(super) fn note_provider_start(
+        &self,
+        session: &Followed,
+        turn: Option<&CodexTurn>,
+    ) -> Followed {
+        let mut session = session.clone();
+        if let Some(CodexTurn::Running {
+            started_at: Some(started_at),
+        }) = turn
+            && let Some(times) = session.launch.as_mut()
+            && times.provider_started_at.is_none()
+        {
+            let start = CloudSessionStart {
+                ticket: session.ticket.clone(),
+                session: session.session.clone(),
+                started_at: *started_at,
+            };
+            match self.hub.started(&start) {
+                Ok(_) => {
+                    times.provider_started_at = Some(*started_at);
+                    let launch = session.launch.clone();
+                    self.change(&session, |s| s.launch = launch);
+                }
+                // The next round sends it again.
+                Err(error) => eprintln!(
+                    "ignite: {}'s turn start was not reported: {error}",
+                    session.ticket
+                ),
+            }
         }
         session
     }

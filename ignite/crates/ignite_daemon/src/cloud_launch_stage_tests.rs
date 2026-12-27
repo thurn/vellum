@@ -17,6 +17,7 @@ fn times(contact_s: Option<f64>) -> LaunchTimes {
         routine_s: Some(0.0),
         prompt_s: Some(0.0),
         turn_s: None,
+        provider_started_at: None,
         contact_s,
     }
 }

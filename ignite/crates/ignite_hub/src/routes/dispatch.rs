@@ -31,7 +31,7 @@ mod gate_observation;
 #[path = "dispatch_columns.rs"]
 mod columns;
 use crate::upkeep::regressions;
-pub(crate) use columns::set_columns;
+pub(crate) use columns::{note_history, set_columns};
 #[path = "dispatch_adaptive.rs"]
 pub mod adaptive;
 mod epic_design;

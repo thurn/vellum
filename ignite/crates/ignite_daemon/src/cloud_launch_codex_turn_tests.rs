@@ -2,7 +2,7 @@
 //! with or without a start time from the native client, and the progress reports of an attached
 //! `ignite` verb; and how it gives back a thread that has not claimed, over the rig of `cloud_launch_codex_tests.rs`.
 
-use super::codex_tests::{Rig, Submit};
+use super::codex_tests::{Rig, Submit, THREAD};
 use super::tests::START;
 use super::*;
 
@@ -359,4 +359,31 @@ fn a_slow_successful_start_keeps_its_ticket() {
     let followed = rig.launcher.followed();
     assert!(followed[0].claimed);
     assert_eq!(followed[0].launch.as_ref().unwrap().turn_s, Some(120.0));
+}
+
+/// A claim and a running turn do not stand in for the provider's start: only a start the
+/// provider reports reaches the hub, once.
+#[test]
+fn only_a_reported_turn_start_reaches_the_hub_once() {
+    let rig = Rig::new("provider-start");
+    rig.reserve();
+    rig.launcher.round().unwrap();
+    rig.open();
+    rig.launcher.round().unwrap();
+    assert!(lock(&rig.hub.starts).is_empty(), "no start was reported");
+
+    let started_at = Timestamp::from_millis(START).plus_seconds(20.0);
+    *lock(&rig.codex.turn) = Some(CodexTurn::Running {
+        started_at: Some(started_at),
+    });
+    for _ in 0..2 {
+        rig.clock.advance(15.0);
+        rig.launcher.round().unwrap();
+    }
+    let starts = lock(&rig.hub.starts).clone();
+    assert_eq!(starts.len(), 1);
+    assert_eq!(
+        (&starts[0].session, starts[0].started_at),
+        (&CloudSessionId::new(THREAD).unwrap(), started_at)
+    );
 }

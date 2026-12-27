@@ -67,8 +67,8 @@ use ignite_core::fleet::MAX_CLOUD_SESSIONS;
 use ignite_core::ids::{CloudSessionId, MachineId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRegister,
-    CloudSessionRegistered, CloudSessionRelease, CloudSessionReleased, CloudStatus,
-    OpenCloudSession,
+    CloudSessionRegistered, CloudSessionRelease, CloudSessionReleased, CloudSessionStart,
+    CloudSessionStartNoted, CloudStatus, OpenCloudSession,
 };
 use ignite_core::protocol::hub::{MachineFree, NextReply, Reservation};
 use ignite_core::protocol::tickets::TicketDetail;
@@ -135,6 +135,8 @@ pub trait CloudHub: Send + Sync {
     fn launch(&self, request: &CloudLaunchRequest) -> Result<CloudLaunch>;
     /// `POST /cloud/sessions`.
     fn register(&self, register: &CloudSessionRegister) -> Result<CloudSessionRegistered>;
+    /// `POST /cloud/sessions/started`.
+    fn started(&self, start: &CloudSessionStart) -> Result<CloudSessionStartNoted>;
     /// `POST /cloud/sessions/release`.
     fn release(&self, release: &CloudSessionRelease) -> Result<CloudSessionReleased>;
     /// `GET /cloud/routines/<tier>`; `None` when the hub has none.
@@ -663,6 +665,8 @@ impl CloudLauncher {
         let mut session = session.clone();
         if session.session.is_codex_thread() {
             turn = self.codex_turn(&session);
+            // Before anything below gives the ticket back, so a failed launch keeps its start.
+            session = self.note_provider_start(&session, turn.as_ref());
             watched.running_since = self.turn_start(&session, turn.as_ref(), now);
             if claimed_at.is_none() {
                 session = self.note_turn(&session, turn.as_ref(), now);

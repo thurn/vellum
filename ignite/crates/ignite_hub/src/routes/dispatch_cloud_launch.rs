@@ -8,6 +8,11 @@
 //!   be the reservation's. A Codex request names the native thread the launcher already
 //!   prewarmed, and the code is bound to that thread when it is minted, so no other session
 //!   can be registered on it.
+//! - `POST /cloud/sessions/started` adds to a ticket's history when the provider started a
+//!   session's turn. With the hub's own entries, the history then tells a launch's stages apart:
+//!   the assignment (`machine` set to `cloud-<session>`), the provider's start
+//!   (`cloud_provider_start`), the worker's trade of its code (`cloud_worker_claim`) and its
+//!   first checkout (`cloud_checkout`). A stage that was not seen has no entry.
 //! - `POST /cloud/sessions/release` gives back a ticket the launcher started a session for:
 //!   the cloud's reservation of it, or the claim of the session's machine `cloud-<session>`,
 //!   which no other route lets the launcher release since the claim is another machine's. The
@@ -26,8 +31,8 @@ use ignite_core::config::CloudPool;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease,
-    CloudSessionReleased, DEFAULT_TIER, LAUNCHES_ROUTE, OpenCloudSession, RELEASE_ROUTE,
-    ROUTINES_ROUTE,
+    CloudSessionReleased, CloudSessionStart, CloudSessionStartNoted, DEFAULT_TIER, LAUNCHES_ROUTE,
+    OpenCloudSession, RELEASE_ROUTE, ROUTINES_ROUTE, STARTED_ROUTE,
 };
 use ignite_core::protocol::hub::{Release, ReleaseCause};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
@@ -36,7 +41,7 @@ use ignite_store::hub::{batch, cloud_launches, cloud_tokens, fleet, pins};
 
 use super::families::routing::{CLOUD_MACHINE, Routing};
 use super::machines::cloud::CLOUD_MACHINE_PREFIX;
-use super::{Answer, Request, Response, failure, sql_failure, store_failure};
+use super::{Answer, Request, Response, failure, note_history, sql_failure, store_failure};
 use crate::staging_landings::{StagingCheck, StagingRepo, close_if_landed};
 
 /// Answers a launcher route, or `None` for any other path.
@@ -56,6 +61,8 @@ pub fn handle_with_staging(
     let path = request.path.as_str();
     let answer = if path == LAUNCHES_ROUTE {
         only(method, "POST").and_then(|()| launch(conn, request, now))
+    } else if path == STARTED_ROUTE {
+        only(method, "POST").and_then(|()| started(conn, request, now))
     } else if path == RELEASE_ROUTE {
         only(method, "POST").and_then(|()| release(conn, request, staging, now))
     } else {
@@ -502,6 +509,33 @@ fn release_unstarted(
     )
     .map_err(sql_failure)?;
     Ok(true)
+}
+
+/// `POST /cloud/sessions/started`: adds the provider's start of a session's turn to the history
+/// of the ticket, once, whether or not the session still holds it.
+fn started(conn: &Connection, request: &Request, now: Timestamp) -> Answer {
+    launcher(conn, request)?;
+    let body: CloudSessionStart = super::body(request)?;
+    let machine = format!("{CLOUD_MACHINE_PREFIX}{}", body.session);
+    let wanted: bool = conn
+        .query_row(
+            "SELECT EXISTS (SELECT 1 FROM history
+                            WHERE ticket = ?1 AND json_extract(change, '$.machine[1]') = ?2)
+                AND NOT EXISTS (SELECT 1 FROM history
+                                WHERE ticket = ?1
+                                  AND json_extract(change, '$.cloud_provider_start[1].thread') = ?3)",
+            params![body.ticket.as_str(), machine, body.session.as_str()],
+            |row| row.get(0),
+        )
+        .map_err(sql_failure)?;
+    if wanted {
+        let start = json!({"thread": body.session, "at": body.started_at});
+        let id = body.ticket.as_str();
+        note_history(conn, id, "ignite", "cloud_provider_start", &start, now)
+            .map_err(|e| store_failure(&e))?;
+    }
+    let noted = CloudSessionStartNoted { noted: wanted };
+    Ok(Response::json(200, &json!(noted)))
 }
 
 /// End the matching pre-claim launch and its credentials in one transaction. A new reservation

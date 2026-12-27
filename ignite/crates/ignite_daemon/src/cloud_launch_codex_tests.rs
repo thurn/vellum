@@ -20,7 +20,7 @@ use ignite_core::traits::{Error, Result};
 use super::tests::{CODE, CONFIG, FakeCloudHub, START, TICKET};
 use super::*;
 
-const THREAD: &str = "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
+pub(super) const THREAD: &str = "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b";
 const ENVIRONMENT: &str = "asenvcfg_saved";
 const MODEL: &str = "codex-selected-model";
 

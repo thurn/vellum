@@ -627,6 +627,27 @@ pub struct CloudLaunchRequest {
     pub session: Option<CloudSessionId>,
 }
 
+/// `POST /cloud/sessions/started` on the private listener: the launcher reports when the
+/// provider says a session's turn started, which the hub adds to the ticket's history. Only the
+/// launcher may call it.
+pub const STARTED_ROUTE: &str = "/cloud/sessions/started";
+
+/// The body of [`STARTED_ROUTE`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSessionStart {
+    pub ticket: TicketId,
+    pub session: CloudSessionId,
+    /// The provider's own time, never the time the launcher read it.
+    pub started_at: Timestamp,
+}
+
+/// The reply to [`STARTED_ROUTE`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CloudSessionStartNoted {
+    /// False when the ticket was never assigned to the session, or its start is already known.
+    pub noted: bool,
+}
+
 /// The tier of a ticket that names none, in [`CloudLaunch::tier`] and in a [`routine_setting`].
 /// Its sessions run the provider's default model.
 pub const DEFAULT_TIER: &str = "default";

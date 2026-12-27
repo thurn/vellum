@@ -3,8 +3,8 @@
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudRoutine, CloudSessionRegister, CloudSessionRegistered,
-    CloudSessionRelease, CloudSessionReleased, CloudStatus, LAUNCHES_ROUTE, RELEASE_ROUTE,
-    ROUTINES_ROUTE, SESSIONS_ROUTE,
+    CloudSessionRelease, CloudSessionReleased, CloudSessionStart, CloudSessionStartNoted,
+    CloudStatus, LAUNCHES_ROUTE, RELEASE_ROUTE, ROUTINES_ROUTE, SESSIONS_ROUTE, STARTED_ROUTE,
 };
 use ignite_core::protocol::hub::{MachineFree, NextReply};
 use ignite_core::protocol::tickets::TicketDetail;
@@ -25,6 +25,10 @@ impl CloudHub for HubClient {
 
     fn register(&self, register: &CloudSessionRegister) -> Result<CloudSessionRegistered> {
         self.post(SESSIONS_ROUTE, register)
+    }
+
+    fn started(&self, start: &CloudSessionStart) -> Result<CloudSessionStartNoted> {
+        self.post(STARTED_ROUTE, start)
     }
 
     fn release(&self, release: &CloudSessionRelease) -> Result<CloudSessionReleased> {

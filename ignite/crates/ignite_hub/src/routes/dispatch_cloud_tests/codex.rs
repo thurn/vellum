@@ -703,3 +703,6 @@ fn provider_exclusions_apply_to_local_and_cloud_launches() {
         assert_eq!(codex["ticket"], ordinary.as_str(), "{codex}");
     }
 }
+
+#[path = "launch_history.rs"]
+mod launch_history;

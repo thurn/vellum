@@ -29,8 +29,8 @@ use ignite_store::hub::{fleet, transcripts};
 use super::families::routing::CLOUD_MACHINE;
 use super::machines::cloud::CLOUD_MACHINE_PREFIX;
 use super::{
-    Response, apply_in, canonical, claim_reserved, conflict, failure, landed, load, set_columns,
-    sql_failure, store_failure,
+    Response, apply_in, canonical, claim_reserved, conflict, failure, landed, load, note_history,
+    set_columns, sql_failure, store_failure,
 };
 
 /// Who a cloud route acts as: the token's ticket, the session's machine and the session.
@@ -96,6 +96,14 @@ pub fn claim_for_cloud(
             code,
         };
         let response = claim_reserved(conn, &claim, CLOUD_MACHINE, now, false)?;
+        // The session's first checkout. A repeat of the claim finds the tree recorded.
+        if ticket.tree.is_none() && response.status == 200 {
+            let thread = worker.machine.as_str();
+            let thread = thread.strip_prefix(CLOUD_MACHINE_PREFIX).unwrap_or(thread);
+            let actor = worker.session.as_str();
+            note_history(conn, id, actor, "cloud_checkout", &Value::from(thread), now)
+                .map_err(|e| store_failure(&e))?;
+        }
         // The session claimed before its launch was registered.
         if let Some(account) = account.filter(|_| !held && response.status == 200) {
             transcripts::record_account(conn, worker.session.as_str(), &account, now)
@@ -104,6 +112,25 @@ pub fn claim_for_cloud(
         Ok(response)
     })();
     answer.unwrap_or_else(|response| response)
+}
+
+/// Adds to the ticket's history that the worker in `session` traded its launch code, which
+/// confirms that it runs. A code is traded once, so each launch has at most one such entry.
+pub fn note_claim(
+    conn: &Connection,
+    ticket: &TicketId,
+    session: &CloudSessionId,
+    now: Timestamp,
+) -> ignite_store::Result<()> {
+    let thread = Value::from(session.as_str());
+    note_history(
+        conn,
+        ticket.as_str(),
+        "ignite",
+        "cloud_worker_claim",
+        &thread,
+        now,
+    )
 }
 
 /// Records the landing in `body` of the worker's ticket. The body's ticket, machine and session

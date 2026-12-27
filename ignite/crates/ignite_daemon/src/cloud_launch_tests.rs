@@ -21,7 +21,8 @@ use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudRoutine, CloudSessionRegister, CloudSessionRegistered,
-    CloudSessionRelease, CloudSessionReleased, CloudStatus, OpenCloudSession,
+    CloudSessionRelease, CloudSessionReleased, CloudSessionStart, CloudSessionStartNoted,
+    CloudStatus, OpenCloudSession,
 };
 use ignite_core::protocol::hub::{MachineFree, NextReply, Reservation};
 use ignite_core::protocol::tell::told_text;
@@ -130,6 +131,7 @@ pub(super) struct FakeCloudHub {
     pub(super) launches: Mutex<Vec<CloudLaunchRequest>>,
     pub(super) registered: Mutex<Vec<CloudSessionRegister>>,
     pub(super) released: Mutex<Vec<CloudSessionRelease>>,
+    pub(super) starts: Mutex<Vec<CloudSessionStart>>,
     pub(super) routines: Mutex<BTreeMap<String, CloudRoutine>>,
     pub(super) status: Mutex<CloudStatus>,
     pub(super) writes_fail: Mutex<bool>,
@@ -165,6 +167,13 @@ impl CloudHub for FakeCloudHub {
             session: register.session.clone(),
             accepted: true,
         })
+    }
+    fn started(&self, start: &CloudSessionStart) -> Result<CloudSessionStartNoted> {
+        if *lock(&self.writes_fail) {
+            return Err(Error::Unreachable("the hub could not commit".into()));
+        }
+        lock(&self.starts).push(start.clone());
+        Ok(CloudSessionStartNoted { noted: true })
     }
     fn release(&self, release: &CloudSessionRelease) -> Result<CloudSessionReleased> {
         if *lock(&self.writes_fail) {
