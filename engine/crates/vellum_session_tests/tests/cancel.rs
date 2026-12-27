@@ -595,3 +595,59 @@ fn cancelling_crew_before_or_after_the_cost_choice_restores_priority() {
         assert_eq!(play.game.replay().log, log);
     }
 }
+
+#[test]
+fn cancelling_a_graveyard_activation_restores_the_selected_copy_in_order() {
+    use crate::play::Play;
+    use vellum_cards::names::{PLAINS, SOUL_OF_THEROS as SOUL};
+    use vellum_session::protocol::{Side, ZoneName};
+
+    let board = Scenario::new("two copies separated by another card")
+        .battlefield(
+            P0,
+            &[
+                names::GRIZZLY_BEARS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+            ],
+        )
+        .graveyard(P0, &[SOUL, names::ISLAND, SOUL])
+        .graveyard(P1, &[SOUL])
+        .hand(P0, &[PLAINS])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::with(
+        &board,
+        None,
+        StopsSetting {
+            auto_tap: false,
+            ..StopsSetting::SMART
+        },
+    );
+    let before = *play.game.state();
+    let copies = play.named(SOUL, ZoneName::Graveyard, Side::YOU);
+    assert_eq!(copies.len(), 2);
+    for &source in &copies {
+        play.on(source);
+        assert!(play.decision().prompt.is(Purpose::Mana));
+        assert!(matches!(
+            play.view.stack.last(),
+            Some(StackItem::Ability { source: Some(slot), .. }) if *slot == source
+        ));
+        play.view = play.game.cancel().unwrap();
+        assert_eq!(*play.game.state(), before);
+        assert!(play.view.stack.is_empty());
+    }
+    play.on(copies[1]);
+    play.press(ButtonId::Auto);
+    assert_eq!(play.object(copies[1]).zone, ZoneName::Exile);
+    assert_eq!(play.object(copies[0]).zone, ZoneName::Graveyard);
+    assert_eq!(
+        play.named(SOUL, ZoneName::Graveyard, Side::OPPONENT).len(),
+        1
+    );
+}

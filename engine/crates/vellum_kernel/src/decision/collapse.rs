@@ -93,6 +93,8 @@ fn collapse_with<L: Layout>(
                     && of_card(k)
                     && known(k) == known(slot)
                     && s.same_signature(k, slot)
+                    && (s.object(slot).zone() != Zone::Graveyard
+                        || same_graveyard_run(s, named, k, slot))
             })
         {
             if !prefer(slot, previous) {
@@ -103,4 +105,29 @@ fn collapse_with<L: Layout>(
         kept.insert(slot);
     }
     kept
+}
+
+/// Removing either copy must leave the same cards in the same order. See CR 404.2:
+/// "A player can examine the cards in any graveyard at any time but normally can't
+/// change their order." Only an uninterrupted run of interchangeable copies qualifies.
+#[cold]
+#[inline(never)]
+fn same_graveyard_run<L: Layout>(
+    s: &State<L>,
+    named: Bitboard<L::Slot>,
+    a: L::Slot,
+    b: L::Slot,
+) -> bool {
+    let mut between = false;
+    for &slot in s.graveyard(s.object(a).pile_seat()) {
+        if slot == a || slot == b {
+            if between {
+                return true;
+            }
+            between = true;
+        } else if between && (named.contains(slot) || !s.same_signature(a, slot)) {
+            return false;
+        }
+    }
+    false
 }
