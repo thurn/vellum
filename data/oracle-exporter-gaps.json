@@ -10068,5 +10068,35 @@
     "card": "See the Unwritten",
     "scenario": "See the Unwritten takes one card once the only 6/4 creature has died",
     "gap": "Our XMage script leaves one of the caster's queued commands unused after the other player answers the spell with Grasp of Darkness and both resolve in turn. The scenarios with no response pass."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deicide",
+    "scenario": "Deicide searches nothing for a token copy of a God",
+    "gap": "With a token copy of Thassa, God of the Sea seeded in the starting position, XMage asks PlayerA for a choice that the script does not answer (Missing CHOICE def)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disciple of Deceit",
+    "scenario": "Disciple of Deceit finds a land for a discarded card of mana value 0",
+    "gap": "xmage_take.picks_hand_targets reads a hidden choice beside a saved count as a discard of any number of cards, so the script queues a target where XMage asks yes or no and then for one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disciple of Deceit",
+    "scenario": "Disciple of Deceit may keep the nonland card and search nothing",
+    "gap": "xmage_take.picks_hand_targets reads a hidden choice beside a saved count as a discard of any number of cards, so the script queues a target where XMage asks yes or no and then for one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disciple of Deceit",
+    "scenario": "Disciple of Deceit reads a discarded card that goes to the library",
+    "gap": "xmage_take.picks_hand_targets reads a hidden choice beside a saved count as a discard of any number of cards, so the script queues a target where XMage asks yes or no and then for one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disciple of Deceit",
+    "scenario": "Disciple of Deceit trades a discard for a card of the same mana value",
+    "gap": "xmage_take.picks_hand_targets reads a hidden choice beside a saved count as a discard of any number of cards, so the script queues a target where XMage asks yes or no and then for one card."
   }
 ]

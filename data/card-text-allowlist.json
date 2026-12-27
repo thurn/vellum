@@ -10605,5 +10605,24 @@
     "extra": [
       "no"
     ]
+  },
+  "Deicide": {
+    "reason": "wording",
+    "note": "The instruction before exiles the enchantment, so \"it\" is the exiled card.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Disciple of Deceit": {
+    "reason": "wording",
+    "note": "Choosing a nonland card in your hand that its owner then discards is discarding a nonland card, and a card with a mana value equal to that card's has the same mana value.",
+    "missing": [
+      "same"
+    ],
+    "extra": [
+      "amount",
+      "owner"
+    ]
   }
 }
