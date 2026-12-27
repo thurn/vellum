@@ -3,8 +3,8 @@
 use super::super::filters::Kind;
 use super::super::{Ctx, EachObject};
 use super::prefix;
-use crate::TargetKind;
 use crate::effect::{Effect, Objects, Players};
+use crate::{Filter, TargetKind, Types};
 
 impl Ctx {
     /// "For each of those cards, [effect]", where the effect names the card it is being done
@@ -104,7 +104,13 @@ impl Ctx {
         if spec.kind != TargetKind::Permanent || self.objects(objects) != "them" {
             return None;
         }
-        let noun = self.noun(spec.filter, Kind::Permanent);
+        // "Those permanents" already refers to the nonland group named above.
+        let filter = if spec.filter == Filter::Not(&Filter::Types(Types::LAND)) {
+            Filter::Any
+        } else {
+            spec.filter
+        };
+        let noun = self.noun(filter, Kind::Permanent);
         Some(format!("of those {}", noun.plural(Kind::Permanent)))
     }
 }

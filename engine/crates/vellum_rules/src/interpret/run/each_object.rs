@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The run module owns the order of an effect's instructions.
 
-use vellum_card::{Effect, Objects, Prompt, Purpose};
+use vellum_card::{Effect, Objects, Players, Prompt, Purpose};
 
 use super::Run;
 use crate::bitboard::Bitboard;
@@ -38,7 +38,17 @@ impl<L: Layout> Run<'_, '_, L> {
         } else {
             None
         };
-        let mut left = self.scene().objects(objects);
+        let scene = self.scene();
+        let mut left = match (objects, effect) {
+            (
+                Objects::Target(spec),
+                Effect::CreateTokens {
+                    player: Players::ControllerOf(Objects::Each) | Players::OwnerOf(Objects::Each),
+                    ..
+                },
+            ) => scene.targets_with_last_known(spec),
+            _ => scene.objects(objects),
+        };
         if by_controllers {
             left = self.one_for_each_permanent(left);
         }

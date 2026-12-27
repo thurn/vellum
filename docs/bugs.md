@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Soul of Emancipation destroyed permanents without giving their controllers
+  Angels. The token instruction looked up the targets after they had changed
+  zones. Token creation for each target's controller now includes legal targets
+  whose information the resolution kept as they left. The card's scenarios
+  cover two controllers, a stolen permanent, a shield counter and a target
+  returned to hand before the trigger resolves.
+
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted

@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Objects, Players, TriggerEvent};
+use vellum_card::{Objects, Players, SpecIx, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -123,6 +123,22 @@ impl<L: Layout> Scene<'_, L> {
             return None;
         }
         self.s.last_known(object)
+    }
+
+    /// The initially legal targets that are still present or whose information an earlier
+    /// instruction kept as it moved them. An effect may still use information about each
+    /// target to find who creates a token (see CR 608.2h): "the effect uses the object's
+    /// last known information."
+    #[cold]
+    #[inline(never)]
+    pub(in crate::interpret) fn targets_with_last_known(&self, spec: SpecIx) -> Bitboard<L::Slot> {
+        self.targets(spec)
+            .filter_map(|(place, target)| {
+                let object = target.as_object()?;
+                (self.s.is_current(object) || self.registers.noted.contains(place))
+                    .then_some(object.slot)
+            })
+            .collect()
     }
 
     /// The controllers of `objects` (see CR 109.5): "The words 'you' and 'your' on an object

@@ -1,6 +1,6 @@
 //! Possessive references to objects named by an effect or a trigger.
 
-use super::super::{Ctx, acts};
+use super::super::{Ctx, acts, words};
 use super::mentions_owner;
 use crate::characteristics::Types;
 use crate::effect::Objects;
@@ -89,9 +89,9 @@ impl Ctx {
                 None if self.target_is_plural(n) => "their".to_owned(),
                 None => "its".to_owned(),
             },
+            Objects::Each => words::possessive(&self.objects(Objects::Each)),
             other @ (Objects::This
             | Objects::AttachedTo
-            | Objects::Each
             | Objects::LastOfThose
             | Objects::LookedAt
             | Objects::ThisIn(_)
