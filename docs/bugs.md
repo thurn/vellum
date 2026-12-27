@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A card that said "destroy each creature that player controls" as a filter of
+  the targeted player's permanents passed the card check, and the engine
+  panicked as it resolved with a creature on the battlefield. The check accepted
+  any player in a filter of a set of objects, but nothing reads whose a
+  permanent is for a targeted player or for an object's controller or owner.
+  `set_filter` now refuses them. Guard:
+  `a_set_of_objects_refuses_players_nothing_reads` in
+  `engine/crates/vellum_card/src/check/tests/filter_players.rs`.
+
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the

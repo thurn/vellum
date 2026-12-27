@@ -181,6 +181,19 @@ impl Scope<'_> {
         }
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
+            // The kernel reads these with no target or object to ask. A resolution reads only the
+            // owner of a card for a targeted player ([`Filter::reads_target_player`]).
+            Filter::Whose(
+                Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),
+            )
+            | Filter::ProtectedBy(
+                Players::Target(_) | Players::ControllerOf(_) | Players::OwnerOf(_),
+            )
+            | Filter::Owned(Players::ControllerOf(_) | Players::OwnerOf(_)) => {
+                Err(Malformed::NotYet(
+                    "the permanents of a targeted player, or of an object's controller or owner",
+                ))
+            }
             Filter::Whose(players)
             | Filter::Owned(players)
             | Filter::ProtectedBy(players)
