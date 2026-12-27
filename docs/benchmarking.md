@@ -67,9 +67,9 @@ just bench -p vellum_bench --bench example_timing
 
 - `just count-gate` counts the `decide` and `dandan` groups of `lucca_counts` in
   the VM or on Linux. If the `decide` sum exceeds the bar in
-  `engine/crates/vellum_bench/count-gate.toml` by more than the tolerance,
-  the same run reports how far the base was from the bar and judges the
-  checkout's increase over that base using the same tolerance. Tip verification
+  `engine/crates/vellum_bench/count-gate.toml` by more than the tolerance, the
+  same run reports how far the base was from the bar and judges the checkout's
+  increase over that base using the same tolerance. Tip verification
   (`--measure`) always judges the absolute count. The gate prints each deck's
   instructions per step and the Dandân count
   ([The champion decision benchmark](#the-champion-decision-benchmark)). Compare
@@ -93,10 +93,10 @@ just bench -p vellum_bench --bench example_timing
   profile selection. The build pack from `vl cloud-pack` supplies the count
   build from a recent green commit at `$HOME/targets/count-gate` when that
   target fits. Cargo rebuilds units whose inputs differ. The calibrated gate
-  counts the checkout once and looks up or counts its base only when needed.
-  A `--relative` run builds and counts
-  both revisions. When Cygnus's runtime changes, count at its new revision on
-  each cloud runtime before keeping that sharer's entry.
+  counts the checkout once and looks up or counts its base only when needed. A
+  `--relative` run builds and counts both revisions. When Cygnus's runtime
+  changes, count at its new revision on each cloud runtime before keeping that
+  sharer's entry.
 
 - `just count-gate --relative [<base>]` counts the base commit and this checkout
   on the same host, then prints the `decide` count before and after and the
@@ -353,9 +353,9 @@ The VM:
   `$HOME/bench-counts`, for 30 days. A second run on the same commit, with the
   same tools and the same calibration, prints the stored count without waiting
   for its turn. A checkout with uncommitted edits or new files is always counted
-  and never stored. A worker whose count exceeds the tolerance can reuse a
-  base measured by another checkout on this verifier. On a miss, the worker
-  counts a detached worktree of the base and saves that result too.
+  and never stored. A worker whose count exceeds the tolerance can reuse a base
+  measured by another checkout on this verifier. On a miss, the worker counts a
+  detached worktree of the base and saves that result too.
 - It keeps running between uses. `limactl stop vellum-bench` frees its memory;
   `limactl delete vellum-bench` removes it (the next `just bench-count`
   recreates it).
