@@ -2,7 +2,7 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    AbilityKind, CardDef, CostAction, CounterKind, ManaCost, Measure, Subtype, Zone,
+    AbilityKind, CardDef, CostAction, CounterKind, ManaCost, Measure, Subtype, Timing, Zone,
 };
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, Permanent};
@@ -248,7 +248,13 @@ fn append_extra_activation_openings(def: &'static CardDef, openings: &mut Vec<Op
                     place,
                     format!("cannot activate ability {index} while tapped"),
                 );
-                tapped.start = tapped.start.at(TURN, P0, TurnStep::PrecombatMain);
+                let upkeep = ability.timing() == Timing::YourUpkeep;
+                let step = if upkeep {
+                    TurnStep::Upkeep
+                } else {
+                    TurnStep::PrecombatMain
+                };
+                tapped.start = tapped.start.at(TURN, P0, step);
                 tapped.fund(def, &resources);
                 let mine = &mut tapped.start.setup.players[P0.index()];
                 let mut board = mine.permanents.to_vec();
@@ -256,10 +262,14 @@ fn append_extra_activation_openings(def: &'static CardDef, openings: &mut Vec<Op
                     source.tapped = true;
                 }
                 mine.permanents = Vec::leak(board);
-                tapped.stimuli = vec![
+                tapped.stimuli = Vec::new();
+                if upkeep {
+                    tapped.stimuli.push(Stimulus::PassPriorityTo(P0));
+                }
+                tapped.stimuli.extend([
                     Stimulus::Act(ME.can_activate(source_name(def, place), false)),
                     Stimulus::Keep,
-                ];
+                ]);
                 openings.push(tapped);
             }
         }

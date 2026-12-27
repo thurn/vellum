@@ -36,6 +36,11 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
                 out.push(put_a_counter_before_end_step(def, place));
             }
             match (t.event, t.subject) {
+                (TriggerEvent::Mutates, Subject::This) => {
+                    if let Some(opening) = other_creature_mutates(def, place) {
+                        out.push(opening);
+                    }
+                }
                 (TriggerEvent::BecomesTargetOfBackupAbility, _) => {
                     out.push(back_up(def, place, face));
                 }
@@ -666,4 +671,39 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
 
         _ => {}
     }
+}
+
+/// A `Subject::This` `Mutates` trigger must ignore another creature mutating.
+fn other_creature_mutates(def: &'static CardDef, place: Place) -> Option<Opening> {
+    let mutate_cost = |c: &CardDef| {
+        c.front()
+            .casting
+            .iter()
+            .enumerate()
+            .find_map(|(i, opt)| match opt {
+                vellum_card::CastingOption::Mutate { cost, .. } => Some((i, cost.mana_value())),
+                _ => None,
+            })
+    };
+    let partner = crate::derive::partner_cards()
+        .iter()
+        .copied()
+        .filter(|c| c.name != def.name && c.front().has_mutate())
+        .min_by_key(|c| mutate_cost(c).map_or(u8::MAX, |(_, mv)| mv))?;
+    let (index, _) = mutate_cost(partner)?;
+    let index = u8::try_from(index).ok()?;
+    let mut opening = Opening::new(def, place, "mutate a different creature");
+    opening.permanent(P0, props::VANILLA.card);
+    opening.hand(P0, partner.name);
+    opening.admit(def, partner.name);
+    add_mana_for(&mut opening, P0, partner.name, 1);
+    opening.stimuli.push(Stimulus::Try(Action::Cast {
+        player: P0,
+        card: partner.name,
+        face: vellum_card::FaceIx::FRONT,
+        costs: vellum_card::Castings::only(index),
+    }));
+    opening.aim(P0, props::VANILLA.card);
+    opening.stimuli.push(Stimulus::Keep);
+    Some(opening)
 }

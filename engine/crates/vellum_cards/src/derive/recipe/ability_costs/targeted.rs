@@ -10,7 +10,7 @@ use vellum_card::Removed;
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, CardDef, Colors, CostAction, CostPart, CounterKind, Filter, ManaCost,
-    Node, TargetKind, Types, Zone,
+    Node, TargetKind, Timing, Types, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -413,14 +413,24 @@ fn append_main_phase_targeted_openings(
             place,
             format!("cannot activate targeted ability {index} while tapped"),
         );
-        tapped.start = tapped.start.at(TURN, P0, TurnStep::PrecombatMain);
+        let upkeep = ability.timing() == Timing::YourUpkeep;
+        let step = if upkeep {
+            TurnStep::Upkeep
+        } else {
+            TurnStep::PrecombatMain
+        };
+        tapped.start = tapped.start.at(TURN, P0, step);
         tapped.fund(def, lands);
         prepare_non_stack_targets(&mut tapped, def, place, ability);
         tap_source(&mut tapped, def);
-        tapped.stimuli = vec![
+        tapped.stimuli = Vec::new();
+        if upkeep {
+            tapped.stimuli.push(Stimulus::PassPriorityTo(P0));
+        }
+        tapped.stimuli.extend([
             Stimulus::Try(ME.can_activate(face_name, false)),
             Stimulus::Keep,
-        ];
+        ]);
         openings.push(tapped);
     }
 
