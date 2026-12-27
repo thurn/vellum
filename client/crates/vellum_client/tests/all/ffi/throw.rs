@@ -28,8 +28,9 @@ const CARD_HEIGHT: f32 = 8800.0;
 const FULL_CARRY: f32 = 37_500.0;
 
 /// A game dealt from two decks of one land each and one Chaos Orb, then edited so that
-/// `thrower` controls the Orb and the land that pays for it and the other seat two lands. It
-/// stops at the thrower's first main phase, or, when `activated`, at the throw itself.
+/// `thrower` controls the lands that pay for the Orb and the Orb itself (in hand before
+/// casting, or on the battlefield when `activated`), and the other seat two lands. It stops at
+/// the thrower's first main phase, or, when `activated`, at the throw itself.
 fn prepared(thrower: Seat, activated: bool) -> Game {
     let other = if thrower == Seat::P0 {
         Seat::P1
@@ -55,12 +56,16 @@ fn prepared(thrower: Seat, activated: bool) -> Game {
         let seat = game.open().unwrap().decider().unwrap();
         let main = game.state().turn().step() == TurnStep::PrecombatMain;
         if !set_up && seat == thrower && main {
-            for (owner, name) in [
-                (other, ISLAND),
-                (other, ISLAND),
-                (thrower, PLAINS),
-                (thrower, CHAOS_ORB),
-            ] {
+            let lands = if activated { 1 } else { 3 };
+            let orb_zone = if activated {
+                Zone::Battlefield
+            } else {
+                Zone::Hand
+            };
+            let mut setup = vec![(other, ISLAND, Zone::Battlefield); 2];
+            setup.extend(vec![(thrower, PLAINS, Zone::Battlefield); lands]);
+            setup.push((thrower, CHAOS_ORB, orb_zone));
+            for (owner, name, zone) in setup {
                 let state = game.state();
                 let slot = state
                     .library(owner)
@@ -70,7 +75,7 @@ fn prepared(thrower: Seat, activated: bool) -> Game {
                     .expect("the card is in its owner's library");
                 let edit = Edit::Move {
                     object: slot.to().unwrap(),
-                    zone: Zone::Battlefield,
+                    zone,
                     position: None,
                 };
                 game.edit(edit, false).unwrap();
@@ -136,6 +141,14 @@ fn destroyed(view: &PlayerView, land: &str) -> bool {
     count(view, CHAOS_ORB, ZoneName::Graveyard) == 1 && count(view, land, ZoneName::Graveyard) == 2
 }
 
+/// Whether the saved game is waiting at the throw prompt.
+fn at_throw(view: &PlayerView) -> bool {
+    matches!(
+        &view.status,
+        Status::Deciding { decision } if matches!(decision.prompt.body, ShapeBody::Throw { .. })
+    )
+}
+
 #[allow(unsafe_code)]
 fn pointer(app: &mut TestApp, phase: u32, x: f32, y: f32) {
     // SAFETY: `app` is live on this thread.
@@ -194,6 +207,31 @@ fn a_person_practices_and_then_throws_in_the_installed_client() {
     let path = save(data.path(), &prepared(Seat::P0, false));
     let relay = TestRelay::start();
     let mut app = TestApp::start(on(relay.network()), data.path());
+    app.wait_for("the Orb in hand", |app| {
+        app.shows(CHAOS_ORB) && app.shows("eligible")
+    });
+    // The press counts once the opening hand and prompt have finished coming in.
+    for _ in 0..30 {
+        app.frame();
+    }
+    // Click the exposed left side of Chaos Orb, clear of the next card in the hand fan.
+    // SAFETY: `app` is live on this thread.
+    let frame = unsafe { last_frame(app.app) }.expect("frame rendered");
+    let orb = frame
+        .resolved
+        .iter()
+        .find(|each| frame.name(each.name) == CHAOS_ORB)
+        .expect("Chaos Orb is visible");
+    let left = (orb.corners[0] + orb.corners[3]) * 0.5;
+    let right = (orb.corners[1] + orb.corners[2]) * 0.5;
+    let at = left.lerp(right, 0.15);
+    pointer(&mut app, VELLUM_PHASE_DOWN, at.x, at.y);
+    app.frame();
+    pointer(&mut app, VELLUM_PHASE_UP, at.x, at.y);
+    app.frame();
+    app.wait_for("the Orb on the battlefield", |_| {
+        saved_board(&path).is_some_and(|view| count(&view, CHAOS_ORB, ZoneName::Battlefield) == 1)
+    });
     app.wait_for("the Orb on the table", |app| app.shows(CHAOS_ORB));
     app.click(CHAOS_ORB);
     app.wait_for("the choice of a player", |app| {
@@ -208,6 +246,9 @@ fn a_person_practices_and_then_throws_in_the_installed_client() {
     app.wait_for("the player picked", |app| app.can_press("Submit 1"));
     app.click("Submit 1");
     app.wait_for("the throw screen", |app| app.can_press("Practice"));
+    app.wait_for("the throw saved", |_| {
+        saved_board(&path).is_some_and(|view| at_throw(&view))
+    });
 
     let before = std::fs::read(&path).expect("the save reads");
     app.click("Practice");
@@ -227,7 +268,7 @@ fn a_person_practices_and_then_throws_in_the_installed_client() {
         saved_board(&path).is_some_and(|view| destroyed(&view, ISLAND))
     });
     let board = saved_board(&path).expect("the save replays");
-    assert_eq!(count(&board, PLAINS, ZoneName::Battlefield), 1);
+    assert_eq!(count(&board, PLAINS, ZoneName::Battlefield), 3);
 }
 
 #[test]
