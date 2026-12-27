@@ -458,6 +458,11 @@ pub(super) fn advance<L: Layout>(
                     c.spec = c.spec.next();
                     continue;
                 }
+                if c.step == CastStep::TargetCount
+                    && let Some(left) = replicate::kicked_targets(spec, c.replicates.to_u64())
+                {
+                    c.step = CastStep::Target { left };
+                }
                 if c.step == CastStep::TargetCount {
                     if chosen_type::asks(s, t, entry, spec) {
                         c.step = CastStep::TargetType;

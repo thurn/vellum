@@ -11325,5 +11325,35 @@
     "card": "Archmage Ascension",
     "scenario": "Declining one Archmage Ascension offers the other",
     "gap": "The exporter has no answer XMage accepts for the search Archmage Ascension makes in place of a draw: XMage stops on a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Comet Storm",
+    "scenario": "generated 12: cast from hand",
+    "gap": "For a spell kicked once, XMage takes only one of the two scripted targets. The cause, in XMage or in our script, is not confirmed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Comet Storm",
+    "scenario": "generated 12: cast from hand",
+    "gap": "The script that drives Forge applies the multikicker count at payment, after the targets, so Forge asks for one target and the second scripted target is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strength of the Tajuru",
+    "scenario": "generated 12: cast from hand",
+    "gap": "For a spell kicked once, XMage takes only one of the two scripted targets. The cause, in XMage or in our script, is not confirmed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Strength of the Tajuru",
+    "scenario": "generated 12: cast from hand",
+    "gap": "The script that drives Forge applies the multikicker count at payment, after the targets, so Forge asks for one target and the second scripted target is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Comet Storm",
+    "scenario": "generated 84: cast with X = 1 at a creature from hand",
+    "gap": "XMage leaves the scripted 'No' to the multikicker question unused. The cause, in XMage or in our script, is not confirmed."
   }
 ]

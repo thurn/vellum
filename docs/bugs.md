@@ -23,6 +23,14 @@ was not found and fixed in the same session. Newest first.
   the scenario "Deathforge Shaman killed in response still deals 6 for its three
   kicks" in `engine/cards/cards_2010/wwk/deathforge_shaman.rs`. No type covers a
   new amount that is read from a source which may have left.
+- A kicked Comet Storm could reach a target question with no answers. A spell
+  with one target for each kick had its number of kicks priced with one target
+  only, so a tax on targeting a permanent that the last kick forced it to target
+  made the chosen number unpayable. Each number of kicks is now priced with that
+  many targets. Guard:
+  `kicks_stop_where_the_targets_they_force_cant_be_paid_for` in
+  `engine/crates/vellum_rules_tests/tests/all/kicked_targets.rs`. The fault was
+  found before it landed.
 
 - The engine panicked with "a decision with no candidates" for "X target cards
   from target player's graveyard" when a player's graveyard held fewer than X

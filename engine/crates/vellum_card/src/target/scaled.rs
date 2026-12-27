@@ -33,4 +33,31 @@ impl TargetSpec {
             ..TargetSpec::up_to_one(kind, filter)
         }
     }
+
+    /// "Choose [a target], then choose another [target] for each time this spell was kicked":
+    /// one target and one more for each payment of its multikicker cost, all of them different.
+    /// The number of kicks is announced before the targets ([CR 601.2b]): "If the spell has
+    /// alternative or additional costs that will be paid as it's being cast such as buyback or
+    /// kicker costs (see rules 118.8 and 118.9), the player announces their intentions to pay any
+    /// or all of those costs". It is only the one target of a spell with multikicker
+    /// ([`crate::CastingOption::Multikicker`]). It may be cast with a single legal target, and
+    /// then it can't be kicked. Comet Storm and Strength of the Tajuru.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    pub const fn one_and_one_for_each_kick(kind: TargetKind, filter: Filter) -> TargetSpec {
+        TargetSpec {
+            minimum: 1,
+            ..TargetSpec::up_to_amount(&Amount::Plus(1, &Amount::TimesKicked), kind, filter)
+        }
+    }
+
+    /// Whether it is [`TargetSpec::one_and_one_for_each_kick`]'s, whose number is one more than
+    /// the times its spell was kicked and is not asked.
+    pub const fn counts_kicks(&self) -> bool {
+        self.minimum == 1
+            && matches!(
+                self.up_to_amount,
+                Some(Amount::Plus(1, Amount::TimesKicked))
+            )
+    }
 }

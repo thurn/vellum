@@ -232,7 +232,10 @@ const fn check_abilities(
                     dice::ability(&abilities[i]),
                 ),
             ),
-            distinct::ability(&abilities[i]),
+            both(
+                distinct::ability(&abilities[i]),
+                distinct::kicked_targets(face, &abilities[i]),
+            ),
         ) {
             return Err(malformed);
         }
