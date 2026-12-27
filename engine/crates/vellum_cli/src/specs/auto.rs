@@ -21,7 +21,7 @@
 use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
 use vellum_engine::card::{CardDef, Governed, Purpose};
-use vellum_scenario::{Action, P0, Permanent, Scenario};
+use vellum_scenario::{Action, P0, Permanent, Scenario, Setup};
 use vellum_session::prompt::{PartName, ShapeBody};
 use vellum_session::protocol::{
     Candidate as ViewCandidate, Combat, ObjectView, PlayerView, StackItem, Status, ViewDigest,
@@ -30,7 +30,7 @@ use vellum_session::protocol::{
 use vellum_session::script::Subject;
 
 use super::describe::{Reached, play_to_decision_from};
-use super::start::Position;
+use super::start::{Position, is_faulted};
 use super::{Moment, Unreached, View};
 use crate::Catalog;
 use definition::{activated, from_definition};
@@ -60,6 +60,7 @@ pub struct Generated {
 pub struct Played {
     pub name: String,
     pub view: View,
+    /// Zero for a candidate that repeats an earlier one of the card and so was not played.
     pub seconds: f64,
     pub panic: Option<String>,
     /// FNV-1a over the JSON of every view the seat was shown, or just the reason a play
@@ -181,7 +182,8 @@ pub fn generate(
         from_scenario(catalog, def, scenario, &mut candidates);
     }
     let mut played = Vec::new();
-    let mut recorded = record(catalog, def, &candidates, &mut played);
+    let mut plays = Vec::new();
+    let mut recorded = record(catalog, def, &candidates, &mut plays, &mut played);
     // Run the preliminary selection only for cards whose activated abilities can add follow-ons,
     // and reuse it when no follow-ons were produced.
     let mut dropped = Vec::new();
@@ -197,7 +199,7 @@ pub fn generate(
         if follow.is_empty() {
             kept
         } else {
-            recorded.extend(record(catalog, def, &follow, &mut played));
+            recorded.extend(record(catalog, def, &follow, &mut plays, &mut played));
             candidates.extend(follow);
             dropped.clear();
             select(def, &candidates, &recorded, &mut dropped)
@@ -231,6 +233,7 @@ pub fn generate(
     }
 }
 
+#[derive(Clone)]
 struct Recorded {
     conditions: [Vec<String>; 2],
     /// Some decisions are made in a turn step without a source on the stack.
@@ -369,17 +372,54 @@ fn attached_sacrifices(view: &PlayerView) -> Vec<String> {
     names
 }
 
+/// A play of a card's candidates, kept for the later candidates that repeat it.
+struct Play {
+    setup: Setup,
+    actions: &'static [Action],
+    play: Vec<Action>,
+    /// Each seat's digest and panic, in the order of [`View::ALL`].
+    seats: [(u64, Option<String>); 2],
+    recorded: Result<Recorded, String>,
+}
+
+impl Play {
+    /// Whether playing `c` would play this again. A play is made from its starting position and
+    /// its actions alone, and is shown from where the set-up actions end.
+    fn repeats(&self, c: &Candidate) -> bool {
+        self.actions == c.board.actions && self.play == c.play && self.setup == c.board.setup
+    }
+}
+
 /// Each candidate played from both seats to its first live decision, and what held there; each
 /// seat's play goes to `played`.
+///
+/// A candidate that repeats one of `plays` takes its result and is not played. The scenarios
+/// generated for a card often share a position and their first actions, so cutting each of them
+/// at every question gave the same play again under another name: 39% of the plays of 40 cards.
 fn record(
     catalog: &'static Catalog,
     def: &'static CardDef,
     candidates: &[Candidate],
+    plays: &mut Vec<Play>,
     played: &mut Vec<Played>,
 ) -> Vec<Result<Recorded, String>> {
     candidates
         .iter()
         .map(|c| {
+            // A test's injected panic belongs to the scenario it names, not to its repeats.
+            let faulted = is_faulted(&c.board);
+            if !faulted && let Some(earlier) = plays.iter().find(|p| p.repeats(c)) {
+                for (view, (digest, panic)) in View::ALL.into_iter().zip(&earlier.seats) {
+                    played.push(Played {
+                        name: c.name.clone(),
+                        view,
+                        seconds: 0.0,
+                        panic: panic.clone(),
+                        digest: *digest,
+                    });
+                }
+                return earlier.recorded.clone();
+            }
             let m: &'static Moment = Box::leak(Box::new(moment(c, c.title.clone(), None)));
             let starting = match Position::of(catalog, &m.board) {
                 Ok(pos) => pos,
@@ -425,17 +465,31 @@ fn record(
                     .map(|mut views| views.pop().expect("a reached moment has a final view"))
                     .map_err(String::from)
             });
-            let yours = yours?;
-            let theirs = theirs?;
-            Ok(Recorded {
-                step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
-                encoded_offer: offers_encoded_copy(&yours, def)
-                    || offers_encoded_copy(&theirs, def),
-                split_pick_count: split_pick_count(&yours),
-                cost_zones: cost_zones(&yours),
-                attached_sacrifices: attached_sacrifices(&yours),
-                conditions: [snapshot(&yours, def), snapshot(&theirs, def)],
-            })
+            let recorded = yours.and_then(|yours| {
+                let theirs = theirs?;
+                Ok(Recorded {
+                    step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
+                    encoded_offer: offers_encoded_copy(&yours, def)
+                        || offers_encoded_copy(&theirs, def),
+                    split_pick_count: split_pick_count(&yours),
+                    cost_zones: cost_zones(&yours),
+                    attached_sacrifices: attached_sacrifices(&yours),
+                    conditions: [snapshot(&yours, def), snapshot(&theirs, def)],
+                })
+            });
+            if !faulted {
+                let [.., yours, theirs] = &played[..] else {
+                    unreachable!("both seats were just played");
+                };
+                plays.push(Play {
+                    setup: c.board.setup,
+                    actions: c.board.actions,
+                    play: c.play.clone(),
+                    seats: [yours, theirs].map(|p| (p.digest, p.panic.clone())),
+                    recorded: recorded.clone(),
+                });
+            }
+            recorded
         })
         .collect()
 }

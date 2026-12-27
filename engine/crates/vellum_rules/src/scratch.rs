@@ -86,6 +86,15 @@ impl<L: Layout> Scratch<L> {
         }
     }
 
+    /// Turns off the checks debug builds make of the games played with this working memory from
+    /// now on, as [`Scratch::unchecked`] does for a new one.
+    pub fn leave_unchecked(&mut self) {
+        #[cfg(debug_assertions)]
+        {
+            self.checked = false;
+        }
+    }
+
     /// The capacity that last stalled a game played with this scratch, if one did: in debug
     /// builds its `Debug` names the line that ran out of room ([`Full::origin`]).
     pub fn capacity_stall(&self) -> Option<Full> {

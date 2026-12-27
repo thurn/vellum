@@ -170,7 +170,7 @@ impl Held {
         t: &GameTable,
         d: Option<&Decision<L>>,
     ) -> Option<Held> {
-        let mut scratch = Scratch::new();
+        let mut scratch = Scratch::for_trial();
         let shown = vellum_engine::view(s, t, &mut scratch);
         Held::open(s, shown, t, d, view)
     }

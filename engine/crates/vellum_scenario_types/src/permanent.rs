@@ -7,7 +7,7 @@ use crate::Counters;
 /// A permanent on the battlefield at the start, under its owner's control. It has been there
 /// since its controller's turn began. A planeswalker has the printed loyalty of its face up
 /// unless `counters` says otherwise.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[allow(
     clippy::struct_excessive_bools,
     reason = "independent setup facts a scenario's builder sets one at a time"

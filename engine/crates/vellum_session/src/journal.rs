@@ -158,15 +158,20 @@ pub fn record(level: Level, source: &str, message: impl Into<String>, data: Valu
             );
         }
     }
-    // A record that cannot be serialized still goes in the ring; only the file misses it.
-    let line = serde_json::to_string(&record)
-        .inspect_err(|error| {
-            let _ = writeln!(
-                io::stderr(),
-                "vellum: journal: a record did not serialize: {error}"
-            );
-        })
-        .ok();
+    // Only the file needs the record as text. A record that cannot be serialized still goes in
+    // the ring; only the file misses it.
+    let filed = lock(&journal.sink).is_some();
+    let line = filed
+        .then(|| serde_json::to_string(&record))
+        .and_then(|line| {
+            line.inspect_err(|error| {
+                let _ = writeln!(
+                    io::stderr(),
+                    "vellum: journal: a record did not serialize: {error}"
+                );
+            })
+            .ok()
+        });
     {
         let mut ring = lock(&journal.ring);
         if ring.len() == CAPACITY {

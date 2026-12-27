@@ -59,7 +59,7 @@ pub struct Scenario {
 
 /// Where the game starts. Every card named belongs to the player whose list names it; the
 /// decks are exactly those cards.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Setup {
     /// The game's seed, for its shuffles and other randomness.
     pub seed: u64,
@@ -135,7 +135,7 @@ impl GameFormat {
 }
 
 /// The shared zones of a `Format::SHARED_DECK` setup.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SharedSetup {
     /// Top first: the whole shared library, in order. A shared setup that doesn't set it gets
     /// [`FILLER_LIBRARY`].
@@ -153,7 +153,7 @@ pub struct SharedSetup {
 pub const FILLER_LIBRARY: &[&str] = &["Island"];
 
 /// Counters of one kind on a permanent or player at the start.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Counters {
     pub kind: CounterKind,
     pub count: u8,

@@ -69,7 +69,7 @@ fn blocks<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<Ob
                 return Vec::new();
             }
             let mut copy = forced(s);
-            let mut scratch = Scratch::new();
+            let mut scratch = Scratch::for_trial();
             apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
             match next(&mut copy, t, &mut scratch, &mut Replay) {
                 // The attackers offered, which are objects.
@@ -102,7 +102,7 @@ fn targets<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<T
                 return Vec::new();
             }
             let mut copy = forced(s);
-            let mut scratch = Scratch::new();
+            let mut scratch = Scratch::for_trial();
             apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
             match next(&mut copy, t, &mut scratch, &mut Replay) {
                 Step::Decide(next) if next.kind == DecisionKind::Target => match &next.candidates {
@@ -161,7 +161,7 @@ fn payments<L: Layout>(
     let Candidates::Options(opts) = &d.candidates else {
         return vec![Vec::new(); d.len()];
     };
-    let mut before_scratch = Scratch::new();
+    let mut before_scratch = Scratch::for_trial();
     let before = if matches!(s.pending(), Pending::Resolving(_)) {
         vellum_engine::view(s, t, &mut before_scratch)
     } else {
@@ -249,7 +249,7 @@ fn plan_payments<L: Layout>(
 /// so the UI can light the permanents that would pay.
 fn unless_paid<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>, i: usize) -> Payment {
     let mut copy = forced(s);
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
     while let Step::Decide(paying) = next(&mut copy, t, &mut scratch, &mut Replay)
         && paying.player == d.player

@@ -248,7 +248,7 @@ fn counted<L: Layout>(
     units: u16,
 ) -> u16 {
     let mut copy = forced(before);
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     apply(&mut copy, t, &mut scratch, &mut Replay, choice(i));
     match next(&mut copy, t, &mut scratch, &mut Replay) {
         Step::Decide(d) if d.prompt.purpose == first.prompt.purpose => {
@@ -715,7 +715,7 @@ fn line<L: Layout>(
         profile.asks_payment.insert(copy.decider(first.player));
         copy.set_profile(profile);
     }
-    let mut scratch = Scratch::new();
+    let mut scratch = Scratch::for_trial();
     let mut decision = first.clone();
     let mut line = Line {
         steps: Vec::new(),
