@@ -875,6 +875,11 @@
       "recording": "fiery-temper/discarded-is-cast-for-its-madness-cost-ask-2",
       "at": "prompt:1",
       "shows": "text \"Cast for madness cost or put into graveyard.\""
+    },
+    "Split cards and aftermath": {
+      "recording": "casting-aftermath",
+      "at": "end",
+      "shows": "The graveyard card's chooser shows the Ribbons face beside the Cut face that Underworld Breach lets the caster escape."
     }
   }
 }
