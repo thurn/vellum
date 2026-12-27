@@ -5,6 +5,7 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 mod created;
+mod does;
 mod next_resolve;
 mod placed;
 
@@ -388,6 +389,13 @@ pub enum KeywordEffect {
     /// counts with the power it last had, and one that stayed, as an indestructible one does, with
     /// its power now (CR 608.2h). Powers below zero lower the total. Angrath, Minotaur Pirate.
     DestroyThenDamageByPower { objects: Objects, player: Players },
+    /// Cipher as its spell resolves ([CR 702.99a]): "If this spell is represented by a card, you may
+    /// exile this card encoded on a creature you control". The creature then has the ability of
+    /// [`crate::designations::CIPHER`] for as long as the card stays encoded on it. It is the last
+    /// instruction of its spell. The outcome is the card, if it was exiled. Hidden Strings.
+    ///
+    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+    Cipher,
 }
 
 impl KeywordEffect {
@@ -409,6 +417,7 @@ impl KeywordEffect {
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
+            | KeywordEffect::Cipher
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -536,7 +545,8 @@ impl KeywordEffect {
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
-            | KeywordEffect::Harness => Operands::NONE,
+            | KeywordEffect::Harness
+            | KeywordEffect::Cipher => Operands::NONE,
             KeywordEffect::WishOntoLibrary { filter } => Operands {
                 players: Some(&Players::You),
                 filter: Some(filter),
@@ -561,111 +571,6 @@ impl KeywordEffect {
                 objects: Some(to),
                 ..Operands::NONE
             },
-        }
-    }
-
-    /// Whether it may put a permanent onto the battlefield ([`Effect::enters_itself`]).
-    pub const fn enters_itself(&self) -> bool {
-        match self {
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Blight { .. }
-            | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Incubate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::NextResolveToHand { .. }
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
-        }
-    }
-
-    /// Whether it may make a player draw a card ([`Effect::draws_itself`]).
-    pub const fn draws_itself(&self) -> bool {
-        match self {
-            KeywordEffect::Connive { .. } | KeywordEffect::Learn(_) => true,
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Blight { .. }
-            | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Incubate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::NextResolveToHand { .. }
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }
 
@@ -750,6 +655,7 @@ impl KeywordEffect {
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
+            | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }
@@ -804,6 +710,7 @@ impl KeywordEffect {
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
+            | KeywordEffect::Cipher
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::LinkExiled { .. }

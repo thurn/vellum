@@ -250,7 +250,7 @@ impl Mode {
                     // Each pile has its own label, and both buttons read "Choose".
                     _ if purpose.chooses_pile() => &words.confirm,
                     option
-                        if purpose == Purpose::CastOffer
+                        if offers_cast(purpose)
                             && cast(option)
                             && casts == 1
                             && !words.confirm.is_empty() =>
@@ -275,7 +275,7 @@ impl Mode {
                 button
             })
             .collect();
-        let displays = if matches!(purpose, Purpose::CastOffer | Purpose::Madness) {
+        let displays = if offers_cast(purpose) || purpose == Purpose::Madness {
             cast_offer_displays(decision, &buttons)
         } else {
             Vec::new()
@@ -821,4 +821,9 @@ fn push_mode_actions(
         ));
     }
     confirm
+}
+
+/// Whether a prompt offers to cast a card, or a copy of an encoded one, as something resolves.
+fn offers_cast(purpose: Purpose) -> bool {
+    matches!(purpose, Purpose::CastOffer | Purpose::CastEncodedCopy)
 }

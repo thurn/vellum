@@ -179,7 +179,12 @@ impl Ctx {
                 vec![self.mana_change_clause(change)]
             }
         };
-        sentences(&clauses)
+        let text = sentences(&clauses);
+        // A spell's cipher is a line of its own, a keyword with no full stop (see CR 702.99a).
+        match text.strip_suffix(" Cipher.") {
+            Some(before) => format!("{before}\nCipher"),
+            None => text,
+        }
     }
 }
 

@@ -3,7 +3,8 @@
 use crate::CastBudget;
 use crate::continuous::{Duration, FlashbackCost};
 use crate::effect::{
-    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, LibraryRest, Objects, Players, Taken,
+    Amount, CastFace, CastTerms, Effect, GraveyardKeyword, KeywordEffect, LibraryRest, Objects,
+    Players, Taken,
 };
 
 /// [`Effect::GainGraveyardCast`] of flashback: "[cards] gain flashback until end of turn. The
@@ -237,6 +238,14 @@ pub const fn may_cast_copy_on(player: Players, card: Objects, terms: &'static Ca
         any_number: false,
         instead: None,
     }
+}
+
+/// Cipher ([`KeywordEffect::Cipher`]), the last instruction of a spell that has it: "Cipher (Then you
+/// may exile this spell card encoded on a creature you control. Whenever that creature deals combat
+/// damage to a player, its controller may cast a copy of the encoded card without paying its mana
+/// cost.)" Hidden Strings.
+pub const fn cipher() -> Effect {
+    Effect::Keyword(&KeywordEffect::Cipher)
 }
 
 /// [`Effect::MayCast`] of a card chosen by the mana spent on X, cast face down: "[player] may

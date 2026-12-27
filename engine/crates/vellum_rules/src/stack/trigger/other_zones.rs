@@ -6,6 +6,8 @@
 //!
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
+mod encoded;
+
 use super::{
     Departure, ability, away, away_controllers, exile_grants, keep_last_known, look_back,
     look_back_kinds, of_permanent,
@@ -16,7 +18,7 @@ use crate::game::designations;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{EventKind, MatchedEvent, Reason};
+use crate::replacement::event::{EventKind, Listens, MatchedEvent, Reason};
 use crate::state::{
     AbilityController, AbilityMask, AbilityRef, CounterKind, Flag, GrantRow, GrantSource,
     ObjectRef, State, TriggeredAbility, Zone,
@@ -97,6 +99,14 @@ pub(super) fn match_given<L: Layout>(
     Ok(())
 }
 
+/// Whether [`match_granted`] may find a listener of the kinds in `mask`: some permanent is granted an
+/// ability, or a card may be encoded on one.
+#[inline]
+pub(super) fn may_match_granted<L: Layout>(s: &State<L>, t: &GameTable, mask: Listens) -> bool {
+    t.listens_granted().intersects(mask)
+        && (!s.grant_rows().is_empty() || t.can(Capability::HasCipher))
+}
+
 /// Visits the listeners of kind `k` among the triggered abilities that continuous effects
 /// grant the permanents on the battlefield, in the order of the battlefield and, for each
 /// permanent, of the rows of the table of grants it has ([`State::grant_rows`]). A permanent
@@ -122,6 +132,11 @@ pub(super) fn match_granted<L: Layout>(
     e: Option<&MatchedEvent<L>>,
     visit: Visit<'_, L>,
 ) -> Result<(), Full> {
+    if let Some(e) = e
+        && t.can(Capability::HasCipher)
+    {
+        encoded::fire(s, t, e)?;
+    }
     let mut listening = 0;
     for (i, row) in s.grant_rows().iter().enumerate() {
         if !row.is_lent()

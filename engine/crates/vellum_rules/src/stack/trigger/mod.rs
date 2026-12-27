@@ -504,7 +504,7 @@ fn visit_kind_for<L: Layout>(
         if t.can(Capability::GivesTriggers) || t.can(Capability::Merges) {
             other_zones::match_given(s, t, k, &mut visit)?;
         }
-        if t.listens_granted().intersects(mask) && !s.grant_rows().is_empty() {
+        if other_zones::may_match_granted(s, t, mask) {
             other_zones::match_granted(s, t, k, e, &mut visit)?;
         }
     }

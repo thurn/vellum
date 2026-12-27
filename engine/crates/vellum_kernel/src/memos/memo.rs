@@ -568,6 +568,14 @@ pub enum Memo<L: Layout = Small> {
     /// [`Memo::FirstEntry`] of the turn before this one, kept only in a game with a card that asks
     /// about last turn ([`State::age_first_entries`]). Ends as the next turn begins.
     FirstEntryLastTurn(Seat, L::Count),
+    /// The card in exile is encoded on the permanent the link names (see [CR 702.99b]). It stays so
+    /// "even if it changes controller or stops being a creature, as long as it remains on the
+    /// battlefield" (see [CR 702.99c]), and is encoded on nothing once that permanent has left.
+    /// Written only in a game with [`crate::Capability::HasCipher`].
+    ///
+    /// [CR 702.99b]: https://yawgatog.com/resources/magic-rules/#R70299b
+    /// [CR 702.99c]: https://yawgatog.com/resources/magic-rules/#R70299c
+    EncodedOn(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -580,6 +588,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
+            | Memo::EncodedOn(_)
             | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
@@ -756,6 +765,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledBy(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
+            | Memo::EncodedOn(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_)
             | Memo::ExileViewers(_)

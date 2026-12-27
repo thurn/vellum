@@ -631,4 +631,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), so all damage dealt is added up for its
     /// source ([`crate::State::note_damage_by`]).
     DamageBySource = 283,
+    /// A card has cipher ([`vellum_card::KeywordEffect::Cipher`]), so combat damage dealt to a player
+    /// looks for cards in exile that are encoded on its source ([`crate::Memo::EncodedOn`]).
+    HasCipher = 284,
 }

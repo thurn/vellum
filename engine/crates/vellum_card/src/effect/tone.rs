@@ -14,8 +14,10 @@ use crate::target::{TargetKind, TargetTone};
 mod attached;
 mod next_time;
 mod prevention;
+mod pt;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
+use pt::pt_tone;
 use targeted::{is_target_obj, is_target_player, is_target_recipient};
 
 /// Accumulator for combining tone signals across sub-effects or modifications.
@@ -566,6 +568,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Blight { .. }
         | KeywordEffect::Harness
+        | KeywordEffect::Cipher
         | KeywordEffect::GainSuspend(_)
         | KeywordEffect::GainInExile(_)
         | KeywordEffect::LinkExiled { .. }
@@ -580,17 +583,6 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ChooseRandomNumber { .. }
         | KeywordEffect::CollectEvidenceX(_)
         | KeywordEffect::ExileAndCollectEvidence { .. } => ToneAcc::None,
-    }
-}
-
-/// The tone of "gets +X/+Y": none when one number rises and the other falls.
-fn pt_tone(power: i16, toughness: i16) -> ToneAcc {
-    if power >= 0 && toughness >= 0 && (power > 0 || toughness > 0) {
-        ToneAcc::One(TargetTone::Beneficial)
-    } else if power <= 0 && toughness <= 0 && (power < 0 || toughness < 0) {
-        ToneAcc::One(TargetTone::Harmful)
-    } else {
-        ToneAcc::None
     }
 }
 

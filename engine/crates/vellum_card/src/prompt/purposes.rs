@@ -754,4 +754,13 @@ purposes! {
     /// its own (see CR 405.3). The candidates are the permanents that still need their copy. The
     /// first taken is the target of the copy that goes on the stack first and so resolves last.
     CopyTargetOrder = "copy-target-order" => Order,
+    /// The creature its controller encodes a resolving spell card with cipher on, or none
+    /// ([CR 702.99a]): "you may exile this card encoded on a creature you control". The question is
+    /// about the spell.
+    ///
+    /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
+    EncodeCreature = "encode-creature" => Pick,
+    /// Whether, and how, to cast a copy of a card encoded on the creature that dealt combat damage
+    /// (see CR 702.99a), as [`Purpose::CastOffer`] asks of any other card.
+    CastEncodedCopy = "cast-encoded-copy" => Mode,
 }

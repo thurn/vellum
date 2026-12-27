@@ -406,6 +406,20 @@ impl<L: Layout> MemosOf<'_, L> {
     }
 }
 
+impl<L: Layout> MemosOf<'_, L> {
+    /// The permanent this card in exile is encoded on ([`Memo::EncodedOn`]), while it is still on
+    /// the battlefield.
+    pub fn encoded_on(&self) -> Option<L::Slot> {
+        self.iter().find_map(|memo| {
+            let Memo::EncodedOn(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
+}
+
 impl<L: Layout> PartialEq for MemosOf<'_, L> {
     /// Two permanents of which each has a secret choice are never alike, whatever was chosen:
     /// whether a list of candidates offers one of them or both would tell another player that

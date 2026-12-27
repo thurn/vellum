@@ -239,6 +239,10 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::LinkExiled { .. })
     );
+    let cipher = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::Cipher)
+    );
     let copies_to_enter = matches!(
         instruction,
         Effect::ReplaceUntil { replacement, .. }
@@ -274,6 +278,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
         | Capabilities::when(links_tokens, Capability::LinksTokens)
+        | Capabilities::when(cipher, Capability::HasCipher)
         | Capabilities::when(gives_in_exile, Capability::GivesExiledTriggers)
 }
 

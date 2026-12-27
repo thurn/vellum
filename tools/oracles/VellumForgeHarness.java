@@ -1304,7 +1304,7 @@ public final class VellumForgeHarness {
                     // in the steps between: pass here until Forge asks.
                     return null;
                 }
-                if (purpose.equals("cast-offer")) {
+                if (purpose.equals("cast-offer") || purpose.equals("cast-encoded-copy")) {
                     // The offer of a suspended card comes when its last time counter is removed
                     // in its owner's upkeep (CR 702.62a), which Vellum reaches without the
                     // priority that only passes in the steps before: pass here until Forge asks.
@@ -4366,6 +4366,14 @@ public final class VellumForgeHarness {
             }
             // "Tap or untap target permanent": Vellum untaps a tapped target and taps another.
             if (kind == BinaryChoiceType.TapOrUntap && sa.getTargetCard() != null) {
+                // Forge has no way to decline one of a spell's several "you may tap or untap", so a
+                // no taps what is tapped already, or untaps what is untapped, which does nothing.
+                if (sa.getHostCard().hasKeyword(Keyword.CIPHER)) {
+                    JsonObject may = run.takeFollowingFor(player, "may");
+                    if (may != null && may.get("pick").getAsString().equals("No")) {
+                        return sa.getTargetCard().isTapped();
+                    }
+                }
                 return !sa.getTargetCard().isTapped();
             }
             if (kind == BinaryChoiceType.UntapOrLeaveTapped) {
@@ -4790,6 +4798,16 @@ public final class VellumForgeHarness {
                 }
                 return zone != (message.contains("graveyard") ? 0 : 1);
             }
+            // Cipher: Forge asks whether to encode the card and then on which creature, and Vellum
+            // only which, so ending with none is the no.
+            if (sa != null && sa.getApi() == ApiType.Encode) {
+                if (run.isAnswerFor(run.peekPastAsserts(), player, "encode-creature")
+                        && run.peekPastAsserts().getAsJsonObject("pick").has("card")) {
+                    return true;
+                }
+                run.takeFor(player, "encode-creature");
+                return false;
+            }
             // "Do you want to copy it?" after the permanent is chosen: Vellum's pick of the
             // permanent (`copies`) already said yes.
             // "You may have it become a copy of that card" picks nothing, so Vellum asks it too.
@@ -4913,6 +4931,11 @@ public final class VellumForgeHarness {
             }
             // Vellum asks how to forage, and whether to, in one question, taken as Forge pays.
             if (run.isAnswerFor(run.peekPastAsserts(), player, "forage")) {
+                return true;
+            }
+            // The copy of an encoded card: Vellum asks once whether to cast it, taken as Forge
+            // plays it.
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "cast-encoded-copy")) {
                 return true;
             }
             return yes(YES_NO, "optional trigger " + wrapper, true);
@@ -5587,6 +5610,15 @@ public final class VellumForgeHarness {
                             return option;
                         }
                     }
+                }
+            }
+            // The creature a card with cipher is encoded on, which Forge asks for even of one.
+            if (sa != null && sa.getApi() == ApiType.Encode) {
+                JsonObject encoded = run.takeFor(player, "encode-creature");
+                if (encoded != null) {
+                    @SuppressWarnings("unchecked")
+                    T host = (T) run.resolvePick(encoded, List.copyOf(options));
+                    return host;
                 }
             }
             // The Room of the door to unlock, chosen as the effect resolves: Vellum's answer of
