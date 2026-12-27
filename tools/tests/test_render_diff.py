@@ -589,6 +589,10 @@ def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) ->
             "Each opponent loses 1 life for each Spider you control.",
             "Each opponent loses life equal to the number of Spiders you control.",
         ),
+        (
+            "You may gain life equal to the number of Allies you control.",
+            "You may gain 1 life for each Ally you control.",
+        ),
     ],
 )
 def test_equivalent_clauses_read_alike(oracle: str, rendered: str) -> None:

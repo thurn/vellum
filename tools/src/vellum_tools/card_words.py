@@ -572,18 +572,18 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" control\b",
         r"\1 \2 entered the battlefield under your control",
     ),
-    # Losing life equal to a count is losing 1 life for each one counted (Rotwidow Pack). Only
+    # Losing or gaining life equal to a count is losing or gaining 1 life for each one counted (Rotwidow Pack). Only
     # where the count ends the sentence: an X that other instructions share stays as written.
     (
-        r"\b(loses?) life equal to the number of (El|Dwar|Wol|Werewol)ves you control(?= ?\.)",
+        r"\b(loses?|gains?) life equal to the number of (El|Dwar|Wol|Werewol)ves you control(?= ?\.)",
         r"\1 1 life for each \2f you control",
     ),
     (
-        r"\b(loses?) life equal to the number of (\w+?)ies you control(?= ?\.)",
+        r"\b(loses?|gains?) life equal to the number of (\w+?)ies you control(?= ?\.)",
         r"\1 1 life for each \2y you control",
     ),
     (
-        r"\b(loses?) life equal to the number of (\w+?)s you control(?= ?\.)",
+        r"\b(loses?|gains?) life equal to the number of (\w+?)s you control(?= ?\.)",
         r"\1 1 life for each \2 you control",
     ),
     # "No other creatures of yours" is "you don't control another".

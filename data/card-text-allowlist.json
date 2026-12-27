@@ -11923,5 +11923,54 @@
       "you"
     ],
     "extra": []
+  },
+  "Bala Ged Thief": {
+    "reason": "wording",
+    "note": "The target player picks as many cards from their hand as you control Allies and reveals them, then you choose one and that player, who owns it, discards it.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Goblin Guide": {
+    "reason": "wording",
+    "note": "The revealed card is the top card of the defending player's library, so returning it to its owner's hand puts it into that player's hand.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Gomazoa": {
+    "reason": "wording",
+    "note": "The creatures blocked by this one are the creatures it's blocking, and each of their owners shuffles.",
+    "missing": [
+      "blocking",
+      "player"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Kabira Evangel": {
+    "reason": "wording",
+    "note": "The color of your choice is the one the first sentence has you choose, which the card calls the chosen color.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "choice",
+      "your"
+    ]
+  },
+  "Obsidian Fireheart": {
+    "reason": "wording",
+    "note": "A land with no blaze counters on it is a land without a blaze counter on it.",
+    "missing": [
+      "without"
+    ],
+    "extra": [
+      "no"
+    ]
   }
 }

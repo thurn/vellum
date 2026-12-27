@@ -12,16 +12,9 @@ pub static CARD: CardDef = Printed::VampireLacerator
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .effect(&if_then(
                 Condition::Not(&Condition::Compare(
-                    Amount::PlayersWho(
-                        Players::EachOpponent,
-                        &Condition::Compare(
-                            Amount::Life(Players::You),
-                            Comparison::AtMost,
-                            Amount::Fixed(10),
-                        ),
-                    ),
-                    Comparison::AtLeast,
-                    Amount::Fixed(1),
+                    Amount::Fewest(Players::EachOpponent, &Amount::Life(Players::You)),
+                    Comparison::AtMost,
+                    Amount::Fixed(10),
                 )),
                 &lose_life(you(), 1),
             )),

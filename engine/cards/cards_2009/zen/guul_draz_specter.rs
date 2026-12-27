@@ -15,16 +15,12 @@ pub static CARD: CardDef = Printed::GuulDrazSpecter
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::PlayersWho(
+                Amount::Fewest(
                     Players::EachOpponent,
-                    &Condition::Compare(
-                        Amount::Count(&hand_of(&Players::You)),
-                        Comparison::Equal,
-                        Amount::Fixed(0),
-                    ),
+                    &Amount::Count(&hand_of(&Players::You)),
                 ),
-                Comparison::AtLeast,
-                Amount::Fixed(1),
+                Comparison::Equal,
+                Amount::Fixed(0),
             )),
             modifications: &[Modification::ModifyPt(3, 3)],
         }),
