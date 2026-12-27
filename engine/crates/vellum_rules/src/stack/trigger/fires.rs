@@ -142,12 +142,12 @@ pub(super) fn fires<L: Layout>(
                 {
                     None
                 }
-                // "Whenever a creature enchanted player controls enters, that player loses 1 life":
-                // the card table admits no other players here, and the ability carries this one, whom
-                // it still names once the Aura has left.
+                // "Whenever a creature enchanted player controls enters, that player loses 1 life", or
+                // one an opponent controls: the ability carries this player, whom it still names once
+                // the Aura has left or another player controls the permanent.
                 EntersTrigger::Enters if trigger.whose != vellum_card::Players::EachPlayer => {
                     let player = s.controller(object.slot);
-                    (whose(player) && subject.matches(object, words))
+                    (whose(player) && subject.matches_entering(object, words))
                         .then(|| info(Some(object), player, entered_amount(s, t, of, object)))
                 }
                 // The amount is the X its spell was cast with
@@ -159,7 +159,7 @@ pub(super) fn fires<L: Layout>(
                 | EntersTrigger::EntersFrom(_)
                 | EntersTrigger::EntersFromOrCastFrom(_)
                 | EntersTrigger::EntersOrTransforms => subject
-                    .matches(object, words)
+                    .matches_entering(object, words)
                     .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
                 // Matched as the ability is put on the stack (`super::caused`).
                 EntersTrigger::AbilityTriggers => None,

@@ -430,7 +430,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
             Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
         }
-        // A cast's matcher compares names with cards exiled with the source or in a graveyard.
+        // The matchers of a cast and an entry compare names with cards elsewhere.
         Node::Filter(filter @ Filter::SameNameAs(_)) if filter.compares_with_cards() => {
             Capability::SameName.bit() | Capability::ManaValueAmount.bit()
         }

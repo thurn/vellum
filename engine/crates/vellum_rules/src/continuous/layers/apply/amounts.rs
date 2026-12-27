@@ -7,7 +7,7 @@ use vellum_kernel::derive::Rederive;
 use vellum_kernel::query::{ExiledCards, PtStat};
 use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 
-use vellum_card::{Amount, Stat, Zone};
+use vellum_card::{Amount, CounterKind, Stat, Zone};
 
 use super::Reader;
 use super::filtering::{
@@ -16,6 +16,7 @@ use super::filtering::{
     passes,
 };
 use super::symbols::mana_symbols;
+use crate::PlayerSet;
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -369,6 +370,15 @@ pub(super) fn defined<L: Layout>(
         Amount::Tally(players, tally, span) => {
             usize::try_from(s.tally_for(t, by.you, players, tally, span)).unwrap_or(0)
         }
+        // "For each poison counter your opponents have": your opponents are those of the controller as
+        // layer 2 left the permanent. A change of a player's counters marks the results stale
+        // (`static_ability::Inputs::PLAYER_COUNTERS`).
+        Amount::PlayerCounters(crate::card::Players::You, kind) => {
+            count_player_counters(s, PlayerSet::only(by.you), kind)
+        }
+        Amount::PlayerCounters(crate::card::Players::EachOpponent, kind) => {
+            count_player_counters(s, s.opponents_of(by.you), kind)
+        }
         Amount::ThatMany
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
@@ -447,6 +457,21 @@ pub(super) fn defined<L: Layout>(
             unreachable!("the card table refuses an amount the layers cannot read")
         }
     })
+}
+
+/// How many counters of `kind` the `players` have in all (see CR 122.1), out of line: few games
+/// read them.
+#[cold]
+#[inline(never)]
+fn count_player_counters<L: Layout>(
+    s: &Rederive<'_, L>,
+    players: PlayerSet,
+    kind: CounterKind,
+) -> usize {
+    use vellum_kernel::Number as _;
+    (players.in_seat_order())
+        .map(|player| usize::try_from(s.player_counters_of(player, kind).to_i64()).unwrap_or(0))
+        .fold(0, usize::saturating_add)
 }
 
 /// The controller, as layer 2 left it, of the permanent the ability's source is attached to, or

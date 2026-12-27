@@ -163,8 +163,8 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// Marks the layer results stale while a static ability on the battlefield compares the
-    /// counters a player has ([`Inputs::PLAYER_COUNTERS`]).
+    /// Marks the layer results stale while a static ability on the battlefield compares or
+    /// counts the counters a player has ([`Inputs::PLAYER_COUNTERS`]).
     fn player_counters_changed(&mut self) {
         if self.layer_inputs.contains(Inputs::PLAYER_COUNTERS) {
             self.flags.derived_dirty = true;

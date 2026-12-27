@@ -31,6 +31,7 @@ pub(crate) use exile_grants::{gained as gained_in_exile, given_in_exile};
 mod granted;
 mod raised;
 pub use granted::granted_kind;
+mod namesakes;
 mod places;
 pub use places::found_where_it_works;
 mod when_copied;
@@ -471,9 +472,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        // "Whenever a creature enchanted player controls enters": the player who controls each
-        // permanent as it enters. An entry of "one or more" together names no player.
-        Players::Enchanted
+        // "Whenever a creature enchanted player controls enters", "a land an opponent controls": the
+        // player who controls each permanent as it enters, whom the ability carries as "that player".
+        // An entry of "one or more" together names no player.
+        Players::Enchanted | Players::EachOpponent
             if matches!(classified, ClassifiedTrigger::Enters(EntersTrigger::Enters))
                 && !trigger.batched
                 && !trigger.delayed
@@ -605,19 +607,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
     // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]), which the
-    // matcher of an activated ability passes too. It alone finds the cards exiled with the source,
-    // whose names a spell's is compared with ([`vellum_card::Filter::compares_with_cards`]).
+    // matcher of an activated ability passes too. It alone finds the cards
+    // a spell is compared with ([`vellum_card::Filter::compares_with_cards`]), but for those exiled
+    // with the source, which two more matchers find ([`namesakes`]).
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
             // It compares a spell with the name its source chose too.
             || filter == Filter::Chosen(ChosenKind::CardName)
-            || filter.compares_with_cards()
-                && !(kind == EventKind::Played
-                    && matches!(
-                        filter,
-                        Filter::SameNameAs(vellum_card::Objects::ExiledWithThis)
-                    ))
+            || filter.compares_with_cards() && !namesakes::finds_exiled(trigger, kind, &filter)
             // Only the matcher of declared attackers finds what the source is attached to.
             || trigger.subject.is_this_or_host()
                 && !matches!(classified, ClassifiedTrigger::Attack(AttackTrigger::Attacks))

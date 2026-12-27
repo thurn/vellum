@@ -164,6 +164,27 @@ impl Filter {
         }
     }
 
+    /// Whether this asks an object for a name in common with a card exiled with the filter's source
+    /// ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), alone or beside filters that
+    /// compare it with no card, as "a land an opponent controls with the same name as the exiled
+    /// card". The matcher of an entering permanent reads such a filter as well as that of a cast.
+    pub const fn is_named_as_exiled(&self) -> bool {
+        if let Filter::All(filters) = self {
+            let (mut i, mut named) = (0, false);
+            while i < filters.len() {
+                if filters[i].is_named_as_exiled() {
+                    named = true;
+                } else if filters[i].compares_with_cards() {
+                    return false;
+                }
+                i += 1;
+            }
+            named
+        } else {
+            matches!(self, Filter::SameNameAs(crate::Objects::ExiledWithThis))
+        }
+    }
+
     /// Whether this is "a spell with the same name as a card in their graveyard", where "their" is
     /// the player who casts the spell: [`Filter::SameNameAs`] of every card in the graveyard of
     /// [`crate::Players::ThatPlayer`]. Only the matcher of a cast reads it.

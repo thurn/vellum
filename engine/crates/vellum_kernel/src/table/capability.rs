@@ -474,7 +474,7 @@ with_first_capabilities! {
     /// A static ability finds permanents with a keyword or toxic in layer 6, or applies as long as
     /// one has it, where others may give or take it ([`vellum_card::Filter::Keywords`], [`vellum_card::Filter::WithToxic`]).
     ReadsKeywordsInLayer6 = 233,
-    /// A static ability's "as long as" compares the counters a player has
+    /// A static ability's "as long as" compares the counters a player has, or its amount counts them
     /// ([`crate::static_ability::Inputs::PLAYER_COUNTERS`]), so the poison counters of combat
     /// damage are given once all of it is dealt.
     LayersReadPlayerCounters = 234,
