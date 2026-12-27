@@ -1981,9 +1981,9 @@ Rules for cores:
   The build also leaves free the cores that a waiting lint check of its own
   landing needs. Until December 27, 2026 it took back each core it had just
   given up, so a Clippy run of under a second waited until the listing build
-  ended, up to 678 seconds.
-  Before this rule, none of the 515 cloud builds longer than two minutes in the
-  24 hours to 3:30 AM Pacific on 2026-12-23 averaged more than 2.1 cores.
+  ended, up to 678 seconds. Before this rule, none of the 515 cloud builds
+  longer than two minutes in the 24 hours to 3:30 AM Pacific on 2026-12-23
+  averaged more than 2.1 cores.
 
 - In a cloud container, a landing's or a worker's test run starts one test per
   core and one more for every four cores (`NEXTEST_TEST_THREADS`,
