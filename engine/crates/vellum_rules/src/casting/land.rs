@@ -429,6 +429,8 @@ fn enters_tapped_as_played<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
 
 /// The question of [`Pending::EnterPaying`]: while `picked` is `None`, whether to pay the cost
 /// the land in `slot` enters only if paid; then the next object to pay it with.
+#[cold]
+#[inline(never)]
 pub(crate) fn paying_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

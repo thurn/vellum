@@ -84,6 +84,22 @@ impl<S: SlotId> Bitboard<S> {
         self.0.as_ref().iter().map(|w| w.count_ones()).sum()
     }
 
+    /// Whether it has two members or more. Counting them costs several times as much on a target
+    /// that has no instruction for it.
+    #[inline]
+    pub fn several(self) -> bool {
+        let mut found = false;
+        for &word in self.0.as_ref() {
+            if word != 0 {
+                if found || word & (word - 1) != 0 {
+                    return true;
+                }
+                found = true;
+            }
+        }
+        false
+    }
+
     /// Whether `f` holds for some member.
     #[inline]
     pub fn any(self, f: impl Fn(S) -> bool) -> bool {
@@ -285,6 +301,27 @@ impl<S: SlotId> Iterator for Slots<S> {
                 return Some(S::from_index(
                     i * 64 + usize::try_from(bit).expect("a bit index fits in usize"),
                 ));
+            }
+        }
+        None
+    }
+
+    /// Reads each word once, where a call of `next` for each member starts at the first again.
+    #[inline]
+    fn find<P>(&mut self, mut accepts: P) -> Option<S>
+    where
+        P: FnMut(&S) -> bool,
+    {
+        for (i, word) in self.0.0.as_mut().iter_mut().enumerate() {
+            while *word != 0 {
+                let bit = word.trailing_zeros();
+                *word &= *word - 1;
+                let slot = S::from_index(
+                    i * 64 + usize::try_from(bit).expect("a bit index fits in usize"),
+                );
+                if accepts(&slot) {
+                    return Some(slot);
+                }
             }
         }
         None

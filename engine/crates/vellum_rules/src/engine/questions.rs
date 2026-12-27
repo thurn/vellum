@@ -80,7 +80,8 @@ fn decision_of<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<Decision<L>, Full> {
-    // Each arm returns its result as it is, so a decision is built once, in place.
+    // Each arm returns its result as it is, so a decision is built once, in place. Rare arms are
+    // out of line: inlined, they gave every priority decision a stack frame of 44 KB to touch.
     match *s.pending() {
         Pending::None => match trigger::next_to_stack(s, t) {
             Some((player, triggers)) => {
@@ -88,9 +89,8 @@ fn decision_of<L: Layout>(
                 for &i in triggers.iter() {
                     list.push(Opt::Trigger(i))?;
                 }
-                let kind = DecisionKind::TriggerOrder;
-                let order = Prompt::new(Purpose::TriggerOrder);
-                Ok(Decision::options(player, kind, list, order))
+                let (kind, order) = (DecisionKind::TriggerOrder, Purpose::TriggerOrder);
+                Ok(Decision::options(player, kind, list, Prompt::new(order)))
             }
             None => priority_decision(s, t),
         },

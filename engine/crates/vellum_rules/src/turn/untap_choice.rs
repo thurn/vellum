@@ -82,6 +82,8 @@ pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
 /// The question of [`Pending::KeepTapped`]: the active player picks one more permanent to
 /// keep tapped, or ends, which untaps the rest. The end is the first option. The prompt's
 /// most is every permanent they may keep, those kept so far among them.
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

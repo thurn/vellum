@@ -273,6 +273,12 @@ pub(crate) fn parts_payable<L: Layout>(
     })
 }
 
+/// Whether `face` may have a choice of costs. One test in a game whose cards have none.
+#[inline]
+pub(super) fn may_choose(t: &GameTable, face: &Face) -> bool {
+    t.can(Capability::CostChoices) && !face.additional_cost.is_empty()
+}
+
 /// Try the least expensive alternative first. Making its mana may consume a card or
 /// permanent its other parts need. Each retry starts from `base` so that cost increases,
 /// reductions and minimums apply to the full cost with that alternative (see CR 601.2f).
@@ -289,7 +295,7 @@ pub(super) fn spell_refusal<L: Layout>(
     life: u8,
     check: &dyn Fn(ManaCost<u64>, Option<u8>) -> Option<Refusal<L>>,
 ) -> Option<Refusal<L>> {
-    if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
+    if !may_choose(t, face) {
         return check(base, None);
     }
     alternatives_refusal(

@@ -348,6 +348,8 @@ pub(crate) fn pay_rest<L: Layout>(
 }
 
 /// The question of paying what is left of an unlock cost, `remaining`.
+#[cold]
+#[inline(never)]
 pub(crate) fn payment_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -672,13 +672,28 @@ fn same_name<L: Layout>(s: &State<L>, t: &GameTable, a: L::Slot, b: L::Slot) -> 
     s.permanent_name(t, a) == s.permanent_name(t, b)
 }
 
+/// Whether two of the permanents `mine` may have the same name. Two equal names have the same
+/// length and the same letters at each place, so where no two names agree on that, no pair is
+/// compared. Every check of state-based actions asks this of each player's legendary permanents.
+fn some_names_may_repeat<L: Layout>(s: &State<L>, t: &GameTable, mine: Bitboard<L::Slot>) -> bool {
+    let (_, repeats) = mine.fold((0u64, false), |(met, repeats), slot| {
+        let name = s.permanent_name(t, slot).as_bytes();
+        let letter = |place: usize| name.get(place).map_or(0, |&letter| usize::from(letter));
+        let bit = 1u64 << ((name.len() + letter(0) * 5 + letter(name.len() / 2) * 11) % 64);
+        (met | bit, repeats || met & bit != 0)
+    });
+    repeats
+}
+
 /// Whether some player controls two legendary permanents of `legendary` with the same name:
 /// whether any legend-rule group exists, kept or not.
 fn any_group<L: Layout>(s: &State<L>, t: &GameTable, legendary: &Legendary<L>) -> bool {
     legendary.iter().any(|&mine| {
-        s.count_objects(mine) >= 2
-            && (mine.any_pair(|a, b| same_name(s, t, a, b))
-                || (s.has_stacks() && mine.any(|slot| s.multiplicity(slot) >= 2)))
+        (mine.several()
+            && some_names_may_repeat(s, t, mine)
+            && mine.any_pair(|a, b| same_name(s, t, a, b)))
+            // One slot can hold several tokens of one name.
+            || (s.has_stacks() && mine.any(|slot| s.multiplicity(slot) >= 2))
     })
 }
 
@@ -697,6 +712,8 @@ fn legend_group<L: Layout>(
 }
 
 /// The choice for the next legend-rule group in APNAP order (see CR 704.5j).
+#[cold]
+#[inline(never)]
 pub(crate) fn legend_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,

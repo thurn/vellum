@@ -289,6 +289,8 @@ fn pay_with_life<L: Layout>(
 
 /// The question of how many of the cost's Phyrexian symbols are paid with life, while it has
 /// some, and then of paying the mana that `remaining` holds.
+#[cold]
+#[inline(never)]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
