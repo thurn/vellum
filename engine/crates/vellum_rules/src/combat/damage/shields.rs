@@ -24,7 +24,8 @@ use crate::replacement::damage::{accepts_source, but_one};
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
-    Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
+    Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, SourcePlayerRider, SourceRider,
+    Subject, ZoneKey,
 };
 use crate::table::GameTable;
 use crate::{continuous, interpret::choices};
@@ -50,7 +51,8 @@ use super::parts;
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]),
 /// or keeps the target for the spell to deal damage to ([`ShieldFilter::DealsTo`]). A spell that deals
 /// it to the chosen source's controller keeps that source ([`ShieldFilter::DealsBack`]). An amount of
-/// damage "to you and/or permanents you control" is prevented by one shield ([`shared_shield`]).
+/// damage "to you and/or permanents you control" is prevented by one shield ([`shared_shield`]), which
+/// may keep a chosen source and the target together ([`ShieldFilter::SourceDealsTo`]).
 /// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
 /// turn begins.
 ///
@@ -90,10 +92,6 @@ pub(crate) fn prevent_instruction<L: Layout>(
     if limit == ShieldLimit::Next(L::Count::default()) {
         return Ok(Outcome::NOTHING);
     }
-    let any_damage_to = from.is_none() && side == PreventSide::To && !combat_only;
-    if any_damage_to && matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours() {
-        return shared_shield(run, limit, then);
-    }
     let written = {
         let (game, resolution) = run.resolving();
         FilterAt {
@@ -102,6 +100,14 @@ pub(crate) fn prevent_instruction<L: Layout>(
             colors: resolution.words(game).color_changes(),
         }
     };
+    let any_damage_to = side == PreventSide::To && !combat_only;
+    if any_damage_to && matches!(limit, ShieldLimit::Next(_)) && to.is_you_and_yours() {
+        let source = chosen.map(|object| ChosenSource {
+            object,
+            chosen_by: written,
+        });
+        return shared_shield(run, limit, source, then);
+    }
     let (duration, players_duration) = durations(prevention, run.resolution().controller());
     // "If damage is prevented this way, ..." is kept with the shield, which carries it out. The
     // card table lets only a shield on what would deal the damage have one, and a reflexive
@@ -135,7 +141,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             None => match (rider, then, to) {
                 (Some(rider), ..) => ShieldFilter::Then(rider),
                 (None, Some(ability), Recipients::Permanents(_)) => {
-                    deals_on(run, SpecIx::new(1), ability)
+                    deals_on(run, SpecIx::new(1), ability, None)
                 }
                 (None, ..) => ShieldFilter::Any,
             },
@@ -350,19 +356,22 @@ fn resolving_index<L: Layout>(t: &GameTable, resolution: &Resolution<'_, L>) -> 
     u8::try_from(index).ok().map(AbilityIx::new)
 }
 
-/// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn":
-/// one shield on the controller ([`ShieldScope::ToYours`]), which damage to any of them uses up (see
-/// CR 615.7), and what its spell deals with it.
+/// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn", or
+/// only that a `source` of the controller's choice would deal: one shield on the controller
+/// ([`ShieldScope::ToYours`]), which damage to any of them uses up (see CR 615.7), and what its spell
+/// deals with it.
 #[cold]
 #[inline(never)]
 fn shared_shield<L: Layout>(
     run: &mut Run<'_, '_, L>,
     limit: ShieldLimit<L>,
+    source: Option<ChosenSource<L>>,
     then: Option<AbilityIx>,
 ) -> Result<Outcome<L>, Stop> {
-    let filter = then.map_or(ShieldFilter::Any, |ability| {
-        deals_on(run, SpecIx::new(0), ability)
-    });
+    let filter = then.map_or_else(
+        || against(source),
+        |ability| deals_on(run, SpecIx::new(0), ability, source),
+    );
     let shield = Shield {
         limit,
         scope: ShieldScope::ToYours,
@@ -374,35 +383,50 @@ fn shared_shield<L: Layout>(
     Ok(Outcome::NOTHING)
 }
 
-/// The filter of a shield whose spell deals what it prevents to the spell's target at `to_deal`:
-/// [`ShieldFilter::Any`] where that target is illegal now, since the spell then does nothing to it
-/// (see CR 608.2b). What becomes of the target later matters only as damage would be dealt to it.
+/// The filter of a shield that does nothing about the damage it prevents: against `source` alone, or
+/// against every source where none was chosen.
+fn against<L: Layout>(source: Option<ChosenSource<L>>) -> ShieldFilter<L> {
+    source.map_or(ShieldFilter::Any, ShieldFilter::Source)
+}
+
+/// The filter of a shield whose spell deals what it prevents to the spell's target at `to_deal`, and
+/// which prevents only damage from `source` if one was chosen. It is [`against`] the same damage and
+/// deals none where that target is illegal now, since the spell then does nothing to it (see
+/// CR 608.2b). What becomes of the target later matters only as damage would be dealt to it.
 fn deals_on<L: Layout>(
     run: &Run<'_, '_, L>,
     to_deal: SpecIx,
     ability: AbilityIx,
+    source: Option<ChosenSource<L>>,
 ) -> ShieldFilter<L> {
     let entry = &run.resolution().entry;
     let Some(spell) = entry.spell() else {
-        return ShieldFilter::Any;
+        return against(source);
     };
     let scene = run.scene();
     if let Some(slot) = scene.objects(Objects::Target(to_deal)).sole() {
         let target = run.state().object_ref(slot);
+        if let Some(ChosenSource { object, .. }) = source {
+            return ShieldFilter::SourceDealsTo(SourceRider::new(spell, object, target));
+        }
         return ShieldFilter::DealsTo(LinkedRider::new(spell, target, entry.face(), ability));
     }
     let player = scene
         .players(Players::Target(to_deal))
         .in_seat_order()
         .next();
-    player.map_or(ShieldFilter::Any, |player| {
-        ShieldFilter::DealsToPlayer(PlayerRider {
+    match (player, source) {
+        (None, _) => against(source),
+        (Some(player), Some(ChosenSource { object, .. })) => {
+            ShieldFilter::SourceDealsToPlayer(SourcePlayerRider::new(spell, object, player))
+        }
+        (Some(player), None) => ShieldFilter::DealsToPlayer(PlayerRider {
             spell,
             player,
             face: entry.face(),
             ability,
-        })
-    })
+        }),
+    }
 }
 
 /// How much damage a shield of `prevention` stops before it is used up: for

@@ -338,6 +338,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpent(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on_mana_spent()
             }
+            Amount::TimesKickedOf(_) => self.triggering_spells_kicks(),
             Amount::ManaSpent(objects) => self.total(
                 objects,
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
@@ -426,10 +427,8 @@ impl<L: Layout> Scene<'_, L> {
                 self.players(players).in_seat_order().map(life).sum()
             }
             // See CR 106.4: "it can stay in the player's mana pool as unspent mana."
-            Amount::UnspentMana(players) => {
-                let mana = |p| self.s.player(p).unspent_mana();
-                self.players(players).in_seat_order().map(mana).sum()
-            }
+            Amount::UnspentMana(players) => self.unspent_mana(players, None),
+            Amount::UnspentManaOf(players, color) => self.unspent_mana(players, Some(color)),
             Amount::ExcessDamage(objects) => self.excess_damage(objects),
             Amount::AbilitiesAmong(listed, objects) => self.abilities_among(listed, *objects),
             Amount::GreatestSharingCreatureType(objects) => {

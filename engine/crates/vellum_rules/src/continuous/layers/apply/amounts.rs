@@ -323,6 +323,11 @@ pub(super) fn defined<L: Layout>(
         // effect that refers to speed."). A change of speed marks the results stale
         // (`State::set_speed`).
         Amount::Speed(crate::card::Players::You) => usize::from(s.speed(by.you)),
+        // "Each unspent green mana you have", of the controller as layer 2 left the permanent. A
+        // change of anyone's pool marks the results stale ([`static_ability::Inputs::UNSPENT_MANA`]).
+        Amount::UnspentManaOf(crate::card::Players::You, color) => {
+            usize::try_from(s.player(by.you).unspent_mana_of(color)).unwrap_or(0)
+        }
         // "For each differently named dungeon you've completed" (see CR 309.7). Completing one
         // marks the results stale (`State::complete_dungeon`).
         Amount::CompletedDungeonsDistinct(crate::card::Players::You) => {
@@ -378,6 +383,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -411,6 +417,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)

@@ -203,7 +203,12 @@ pub(crate) fn entering_kicks<L: Layout>(
     slot: L::Slot,
     paid: vellum_card::CastingKinds,
 ) -> L::Count {
-    let repeated = s.times_kicked(slot);
+    kicks::<L>(s.times_kicked(slot), paid)
+}
+
+/// The number of times a spell was kicked whose multikicker cost was paid `repeated` times and that was
+/// cast with `paid`, as [`entering_kicks`] counts them.
+pub(crate) fn kicks<L: Layout>(repeated: L::Count, paid: vellum_card::CastingKinds) -> L::Count {
     if repeated != L::Count::ZERO {
         return repeated;
     }

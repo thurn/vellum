@@ -424,6 +424,7 @@ impl<L: Layout> State<L> {
         for row in departed_spells.iter() {
             row.copiable.fits::<M>()?;
             fits_number::<M::Count>("announced X", row.entry.x.to_i64())?;
+            fits_number::<M::Count>("kept spell kicks", row.times_kicked.to_i64())?;
             for &share in row.damage_shares.as_slice() {
                 fits_number::<M::Count>("kept spell share", share.to_i64())?;
             }

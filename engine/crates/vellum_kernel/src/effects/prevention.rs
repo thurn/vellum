@@ -22,6 +22,10 @@ use vellum_card::{AbilityIx, ColorChanges, Colors, FaceAbility, FaceIx, PreventS
 
 use super::{Affects, ContinuousEffect, Kinds, Payload, Subject};
 
+mod source_rider;
+
+pub use source_rider::{SourcePlayerRider, SourceRider};
+
 /// A prevention shield ([`Payload::Prevent`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Shield<L: Layout = Small> {
@@ -83,6 +87,16 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// way, [this] deals that much damage to that source's controller" (see CR 615.5). The source was
     /// chosen among all of them, so there is no filter for it to pass again.
     DealsBack(ReturnRider<L>),
+    /// Damage from the source a player chose, and the spell that made the shield deals as much to
+    /// its target right after the shield prevents some: "Prevent the next 3 damage that a source of
+    /// your choice would deal to you and/or permanents you control this turn. If damage is prevented
+    /// this way, [this] deals that much damage to any target" (see CR 615.5). The source was chosen
+    /// among all of them, so there is no filter for it to pass again (see CR 615.9), and the ability
+    /// that deals the damage is the only such one of the spell's card
+    /// ([`vellum_card::CardDef::deals_prevented`]).
+    SourceDealsTo(SourceRider<L>),
+    /// [`ShieldFilter::SourceDealsTo`] of a spell whose target is a player.
+    SourceDealsToPlayer(SourcePlayerRider<L>),
 }
 
 impl<L: Layout> ShieldFilter<L> {
@@ -93,6 +107,8 @@ impl<L: Layout> ShieldFilter<L> {
             Self::Linked(link) | Self::DealsTo(link) => Some((link.spell(), Some(link.target()))),
             Self::DealsToPlayer(rider) => Some((rider.spell, None)),
             Self::DealsBack(rider) => Some((rider.spell, None)),
+            Self::SourceDealsTo(rider) => Some((rider.spell(), Some(rider.target()))),
+            Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
             Self::Any
             | Self::Source(_)
             | Self::FromObject(_)
@@ -141,6 +157,10 @@ impl<L: Layout> ShieldFilter<L> {
                     incarnation: rider.source.incarnation,
                 },
             }),
+            ShieldFilter::SourceDealsTo(rider) => ShieldFilter::SourceDealsTo(rider.relayout()),
+            ShieldFilter::SourceDealsToPlayer(rider) => {
+                ShieldFilter::SourceDealsToPlayer(rider.relayout())
+            }
             ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
                 by: rider.by.map(|by| ObjectRef {
                     slot: slot(by.slot),
@@ -462,7 +482,7 @@ impl<L: Layout> State<L> {
     pub(crate) fn shield_names_source(&self, object: ObjectRef<L>) -> bool {
         let watching = Kinds::PREVENTION | Kinds::DAMAGE;
         self.effects.of(watching).iter().any(|entry| {
-            entry.chosen_shield_source() == Some(object)
+            entry.objects_of_shield().contains(&Some(object))
                 || matches!(entry.payload,
                     Payload::Prevent(Shield { filter, .. })
                         if filter.dealing().is_some_and(|(spell, _)| spell == object))
@@ -477,14 +497,15 @@ impl<L: Layout> State<L> {
             .iter()
             .flat_map(|effect| {
                 if let Payload::Move(_) = effect.payload {
-                    [effect.affected.as_object(), None]
+                    [effect.affected.as_object(), None, None]
                 } else if let Payload::Prevent(shield) = effect.payload {
                     let spell = shield.filter.dealing().map(|(spell, _)| spell);
-                    [effect.chosen_shield_source(), spell]
+                    let [one, other] = effect.objects_of_shield();
+                    [one, other, spell]
                 } else if let Payload::Damage(damage) = effect.payload {
-                    [damage.from, effect.affected.as_object()]
+                    [damage.from, effect.affected.as_object(), None]
                 } else {
-                    [None, None]
+                    [None, None, None]
                 }
             })
             .flatten()
@@ -551,6 +572,18 @@ impl<L: Layout> State<L> {
             let source = match &mut shield.filter {
                 ShieldFilter::Source(chosen) => &mut chosen.object,
                 ShieldFilter::DealsBack(rider) => &mut rider.source,
+                ShieldFilter::SourceDealsToPlayer(rider) => {
+                    if rider.source() == spell {
+                        *rider = rider.with_source(permanent);
+                    }
+                    continue;
+                }
+                ShieldFilter::SourceDealsTo(rider) => {
+                    if rider.source() == spell {
+                        *rider = rider.with_source(permanent);
+                    }
+                    continue;
+                }
                 ShieldFilter::Any
                 | ShieldFilter::FromObject(_)
                 | ShieldFilter::Permanents(_)
@@ -621,6 +654,8 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::DealsTo(_)
                             | ShieldFilter::DealsToPlayer(_)
                             | ShieldFilter::DealsBack(_)
+                            | ShieldFilter::SourceDealsTo(_)
+                            | ShieldFilter::SourceDealsToPlayer(_)
                             | ShieldFilter::Then(_) => shield.scope.matches(
                                 e.affected == recipient,
                                 e.affected == source,
@@ -711,31 +746,31 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> ContinuousEffect<L> {
-    pub(super) fn chosen_shield_source(&self) -> Option<ObjectRef<L>> {
-        if let Payload::Prevent(Shield {
-            filter: ShieldFilter::Source(chosen),
-            ..
-        }) = self.payload
-        {
-            Some(chosen.object)
-        } else if let Payload::Prevent(Shield {
-            filter: ShieldFilter::FromObject(source),
-            ..
-        }) = self.payload
-        {
-            Some(source)
-        } else if let Payload::Prevent(Shield {
-            filter: ShieldFilter::DealsBack(rider),
-            ..
-        }) = self.payload
-        {
-            Some(rider.source)
-        } else if let Payload::Prevent(Shield { filter, .. }) = self.payload {
-            filter.dealing().and_then(|(_, target)| target)
-        } else if let Payload::Damage(damage) = self.payload {
-            damage.from
-        } else {
-            None
+    /// The objects a prevention shield names besides the one it is on and the spell that made it:
+    /// the source of damage it is against, and the permanent its spell deals damage to. An effect
+    /// that redirects damage names only the source it is about.
+    pub(super) fn objects_of_shield(&self) -> [Option<ObjectRef<L>>; 2] {
+        if let Payload::Damage(damage) = self.payload {
+            return [damage.from, None];
         }
+        let Payload::Prevent(Shield { filter, .. }) = self.payload else {
+            return [None, None];
+        };
+        let source = match filter {
+            ShieldFilter::Source(chosen) => Some(chosen.object),
+            ShieldFilter::FromObject(source) => Some(source),
+            ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
+            ShieldFilter::DealsBack(rider) => Some(rider.source),
+            ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),
+            ShieldFilter::Any
+            | ShieldFilter::Permanents(_)
+            | ShieldFilter::Sources(_)
+            | ShieldFilter::OfColor(_)
+            | ShieldFilter::Then(_)
+            | ShieldFilter::Linked(_)
+            | ShieldFilter::DealsTo(_)
+            | ShieldFilter::DealsToPlayer(_) => None,
+        };
+        [source, filter.dealing().and_then(|(_, target)| target)]
     }
 }

@@ -84,7 +84,9 @@
 //! abilities your opponents control." ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`]
 //! for [`crate::Players::You`]. Applies to matching battlefield permanents and graveyard cards,
 //! and is not hexproof so effects that ignore hexproof do not bypass it. Tomik, Distinguished
-//! Advokist says it.
+//! Advokist says it. Canopy Cover says it of the creature it enchants
+//! ([`crate::Objects::AttachedTo`]), and "your opponents" are those of the player who controls the
+//! Aura, one of whom may control the creature.
 //!
 //! # `CantBeTargetedByOpponentsSpells`
 //!

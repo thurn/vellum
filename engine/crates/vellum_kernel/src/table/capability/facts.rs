@@ -11,10 +11,12 @@ use vellum_card::{
 mod tallies;
 mod targets;
 mod triggers;
+mod x;
 
 use tallies::{devoured_facts, read_this_turn, tally_reader};
 use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
+use x::x_facts;
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
@@ -150,32 +152,6 @@ fn departed_characteristics(node: Node<'_>) -> Capabilities {
     Capabilities::NONE
 }
 
-/// Whether the X announced for a spell or an activated ability decides if its targets, or those of a
-/// mode of a spell, can be chosen.
-fn x_fills_targets(ability: &Ability) -> bool {
-    let mut targets = ability.targets().iter();
-    match ability.kind() {
-        AbilityKind::Spell => {
-            targets.any(vellum_card::TargetSpec::filled_by_x)
-                || ability.modes().is_some_and(vellum_card::Modal::filled_by_x)
-        }
-        AbilityKind::Activated => targets.any(vellum_card::TargetSpec::filled_by_x),
-        AbilityKind::Static
-        | AbilityKind::Mana
-        | AbilityKind::Triggered
-        | AbilityKind::Replacement
-        | AbilityKind::ManaChange => false,
-    }
-}
-
-/// An announced X can constrain the targets, the mana spent on X, or both.
-fn x_facts(ability: &Ability) -> Capabilities {
-    let targets = x_fills_targets(ability) || ability.takes_x_from_cost();
-    let restricted = ability.cost().spend_only_on_x().is_some();
-    Capabilities::when(targets, Capability::XTargets)
-        | Capabilities::when(restricted, Capability::SpendOnlyOnX)
-}
-
 /// What the layers read as they apply `spec` that few games have a card for.
 fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
     use crate::static_ability::{reads_keywords_in_layer_6, reads_player_counters};
@@ -306,7 +282,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDepartedSpell.bit()
         }
         // "That spell's colors", "if it is a Lesson": kept as it leaves the stack (see CR 608.2h).
-        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn))
+        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn) | Amount::TimesKickedOf(_))
         | Node::Condition(Condition::Is(
             Objects::TriggeredOn,
             Filter::SubtypeWord(_) | Filter::HasMutate,
@@ -316,7 +292,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Amount(Amount::PlayerCounters(..)) => Capability::PlayerCounters.bit(),
         Node::Condition(Condition::PowerBecameThisWay(_)) => Capability::AsksPowerBefore.bit(),
-        Node::Amount(Amount::UnspentMana(_)) => Capability::ReadsUnspentMana.bit(),
+        Node::Amount(Amount::UnspentMana(_) | Amount::UnspentManaOf(..)) => {
+            Capability::ReadsUnspentMana.bit()
+        }
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()

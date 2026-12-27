@@ -52,6 +52,7 @@ impl Amount {
             }
             Amount::Life(players)
             | Amount::UnspentMana(players)
+            | Amount::UnspentManaOf(players, _)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
@@ -84,6 +85,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::TimesKickedOf(objects)
             | Amount::ColorsSpentOf(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::ManaSpentFromType { objects, .. }

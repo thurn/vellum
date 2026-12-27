@@ -370,11 +370,12 @@ pub enum Amount {
     TimesReplicated,
     /// "For each time it was kicked", a multikicker spell's or its permanent's count
     /// ([CR 702.33d]): "If a spell has two kicker costs or has multikicker, it may be kicked
-    /// multiple times." Gnarlid Colony-style and Everflowing Chalice's "enters with a charge
-    /// counter on it for each time it was kicked".
+    /// multiple times." Everflowing Chalice.
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     TimesKicked,
+    /// "The number of times that spell was kicked", of the spell a cast trigger is about.
+    TimesKickedOf(Objects),
     /// "[For] each creature that crewed it this turn": how many creatures were tapped this turn
     /// to pay the cost of this Vehicle's crew ability ([CR 702.122b]): "A creature 'crews a
     /// Vehicle' when it's tapped to pay the cost to activate a Vehicle's crew ability." A
@@ -533,13 +534,13 @@ pub enum Amount {
     ///
     /// [CR 702.121a]: https://yawgatog.com/resources/magic-rules/#R702121a
     PlayersAttacked,
-    /// "Your unspent mana": how much mana is in the players' mana pools, of every kind and
-    /// whatever restricts it ([CR 106.4]): "it can stay in the player's mana pool as unspent
-    /// mana." Of several players, their total. Ozai, the Phoenix King's "as long as you have six
-    /// or more unspent mana" compares yours.
+    /// "Your unspent mana": how much mana is in the players' pools, of every kind and whatever
+    /// restricts it ([CR 106.4]): "it can stay in the player's mana pool as unspent mana."
     ///
     /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
     UnspentMana(Players),
+    /// [`Amount::UnspentMana`] of one color: "+1/+1 for each unspent green mana you have".
+    UnspentManaOf(Players, crate::ManaColor),
     /// "The excess damage dealt [to these permanents] this way": how much more than lethal
     /// damage the last instruction of this effect that dealt damage dealt to each of them, in all
     /// ([CR 120.10]): "If those sources together dealt an amount of damage to a creature greater
@@ -717,6 +718,7 @@ impl Amount {
             Amount::PlayerCounters(players, _)
             | Amount::Life(players)
             | Amount::UnspentMana(players)
+            | Amount::UnspentManaOf(players, _)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
             | Amount::CompletedDungeonsDistinct(players)
@@ -752,6 +754,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::TimesKickedOf(objects)
             | Amount::ColorsSpentOf(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::ManaSpentFromType { objects, .. }
@@ -768,5 +771,3 @@ impl Amount {
         }
     }
 }
-
-impl Amount {}

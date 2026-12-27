@@ -160,6 +160,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             | Amount::PlayersWithMore(..)
             | Amount::Most(..)
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::Devotion { .. }
             | Amount::UnlockedDoors(_)
     ) && matches!(

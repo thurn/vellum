@@ -190,6 +190,14 @@ impl<L: Layout> Player<L> {
             .fold(restricted, i64::saturating_add)
     }
 
+    /// How much unspent mana of `color` the player has, whatever restricts it (see CR 106.4). The
+    /// markers of kept mana ([`Player::kept_mana`]) are of mana the pool counts already.
+    pub fn unspent_mana_of(&self, color: ManaColor) -> i64 {
+        let restricted = (self.remembered_mana().iter()).filter(|mana| mana.color == color);
+        let restricted = i64::try_from(restricted.count()).unwrap_or(i64::MAX);
+        self.mana[color].to_i64().saturating_add(restricted)
+    }
+
     /// The markers of the pool's mana that the player doesn't lose as steps and phases end
     /// until the end of combat or of the turn ([`State::add_kept_mana`]).
     #[inline]

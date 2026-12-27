@@ -4,7 +4,7 @@
 use super::{Checked, Malformed};
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
-use crate::definition::Face;
+use crate::definition::{CardDef, Face};
 use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::ids::Zone;
 use crate::index::AbilityIx;
@@ -70,7 +70,8 @@ const fn names_only_a_type(filter: &Filter) -> bool {
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
 /// and belongs to a shield on a target creature, about the combat damage it deals to players, or to
 /// one of an amount on the first target of a spell that deals as much to its second, or on you and
-/// your permanents, of a spell that deals as much to its one target. A [`Prevention::AllFromSources`]
+/// your permanents, against any source or one of your choice, of a spell that deals as much to its
+/// one target. A [`Prevention::AllFromSources`]
 /// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter, or a
 /// [`Prevention::AllFromAnySource`] about damage to everything. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
@@ -115,7 +116,7 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
         } => {
             // "If damage is prevented this way, [this] deals that much damage to any target".
             if names_dealing(face, *then) {
-                return deals_on(scope.ability, &face.abilities[then.index()], effect);
+                return deals_on(scope, &face.abilities[then.index()], effect);
             }
             // "If damage is prevented this way" of a creature that would deal it to players.
             if matches!(side, PreventSide::ByToPlayers) {
@@ -313,7 +314,7 @@ const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
 /// target": what a shield of the face's spell does for a target of that spell
 /// ([`crate::effect::build::deals_prevented_damage`],
 /// [`crate::effect::build::deals_prevented_damage_to_target`]).
-pub(super) const fn deals_to_spells_target(ability: &crate::Ability) -> bool {
+pub(crate) const fn deals_to_spells_target(ability: &crate::Ability) -> bool {
     deals_to_target(ability, 0) || deals_to_target(ability, 1)
 }
 
@@ -332,6 +333,24 @@ const fn deals_to_target(ability: &crate::Ability, spec: usize) -> bool {
             amount: Amount::Carried,
         }) if player.index() == spec && permanent.index() == spec
     )
+}
+
+/// A card of several faces has at most one ability that [`deals_to_spells_target`]: a shield against
+/// a chosen source finds it by its card alone ([`CardDef::deals_prevented`]).
+pub(super) const fn card(card: &CardDef) -> Checked {
+    let mut found = 0;
+    let mut i = 0;
+    while i < card.faces.len() {
+        found += card.faces[i].deals_prevented();
+        i += 1;
+    }
+    if card.faces.len() > 1 && found > 1 {
+        Err(Malformed::NotYet(
+            "a card of several faces with two abilities that deal the damage a shield prevents",
+        ))
+    } else {
+        Ok(())
+    }
 }
 
 /// The targets of the face's spell ability, or none.
@@ -354,18 +373,23 @@ const fn names_dealing(face: &Face, ability: AbilityIx) -> bool {
 
 /// The checks of a prevention whose `then`, `rider`, [`deals_to_spells_target`]: the spell `ability`
 /// shields its first target from an amount of damage and deals it to its second, or shields its
-/// controller and their permanents and deals it to its only target.
-const fn deals_on(ability: &crate::Ability, rider: &crate::Ability, effect: &Effect) -> Checked {
+/// controller and their permanents and deals it to its only target. The latter may be a shield
+/// against any one source of its controller's choice, which keeps neither a filter for the source to
+/// pass again nor which ability deals the damage: the face has only one that could.
+const fn deals_on(scope: super::Scope<'_>, rider: &crate::Ability, effect: &Effect) -> Checked {
+    let ability = scope.ability;
     let shields_yours = matches!(
         effect,
         Effect::PreventDamage {
             to,
             prevention: Prevention::Next(_) | Prevention::NextAmount(_),
-            from: None,
+            from,
             side: PreventSide::To,
             combat_only: false,
             ..
         } if to.is_you_and_yours()
+            && (from.is_none()
+                || matches!(from, Some(Filter::Any)) && scope.face.deals_prevented() == 1)
     );
     if shields_yours && deals_to_target(rider, 0) && one_target(ability) {
         return Ok(());

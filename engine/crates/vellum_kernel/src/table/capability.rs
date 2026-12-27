@@ -163,7 +163,8 @@ with_first_capabilities! {
     /// instruction that deals damage to permanents finds what was lethal to each (see CR
     /// 120.10).
     ExcessDamage = 135,
-    /// A card reads how much unspent mana a player has ([`Amount::UnspentMana`]), so a payment
+    /// A card reads how much unspent mana a player has ([`Amount::UnspentMana`]), or how
+    /// much of one color, so a payment
     /// brings the layer results up to date after each change to the pool.
     ReadsUnspentMana = 136,
     /// A card asks whether a player discarded it this turn ([`Condition::YouDiscarded`]), as

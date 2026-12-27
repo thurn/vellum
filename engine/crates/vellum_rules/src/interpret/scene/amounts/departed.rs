@@ -178,6 +178,34 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(0, |row| known_mana_value(self.t, row))
     }
 
+    /// The number of times the spell the ability triggered on was kicked: read of the spell while it
+    /// is on the stack, and otherwise from the row kept as it left without resolving (see
+    /// [CR 608.2h]).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the casting options printed on the face the spell was cast as"
+    )]
+    pub(super) fn triggering_spells_kicks(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        let on_stack = (self.s.spell(object)).and_then(|spell| self.s.spell_entry(spell));
+        let (entry, repeated) = if let Some(entry) = on_stack {
+            (entry, self.s.times_kicked(object.slot))
+        } else if let Some(row) = self.s.departed_spell(object) {
+            (&row.entry, row.times_kicked)
+        } else {
+            return 0;
+        };
+        let face = self.t.def(entry.card()).face(entry.face());
+        let paid = entry.costs().kinds(face, self.t.keyed_grants());
+        crate::casting::kicks::<L>(repeated, paid).to_i64()
+    }
+
     /// The mana spent to cast the spell the ability triggered on, which has left the stack,
     /// from the row kept as it left; zero with no such row.
     #[cold]

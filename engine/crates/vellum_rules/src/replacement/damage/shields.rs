@@ -18,8 +18,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
-    FilterAt, LinkedRider, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldScope, State, Zone,
-    ZoneKey,
+    FilterAt, LinkedRider, ObjectRef, PlayerRider, RuleKind, ShieldAt, ShieldFilter, ShieldScope,
+    State, Zone, ZoneKey,
 };
 use crate::table::GameTable;
 
@@ -77,6 +77,8 @@ pub(super) fn applies<L: Layout>(
         }
         ShieldFilter::FromObject(source) => p.source == source,
         ShieldFilter::DealsBack(rider) => p.source == rider.source,
+        ShieldFilter::SourceDealsTo(rider) => p.source == rider.source(),
+        ShieldFilter::SourceDealsToPlayer(rider) => p.source == rider.source(),
         ShieldFilter::OfColor(color) => {
             let of_color = Filter::ColorWords(ColorWords::new(color));
             accepts_source(s, t, of_color, p.source, affected(s, p.to), &Words::NONE)
@@ -317,6 +319,45 @@ pub(super) fn repeats_an_earlier<L: Layout>(
     })
 }
 
+/// `shield` as [`super::Prevented`] reads what it does about the damage it prevents. A shield against a
+/// chosen source has no room for which ability of its spell deals the damage, so that ability is
+/// found on the card here, and the shield is read as one that keeps it
+/// ([`vellum_card::CardDef::deals_prevented`]).
+pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> ShieldAt<L> {
+    let rider = || {
+        (t.def(shield.source).deals_prevented())
+            .expect("the card check asks for the one ability that deals the damage")
+    };
+    let filter = match shield.shield.filter {
+        ShieldFilter::SourceDealsTo(to) => {
+            let (face, ability) = rider();
+            ShieldFilter::DealsTo(LinkedRider::new(to.spell(), to.target(), face, ability))
+        }
+        ShieldFilter::SourceDealsToPlayer(to) => {
+            let (face, ability) = rider();
+            ShieldFilter::DealsToPlayer(PlayerRider {
+                spell: to.spell(),
+                player: to.player,
+                face,
+                ability,
+            })
+        }
+        filter @ (ShieldFilter::Any
+        | ShieldFilter::Source(_)
+        | ShieldFilter::FromObject(_)
+        | ShieldFilter::Permanents(_)
+        | ShieldFilter::Sources(_)
+        | ShieldFilter::OfColor(_)
+        | ShieldFilter::Then(_)
+        | ShieldFilter::Linked(_)
+        | ShieldFilter::DealsTo(_)
+        | ShieldFilter::DealsToPlayer(_)
+        | ShieldFilter::DealsBack(_)) => filter,
+    };
+    shield.shield.filter = filter;
+    shield
+}
+
 /// A shield whose spell deals damage is shown by the permanent dealt it, or by the spell's card
 /// where that is a player. Two copies with different recipients must be distinguishable when the
 /// affected player chooses which applies first.
@@ -334,9 +375,12 @@ pub(super) fn candidate<L: Layout>(
         {
             (Change::PreventLinked, Some(link.target().slot))
         }
-        ShieldFilter::DealsToPlayer(_) | ShieldFilter::DealsBack(_) => {
-            (Change::PreventLinked, dealing_card(s, &shield))
+        ShieldFilter::SourceDealsTo(rider) if s.permanent(rider.target()).is_some() => {
+            (Change::PreventLinked, Some(rider.target().slot))
         }
+        ShieldFilter::DealsToPlayer(_)
+        | ShieldFilter::SourceDealsToPlayer(_)
+        | ShieldFilter::DealsBack(_) => (Change::PreventLinked, dealing_card(s, &shield)),
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)
@@ -345,6 +389,7 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
         | ShieldFilter::DealsTo(_)
+        | ShieldFilter::SourceDealsTo(_)
         | ShieldFilter::Linked(_) => match shield.shield.limit {
             ShieldLimit::All => (Change::PreventAll, None),
             ShieldLimit::NextTime => (Change::PreventNextTime, None),

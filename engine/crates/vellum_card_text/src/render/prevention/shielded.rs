@@ -20,6 +20,10 @@ impl Ctx {
             }
             // "Prevent all combat damage that would be dealt to players this turn."
             (Prevention::All, Recipients::Players(Players::EachPlayer)) => "players".to_owned(),
+            // One shield that damage to any of them uses up: "to you and/or permanents you control".
+            (Prevention::Next(_) | Prevention::NextAmount(_), _) if to.is_you_and_yours() => {
+                "you and/or permanents you control".to_owned()
+            }
             _ => self.recipients(to),
         }
     }

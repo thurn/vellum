@@ -2,13 +2,23 @@
 //!
 //! Implements: none. Reads the players' state for the layers.
 
-use vellum_card::Players;
+use vellum_card::{Amount, Node, Players};
 
 use super::LayerResults;
 use crate::layout::Layout;
 use crate::player::Player;
 use crate::player_set::PlayerSet;
 use crate::state::State;
+
+/// Whether the layers' reading of `amount` counts unspent mana of a color: "+1/+1 for each unspent
+/// green mana you have".
+pub(super) fn reads_unspent_mana(amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(node, Node::Amount(Amount::UnspentManaOf(..)));
+    });
+    found
+}
 
 /// The total of `read` over `players`, as a static ability's amount reads unspent mana (see
 /// CR 106.4), from the state as the layers apply.

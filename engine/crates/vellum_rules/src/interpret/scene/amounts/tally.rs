@@ -8,7 +8,7 @@
 //!
 //! [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
 
-use vellum_card::{Comparison, CounterKind, Players, Span, Tally};
+use vellum_card::{Comparison, CounterKind, ManaColor, Players, Span, Tally};
 use vellum_kernel::Number as _;
 
 use crate::ids::Seat;
@@ -18,6 +18,19 @@ use crate::state::State;
 use super::super::Scene;
 
 impl<L: Layout> Scene<'_, L> {
+    /// The unspent mana of the players that `players` names, summed: of one color, or of every kind
+    /// for none (see CR 106.4).
+    pub(super) fn unspent_mana(&self, players: Players, color: Option<ManaColor>) -> i64 {
+        let mana = |player| {
+            let player = self.s.player(player);
+            color.map_or_else(
+                || player.unspent_mana(),
+                |color| player.unspent_mana_of(color),
+            )
+        };
+        self.players(players).in_seat_order().map(mana).sum()
+    }
+
     /// What `of` says of each player `players` names, such as their speed, summed. No
     /// speed is 0 (see CR 702.179f).
     pub(in crate::interpret::scene) fn marked(

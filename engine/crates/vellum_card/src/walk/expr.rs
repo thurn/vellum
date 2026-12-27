@@ -350,6 +350,7 @@ impl Amount {
             } => amount.walk(visit),
             Amount::Life(players)
             | Amount::UnspentMana(players)
+            | Amount::UnspentManaOf(players, _)
             | Amount::Devotion { players, .. }
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
@@ -410,6 +411,7 @@ impl Amount {
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::TimesKickedOf(objects)
             | Amount::ColorsSpentOf(objects)
             | Amount::ColorSpent(objects, _)
             | Amount::ManaSpentFrom { objects, .. }

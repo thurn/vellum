@@ -1,9 +1,9 @@
 //! What the expressions of an effect say: which players ([`Players`]), which objects
 //! ([`Objects`]), how many ([`Amount`]).
 
+use super::Ctx;
 use super::filters::{Kind, zone_name, zone_of};
 use super::words::{list, plural};
-use super::{Attached, Ctx};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -454,40 +454,6 @@ impl Ctx {
         }
     }
 
-    /// "Enchanted creature", "equipped creature"
-    /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): "The object or
-    /// player an Aura is attached to is called enchanted."
-    pub(super) fn attached_to(&self) -> String {
-        if let Some(noun) = &self.attached_said {
-            return format!("that {noun}");
-        }
-        match self.attached {
-            Attached::Aura { noun, .. } => {
-                if let Some(crate::Filter::SubtypeWord(word)) = self
-                    .face
-                    .and_then(crate::Face::enchant_spec)
-                    .map(|spec| spec.filter)
-                {
-                    let subtype = word.read(&self.words);
-                    if crate::BasicLandTypes::of_subtype(subtype).is_some() {
-                        return format!("enchanted {}", subtype.name());
-                    }
-                }
-                format!("enchanted {noun}")
-            }
-            Attached::Equipment => "equipped creature".to_owned(),
-            Attached::Neither => "the permanent it's attached to".to_owned(),
-        }
-    }
-
-    pub(super) fn mana_value_above(&mut self, amount: Amount) -> String {
-        if let Amount::Fixed(n) = amount {
-            format!("with mana value {} or greater", u16::from(n) + 1)
-        } else {
-            format!("with mana value greater than {}", self.amount(amount))
-        }
-    }
-
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
     /// you control", "that spell's mana value".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
@@ -600,6 +566,7 @@ impl Ctx {
                 )
             }
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
+            Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ActivationColorsSpent => {
                 "the number of colors of mana spent to activate this ability".into()
@@ -713,6 +680,7 @@ impl Ctx {
             Amount::UnspentMana(players) => {
                 format!("the amount of unspent mana {} has", self.player(players))
             }
+            Amount::UnspentManaOf(players, color) => self.unspent_of(players, color),
             Amount::Party(players) => {
                 format!(
                     "the number of creatures in {} party",

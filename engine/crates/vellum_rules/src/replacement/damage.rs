@@ -491,6 +491,7 @@ fn prevented_by_shield<L: Layout>(
     let Some(shield) = shield else {
         return Ok(prevented);
     };
+    let shield = shields::with_rider(game.table, shield);
     counters.prevented_by(game, shield, prevented)?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()

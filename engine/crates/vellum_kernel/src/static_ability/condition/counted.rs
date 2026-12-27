@@ -245,6 +245,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
+        | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
         | Amount::AbilitiesAmong(..)
@@ -280,6 +281,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ChosenNumber
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)

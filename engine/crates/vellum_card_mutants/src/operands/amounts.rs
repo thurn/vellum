@@ -7,6 +7,7 @@ use vellum_card::{
 
 use super::super::targets::{Scope, filters_in};
 use super::super::{Neighbours, costs, here, leak};
+use super::mana::{read_of, unspent_of};
 use super::{
     chooser, conditions_matching, objects, other_counters, other_objects, other_player_counters,
 };
@@ -480,14 +481,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
-        Amount::UnspentMana(who) => chooser(who)
-            .into_iter()
-            .map(|(name, who)| (name, Amount::UnspentMana(who)))
-            .collect(),
-        Amount::Life(who) => chooser(who)
-            .into_iter()
-            .map(|(name, who)| (name, Amount::Life(who)))
-            .collect(),
+        Amount::UnspentMana(who) => read_of(who, Amount::UnspentMana),
+        Amount::UnspentManaOf(who, color) => unspent_of(who, color),
+        Amount::Life(who) => read_of(who, Amount::Life),
         Amount::Devotion {
             players: who,
             colors,
@@ -743,6 +739,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedThisWay
         | Amount::TimesKicked
+        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)

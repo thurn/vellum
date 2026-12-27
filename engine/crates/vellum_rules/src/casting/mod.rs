@@ -111,7 +111,7 @@ pub use parts::{choosing_materials, exact_total_being_paid};
 pub use parts::{mana_before_parts, may_tap_more, quality_being_beheld};
 pub use payment::{forage_objects, offered_costs};
 pub(crate) use plotted_spell::plot_as_resolves;
-pub(crate) use replicate::{cast_amount, entering_kicks, times_kicked};
+pub(crate) use replicate::{cast_amount, entering_kicks, kicks, times_kicked};
 pub use spent::converge_x;
 pub(crate) use spent::{
     carry_mana_spent, copies_as_it_enters, mana_sources, pays as spent_pays, remember_mana_sources,

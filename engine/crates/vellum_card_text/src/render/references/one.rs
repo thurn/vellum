@@ -1,14 +1,48 @@
 //! One of some objects, with its article: "a card exiled with this artifact", "a creature
 //! they control".
 
-use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::list;
-use crate::effect::{Objects, Players};
+use super::super::{Attached, Ctx};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "Enchanted creature", "equipped creature"
+    /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): "The object or
+    /// player an Aura is attached to is called enchanted."
+    pub(in crate::render) fn attached_to(&self) -> String {
+        if let Some(noun) = &self.attached_said {
+            return format!("that {noun}");
+        }
+        match self.attached {
+            Attached::Aura { noun, .. } => {
+                if let Some(crate::Filter::SubtypeWord(word)) = self
+                    .face
+                    .and_then(crate::Face::enchant_spec)
+                    .map(|spec| spec.filter)
+                {
+                    let subtype = word.read(&self.words);
+                    if crate::BasicLandTypes::of_subtype(subtype).is_some() {
+                        return format!("enchanted {}", subtype.name());
+                    }
+                }
+                format!("enchanted {noun}")
+            }
+            Attached::Equipment => "equipped creature".to_owned(),
+            Attached::Neither => "the permanent it's attached to".to_owned(),
+        }
+    }
+
+    pub(in crate::render) fn mana_value_above(&mut self, amount: Amount) -> String {
+        if let Amount::Fixed(n) = amount {
+            format!("with mana value {} or greater", u16::from(n) + 1)
+        } else {
+            format!("with mana value greater than {}", self.amount(amount))
+        }
+    }
+
     /// "A creature they control": one permanent of those the players control.
     fn one_controlled(&mut self, players: Players, filter: Filter) -> String {
         let noun = self.noun(filter, Kind::Permanent);

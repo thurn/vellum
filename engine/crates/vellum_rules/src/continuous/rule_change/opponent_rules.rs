@@ -247,6 +247,8 @@ fn matches_targeted_objects<L: Layout>(
         [one, other]
             .into_iter()
             .any(|&objects| matches_targeted_objects(s, t, slot, maker, controller, words, objects))
+    } else if objects == Objects::AttachedTo {
+        s.object(maker).attached_to() == Some(slot)
     } else {
         objects == Objects::This && slot == maker
     }

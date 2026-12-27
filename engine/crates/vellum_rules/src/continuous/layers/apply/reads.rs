@@ -169,6 +169,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -202,6 +203,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)

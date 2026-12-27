@@ -155,6 +155,7 @@ impl<L: Layout> Relayout for DepartedSpell<L> {
             types: self.types,
             colors_and_gift: self.colors_and_gift,
             mana_spent: number(self.mana_spent),
+            times_kicked: number(self.times_kicked),
             announced: self.announced,
             damage_shares: self.damage_shares.relayout(),
         }

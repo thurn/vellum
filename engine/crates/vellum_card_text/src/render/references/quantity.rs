@@ -2,8 +2,16 @@
 
 use super::super::Ctx;
 use crate::effect::{Amount, Players, Span, Tally};
+use crate::mana::ManaColor;
 
 impl Ctx {
+    /// "The amount of unspent green mana you have".
+    pub(super) fn unspent_of(&mut self, players: Players, color: ManaColor) -> String {
+        let who = self.player(players);
+        let color = crate::naming::mana_color(color);
+        format!("the amount of unspent {color} mana {who} has")
+    }
+
     /// An amount of something measured: "3 life", "X damage", "that much life", "2 damage
     /// for each card in your hand", "damage equal to its power".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
@@ -103,6 +111,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
+            | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::AbilitiesAmong(..)
@@ -153,6 +162,7 @@ impl Ctx {
             | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::ColorSpent(..)
+            | Amount::TimesKickedOf(_)
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
     }
