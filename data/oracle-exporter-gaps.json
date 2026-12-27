@@ -11380,5 +11380,12 @@
     "scenario": "generated 1: cast from hand with filter partners",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cragganwick Cremator",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "failure": "loyalty counters on Jace, the Mind Sculptor expected:<3> but was:<1>",
+    "gap": "Cragganwick Cremator discards a card at random. Vellum and XMage use independent random number generators, so XMage can discard a creature card where Vellum discards another card, and then only XMage damages Jace."
   }
 ]
