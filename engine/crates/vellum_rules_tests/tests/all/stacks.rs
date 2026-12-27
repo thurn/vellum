@@ -412,6 +412,40 @@ pub(super) fn refresh_and_decide(t: &GameTable, s: &mut State<Large>) -> Decisio
     }
 }
 
+/// Puts the card `name` of the player to act's library in their hand, casts it at `aim` and
+/// lets it resolve.
+pub(super) fn cast_the_spell(t: &GameTable, s: &mut State<Large>, name: &str, aim: LargeSlot) {
+    let player = refresh_and_decide(t, s).player;
+    let spell = *(s.library(player).iter())
+        .find(|&&slot| s.definition_name(t, slot) == name)
+        .expect("the spell in the library");
+    s.move_object(
+        &mut vellum_kernel::event::Sink::off(),
+        spell,
+        Zone::Hand,
+        Place::Top,
+    )
+    .unwrap();
+    let mut x = Scratch::new();
+    let mut cast = false;
+    loop {
+        let d = refresh_and_decide(t, s);
+        if cast && d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        let choice = options(&d)
+            .position(|opt| match opt {
+                Opt::Cast { slot, .. } => !cast && slot == spell,
+                Opt::Object(slot) => slot == aim,
+                _ => false,
+            })
+            .or_else(|| options(&d).position(|opt| matches!(opt, Opt::Pass)))
+            .unwrap_or(0);
+        cast |= matches!(d.candidates.option(Choice::at(choice)), Some(Opt::Cast { .. }));
+        apply(s, t, &mut x, &mut Replay, Choice::at(choice));
+    }
+}
+
 fn options(d: &Decision<Large>) -> impl Iterator<Item = Opt<Large>> + '_ {
     (0..d.len()).filter_map(|i| d.candidates.option(Choice(i as u16)))
 }

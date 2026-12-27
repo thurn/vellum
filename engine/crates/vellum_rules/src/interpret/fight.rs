@@ -4,6 +4,7 @@
 //! Implements: CR 701.14
 
 use vellum_card::{Objects, Recipients, Types};
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
@@ -12,6 +13,7 @@ use crate::combat::damage;
 use crate::combat::damage::excess::Excess;
 use crate::combat::damage::{Gathered, OneGain};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
@@ -413,9 +415,16 @@ fn deal_from_each<L: Layout>(
         };
         let to = Recipient::Permanent(target.into());
         let game = run.game();
+        // A set named by a filter takes in every token of a stack. An ability's own "this"
+        // is one token, though the whole stack stands for it.
+        let tokens = if matches!(from, Objects::All { .. }) {
+            damage::tokens_of(game.state, source.into())
+        } else {
+            1
+        };
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
-            let (dealt, to) = gathered.add(game, source.into(), to, n, 1, true)?;
+            let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, true)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
             let mut of_source = SourceTotal::new(source.into());
@@ -425,8 +434,11 @@ fn deal_from_each<L: Layout>(
         }
         at_once.before(game.state, game.table, source.into(), to);
         let together = prevented.as_mut();
-        let (dealt, to, shield) =
-            damage::dealt(game, source.into(), to, n, false, shielded, together)?;
+        let (dealt, to, shield) = if L::Multiplicity::SUPPORTED && tokens > 1 {
+            dealt_by_stack(game, source.into(), to, n, tokens, shielded, together)?
+        } else {
+            damage::dealt(game, source.into(), to, n, false, shielded, together)?
+        };
         damage::note_player::<L>(&mut to_players, dealt, to);
         // What shield counters another permanent, dealt the damage instead, has lost is kept
         // with what was prevented.
@@ -447,6 +459,35 @@ fn deal_from_each<L: Layout>(
         players: to_players,
         ..Outcome::of_count(Bitboard::single(target.slot()), total)
     })
+}
+
+/// The damage that a stack of `tokens` identical tokens deals, `each` of them a source of its
+/// own (see [CR 120.2b]): "The spell or ability will specify which object deals that damage."
+/// Each token with lifelink that dealt damage is a life gain event of its own (see CR 702.15e).
+///
+/// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+#[cold]
+#[inline(never)]
+fn dealt_by_stack<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    to: Recipient<L>,
+    each: L::Count,
+    tokens: u64,
+    shielded: bool,
+    together: Option<&mut crate::replacement::Prevented<L>>,
+) -> Result<(L::Count, Recipient<L>, bool), Full> {
+    let (dealt, to, shield, lifelink) = damage::dealt_stacked::<L, false>(
+        game, source, to, each, tokens, false, shielded, together,
+    )?;
+    if let Some(controller) = lifelink
+        && !dealt.is_zero()
+    {
+        let life = dealt.to_layout().ok_or_else(Full::here)?;
+        let events = L::Count::try_from_u64(tokens.min(dealt.to_u64())).ok_or_else(Full::here)?;
+        life::gain_apart(game, controller, life, events)?;
+    }
+    Ok((dealt, to, shield))
 }
 
 /// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all

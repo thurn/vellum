@@ -10589,3 +10589,10 @@ was not found and fixed in the same session. Newest first.
   both as the card to discard and as a source of the mana. It now offers a card
   only if the mana can still be paid without it. Guard: the two scenarios with
   the Guide in `engine/crates/vellum_cards/src/library/discarded_by.rs`.
+
+- A stack of seven identical 2/2 Wolf tokens told to deal damage equal to their
+  power to one creature dealt 2 damage, not 14, and gained life for one token.
+  The loop over the damaging permanents read each stack as one creature. It now
+  has every token deal its damage (`dealt_by_stack` in `interpret/fight.rs`).
+  Guard: `stack_sources.rs` in `engine/crates/vellum_rules_tests/tests/all/`. No
+  lint covers other loops over sources that could miss a stack.

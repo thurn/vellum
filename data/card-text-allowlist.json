@@ -9952,5 +9952,17 @@
       "player"
     ],
     "extra": []
+  },
+  "Moonlight Hunt": {
+    "reason": "wording",
+    "note": "The renderer names the Wolves and Werewolves that deal the damage first and the one target creature you don't control last; both are the same single instruction with the same target. Its plurals \"Wolves\" and \"Werewolves\" read as other words.",
+    "missing": [
+      "werewolf",
+      "wolf"
+    ],
+    "extra": [
+      "werewolve",
+      "wolve"
+    ]
   }
 }

@@ -9510,5 +9510,17 @@
     "card": "Kozilek, the Great Distortion",
     "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
     "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Second Harvest",
+    "scenario": "Second Harvest copies a token another player owns and you control",
+    "gap": "XMage's test player stops with scripted actions left over in this scenario, which starts with tokens copied from cards. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Second Harvest",
+    "scenario": "Second Harvest copies every token you control at once, creature or not",
+    "gap": "XMage's test player stops with scripted actions left over in this scenario, which starts with tokens copied from cards. Forge plays the scenario."
   }
 ]

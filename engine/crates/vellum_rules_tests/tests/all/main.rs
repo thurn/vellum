@@ -424,6 +424,7 @@ mod spent_on_anything_else;
 mod splice;
 mod split_second;
 mod stack_creation;
+mod stack_sources;
 mod stacks;
 mod stall;
 mod stat_filters;
