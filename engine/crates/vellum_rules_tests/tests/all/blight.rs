@@ -404,7 +404,7 @@ fn a_blight_is_not_offered_when_its_mana_sacrifices_the_creature() {
 /// Sanctums reduce the full {4}{B} even though the spell itself costs only {1}{B}.
 #[test]
 fn sacrificing_the_only_blight_candidate_leaves_the_reduced_mana_choice() {
-    use vellum_cards::names::{BLOOD_VASSAL, BOGSLITHERS_EMBRACE, ISLAND, JACES_SANCTUM};
+    use vellum_card_names::names::{BLOOD_VASSAL, BOGSLITHERS_EMBRACE, ISLAND, JACES_SANCTUM};
 
     let deck: &Decklist = &[
         (30, ISLAND),
@@ -412,7 +412,7 @@ fn sacrificing_the_only_blight_candidate_leaves_the_reduced_mana_choice() {
         (2, JACES_SANCTUM),
         (1, BOGSLITHERS_EMBRACE),
     ];
-    let mut g = Game::with(&vellum_cards::CARDS, deck, Profile::EXACT);
+    let mut g = Game::with(&crate::REAL_CARDS, deck, Profile::EXACT);
     let island = g.give(g.me, ISLAND, Zone::Battlefield);
     let vassal = g.give(g.me, BLOOD_VASSAL, Zone::Battlefield);
     let target = g.give(g.them, BLOOD_VASSAL, Zone::Battlefield);

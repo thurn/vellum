@@ -4675,5 +4675,10 @@
     "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "The rules integration tests link only the sets their decks use, so editing another set no longer rebuilds the tests or the full card registry for them.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

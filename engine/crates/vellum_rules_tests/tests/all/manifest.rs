@@ -227,7 +227,7 @@ fn a_manifested_creature_card_turns_face_up_for_its_mana_cost_and_an_instant_nev
 
 #[test]
 fn manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost() {
-    use vellum_cards::names::{
+    use vellum_card_names::names::{
         CRYPTIC_COAT, DRYAD_ARBOR, MASTERY_OF_THE_UNSEEN, ORNITHOPTER, PLAINS,
     };
 
@@ -240,7 +240,7 @@ fn manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost() {
         (1, DRYAD_ARBOR),
     ];
     for face in [FaceIx::DOWN, FaceIx::DOWN_WARD] {
-        let mut g = Game::with(&vellum_cards::CARDS, deck, Profile::EXACT);
+        let mut g = Game::with(&crate::REAL_CARDS, deck, Profile::EXACT);
         let me = g.me;
         let mastery = g.give(me, MASTERY_OF_THE_UNSEEN, Zone::Battlefield);
         let thopter = g.give(me, ORNITHOPTER, Zone::Battlefield);
