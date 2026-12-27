@@ -12280,5 +12280,53 @@
     ],
     "extra": [],
     "order": "exile, lose 1 -> exile, lose"
+  },
+  "Brilliant Ultimatum": {
+    "reason": "wording",
+    "note": "The renderer says each pile is put into exile, where both already are, so choosing a pile only decides which cards may be played.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "among",
+      "choice",
+      "rest"
+    ],
+    "order": "exile, play -> exile, exile, exile, play"
+  },
+  "Covenant of Minds": {
+    "reason": "wording",
+    "note": "The renderer calls the revealed cards \"the rest\", says their owners' hands and graveyards, which are yours, and names you as the one who puts them there.",
+    "missing": [],
+    "extra": [
+      "owner",
+      "rest",
+      "you"
+    ]
+  },
+  "Gift of the Gargantuan": {
+    "reason": "wording",
+    "note": "The renderer says the two optional reveals one after the other, creature card then land card, each going to your hand.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [],
+    "order": "look, reveal -> look, reveal, reveal"
+  },
+  "Invincible Hymn": {
+    "reason": "wording",
+    "note": "Your life total becomes the number of cards in your library; the renderer says it in one sentence instead of counting first.",
+    "missing": [
+      "count"
+    ],
+    "extra": []
+  },
+  "Skeletonize": {
+    "reason": "wording",
+    "note": "The renderer names the creature that was dealt damage as \"that creature\"; the trigger watches only the creatures Skeletonize damaged.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
   }
 }

@@ -11145,5 +11145,29 @@
     "card": "Doubling Chant",
     "scenario": "two creatures with one name find two different cards",
     "gap": "Forge searches once for all the cards. The script answers one search for each creature, so Forge has finished the spell before the script's search answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gift of the Gargantuan",
+    "scenario": "generated 13: cast from hand with one creature among the top six cards",
+    "gap": "The script answers one yes-or-no question for the creature card and another for the land card, but the oracle asks for both cards in one choice, so the answers do not fit it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Gift of the Gargantuan",
+    "scenario": "generated 13: cast from hand with one creature among the top six cards",
+    "gap": "The script answers one yes-or-no question for the creature card and another for the land card, but the oracle asks for both cards in one choice, so the answers do not fit it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brilliant Ultimatum",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage asks the opponent for the whole first pile as one choice, and the script gives the test player no answer it accepts."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brilliant Ultimatum",
+    "scenario": "generated 12: cast from hand",
+    "gap": "XMage asks the opponent for the whole first pile as one choice, and the script gives the test player no answer it accepts."
   }
 ]
