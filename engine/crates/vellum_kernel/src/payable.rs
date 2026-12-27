@@ -389,10 +389,7 @@ fn is_paid_by_the_solver(a: &Ability) -> bool {
 /// ([`crate::table::is_graveyard_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
-    if is_paid_apart(a) {
-        return Ok(());
-    }
-    if is_outlet_mana(a) {
+    if is_paid_apart(a) || is_outlet_mana(a) {
         return Ok(());
     }
     if a.kind() == AbilityKind::Mana && !is_paid_by_the_solver(a) {
@@ -423,12 +420,13 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             && a.ward_cost().is_some()
     };
     if let Some(part) = cost.parts().iter().find(|part| {
-        !supports(part, CostContext::Activation)
-            && !activation::is_life_for_amount(a)
-            && !exiles_itself(part)
-            && !acts_on_its_permanent(part)
-            && !activation::bottoms_itself(a, part)
-            && !paid_by_ward(part)
+        !(supports(part, CostContext::Activation)
+            || (a.is_crew() && alternatives::crew_supported(cost))
+            || activation::is_life_for_amount(a)
+            || exiles_itself(part)
+            || acts_on_its_permanent(part)
+            || activation::bottoms_itself(a, part)
+            || paid_by_ward(part))
     }) {
         return Err(Unpayable::Part(*part));
     }

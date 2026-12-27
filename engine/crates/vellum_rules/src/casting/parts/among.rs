@@ -13,8 +13,8 @@
 
 use super::{
     Bitboard, CastStep, Casting, CostAction, CostPart, CounterKind, Decision, Full, GameTable,
-    Layout, Opt, PayingObjects, Pending, Sink, State, candidates_through, itself, part_at, step,
-    top,
+    Layout, Opt, Paid, PayingObjects, Pending, Sink, State, candidates_through, itself, part_paid,
+    step, top,
 };
 use crate::card::Words;
 use crate::game::Game;
@@ -80,7 +80,7 @@ pub(super) fn pay_or_ask<L: Layout>(
     mut left: u8,
 ) -> Result<bool, Full> {
     let entry = top(s);
-    let Some(CostPart::Chosen(action, chosen)) = part_at(t, entry, index) else {
+    let Some(Paid::Part(CostPart::Chosen(action, chosen))) = part_paid(t, entry, &c, index) else {
         unreachable!("a part paid with counters");
     };
     let Some(Taken(kind)) = removes(*action) else {
@@ -90,7 +90,9 @@ pub(super) fn pay_or_ask<L: Layout>(
     let among = candidates_through(s, t, c.player, itself(entry), *action, chosen, words);
     let one_payment = total(s, among, kind) <= u64::from(left)
         || (among.count() < 2 && among.all(|slot| any::only_kind(s, slot, kind).is_some()));
-    if left > 0 && !one_payment {
+    // For an alternate payment, even a sole candidate identifies the payment in a
+    // replay. A one-answer decision is silent in play (see CR 601.2h).
+    if left > 0 && (!one_payment || c.cost_choice().is_some()) {
         c.step = CastStep::Objects(PayingObjects::start(index, left));
         s.ask(Pending::Casting(c));
         return Ok(true);

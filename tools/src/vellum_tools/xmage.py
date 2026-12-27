@@ -623,6 +623,15 @@ class Exporter:
         self.prepare(who, p, starts=True)
         xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
         xmage_stack.wait_for_top(self, who, p)
+        # Even tapping a mana source gives the other test player another priority.
+        # Wait for the earlier trigger before starting to pay for the response.
+        spell = p.topmost_spell()
+        if spell is not None and not self.cards.targets_abilities(card, chosen.face):
+            self.lines.extend(
+                resolved_above(
+                    self.trace, self.index, self.at(p), who, self.cards.split_second
+                )
+            )
         cast_payment = None
         if objects is None:
             paid = self.payment()
@@ -648,7 +657,6 @@ class Exporter:
         xmage_answer.settled_first_cost(self, action, p)
         # XMage's stack clause asks for a spell anywhere on the stack, so a cast in response to
         # an ability above a spell (a storm trigger above its spell) waits for that spell too.
-        spell = p.topmost_spell()
         targets = "TestPlayer.NO_TARGET"
         targets_in_cast = self.cards.targets_in_cast(card, chosen.face)
         if self.cards.targets_abilities(card, chosen.face):
@@ -667,12 +675,6 @@ class Exporter:
             targets = java_string("^".join(take_targets(self, action["player"])))
         elif first := take_leading_permanent(self, action["player"]):
             targets = java_string(first)
-        if spell is not None and not self.cards.targets_abilities(card, chosen.face):
-            self.lines.extend(
-                resolved_above(
-                    self.trace, self.index, self.at(p), who, self.cards.split_second
-                )
-            )
         if p.stack and not any(cast(bool, item["spell"]) for item in p.stack):
             # XMage's spell abilities are named "Cast <card>"; an ability's text is its rule.
             self.emit(
@@ -810,7 +812,13 @@ class Exporter:
             instructions = cast("list[Json]", ability.get("instructions", []))
             xmage_division.queue(self, instructions, who, p)
         if text.startswith(("Crew", "Saddle")):
-            xmage_costs.crew_picks(self, who, p)
+            parts = xmage_counters.cost_parts(self, written, how, index)
+            xmage_costs.crew_picks(
+                self,
+                who,
+                p,
+                alternate=xmage_costs.alternate_crew_power(parts) is not None,
+            )
 
     def answer(
         self,

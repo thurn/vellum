@@ -230,6 +230,20 @@ impl Ability {
         }
     }
 
+    /// Crew with a choice of exactly two payments. Pass a [`CostPart::OneOf`] with
+    /// [`Cost::crew`] first. The player activates the same ability either way. Only
+    /// creatures tapped for it crew the Vehicle (see CR 702.122b).
+    pub const fn crew_or(choice: &'static CostPart) -> Ability {
+        let cost = Cost::part(choice);
+        let Some((n, _)) = cost.crew_alternative() else {
+            panic!("expected crew and one alternative cost");
+        };
+        Ability {
+            cost,
+            ..Ability::crew(n)
+        }
+    }
+
     /// Offspring's triggered ability
     /// ([CR 702.175a](https://yawgatog.com/resources/magic-rules/#R702175a)): "When this
     /// permanent enters, if its offspring cost was paid, create a token that's a copy of it,

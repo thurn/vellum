@@ -10,11 +10,14 @@ use crate::filter::Filter;
 use crate::{CardDef, CastingKind, CounterKind, Stat, TargetSpec, Zone};
 
 mod copied_cards;
+mod player_actions;
 
 impl Ctx {
     /// A run of instructions said as a whole, if it is one of the shapes below.
     pub(super) fn whole_shape(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        self.counter_then_double(effects)
+        self.damage_then_losses(effects)
+            .or_else(|| self.opponents_then_you(effects))
+            .or_else(|| self.counter_then_double(effects))
             .or_else(|| self.graveyard_the_rest_for_tokens(effects))
             .or_else(|| self.cast_if_same_mana_value(effects))
             .or_else(|| self.draw_for_each_who_cannot_discard(effects))

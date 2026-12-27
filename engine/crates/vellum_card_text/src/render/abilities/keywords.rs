@@ -154,6 +154,13 @@ impl Ctx {
             return Some("Station".to_owned());
         }
         if let Some(Measure::TotalPower(n)) = cost.measure() {
+            if let Some((_, other)) = cost.crew_alternative() {
+                let payment = self.cost_actions(*other).join(", ");
+                return Some(format!(
+                    "Crew {n}\nYou may {payment} rather than pay {}'s crew cost.",
+                    self.this
+                ));
+            }
             // "Crew 1. Activate only once each turn."
             let limit = if ability.limit() == crate::Limit::OnceEachTurn {
                 ". Activate only once each turn"

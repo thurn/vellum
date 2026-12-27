@@ -2153,7 +2153,9 @@ public final class VellumForgeHarness {
                     ability.getMapParams().remove("RaiseCost");
                 }
                 payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters && !counters.payCostFromSource()
-                        ? new ScriptedCounters(counters, picks) : part);
+                        ? new ScriptedCounters(counters, picks)
+                        : part instanceof CostRemoveCounter fixed && !fixed.payCostFromSource() && !picks.isEmpty()
+                        ? new ScriptedFixedCounter(fixed, picks) : part);
             }
             if (hasChoice) {
                 // "Choose a creature you control or a warped creature card you own in exile" is a
@@ -2217,6 +2219,27 @@ public final class VellumForgeHarness {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getRevealFrom()),
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        // Crew can remove a specified kind of counter from a permanent the player chooses.
+        // Let Forge pay the cost on the chosen permanent instead of the AI's preferred one.
+        private final class ScriptedFixedCounter extends CostRemoveCounter {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedFixedCounter(CostRemoveCounter cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.counter, cost.getType(), cost.getTypeDescription(), cost.zone, cost.oneOrMore);
+                this.picks = picks;
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                Card chosen = (Card) resolvePick(picks.remove(), List.copyOf(candidates));
+                GameEntityCounterTable table = new GameEntityCounterTable();
+                table.put(null, chosen, counter, getAbilityAmount(ability));
+                return super.payAsDecided(payer, PaymentDecision.counters(table), ability, effect);
             }
         }
 
@@ -2635,6 +2658,16 @@ public final class VellumForgeHarness {
             List<SpellAbility> matches = starting.size() == 1 ? starting : offered.stream()
                     .filter(sa -> sa.toString().contains(selector))
                     .toList();
+            // Forge offers crew once for each cost. Match the payment in the replay.
+            if (selector.equals("Crew") && matches.size() > 1) {
+                boolean counters = step.has("remove-counters-among");
+                matches = matches.stream()
+                        .filter(sa -> sa.getPayCosts() != null && sa.getPayCosts().getCostParts().stream()
+                                .anyMatch(part -> counters
+                                        ? part instanceof CostRemoveCounter || part instanceof CostRemoveAnyCounter
+                                        : part instanceof CostTapType))
+                        .toList();
+            }
             // "You may pay {0} rather than pay the equip cost": Forge offers the ability once with
             // each cost. Vellum tapped nothing for the free one, so its step names no taps.
             if (matches.size() > 1 && (!step.has("taps") || step.getAsJsonArray("taps").isEmpty())) {

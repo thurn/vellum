@@ -32,7 +32,7 @@ from vellum_tools.xmage_costs import unasked_x, without_cost_taps
 from vellum_tools.xmage_java import Faces, entering_counters
 from vellum_tools.xmage_rule_text import attach_text, rule_text
 from vellum_tools.xmage_payment import Payments
-from vellum_tools.xmage_trace import ObjectPayment, Position
+from vellum_tools.xmage_trace import ObjectPayment, Position, resolved_above
 from vellum_tools.xmage_trample import trample_amount
 
 Json = dict[str, object]
@@ -554,3 +554,27 @@ def test_cast_uses_the_traces_sources_when_auto_payment_would_differ(
     assert 'setCastPayment(playerA, "Mana"' in result
     assert tapped in result
     assert "Crumbling Vestige" not in result
+
+
+def test_a_response_after_a_cast_trigger_waits_for_it_to_resolve() -> None:
+    spell: Json = {"name": "Nicol Bolas, Planeswalker", "spell": True}
+    trigger: Json = {"name": "Dark Intimations", "spell": False}
+    before = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [spell, trigger],
+            "flips": [],
+            "forced": [],
+            "taps": [],
+        }
+    )
+    after = replace(before, stack=[spell], decider=1)
+    trace = [before, after]
+    assert resolved_above(trace, 0, "at", "playerB", lambda _: False) == []
+    assert resolved_above(trace, 1, "at", "playerB", lambda _: False) == [
+        "waitStack(at, playerB, 1, 0);"
+    ]

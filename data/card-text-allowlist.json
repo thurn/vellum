@@ -1618,15 +1618,6 @@
     ],
     "extra": []
   },
-  "Ugin's Binding": {
-    "reason": "wording",
-    "note": "The ability functions only from the graveyard, so exiling this card is exiling it from your graveyard.",
-    "missing": [
-      "graveyard",
-      "your"
-    ],
-    "extra": []
-  },
   "Phlage, Titan of Fire's Fury": {
     "reason": "wording",
     "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\": the same condition on the same permanent.",
@@ -2441,15 +2432,6 @@
       "control",
       "owner"
     ]
-  },
-  "Council's Deliberation": {
-    "reason": "wording",
-    "note": "The exile is in the ability that functions in the graveyard, so the card it exiles is in your graveyard.",
-    "missing": [
-      "graveyard",
-      "your"
-    ],
-    "extra": []
   },
   "Fear, Fire, Foes!": {
     "reason": "wording",

@@ -195,6 +195,7 @@ mod locked_and_returned;
 mod looked_casts_and_shares;
 mod lose_hold_choose;
 mod loyalty_and_exile;
+pub mod loyalty_payments;
 pub mod mana;
 pub mod mana_colors;
 mod mana_priced_riders;
@@ -579,6 +580,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modal_rules::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,
+    loyalty_payments::BY_CARD,
     mounted::BY_CARD,
     remembered_objects::BY_CARD,
     moved_and_equipped::BY_CARD,

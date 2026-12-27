@@ -358,6 +358,12 @@ impl Ctx {
         let cycles = matches!(trigger.event, TriggerEvent::Cycles);
         // "When enchanted creature is dealt damage, destroy it": it happens once.
         if (removes_its_source(ability.body()) && !cycles
+            || (self.in_graveyard
+                && trigger.event == TriggerEvent::Casts
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Sequence([Effect::Exile(Objects::This), ..]))
+                ))
             || loses_host
             || super::triggers::destroys_damaged_host(trigger, &ability.body()))
             && let Some(rest) = lead.strip_prefix("whenever ")

@@ -336,3 +336,20 @@ fn rebound_renders_as_its_keyword_with_its_reminder() {
     assert!(SHOCK.front().abilities[1].is_rebound());
     assert!(SHOCK.check().is_ok());
 }
+
+#[test]
+fn an_alternate_crew_cost_still_names_its_source_without_a_face() {
+    use crate::prelude::{Ability, Cost, CostPart, CounterKind, Filter};
+
+    static CREW: Ability = Ability::crew_or(&CostPart::OneOf(&[
+        Cost::crew(3),
+        Cost::part(&CostPart::remove_counter_from(
+            CounterKind::Loyalty,
+            Filter::Types(Types::PLANESWALKER),
+        )),
+    ]));
+    assert_eq!(
+        crate::render::render_ability(&CREW),
+        "Crew 3\nYou may remove a loyalty counter from a planeswalker you control rather than pay this permanent's crew cost."
+    );
+}

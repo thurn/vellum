@@ -131,6 +131,22 @@ pub(in crate::derive) fn activation_openings(def: &'static CardDef) -> Vec<Openi
             }
             openings.push(exact);
 
+            // Leave the Vehicle without creatures so the alternate payment is forced.
+            if let Some((_, other)) = ability.cost().crew_alternative()
+                && matches!(
+                    other.parts(),
+                    [vellum_card::CostPart::Chosen(
+                        CostAction::RemoveCounter(Some(CounterKind::Loyalty)),
+                        _
+                    )]
+                )
+            {
+                let mut alt = Opening::new(def, place, format!("pay loyalty for ability {index}"));
+                alt.permanent(P0, props::PLANESWALKER.card);
+                alt.stimuli.push(activate);
+                openings.push(alt);
+            }
+
             // A copy can hide the number of lands tapped. Leave a single
             // mana in the pool instead. All the colored sources are needed,
             // and omitting even the smallest colorless source leaves the

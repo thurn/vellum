@@ -553,3 +553,45 @@ fn a_spell_taken_back_as_it_discards_for_escalate_discards_nothing() {
     assert_eq!(*game.state(), state);
     assert_eq!(restored.objects, before.objects);
 }
+
+/// A scenario can choose a payment, but only the session can cancel a pending
+/// activation and restore its replay as well as the permanents that could pay.
+#[test]
+fn cancelling_crew_before_or_after_the_cost_choice_restores_priority() {
+    use crate::common::english;
+    use crate::play::Play;
+    use vellum_session::protocol::{Side, ZoneName};
+
+    let mut play = Play::scenario(
+        &Scenario::new("crew with creatures or loyalty").battlefield(
+            P0,
+            &[
+                names::HEART_OF_KIRAN,
+                names::GEIST_OF_THE_MOORS,
+                names::JACE_THE_MIND_SCULPTOR,
+                names::NICOL_BOLAS_PLANESWALKER,
+            ],
+        ),
+    );
+    let before = *play.game.state();
+    let log = play.game.replay().log.clone();
+    for choose_loyalty in [false, true] {
+        let vehicle = play.named(names::HEART_OF_KIRAN, ZoneName::Battlefield, Side::YOU)[0];
+        play.on(vehicle);
+        let decision = play.decision();
+        assert!(decision.prompt.is(Purpose::CostChoice));
+        assert_eq!(decision.candidates.len(), 2);
+        assert!(english(&decision.candidates[0].label).contains("power 3"));
+        assert!(english(&decision.candidates[1].label).contains("loyalty counter"));
+        if choose_loyalty {
+            play.press(ButtonId::Option { index: 1 });
+            assert!(play.decision().prompt.is(Purpose::RemoveCountersAmong));
+            assert_eq!(play.decision().candidates.len(), 2);
+        }
+        assert!(play.decision().cancellable);
+        play.view = play.game.cancel().unwrap();
+        assert_eq!(play.decision().kind, Kind::Priority);
+        assert_eq!(*play.game.state(), before);
+        assert_eq!(play.game.replay().log, log);
+    }
+}

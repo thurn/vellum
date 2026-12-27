@@ -10482,5 +10482,64 @@
       "player. If, on the other hand, those permanents are controlled by the ",
       "same player, the exchange effect does nothing.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, Planeswalker",
+    "scenario": [
+      "The targeted planeswalker's controller discards and sacrifices"
+    ],
+    "reason": [
+      "When the target is a planeswalker, the controller keeps the cards in ",
+      "their hand. The ability passes the planeswalker ID to ",
+      "DiscardTargetEffect, which looks up a player by that ID and skips the ",
+      "discard. The ability must make the planeswalker's controller discard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/n/NicolBolasPlaneswalker.java",
+      "#NicolBolasPlaneswalker"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nicol Bolas, Planeswalker",
+    "scenario": [
+      "generated 130: activate ability 2 on the battlefield with filter ",
+      "partners"
+    ],
+    "reason": [
+      "The player who controls the targeted Jace keeps all three cards. The ",
+      "ability passes Jace’s ID to DiscardTargetEffect, which looks for a ",
+      "player by that ID and skips the discard. The ability must make the ",
+      "planeswalker’s controller discard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/n/NicolBolasPlaneswalker.java",
+      "#NicolBolasPlaneswalker"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

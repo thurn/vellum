@@ -9,6 +9,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
+from .keyword_costs import alternate_crew_power
 from .mana_symbols import cost_text, equip_line
 from . import xmage_classes, xmage_guards
 from .xmage_java import java_string
@@ -27,10 +28,9 @@ def taps_others(cards: Cards, card: str, how: str, index: int) -> bool:
     """Whether the ability's cost taps permanents its player chooses, as "Tap an untapped
     Desert you control" does."""
     ability = cards.ability(card, how, index) or {}
-    parts = cast(Json, ability.get("cost") or {}).get("parts", [])
-    return any(
-        p["action"] == "Tap" and p.get("of") == "Chosen"
-        for p in cast(list[Json], parts)
+    parts = cast(list[Json], cast(Json, ability.get("cost") or {}).get("parts", []))
+    return alternate_crew_power(parts) is not None or any(
+        p["action"] == "Tap" and p.get("of") == "Chosen" for p in parts
     )
 
 
@@ -199,7 +199,9 @@ def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> boo
     )
 
 
-def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
+def crew_picks(
+    exporter: Exporter, who: str, p: Position, *, alternate: bool = False
+) -> None:
     """The creatures tapped to crew, then a skip: Vellum stops asking once they have the power
     needed, but in a game with a card that asks who crewed, where XMage always offers any other
     untapped creature too. The skip is optional, as XMage asks no more once none is left.
@@ -208,10 +210,41 @@ def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
     picked = False
     while at < len(exporter.actions):
         position = exporter.trace[at]
+        answer = exporter.actions[at]
+        if alternate:
+            # XMage asks whether to use the alternate cost, even when tapping cannot pay.
+            # Vellum only asks when both costs are legal. In either case the next pick
+            # identifies the permanent losing a counter, including a forced pick.
+            if answer.get("kind") == "Mode" and position.purpose == "cost-choice":
+                exporter.taken.add(id(answer))
+                if cast(Json, answer["pick"])["n"] == 0:
+                    exporter.emit(f"setChoice({who}, false);")
+                at += 1
+                continue
+            counter = next(
+                (
+                    f
+                    for f in position.forced
+                    if f.get("purpose") == "remove-counters-among"
+                ),
+                None,
+            )
+            if (
+                answer.get("kind") == "ChooseObject"
+                and position.purpose == "remove-counters-among"
+            ):
+                counter = answer
+            if counter is not None:
+                card = cast(str, cast(Json, counter["pick"])["card"])
+                exporter.emit(f"setChoice({who}, true);")
+                exporter.emit(
+                    f"setChoice({who}, {java_string(position.object_name(card))});"
+                )
+                exporter.taken.add(id(counter))
+                return
         # A pick with one possible answer, which Vellum makes without asking (CR 702.122a),
         # belongs to the position after it.
         picks = [f for f in position.forced if f.get("purpose") in ("crew", "saddle")]
-        answer = exporter.actions[at]
         # A creature tapped past the power needed, or the end of those, is an "up to" choice.
         scripted = answer["action"] == "Answer" and (
             answer.get("kind") == "ChooseObject"

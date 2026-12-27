@@ -369,6 +369,26 @@ impl Cost {
         Cost::of_parts(&[CostPart::LoyaltyX])
     }
 
+    /// The power and alternate payment of [`crate::Ability::crew_or`].
+    pub const fn crew_alternative(&self) -> Option<(u8, &'static Cost)> {
+        let [CostPart::OneOf([crew, alternate])] = self.parts() else {
+            return None;
+        };
+        let [
+            CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    measure: Measure::TotalPower(n),
+                    ..
+                },
+            ),
+        ] = crew.parts()
+        else {
+            return None;
+        };
+        Some((*n, alternate))
+    }
+
     /// Crew N's cost (CR 702.122a).
     pub const fn crew(n: u8) -> Cost {
         Cost::of_parts(&CREW[n as usize])
@@ -709,15 +729,16 @@ impl Cost {
     }
 
     /// The measure of the objects its player chooses to pay it with, if it has such a part:
-    /// of the first one.
+    /// of the first one. Crew keeps its printed power even with an alternate payment.
     #[inline]
     pub fn measure(&self) -> Option<Measure> {
-        if !self.chooses() {
+        if !self.may_choose() {
             return None;
         }
         self.parts.iter().find_map(|part| match part {
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => Some(chosen.measure),
             CostPart::Choose(_) => Some(Measure::Count(1)),
+            CostPart::OneOf(_) => self.crew_alternative().map(|(n, _)| Measure::TotalPower(n)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LoyaltyX
@@ -729,7 +750,6 @@ impl Cost {
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
-            | CostPart::OneOf(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_)

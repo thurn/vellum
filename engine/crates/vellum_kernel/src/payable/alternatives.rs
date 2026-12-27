@@ -4,6 +4,31 @@
 
 use super::{Chosen, CostAction, CostContext, CostPart, Measure, Removed, Zone, supports};
 
+/// The activation steps choose the payment first, then ask for creatures or a
+/// permanent with the named counter. Neither payment competes with a mana cost.
+pub(super) fn crew_supported(cost: &vellum_card::Cost) -> bool {
+    let Some((n, other)) = cost.crew_alternative() else {
+        return false;
+    };
+    let [CostPart::OneOf([crew, _])] = cost.parts() else {
+        return false;
+    };
+    *crew == vellum_card::Cost::crew(n)
+        && cost.mana.is_zero()
+        && other.mana.is_zero()
+        && matches!(
+            other.parts(),
+            [CostPart::Chosen(
+                CostAction::RemoveCounter(Some(_)),
+                Chosen {
+                    zone: Zone::Battlefield,
+                    measure: Measure::Count(1),
+                    ..
+                }
+            )]
+        )
+}
+
 /// Whether the casting steps pay a choice among `costs`: two or more, each of mana with no X
 /// and no Phyrexian symbol, and at most one part, which they pay as they pay such a part
 /// alone, or which reveals one card from a spell's caster's hand. No alternative is itself a

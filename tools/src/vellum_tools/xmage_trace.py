@@ -829,10 +829,9 @@ def resolved_above(
     who: str,
     split_second: Callable[[str], bool],
 ) -> list[str]:
-    """A wait for the stack at `trace[index]`, if an earlier position had its topmost spell
-    under a spell with split second that has left since. XMage's stack clause asks only that
-    the spell be on the stack, so a cast in answer to it would run while the split-second
-    spell is still there, where XMage forbids it."""
+    """XMage looks for the spell anywhere on the stack. If the response came after
+    an ability or a split second spell above it resolved, that test alone would let
+    the response happen before the ability, or while split second forbids it."""
     p = trace[index]
     spell = p.topmost_spell()
     now = {cast(str, i["name"]) for i in p.stack}
@@ -844,6 +843,10 @@ def resolved_above(
         )
         for q in trace[:index]
     )
-    if not locked:
+    after_ability = spell is not None and any(
+        q.kind == "Priority" and q.stack[:-1] == p.stack and not q.stack[-1]["spell"]
+        for q in trace[:index]
+    )
+    if not (locked or after_ability):
         return []
     return [p.stack_wait(at, who)]

@@ -7,11 +7,11 @@ import re
 from typing import cast
 
 from .card_facts import Cards, Unsupported
+from .keyword_costs import keyword_cost
 from .mana_symbols import (
     SELF_REFERENCE as FORGE_SELF,
     cost_text,
     equip_line,
-    keyword_cost,
     limit_prefix,
     loyalty_text,
     nonmana_paragraphs,

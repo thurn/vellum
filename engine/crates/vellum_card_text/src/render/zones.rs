@@ -208,6 +208,8 @@ impl Ctx {
             // What was exiled is "those cards" next, or "that card" of one.
             self.plural = self.is_plural(objects);
             clause
+        } else if self.in_graveyard && objects == Objects::This && !self.said_buried {
+            self.acts(("exile", "exiles"), objects, " from your graveyard")
         } else if objects == Objects::TriggeredOnIn(Zone::Stack)
             && self.trigger.is_some_and(|trigger| trigger.event.is_cast())
         {

@@ -240,7 +240,11 @@ impl Ctx {
             && let Some(Subject::A(filter) | Subject::Another(filter)) =
                 self.trigger.map(|t| t.subject)
         {
-            if names_noncreatures(&filter) == Some(false) {
+            if filter == Filter::Types(crate::Types::PLANESWALKER)
+                || matches!(filter, Filter::All(parts) if parts.contains(&Filter::Types(crate::Types::PLANESWALKER)))
+            {
+                "that planeswalker".to_owned()
+            } else if names_noncreatures(&filter) == Some(false) {
                 "that creature".to_owned()
             } else {
                 "that permanent".to_owned()
