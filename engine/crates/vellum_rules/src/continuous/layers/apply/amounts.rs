@@ -56,6 +56,10 @@ pub(super) fn defined<L: Layout>(
                 });
             full.get().map_or(Ok(power), Err)?
         }
+        // "The exiled card's mana value", which no layer changes.
+        Amount::ManaValue(Objects::ExiledWithThis) => {
+            s.exiled_mana_value(t, exiling(s, by, member))
+        }
         Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
             s.exiled_colors_count(t, exiling(s, by, member))
         }

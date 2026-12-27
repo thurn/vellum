@@ -445,7 +445,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // has settled its creature types. Layers 2 and 4 have settled the creatures the
         // controller's party counts too: Ravager's Mace's "+1/+0 for each creature in your party".
         Amount::Fixed(_)
-        | Amount::ManaValue(Objects::Those)
+        | Amount::ManaValue(Objects::Those | Objects::ExiledWithThis)
         | Amount::CreatureTypesOf(Objects::Those)
         // Each attack marks the results stale (`State::count_attack`).
         | Amount::AttacksThisTurn(Objects::Those)
@@ -467,7 +467,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         )
         // "The total power of the exiled cards used to craft it" and "the number of colors among"
         // them: a change to which cards those are marks the results stale while a permanent
-        // reads them ([`Inputs::LINKED`]).
+        // reads them ([`Inputs::LINKED`]), as "the exiled card's mana value" does above.
         | Amount::Power(Objects::ExiledWithThis)
         | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
         // "The number of cards exiled with it" (see CR 607.2a), stale with the same input.

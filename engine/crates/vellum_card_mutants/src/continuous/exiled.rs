@@ -1,6 +1,6 @@
 //! Neighbours of a permission to cast the cards a permanent exiled
 //! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
-//! [`Governed::PlayExiledFreeOnceOnYourTurn`]) or to play cards from exile whatever exiled them
+//! [`Governed::PlayExiledFreeOnceOnYourTurn`], [`Governed::PlayLinkedOneSpellPerTurn`]) or to play cards from exile whatever exiled them
 //! ([`Governed::PlayFromExile`], [`Governed::PlayFromExileOnceEachTurn`]).
 
 use vellum_card::{CounterKind, Filter, Governed};
@@ -9,8 +9,8 @@ use super::{Neighbours, filters, graveyard};
 
 /// The permission with one of its terms the other way round. One that names no life to pay has no
 /// neighbour that does, and one that asks for life has none about the mana that may be spent, as
-/// it asks for the mana cost of no spell. One that plays a card for nothing once each turn plays
-/// every card for its cost instead.
+/// it asks for the mana cost of no spell. One that plays a card for nothing once each turn, or
+/// casts one spell each turn, plays every card for its cost instead.
 pub(super) fn neighbours(what: Governed) -> Vec<(String, Governed)> {
     let Governed::CastExiledWithThis {
         flash,

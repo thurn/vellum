@@ -198,6 +198,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn
+        | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
@@ -365,19 +366,6 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::AnyOf(_)
         | Filter::InZone(_) => "some spells",
     }
-}
-
-/// "Able to cast [spells] from the top of their library", which may cost life instead of mana.
-pub(super) fn library_top_words(filter: Filter, pay_life: bool) -> String {
-    let price = if pay_life {
-        " for life equal to their mana values"
-    } else {
-        ""
-    };
-    format!(
-        "able to cast {} from the top of their library{price}",
-        spells(filter)
-    )
 }
 
 impl RuleChange {
@@ -737,7 +725,7 @@ impl RuleChange {
                     pay_life,
                 },
                 _,
-            ) => library_top_words(filter, pay_life),
+            ) => super::exiled::library_top_words(filter, pay_life),
             (
                 Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
@@ -811,6 +799,7 @@ impl RuleChange {
                 Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }

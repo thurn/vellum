@@ -47,6 +47,9 @@ impl<L: Layout> AbilityKey<L> {
     const STEP: u8 = 4;
     /// The kind byte that ends such a way ([`AbilityKey::end`]).
     const END: u8 = 5;
+    /// The kind byte, below the seat, of an ability of a card under a merged permanent as one
+    /// player uses it ([`AbilityKey::used_by`]).
+    const MERGED_FOR_PLAYER: u8 = 6;
     /// The kind bit of an ability of a card under a merged permanent; its place in the pile
     /// takes the low six bits.
     const MERGED: u8 = 0x40;
@@ -144,6 +147,32 @@ impl<L: Layout> AbilityKey<L> {
             ObjectAbility::CardGrant(k) => (Self::CARD_GRANT, k),
         };
         Self::new(kind, usize::from(index))
+    }
+
+    /// The key of the permanent's ability that this key names, as `player` alone uses it: "You
+    /// can't cast more than one spell this way each turn" is of the permanent's controller, and a
+    /// player who gains control of it that turn has not used it (see [CR 109.5]). The seat, counted
+    /// from 1, takes the three bits above those of the kind. An ability of a card under a merged
+    /// permanent, whose place takes those bits, is [`AbilityKey::MERGED_FOR_PLAYER`] with the place
+    /// and the ability in the index, four bits each. No lent ability has such a limit.
+    ///
+    /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+    #[must_use]
+    pub fn used_by(self, player: Seat) -> Self {
+        debug_assert!(self.kind & Self::LENT == 0, "a lent ability");
+        let seat = (player.get() + 1) << 3;
+        if self.kind & Self::MERGED == 0 {
+            return AbilityKey {
+                kind: self.kind | seat,
+                index: self.index,
+            };
+        }
+        let place = usize::from(self.kind & (Self::MERGED - 1));
+        let ability: usize = self.index.into();
+        Self::new(
+            Self::MERGED_FOR_PLAYER | seat,
+            (place & 0xf) << 4 | ability & 0xf,
+        )
     }
 
     /// The slot of the object that lends the ability, for a lent one, or the object a step names.

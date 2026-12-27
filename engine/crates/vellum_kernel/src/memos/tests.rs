@@ -556,6 +556,37 @@ fn a_use_of_an_ability_lent_on_names_the_whole_way() {
     assert_eq!(large.try_relayout::<Small>(&t).as_ref(), Ok(&small));
 }
 
+/// A use that counts for one player alone is told apart from every other player's use of the
+/// same ability and from a use that counts for the object, in both layouts.
+#[test]
+fn a_use_by_one_player_is_not_another_players() {
+    let (t, mut small, slots) = bears(1);
+    derive(&t, &mut small);
+    let ability = ObjectAbility::own(2);
+    let key = AbilityKey::of(ability).used_by(Seat::new(0));
+    small.mark_ability_used(slots[0], key).unwrap();
+    assert!(small.ability_used_this_turn(slots[0], key));
+    assert!(!small.ability_used_this_turn(slots[0], AbilityKey::of(ability)));
+    for other in 1..6 {
+        let other = AbilityKey::of(ability).used_by(Seat::new(other));
+        assert!(!small.ability_used_this_turn(slots[0], other));
+    }
+    // A card under a merged permanent has its own use, by its place in the pile.
+    let merged = |place, seat| {
+        let ability = ObjectAbility::Merged(place, vellum_card::AbilityIx::new(2));
+        AbilityKey::of(ability).used_by(Seat::new(seat))
+    };
+    small.mark_ability_used(slots[0], merged(0, 1)).unwrap();
+    for other in [merged(0, 0), merged(1, 1), merged(1, 0)] {
+        assert!(!small.ability_used_this_turn(slots[0], other));
+    }
+    let large: State<Large> = small.widen();
+    let user = slots[0].to::<LargeSlot>().unwrap();
+    let wide = AbilityKey::of(ability).used_by(Seat::new(0));
+    assert!(large.ability_used_this_turn(user, wide));
+    assert_eq!(large.try_relayout::<Small>(&t).as_ref(), Ok(&small));
+}
+
 /// Two objects whose slots in [`Large`] are 256 apart lend two abilities, each with its own
 /// limit. A donor in a slot that [`Small`] lacks keeps the game in [`Large`], even once the
 /// donor has left it.

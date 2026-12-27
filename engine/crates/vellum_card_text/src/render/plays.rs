@@ -217,6 +217,18 @@ impl Ctx {
         )
     }
 
+    /// "You may play lands from among cards exiled with this enchantment." and, in a second
+    /// paragraph, "You may cast spells from among cards exiled with this enchantment. You can't
+    /// cast more than one spell this way each turn" ([`Governed::PlayLinkedOneSpellPerTurn`]).
+    pub(super) fn exiled_one_spell(&mut self, who: &str) -> String {
+        let (this, again) = (&self.this, super::words::capitalized(who));
+        format!(
+            "{who} may play lands from among cards exiled with {this}.\n{again} may cast spells from \
+             among cards exiled with {this}. {again} can't cast more than one spell this way each \
+             turn"
+        )
+    }
+
     /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
     /// you cast a spell this way, that creature enters with a finality counter on it"
     /// ([`Governed::CastOwnedExiledWithThis`]).

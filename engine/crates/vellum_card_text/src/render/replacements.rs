@@ -153,11 +153,10 @@ impl Ctx {
                 crate::EntryAction::RevealFromHand => {
                     self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per)
                 }
-                crate::EntryAction::ExileFromGraveyard => {
-                    self.exiled_as_it_enters(&this, per, *filter)
-                }
-                crate::EntryAction::ExileOneFromAnyGraveyard => {
-                    self.exile_one_from_any_graveyard(&this, *filter)
+                crate::EntryAction::ExileFromGraveyard
+                | crate::EntryAction::ExileOneFromAnyGraveyard
+                | crate::EntryAction::ExileOneFromYourGraveyard => {
+                    self.exiled_as_it_enters(&this, action, per, *filter)
                 }
                 crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),
                 crate::EntryAction::Process(n) => {

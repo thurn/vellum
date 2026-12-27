@@ -9633,5 +9633,17 @@
     "card": "Fertile Thicket",
     "scenario": "generated 23: play from hand with three creatures among the top six cards",
     "gap": "Forge asks to pick a basic land card from among the Forests looked at, and the script skips the decline and sends the next bottom-order pick (Eager Cadet) instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": "A creature that finds no card to exile as it enters is a 0/0",
+    "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Living Lore",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
   }
 ]

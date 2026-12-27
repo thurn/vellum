@@ -117,6 +117,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
         rule.what,
         Governed::CastExiledWithThis { lands: true, .. }
             | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
             | Governed::PlayFromZone { .. }
     )

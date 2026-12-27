@@ -126,16 +126,17 @@ def amplify_answer(exporter: Exporter, who: str, action: Json) -> None:
 
 def exiles_as_it_enters(exporter: Exporter, action: Json, p: Position) -> bool:
     """Whether `action` picks a card for "As Mimeoplasm enters, exile up to X creature cards
-    from your graveyard", of the spell that becomes the permanent."""
+    from your graveyard" or "As this creature enters, exile an instant or sorcery card from your
+    graveyard", of the spell that becomes the permanent."""
     if action.get("purpose", p.purpose) != "exile-cost" or not p.stack:
         return False
     text = exporter.faces.oracle.get(cast(str, p.stack[-1]["name"]), "")
-    return "enters, exile up to X" in text
+    return re.search(r"\benters, exile (up to X|an?) ", text) is not None
 
 
 def entry_exile_answer(exporter: Exporter, who: str, action: Json) -> None:
     """Vellum's picks of cards a permanent exiles as it enters, which XMage takes at once as one
-    target of up to X cards."""
+    target."""
     names = picks_from(exporter, action, "exile-cost")
     target = java_string("^".join(names)) if names else "TestPlayer.TARGET_SKIP"
     exporter.emit(f"addTarget({who}, {target});")

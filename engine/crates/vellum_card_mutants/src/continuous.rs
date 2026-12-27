@@ -656,7 +656,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             spells,
             another,
         } => triggers_again(sources, cause, spells, another),
-        G::CastExiledWithThis { .. } | G::PlayExiledFreeOnceOnYourTurn => exiled::neighbours(what),
+        G::CastExiledWithThis { .. }
+        | G::PlayExiledFreeOnceOnYourTurn
+        | G::PlayLinkedOneSpellPerTurn => exiled::neighbours(what),
         G::PlayExiledWithThis => exiled::played_for_any_color(),
         G::CastOwnedExiledWithThis {
             spells,

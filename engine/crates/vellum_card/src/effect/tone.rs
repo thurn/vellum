@@ -831,6 +831,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn
+        | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers

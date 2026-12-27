@@ -5,6 +5,7 @@
 mod ability;
 mod effect;
 mod expr;
+mod mana;
 
 pub use ability::FilterIx;
 

@@ -31,16 +31,27 @@ was not found and fixed in the same session. Newest first.
   graveyard alone. Guard: the constructor now refuses any other zone as the card
   compiles and names `CastingOption::FromExile`, and the draft translator
   refuses the clause with the same advice.
-- Plow Under put two lands on top of the same library in a fixed order.
-  Its definition used the single-card placement, which never asks the owner
-  to arrange the cards. It now uses the placement that asks each owner to
-  order their own lands under CR 401.4. The card's scenario checks that the
-  opponent chooses which land goes on top.
+
 - Plow Under put two lands on top of the same library in a fixed order. Its
   definition used the single-card placement, which never asks the owner to
   arrange the cards. It now uses the placement that asks each owner to order
   their own lands under CR 401.4. The card's scenario checks that the opponent
   chooses which land goes on top.
+
+- Plow Under put two lands on top of the same library in a fixed order. Its
+  definition used the single-card placement, which never asks the owner to
+  arrange the cards. It now uses the placement that asks each owner to order
+  their own lands under CR 401.4. The card's scenario checks that the opponent
+  chooses which land goes on top.
+
+- While Hedonist's Trove was being written, a debug build stopped once a
+  creature with mutate was put on top of the enchantment. The use of its "one
+  spell this way each turn" is kept for each player, and the key that names the
+  use put the player's seat in bits that hold the card's place in a merged
+  permanent. `AbilityKey::used_by` now gives such a card a kind of key of its
+  own. Guard: the kernel test `a_use_by_one_player_is_not_another_players` and
+  the scenario "A card under another card of its permanent still lets one spell
+  be cast" in `engine/crates/vellum_cards/src/library/exiled_as_it_enters.rs`.
 
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the

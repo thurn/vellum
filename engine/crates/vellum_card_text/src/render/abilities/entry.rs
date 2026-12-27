@@ -207,37 +207,37 @@ impl Ctx {
         crate::render::words::list(&names, "and/or")
     }
 
-    /// The quality devour names, `None` for creatures, and the plural of what it sacrifices.
-    /// "As Mimeoplasm enters, exile up to X creature cards from your graveyard. It enters with
-    /// three +1/+1 counters on it for each creature card exiled this way"
-    /// ([`crate::EntryAction::ExileFromGraveyard`]).
+    /// "As this enters, exile up to X creature cards from your graveyard. It enters with three
+    /// +1/+1 counters on it for each creature card exiled this way"
+    /// ([`crate::EntryAction::ExileFromGraveyard`]), "As this Vehicle enters, exile a creature card
+    /// from a graveyard" ([`crate::EntryAction::ExileOneFromAnyGraveyard`]), or "an instant or
+    /// sorcery card from your graveyard" ([`crate::EntryAction::ExileOneFromYourGraveyard`]).
     pub(in crate::render) fn exiled_as_it_enters(
         &mut self,
         this: &str,
+        action: crate::EntryAction,
         per: u8,
         filter: Filter,
     ) -> Vec<String> {
         let kind = Kind::Card(Some(crate::Zone::Graveyard));
         let noun = self.noun(filter, kind);
+        if action != crate::EntryAction::ExileFromGraveyard {
+            let one = noun.indefinite(kind);
+            let whose = if action == crate::EntryAction::ExileOneFromAnyGraveyard {
+                "a"
+            } else {
+                "your"
+            };
+            return vec![format!(
+                "as {this} enters, exile {one} from {whose} graveyard"
+            )];
+        }
         let (one, several) = (noun.singular(kind), noun.plural(kind));
         let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
         vec![
             format!("as {this} enters, exile up to X {several} from your graveyard"),
             format!("it enters with {counters} on it for each {one} exiled this way"),
         ]
-    }
-
-    /// "As this Vehicle enters, exile a creature card from a graveyard"
-    /// ([`crate::EntryAction::ExileOneFromAnyGraveyard`]).
-    pub(in crate::render) fn exile_one_from_any_graveyard(
-        &mut self,
-        this: &str,
-        filter: Filter,
-    ) -> Vec<String> {
-        let kind = Kind::Card(Some(crate::Zone::Graveyard));
-        let noun = self.noun(filter, kind);
-        let one = noun.indefinite(kind);
-        vec![format!("as {this} enters, exile {one} from a graveyard")]
     }
 
     /// "As this creature enters, you may return a nonland permanent you control to its owner's

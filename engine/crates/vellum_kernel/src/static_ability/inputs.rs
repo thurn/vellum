@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
 
+mod linked;
 mod player_rules;
 
 use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects};
@@ -13,9 +14,9 @@ use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
 };
 use super::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, greatest_graveyard_power,
-    reads_counters, state_condition,
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
 };
+use linked::linked_inputs;
 use player_rules::player_rule_condition;
 
 /// A bit for each input that static abilities read and layers do not write. Changing a read input
@@ -474,29 +475,6 @@ fn reads_exile(amount: &Amount) -> bool {
         );
     });
     found
-}
-
-/// The linked exile or graveyard cards `amount` reads, plus inputs that determine the power of
-/// those cards, since characteristic-defining abilities work in all zones (see [CR 604.3]).
-///
-/// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
-fn linked_inputs(amount: &Amount) -> Inputs {
-    let mut inputs = Inputs::NONE;
-    amount.walk(&mut |node| {
-        if let vellum_card::Node::Amount(Amount::Power(Objects::ExiledWithThis)) = node {
-            inputs = inputs.union(Inputs::LINKED_POWER);
-        } else if let vellum_card::Node::Amount(amount) = node
-            && greatest_graveyard_power(amount).is_some()
-        {
-            inputs = inputs.union(Inputs::GRAVEYARD_POWER);
-        } else if let vellum_card::Node::Amount(
-            Amount::Distinct(_, Objects::ExiledWithThis) | Amount::Count(Objects::ExiledWithThis),
-        ) = node
-        {
-            inputs = inputs.union(Inputs::LINKED);
-        }
-    });
-    inputs
 }
 
 /// Whether the layers' reading of `amount` reads a life total.

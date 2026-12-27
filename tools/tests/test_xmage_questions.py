@@ -194,6 +194,51 @@ def test_exiled_cards_put_into_graveyards_are_one_target_and_no_yes_or_no() -> N
         queued_for_processing([{"purpose": "may", "pick": {"pick": "No"}}])
 
 
+@pytest.mark.parametrize(
+    ("text", "asked"),
+    [
+        (
+            "As Mimeoplasm enters, exile up to X creature cards from your graveyard.",
+            True,
+        ),
+        (
+            "As this creature enters, exile an instant or sorcery card from your graveyard.",
+            True,
+        ),
+        ("When this creature enters, draw a card.", False),
+    ],
+)
+def test_a_card_exiled_as_a_permanent_enters_is_a_target(
+    text: str, asked: bool
+) -> None:
+    lines: list[str] = []
+    pick: Json = {
+        "action": "Answer",
+        "player": 0,
+        "purpose": "exile-cost",
+        "pick": {"pick": "Card", "card": "Divination"},
+    }
+    position = SimpleNamespace(
+        purpose="exile-cost",
+        stack=[{"name": "Entering"}],
+        object_name=lambda card: card,
+        forced=[],
+    )
+    exporter = SimpleNamespace(
+        actions=[pick],
+        trace=[position],
+        index=0,
+        taken=set(),
+        faces=SimpleNamespace(oracle={"Entering": text}),
+        emit=lines.append,
+    )
+    answered = xmage_devour.answered(
+        cast(Exporter, exporter), "playerA", pick, cast(Position, position)
+    )
+    assert answered is asked
+    assert lines == (['addTarget(playerA, "Divination");'] if asked else [])
+
+
 @pytest.mark.parametrize(("color", "yes"), [(3, "true"), (4, "false")])
 def test_a_mana_color_that_xmage_asks_as_yes_or_no(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, color: int, yes: str

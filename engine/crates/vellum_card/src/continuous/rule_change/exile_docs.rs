@@ -14,6 +14,18 @@
 //! The permanent remembers the use for the turn, whatever becomes of the spell. Made with
 //! [`When::AsUsual`] for "you". Hauken's Insight.
 //!
+//! # `PlayLinkedOneSpellPerTurn`
+//!
+//! "You may play lands from among cards exiled with this enchantment. You may cast spells from
+//! among cards exiled with this enchantment. You can't cast more than one spell this way each
+//! turn.": as [`Governed::CastExiledWithThis`] with its lands, for the cards' own costs and with
+//! their normal timing, but each permanent that says it lets a player cast one spell each turn,
+//! whoever's turn it is. A land played this way is no spell, so it neither uses the cast nor needs
+//! it, and still counts as one of the player's land plays ([CR 305.2]). A spell cast this way has
+//! been cast even if it is countered. "You" is the permanent's controller ([CR 109.5]), so a player
+//! who gains control of it has not cast a spell this way yet. Made with [`When::AsUsual`] for
+//! "you". Hedonist's Trove.
+//!
 //! # `PlayFromExile`
 //!
 //! "You may play cards you don't own with stash counters on them from exile": a permission to
@@ -48,6 +60,7 @@
 //!
 //! [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+//! [CR 305.2]: https://yawgatog.com/resources/magic-rules/#R3052
 //! [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 //! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
 //! [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a

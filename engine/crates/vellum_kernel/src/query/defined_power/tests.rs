@@ -130,6 +130,7 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Life(Players::You), Some(20)),
         // A card off the battlefield has exiled none.
         (Amount::Count(&Objects::ExiledWithThis), Some(0)),
+        (Amount::ManaValue(Objects::ExiledWithThis), Some(0)),
         (Amount::Party(Players::You), Some(0)),
         (Amount::Party(Players::EachOpponent), None),
         (Amount::Count(&THEIR_HAND), None),

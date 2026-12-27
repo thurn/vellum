@@ -1,4 +1,5 @@
-//! What the cards exiled with one source have: their number, types, colors and total power.
+//! What the cards exiled with one source have: their number, types, colors, and total power and
+//! mana value.
 //!
 //! Implements: none. Reads the exile zone; other modules own the rules that link the cards.
 
@@ -82,6 +83,22 @@ impl<L: Layout> State<L> {
             })
             .fold(0, i64::saturating_add);
         usize::try_from(total).unwrap_or(0)
+    }
+
+    /// The total mana value of the cards exiled with `source` (see [CR 607.3]): "If that ability
+    /// asks for any information about the exiled card, such as a characteristic or mana value, it
+    /// gets multiple answers. If these answers are used to determine the value of a variable, the
+    /// sum of the answers is used." A token is not a card.
+    ///
+    /// [CR 607.3]: https://yawgatog.com/resources/magic-rules/#R6073
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_mana_value(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
+        let total = (self.exiled_with(t, source).iter())
+            .filter(|&slot| !self.object(slot).is_token())
+            .map(|slot| self.mana_value(t, slot))
+            .fold(0, u64::saturating_add);
+        usize::try_from(total).unwrap_or(usize::MAX)
     }
 
     /// The number of colors among the cards exiled with `source`, at most five (see

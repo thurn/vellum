@@ -170,6 +170,53 @@ fn some_spells_among_the_cards_you_own_exiled_with_a_creature_are_cast() {
 }
 
 #[test]
+fn lands_and_one_spell_each_turn_are_played_from_exile() {
+    static PLAY: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::PlayLinkedOneSpellPerTurn,
+        when: When::AsUsual,
+    };
+    static HOARD: CardDef = one_face(
+        "Test Hoard",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::rule_change(&PLAY)])],
+    );
+    assert_eq!(
+        render(&HOARD),
+        "You may play lands from among cards exiled with this enchantment.\nYou may cast spells \
+         from among cards exiled with this enchantment. You can't cast more than one spell this \
+         way each turn."
+    );
+}
+
+#[test]
+fn the_one_card_a_creature_exiles_as_it_enters_is_the_exiled_card() {
+    const VALUE: Amount = Amount::ManaValue(Objects::ExiledWithThis);
+    static STORY: CardDef = one_face(
+        "Test Story",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
+            Ability::replacing(&Replacement::exile_from_your_graveyard_as_enters(
+                &Filter::Types(Types::SORCERY),
+            )),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::DefinePt {
+                    power: Some(&VALUE),
+                    toughness: Some(&VALUE),
+                }],
+            }),
+        ])],
+    );
+    assert_eq!(
+        render(&STORY),
+        "As this creature enters, exile a sorcery card from your graveyard.\nThis creature's \
+         power and toughness are each equal to the exiled card's mana value."
+    );
+}
+
+#[test]
 fn a_dying_creature_is_exiled_instead_for_a_turn() {
     static DYING: Replacement = Replacement::put_into(
         &Filter::All(&[
