@@ -290,19 +290,28 @@ fn a_new_slice_refreshes_free_batches_and_preserves_a_helpers_live_work() {
     let publish_batch = |conn: &mut Connection, name: &str, now| {
         let mut work = batch("unit", 0, 0);
         work.checks[0].check = name.parse().unwrap();
-        let queue = Action::PortableQueue { lease: lease.clone(), batches: vec![work] };
+        let queue = Action::PortableQueue {
+            lease: lease.clone(),
+            batches: vec![work],
+        };
         send(conn, &linux(), queue, now).unwrap();
     };
     let assigned = |conn: &mut Connection, now| {
         let action = Action::PortableTake { families: vec![] };
         let reply = send(conn, &helper(), action, now).unwrap();
-        reply.portable.unwrap().granted.unwrap().batch.checks[0].check.to_string()
+        reply.portable.unwrap().granted.unwrap().batch.checks[0]
+            .check
+            .to_string()
     };
     publish_batch(&mut conn, "unit:first", NOW);
     assert_eq!(assigned(&mut conn, NOW), "unit:first");
     publish_batch(&mut conn, "unit:second", NOW);
     assert_eq!(assigned(&mut conn, NOW), "unit:first");
-    let done = Action::PortableDone { pin: pin.clone(), family: "unit".into(), batch: 0 };
+    let done = Action::PortableDone {
+        pin: pin.clone(),
+        family: "unit".into(),
+        batch: 0,
+    };
     send(&mut conn, &helper(), done, NOW).unwrap();
     publish_batch(&mut conn, "unit:second", NOW);
     assert_eq!(assigned(&mut conn, NOW), "unit:second");

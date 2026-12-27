@@ -147,7 +147,8 @@ fn queue(tx: &Transaction<'_>, pin: &Pin, batches: &[Batch], now: Timestamp) -> 
             batch.family,
             batch.batch,
             batch.rank,
-            json(&batch.checks)?, now
+            json(&batch.checks)?,
+            now
         ])?;
     }
     Ok(())
