@@ -70,8 +70,12 @@ pub(crate) fn instruction<L: Layout>(
         }
         None if let ChosenKind::Number { min, max } = kind => {
             let prompt = Prompt::new(kind.purpose());
-            let numbers = (min..=max).map(L::Count::from);
-            let n = choices::number(game, resolution, player, numbers, prompt)?;
+            let n = if min == 0 && usize::from(max) >= crate::decision::OPTIONS {
+                resolution.answer_range(game, player, prompt, L::Count::from(max))?
+            } else {
+                let numbers = (min..=max).map(L::Count::from);
+                choices::number(game, resolution, player, numbers, prompt)?
+            };
             vellum_kernel::chosen::ChosenValue::Number(
                 vellum_kernel::UnsignedNumber::to_u8_saturating(n),
             )

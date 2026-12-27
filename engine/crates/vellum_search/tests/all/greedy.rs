@@ -503,3 +503,56 @@ fn a_rollout_fights_unless_only_its_creature_dies() {
     assert_eq!(fights(&DRAKE), Some(Opt::Yes));
     assert_eq!(fights(&SPIDER), Some(Opt::No));
 }
+
+/// When choosing an amount of damage dealt to both you and a target creature (Volcano Hellion),
+/// a rollout picks the least amount that kills an opponent's creature if you survive it, else 0.
+#[test]
+fn a_rollout_picks_lethal_damage_for_self_and_creature_if_it_survives() {
+    let pick_for = |life: i16, opponent_battlefield: &'static [&'static str]| -> u64 {
+        let scenario = Scenario::new("volcano hellion damage choice")
+            .life(P0, life)
+            .battlefield(P0, &[names::MOUNTAIN; 4])
+            .hand(P0, &[names::VOLCANO_HELLION])
+            .battlefield(P1, opponent_battlefield)
+            .library(P0, &[names::MOUNTAIN; 6])
+            .library(P1, &[names::MOUNTAIN; 6]);
+        let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+        let policy = RolloutPolicy::new(&t);
+        let mut x = Scratch::new();
+        for _ in 0..100 {
+            let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+                panic!("the game ended before Volcano Hellion asked for a number");
+            };
+            if d.prompt.purpose == Purpose::ChooseNumber {
+                let c = policy.choose(&t, observe(&s, &t, &mut x, d.decider), &d);
+                return match c {
+                    Choice::Number(n) => n,
+                    Choice::Index(_) => match d.candidates.option(c) {
+                        Some(Opt::Number(n)) => n.into(),
+                        _ => panic!("expected a number option"),
+                    },
+                };
+            }
+            let choice = (0..d.len())
+                .map(|i| Choice(i as u16))
+                .find(|&c| match d.kind {
+                    DecisionKind::Priority => matches!(
+                        d.candidates.option(c),
+                        Some(Opt::Cast { slot, .. })
+                            if s.definition_name(&t, slot) == names::VOLCANO_HELLION
+                    ),
+                    DecisionKind::Target => d
+                        .candidates
+                        .object(c)
+                        .is_some_and(|slot| s.definition_name(&t, slot) == names::HILL_GIANT),
+                    _ => false,
+                })
+                .unwrap_or(Choice(0));
+            apply(&mut s, &t, &mut x, &mut Replay, choice);
+        }
+        panic!("Volcano Hellion never asked for a number");
+    };
+    // Hill Giant is a 3/3: at 20 life we pick 3, at 3 life we would die so we pick 0.
+    assert_eq!(pick_for(20, &[names::HILL_GIANT]), 3);
+    assert_eq!(pick_for(3, &[names::HILL_GIANT]), 0);
+}

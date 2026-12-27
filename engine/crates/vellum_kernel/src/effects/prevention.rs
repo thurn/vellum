@@ -562,7 +562,7 @@ impl<L: Layout> State<L> {
                     let [one, other] = effect.objects_of_shield();
                     [one, other, spell]
                 } else if let Payload::Damage(damage) = effect.payload {
-                    [damage.from, effect.affected.as_object(), None]
+                    [damage.from, effect.affected.as_object(), damage.protected()]
                 } else {
                     [None, None, None]
                 }
@@ -678,7 +678,7 @@ impl<L: Layout> State<L> {
     pub fn shares_a_shield(&self, player: Seat, source: ObjectRef<L>, preventable: bool) -> bool {
         (self.effects.of(Kinds::PREVENTION | Kinds::DAMAGE).iter()).any(|e| {
             if let Payload::Damage(effect) = e.payload {
-                return effect.used_up
+                return effect.is_used_up()
                     && effect.controller == player
                     && effect.from.is_none_or(|from| from == source);
             }

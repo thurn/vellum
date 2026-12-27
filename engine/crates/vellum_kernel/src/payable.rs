@@ -16,6 +16,8 @@ use vellum_card::{
 
 mod activation;
 mod alternatives;
+#[cfg(test)]
+mod echo_tests;
 mod modes;
 pub(crate) mod outlets;
 mod paid_object;
@@ -455,7 +457,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             || exiles_itself(part)
             || acts_on_its_permanent(part)
             || activation::bottoms_itself(a, part)
-            || paid_by_effect(part))
+            || paid_by_effect(part)
+            || (a.is_echo() && matches!(part, CostPart::GenericFor(_))))
     }) {
         return Err(Unpayable::Part(*part));
     }

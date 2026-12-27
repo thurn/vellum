@@ -395,6 +395,7 @@ impl Ability {
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventAndSourceControllerDraws

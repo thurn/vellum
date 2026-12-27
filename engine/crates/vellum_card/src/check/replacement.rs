@@ -194,6 +194,7 @@ impl Scope<'_> {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
+                | Rewrite::RedirectAllFrom { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)

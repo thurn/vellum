@@ -64,6 +64,9 @@ impl<L: Layout> Store<L> for Effects<L> {
             {
                 Some(source)
             } else if let Payload::Damage(damage) = entry.payload {
+                if let Some(protected) = damage.protected() {
+                    named.insert(protected.slot);
+                }
                 damage.from
             } else if let Payload::Prevent(_) = entry.payload {
                 for object in entry.objects_of_shield().into_iter().flatten() {

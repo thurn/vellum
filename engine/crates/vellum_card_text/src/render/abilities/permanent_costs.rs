@@ -77,6 +77,14 @@ pub(super) fn echo_line(ctx: &mut Ctx, ability: &Ability, reminder: bool) -> Str
     let cost = ability.cost();
     let keyword = if cost.parts().is_empty() {
         format!("Echo {}", mana_text(cost.mana))
+    } else if let [CostPart::GenericFor(amount)] = cost.parts()
+        && cost.mana.is_zero()
+    {
+        format!(
+            "{} has echo {}.",
+            capitalized(&ctx.this_word()),
+            ctx.generic_for(**amount)
+        )
     } else {
         format!("Echo\u{2014}{}.", dashed_cost(ctx, cost.mana, cost.parts()))
     };

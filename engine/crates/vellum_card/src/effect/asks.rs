@@ -243,10 +243,13 @@ impl Effect {
                 None => false,
             },
             // So is the source of damage that is dealt to something else.
-            Effect::ReplaceDamage {
-                rewrite: crate::Rewrite::RedirectNext { choose_source, .. },
-                ..
-            } => choose_source,
+            Effect::ReplaceDamage { rewrite, .. } => matches!(
+                rewrite,
+                crate::Rewrite::RedirectNext {
+                    choose_source: true,
+                    ..
+                } | crate::Rewrite::RedirectAllFrom { .. }
+            ),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
@@ -350,7 +353,6 @@ impl Effect {
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::ChangeRule { .. }
-            | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::ReplaceNextDraw { .. }
             | Effect::ChangeMana { .. }

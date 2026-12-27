@@ -300,6 +300,10 @@ impl<L: Layout> State<L> {
                     })
                 }
             }
+            Amount::Counters(Objects::This, kind) => {
+                use crate::layout::Number as _;
+                usize::try_from(self.counters_of(slot, kind).to_i64()).unwrap_or(0)
+            }
             Amount::Counters(
                 Objects::All {
                     zone: Zone::Battlefield,

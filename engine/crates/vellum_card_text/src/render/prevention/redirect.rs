@@ -44,14 +44,28 @@ impl Ctx {
     }
 
     /// "The next 2 damage that a source of your choice would deal to you and/or permanents you
-    /// control this turn is dealt to any target instead" ([`Rewrite::RedirectNext`]), or nothing
-    /// for another rewrite.
+    /// control this turn is dealt to any target instead" ([`Rewrite::RedirectNext`]), or "All
+    /// damage that would be dealt this turn to target creature you control by a source of your
+    /// choice is dealt to another target creature instead" ([`Rewrite::RedirectAllFrom`]), or
+    /// nothing for another rewrite.
     pub(super) fn redirected_next(
         &mut self,
         matching: DamageMatch,
         rewrite: Rewrite,
         duration: Duration,
     ) -> String {
+        if let Rewrite::RedirectAllFrom { to } = rewrite {
+            let damage = super::damage_kind(matching.combat);
+            let whom = match matching.to {
+                Some(from) => self.recipients(from),
+                None => "players and permanents".to_owned(),
+            };
+            let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+            let instead = self.objects(to);
+            return format!(
+                "all {damage} that would be dealt this turn to {whom} by {source} of your choice is dealt to {instead} instead"
+            );
+        }
         let Rewrite::RedirectNext {
             amount,
             to,

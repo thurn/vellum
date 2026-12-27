@@ -60,6 +60,23 @@ impl Scope<'_> {
                 ))
             };
         }
+        // "All damage that would be dealt this turn to target creature you control by a source of
+        // your choice is dealt to another target creature instead."
+        if let crate::Rewrite::RedirectAllFrom { to } = rewrite {
+            return if matches!(duration, Duration::EndOfTurn)
+                && matches!(
+                    matching.to,
+                    Some(Recipients::Permanents(Objects::Target(_)))
+                )
+                && matches!(to, Objects::Target(_))
+            {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "a redirection of all damage from a chosen source other than between two targets this turn",
+                ))
+            };
+        }
         // "The next 2 damage that a source of your choice would deal to you and/or permanents you
         // control this turn is dealt to any target instead."
         if let crate::Rewrite::RedirectNext { amount, to, .. } = rewrite {

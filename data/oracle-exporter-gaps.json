@@ -11905,5 +11905,41 @@
     "card": "Return to Dust",
     "scenario": "generated 1: cast from hand",
     "gap": "The XMage exporter emits an extra target_skip for Return to Dust's optional second target when no second target is chosen, causing a target count mismatch (expected 0, was 1)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tidewalker",
+    "scenario": "generated 14: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Tidewalker enters with extra time counters for the starting Islands instead of only the counter the setup placed on it. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tidewalker",
+    "scenario": "generated 15: reach P1's upkeep before drawing on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Tidewalker enters with extra time counters for the starting Islands instead of only the counter the setup placed on it. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcano Hellion",
+    "scenario": "Deals chosen damage to you and target creature, then sacrificed to echo",
+    "gap": "Vellum answered a choose-number choice for p0 that Forge never asked for; the Forge harness does not handle this purpose. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcano Hellion",
+    "scenario": "Echo cost equals your life total when the trigger resolves",
+    "gap": "Vellum answered a choose-number choice for p0 that Forge never asked for; the Forge harness does not handle this purpose. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcano Hellion",
+    "scenario": "Zero damage may be chosen on entry",
+    "gap": "Vellum answered a choose-number choice for p0 that Forge never asked for; the Forge harness does not handle this purpose. XMage plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcano Hellion",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "Vellum answered a choose-number choice for p0 that Forge never asked for; the Forge harness does not handle this purpose. XMage plays the scenario successfully."
   }
 ]

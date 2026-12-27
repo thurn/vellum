@@ -292,9 +292,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
-/// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself or on its host, its own mana value, what a host is, its controller's speed and
-/// unspent mana, the dungeons its controller has completed and the counters that players have are
+/// read where the card is no permanent (`crate::query::defined_power`). The counters on its host,
+/// its own mana value, what a host is, its controller's speed and unspent mana, the dungeons its
 /// read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
@@ -305,8 +304,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
         read &= !matches!(
             node,
             vellum_card::Node::Amount(
-                Amount::Counters(Objects::This, _)
-                    | Amount::ManaValue(Objects::This)
+                Amount::ManaValue(Objects::This)
                     | Amount::AllCounters(_)
                     | Amount::ColorsOf(_)
                     | Amount::ChosenColorsOf(_)

@@ -371,6 +371,47 @@ pub const fn redirect_next_to_any_target(amount: u8) -> Effect {
     }
 }
 
+/// "All damage that would be dealt this turn to [from] by a source of your choice is dealt to
+/// [to] instead" ([`Rewrite::RedirectAllFrom`]), as Kor Dirge says. The source is chosen as the
+/// spell resolves and is no target ([CR 609.7a]): "The source is chosen when the effect is
+/// created." Every damage event that source would deal to `from` this turn is dealt to `to`
+/// instead, combat or not, and it is no prevention, so damage that can't be prevented is
+/// redirected too.
+///
+/// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+pub const fn redirect_all_from_chosen_source(from: Objects, to: Objects) -> Effect {
+    const TO_TARGET: [DamageMatch; 4] = [
+        DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(0)))),
+            combat: None,
+        },
+        DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(1)))),
+            combat: None,
+        },
+        DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(2)))),
+            combat: None,
+        },
+        DamageMatch {
+            source: Filter::Any,
+            to: Some(Recipients::Permanents(Objects::Target(SpecIx::new(3)))),
+            combat: None,
+        },
+    ];
+    let Objects::Target(ix) = from else {
+        panic!("redirect_all_from_chosen_source takes a target permanent");
+    };
+    Effect::ReplaceDamage {
+        matching: &TO_TARGET[ix.index()],
+        rewrite: Rewrite::RedirectAllFrom { to },
+        duration: Duration::EndOfTurn,
+    }
+}
+
 /// "Prevent all combat damage that would be dealt to players this turn", as Commencement of
 /// Festivities says: a shield on each player. Damage to permanents, planeswalkers among them, and
 /// damage that isn't combat damage are dealt as usual.

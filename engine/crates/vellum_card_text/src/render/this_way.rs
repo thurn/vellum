@@ -171,6 +171,7 @@ impl Ctx {
     ) -> Option<String> {
         self.any_opponent_may(first, second)
             .or_else(|| self.opponent_gains_control(first, second))
+            .or_else(|| self.chosen_damage(first, second))
             .or_else(|| self.remove_from_either(first, second))
             .or_else(|| self.each_player_returns(first, second))
     }
@@ -426,6 +427,54 @@ impl Ctx {
         };
         let what = self.objects(objects);
         Some(format!("an opponent gains control of {what}"))
+    }
+
+    /// "It deals an amount of damage of your choice to you and target creature. The damage can't
+    /// be prevented": a number chosen only to be dealt as damage.
+    fn chosen_damage(&mut self, choose: &crate::Effect, deal: &crate::Effect) -> Option<String> {
+        use crate::{ChosenKind, effect::Effect};
+        let Effect::ChooseValue {
+            player: Players::You,
+            kind:
+                ChosenKind::Number {
+                    min: 0,
+                    max: u8::MAX,
+                },
+            among: None,
+        } = *choose
+        else {
+            return None;
+        };
+        let (to, unpreventable) = match *deal {
+            Effect::DealDamage {
+                to,
+                amount: Amount::ChosenNumber,
+            } => (to, false),
+            Effect::DealDamageUnpreventable {
+                to,
+                amount: Amount::ChosenNumber,
+            } => (to, true),
+            _ => return None,
+        };
+        let this = if self.this_is_it || self.trigger.is_some() {
+            "it".to_owned()
+        } else {
+            self.this_word()
+        };
+        let recipients = match to {
+            Recipients::Both(players, objects) => {
+                format!("{} and {}", self.player(players), self.objects(objects))
+            }
+            other => self.recipients(other),
+        };
+        let tail = if unpreventable {
+            ". The damage can't be prevented"
+        } else {
+            ""
+        };
+        Some(format!(
+            "{this} deals an amount of damage of your choice to {recipients}{tail}"
+        ))
     }
 
     /// The players whose whole hands a discard empties: "each player discards their hand".

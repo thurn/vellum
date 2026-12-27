@@ -691,6 +691,21 @@ impl<L: Layout> Runner<L> {
     /// The candidates of `d` that an action of the scenario vocabulary takes, each with that
     /// action: one the runner, given the action, would answer `d` with.
     pub(super) fn picks(&self, d: &Decision<L>) -> Vec<(Choice, Action)> {
+        if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
+            let max = max.to_u64();
+            let mut choices = vec![Choice::Number(0)];
+            if max >= 1 {
+                choices.push(Choice::Number(1));
+            }
+            if max >= 2 {
+                choices.push(Choice::Number(2));
+            }
+            return choices
+                .into_iter()
+                .filter_map(|c| Some((c, script(&self.t, &self.s, d, c)?)))
+                .filter(|(c, action)| answer(&self.t, &self.s, d, action) == Some(*c))
+                .collect();
+        }
         (0..d.len() as u16)
             .map(Choice)
             .filter_map(|c| Some((c, script(&self.t, &self.s, d, c)?)))

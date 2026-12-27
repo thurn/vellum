@@ -454,6 +454,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::Anchor => {
                 anchor::choose(obs, d, pick)
             }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::ChooseNumber => {
+                choose_number_for_damage(t, obs, d, pick)
+            }
             DecisionKind::Mode => {
                 if t.can(vellum_engine::table::Capability::ModalSpells)
                     && let Some(choice) = p.pawprint_mode(d, pick)
@@ -491,6 +494,86 @@ impl RolloutPolicy {
             }
         }
     }
+}
+
+/// The rollout's choice for [`Purpose::ChooseNumber`]: when the resolving ability deals the
+/// chosen amount of damage to its controller and a targeted creature (as Volcano Hellion does),
+/// picks the least amount that kills the target if the controller survives it, else 0. Any other
+/// number choice uses the default choice.
+fn choose_number_for_damage<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    pick: &mut Pick<'_, '_>,
+) -> Choice {
+    let Some(desired) = self_and_creature_damage_target(t, obs, d.player) else {
+        return pick.choose(d, |_| Some(0));
+    };
+    if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
+        let clamped = u64::try_from(desired.clamp(0, max.quantity_i64())).unwrap_or(0);
+        return pick.fixed(d, Choice::Number(clamped));
+    }
+    pick.choose_fixed(d, |c| match c.option() {
+        Some(Opt::Number(n)) => {
+            let diff = (n.quantity_i64() - desired).abs().min(i64::from(i32::MAX));
+            Some(-(diff as i32))
+        }
+        _ => None,
+    })
+}
+
+/// The least damage that kills the targeted opponent's creature when the resolving ability deals
+/// `Amount::ChosenNumber` damage to its controller and that creature, if the controller survives
+/// it, else 0. None when the resolving ability is not such a choice.
+fn self_and_creature_damage_target<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    player: Seat,
+) -> Option<i64> {
+    use vellum_engine::card::{Amount, Behavior, Effect, Keywords, Objects, Players, Recipients};
+    let entry = obs.resolving_entry()?;
+    let Behavior::Data(body) = obs.resolving_ability(t)?.body() else {
+        return None;
+    };
+    let steps: &[Effect] = match body {
+        Effect::Sequence(steps) => steps,
+        other => std::slice::from_ref(other),
+    };
+    let spec = steps.iter().find_map(|step| match *step {
+        Effect::DealDamage {
+            to: Recipients::Both(Players::You, Objects::Target(spec)),
+            amount: Amount::ChosenNumber,
+        }
+        | Effect::DealDamageUnpreventable {
+            to: Recipients::Both(Players::You, Objects::Target(spec)),
+            amount: Amount::ChosenNumber,
+        } => Some(spec),
+        _ => None,
+    })?;
+    let obj_ref = entry
+        .targets
+        .iter()
+        .find(|target| target.spec() == spec)
+        .and_then(|target| target.as_object())?;
+    if !obs.shown().is_current(obj_ref) || !obs.object(obj_ref.slot).on_battlefield() {
+        return Some(0);
+    }
+    if obs.controller(obj_ref.slot) == player {
+        return Some(0);
+    }
+    let derived = obs.derived(obj_ref.slot);
+    if derived.keywords.contains(Keywords::INDESTRUCTIBLE) {
+        return Some(0);
+    }
+    let lethal = (derived.toughness.quantity_i64()
+        - obs.object(obj_ref.slot).damage().quantity_i64())
+    .max(0);
+    let life = obs.player(player).life().quantity_i64();
+    Some(if lethal > 0 && life > lethal {
+        lethal
+    } else {
+        0
+    })
 }
 
 /// The X a rollout aims for where the spell or ability being announced costs X life

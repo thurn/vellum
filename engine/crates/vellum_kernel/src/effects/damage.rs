@@ -22,21 +22,23 @@ use super::{Affects, Kinds, Payload};
 /// for the face's spell) and place among such instructions
 /// ([`vellum_card::Ability::damage_change_part`]) on its source card, the player who controlled
 /// the spell or ability, and the color words of its text.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DamageEffect<L: Layout = Small> {
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
-    pub part: u8,
+    /// Low 7 bits: `part` (`Ability::damage_change_part`); bit 7: `used_up` (`RedirectNext`).
+    part_and_used: u8,
     /// How much an instruction that adds an amount adds ([`vellum_card::Rewrite::PlusAmount`]),
     /// as it was when the instruction resolved (see [CR 611.2d]): "the value of that variable
     /// is determined only once, on resolution." For one that deals the next damage to something
-    /// else ([`vellum_card::Rewrite::RedirectNext`]), how much of it is left. 0 for any other.
+    /// else ([`vellum_card::Rewrite::RedirectNext`]), how much of it is left. For
+    /// [`vellum_card::Rewrite::RedirectAllFrom`], the incarnation of `protected_slot`. 0 otherwise.
     ///
     /// [CR 611.2d]: https://yawgatog.com/resources/magic-rules/#R6112d
     pub amount: u16,
-    /// Whether `amount` is what is left of a [`vellum_card::Rewrite::RedirectNext`], which damage
-    /// uses up.
-    pub used_up: bool,
+    /// The slot of the permanent whose damage is redirected (see CR 614.9), for
+    /// [`vellum_card::Rewrite::RedirectAllFrom`]; its incarnation is in `amount`. None otherwise.
+    protected_slot: Option<L::Slot>,
     pub controller: Seat,
     pub colors: ColorChanges,
     /// The source of damage its controller chose (see CR 609.7a), or the permanent it became if
@@ -44,14 +46,113 @@ pub struct DamageEffect<L: Layout = Small> {
     pub from: Option<ObjectRef<L>>,
 }
 
+impl<L: Layout> std::hash::Hash for DamageEffect<L> {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.face.hash(h);
+        self.ability.hash(h);
+        self.part_and_used.hash(h);
+        if let Some(protected) = self.protected() {
+            true.hash(h);
+            protected.hash(h);
+        } else {
+            false.hash(h);
+            self.amount.hash(h);
+        }
+        self.controller.hash(h);
+        self.colors.hash(h);
+        self.from.hash(h);
+    }
+}
+
 impl<L: Layout> DamageEffect<L> {
+    const USED_UP_BIT: u8 = 0x80;
+
+    /// Builds a `DamageEffect` for `part` (0..127) with no `used_up` flag and no `protected`
+    /// permanent.
+    pub const fn new(
+        face: FaceIx,
+        ability: Option<FaceAbility>,
+        part: u8,
+        amount: u16,
+        controller: Seat,
+        colors: ColorChanges,
+    ) -> Self {
+        debug_assert!(part < Self::USED_UP_BIT);
+        Self {
+            face,
+            ability,
+            part_and_used: part,
+            amount,
+            protected_slot: None,
+            controller,
+            colors,
+            from: None,
+        }
+    }
+
+    /// Place among [`vellum_card::Effect::ReplaceDamage`] instructions on the source ability.
+    #[inline]
+    pub const fn part(self) -> u8 {
+        self.part_and_used & !Self::USED_UP_BIT
+    }
+
+    /// Whether `amount` is what is left of a [`vellum_card::Rewrite::RedirectNext`], which damage
+    /// uses up.
+    #[inline]
+    pub const fn is_used_up(self) -> bool {
+        self.part_and_used & Self::USED_UP_BIT != 0
+    }
+
+    /// Sets the color words of this effect.
+    #[inline]
+    #[must_use]
+    pub const fn with_colors(mut self, colors: ColorChanges) -> Self {
+        self.colors = colors;
+        self
+    }
+
+    /// Sets the chosen source of damage for this effect.
+    #[inline]
+    #[must_use]
+    pub const fn with_from(mut self, from: Option<ObjectRef<L>>) -> Self {
+        self.from = from;
+        self
+    }
+
+    /// Marks this effect as a consumable [`vellum_card::Rewrite::RedirectNext`].
+    #[inline]
+    #[must_use]
+    pub const fn with_used_up(mut self) -> Self {
+        self.part_and_used |= Self::USED_UP_BIT;
+        self
+    }
+
+    /// The permanent whose damage is redirected (see CR 614.9), for
+    /// [`vellum_card::Rewrite::RedirectAllFrom`].
+    #[inline]
+    pub fn protected(self) -> Option<ObjectRef<L>> {
+        self.protected_slot.map(|slot| ObjectRef {
+            slot,
+            incarnation: self.amount,
+        })
+    }
+
+    /// Sets the permanent whose damage is redirected by [`vellum_card::Rewrite::RedirectAllFrom`].
+    #[inline]
+    #[must_use]
+    pub fn with_protected(mut self, protected: ObjectRef<L>) -> Self {
+        self.protected_slot = Some(protected.slot);
+        self.amount = protected.incarnation;
+        self
+    }
+
     pub(super) fn relayout<M: Layout>(self) -> DamageEffect<M> {
         DamageEffect {
             face: self.face,
             ability: self.ability,
-            part: self.part,
+            part_and_used: self.part_and_used,
             amount: self.amount,
-            used_up: self.used_up,
+            protected_slot: self.protected_slot.map(slot),
             controller: self.controller,
             colors: self.colors,
             from: self.from.map(|from| ObjectRef {

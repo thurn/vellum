@@ -143,6 +143,20 @@ impl Effect {
                 rewrite: crate::Rewrite::RedirectNext { to, .. },
                 ..
             } => tone_if(is_target_recipient(to, target), TargetTone::Harmful),
+            Effect::ReplaceDamage {
+                matching,
+                rewrite: crate::Rewrite::RedirectAllFrom { to },
+                ..
+            } => {
+                let from_tone = match matching.to {
+                    Some(from) => {
+                        tone_if(is_target_recipient(from, target), TargetTone::Beneficial)
+                    }
+                    None => ToneAcc::None,
+                };
+                let to_tone = tone_if(is_target_obj(to, target), TargetTone::Harmful);
+                from_tone.merge(to_tone)
+            }
             Effect::PreventDamage {
                 to,
                 prevention,

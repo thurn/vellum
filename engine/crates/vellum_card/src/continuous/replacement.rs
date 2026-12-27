@@ -539,6 +539,13 @@ pub enum Rewrite {
         to: Recipients,
         choose_source: bool,
     },
+    /// Deals all of the damage to `to` instead ([CR 614.9]), of a resolved
+    /// [`crate::Effect::ReplaceDamage`] that lasts this turn. The controller chooses the
+    /// source as the effect begins. The same source deals the damage. Once `to` has left or is
+    /// no creature, planeswalker, or battle, the effect does nothing. Kor Dirge.
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    RedirectAllFrom { to: Objects },
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player

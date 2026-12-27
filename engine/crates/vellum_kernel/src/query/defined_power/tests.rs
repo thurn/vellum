@@ -160,8 +160,11 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::AllCounters(&Objects::AttachedTo), None),
         (Amount::ColorsOf(Objects::AttachedTo), None),
         (Amount::Times(2, &SPEED), None),
-        (Amount::Counters(Objects::This, CounterKind::PlusOne), None),
-        (Amount::Sum(&CARDS, &COUNTERS), None),
+        (
+            Amount::Counters(Objects::This, CounterKind::PlusOne),
+            Some(0),
+        ),
+        (Amount::Sum(&CARDS, &COUNTERS), Some(7)),
     ];
     let deck: &[(u8, &str)] = &[(60, "Test Huge Power")];
     let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [deck, deck]).unwrap();
@@ -320,4 +323,24 @@ fn your_life_minus_the_highest_among_opponents_may_be_negative() {
             "the other player reads the difference the other way round"
         );
     }
+}
+
+/// A characteristic-defining ability that reads its own counters (`Amount::Counters(Objects::This,
+/// _)`) gives 0 where the card has none, and the counters it has in exile.
+#[test]
+fn defined_power_reads_own_counters_off_the_battlefield() {
+    const TIME: Amount = Amount::Counters(Objects::This, CounterKind::Time);
+    let card = creature_with_power(&TIME);
+    let table: &'static CardTable =
+        Box::leak(Box::new(CardTable::new(Box::leak(Box::new([card])))));
+    let deck: &[(u8, &str)] = &[(60, card.name)];
+    let t = GameTable::new(Format::CONSTRUCTED, table, [deck, deck]).unwrap();
+    let mut s = State::<Small>::new(&t, 1, Profile::EXACT).unwrap().widen();
+    let slot = s.library(Seat::P0)[0];
+    assert_eq!(s.power(&t, slot), 0);
+    s.board().place(slot, Zone::Exile).unwrap();
+    assert_eq!(s.power(&t, slot), 0);
+    let exiled = s.current(s.object_ref(slot)).unwrap();
+    s.add_counters(exiled, CounterKind::Time, 3, false).unwrap();
+    assert_eq!(s.power(&t, slot), 3);
 }

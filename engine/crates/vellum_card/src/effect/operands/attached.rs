@@ -36,6 +36,16 @@ pub(super) const fn replaced_damage<'a>(
 ) -> Operands<'a> {
     let dealt = if let Rewrite::RedirectNext { to, .. } = rewrite {
         to.operands()
+    } else if let Rewrite::RedirectAllFrom { to } = rewrite {
+        let base = if let Some(Recipients::Permanents(from)) = &matching.to {
+            Operands::of_objects(from)
+        } else {
+            Operands::NONE
+        };
+        Operands {
+            to: Some(to),
+            ..base
+        }
     } else if let Some(
         Recipients::Players(players)
         | Recipients::Both(players, _)

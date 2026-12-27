@@ -199,7 +199,7 @@ fn redirects_a_chosen_source(instruction: &Effect) -> bool {
             rewrite: vellum_card::Rewrite::RedirectNext {
                 choose_source: true,
                 ..
-            },
+            } | vellum_card::Rewrite::RedirectAllFrom { .. },
             ..
         }
     )
@@ -344,7 +344,10 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
         } else if let Effect::ReplaceDamage {
-            rewrite: vellum_card::Rewrite::DealtTo(_) | vellum_card::Rewrite::RedirectNext { .. },
+            rewrite:
+                vellum_card::Rewrite::DealtTo(_)
+                | vellum_card::Rewrite::RedirectNext { .. }
+                | vellum_card::Rewrite::RedirectAllFrom { .. },
             ..
         } = instruction
         {

@@ -19,7 +19,7 @@ use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Recipient;
-use crate::state::{Continuous, DamageEffect, DamageEffectAt, State, Subject};
+use crate::state::{Continuous, DamageEffectAt, State, Subject};
 use crate::table::{Capability, GameTable};
 
 /// Starts the redirection of the next `amount` damage about `matching` to the one permanent or
@@ -56,12 +56,7 @@ pub(super) fn instruction<L: Layout>(
     let (stored, duration) = stored(run, matching, duration, amount);
     let (game, resolution) = run.resolving();
     let colors: ColorChanges = resolution.words(game).color_changes();
-    let effect = DamageEffect {
-        colors,
-        from,
-        used_up: true,
-        ..stored
-    };
+    let effect = stored.with_colors(colors).with_from(from).with_used_up();
     continuous::start(game, resolution, Continuous::DamageTo(to, effect), duration)?;
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }

@@ -26,6 +26,7 @@ pub(crate) mod lasting;
 mod may_prevent;
 mod modifiers;
 mod prevented;
+mod redirect_all;
 mod redirect_next;
 mod remaining;
 mod shields;

@@ -11,7 +11,9 @@ use vellum_card::{
 use vellum_kernel::filter::Evaluate as _;
 
 use super::modifiers::redirected_to;
-use super::{Candidate, Change, Damage, Key, ability_of, accepts_source, redirect_next, shown};
+use super::{
+    Candidate, Change, Damage, Key, ability_of, accepts_source, redirect_all, redirect_next, shown,
+};
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -39,6 +41,9 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     if let Rewrite::DealtTo(to) = rewrite {
         return Ok(redirection(run, matching, to, duration)?);
+    }
+    if let Rewrite::RedirectAllFrom { to } = rewrite {
+        return redirect_all::instruction(run, matching, to, duration);
     }
     if let Rewrite::RedirectNext {
         amount,
@@ -74,10 +79,7 @@ pub(crate) fn instruction<L: Layout>(
     let (stored, duration) = stored(run, matching, duration, plus);
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let effect = DamageEffect {
-            colors: resolution.words(game).color_changes(),
-            ..stored
-        };
+        let effect = stored.with_colors(resolution.words(game).color_changes());
         continuous::start(
             game,
             resolution,
@@ -102,16 +104,7 @@ pub(super) fn stored<L: Layout>(
     let part = ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.damage_change_part(matching))
         .expect("the instruction is in the ability it came from");
-    let effect = DamageEffect {
-        face,
-        ability,
-        part,
-        amount,
-        used_up: false,
-        controller,
-        colors: ColorChanges::NONE,
-        from: None,
-    };
+    let effect = DamageEffect::new(face, ability, part, amount, controller, ColorChanges::NONE);
     (effect, continuous::lasting(duration, controller))
 }
 
@@ -134,10 +127,7 @@ fn redirection<L: Layout>(
     }
     let (stored, duration) = stored(run, matching, duration, 0);
     let (game, resolution) = run.resolving();
-    let effect = DamageEffect {
-        colors: resolution.words(game).color_changes(),
-        ..stored
-    };
+    let effect = stored.with_colors(resolution.words(game).color_changes());
     let chosen = game.state.object_ref(chosen);
     continuous::start(
         game,
@@ -164,7 +154,7 @@ pub(super) fn candidates<L: Layout>(
 ) -> Result<(), Full> {
     for at in s.damage_effects() {
         let found = ability_of(t, at.source, at.effect.face, at.effect.ability)
-            .and_then(|ability| ability.damage_change_at(at.effect.part));
+            .and_then(|ability| ability.damage_change_at(at.effect.part()));
         let Some((matching, rewrite)) = found else {
             continue;
         };
@@ -173,6 +163,12 @@ pub(super) fn candidates<L: Layout>(
             Rewrite::Plus(n) => Change::Plus(u32::from(n)),
             Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.amount)),
             Rewrite::DealtTo(_) => Change::RedirectToChosen,
+            Rewrite::RedirectAllFrom { .. } => {
+                if let Some(candidate) = redirect_all::candidate(s, t, &at, p)? {
+                    add(candidate)?;
+                }
+                continue;
+            }
             Rewrite::RedirectNext { .. } => {
                 if at.effect.from.is_none_or(|from| from == p.source)
                     && accepts(s, t, &at, (matching, true), p)
