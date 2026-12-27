@@ -71,6 +71,16 @@ def test_legendary_given_name_before_a_hyphenated_name_can_stand_alone() -> None
     assert not render_diff.compare(name, [Face(name, oracle[0].text)], rendered).matches
 
 
+def test_legendary_planeswalker_first_name_can_stand_alone() -> None:
+    name = "Kara Smith"
+    full = "Kara Smith deals 1 damage to any target."
+    rendered = [Face(name, "Kara deals 1 damage to any target.")]
+    walker = [Face(name, full, legendary=True, planeswalker=True)]
+    assert render_diff.compare(name, walker, rendered).matches
+    creature = [Face(name, full, legendary=True)]
+    assert not render_diff.compare(name, creature, rendered).matches
+
+
 def test_unify_punctuation_writes_minus_signs_quotes_and_em_dashes_plainly() -> None:
     text = "−3: You get an emblem with “Draw.”\nEvoke — Exile"
     assert render_diff.unify_punctuation(text, PLAIN) == (

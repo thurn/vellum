@@ -79,6 +79,7 @@ class Face:
     # Whether it is an instant or a sorcery, by its Oracle type line.
     spell: bool = False
     legendary: bool = False
+    planeswalker: bool = False
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,7 @@ def context_of(
     spell: bool = False,
     *,
     legendary: bool = False,
+    planeswalker: bool = False,
 ) -> Context:
     """Collect the full names and abbreviated self-references used in Oracle text."""
     names: set[str] = set()
@@ -107,6 +109,9 @@ def context_of(
         # "Riku of Many Paths", and a given name before a hyphenated one, "Altaïr Ibn-La'Ahad".
         elif legendary and (short := re.match(r"(\S+) (?:the |of |\w+-)", name)):
             names.add(short[1])
+        # A planeswalker's first name, "Chandra" for "Chandra Nalaar". "The" is no name.
+        elif legendary and planeswalker and (first := name.split(" ")[0]) != "The":
+            names.add(first)
     return Context(tuple(sorted(names, key=len, reverse=True)), spell)
 
 
@@ -616,7 +621,11 @@ def compare(card_name: str, oracle: list[Face], rendered: list[Face]) -> Diff:
             pairs.append(("no rendered face", ""))
             continue
         context = context_of(
-            card_name, [f.name for f in oracle], face.spell, legendary=face.legendary
+            card_name,
+            [f.name for f in oracle],
+            face.spell,
+            legendary=face.legendary,
+            planeswalker=face.planeswalker,
         )
         a = normalize(face.text, context, compared=True).split("\n")
         b = normalize(by_name[face.name], context, compared=True).split("\n")
@@ -646,6 +655,9 @@ def oracle_faces(record: Json) -> list[Face]:
             str(f.get("oracle_text", "")),
             bool(re.search(r"\b(?:Instant|Sorcery)\b", str(f.get("type_line", "")))),
             legendary=bool(re.search(r"\bLegendary\b", str(f.get("type_line", "")))),
+            planeswalker=bool(
+                re.search(r"\bPlaneswalker\b", str(f.get("type_line", "")))
+            ),
         )
         for f in cast(list[Json], record["faces"])
     ]
