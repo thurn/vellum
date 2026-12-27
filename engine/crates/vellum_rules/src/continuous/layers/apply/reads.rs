@@ -66,7 +66,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // The X an X/X token remembers, which no layer changes.
             Amount::Fixed(_)
             | Amount::X
-            | Amount::ManaValue(Objects::Those | Objects::ExiledWithThis)
+            | Amount::ManaValue(Objects::This | Objects::Those | Objects::ExiledWithThis)
             // The cards exiled with the permanent, which no layer changes. What a power defined
             // by one of those cards counts is settled before layer 7a, where this is read.
             | Amount::Power(

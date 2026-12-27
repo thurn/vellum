@@ -45,6 +45,14 @@ pub(super) fn defined<L: Layout>(
         Amount::ManaValue(Objects::Those) => {
             usize::try_from(s.mana_value(t, read_member(member))).map_err(|_| Full::here())?
         }
+        // "X is this Equipment's mana value": of the permanent with the ability, not of the one it is
+        // attached to.
+        Amount::ManaValue(Objects::This) => {
+            let Some(at) = by.at else {
+                unreachable!("the card table refuses an emblem's ability that reads a mana value");
+            };
+            usize::try_from(s.mana_value(t, s.battlefield()[at])).map_err(|_| Full::here())?
+        }
         // "The total power of the exiled cards used to craft it" (see CR 702.167c), "the exiled
         // creature card's toughness" (see CR 607.2a). A card there whose own ability defines its
         // power counts what the layers so far have left.

@@ -115,6 +115,49 @@ fn a_chancellor_reveals_itself_for_a_delayed_ability() {
     );
 }
 
+/// Chancellor of the Annex's "when each opponent casts their first spell of the game", an ability
+/// for each opponent. Made at another time, the same ability waits for a next spell.
+#[test]
+fn a_chancellor_waits_for_each_opponents_first_spell() {
+    use crate::effect::build::{counter, delay_about, that_player, unless_pays};
+    use crate::filter::Filter;
+    use crate::mana::ManaCost;
+    static DELAY: Effect = delay_about(1, Players::EachOpponent);
+    static ACTION: Effect = sequence(&[reveal(this()), DELAY]);
+    static CASTS: Trigger = Trigger::casts(Players::ThatPlayer, Filter::Any).next();
+    static COUNTER: Effect = unless_pays(
+        &counter(Objects::TriggeredOn),
+        that_player(),
+        ManaCost::generic(1),
+    );
+    const DELAYED: Ability = Ability::triggered(&CASTS).effect(&COUNTER);
+    static CHANCELLOR: CardDef = one_face(
+        "Chancellor of the Annex",
+        &[Face::EMPTY.types(Types::CREATURE).abilities(&[
+            Ability::opening_hand(&OpeningHand {
+                only_if: None,
+                action: &ACTION,
+            }),
+            DELAYED,
+        ])],
+    );
+    static SPELL: CardDef = one_face(
+        "Test Spell",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&DELAY), DELAYED])],
+    );
+    assert_eq!(
+        render(&CHANCELLOR),
+        "You may reveal this card from your opening hand. If you do, when each opponent casts \
+         their first spell of the game, counter that spell unless that player pays {1}."
+    );
+    assert_eq!(
+        render(&SPELL),
+        "When each opponent next casts a spell, counter that spell unless that player pays {1}."
+    );
+}
+
 /// The Leylines' "If a card would be put into an opponent's graveyard from anywhere, exile it
 /// instead."
 #[test]

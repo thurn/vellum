@@ -247,8 +247,10 @@ fn departed_x<L: Layout>(run: &mut Run<'_, '_, L>, object: ObjectRef<L>) -> Opti
 ///
 /// An ability about `player` ([`vellum_card::effect::build::grant_trigger_about`]) carries that
 /// player, fixed now. An illegal target names no player, so nothing is created (see CR 608.2b).
-/// One for that player's next step ([`vellum_card::effect::build::delay_about`]) has no duration,
-/// and [`fire_step`] ends it as it triggers.
+/// One for that player's next step or spell ([`vellum_card::effect::build::delay_about`]) has no
+/// duration, and [`fire_step`] or `trigger::delayed` ends it as it triggers. Several players each
+/// get an ability of their own, so "when each opponent casts their first spell of the game"
+/// triggers once for each.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [`Trigger::with_the_chosen_name`]: vellum_card::Trigger::with_the_chosen_name

@@ -50,7 +50,8 @@ impl Ability {
     }
 
     /// "Equip—[cost]" where the cost has parts that are not mana, as "Equip—Pay 3 life." does
-    /// ([CR 702.6a]).
+    /// ([CR 702.6a]). "Equip {X}, where X is its mana value" is the part
+    /// [`crate::CostPart::GenericMana`] of [`crate::Amount::ManaValue`] of [`Objects::This`].
     ///
     /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
     pub const fn equip_for(cost: Cost) -> Ability {

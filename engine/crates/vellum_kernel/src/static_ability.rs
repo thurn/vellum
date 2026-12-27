@@ -289,7 +289,7 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
-/// permanent itself or on its host, what a host is, its controller's speed and the dungeons its
+/// permanent itself or on its host, its own mana value, what a host is, its controller's speed and the dungeons its
 /// controller has completed are read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
@@ -301,6 +301,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
             node,
             vellum_card::Node::Amount(
                 Amount::Counters(Objects::This, _)
+                    | Amount::ManaValue(Objects::This)
                     | Amount::AllCounters(_)
                     | Amount::ColorsOf(_)
                     | Amount::ChosenColorsOf(_)
@@ -446,11 +447,12 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // "+X/+0, where X is your speed".
         // Nor does a layer complete a dungeon, and completing one marks the results stale
         // ([`State::complete_dungeon`](crate::State::complete_dungeon)).
-        // Of each permanent the ability affects, no layer changes its mana value, and layer 4
-        // has settled its creature types. Layers 2 and 4 have settled the creatures the
+        // No layer changes the mana value of the permanent with the ability, as in "Equipped creature
+        // gets +X/+0, where X is this Equipment's mana value", or of each permanent the ability
+        // affects, and layer 4 has settled the creature types of those. Layers 2 and 4 have settled the creatures the
         // controller's party counts too: Ravager's Mace's "+1/+0 for each creature in your party".
         Amount::Fixed(_)
-        | Amount::ManaValue(Objects::Those | Objects::ExiledWithThis)
+        | Amount::ManaValue(Objects::This | Objects::Those | Objects::ExiledWithThis)
         | Amount::CreatureTypesOf(Objects::Those)
         // Each attack marks the results stale (`State::count_attack`).
         | Amount::AttacksThisTurn(Objects::Those)

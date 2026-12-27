@@ -1,10 +1,10 @@
 //! A delayed triggered ability with a stated duration about one player its spell chose
 //! ([`vellum_card::effect::build::grant_trigger_about`]), and one on that player's next end step
-//! ([`vellum_card::effect::build::delay_about`]).
+//! or next spell ([`vellum_card::effect::build::delay_about`]).
 
-use vellum_engine::{DecisionKind, TurnStep, Zone};
+use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::tokens::TREASURE_TOKEN;
 use crate::{names, props};
@@ -198,6 +198,70 @@ const ONE_OPPONENTS_END_STEP: &[Scenario] =
             ]),
     ];
 
+const CHANCELLOR: &str = names::CHANCELLOR_OF_THE_ANNEX;
+const HOLE: &str = props::ARTIFACT.card;
+
+/// An opening hand of spells that cost {W} and lands.
+const SPELLS: &[&str] = &[
+    HOLE, HOLE, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+];
+
+const fn keep(player: Seat) -> Action {
+    Action::answer(player, DecisionKind::KeepOrMulligan, Pick::Keep)
+}
+
+/// "When each opponent casts their first spell of the game": an ability made before the first turn
+/// for each opponent, each of which triggers once.
+const EACH_OPPONENTS_FIRST_SPELL: &[Scenario] = &[Scenario::new(
+    "a revealed Chancellor of the Annex counters the first spell of each of two opponents",
+)
+.seats(3)
+.format(GameFormat::Commander)
+.pregame(P0)
+.command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+.command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+.command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+.interaction(&[
+    names::ADELINE_RESPLENDENT_CATHAR,
+    names::URZA_LORD_HIGH_ARTIFICER,
+    names::REKI_THE_HISTORY_OF_KAMIGAWA,
+])
+.library(
+    P0,
+    &[
+        CHANCELLOR, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+    ],
+)
+.library(P1, SPELLS)
+.library(P2, SPELLS)
+.actions(&[
+    keep(P0),
+    keep(P1),
+    keep(P2),
+    Player(P0).picks_up_to(CHANCELLOR),
+    advance_to(1, TurnStep::PrecombatMain),
+    Player(P0).plays(PLAINS),
+    advance_to(2, TurnStep::PrecombatMain),
+    Player(P1).plays(PLAINS),
+    Player(P1).casts(HOLE),
+    stack(2),
+    Resolve,
+    Player(P1).has(Zone::Graveyard, HOLE, 1),
+    advance_to(3, TurnStep::PrecombatMain),
+    Player(P2).plays(PLAINS),
+    Player(P2).casts(HOLE),
+    stack(2),
+    Resolve,
+    Player(P2).has(Zone::Graveyard, HOLE, 1),
+    advance_to(4, TurnStep::PrecombatMain),
+    Player(P0).plays(PLAINS),
+    advance_to(5, TurnStep::PrecombatMain),
+    Player(P1).casts(HOLE),
+    stack(1),
+    Resolve,
+    Player(P1).controls(HOLE, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -205,4 +269,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (HEIST, ONE_OPPONENT),
     (FARAMIR, THEIR_END_STEP),
     (FARAMIR, ONE_OPPONENTS_END_STEP),
+    (CHANCELLOR, EACH_OPPONENTS_FIRST_SPELL),
 ];

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. It matches events for the delayed triggers `stack::delayed_triggers` owns.
 
-use vellum_card::{ChosenKind, Filter, Players, Subject, Trigger};
+use vellum_card::{ChosenKind, Filter, Players, Subject, Trigger, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -48,7 +48,8 @@ use crate::table::{Capability, GameTable};
 /// dealt: "exile that many cards". A permanent that left the battlefield and returned is a new
 /// object, so it is not watched (see CR 400.7). One about a
 /// carried player, "whenever a creature you control deals combat damage to that player this
-/// turn", matches only damage dealt to them, and is about the event's object and player. One about
+/// turn", matches only damage dealt to them, and is about the event's object and player. "When that
+/// player next casts a spell" matches only the spells they cast in the same way. One about
 /// the permanent that made it, "until your next turn, whenever a creature deals combat damage to
 /// [this]", matches only damage dealt to that object, and is about each source of it.
 ///
@@ -277,9 +278,11 @@ fn of_another<L: Layout>(
 
 /// Whether a granted ability ([`vellum_card::Effect::GrantTrigger`]) is about the player it
 /// carries: its trigger names "that player", whom the definition check lets no other granted
-/// ability do.
+/// ability do. It waits for damage dealt to them for a stated duration, or for the next spell they
+/// cast.
 const fn is_about_a_player(trigger: &Trigger) -> bool {
-    trigger.until.is_some() && matches!(trigger.whose, Players::ThatPlayer)
+    matches!(trigger.whose, Players::ThatPlayer)
+        && (trigger.until.is_some() || matches!(trigger.event, TriggerEvent::Casts))
 }
 
 /// Whether `e` is damage that `trigger` watches a carried object deal. Such an ability carries no
@@ -298,8 +301,8 @@ const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bo
 /// the object the ability carries, as "whenever that creature deals combat damage this turn"
 /// watches one creature. No subject filter reads a carried object, so once the source is that
 /// object the trigger accepts any subject. It is `None` too if `e` is damage dealt to anything
-/// but the player an ability is about ([`is_about_a_player`]); once it is dealt to that player,
-/// the trigger accepts any player. An ability about damage dealt to the permanent that made it is
+/// but the player an ability is about ([`is_about_a_player`]), or a spell cast by another player;
+/// once it is dealt to or cast by that player, the trigger accepts any player. An ability about damage dealt to the permanent that made it is
 /// matched the same way with that permanent, since a permanent that left and returned is a new
 /// object (see CR 400.7).
 ///
@@ -313,10 +316,13 @@ fn watching<L: Layout>(
 ) -> Option<Trigger> {
     let carried = waiting.info;
     if is_about_a_player(trigger) {
-        let &MatchedEvent::Damage {
+        let (&MatchedEvent::Damage {
             to: Recipient::Player(player),
             ..
-        } = e
+        }
+        | &MatchedEvent::Cast {
+            controller: player, ..
+        }) = e
         else {
             return None;
         };

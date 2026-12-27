@@ -59,10 +59,15 @@ impl Ctx {
             more => self.effect(&Effect::Sequence(more)),
         };
         // Before the first turn, a player's next upkeep or main phase is their first, as
-        // Devourer of Destiny's "at the beginning of your first upkeep" says.
+        // Devourer of Destiny's "at the beginning of your first upkeep" says, and so is the next
+        // spell they cast.
         let rest = sentences(&rest)
             .replace("your next first main phase", "your first main phase")
-            .replace("your next ", "your first ");
+            .replace("your next ", "your first ")
+            .replace(
+                " next casts a spell,",
+                " casts their first spell of the game,",
+            );
         format!("{action} If you do, {}", uncapitalized(&rest))
     }
 }

@@ -509,6 +509,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "When that player next casts a spell": the delayed-trigger store compares the caster with
+        // the one the ability carries.
+        Players::ThatPlayer
+            if trigger.event == TriggerEvent::Casts
+                && trigger.delayed
+                && trigger.until.is_none() =>
+        {
+            Ok(())
+        }
         // "When the chosen player loses the game": the player a permanent remembers choosing.
         Players::Chosen
             if kind == EventKind::PlayerLost

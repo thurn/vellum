@@ -534,3 +534,29 @@ fn an_x_the_text_defines_gives_way_to_the_mana_it_comes_to() {
         format!("{{2}}, {said}")
     );
 }
+
+/// Bludgeon Brawl gives an artifact "equip {X}", where X is that artifact's mana value. The mana it
+/// comes to takes the place of X once it is known.
+#[test]
+fn an_equip_cost_of_a_mana_value_says_what_x_is() {
+    use crate::{Cost, CostPart, Face, FaceIx, ManaCost, Objects, Types, Words};
+    static ABILITIES: [Ability; 1] = [Ability::equip_for(Cost::part(&CostPart::GenericMana(
+        &Amount::ManaValue(Objects::This),
+    )))];
+    static CARD: crate::CardDef = crate::prelude::card(
+        "Test Bludgeon",
+        &[Face::EMPTY.types(Types::ARTIFACT).abilities(&ABILITIES)],
+    );
+    assert_eq!(
+        render_ability(&ABILITIES[0]),
+        "Equip {X}. X is the mana value of this permanent."
+    );
+    for (mana, said) in [(0, "Equip {0}"), (3, "Equip {3}")] {
+        let mana = ManaCost::generic(mana);
+        let words = Words::NONE;
+        assert_eq!(
+            crate::render::render_activation_of(&CARD, FaceIx::FRONT, &ABILITIES[0], &words, mana),
+            said
+        );
+    }
+}

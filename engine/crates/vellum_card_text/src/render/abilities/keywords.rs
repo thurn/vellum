@@ -204,6 +204,20 @@ impl Ctx {
             }
             return Some(line);
         }
+        // "Equip {X}. X is this Equipment's mana value.", or "Equip {3}" once the mana it comes to is
+        // known.
+        if ability.equip_quality_filter() == Some(None)
+            && matches!(cost.parts(), [crate::CostPart::GenericMana(_)])
+        {
+            let mut line = format!("Equip {}", self.cost_text(cost));
+            let mut x = String::new();
+            self.define_cost_x(ability, &mut x);
+            if !x.is_empty() {
+                line.push('.');
+                line.push_str(&x);
+            }
+            return Some(line);
+        }
         // "Equip—Pay 3 life." (CR 702.6a), a cost that is not mana alone.
         if ability.equip_quality_filter() == Some(None) {
             let mut line = format!("Equip—{}.", self.cost_text(cost));

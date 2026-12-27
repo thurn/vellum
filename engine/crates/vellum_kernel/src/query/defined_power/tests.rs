@@ -144,8 +144,9 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         (Amount::Count(&EXILED), None),
         (Amount::Life(Players::EachOpponent), None),
         (Amount::Power(Objects::This), None),
-        // The layers read these three on a permanent, and nothing reads them elsewhere.
+        // The layers read these on a permanent, and nothing reads them elsewhere.
         (Amount::Speed(Players::You), None),
+        (Amount::ManaValue(Objects::This), None),
         (Amount::AllCounters(&Objects::AttachedTo), None),
         (Amount::ColorsOf(Objects::AttachedTo), None),
         (Amount::Times(2, &SPEED), None),

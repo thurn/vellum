@@ -685,21 +685,24 @@ const fn measured_damage(event: TriggerEvent) -> Checked {
     Ok(())
 }
 
-/// Whether `trigger` waits for "that player's next [step]"
+/// Whether `trigger` waits for "that player's next [step]" or for the next spell that player casts
 /// ([`crate::effect::build::delay_about`]), which happens once and needs no duration.
-const fn next_step_of_theirs(trigger: &crate::Trigger) -> bool {
-    matches!(trigger.event, TriggerEvent::Step(_))
+const fn next_of_theirs(trigger: &crate::Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::Step(_) | TriggerEvent::Casts)
+        // The ability carries the player, so it can carry no chosen value.
+        && !trigger.chosen_type
+        && trigger.alternative.is_none()
         && !trigger.next_turn
         && !trigger.exact_turn
         && !trigger.this_turn
 }
 
-/// Whether `ability` of `face` is a delayed ability with a duration, or one for the next step of
-/// a player ([`next_step_of_theirs`]), which
+/// Whether `ability` of `face` is a delayed ability with a duration, or one for the next step
+/// or the next spell of a player ([`next_of_theirs`]), which
 /// [`crate::Effect::GrantTrigger`] gives a player: one of the face's own, written with
 /// [`crate::Trigger::until`]. It is about a player the instruction names exactly when its
-/// trigger says "that player" (`about_a_player`), of damage dealt to a player: the matcher of
-/// delayed triggers compares no other event's player.
+/// trigger says "that player" (`about_a_player`). With a duration that is of damage dealt to a
+/// player: the matcher of delayed triggers compares no other event's player for one.
 pub(super) const fn granted(
     face: &crate::Face,
     ability: crate::AbilityIx,
@@ -709,7 +712,7 @@ pub(super) const fn granted(
         && matches!(
             face.abilities[ability.index()].trigger(),
             Some(t) if t.delayed
-                && (t.until.is_some() || (about_a_player && next_step_of_theirs(t)))
+                && (t.until.is_some() || (about_a_player && next_of_theirs(t)))
                 && about_a_player == matches!(t.whose, crate::Players::ThatPlayer)
                 && (!about_a_player
                     || t.until.is_none()

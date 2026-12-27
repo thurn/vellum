@@ -92,12 +92,39 @@ impl Ctx {
         player: Option<Players>,
     ) -> Vec<String> {
         let mut clauses = self.granted_trigger(ability);
+        if let Some(player) = player
+            && self.waits_for_a_cast(ability)
+            && let Some(first) = clauses.first_mut()
+        {
+            // "When each opponent next casts a spell": an ability for each of them.
+            let each = matches!(player, Players::EachOpponent | Players::EachPlayer);
+            let who = if each {
+                self.player(player)
+            } else {
+                "that player".to_owned()
+            };
+            *first = first.replacen(
+                "whenever that player casts ",
+                &format!("when {who} next casts "),
+                1,
+            );
+            if each {
+                return clauses;
+            }
+        }
         // "Choose an opponent. At the beginning of that player's next end step, ...": the
         // instruction before chose them.
         if let Some(player) = player.filter(|&player| player != Players::Chosen) {
             clauses.insert(0, format!("choose {}", self.player(player)));
         }
         clauses
+    }
+
+    /// Whether the face's `ability` waits for the next spell that a player casts.
+    fn waits_for_a_cast(&self, ability: AbilityIx) -> bool {
+        (self.face)
+            .and_then(|face| face.abilities.get(ability.index())?.trigger())
+            .is_some_and(|t| t.event == TriggerEvent::Casts && t.until.is_none())
     }
 
     /// [`Ctx::grant_trigger`] without the player it is about.

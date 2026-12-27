@@ -582,7 +582,7 @@ pub const fn grant_trigger(ability: u8) -> Effect {
 /// [`grant_trigger`] of an ability about `player`, fixed as the instruction resolves: "Choose
 /// target opponent. Whenever a creature you control deals combat damage to that player this
 /// turn, create a tapped Treasure token." (Great Train Heist). The trigger is on damage dealt to
-/// a player ([`crate::DealtTo::Player`]), or on that player's next step ([`delay_about`]), and its [`crate::Trigger::whose`] is
+/// a player ([`crate::DealtTo::Player`]), or on that player's next step or spell ([`delay_about`]), and its [`crate::Trigger::whose`] is
 /// [`Players::ThatPlayer`]. If the player was a target that has become illegal, nothing is
 /// granted ([CR 608.2b]): "Illegal targets, if any, won't be affected by parts of a resolving
 /// spell's effect for which they're illegal."
@@ -600,6 +600,12 @@ pub const fn grant_trigger_about(ability: u8, player: Players) -> Effect {
 /// is `Trigger::step(step, Players::ThatPlayer).next()`, so it triggers once ([CR 603.7b]), in the
 /// next such step of that player's turns, and its effect names them as [`Players::ThatPlayer`].
 /// Faramir, Prince of Ithilien.
+///
+/// Also "when that player next casts a spell, [effect]", whose trigger is
+/// `Trigger::casts(Players::ThatPlayer, filter).next()`. With several players the instruction makes
+/// an ability for each, and each triggers once. So made before the first turn of
+/// [`Players::EachOpponent`], it is "when each opponent casts their first spell of the game".
+/// Chancellor of the Annex.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 pub const fn delay_about(ability: u8, player: Players) -> Effect {
