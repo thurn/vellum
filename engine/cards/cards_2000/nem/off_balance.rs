@@ -30,3 +30,35 @@ pub static CARD: CardDef = Printed::OffBalance
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    /// Each scenario leaves one creature that could attack or block, and Off Balance stops it.
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("the targeted creature can't attack")
+            .battlefield(P0, &[Prop::GreenCreature, Card::Plains])
+            .hand(P0, &[Card::OffBalance])
+            .actions(&[
+                ME.casts(Card::OffBalance),
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
+        Scenario::new("the targeted creature can't block")
+            .battlefield(P0, &[Prop::GreenCreature, Card::Plains])
+            .hand(P0, &[Card::OffBalance])
+            .battlefield(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.casts(Card::OffBalance),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::GreenCreature),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+            ]),
+    ];
+}
