@@ -26,6 +26,9 @@ pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
 /// The mark the table draws for `marked` while the payment is `shown`.
 fn look(shown: Shown, marked: Marked) -> Option<Mark> {
     match (marked.mark, shown.suggesting) {
+        // A creature picked for crew stays upright until Submit. The tap then comes
+        // from the game for both seats (E5Hzcz9AWLk 50:39.5–50:40.5).
+        (Mark::Paying, _) if shown.prompt.is(Purpose::Crew) => Some(Mark::Selected),
         (Mark::Suggested, false) => Some(Mark::Eligible),
         (Mark::Eligible, true) => None,
         (mark, _) => Some(mark),
@@ -36,14 +39,17 @@ mod view;
 
 prompt_feature!(Pay, view::view, own);
 
-/// Mana and crew name the full cost in the title. Append what remains once a
-/// selection changes the amount. A waterbend title names what remains itself, as Arena's does
-/// (`Z7v8MeRXmR0` 6:40.0). Other payments always show the amount.
+/// For crew, Submit counts the picked power while the instruction stays fixed
+/// (4KQXE9AfCUs 27:44). Waterbend updates the title itself (Z7v8MeRXmR0 6:40).
+/// A mana payment needs a remainder only once a pick changes the amount.
 pub(super) fn shows_remaining(
     prompt: &vellum_protocol::prompt::PromptView,
     cost: &vellum_messages::Msg,
     left: &vellum_messages::Msg,
 ) -> bool {
-    !prompt.is(Purpose::Waterbend)
-        && (left != cost || !(prompt.is(Purpose::Mana) || prompt.is(Purpose::Crew)))
+    match prompt.purpose {
+        Purpose::Crew | Purpose::Waterbend => false,
+        Purpose::Mana => left != cost,
+        _ => true,
+    }
 }

@@ -1447,6 +1447,13 @@
       "where": ["2 stack items"]
     },
     {
+      "name": "choice-energy-attack",
+      "board": "choice-energy-attack",
+      "until": "first yesNo decision for seat 0",
+      "where": ["prompt pay-counters"],
+      "clicks": ["press option 0"]
+    },
+    {
       "name": "choice-energy-payment",
       "board": "choice-energy-payment",
       "until": "first mode decision for seat 0",
@@ -1611,6 +1618,13 @@
       "board": "attack-token",
       "until": "first attackTarget decision for seat 0",
       "where": ["resolving Adeline, Resplendent Cathar"]
+    },
+    {
+      "name": "crew-freighter",
+      "board": "crew-freighter",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt crew"],
+      "clicks": ["Llanowar Elves", "Veteran Motorist", "press confirm"]
     },
     {
       "name": "crew",

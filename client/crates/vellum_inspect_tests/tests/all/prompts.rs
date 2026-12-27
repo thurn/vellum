@@ -59,6 +59,35 @@ fn payments_show_remaining_cost_when_it_adds_to_the_instruction() {
         .find("text \"Tap any number of other creatures you control with total power 5 or more.\"");
 }
 
+/// The layout checks cannot tell a creature selected for crew from one already
+/// turned sideways to pay. Only submitting the picks should tap the creatures.
+#[test]
+fn crew_keeps_picks_upright_and_counts_their_power_on_submit() {
+    use kit_frame::frame::StateBits;
+
+    for layout in [SizeClass::Regular, SizeClass::Compact] {
+        let mut page = Page::fixture("crew-freighter", Side::YOU, layout);
+        hold(&mut page, 2, SETTLE_MS);
+        page.find("button \"Cancel\"");
+        for (pick, power, selected) in [
+            (None, 0, 0),
+            (Some("Llanowar Elves"), 1, 1),
+            (Some("Veteran Motorist"), 4, 2),
+        ] {
+            if let Some(name) = pick {
+                page.press(&format!("card \"{name}\""));
+                page.step(Duration::from_millis(SETTLE_MS));
+            }
+            page.find("text \"Tap any number of other creatures you control with total power 2 or more.\"");
+            let submit = page.find(&format!("button \"Submit {power}\""));
+            assert_eq!(submit.states().has(StateBits::DISABLED), power < 2);
+            assert_eq!(marked(&page, Mark::Selected).len(), selected);
+            assert!(marked(&page, Mark::Paying).is_empty());
+        }
+        page.press("button \"Submit 4\"");
+    }
+}
+
 #[test]
 fn hovering_auto_pay_marks_what_it_would_tap_and_moving_off_takes_the_marks_back() {
     let mut page = at("pay-default", 2, SETTLE_MS);

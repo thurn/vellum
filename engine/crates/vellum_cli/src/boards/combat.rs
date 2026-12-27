@@ -4,15 +4,15 @@ use vellum_card_names::names::{
     ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES, BEZA_THE_BOUNDING_SPRING,
     CAUSTIC_BRONCO, COUNTERSPELL, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER,
     GEIST_OF_THE_MOORS, GRIZZLY_BEARS, INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR,
-    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES,
+    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, LLANOWAR_ELVES,
     MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS,
-    POLLUTED_DELTA, SEACHROME_COAST, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY,
-    SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, TRINKET_MAGE,
-    TUNDRA, WETLAND_SAMBAR,
+    POLLUTED_DELTA, RENEGADE_FREIGHTER, SEACHROME_COAST, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER,
+    STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
+    THE_WANDERING_EMPEROR, THRIVING_RHINO, TRINKET_MAGE, TUNDRA, VETERAN_MOTORIST, WETLAND_SAMBAR,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, Counters, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{INSECT_TOKEN, ISLAND_, LANDS, PLAINS_, cast_with_option, choose};
 
@@ -384,6 +384,42 @@ pub(super) const COMBAT: &[Scenario] = &[
             DecisionKind::Attacker,
             ADELINE_RESPLENDENT_CATHAR,
         )]),
+    // The attacker can pay two energy. The other badge stays at four throughout.
+    Scenario::new("choice-energy-attack")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[THRIVING_RHINO])
+        .player_counters(
+            P0,
+            &[Counters {
+                kind: CounterKind::Energy,
+                count: 3,
+            }],
+        )
+        .player_counters(
+            P1,
+            &[Counters {
+                kind: CounterKind::Energy,
+                count: 4,
+            }],
+        )
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[choose(P0, DecisionKind::Attacker, THRIVING_RHINO)]),
+    // One power is short of crew 2. The summoning-sick Motorist takes the total to four
+    // and puts its own trigger above the crew ability.
+    Scenario::new("crew-freighter")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(RENEGADE_FREIGHTER),
+                Permanent::new(LLANOWAR_ELVES),
+                Permanent::new(VETERAN_MOTORIST).sick(),
+            ],
+        )
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::activate(P0, RENEGADE_FREIGHTER, 1)]),
     // Swift Reconfiguration makes Jace, Vryn's Prodigy a Vehicle with crew 5, which three
     // creatures of power 2, 2 and 3 may crew. The fixture shows the second pick after
     // Snapcaster Mage is tapped.
