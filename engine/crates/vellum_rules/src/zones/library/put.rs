@@ -233,7 +233,9 @@ pub(super) fn choose_from_look<L: Layout>(
             }
         })?
     };
-    place_chosen_from_look(game, resolution, player, taken, rest_place, choose, may_enter)
+    place_chosen_from_look(
+        game, resolution, player, taken, rest_place, choose, may_enter,
+    )
 }
 
 /// Puts the cards chosen in [`choose_from_look`] into their destination and returns the ones
