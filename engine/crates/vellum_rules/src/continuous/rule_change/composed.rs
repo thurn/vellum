@@ -138,6 +138,7 @@ pub(super) fn accepts_composed(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

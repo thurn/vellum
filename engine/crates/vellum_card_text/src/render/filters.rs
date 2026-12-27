@@ -36,7 +36,7 @@ mod target;
 mod targets;
 mod zone;
 pub(super) use card_types::{is_bare_subject, names_noncreatures, need_not_be_creature};
-pub(super) use target::enters_counting;
+pub(super) use target::{enters_counting, on_battlefield_or_exiled};
 use zone::in_stack;
 pub(super) use zone::zone_of;
 
@@ -512,7 +512,9 @@ impl Ctx {
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
-            Filter::Warped | Filter::Foretold | Filter::WasKicked => keyword::done(noun, filter),
+            Filter::Warped | Filter::Foretold | Filter::Suspended | Filter::WasKicked => {
+                keyword::done(noun, filter);
+            }
             Filter::HasCycling | Filter::HasAwaken => keyword::has(noun, filter, kind),
             Filter::HasWarp | Filter::HasForetell | Filter::HasFreerunning | Filter::HasMutate => {
                 keyword::has(noun, filter, kind);

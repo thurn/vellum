@@ -503,6 +503,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

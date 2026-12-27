@@ -512,8 +512,7 @@ impl Ctx {
             return self.put_counters(kind, n, chosen);
         }
         if let CostAction::RemoveCounter(kind) = action {
-            let counters = self.counters_among(kind, chosen)?;
-            return Some(format!("remove {counters} you control"));
+            return Some(format!("remove {}", self.counters_among(kind, chosen)?));
         }
         if action == CostAction::Process {
             return exiles::process(chosen);
@@ -644,8 +643,8 @@ impl Ctx {
         Some(format!("put {counters} on {things} you control"))
     }
 
-    /// "two +1/+1 counters from among artifacts", or with no kind "six counters from among
-    /// creatures".
+    /// "a +1/+1 counter from a creature you control", "two +1/+1 counters from among artifacts you
+    /// control", or with no kind "six counters from among creatures you control".
     fn counters_among(&mut self, kind: Option<CounterKind>, chosen: Chosen) -> Option<String> {
         let kind = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));
         let (counters, single) = match chosen.measure {
@@ -656,11 +655,13 @@ impl Ctx {
             Measure::ExactlyX => (format!("{} {kind}counters", self.x_among()), false),
             _ => return None,
         };
+        if chosen.zone == Zone::Exile {
+            return self.permanent_or_suspended(&counters, chosen.filter);
+        }
         let permanents = self.noun(chosen.filter, Kind::Permanent);
-        // "Remove a +1/+1 counter from a creature you control".
         if single {
             let permanent = permanents.indefinite(Kind::Permanent);
-            return Some(format!("{counters} from {permanent}"));
+            return Some(format!("{counters} from {permanent} you control"));
         }
         let other = if chosen.other { "other " } else { "" };
         // "From among other artifacts, creatures, and planeswalkers": the kinds are listed with
@@ -674,7 +675,8 @@ impl Ctx {
         } else {
             permanents.plural(Kind::Permanent)
         };
-        Some(format!("{counters} from among {other}{permanents}"))
+        let among = format!("{other}{permanents} you control");
+        Some(format!("{counters} from among {among}"))
     }
 
     /// What a cost that taps a number of permanents taps: "two untapped creatures and/or
@@ -763,9 +765,8 @@ pub fn render_cost(cost: &Cost) -> String {
     Ctx::bare(AbilityKind::Spell).cost_text(cost)
 }
 
-/// The counters a cost removes from among its player's permanents, without saying whose they
-/// are: "two +1/+1 counters from among artifacts". No kind is counters of any kinds. Read through
-/// text changes.
+/// The counters a cost removes from among its player's permanents: "two +1/+1 counters from among
+/// artifacts you control". No kind is counters of any kinds. Read through text changes.
 pub fn render_counters_among(
     kind: Option<CounterKind>,
     chosen: Chosen,

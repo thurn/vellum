@@ -600,6 +600,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Saddled

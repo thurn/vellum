@@ -458,6 +458,7 @@ fn last_drop_in_filter(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

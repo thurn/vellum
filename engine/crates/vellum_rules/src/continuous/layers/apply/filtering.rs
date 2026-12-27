@@ -219,6 +219,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -423,6 +424,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
         | Filter::Renowned

@@ -113,6 +113,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
         | Filter::Renowned

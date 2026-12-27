@@ -170,6 +170,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Equipped
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }

@@ -53,6 +53,22 @@ impl CostPart {
         )
     }
 
+    /// "Remove a [kind] counter from a permanent you control or suspended card you own", as Rift
+    /// Elemental's "Remove a time counter from a permanent you control or suspended card you own".
+    /// Its payer picks one of the two sorts. The part's zone is exile, whose cards the player must
+    /// own, and a counter removed for a part of that zone may come from a permanent too.
+    pub const fn remove_counter_from_permanent_or_suspended(kind: CounterKind) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Exile,
+                filter: Filter::PERMANENT_OR_SUSPENDED,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
     /// "Remove `count` [kind] counters from among [filter]s you control", for `count` of 2 or
     /// more, as Iron Spider, Stark Upgrade's "Remove two +1/+1 counters from among artifacts you
     /// control". Each pick of a permanent takes one counter from it, and the same permanent may
@@ -137,6 +153,7 @@ impl CostPart {
 
     /// Whether it removes counters from among permanents its player chooses
     /// ([`CostPart::remove_counter_from`], [`CostPart::remove_any_counter_from`],
+    /// [`CostPart::remove_counter_from_permanent_or_suspended`],
     /// [`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`],
     /// [`CostPart::remove_any_counters_among_others`]).
     pub const fn removes_counters_among(&self) -> bool {

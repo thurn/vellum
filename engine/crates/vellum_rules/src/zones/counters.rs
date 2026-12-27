@@ -317,10 +317,10 @@ pub(crate) fn add_instruction<L: Layout>(
             add(game, object, kind, n, by)
         })?
     };
-    if !outcome.objects.is_empty() {
+    if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
-    in_exile(run, objects, kind, count, true)
+    outcome.with(in_exile(run, objects, kind, count, true)?)
 }
 
 /// Puts +1/+1 counters on the land an earthbend names (see CR 701.66a). The event says that
@@ -633,16 +633,17 @@ pub(crate) fn remove_instruction<L: Layout>(
         return any::remove_instruction(run, objects, kind, count, up_to);
     };
     let outcome = change(run, objects, kind, count, remove)?;
-    if !outcome.objects.is_empty() {
+    if !outcome.objects.is_empty() && !matches!(objects, Objects::And(..)) {
         return Ok(outcome);
     }
-    Ok(in_exile(run, objects, kind, count, false)?)
+    Ok(outcome.with(in_exile(run, objects, kind, count, false)?)?)
 }
 
 /// Puts counters on each card in exile `objects` names, or with `add` false removes them, as
 /// suspend's special action and upkeep trigger do with time counters (see [CR 702.62a]):
 /// "exile it with N time counters on it" and "remove a time counter from it". Read only when
-/// the instruction found no permanent to act on. No replacement effect of counters applies: each
+/// the instruction found no permanent to act on or names two sets of objects, as Dust of Moments'
+/// "each permanent and each suspended card" does. No replacement effect of counters applies: each
 /// one modifies counters put on a permanent or a player. The outcome is the counters put or
 /// removed.
 ///

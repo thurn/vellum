@@ -104,6 +104,7 @@ impl Scope<'_> {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::Renowned
             | Filter::Suspected
             | Filter::Greatest(..)
@@ -422,6 +423,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

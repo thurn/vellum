@@ -300,6 +300,7 @@ impl<L: Layout> Policy<'_, L> {
                 | TargetKind::PermanentOrPlayer
                 | TargetKind::DamagedPermanentOrPlayer
                 | TargetKind::PermanentOrGraveyardCard
+                | TargetKind::PermanentOrExiledCard
                 | TargetKind::SpellPermanentOrGraveyardCard
         );
         let spells = matches!(
@@ -350,6 +351,16 @@ impl<L: Layout> Policy<'_, L> {
         .into_iter()
         .filter(move |&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
         .map(|slot| self.value(slot));
+        // Of a permanent or a suspended card, the cards that the side it should hit owns in exile.
+        let exiled = if spec.kind == TargetKind::PermanentOrExiledCard {
+            let owner = if friendly { me } else { self.leader() };
+            (self.obs.zone(ZoneKey::Of(owner, Zone::Exile))).sorted(|slot| slot)
+        } else {
+            Vec::default()
+        }
+        .into_iter()
+        .filter(move |&slot| self.obs.matches(self.t, &spec.filter, slot, printed))
+        .map(|slot| self.value(slot));
         let player = match spec.kind {
             TargetKind::Player | TargetKind::PermanentOrPlayer => true,
             // Only a player who was dealt damage this turn.
@@ -362,6 +373,7 @@ impl<L: Layout> Policy<'_, L> {
             .chain(on_stack)
             .chain(graveyard)
             .chain(either)
+            .chain(exiled)
             .chain(player)
     }
 

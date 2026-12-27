@@ -72,6 +72,7 @@ fn domain_of_kind<L: Layout>(
         | TargetKind::GraveyardCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::PermanentOrGraveyardCard
+        | TargetKind::PermanentOrExiledCard
         | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
@@ -105,6 +106,7 @@ fn domain_of_kind<L: Layout>(
             source.map_or(Bitboard::EMPTY, |source| s.exiled_with(t, source))
         }
         TargetKind::ExiledCard => s.in_zone(Zone::Exile),
+        TargetKind::PermanentOrExiledCard => s.in_zone(Zone::Battlefield) | s.in_zone(Zone::Exile),
         TargetKind::AnteCard => s.ante_zone(),
         TargetKind::Ability
         | TargetKind::ActivatedAbility

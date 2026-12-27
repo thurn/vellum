@@ -75,6 +75,7 @@ pub(super) fn target_filters(def: &CardDef) -> Vec<(Filter, Zone, bool)> {
             TargetKind::Permanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
+            | TargetKind::PermanentOrExiledCard
             | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::SpellOrPermanent => Zone::Battlefield,
             TargetKind::GraveyardCard => Zone::Graveyard,
@@ -561,6 +562,7 @@ pub(in crate::derive) fn printed(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::RingBearer(_)

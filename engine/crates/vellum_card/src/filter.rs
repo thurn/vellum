@@ -831,6 +831,8 @@ pub enum Filter {
     SameNameAsSpellCastThisTurn,
     /// Entered the battlefield since your last turn ended, or this game if none of yours has.
     EnteredSinceYourLastTurnEnded,
+    /// Is suspended: a card in exile that has suspend and a time counter on it (see CR 702.62b).
+    Suspended,
 }
 
 mod builders;
@@ -847,8 +849,6 @@ mod queries;
 mod source_quality;
 pub mod stat;
 
-pub use builders::{could_enchant, enchantable_by_all, nth_cast_by_its_caster, nth_cast_this_turn};
-pub use builders::{two_colors, with_any_counter, with_counter};
-pub use builders::{with_counters_at_least, with_level_up};
+pub use builders::*;
 pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};

@@ -24,6 +24,7 @@ mod parity;
 mod players;
 mod rebound;
 mod shared;
+mod suspend;
 mod toxic;
 mod warp;
 pub use parity::parity_holds;
@@ -318,6 +319,7 @@ impl Evaluate for Filter {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::Renowned
             | Filter::Suspected
             | Filter::RingBearer(_)
@@ -630,6 +632,7 @@ fn matches_printed(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

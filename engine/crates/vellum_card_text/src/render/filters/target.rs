@@ -88,6 +88,7 @@ impl Ctx {
             TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
             TargetKind::PermanentOrGraveyardCard => return self.permanent_or_graveyard(spec),
             TargetKind::SpellPermanentOrGraveyardCard => return self.any_of_three_zones(spec),
+            TargetKind::PermanentOrExiledCard => return self.permanent_or_exiled(spec),
             TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::AnteCard => (Kind::Card(Some(Zone::Ante)), ""),
@@ -443,6 +444,21 @@ impl Ctx {
         )
     }
 
+    /// "Target nonland permanent or suspended card".
+    fn permanent_or_exiled(&mut self, spec: TargetSpec) -> String {
+        let (permanents, cards) =
+            on_battlefield_or_exiled(spec.filter).expect("the filter says what each zone's are");
+        let card = Kind::Card(None);
+        let permanent = self.noun(permanents, Kind::Permanent);
+        let exiled = self.noun(cards, card);
+        format!(
+            "{}target {} or {}",
+            how_many(spec),
+            permanent.singular(Kind::Permanent),
+            exiled.singular(card)
+        )
+    }
+
     /// "Target spell, nonland permanent, or card in a graveyard": one filter for all three,
     /// which lets every card in a graveyard be chosen.
     fn any_of_three_zones(&mut self, spec: TargetSpec) -> String {
@@ -521,6 +537,7 @@ impl Ctx {
             | TargetKind::SpellOrPermanent
             | TargetKind::PermanentOrPlayer
             | TargetKind::PermanentOrGraveyardCard
+            | TargetKind::PermanentOrExiledCard
             | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::PermanentOrOpponent
             | TargetKind::DamagedPermanentOrPlayer => Kind::Permanent,
@@ -556,6 +573,21 @@ fn zone_branches(filter: Filter) -> Option<(Filter, Filter)> {
         within(graveyard, Zone::Graveyard)?,
         within(exiled, Zone::Exile)?,
     ))
+}
+
+/// What a filter read of permanents and of cards in exile asks of each: the two filters of
+/// `Filter::AnyOf(&[permanents, exiled])`, where the first is `Filter::InZone(Zone::Battlefield)`,
+/// alone or before what it asks of the permanents.
+pub(in crate::render) fn on_battlefield_or_exiled(filter: Filter) -> Option<(Filter, Filter)> {
+    let Filter::AnyOf(&[permanents, exiled]) = filter else {
+        return None;
+    };
+    let permanents = match permanents {
+        Filter::InZone(Zone::Battlefield) => Filter::Any,
+        Filter::All(&[Filter::InZone(Zone::Battlefield), what]) => what,
+        _ => return None,
+    };
+    Some((permanents, exiled))
 }
 
 /// "Instant spell, sorcery spell, or triggered ability": what one target of a spell of several

@@ -10,6 +10,12 @@ impl TargetSpec {
         TargetSpec::one(TargetKind::ExiledCard, filter)
     }
 
+    /// "Target [permanent] or suspended card": what `filter` accepts of the permanents and of the
+    /// cards in exile, such as [`Filter::PERMANENT_OR_SUSPENDED`].
+    pub const fn permanent_or_exiled(filter: Filter) -> TargetSpec {
+        TargetSpec::one(TargetKind::PermanentOrExiledCard, filter)
+    }
+
     /// "Target [card that passes `filter`] exiled with this", linked to it by the ability that
     /// exiled it ([`crate::effect::Objects::ExiledWithThis`]).
     pub const fn exiled_with_this(filter: Filter) -> TargetSpec {

@@ -11,7 +11,7 @@
 //! [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
 //! [CR 116.2f]: https://yawgatog.com/resources/magic-rules/#R1162f
 //!
-//! Implements: CR 116.2f, CR 702.62
+//! Implements: CR 116.2f, CR 702.62a
 
 use crate::card::FaceIx;
 use crate::continuous::rule_change::prohibits_cast;

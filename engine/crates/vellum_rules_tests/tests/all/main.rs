@@ -502,6 +502,7 @@ mod subtype_protection;
 mod surveil;
 mod suspected;
 mod suspend;
+mod suspended;
 mod taken_costs;
 mod tallies;
 mod tap_sharing_type;

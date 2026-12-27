@@ -94,6 +94,7 @@ impl Scope<'_> {
                     | TargetKind::Spell
                     | TargetKind::SpellOrPermanent
                     | TargetKind::ExiledCard
+                    | TargetKind::PermanentOrExiledCard
                     | TargetKind::AnteCard
                     | TargetKind::GraveyardCard
                     | TargetKind::GraveyardOrExiledCard

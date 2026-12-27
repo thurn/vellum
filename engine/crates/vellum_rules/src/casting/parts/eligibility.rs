@@ -106,6 +106,29 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             super::process::candidates(s, player, Some(itself))
                 .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
         }
+        // "A permanent you control or suspended card you own".
+        Zone::Exile if let Some(Taken(kind)) = super::among::removes(action) => {
+            let permanents = Chosen {
+                zone: Zone::Battlefield,
+                ..*chosen
+            };
+            let permanents = eligible::<L, CAST_OR_ACTIVATE>(
+                s,
+                t,
+                player,
+                itself,
+                action,
+                &permanents,
+                words,
+            );
+            permanents
+                | s.zone(ZoneKey::Of(player, Zone::Exile)).filter(|slot| {
+                    slot != itself
+                        && s.card_behind(slot).is_some()
+                        && any::on(s, slot, kind) > 0
+                        && chosen.filter.matches_x(s, t, slot, player, &words, x)
+                })
+        }
         // "An instant or sorcery spell you control": a spell is controlled by whoever cast or
         // copied it, whoever owns it, and a copy of one is a spell with no card (see CR 112.1a).
         Zone::Stack => crate::casting::spells(s).filter(|slot| {

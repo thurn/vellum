@@ -93,6 +93,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::Renowned
             | Filter::Suspected
             | Filter::Greatest(..)
@@ -176,6 +177,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
         | TargetKind::AnteCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::PermanentOrGraveyardCard
+        | TargetKind::PermanentOrExiledCard
         | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
