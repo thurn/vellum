@@ -8492,14 +8492,6 @@
     ],
     "extra": []
   },
-  "Parhelion II": {
-    "reason": "wording",
-    "note": "The renderer says \"tapped and\" for any token that arrives attacking; the definition's arrival is untapped.",
-    "missing": [],
-    "extra": [
-      "tapped"
-    ]
-  },
   "Sarkhan the Masterless": {
     "reason": "wording",
     "note": "The plural renderings name the same Dragons and planeswalkers, and setting base power and toughness to 4/4 is what becoming a 4/4 creature does.",
@@ -9596,6 +9588,17 @@
     ],
     "extra": [
       "other"
+    ]
+  },
+  "Tromokratis": {
+    "reason": "wording",
+    "note": "Hexproof \"unless it's attacking or blocking\" is hexproof as long as it is neither.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "long",
+      "not"
     ]
   }
 }

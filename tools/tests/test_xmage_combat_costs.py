@@ -1,7 +1,13 @@
 """XMage asks once for each permanent whose cost to attack or to block applies."""
 
 from vellum_tools.card_facts import Json
-from vellum_tools.xmage_combat_costs import attack_costs, block_costs
+from vellum_tools.xmage_combat_costs import (
+    RETURN_COST,
+    attack_costs,
+    block_costs,
+    next_return,
+    returns_to_attack,
+)
 
 ANGEL = (
     "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers "
@@ -32,3 +38,30 @@ def test_a_tapped_angel_costs_nothing() -> None:
 
 def test_each_attacking_angel_makes_a_block_cost() -> None:
     assert block_costs(ORACLE, ["Angel", "Bear", "Angel", "Tax"]) == 2
+
+
+SERPENT: dict[str, str] = {
+    "Serpent": "This creature can't attack unless you return an enchantment you control to its "
+    "owner's hand. (This cost is paid as attackers are declared.)",
+    "Tax": ORACLE["Tax"],
+}
+
+
+def test_only_a_cost_of_the_attackers_own_is_returned_for() -> None:
+    assert returns_to_attack(SERPENT, "Serpent")
+    assert not returns_to_attack(SERPENT, "Tax")
+
+
+def test_each_permanent_returned_answers_one_attacker() -> None:
+    asked: Json = {"action": "Answer", "pick": {"pick": "Card", "card": "Anthem"}}
+    unasked: Json = {"purpose": RETURN_COST, "pick": {"pick": "Card", "card": "Tax"}}
+    actions: list[Json] = [{"action": "Answer"}, asked, {"action": "Assert"}]
+    questions: list[tuple[int, str, str | None, list[Json]]] = [
+        (1, "DeclareAttackers", "attack", []),
+        (1, "DeclareAttackers", RETURN_COST, []),
+        (1, "DeclareAttackers", None, [unasked]),
+    ]
+    taken: set[int] = set()
+    assert next_return(actions, questions, taken) is asked
+    assert next_return(actions, questions, taken) is unasked
+    assert next_return(actions, questions, taken) is None

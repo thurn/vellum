@@ -243,12 +243,15 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
     }
 }
 
-/// Whether `filter` asks which creatures are in a block with one, or which attackers are
-/// unblocked.
+/// Whether `filter` asks which creatures are in a block with one, which are blocking, or which
+/// attackers are unblocked.
 pub(super) fn mentions_block(filter: Filter) -> bool {
     let mut found = filter.reads_block();
     filter.walk(&mut |node| {
-        found |= matches!(node, vellum_card::Node::Filter(Filter::Unblocked));
+        found |= matches!(
+            node,
+            vellum_card::Node::Filter(Filter::Unblocked | Filter::Blocking)
+        );
     });
     found
 }

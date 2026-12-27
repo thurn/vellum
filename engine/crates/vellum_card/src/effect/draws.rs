@@ -113,6 +113,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
             | Effect::DealDamage { .. }

@@ -93,6 +93,7 @@ impl<L: Layout> Before<L> {
             | Pending::Companion { .. }
             | Pending::ArrangePiles { .. }
             | Pending::PayingToAttack { .. }
+            | Pending::PayingPartsToAttack { .. }
             | Pending::EnterPaying { .. }
             | Pending::EnterCopying { .. }
             | Pending::ManaAction(_)
@@ -204,7 +205,9 @@ pub(super) fn settle<L: Layout>(
         Pending::Exert { attacker } | Pending::Enlist { attacker, .. } => {
             combat::settle_choice(s, t, sink, attacker)
         }
-        Pending::PayingToAttack { .. } | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
+        Pending::PayingToAttack { .. }
+        | Pending::PayingPartsToAttack { .. }
+        | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
             combat::settle_payment(s, t, sink)
         }
         Pending::PayingToBlock { remaining, done }

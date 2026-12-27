@@ -353,6 +353,15 @@ pub enum Pending<L: Layout = Small> {
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 508.1i]: https://yawgatog.com/resources/magic-rules/#R5081i
     PayingToAttack { remaining: ManaCost<L::Mana> },
+    /// The attackers are declared and tapped, any mana they cost is paid, and the active player
+    /// chooses the permanents that pay the rest of the cost to attack, those of
+    /// [`vellum_card::Governed::AttackCostPart`] (see [CR 508.1h], see [CR 508.1j]), one at a
+    /// time. `picked` holds those chosen so far. They stay where they are until the last is
+    /// chosen, and then the whole cost is paid and the attack is announced.
+    ///
+    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+    /// [CR 508.1j]: https://yawgatog.com/resources/magic-rules/#R5081j
+    PayingPartsToAttack { picked: Bitboard<L::Slot> },
     /// The defending player declaring blockers has chosen them and pays `remaining`, what is left
     /// of the total cost to block (see [CR 509.1d], see [CR 509.1e]), one plan or one source at
     /// a time. `done` holds the defending players who declared before them, as in
@@ -525,6 +534,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ColorForLife(_)
             | Pending::PlottingTop { .. }
             | Pending::PayingToAttack { .. }
+            | Pending::PayingPartsToAttack { .. }
             | Pending::PayingToBlock { .. }
             | Pending::AgreeToBlock { .. }
             | Pending::ArrangePiles { .. }

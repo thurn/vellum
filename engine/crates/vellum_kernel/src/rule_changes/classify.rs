@@ -615,6 +615,7 @@ impl RuleKind {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::ChooseBlocks(_),
                 _,

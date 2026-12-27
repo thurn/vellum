@@ -1,6 +1,6 @@
 //! Neighbours of combat requirements, restrictions and costs to attack.
 
-use vellum_card::{BlockedBy, Filter, Governed, ManaCost, Objects};
+use vellum_card::{BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, ManaCost, Objects};
 
 use super::{
     Neighbours, affected, assigns, blocked_by_neighbours, costs, here, leak, objects_of, operands,
@@ -464,6 +464,31 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             })
             .chain([("planeswalkers free".to_owned(), G::AttackCost(cost))])
             .collect(),
+        // A cost of the other kind of permanent payment, and other permanents to pay with.
+        G::AttackCostPart { creatures, cost } => {
+            let Some((action, chosen)) = cost.paid_to_attack() else {
+                return Vec::new();
+            };
+            let with = |action, chosen| G::AttackCostPart {
+                creatures,
+                cost: leak(CostPart::Chosen(action, chosen)),
+            };
+            let (name, other) = if action == CostAction::Sacrifice {
+                ("returns to attack", CostAction::ReturnToHand)
+            } else {
+                ("sacrifices to attack", CostAction::Sacrifice)
+            };
+            let mut out = vec![
+                (name.to_owned(), with(other, *chosen)),
+                ("can't attack".to_owned(), G::Attack(creatures)),
+            ];
+            out.extend(
+                targets::filters_in(chosen.filter, targets::Scope::Battlefield)
+                    .into_iter()
+                    .map(|(name, filter)| (name, with(action, Chosen { filter, ..*chosen }))),
+            );
+            out
+        }
         G::BlockCost(cost) => costs::unsigned(cost.generic)
             .map(|generic| {
                 (

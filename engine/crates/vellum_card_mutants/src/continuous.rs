@@ -215,8 +215,7 @@ pub(super) fn modify_neighbours(
     // source-bound durations last longer under the next duration.
     let others: &[Duration] = match duration {
         Duration::EndOfTurn => &[Duration::UntilYourNextTurn, Duration::Indefinite],
-        // Ending a turn sooner shows in the next turn, and ending as that turn begins shows in
-        // its main phase.
+        // Ending a turn sooner shows in that turn, and ending as it begins in its main phase.
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
@@ -840,6 +839,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CombatLimit { .. }
         | G::AttackCost(_)
         | G::AttackCostWithPlaneswalkers(_)
+        | G::AttackCostPart { .. }
         | G::BlockCost(_)
         | G::ChooseBlocks(_)) => combat_neighbours(what, is_static),
     }

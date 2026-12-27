@@ -705,6 +705,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
+        | Effect::CreateTokensBlocking(_)
         | Effect::CreateCopies { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)

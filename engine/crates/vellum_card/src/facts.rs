@@ -253,6 +253,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
@@ -555,14 +556,10 @@ impl Effect {
     fn changes_itself(&self) -> Quantities {
         let mut changed = Quantities::NONE;
         if self.enters_itself()
+            || self.created_tokens().is_some()
             || matches!(
                 self,
-                Effect::CreateTokens { .. }
-                    | Effect::Keyword(
-                        crate::KeywordEffect::Investigate { .. }
-                            | crate::KeywordEffect::InvestigateTimes { .. }
-                    )
-                    | Effect::CreateSizedTokens(_)
+                Effect::CreateSizedTokens(_)
                     | Effect::Bring(crate::Bring::SizedTokensArriving(..))
                     | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }

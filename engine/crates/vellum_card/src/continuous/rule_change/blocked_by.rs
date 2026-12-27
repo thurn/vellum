@@ -46,6 +46,10 @@ pub enum BlockedBy {
     ///
     /// [CR 702.14c]: https://yawgatog.com/resources/magic-rules/#R70214c
     DefendingPlayerControls(&'static Filter),
+    /// "Can't be blocked unless all creatures defending player controls block it": Tromokratis.
+    /// While that player controls a creature that doesn't block the attacker, such as a tapped
+    /// one, blocking it is illegal. Only the creatures of the player it attacks count.
+    AllDefendingCreatures,
 }
 
 impl BlockedBy {
@@ -95,7 +99,8 @@ impl BlockedBy {
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower
-            | BlockedBy::LesserPower => None,
+            | BlockedBy::LesserPower
+            | BlockedBy::AllDefendingCreatures => None,
         }
     }
 }

@@ -672,6 +672,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }
+        | Pending::PayingPartsToAttack { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
         | Pending::AgreeToBlock { .. }

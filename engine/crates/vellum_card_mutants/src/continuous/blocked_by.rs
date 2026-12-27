@@ -44,6 +44,14 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
             "can't be blocked".to_owned(),
             Governed::BeBlocked(attackers),
         )],
+        // Blocked by two of them, or by no creature.
+        BlockedBy::AllDefendingCreatures => vec![
+            with("at least 2 blockers".to_owned(), BlockedBy::AtLeast(2)),
+            (
+                "can't be blocked".to_owned(),
+                Governed::BeBlocked(attackers),
+            ),
+        ],
         // Evasive against the other side of its power, or against every creature.
         BlockedBy::LesserPower => vec![
             with("greater power".to_owned(), BlockedBy::GreaterPower),

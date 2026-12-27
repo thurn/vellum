@@ -243,12 +243,11 @@ impl Effects {
             | Effect::Wish { .. }
             | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_)) => e.cards = 1,
             Effect::Bring(bring) if brings_a_card(bring) => e.cards = 1,
-            Effect::CreateTokens {
-                player: Players::You,
-                token,
-                count,
-                ..
-            } => e.tokens = amount(count) * creature_body(token),
+            Effect::CreateTokens { .. } | Effect::CreateTokensBlocking(_)
+                if let Some((Players::You, token, count)) = instruction.created_tokens() =>
+            {
+                e.tokens = amount(count) * creature_body(token);
+            }
             Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) => {
                 e.tokens = (tokens.iter().copied().map(creature_body).max()).unwrap_or(0);
             }

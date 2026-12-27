@@ -93,6 +93,7 @@ pub use definition::{
     is_face_down_face,
 };
 pub use effect::AnteEffect;
+pub use effect::BlockingTokens;
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::ExchangeZones;
@@ -179,9 +180,9 @@ pub mod prelude {
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, ActionSet,
         ActivationReduction, Acts, Added, AlsoPays, Amount, AnteEffect, Army, Arrival, Assigns,
-        Attacking, BasicLandTypes, BlockedBy, Bring, ByType, CardDef, CastBudget, CastFace,
-        CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause, ChoiceEffect, Choose,
-        ChooseTotal, Chosen, ChosenKind, CoinFlips, Colors, CombatSide, CommanderKeyword,
+        Attacking, BasicLandTypes, BlockedBy, BlockingTokens, Bring, ByType, CardDef, CastBudget,
+        CastFace, CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause, ChoiceEffect,
+        Choose, ChooseTotal, Chosen, ChosenKind, CoinFlips, Colors, CombatSide, CommanderKeyword,
         Comparison, Condition, CopyChange, CopyException, Cost, CostAction, CostPart,
         CostedAbilities, CounterKind, CounteredTokens, CrewPower, DamageMatch, DeckCondition,
         DeckRule, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, EachTurnCast,

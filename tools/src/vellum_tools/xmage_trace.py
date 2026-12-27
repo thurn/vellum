@@ -13,7 +13,11 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
-from .xmage_combat_costs import attack_costs, block_costs
+from .xmage_combat_costs import (
+    attack_costs,
+    block_costs,
+    return_to_attack,
+)
 from .casting_facts import GRANTED_HARMONIZE
 from .payment_trace import mana_taps, paying_position
 from .xmage_java import REPEATED, Faces, java_string
@@ -675,6 +679,7 @@ class Combat:
             )
         for _ in range(costs):
             export.emit(f"setChoice({who}, true);")
+        return_to_attack(export, self.faces.oracle, p, who, card, taxed=costs > 0)
 
         if any(
             later.turn == p.turn

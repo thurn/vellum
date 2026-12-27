@@ -662,6 +662,10 @@ impl crate::RuleChange {
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }
+            Governed::AttackCostPart { creatures, cost } => {
+                creatures.walk(visit);
+                cost.walk(visit);
+            }
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::ActivateAbilitiesOf(objects)
             | Governed::Attack(objects)

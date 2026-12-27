@@ -582,7 +582,8 @@ fn plus<N: vellum_kernel::UnsignedNumber>(
 }
 
 /// Pays the total cost to attack, once the attackers have tapped, then announces the attack;
-/// or asks how to pay it, and announces the attack once it is paid ([`pay`]).
+/// or asks how to pay it, and announces the attack once it is paid ([`pay`]). What the attackers
+/// cost besides mana is paid after the mana ([`super::attack_parts`]).
 #[cold]
 #[inline(never)]
 pub(super) fn pay_then_announce<L: Layout>(
@@ -593,7 +594,7 @@ pub(super) fn pay_then_announce<L: Layout>(
     let attackers = attacking(s);
     let owed = total(s, t, attackers)?;
     if owed.is_zero() {
-        return super::finish::announce_attack(s, t, sink, attackers);
+        return super::attack_parts::pay_then_announce(s, t, sink, attackers);
     }
     let paying = ColorForLife::Attacking { cost: owed };
     let Some(paid) = special::before(s, t, paying)? else {
@@ -603,7 +604,7 @@ pub(super) fn pay_then_announce<L: Layout>(
     if !owed.is_zero() && !begin_payment(s, t, sink, owed)? {
         return Ok(());
     }
-    super::finish::announce_attack(s, t, sink, attacking(s))
+    super::attack_parts::pay_then_announce(s, t, sink, attacking(s))
 }
 
 /// Pays `owed`, what is left of the total cost to attack once the active player answered how many of
@@ -621,7 +622,7 @@ pub(crate) fn pay_rest<L: Layout>(
     }
 }
 
-/// Finishes the declaration of attackers once an answer has paid the last of its cost.
+/// Finishes the declaration of attackers once an answer has paid the last of its mana.
 fn announce_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -629,7 +630,7 @@ fn announce_paid<L: Layout>(
 ) -> Result<(), Full> {
     s.settle_question();
     sink.together();
-    let declared = super::finish::announce_attack(s, t, sink, attacking(s));
+    let declared = super::attack_parts::pay_then_announce(s, t, sink, attacking(s));
     sink.apart();
     declared
 }

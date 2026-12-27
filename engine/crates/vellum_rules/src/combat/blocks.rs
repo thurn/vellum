@@ -200,7 +200,7 @@ pub(super) fn note_blocks<L: Layout>(s: &State<L>, sink: &mut Sink<L>) {
 /// and of each blocker is marked, for the abilities that trigger once per creature
 /// (see [CR 509.3c]): a "becomes blocked" ability "generally triggers only once each combat for
 /// that creature, even if it's blocked by multiple creatures". A creature put onto the battlefield blocking was never
-/// declared, so no event names it here (see [CR 509.4]): "A creature put onto the battlefield
+/// declared, so its event is raised as it enters (`zones::blocking`; see [CR 509.4]): "A creature put onto the battlefield
 /// this way is 'blocking' but, for the purposes of trigger events and effects, it never
 /// 'blocked.'" Only a game whose cards listen to these events raises them.
 ///
@@ -228,6 +228,7 @@ pub(super) fn raise_blocked_pairs<L: Layout>(s: &mut State<L>, t: &GameTable) ->
                 blocker: s.object_ref(blocker),
                 first_for_attacker,
                 first_for_blocker,
+                declared: true,
             };
             first_for_attacker = false;
             trigger::match_event(s, t, &event)?;

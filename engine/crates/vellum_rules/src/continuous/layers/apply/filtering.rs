@@ -179,6 +179,7 @@ pub(super) fn passes<L: Layout>(
             .is_some_and(|host| s.is_in_block_with(s.battlefield()[i], side, host)),
         // Settled as the declaration of blockers ends (see CR 509.1h).
         Filter::Unblocked => s.is_unblocked(s.battlefield()[i]),
+        Filter::Blocking => s.object(s.battlefield()[i]).is_blocking(),
         // "Yuna and enchantment creatures you control": the permanent with the ability.
         Filter::OneOf(vellum_card::Objects::This) => by.at == Some(i),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
@@ -227,7 +228,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::CouldBeTargetedBy(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
-        | Filter::Blocking
         | Filter::Blocked
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }

@@ -684,6 +684,8 @@ impl<L: Layout> State<L> {
             attackers: SlotSet::EMPTY,
             struck_first: false,
         };
+        // A static ability may ask which creatures are blocking, whatever they block.
+        self.blocks_changed();
     }
 
     /// Has a blocking creature block `attacker`, which becomes blocked (see [CR 509.1h]): "An attacking

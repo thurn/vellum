@@ -154,6 +154,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
@@ -414,6 +415,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
@@ -742,6 +744,7 @@ impl Effect {
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

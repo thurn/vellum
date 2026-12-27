@@ -311,11 +311,13 @@ impl<L: Layout> Relayout for Event<L> {
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
+                declared,
             } => Event::Blocked {
                 attacker: attacker.relayout(),
                 blocker: blocker.relayout(),
                 first_for_attacker,
                 first_for_blocker,
+                declared,
             },
             &Event::Unblocked { attacker } => Event::Unblocked {
                 attacker: attacker.relayout(),

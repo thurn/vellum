@@ -628,6 +628,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // So does a creature that becomes blocked, and the end of the declaration of blockers,
         // which makes the other attackers unblocked ([`Inputs::BLOCKS`]).
         | Filter::Unblocked
+        // A creature that blocks marks them stale with the attacker it blocks.
+        | Filter::Blocking
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // A creature that becomes an attacking creature or stops being one marks the results
@@ -698,7 +700,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // Who controls an attacked planeswalker or protects a battle is no input of the layers.
         | Filter::ProtectedBy(_)
         | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::Blocking
         | Filter::Blocked
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }

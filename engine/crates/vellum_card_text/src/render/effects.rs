@@ -563,8 +563,7 @@ impl Ctx {
                 vec![format!("note {} life total", self.possessive(player))]
             }
             Effect::SetLife { player, to } => vec![self.set_life(player, to)],
-            // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature
-            // tokens", "... that are tapped and attacking".
+            // "Create two tapped 4/4 green Beast creature tokens", "... that are attacking".
             Effect::CreateTokens {
                 player,
                 token,
@@ -573,6 +572,7 @@ impl Ctx {
             } => vec![self.create_tokens(player, token, count, arrival)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
             Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
+            Effect::CreateTokensBlocking(made) => vec![self.create_blocking_tokens(made)],
             Effect::AddRandomMissingCounter { objects, kinds } => {
                 self.add_random_missing_counter(objects, kinds)
             }

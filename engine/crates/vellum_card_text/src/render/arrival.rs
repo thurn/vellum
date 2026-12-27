@@ -99,6 +99,18 @@ impl Ctx {
         clause
     }
 
+    /// "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that
+    /// creature" ([`crate::Effect::CreateTokensBlocking`]).
+    pub(super) fn create_blocking_tokens(&mut self, made: crate::BlockingTokens) -> String {
+        let created = self.create_tokens(made.player, made.token, made.count, Arrival::NONE);
+        let that = if made.count == Amount::Fixed(1) {
+            "that's"
+        } else {
+            "that are"
+        };
+        format!("{created} {that} blocking {}", self.objects(made.blocking))
+    }
+
     pub(super) fn created_tokens(
         &mut self,
         token: &'static CardDef,

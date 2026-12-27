@@ -346,6 +346,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AssignsCombatDamage { .. }
         | Governed::AttackCost(_)
         | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
         | Governed::ChooseBlocks(_)
         | Governed::MaximumHandSize(_)

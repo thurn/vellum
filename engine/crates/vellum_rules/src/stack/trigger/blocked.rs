@@ -20,6 +20,8 @@ pub(super) struct Pair<L: Layout> {
     pub(super) blocker: ObjectRef<L>,
     pub(super) first_for_attacker: bool,
     pub(super) first_for_blocker: bool,
+    /// False of a creature put onto the battlefield blocking, which never "blocked".
+    pub(super) declared: bool,
 }
 
 /// What a blocking trigger of the subject's source triggers with on one pair, if it does: the
@@ -31,7 +33,9 @@ pub(super) struct Pair<L: Layout> {
 /// pair. A "becomes blocked by a creature" ability ([CR 509.3d]) "triggers once for each
 /// creature that blocks the specified creature", so a filter reads every pair. The "blocks"
 /// half and a "blocks a [filter] creature" ability follow [CR 509.3b]: a "blocks a creature"
-/// ability "triggers once for each attacking creature the creature with the ability blocks."
+/// ability "triggers once for each attacking creature the creature with the ability blocks." Both
+/// "won't trigger if the creature is put onto the battlefield blocking", and "becomes blocked by a
+/// creature" will.
 ///
 /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
 /// [CR 509.3c]: https://yawgatog.com/resources/magic-rules/#R5093c
@@ -58,7 +62,7 @@ pub(super) fn blocked<L: Layout>(
             (by, pair.blocker, false)
         }
         BlockedTrigger::Blocks { what } => {
-            if !subject.matches(pair.blocker, &words) {
+            if !pair.declared || !subject.matches(pair.blocker, &words) {
                 return None;
             }
             (Some(what), pair.attacker, false)
@@ -66,7 +70,7 @@ pub(super) fn blocked<L: Layout>(
         // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.
         BlockedTrigger::Unblocked => return None,
         BlockedTrigger::BlocksOrBecomesBlocked { by } => {
-            if subject.matches(pair.blocker, &words) {
+            if pair.declared && subject.matches(pair.blocker, &words) {
                 (by, pair.attacker, pair.first_for_blocker)
             } else if subject.matches(pair.attacker, &words) {
                 (by, pair.blocker, pair.first_for_attacker)

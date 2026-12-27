@@ -10336,5 +10336,31 @@
       "thing as '[A player may do something else]. If [that player doesn't], ",
       "[do something].'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brimaz, King of Oreskos",
+    "scenario": [
+      "Gloom Sower becomes blocked by Brimaz, King of Oreskos and by its token"
+    ],
+    "reason": [
+      "XMage puts the token among the attacker's blockers without firing the ",
+      "BLOCKER_DECLARED event that a becomes-blocked-by-a-creature ability ",
+      "listens for, so Gloom Sower's ability never triggers for a creature ",
+      "put onto the battlefield blocking it."
+    ],
+    "code": "Mage/src/main/java/mage/game/combat/CombatGroup.java#addBlocker",
+    "cr": [
+      "CR 509.3d (https://yawgatog.com/resources/magic-rules/#R5093d): \"An ",
+      "ability that reads 'Whenever [a creature] becomes blocked by a ",
+      "creature, . . .' triggers once for each creature that blocks the ",
+      "specified creature. It triggers if a creature is declared as a blocker ",
+      "for the attacking creature. It will also trigger if an effect causes a ",
+      "creature to block the attacking creature, but only if it wasn't ",
+      "already blocking that attacking creature at that time. In addition, it ",
+      "will trigger if a creature is put onto the battlefield blocking that ",
+      "creature. It won't trigger if the creature becomes blocked by an ",
+      "effect rather than a creature.\""
+    ]
   }
 ]

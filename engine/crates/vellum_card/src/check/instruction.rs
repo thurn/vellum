@@ -536,6 +536,7 @@ impl Scope<'_> {
             Effect::Choice(choice) => super::choices::choice(choice),
             Effect::Sequence(_)
             | Effect::CreateTokensWithCounters(_)
+            | Effect::CreateTokensBlocking(_)
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

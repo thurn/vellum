@@ -42,6 +42,7 @@ use vellum_kernel::decision::interchangeable;
 
 mod blocking;
 mod hosts;
+mod parts;
 mod requirements;
 use blocking::BlockEnv;
 use requirements::{aimed_requirements, creature_requirements};
@@ -234,7 +235,7 @@ fn enumerate_attacks<L: Layout>(
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
         let free = |places: Vec<Place<L>>| places.iter().any(|(cost, _)| cost.is_zero());
-        if !prices.choices(s, t, slot).is_some_and(free) {
+        if parts::owes(s, t, slot) || !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
         let on = combat_rules_on(s, t, slot);
@@ -279,9 +280,12 @@ fn enumerate_attacks<L: Layout>(
             continue;
         }
         let (paid, required_free) = paid_for(mask, &chosen)?;
-        if !paid {
+        if !paid || !parts::payable(s, t, &chosen) {
             continue;
         }
+        // No creature that owes a cost has to attack for another's requirement either.
+        let required_free =
+            required_free && !(chosen[already.len()..].iter()).any(|&c| parts::owes(s, t, c));
         let of_each: Vec<usize> = chosen.iter().map(|&c| reqs(c)).collect();
         let obeyed = hosts::obeyed(s, t, already, &chosen[already.len()..], &of_each);
         legal.push((u8::try_from(mask).expect("at most 6 creatures"), obeyed));

@@ -86,6 +86,27 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 add(Kind::Amount, name, Effect::CreateTokensWithCounters(made));
             }
         }
+        Effect::CreateTokensBlocking(made) => {
+            player_count(
+                made.player,
+                made.count,
+                |player, count| {
+                    Effect::CreateTokensBlocking(vellum_card::BlockingTokens {
+                        player,
+                        count,
+                        ..made
+                    })
+                },
+                add,
+            );
+            let idle = vellum_card::effect::build::create_tokens_arriving(
+                made.player,
+                made.token,
+                made.count,
+                Arrival::NONE,
+            );
+            add(Kind::EffectObjects, "blocking nothing".to_owned(), idle);
+        }
         _ => {}
     }
 }

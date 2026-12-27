@@ -27,6 +27,7 @@ mod assignment;
 pub(crate) use assignment::life_lost;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
+pub(crate) mod attack_parts;
 pub(crate) mod attackable;
 pub(crate) mod attacks_others;
 pub(crate) mod attacks_permanent;
@@ -121,7 +122,8 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
 
 /// Whether defender ([CR 702.3b]: "A creature with defender can't attack."), a restriction a
 /// card of the game says (`restricted`, [`rule_change::cant_attack`]), or being a battle too
-/// (see CR 508.1a: "they can't also be battles") keeps the creature in `slot` from attacking. No creature has defender in a game without
+/// (see CR 508.1a: "they can't also be battles"), or a cost to attack that its controller can't
+/// pay with permanents ([`attack_parts`]) keeps the creature in `slot` from attacking. No creature has defender in a game without
 /// [`Capability::CombatRequirements`], so [`eligible_attackers`] asks only behind it.
 ///
 /// [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
@@ -136,6 +138,7 @@ fn kept_from_attacking<L: Layout>(
     combat_rules::defender_stops(s, t, slot)
         || s.derived(slot).types.contains(Types::BATTLE)
         || (restricted && rule_change::cant_attack(s, t, slot))
+        || attack_parts::cant_pay(s, t, slot)
 }
 
 /// Whether the active player has a creature that can attack now, so that declaring attackers
@@ -176,7 +179,9 @@ pub fn attack_refusal<L: Layout>(
     if o.is_summoning_sick() && !derived.keywords.contains(Keywords::HASTE) {
         return Some(crate::decision::Refusal::SummoningSickness);
     }
-    if t.can(Capability::CombatRequirements) && combat_rules::defender_stops(s, t, slot) {
+    if t.can(Capability::CombatRequirements)
+        && (combat_rules::defender_stops(s, t, slot) || attack_parts::cant_pay(s, t, slot))
+    {
         return Some(crate::decision::Refusal::CantAttack);
     }
     if rule_change::attacks_restricted(t) {
