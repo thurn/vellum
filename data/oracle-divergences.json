@@ -13095,5 +13095,30 @@
       "be 'undefined.' If an ability refers to an undefined choice, that part ",
       "of the ability won't do anything.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spellweaver Volute",
+    "scenario": "generated 10: cast a matching spell while attached from hand",
+    "reason": [
+      "XMage gates the mandatory copy behind an extra chooseUse('Create a ",
+      "copy of ...?') prompt before asking whether to cast the copy, shifting ",
+      "the choice sequence and casting the copy when Forge and Vellum leave ",
+      "PlayerA at 20 life."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SpellweaverVolute.java",
+      "#SpellweaverVoluteEffect.apply"
+    ],
+    "cr": [
+      "CR 707.12 (https://yawgatog.com/resources/magic-rules/#R70712): \"An ",
+      "effect that instructs a player to cast a copy of an object (and not ",
+      "just copy a spell) follows the rules for casting spells, except that ",
+      "the copy is created in the same zone the object is in and then cast ",
+      "while another spell or ability is resolving. Casting a copy of an ",
+      "object follows steps 601.2a-h of rule 601, 'Casting Spells,' and then ",
+      "the copy becomes cast. Once cast, the copy is a spell on the stack, ",
+      "and just like any other spell it can resolve or be countered.\""
+    ]
   }
 ]

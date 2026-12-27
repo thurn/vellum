@@ -67,7 +67,7 @@ mod one_at_a_time;
 mod one_of;
 mod players_who;
 mod prevention;
-pub(crate) use prevention::deals_to_spells_target;
+pub(crate) use prevention::{deals_to_spells_target, gains_prevented_life};
 mod protections;
 mod replacement;
 mod rooms;

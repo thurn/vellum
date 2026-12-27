@@ -133,7 +133,13 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             let yours = matches!(to, Recipients::Players(Players::You))
                 && matches!(prevention, Prevention::NextTime)
                 && matches!(side, PreventSide::To);
-            if yours && reflexive(face, *then) {
+            if yours
+                && (reflexive(face, *then)
+                    || matches!(from, Some(Filter::Any))
+                        && !*combat_only
+                        && then.index() < face.abilities.len()
+                        && gains_prevented_life(&face.abilities[then.index()]))
+            {
                 Ok(())
             } else {
                 Err(Malformed::PreventionRider)
@@ -308,6 +314,24 @@ const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
             })
         )
         && matches!(face.abilities[ability.index()].body(), Behavior::Data(effect) if !effect.asks())
+}
+
+/// Whether `ability` is "you gain life equal to the damage prevented this way"
+/// (`Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife { player: Players::You, amount: Amount::Carried })`).
+pub(crate) const fn gains_prevented_life(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Carried,
+        })
+    )
 }
 
 /// Whether `ability` is "if damage is prevented this way, [this] deals that much damage to any

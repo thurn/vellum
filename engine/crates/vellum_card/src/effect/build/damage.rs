@@ -213,6 +213,25 @@ pub const fn prevent_next_to_you_and_damage_controller() -> Effect {
     }
 }
 
+/// "The next time a source of your choice would deal damage to you this turn, prevent that
+/// damage. You gain life equal to the damage prevented this way." `then` is the place on the
+/// face of the ability written
+/// `Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife { player: Players::You, amount: Amount::Carried })`.
+/// The player who made the shield gains that much life in the same damage event (see [CR 615.5]).
+/// Damage that can't be prevented leaves the shield as it was. Intervention Pact.
+///
+/// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+pub const fn prevent_next_from_chosen_source_then(then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Players(Players::You),
+        prevention: Prevention::NextTime,
+        from: Some(&Filter::Any),
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
 /// [`Effect::PreventDamage`] of the next combat damage a creature would deal to players this
 /// combat, with an additional effect: "the next time target creature would deal
 /// combat damage to one or more players this combat, prevent that damage. If damage is prevented

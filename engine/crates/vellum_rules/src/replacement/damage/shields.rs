@@ -358,13 +358,23 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
             ShieldFilter::DealsTo(LinkedRider::new(to.spell(), to.target(), face, ability))
         }
         ShieldFilter::SourceDealsToPlayer(to) => {
-            let (face, ability) = rider();
-            ShieldFilter::DealsToPlayer(PlayerRider {
-                spell: to.spell(),
-                player: to.player,
-                face,
-                ability,
-            })
+            if let Some((face, ability)) = t.def(shield.source).deals_prevented() {
+                ShieldFilter::DealsToPlayer(PlayerRider {
+                    spell: to.spell(),
+                    player: to.player,
+                    face,
+                    ability,
+                })
+            } else {
+                let (face, ability) = (t.def(shield.source).gains_prevented())
+                    .expect("the card check asks for the one ability that gains or deals");
+                ShieldFilter::Then(crate::state::ShieldRider {
+                    by: Some(to.spell()),
+                    face,
+                    ability,
+                    you: to.player,
+                })
+            }
         }
         filter @ (ShieldFilter::Any
         | ShieldFilter::Source(_)

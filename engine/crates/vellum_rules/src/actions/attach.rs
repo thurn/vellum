@@ -363,12 +363,78 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let attachments = run.permanents(objects).slots();
     let Some(host) = run.permanents(to).slots().min(|slot| slot) else {
-        return Ok(Outcome::NOTHING);
+        let Some(attached) = attachments.sole() else {
+            return Ok(Outcome::NOTHING);
+        };
+        let Some(host) = run.scene().objects(to).min(|slot| slot) else {
+            return Ok(Outcome::NOTHING);
+        };
+        return attach_to_card(run, attached, host);
     };
     let Some(attached) = attachments.sole() else {
         return several(run, attachments, host);
     };
     attach_one(run, attached, host, Types::CREATURE)
+}
+
+/// Attaches the Aura in `attached` to a non-battlefield card in `host` (such as an instant card in
+/// a graveyard for Spellweaver Volute), if it may enchant it and isn't already attached there.
+/// Uses `unattach` + `arrive` so `vellum_kernel` needs no new mutator here; `unattach` marks
+/// `derived_dirty` as `arrive` asserts, and the Aura's tapped state, face, controller, and counters
+/// are preserved. Note: `arrive` does not assign a new timestamp (CR 613.7e); that requires a
+/// `State::attach_to_card` helper in `vellum_kernel` in a follow-up.
+#[cold]
+#[inline(never)]
+fn attach_to_card<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    attached: L::Slot,
+    host: L::Slot,
+) -> Result<Outcome<L>, Full> {
+    let game = run.game();
+    let (s, t) = (&*game.state, game.table);
+    let aura = t
+        .subtypes()
+        .has(Subtype::Aura)
+        .of(s.derived(attached).subtypes);
+    if !aura || s.object(attached).attached_to() == Some(host) || !may_enchant(s, t, attached, host)
+    {
+        return Ok(Outcome::NOTHING);
+    }
+    let attached = crate::zones::tokens::stack::split_one(game.state, game.sink, attached)?;
+    let attachment = game
+        .state
+        .permanent_at(attached)
+        .expect("a selected attachment");
+    if game.state.object(attached).attached_to().is_some() {
+        crate::stack::trigger::unattaching(game.state, game.table, attached)?;
+        end_while_attached(game.state, attachment);
+    }
+    let tapped = game.state.object(attached).is_tapped();
+    let face = game.state.object(attached).face();
+    game.state.unattach(attachment);
+    game.state.arrive(
+        attachment,
+        vellum_kernel::mutate::Arrival {
+            tapped,
+            attacking: None,
+            controller: None,
+            face,
+            counters: None,
+            attach: Some(vellum_kernel::Attachment::Object(host)),
+        },
+    )?;
+    game.sink.note(Event::Attached {
+        slot: attached,
+        host,
+    });
+    if (game.table.listens_anywhere()).hears(vellum_kernel::event::EventKind::BecomesAttached) {
+        crate::stack::trigger::attached(game, attached, host)?;
+    }
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    Ok(Outcome::acted_on(
+        game.state,
+        crate::bitboard::Bitboard::single(attached),
+    ))
 }
 
 /// [`Effect::EquipPlaneswalker`](vellum_card::Effect::EquipPlaneswalker): equip planeswalker's

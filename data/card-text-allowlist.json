@@ -12889,5 +12889,45 @@
       "during",
       "player"
     ]
+  },
+  "Linessa, Zephyr Mage": {
+    "reason": "wording",
+    "note": "The renderer writes \"discard a card named ~\" (matching other Grandeur cards) and spells out each of the four sequential return instructions instead of \"then repeats this process for\".",
+    "missing": [
+      "another",
+      "process",
+      "repeat"
+    ],
+    "extra": []
+  },
+  "Intervention Pact": {
+    "reason": "wording",
+    "note": "The renderer writes \"if damage is prevented this way, you gain that much life\" instead of \"you gain life equal to the damage prevented this way\" and \"you lose the game unless you pay\" instead of \"pay; if you don't, you lose the game\"; both mean the same.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "much",
+      "unless"
+    ]
+  },
+  "Magus of the Abyss": {
+    "reason": "wording",
+    "note": "The renderer writes \"at the beginning of each upkeep\" and omits \"of their choice\", while the trigger's target spec still lets that player choose among nonartifact creatures they control.",
+    "missing": [
+      "choice"
+    ],
+    "extra": []
+  },
+  "Spellweaver Volute": {
+    "reason": "wording",
+    "note": "The renderer prints \"enchanted permanent\" for `Objects::AttachedTo` and splits \"exile and attach to another instant card in a graveyard\" into separate sentences, which perform the same sequence of actions.",
+    "missing": [
+      "another",
+      "graveyard"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

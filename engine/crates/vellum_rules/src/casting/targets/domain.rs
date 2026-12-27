@@ -166,7 +166,7 @@ fn domain_of_kind<L: Layout>(
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
     }
-    if spec.chosen_by_carried {
+    if spec.chosen_by_carried && !spec.whose_carried {
         within = carried::controlled_by_opponents(s, within, itself.carried);
     }
     if spec.per == vellum_card::PerPlayer::Opponent {

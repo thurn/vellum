@@ -130,6 +130,18 @@ pub(crate) fn prevent_instruction<L: Layout>(
             {
                 ShieldFilter::DealsBack(ReturnRider { spell, source })
             }
+            Some(source)
+                if prevention == Prevention::NextTime
+                    && matches!(to, Recipients::Players(Players::You))
+                    && then.is_some()
+                    && let Some(spell) = run.resolution().entry.spell() =>
+            {
+                ShieldFilter::SourceDealsToPlayer(SourcePlayerRider::new(
+                    spell,
+                    source,
+                    run.resolution().controller(),
+                ))
+            }
             Some(object) => ShieldFilter::Source(ChosenSource::new(object, written)),
             None if from_all => each_source(run, from, to, written)?,
             None => kept(run, rider, then, to, limit),
@@ -142,10 +154,12 @@ pub(crate) fn prevent_instruction<L: Layout>(
             let effect = Continuous::Prevent(Subject::Player(player), shield);
             continuous::start(game, resolution, effect, players_duration)?;
         }
-        // A shield for an amount keeps what it deals itself (see CR 615.7); only one for the
-        // next time has a reflexive ability wait for it.
+        // A shield for an amount or a chosen-source `IF_PREVENTED` shield keeps what it does
+        // itself (see CR 615.5, CR 615.7); only one for the next time has a reflexive ability
+        // wait for it.
         if let Some(then) = then
             && !matches!(limit, ShieldLimit::Next(_))
+            && !matches!(shield.filter, ShieldFilter::SourceDealsToPlayer(_))
         {
             wait_for_prevention(run, then)?;
         }

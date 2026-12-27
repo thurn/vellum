@@ -1,6 +1,6 @@
 //! The ability of a card that deals the damage its shield prevents.
 
-use crate::check::deals_to_spells_target;
+use crate::check::{deals_to_spells_target, gains_prevented_life};
 use crate::index::AbilityIx;
 
 use super::{CardDef, Face, FaceIx};
@@ -29,6 +29,15 @@ impl CardDef {
     pub fn deals_prevented(&self) -> Option<(FaceIx, AbilityIx)> {
         self.faces.iter().zip(0..).find_map(|(face, at)| {
             let ability = face.abilities.iter().position(deals_to_spells_target)?;
+            Some((FaceIx(at), AbilityIx::new(u8::try_from(ability).ok()?)))
+        })
+    }
+
+    /// The ability of the card that gains life equal to the damage a shield prevents:
+    /// `Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife { player: Players::You, amount: Amount::Carried })`.
+    pub fn gains_prevented(&self) -> Option<(FaceIx, AbilityIx)> {
+        self.faces.iter().zip(0..).find_map(|(face, at)| {
+            let ability = face.abilities.iter().position(gains_prevented_life)?;
             Some((FaceIx(at), AbilityIx::new(u8::try_from(ability).ok()?)))
         })
     }
