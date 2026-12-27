@@ -11,10 +11,24 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::CloneShell.abilities(&[
-    when_enters(&Effect::Dig { player: you(), library: None, look: Amount::Fixed(4), take: Taken::FaceDown(1), top: 0, top_optional: false, rest: LibraryRest::Bottom(LibraryOrder::Any) }).imprint(),
-    Ability::triggered(&Trigger::DIES).effect(&sequence(&[
-        Effect::TurnFaceUp(exiled_with_this()),
-        put_onto_battlefield(&onto_battlefield_under(matching(&exiled_with_this(), creature()), you())),
-    ])),
-]).card();
+pub static CARD: CardDef = Printed::CloneShell
+    .abilities(&[
+        when_enters(&Effect::Dig {
+            player: you(),
+            library: None,
+            look: Amount::Fixed(4),
+            take: Taken::FaceDown(1),
+            top: 0,
+            top_optional: false,
+            rest: LibraryRest::Bottom(LibraryOrder::Any),
+        })
+        .imprint(),
+        Ability::triggered(&Trigger::DIES).effect(&sequence(&[
+            Effect::TurnFaceUp(exiled_with_this()),
+            put_onto_battlefield(&onto_battlefield_under(
+                matching(&exiled_with_this(), creature()),
+                you(),
+            )),
+        ])),
+    ])
+    .card();

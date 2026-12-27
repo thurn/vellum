@@ -11,10 +11,22 @@ use crate::prelude::*;
 
 /// "You control three or more artifacts".
 const METALCRAFT: Condition = Condition::Compare(
-    Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::ARTIFACT), yours()]))),
+    Amount::Count(&permanents(Filter::All(&[
+        Filter::Types(Types::ARTIFACT),
+        yours(),
+    ]))),
     Comparison::AtLeast,
     Amount::Fixed(3),
 );
-pub static CARD: CardDef = Printed::RustedRelic.abilities(&[Ability::static_ability(&LayerSpec { affected: Objects::This, condition: Some(METALCRAFT), modifications: &[
-    Modification::SetBasePt(&Amount::Fixed(5), &Amount::Fixed(5)), Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)), Modification::SetSubtype(Subtype::Golem),
-] })]).flavor_words(&[FlavorWord::new(0, "Metalcraft")]).card();
+pub static CARD: CardDef = Printed::RustedRelic
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: Some(METALCRAFT),
+        modifications: &[
+            Modification::SetBasePt(&Amount::Fixed(5), &Amount::Fixed(5)),
+            Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)),
+            Modification::SetSubtype(Subtype::Golem),
+        ],
+    })])
+    .flavor_words(&[FlavorWord::new(0, "Metalcraft")])
+    .card();

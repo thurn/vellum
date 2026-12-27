@@ -11,4 +11,8 @@ use crate::prelude::*;
 
 // Token printings as made by: Kuldotha Rebirth
 static GOBLIN: CardDef = Token::GoblinToken.card();
-pub static CARD: CardDef = Printed::KuldothaRebirth.additional_cost(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))]).abilities(&[Ability::spell().effect(&create_tokens(you(), &GOBLIN, 3))]).card().creating(&[&GOBLIN]);
+pub static CARD: CardDef = Printed::KuldothaRebirth
+    .additional_cost(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))])
+    .abilities(&[Ability::spell().effect(&create_tokens(you(), &GOBLIN, 3))])
+    .card()
+    .creating(&[&GOBLIN]);

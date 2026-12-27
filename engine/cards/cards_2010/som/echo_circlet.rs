@@ -9,7 +9,13 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::EchoCirclet.abilities(&[
-    Ability::rule_change(&RuleChange { players: Players::You, what: Governed::BlockAdditional(Objects::AttachedTo, 1), when: When::AsUsual }),
-    Ability::equip(mana("{1}")),
-]).card();
+pub static CARD: CardDef = Printed::EchoCirclet
+    .abilities(&[
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::BlockAdditional(Objects::AttachedTo, 1),
+            when: When::AsUsual,
+        }),
+        Ability::equip(mana("{1}")),
+    ])
+    .card();

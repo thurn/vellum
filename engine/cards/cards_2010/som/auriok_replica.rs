@@ -9,7 +9,9 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::AuriokReplica.abilities(&[
-    Ability::activated(Cost::of(mana("{W}"), &[CostPart::SACRIFICE]))
-        .effect(&prevent_all_from_chosen_source(Recipients::Players(you()))),
-]).card();
+pub static CARD: CardDef = Printed::AuriokReplica
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{W}"), &[CostPart::SACRIFICE]))
+            .effect(&prevent_all_from_chosen_source(Recipients::Players(you()))),
+    ])
+    .card();

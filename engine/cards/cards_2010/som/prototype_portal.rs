@@ -9,11 +9,23 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::PrototypePortal.abilities(&[
-    when_enters(&sequence(&[
-            may_choose(you(), cards_in(Zone::Hand, &you(), Filter::Types(Types::ARTIFACT)),
-                Prompt::new(Purpose::Look).most(1).places(Place::Exile, Place::None)),
+pub static CARD: CardDef = Printed::PrototypePortal
+    .abilities(&[
+        when_enters(&sequence(&[
+            may_choose(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Types(Types::ARTIFACT)),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Exile, Place::None),
+            ),
             exile_linked(those()),
-        ])).imprint(),
-    Ability::activated(Cost::of_parts(&[CostPart::GenericMana(&Amount::ManaValue(exiled_with_this())), CostPart::TAP])).effect(&create_copy(you(), exiled_with_this())),
-]).card();
+        ]))
+        .imprint(),
+        Ability::activated(Cost::of_parts(&[
+            CostPart::GenericMana(&Amount::ManaValue(exiled_with_this())),
+            CostPart::TAP,
+        ]))
+        .effect(&create_copy(you(), exiled_with_this())),
+    ])
+    .card();

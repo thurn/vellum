@@ -33,6 +33,9 @@ pub static CARD: CardDef = Printed::ChimericMass
     .grants(&[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,
-        modifications: &[Modification::SetBasePt(&Amount::Counters(Objects::This, CounterKind::Charge), &Amount::Counters(Objects::This, CounterKind::Charge))],
+        modifications: &[Modification::SetBasePt(
+            &Amount::Counters(Objects::This, CounterKind::Charge),
+            &Amount::Counters(Objects::This, CounterKind::Charge),
+        )],
     })])
     .card();

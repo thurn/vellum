@@ -12,14 +12,36 @@
 
 use crate::prelude::*;
 use vellum_card::{Subject, TriggerEvent};
-const YOURS_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::A(Filter::All(&[creature(), Filter::Not(&Filter::Token), Filter::Owned(&Players::You)])));
-pub static CARD: CardDef = Printed::NimDeathmantle.abilities(&[
-    Ability::static_ability(&LayerSpec { affected: Objects::AttachedTo, condition: None, modifications: &[
-        Modification::ModifyPt(2, 2), Modification::AddKeywords(Keywords::INTIMIDATE), Modification::SetColors(Colors::BLACK), Modification::SetSubtype(Subtype::Zombie),
-    ] }),
-    Ability::triggered(&YOURS_DIES).effect(&sequence(&[
-        may_pay(you(), mana("{4}")),
-        if_then(if_you_do(), &sequence(&[return_to_battlefield(that_card_from_your_graveyard()), attach(this(), those())])),
+const YOURS_DIES: Trigger = Trigger::of(
+    TriggerEvent::Dies,
+    Subject::A(Filter::All(&[
+        creature(),
+        Filter::Not(&Filter::Token),
+        Filter::Owned(&Players::You),
     ])),
-    Ability::equip(mana("{4}")),
-]).card();
+);
+pub static CARD: CardDef = Printed::NimDeathmantle
+    .abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddKeywords(Keywords::INTIMIDATE),
+                Modification::SetColors(Colors::BLACK),
+                Modification::SetSubtype(Subtype::Zombie),
+            ],
+        }),
+        Ability::triggered(&YOURS_DIES).effect(&sequence(&[
+            may_pay(you(), mana("{4}")),
+            if_then(
+                if_you_do(),
+                &sequence(&[
+                    return_to_battlefield(that_card_from_your_graveyard()),
+                    attach(this(), those()),
+                ]),
+            ),
+        ])),
+        Ability::equip(mana("{4}")),
+    ])
+    .card();

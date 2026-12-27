@@ -14,15 +14,33 @@ use crate::prelude::*;
 static MYR: CardDef = Token::MyrToken.card();
 /// The Myr this ability tapped. `Amount::ThatMany` would count what the pump changed instead.
 const TAPPED: Amount = Amount::Count(&Objects::Tapped);
-pub static CARD: CardDef = Printed::MyrBattlesphere.abilities(&[
-    when_enters(&create_tokens(you(), &MYR, 4)),
-    whenever_attacks(&sequence(&[
-        choose_any_number(you(), permanents(Filter::All(&[Filter::Subtype(Subtype::Myr), yours(), Filter::Not(&Filter::Tapped)])), Prompt::new(Purpose::Choose)),
-        Effect::Tap(those()),
-        modify(this(), &[Modification::plus_pt_by(&TAPPED, &Amount::Fixed(0))], Duration::EndOfTurn),
-        Effect::DealDamage { to: Recipients::AttackedByThis, amount: TAPPED },
-    ])),
-]).card().creating(&[&MYR]);
+pub static CARD: CardDef = Printed::MyrBattlesphere
+    .abilities(&[
+        when_enters(&create_tokens(you(), &MYR, 4)),
+        whenever_attacks(&sequence(&[
+            choose_any_number(
+                you(),
+                permanents(Filter::All(&[
+                    Filter::Subtype(Subtype::Myr),
+                    yours(),
+                    Filter::Not(&Filter::Tapped),
+                ])),
+                Prompt::new(Purpose::Choose),
+            ),
+            Effect::Tap(those()),
+            modify(
+                this(),
+                &[Modification::plus_pt_by(&TAPPED, &Amount::Fixed(0))],
+                Duration::EndOfTurn,
+            ),
+            Effect::DealDamage {
+                to: Recipients::AttackedByThis,
+                amount: TAPPED,
+            },
+        ])),
+    ])
+    .card()
+    .creating(&[&MYR]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -30,19 +48,23 @@ pub mod scenarios {
 
     const BATTLESPHERE: &str = Card::MyrBattlesphere;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Myr Battlesphere gets +1/+0 and deals 1 damage for each Myr tapped",
-    )
-    .interaction(&[Card::SilverMyr, Card::UniversalAutomaton])
-    .battlefield(P0, &[BATTLESPHERE, Card::SilverMyr, Card::UniversalAutomaton])
-    .actions(&[
-        ME.attacks_with(BATTLESPHERE),
-        ME.done_attacking(),
-        Resolve,
-        ME.picks_up_to(Card::SilverMyr),
-        ME.picks_up_to(Card::UniversalAutomaton),
-        advance_to(1, TurnStep::PostcombatMain),
-        // 6 combat damage and 2 from the ability.
-        THEM.life(12),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Myr Battlesphere gets +1/+0 and deals 1 damage for each Myr tapped")
+                .interaction(&[Card::SilverMyr, Card::UniversalAutomaton])
+                .battlefield(
+                    P0,
+                    &[BATTLESPHERE, Card::SilverMyr, Card::UniversalAutomaton],
+                )
+                .actions(&[
+                    ME.attacks_with(BATTLESPHERE),
+                    ME.done_attacking(),
+                    Resolve,
+                    ME.picks_up_to(Card::SilverMyr),
+                    ME.picks_up_to(Card::UniversalAutomaton),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    // 6 combat damage and 2 from the ability.
+                    THEM.life(12),
+                ]),
+        ];
 }
