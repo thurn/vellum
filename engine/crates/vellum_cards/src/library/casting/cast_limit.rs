@@ -3,7 +3,7 @@
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
 use crate::{names, props};
@@ -85,6 +85,31 @@ pub const CAST_MANA_VALUE_LIMIT: &[Scenario] = &[
             ME.casts_face(names::WEAR_TEAR, FaceIx::BACK),
             Resolve,
             THEM.controls(names::OMNISCIENCE, 0),
+        ]),
+    Scenario::new("A spell cast transformed has its front face's mana value under a casting limit")
+        .interaction(&[names::MANA_CRYPT, names::TWINBLADE_GEIST])
+        .hand(P0, &[names::PLAINS])
+        .graveyard(P0, &[names::TWINBLADE_GEIST])
+        .battlefield(P0, &[names::PLAINS, names::MANA_CRYPT])
+        .battlefield(P1, &[LAVINIA, props::VANILLA.card])
+        .actions(&[
+            // Its back face is an Aura with no mana cost of its own, cast for {2}{W}.
+            Action::assert(Assertion::CastAvailable {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: names::TWINBLADE_GEIST,
+                available: false,
+            }),
+            ME.plays(names::PLAINS),
+            Action::Cast {
+                player: P0,
+                card: names::TWINBLADE_GEIST,
+                face: FaceIx::BACK,
+                costs: Castings::only(0),
+            },
+            ME.targets(props::VANILLA.card),
+            Resolve,
+            ME.controls("Twinblade Invocation", 1),
         ]),
     Scenario::new("An Adventure uses its own mana value under a casting limit")
         .interaction(&[names::BRAZEN_BORROWER])

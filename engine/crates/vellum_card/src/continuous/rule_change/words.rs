@@ -379,7 +379,7 @@ pub(super) fn library_top_words(filter: Filter, pay_life: bool) -> String {
 }
 
 impl RuleChange {
-    /// The rule can change which X values are legal by capping the spell's mana value.
+    /// The rule can change which X values are legal by what the spell's mana value may be.
     pub fn limits_cast_mana_value(&self) -> bool {
         self.when == When::Never
             && matches!(self.what, Governed::CastSpells(filter) if filter.has_cast_mana_value_limit())

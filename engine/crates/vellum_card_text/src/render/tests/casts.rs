@@ -76,6 +76,38 @@ fn a_fixed_cast_limit_renders_the_first_prohibited_mana_value() {
     );
 }
 
+/// What opponents can't cast or block with, by whether a mana value is odd or even.
+#[test]
+fn opponents_restricted_by_parity_render_in_the_plural() {
+    use crate::{Governed, Objects, Players, RuleChange, Types, When, Zone};
+
+    static CASTS: Ability = Ability::rule_change(&RuleChange {
+        players: Players::EachOpponent,
+        what: Governed::CastSpells(vellum_card::prelude::mana_value_even()),
+        when: When::Never,
+    });
+    static BLOCKS: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::Block(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+                vellum_card::prelude::mana_value_odd(),
+            ]),
+        }),
+        when: When::Never,
+    });
+    assert_eq!(
+        render_ability(&CASTS),
+        "Your opponents can't cast spells with even mana values."
+    );
+    assert_eq!(
+        render_ability(&BLOCKS),
+        "Your opponents can't block with creatures with odd mana values."
+    );
+}
+
 /// Amazing Spider-Man's web-slinging for other spells.
 #[test]
 fn a_given_keyword_cost_renders_as_oracle_text() {

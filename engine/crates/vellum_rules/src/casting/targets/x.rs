@@ -188,13 +188,31 @@ impl<'a, L: Layout> XTargets<'a, L> {
         if self.t.can(Capability::DynamicCastLimit)
             && let Of::Spell(face) = self.of
         {
-            for x in rule_change::prohibited_x_values(self.s, self.t, self.player, face) {
+            let barred = rule_change::prohibited_x_values(self.s, self.t, self.player, face);
+            for &x in barred.single() {
                 starts.extend([x, x + 1].into_iter().filter(|&x| x >= least));
+            }
+            // Where every second X is stopped, an interval begins at the first that is not.
+            if barred.stride() == 2 {
+                for start in &mut starts {
+                    *start += u64::from(barred.stops_parity_of(*start));
+                }
             }
         }
         vellum_kernel::sorting::sort(&mut starts);
         starts.dedup();
         starts
+    }
+
+    /// How far apart the values of X to try in one interval are ([`Self::boundaries`]): 2 where a
+    /// rule stops every second one.
+    pub(in crate::casting) fn stride(&self) -> u8 {
+        match self.of {
+            Of::Spell(face) if self.t.can(Capability::DynamicCastLimit) => {
+                rule_change::prohibited_x_values(self.s, self.t, self.player, face).stride()
+            }
+            Of::Spell(_) | Of::Ability(_) => 1,
+        }
     }
 
     /// If the first X in an interval fails, no larger X in it can work.

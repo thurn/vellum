@@ -57,7 +57,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Tapped
         | Filter::Named(_)
         | Filter::Stat {
-            value: StatValue::Number(_),
+            value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
             ..
         }
         | Filter::ManaCostIs(_)

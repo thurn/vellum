@@ -2,7 +2,7 @@
 //! the choice of a graveyard card to target.
 
 use vellum_card::words::{SubtypeWord, Words};
-use vellum_card::{CardDef, Comparison, Filter, Seat, Subtype, Supertypes, Zone};
+use vellum_card::{CardDef, Comparison, Filter, Seat, StatValue, Subtype, Supertypes, Zone};
 use vellum_scenario::{P0, P1, Permanent};
 
 use super::{matches, narrowed, printed, rebuilt, type_other, type_swapped};
@@ -104,6 +104,18 @@ fn mutated_search_leaf(filter: Filter) -> Option<Filter> {
                 Subtype::Aura
             };
             Some(Filter::SubtypeWord(SubtypeWord::new(other)))
+        }
+        Filter::Stat {
+            stat,
+            cmp,
+            value: value @ (StatValue::Odd | StatValue::Even),
+        } => {
+            let value = if value == StatValue::Odd {
+                StatValue::Even
+            } else {
+                StatValue::Odd
+            };
+            Some(Filter::Stat { stat, cmp, value })
         }
         Filter::Stat { stat, cmp, value } => {
             let flipped = match cmp {

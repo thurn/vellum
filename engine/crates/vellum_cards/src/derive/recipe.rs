@@ -11,6 +11,7 @@ use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1};
 
 use super::position::Place;
+use crate::{CARDS, props};
 
 mod ability_costs;
 mod acts;
@@ -100,6 +101,8 @@ pub(in crate::derive) enum Recipe {
     ClassLevel(u8),
     Cast(Seat, Filter, Zone, u8),
     CastWithManaValueLimit,
+    /// Cast this card, whose mana value a ban on even or odd ones leaves to the player.
+    CastBesideParityBan(Seat, &'static str),
     CastAfterNaming {
         player: Seat,
         extra: u8,
@@ -624,6 +627,27 @@ fn paid_removal(
     u8::try_from(index).ok().map(Recipe::RemoveSourceCastFor)
 }
 
+/// The casts that show a ban on casting by mana value. Beside a ban on odd or even ones, each player
+/// casts a spell it leaves them: one of the banned parity for a player the ban is not for, and one
+/// of the other for a player it is.
+fn casts_under_limit(whose: Players, spells: Filter) -> Vec<Recipe> {
+    if !spells.has_mana_value_parity() {
+        return vec![Recipe::CastWithManaValueLimit];
+    }
+    let left_to = |player| {
+        let banned = players(whose).contains(&player);
+        [props::VANILLA.card, props::FLASH_CREATURE.card]
+            .into_iter()
+            .find(|card| {
+                CARDS
+                    .get(card)
+                    .is_some_and(|def| matches(spells, def, player, Zone::Hand) != banned)
+            })
+            .map(|card| Recipe::CastBesideParityBan(player, card))
+    };
+    [P0, P1].into_iter().filter_map(left_to).collect()
+}
+
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
     // Toxic gives poison counters only when its creature deals combat damage to a player
     // (CR 702.164c), which an unblocked branch of an attack by player 0 does.
@@ -682,10 +706,10 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 | AbilitySources::InZone(_)
                 | AbilitySources::Named(_) => {}
             },
-            Governed::CastSpells(_)
+            Governed::CastSpells(spells)
                 if matches!(place, Place::Battlefield(_)) && rule.limits_cast_mana_value() =>
             {
-                recipes.push(Recipe::CastWithManaValueLimit);
+                recipes.extend(casts_under_limit(rule.players, spells));
             }
             _ => {}
         }

@@ -4,11 +4,13 @@ use super::{Filter, Stat, StatValue};
 
 impl Filter {
     /// Whether this filter includes a comparison that can rule out values of the X of a spell
-    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`],
-    /// [`Filter::is_of_chosen_mana_value`]).
+    /// being cast: an upper limit, one mana value ([`Filter::is_mana_value_of_that_spell`],
+    /// [`Filter::is_of_chosen_mana_value`]), or every odd or every even one
+    /// ([`Filter::has_mana_value_parity`]).
     pub fn has_cast_mana_value_limit(&self) -> bool {
         self.is_mana_value_of_that_spell()
             || self.is_of_chosen_mana_value()
+            || self.has_mana_value_parity()
             || matches!(
                 self,
                 Filter::Stat {
@@ -22,6 +24,28 @@ impl Filter {
             } else {
                 false
             }
+    }
+
+    /// Whether this asks if a mana value is odd or even, as [`super::mana_value_even`] does, itself
+    /// or as a part of a conjunction or an alternative.
+    pub fn has_mana_value_parity(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Self::has_mana_value_parity)
+        } else {
+            self.is_mana_value_parity()
+        }
+    }
+
+    /// Whether this is "with an odd mana value" or "with an even mana value" alone.
+    pub const fn is_mana_value_parity(&self) -> bool {
+        matches!(
+            self,
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: crate::effect::Comparison::Equal,
+                value: StatValue::Odd | StatValue::Even,
+            }
+        )
     }
 
     /// Whether this is "with mana value equal to the chosen number", itself or in a

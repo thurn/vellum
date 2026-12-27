@@ -1608,6 +1608,21 @@ public final class VellumForgeHarness {
             return false;
         }
 
+        /**
+         * The spell that casting `card` with `sa` would put on the stack, for Forge's restrictions on
+         * casting to read: face down, or with the other face, where `sa` casts it so. Forge sets the
+         * origin only when it moves a cast to the stack.
+         */
+        Card proposed(SpellAbility sa, Card card) {
+            Card copy = CardCopyService.getLKICopy(card);
+            Card other = sa.getAlternateHost(copy);
+            Card spell = other == null ? copy : other;
+            // The copy keeps the mana value of the card as it was before it was turned face down.
+            spell.setLKICMC(-1);
+            spell.setCastFrom(card.getZone());
+            return spell;
+        }
+
         boolean hasTargets(SpellAbility sa) {
             if (sa.getApi() == ApiType.Charm) {
                 // A modal spell's targets are on its modes, and it can be cast while enough of
@@ -3281,15 +3296,11 @@ public final class VellumForgeHarness {
                             if (!named(card, name)) {
                                 continue;
                             }
-                            // Forge sets the origin when it moves a cast to the stack. Pass
-                            // it on a copy so the static restriction can read it during a probe.
-                            Card proposed = CardCopyService.getLKICopy(card);
-                            proposed.setCastFrom(card.getZone());
                             if (card.getAllPossibleAbilities(caster, true).stream()
                                     .anyMatch(sa -> sa.isSpell() && sa.canPlay()
-                                            && sa.checkRestrictions(proposed, caster)
+                                            && sa.checkRestrictions(proposed(sa, card), caster)
                                             && (ComputerUtilCost.canPayCost(sa, caster, false)
-                                                    || canPayOnStack(sa, proposed, caster))
+                                                    || canPayOnStack(sa, proposed(sa, card), caster))
                                             && hasTargets(sa))) {
                                 offered = true;
                                 break;

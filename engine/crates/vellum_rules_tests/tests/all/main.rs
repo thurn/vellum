@@ -71,6 +71,7 @@ mod cast_conditions;
 mod cast_copies;
 mod cast_limit;
 mod cast_limits;
+mod cast_parity;
 mod cast_targets;
 mod cast_triggers;
 mod cast_with_objects;
