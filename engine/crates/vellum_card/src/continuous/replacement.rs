@@ -17,6 +17,7 @@ mod created;
 mod damage_match;
 mod dealt_to;
 mod destroyed;
+mod discarded;
 mod draws;
 mod entry_choice;
 mod next_enter;
@@ -398,6 +399,9 @@ pub enum Replaced {
     /// Dodecapod and Obstinate Baloth say. A cost its owner pays to cast a spell or activate an
     /// ability of their own is no such cause.
     DiscardedByOpponent,
+    /// An opponent's spell or ability causes this permanent's controller to discard a card
+    /// ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
+    ControllerDiscardsByOpponent,
     /// The object with the ability being put into this zone from any zone: "If [this card]
     /// would be put into a graveyard from anywhere" ([`Replacement::this_shuffled_instead`]).
     /// It applies to that object only, in each zone its ability works in
@@ -723,6 +727,9 @@ pub enum Rewrite {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     RevealAndShuffleIntoLibrary,
+    /// That player may reveal the discarded card and put it on top of their library instead of
+    /// the proposed destination ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
+    MayRevealToLibraryTop,
     /// "You may have this permanent enter with an additional [kind] counter on it", and if its
     /// controller doesn't, it gains the keywords `otherwise` for as long as it stays on the
     /// battlefield. Riot is a +1/+1 counter or haste ([CR 702.136a]): "“Riot” means “You may

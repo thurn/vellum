@@ -154,6 +154,7 @@ mod different_names;
 mod discard;
 mod discard_batches;
 mod discarded_by;
+mod discarded_to_library;
 mod distinct_targets;
 mod disturb;
 mod divide;

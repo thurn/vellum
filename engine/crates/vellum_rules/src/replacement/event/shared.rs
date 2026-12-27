@@ -196,16 +196,19 @@ pub(super) fn disown_unmoved<L: Layout>(
 /// or stack, or its owner elsewhere, read before the move, since a card that enters a shared
 /// graveyard has none after it. A card taken from the shared library, as a milled one is, has
 /// the batch's taker as its owner by then ([`claim_taken`]), and a discarded card its
-/// discarder.
+/// discarder. So is one of `topped`, discarded onto the shared library, which has no owner
+/// there either.
 #[cold]
 #[inline(never)]
 pub(super) fn putters<L: Layout, const N: usize>(
     s: &State<L>,
     moves: &[PreparedMove<L>],
+    topped: Option<Bitboard<L::Slot>>,
 ) -> L::Queue<(L::Slot, Seat), N> {
     let mut putters: L::Queue<(L::Slot, Seat), N> = Default::default();
     for &(slot, _, dest, _, _) in moves {
-        if dest == Zone::Graveyard
+        let topped = dest == Zone::Library && topped.is_some_and(|topped| topped.contains(slot));
+        if (dest == Zone::Graveyard || topped)
             && let Some(player) = s.controller_or_owner(slot)
         {
             putters.push_bounded((slot, player));

@@ -1,6 +1,6 @@
 //! Each move of a batch as replacement effects and attachment choices leave it, decided before
 //! any object of the batch moves ([`prepare_move`]), and in turn order when the players choose
-//! as their permanents enter ([`prepare_entries`]).
+//! as their permanents enter or as they discard cards ([`prepare_entries`]).
 //!
 //! Implements: CR 400.6
 
@@ -183,7 +183,8 @@ fn stay<L: Layout>(s: &mut State<L>, slot: L::Slot) {
     }
 }
 
-/// When each permanent enters under its owner's control, prepare the moves by those players
+/// When each permanent enters under its owner's control, or each card is discarded by its owner in
+/// a game with a card that may change where it goes, prepare the moves by those players
 /// in turn order (see [CR 101.4]): "the active player (the player whose turn it is) makes any
 /// choices required, then the next player in turn order ... makes any choices required".
 /// "Then the actions happen simultaneously." Keep the prepared moves in their original order

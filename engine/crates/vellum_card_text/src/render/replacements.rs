@@ -115,7 +115,8 @@ impl Ctx {
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_))
-            | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_)) => {
+            | (Replaced::SearchLibrary(_), Rewrite::SearchTop(_))
+            | (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::NoteLifeTotal) => vec![format!("as {this} enters, note your life total")],
@@ -551,6 +552,7 @@ impl Ctx {
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
+                | Replaced::ControllerDiscardsByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
                 | Replaced::Learn
@@ -629,6 +631,7 @@ impl Ctx {
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
                 | Rewrite::SearchTop(_)
+                | Rewrite::MayRevealToLibraryTop
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::ReturnToBattlefield,
@@ -783,6 +786,7 @@ impl Ctx {
             | Replaced::Enters { .. }
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
+            | Replaced::ControllerDiscardsByOpponent
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
             | Replaced::Learn

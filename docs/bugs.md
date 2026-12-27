@@ -93,6 +93,15 @@ was not found and fixed in the same session. Newest first.
   craft had the same fault. A human is now asked whenever several such objects
   are left (`any_number_alike`). Guard: the session test
   `cards_just_alike_are_each_a_pick_of_their_own`.
+- A card discarded to pay a cost that an opponent's resolving spell or ability
+  offers beside mana ("may pay {1} and discard a card") did not count as
+  discarded because of an opponent, so Wilt-Leaf Liege would have gone to the
+  graveyard. `may_pay_with_cards` paid without naming who causes the discard
+  (`Sink::discard_by`), which the discard instructions do. No implemented card
+  showed it. Guard: the rules test
+  `a_payment_an_opponents_spell_offers_is_a_discard_they_cause`. No type stops
+  another payment path from forgetting the cause, because a cost paid for a
+  player's own spell rightly has none.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
@@ -10253,6 +10262,7 @@ was not found and fixed in the same session. Newest first.
   draw. draw.
   chosen. checks the draw. color is chosen. draw. draw.
   chosen. checks the draw. color is chosen. draw. draw. draw.
+  draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

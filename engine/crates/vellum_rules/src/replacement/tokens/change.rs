@@ -146,6 +146,7 @@ impl Change {
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::AsCounters(_)
             | Rewrite::SearchTop(_)
+            | Rewrite::MayRevealToLibraryTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }

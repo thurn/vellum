@@ -288,6 +288,9 @@ fn zone_change(
         (Zone::Hand, Zone::Battlefield, Reason::Discard | Reason::RandomDiscard) => {
             format!("{n} is discarded onto the battlefield")
         }
+        (Zone::Hand, Zone::Library, Reason::Discard | Reason::RandomDiscard) => {
+            format!("{n} is discarded onto the top of {whose} library")
+        }
         (Zone::Hand, Zone::Exile, _) => format!("{n} is exiled from {whose} hand"),
         _ => return None,
     })

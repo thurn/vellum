@@ -349,6 +349,11 @@ fn kinds(
             {
                 mask = mask | ReplacementKind::Discard;
             }
+            // The player who discards is asked before the card moves, so the runs of a game with
+            // one must be able to wait for the answer.
+            (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
+                mask = mask | ReplacementKind::Discard | ReplacementKind::MoveChoice;
+            }
             // The engine pays a discard from the hand or a sacrifice, of a number of objects.
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
@@ -697,6 +702,7 @@ fn kinds(
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
+                | Replaced::ControllerDiscardsByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
                 | Replaced::Learn
@@ -798,6 +804,7 @@ fn kinds(
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
                 | Rewrite::SearchTop(_)
+                | Rewrite::MayRevealToLibraryTop
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }

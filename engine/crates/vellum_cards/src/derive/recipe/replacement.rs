@@ -30,8 +30,11 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         | Replaced::Learn
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
-        // The opponent's spell or ability has the card's owner discard it.
-        Replaced::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],
+        // The opponent's spell or ability has the card's owner, or the source's controller,
+        // discard.
+        Replaced::DiscardedByOpponent | Replaced::ControllerDiscardsByOpponent => {
+            vec![Recipe::DiscardedByOpponent]
+        }
         Replaced::BeginTurn | Replaced::ThisUntapsInUntapStep => {
             vec![Recipe::BeginTurnWithTappedSource]
         }

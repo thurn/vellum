@@ -85,6 +85,7 @@ impl Count {
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::AsCounters(_)
             | Rewrite::SearchTop(_)
+            | Rewrite::MayRevealToLibraryTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)

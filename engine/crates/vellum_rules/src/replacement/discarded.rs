@@ -1,40 +1,107 @@
 //! A card's replacement of its own discard by an opponent's spell or ability: "If a spell or
 //! ability an opponent controls causes you to discard this card, put it onto the battlefield
 //! instead of putting it into your graveyard" ([`vellum_card::Replaced::DiscardedByOpponent`]).
+//! And a permanent's replacement of its controller's discards that an opponent causes, "you may
+//! reveal that card and put it on top of your library instead of putting it anywhere else"
+//! ([`vellum_card::Replaced::ControllerDiscardsByOpponent`]).
 //!
-//! The ability works in the hand, so the move reads the face of each card it discards, in a game
+//! The first ability works in the hand, so the move reads the face of each card it discards, in a game
 //! with such a card ([`ReplacementKind::Discard`]). Who causes a discard is
 //! [`Sink::discard_by`]: the discard instructions name the controller of the spell or ability
 //! that is resolving, and a cost of casting or activating and the cleanup step name nobody. The
 //! card is still discarded (see CR 701.9a), so its discard is counted, and is matched here with
 //! the abilities that trigger on one, since the move itself is matched as an entry.
 //!
-//! Implements: none. Finds the discarded card's own replacement for the zone-change pipeline.
+//! Implements: none. Finds the replacements of a discard for the zone-change pipeline.
 
+use vellum_card::{Ability, Place, Prompt, Purpose, Replaced, Replacement, Rewrite};
 use vellum_kernel::event::MatchedEvent;
 
 use super::event::{Reason, ReplacementKind, Sink};
+use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::stack::trigger;
 use crate::state::{State, Zone};
 use crate::table::GameTable;
 
-/// Whether a move for `reason` is a discard, in a game with a card whose own ability may put it
-/// onto the battlefield instead: for every other move a test of its reason, and for a discard one
+/// Whether a move for `reason` is a discard, in a game with a card that may change where a
+/// discarded card goes: for every other move a test of its reason, and for a discard one
 /// AND.
 #[inline]
 pub(super) fn may_replace(t: &GameTable, reason: Reason) -> bool {
     matches!(reason, Reason::Discard | Reason::RandomDiscard) && in_game(t)
 }
 
-/// Whether the game has a card whose own ability may put it onto the battlefield as it is
-/// discarded: one AND.
+/// Whether the game has a card that may change where a card goes that an opponent's spell or
+/// ability has a player discard: one AND.
 #[inline]
 pub(crate) fn in_game(t: &GameTable) -> bool {
     t.replaces_any().replaces(ReplacementKind::Discard)
+}
+
+/// The player who discards the card in `slot` as it moves from `from` to `to`, if an opponent of
+/// theirs controls the spell or ability that causes it ([`Sink::discard_by`]).
+fn opposed<L: Layout>(
+    s: &State<L>,
+    sink: &Sink<L>,
+    slot: L::Slot,
+    from: Zone,
+    to: Zone,
+) -> Option<Seat> {
+    let (by, owner) = (sink.discard_by?, s.object(slot).owner()?);
+    (from == Zone::Hand && to == Zone::Graveyard && s.opponents_of(owner).contains(by))
+        .then_some(owner)
+}
+
+/// Whether the player who discards the card in `slot`, from `from` to `to`, puts it on top of
+/// their library instead: a permanent they control lets them, an opponent controls the spell or
+/// ability that causes the discard, and they choose to. The card is still hidden from the other
+/// players when they are asked, and is revealed only on a yes ([`super::event`]).
+///
+/// It is asked before the other replacements of the discard, the card's madness and its own among
+/// them, because it applies wherever they would put the card, and none of them applies to a card
+/// that goes to a library. So every order of the effects that the player may choose (see
+/// CR 616.1) has the result of asking first. Several such permanents ask once, since a yes to any
+/// of them does the same.
+#[cold]
+#[inline(never)]
+pub(super) fn onto_library_top<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    from: Zone,
+    to: Zone,
+) -> Result<bool, Full> {
+    let now = s.replacing();
+    if !now.is_some_and(|now| now.replaces(ReplacementKind::Discard)) || s.object(slot).is_token() {
+        return Ok(false);
+    }
+    let Some(player) = opposed(s, sink, slot, from, to) else {
+        return Ok(false);
+    };
+    let pick = |permanent, _: &Ability, r: &Replacement| {
+        let lets = r.replaces == Replaced::ControllerDiscardsByOpponent
+            && r.rewrite == Rewrite::MayRevealToLibraryTop;
+        (lets && s.controller(permanent) == player).then_some(())
+    };
+    let found = super::replacements(s, t, ReplacementKind::Discard, pick).next();
+    let Some((_, _, ability, ())) = found else {
+        return Ok(false);
+    };
+    crate::coverage::hit(ability);
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let prompt = Prompt::new(Purpose::Move).places(Place::Top, Place::Graveyard);
+    let question = Decision::options(player, DecisionKind::YesNo, options, prompt)
+        .about(Bitboard::single(slot));
+    let answer = super::answer(s, sink, &question)?;
+    Ok(question.candidates.option(answer) == Some(Opt::Yes))
 }
 
 /// Whether the card in `slot`, being discarded from `from` to `to`, goes to the battlefield
@@ -57,10 +124,7 @@ pub(super) fn onto_battlefield<L: Layout>(
     from: Zone,
     to: Zone,
 ) -> bool {
-    let (Some(by), Some(owner)) = (sink.discard_by, s.object(slot).owner()) else {
-        return false;
-    };
-    if from != Zone::Hand || to != Zone::Graveyard || !s.opponents_of(owner).contains(by) {
+    if opposed(s, sink, slot, from, to).is_none() {
         return false;
     }
     let face = s.copiable(slot).face(t);
