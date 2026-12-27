@@ -179,6 +179,7 @@ pub mod life_causes;
 mod life_for_colors;
 pub mod linked;
 pub mod linked_emblems_and_wishes;
+mod linked_exile_faces;
 pub mod linked_search_and_attached;
 mod locked_and_returned;
 mod looked_casts_and_shares;
@@ -468,6 +469,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exiled_and_returned::BY_CARD,
     random_returns::BY_CARD,
     exile_for_life::BY_CARD,
+    linked_exile_faces::BY_CARD,
     uncycled_cards::BY_CARD,
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,

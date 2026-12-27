@@ -8656,5 +8656,11 @@
     "card": "Slaughter the Strong",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "XMage stops with \"Missing TARGET def\" when choosing which creatures to keep. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Azor's Gateway",
+    "scenario": "generated 13: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks which card to exile from the hand in a way the exporter writes no CHOICE command for."
   }
 ]
