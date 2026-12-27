@@ -8985,7 +8985,7 @@
       "among",
       "owner"
     ],
-    "order": "exile, look, create, destroy -> exile, create, destroy"
+    "order": "exile, look, create -> exile, create"
   },
   "Inferno Hellion": {
     "reason": "wording",
