@@ -5,7 +5,7 @@ use game_table::profiles::Profile;
 use game_table::table::Place;
 use game_table::table::{Camera, Placement, Scroll, Window, place};
 use kit_ui::input::{Insets, Size};
-use vellum_protocol::protocol::{CardType, ObjectId, PlayerView, RowName, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, Facing, ObjectId, PlayerView, RowName, Side, ZoneName};
 use vellum_protocol::testing::ViewBuilder;
 
 use crate::reference;
@@ -151,6 +151,51 @@ fn an_aura_on_a_land_lies_under_that_land_whoever_controls_it() {
                 "the enchanted land stands apart from its twin"
             );
         }
+    }
+}
+
+/// A card exiled face down lies face up for a viewer who knows its name, and a press reads it.
+/// A narrow window's row without a touch target for each such card gathers them into one pile,
+/// which opens a viewer of them all, as it does for cards exiled face up.
+#[test]
+fn known_cards_exiled_face_down_gather_when_a_narrow_row_cannot_show_each() {
+    let window = Window {
+        keyboard: 0.0,
+        size_class: None,
+        size: Size {
+            width: 375.0,
+            height: 647.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    };
+    let data = crate::test_data::data();
+    let layout = Profile::for_window(&data.profiles, window).seated_layout(2, Side::OPPONENT);
+    for facing in [Facing::Down, Facing::Up] {
+        let mut builder = ViewBuilder::new();
+        let host = {
+            let card = builder.card(ZoneName::Battlefield, Side::YOU, "Induced Amnesia");
+            card.types = vec![CardType::Enchantment];
+            card.slot
+        };
+        for _ in 0..7 {
+            let card = builder.card(ZoneName::Exile, Side::YOU, "Island");
+            card.exiled_with = Some(host);
+            card.facing = facing;
+        }
+        let placement = place(
+            &builder.build(),
+            &[],
+            &layout,
+            &Camera::fit(layout.camera, window),
+            &Scroll::default(),
+            &data.verbs.lift,
+        );
+        assert_eq!(
+            placement.rows.collapsed(Side::YOU, RowName::Others),
+            Some(host),
+            "seven cards exiled {facing:?}"
+        );
     }
 }
 

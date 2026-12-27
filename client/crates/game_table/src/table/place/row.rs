@@ -9,9 +9,7 @@ use super::{
     Group, PileRules, Placement, ROWS, Rest, Rules, Zones, host_slot, lay, members, row_index,
     side_index,
 };
-use crate::table::rows::{
-    Beneath, Groups, NameIds, SameName, collapsed, face_up, grouped, sideways,
-};
+use crate::table::rows::{Beneath, Groups, NameIds, SameName, collapsed, grouped, sideways};
 use crate::table::{
     Camera, FittedRow, Layout, MAX_SIDES, Place, RowArea, RowWindow, RowZoom, row_area,
 };
@@ -403,8 +401,10 @@ fn lay_row(
     };
     let project = |placed: &solver::Placed| {
         let (object, pose) = posed(placed);
+        // The table lets a press reach each card it draws face up (`Table::write_card`). A card
+        // exiled face down whose name the viewer knows is one of them, so the pose decides.
         let pressable = placed.copies > 0
-            && face_up(object)
+            && pose.turn <= 0.5
             && object.name.as_deref() != Some("")
             && !layout.too_small_to_press(place(object.zone));
         (camera.card_corners(pose.transform()), pressable)
