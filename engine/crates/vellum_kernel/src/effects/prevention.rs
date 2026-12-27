@@ -548,7 +548,8 @@ impl<L: Layout> State<L> {
                 | ShieldFilter::Then(_)
                 | ShieldFilter::Linked(_)
                 | ShieldFilter::DealsTo(_)
-                | ShieldFilter::DealsToPlayer(_) => continue,
+                | ShieldFilter::DealsToPlayer(_)
+                | ShieldFilter::OfColor(_) => continue,
             };
             if *source == spell {
                 *source = permanent;

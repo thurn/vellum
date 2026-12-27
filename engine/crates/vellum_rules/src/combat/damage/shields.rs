@@ -158,6 +158,35 @@ pub(crate) fn prevent_instruction<L: Layout>(
             return Ok(outcome);
         }
     }
+    shield_objects(
+        run,
+        objects,
+        shield,
+        duration,
+        side == PreventSide::By && chosen.is_none(),
+    )
+}
+
+/// Starts `shield` on `objects`. A shield on damage a targeted object would deal can name a spell
+/// on the stack as well as a permanent (see CR 615.1a), so when `target_may_be_spell` holds we
+/// read the target object directly instead of filtering to the battlefield.
+fn shield_objects<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    shield: Shield<L>,
+    duration: Duration,
+    target_may_be_spell: bool,
+) -> Result<Outcome<L>, Stop> {
+    if target_may_be_spell && matches!(objects, Objects::Target(_)) {
+        let shielded = run.scene().objects(objects);
+        if let Some(slot) = shielded.sole() {
+            let (game, resolution) = run.resolving();
+            let object = game.state().object_ref(slot);
+            let effect = Continuous::Prevent(Subject::Object(object), shield);
+            continuous::start(game, resolution, effect, duration)?;
+        }
+        return Ok(Outcome::acted_on(run.state(), shielded));
+    }
     let shielded = run.permanents(objects);
     let mut left = shielded;
     while let Some(permanent) = run.state().next_permanent(&mut left) {

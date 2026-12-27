@@ -854,5 +854,5 @@ fn duration_before_dealer(to: Recipients, subject: &str, damage: &str) -> Option
         || matches!(to, Recipients::Permanents(Objects::InZoneOf { .. }))
         || opponents;
     let subject = subject.strip_prefix("all ").unwrap_or(subject);
-    after.then(|| format!("prevent all {damage} that would be dealt this turn by {subject}"))
+    this_turn::all_by(after, damage, subject)
 }
