@@ -77,6 +77,7 @@ impl Effect {
                 | Effect::Choose { .. }
                 | Effect::ChooseCards { .. }
                 | Effect::KeepByPowerSacrificeRest { .. }
+                | Effect::KeepUpToSacrificeRest { .. }
                 | Effect::KeepByTypeSacrificeRest { .. }
                 | Effect::SacrificeChosen { .. }
                 | Effect::ChooseAtRandom(_)
@@ -347,7 +348,7 @@ impl Effect {
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)

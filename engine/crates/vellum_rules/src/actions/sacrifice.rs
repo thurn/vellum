@@ -474,24 +474,55 @@ fn choose_by_type<L: Layout>(
     Ok(chosen)
 }
 
-/// [`Effect::KeepByTypeSacrificeRest`](vellum_card::Effect::KeepByTypeSacrificeRest):
-/// [`keep_instruction`] with one category for each card type.
+/// The three "keep these, then sacrifice the rest" instructions, each a bound on what
+/// [`keep_instruction`] lets a player keep: total power, a number, or one for each card type.
 #[cold]
 #[inline(never)]
-pub(crate) fn by_type<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    keep: Effect,
-) -> Result<Outcome<L>, Stop> {
-    let Effect::KeepByTypeSacrificeRest {
-        players,
-        among,
-        types,
-        chosen_by_you,
-    } = keep
-    else {
-        unreachable!("only the keep by type instruction comes here");
-    };
-    keep_instruction(run, players, among, (types, chosen_by_you), None)
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "the caller's arm names the three instructions"
+)]
+pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<Outcome<L>, Stop> {
+    match keep {
+        Effect::KeepByPowerSacrificeRest {
+            players,
+            among,
+            limit,
+        } => keep_instruction(
+            run,
+            players,
+            among,
+            (&[], false),
+            Some(KeepLimit::Power(limit)),
+        ),
+        Effect::KeepUpToSacrificeRest {
+            player,
+            filter,
+            count,
+        } => keep_instruction(
+            run,
+            player,
+            filter,
+            (&[], false),
+            Some(KeepLimit::Count(count)),
+        ),
+        Effect::KeepByTypeSacrificeRest {
+            players,
+            among,
+            types,
+            chosen_by_you,
+        } => keep_instruction(run, players, among, (types, chosen_by_you), None),
+        _ => unreachable!("only the keep instructions come here"),
+    }
+}
+
+/// What bounds the permanents a player keeps, when no card types do.
+#[derive(Clone, Copy)]
+enum KeepLimit {
+    /// Total power this much or less.
+    Power(u8),
+    /// This many permanents or fewer.
+    Count(u8),
 }
 
 /// Each player chooses in turn order, then sacrifices everything else in their pool
@@ -509,12 +540,12 @@ pub(crate) fn by_type<L: Layout>(
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
 #[cold]
 #[inline(never)]
-pub(crate) fn keep_instruction<L: Layout>(
+fn keep_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     among: Filter,
     (types, chosen_by_you): (&[Types], bool),
-    limit: Option<u8>,
+    limit: Option<KeepLimit>,
 ) -> Result<Outcome<L>, Stop> {
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
@@ -536,8 +567,14 @@ pub(crate) fn keep_instruction<L: Layout>(
         let chooser = if chosen_by_you { run.you() } else { player };
         let (game, resolution) = run.resolving();
         let mut keep = Bitboard::EMPTY;
-        if let Some(max) = limit {
-            keep = keep_by_power(game, resolution, player, pool, max)?;
+        match limit {
+            Some(KeepLimit::Power(max)) => {
+                keep = keep_by_power(game, resolution, player, pool, max)?;
+            }
+            Some(KeepLimit::Count(count)) => {
+                keep = keep_up_to(game, resolution, player, pool, count)?;
+            }
+            None => {}
         }
         for &category in types {
             let candidates =
@@ -566,6 +603,36 @@ pub(crate) fn keep_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     Ok(carry_out(run, permanents)?)
+}
+
+/// "Chooses up to [count]" (see CR 107.1c): "If a rule or ability instructs a player to choose
+/// 'any number,' that player may choose any positive number or zero". Each pick may be the
+/// last, so the player may keep fewer than `count`, or none.
+#[cold]
+#[inline(never)]
+fn keep_up_to<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut crate::resolution::Resolution<'_, L>,
+    player: Seat,
+    pool: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    while chosen.count() < u32::from(count) {
+        let offered = pool & !chosen;
+        if offered.is_empty() {
+            break;
+        }
+        let left = u16::try_from(u32::from(count) - chosen.count()).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::KeepUpTo)
+            .count(u16::from(count))
+            .most(left);
+        let Some(slot) = choices::pick_or_end(game, resolution, player, offered, prompt)? else {
+            break;
+        };
+        chosen.insert(slot);
+    }
+    Ok(chosen)
 }
 
 /// Any number includes zero (see CR 107.1c): "any positive number or zero."

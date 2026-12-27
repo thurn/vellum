@@ -42,17 +42,16 @@ pub(crate) struct Damage<L: Layout> {
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     pub combat: bool,
-    /// It can be prevented: no effect says it can't ([CR 615.12]), "Some effects state that
-    /// damage “can’t be prevented.” If unpreventable damage would be dealt, any applicable
-    /// prevention effects are still applied to it. Those effects won’t prevent any damage,
-    /// but any additional effects they have will take place. Existing damage prevention
-    /// shields won’t be reduced by damage that can’t be prevented." Two prevention effects
-    /// here have an additional effect, which applies even to a permanent dealt damage that
-    /// can't be prevented: a shield counter's, which removes a shield counter
-    /// ([`Change::ShieldCounter`]), [`Change::PreventForCounters`], which puts counters, and
-    /// [`Change::PreventForRemoval`], which removes them. So do [`Change::PreventForCounter`],
-    /// which puts one, [`Change::PreventForMill`], which mills cards, and
-    /// [`Change::PreventForDraw`], which has two players draw.
+    /// It can be prevented: no effect says it can't ([CR 615.12]), "Some effects state that damage
+    /// “can’t be prevented.” If unpreventable damage would be dealt, any applicable prevention
+    /// effects are still applied to it. Those effects won’t prevent any damage, but any additional
+    /// effects they have will take place. Existing damage prevention shields won’t be reduced by
+    /// damage that can’t be prevented." Two prevention effects here have an additional effect,
+    /// which applies even to a permanent dealt damage that can't be prevented: a shield counter's,
+    /// which removes a shield counter ([`Change::ShieldCounter`]), [`Change::PreventForCounters`],
+    /// which puts counters, and [`Change::PreventForRemoval`], which removes them. So do
+    /// [`Change::PreventForCounter`], which puts one, [`Change::PreventForMill`], which mills
+    /// cards, and [`Change::PreventForDraw`], which has two players draw.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,

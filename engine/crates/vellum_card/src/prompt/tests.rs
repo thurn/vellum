@@ -157,6 +157,7 @@ const NUMBERED: &[&str] = &[
     "tribute",
     "enlist",
     "keep-by-power",
+    "keep-up-to",
     "search-pair",
     "search-different-names",
     "enchant",

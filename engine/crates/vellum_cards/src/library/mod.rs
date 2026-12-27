@@ -180,6 +180,7 @@ pub mod instructions;
 pub(crate) mod interactions;
 mod investigations;
 mod kept_and_restricted;
+mod kept_creatures;
 mod kept_objects;
 pub mod keywords;
 mod keywords_that_give_keywords;
@@ -452,6 +453,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
     investigations::BY_CARD,
+    kept_creatures::BY_CARD,
     countered_and_activated::BY_CARD,
     choices::BY_CARD,
     chosen_blocks::BY_CARD,

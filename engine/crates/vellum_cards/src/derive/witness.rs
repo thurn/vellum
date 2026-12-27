@@ -581,7 +581,9 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         | Effect::DamageTargetAndCreatures { .. } => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
         }
-        Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
+        Effect::KeepByPowerSacrificeRest { .. }
+        | Effect::KeepUpToSacrificeRest { .. }
+        | Effect::KeepByTypeSacrificeRest { .. } => {
             out.push(&KEEP_CHOICES);
         }
         Effect::ExchangeControl(..) => out.push(&OWN_ARTIFACT),

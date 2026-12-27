@@ -296,7 +296,7 @@ impl Scope<'_> {
             Effect::ChooseCards {
                 among,
                 count,
-                limit: PickLimit::OneOfEachInOrder,
+                limit: PickLimit::OneOfEachInOrder | PickLimit::MostOfEach,
                 ..
             } if !matches!((among, count), (Objects::Matching(_, Filter::AnyOf(kinds)), Amount::Fixed(n))
                 if *n as usize == kinds.len()) =>
@@ -547,6 +547,7 @@ impl Scope<'_> {
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)

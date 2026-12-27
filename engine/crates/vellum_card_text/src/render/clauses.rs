@@ -303,6 +303,7 @@ impl Ctx {
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))
             .or_else(|| self.one_of_each_from_milled(effects))
+            .or_else(|| self.opponents_choice_returned(effects))
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
             .or_else(|| self.any_number_returned_attached(effects))

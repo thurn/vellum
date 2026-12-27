@@ -497,6 +497,7 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_search_up_to_one()).declining()
             },
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
+            Purpose::KeepUpTo => Said::picks(Msg::prompt_keep_up_to(i64::from(count))),
             // A search for several says how many, and "up to" where it may find fewer.
             Purpose::Search | Purpose::SearchDifferentNames | Purpose::SearchDifferentPowers
                 if most > 1 =>

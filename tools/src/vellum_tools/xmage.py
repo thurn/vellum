@@ -214,6 +214,7 @@ class Exporter:
         self.ending: list[str] = []
         # The last command of cards a player discards: who, their names, the line.
         self.discard_queued: tuple[str, list[str], str] | None = None
+        self.keep_queued: tuple[str, list[str], str] | None = None
 
     def player(self, seat: object) -> str:
         if not isinstance(seat, int):

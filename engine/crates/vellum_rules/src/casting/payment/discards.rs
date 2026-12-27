@@ -42,6 +42,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }
+        | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)

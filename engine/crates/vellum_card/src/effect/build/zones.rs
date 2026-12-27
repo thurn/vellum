@@ -195,6 +195,17 @@ pub const fn keep_by_type_chosen_by_you_sacrifice_rest(
     }
 }
 
+/// [`Effect::KeepUpToSacrificeRest`]: "[player] chooses up to [count] [permanents] they
+/// control, then sacrifices the rest". Nothing is targeted, and a player may keep fewer than
+/// `count`, or none.
+pub const fn keep_up_to_sacrifice_rest(player: Players, filter: Filter, count: u8) -> Effect {
+    Effect::KeepUpToSacrificeRest {
+        player,
+        filter,
+        count,
+    }
+}
+
 /// [`Effect::ReturnToHand`]: "return [objects] to their owners' hands".
 pub const fn return_to_hand(objects: Objects) -> Effect {
     Effect::ReturnToHand(objects)

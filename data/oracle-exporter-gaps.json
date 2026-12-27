@@ -9895,5 +9895,23 @@
     "card": "Butcher of the Horde",
     "scenario": "generated 11: sacrifice exact targeted fodder for ability 0 on the battlefield",
     "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sudden Reclamation",
+    "scenario": "A land creature alone in the graveyard is returned once",
+    "gap": "XMage asks for a creature card and then for a land card, and offers the same land creature to both. Vellum makes one pick, so the script has no answer for XMage's second question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sudden Reclamation",
+    "scenario": "A land creature takes the role that no other card can fill",
+    "gap": "XMage asks for the creature card and the land card in two questions. Vellum makes the second pick without asking, and the script has no answer for XMage's second question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sudden Reclamation",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Vellum takes the two cards as one set in either order. Forge asks for the creature card and then the land card, and the script cannot reorder the picks."
   }
 ]

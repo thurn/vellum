@@ -687,6 +687,7 @@ class Cards:
         """
         return any(
             i["kind"] in CHOICES_AS_TARGETS
+            or i.get("pick_limit") == "MostOfEach"
             or i["kind"] == "SearchZones"
             and "search your library for" in self.oracle.get(card, "").lower()
             for i in self.instructions(card)

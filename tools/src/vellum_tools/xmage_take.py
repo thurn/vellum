@@ -354,6 +354,7 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or returns_as_target(source)
         or exiles_as_target(source)
         or chooses_for_each_player(source)
+        or any(i.get("pick_limit") == "MostOfEach" for i in cards.instructions(source))
     )
 
 
@@ -498,6 +499,15 @@ def zone_pick(
         return "addTarget"
     if (
         p.purpose == "choose"
+        and any(
+            i["kind"] == "Choose" and i.get("player") == "Chosen"
+            for i in cards.instructions(source)
+        )
+        and xmage_classes.uses(source, "opponent.chooseTarget(")
+    ):
+        return "addTarget"
+    if (
+        p.purpose == "choose"
         and p.stack
         and player != p.stack[-1].get("controller")
         and any(
@@ -631,6 +641,24 @@ def settle_unfinished(exporter: Exporter, trace: list[Position]) -> None:
     if last is not None and last.kind == "ChooseUpTo" and last.purpose == "search":
         who = exporter.player(last.decider)
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+
+
+def keep_up_to(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
+    """XMage asks once for up to N permanents to keep, and takes one command naming
+    each, "A^B". The picks of one choice are merged into it, and a Done ends it with a
+    skip."""
+    if card is None:
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+        return
+    last = exporter.keep_queued
+    cards = [p.object_name(card)]
+    if last is not None and exporter.lines and exporter.lines[-1] == last[2]:
+        if last[0] == who:
+            cards = [*last[1], *cards]
+            exporter.lines.pop()
+    line = f"addTarget({who}, {java_string('^'.join(cards))});"
+    exporter.emit(line)
+    exporter.keep_queued = (who, cards, line)
 
 
 def keep_by_power(exporter: Exporter, who: str, card: str | None, p: Position) -> None:

@@ -88,6 +88,7 @@ from .xmage_take import (
     exiles_one_looked_at,
     hidden_picks_as_one_choice,
     keep_by_power,
+    keep_up_to,
     look_take,
     looks_else,
     pick_down_to_the_last,
@@ -331,6 +332,9 @@ def queue_answer(
         if exporter.last_answer != (source, kind):
             exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "No");')
     exporter.last_answer = (source, kind)
+    if purpose_of(action, p) == "keep-up-to":
+        keep_up_to(exporter, who, card, p)
+        return
     if purpose_of(action, p) == "keep-by-power":
         keep_by_power(exporter, who, card, p)
         return
@@ -620,7 +624,16 @@ def queue_answer(
         color = cast(int, pick["n"])
         color_choice(exporter, who, p, resolving, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
-        choose_player(exporter, who, pick["player"])
+        if not (
+            xmage_classes.uses(resolving, "new TargetOpponent(true)")
+            and xmage_classes.uses(
+                resolving, "controller.chooseTarget(outcome, target,"
+            )
+        ):
+            choose_player(exporter, who, pick["player"])
+        elif "purpose" not in action:
+            # The class chooses the opponent with `chooseTarget`, and only with several.
+            exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
     elif purpose_of(action, p) == "choose-land-or-nonland" and what in ("Yes", "No"):
         # XMage asks "land or nonland" (`chooseUse`), yes for land, then which opponent
         # guesses, even where only one can, which Vellum does not ask.

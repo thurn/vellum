@@ -111,7 +111,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
-            | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
@@ -401,6 +401,7 @@ impl Effect {
             // loss of life does.
             Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
+            | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::Sequence(_)
