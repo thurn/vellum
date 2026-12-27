@@ -45,8 +45,17 @@ impl Ctx {
         cards: Objects,
         keyword: GraveyardKeyword,
     ) -> Vec<String> {
-        let plural = self.is_plural(cards);
-        let what = self.objects(cards);
+        // "Each instant and sorcery card in your graveyard gains flashback", one at a time.
+        let (plural, what) = match cards {
+            Objects::All {
+                zone: zone @ Zone::Graveyard,
+                filter,
+            } => (
+                false,
+                format!("each {}", self.every_object(zone, filter, false)),
+            ),
+            _ => (self.is_plural(cards), self.objects(cards)),
+        };
         let gains = if plural { "gain" } else { "gains" };
         let name = keyword.name();
         let whose = match keyword {

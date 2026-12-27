@@ -2272,6 +2272,14 @@
       "amount"
     ]
   },
+  "Frightful Delusion": {
+    "reason": "wording",
+    "note": "The player who discards is the countered spell's controller, whom the Oracle text calls \"that player\" after naming them.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
   "Frodo Baggins": {
     "reason": "wording",
     "note": "\"A Ring-bearer you control\" is your Ring-bearer, since each player's Ring-bearer is a creature that player controls.",

@@ -10399,5 +10399,17 @@
     "card": "Reforge the Soul",
     "scenario": "generated 3: draw and cast for miracle option 0 from hand",
     "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Graveyard Shovel",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "gap": "XMage asks the targeted player to choose the card to exile as the ability resolves, and the exported script gives no answer when their graveyard leaves only one choice, so XMage reports a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grimgrin, Corpse-Born",
+    "scenario": "generated 69: untap the tapped source with its ability on the battlefield",
+    "gap": "XMage puts the starting Grimgrin onto the battlefield as if it entered, so it is already tapped. The script's step that taps it finds no untapped Grimgrin and stops."
   }
 ]

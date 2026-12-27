@@ -35,6 +35,10 @@ impl Ctx {
     ) -> String {
         let what = match (kind, among) {
             (_, None) => crate::render::chosen::kind(kind),
+            // "Choose a permanent type" ([CR 110.4a]).
+            (ChosenKind::CardType, Some(&Filter::Types(types))) if types == Types::PERMANENT => {
+                "a permanent type".to_owned()
+            }
             // "Choose artifact or enchantment".
             (ChosenKind::CardType, Some(&Filter::Types(types))) => {
                 crate::render::words::types(types).join(" or ")
