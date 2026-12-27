@@ -1,8 +1,7 @@
 //! Walking an [`Ability`] and the cost and continuous-effect parts it holds.
 
 use crate::ability::{Ability, Behavior};
-use crate::continuous::{AbilitySources, Governed, LayerSpec, ManaChange, Modification};
-use crate::continuous::{Replaced, Rewrite, Tapped};
+use crate::continuous::{AbilitySources, Governed, LayerSpec, Modification, Replaced, Rewrite};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
@@ -174,22 +173,8 @@ impl Ability {
         if let Some(layer) = self.layer() {
             layer.walk(visit);
         }
-        if let Some(change) = self.changes_mana() {
-            match change {
-                ManaChange::Adds {
-                    tapped: Tapped::A(filter) | Tapped::Your(filter),
-                    ..
-                }
-                | ManaChange::Multiplies { tapped: filter, .. }
-                | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
-                | ManaChange::AddsChosenColor { source: filter } => {
-                    filter.walk(visit);
-                }
-                ManaChange::Adds {
-                    tapped: Tapped::AttachedTo,
-                    ..
-                } => {}
-            }
+        if let Some(filter) = self.changes_mana().and_then(|change| change.filter()) {
+            filter.walk(visit);
         }
         match self.replacement().map(|r| &r.replaces) {
             Some(

@@ -83,6 +83,23 @@ pub enum Tapped {
 }
 
 impl ManaChange {
+    /// The filter of the permanents whose mana it changes, if it reads one.
+    pub(crate) const fn filter(&self) -> Option<&Filter> {
+        match self {
+            ManaChange::Adds {
+                tapped: Tapped::A(filter) | Tapped::Your(filter),
+                ..
+            }
+            | ManaChange::Multiplies { tapped: filter, .. }
+            | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+            | ManaChange::AddsChosenColor { source: filter } => Some(filter),
+            ManaChange::Adds {
+                tapped: Tapped::AttachedTo,
+                ..
+            } => None,
+        }
+    }
+
     /// Whether an addition that asks for a type of mana produced adds mana of that type alone,
     /// the only kind the mana solver reads.
     pub const fn adds_what_it_asks(&self) -> bool {
