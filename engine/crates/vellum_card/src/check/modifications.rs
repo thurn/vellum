@@ -174,6 +174,12 @@ impl Scope<'_> {
                 Err(Malformed::Rules)
             };
         }
+        if matches!(
+            rule.what,
+            Governed::CastNamed(crate::continuous::Named::FirstTarget)
+        ) {
+            return self.objects(&Objects::Target(crate::SpecIx::new(0)));
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
                 self.filter(&spells)

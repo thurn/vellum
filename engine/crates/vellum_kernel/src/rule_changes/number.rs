@@ -124,7 +124,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 }
 
 /// Whether only a resolved effect says `rule`: a ban on the name chosen as it resolved
-/// ([`vellum_card::Named::SpellChosen`]), a number of further spells this turn
+/// ([`vellum_card::Named::SpellChosen`]) or on its target's names
+/// ([`vellum_card::Named::FirstTarget`]), a number of further spells this turn
 /// ([`Governed::MoreSpellsThisTurn`]), the player who chooses how others' creatures block
 /// ([`Governed::ChooseBlocks`]), a lower cost for the next spell a player casts
 /// ([`SpellCost::NextLessBy`]), or hexproof ignored for the permanents a filter accepts
@@ -132,7 +133,7 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
-        Governed::CastNamed(vellum_card::Named::SpellChosen)
+        Governed::CastNamed(vellum_card::Named::SpellChosen | vellum_card::Named::FirstTarget)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
@@ -191,7 +192,9 @@ fn number_for(
         (true, _)
             if matches!(
                 rule.players,
-                vellum_card::Players::Target(_) | vellum_card::Players::ThatPlayer
+                vellum_card::Players::Target(_)
+                    | vellum_card::Players::ThatPlayer
+                    | vellum_card::Players::OwnerOf(Objects::Target(_))
             ) =>
         {
             Err(Unchecked::Players)
