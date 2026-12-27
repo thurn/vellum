@@ -120,6 +120,7 @@ impl Ctx {
             }
             // "You may pay X life, where X is its power".
             [CostPart::LifeFor(amount)] => (("pay", "pays"), self.quantity(**amount, "life")),
+            [CostPart::GenericFor(amount)] => (("pay", "pays"), self.generic_for(**amount)),
             // "You may sacrifice an artifact or discard a card".
             [CostPart::OneOf(_)] if player == Players::You => {
                 self.may = false;

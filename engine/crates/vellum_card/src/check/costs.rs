@@ -108,7 +108,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 }
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana, an amount of life,
+/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, an amount of generic mana, N life alone or with mana, an amount of life,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging,
 /// putting N cards opponents own from exile into their graveyards, or tapping or sacrificing N
 /// permanents, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
@@ -121,12 +121,13 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [] => Ok(()),
         [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
-        // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
-        [CostPart::LifeFor(_) | CostPart::PayCountersFor(..)] if no_mana => Ok(()),
-        // "You may remove two oil counters from it".
-        [CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))] if no_mana => {
-            Ok(())
-        }
+        // An amount is read as the instruction's operand is ([`crate::Effect::operands`]).
+        [
+            CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
+            | CostPart::PayCountersFor(..)
+            | CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..))),
+        ] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && (part.is_forage() || part.is_process()) => Ok(()),
         [_] if cost.discard_or_mana().is_some() || cost.sacrifice_or_mana().is_some() => Ok(()),
@@ -815,7 +816,9 @@ impl Scope<'_> {
             (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
                 self.either_cost(alternatives)
             }
-            (Ok(()), [CostPart::LifeFor(amount)]) => self.amount(amount),
+            (Ok(()), [CostPart::LifeFor(amount) | CostPart::GenericFor(amount)]) => {
+                self.amount(amount)
+            }
             (checked, _) => checked,
         }
     }

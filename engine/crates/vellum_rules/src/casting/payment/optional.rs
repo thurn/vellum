@@ -12,6 +12,7 @@ use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measu
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
+use super::unless_amounts::may_pay_generic_for;
 use super::{UNLESS, UNLESS_LIFE, has_left, may_pay, may_pay_life, pay_owing};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
@@ -88,6 +89,8 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             may_pay_life(game, resolution, player, life, UNLESS_LIFE, none)?
         }
+        // "You may pay {X}", where X is the mana value of the ability's target.
+        [CostPart::GenericFor(amount)] => may_pay_generic_for(run, player, *amount, cost)?,
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => {
             return may_pay_counters(run, player, kind, count, none);

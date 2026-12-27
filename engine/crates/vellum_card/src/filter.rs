@@ -530,9 +530,10 @@ pub enum Filter {
     ///
     /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield, the
     /// stack or a graveyard among
-    /// [`Recipients::Permanents`], or [`crate::Players::You`] or
-    /// [`crate::Players::EachOpponent`] among [`Recipients::Players`], or
-    /// [`Recipients::Both`] of them, with [`crate::Players::EachPlayer`] for "a creature or player".
+    /// [`Recipients::Permanents`], or [`crate::Players::You`], [`crate::Players::EachOpponent`] or
+    /// the player the source enchants, [`crate::Players::Enchanted`], among
+    /// [`Recipients::Players`], or [`Recipients::Both`] of permanents and players, with
+    /// [`crate::Players::EachPlayer`] for "a creature or player" and never the enchanted player.
     ///
     /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c

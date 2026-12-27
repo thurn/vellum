@@ -1,8 +1,10 @@
-//! An optional payment that offers a discard or mana takes exactly those two ways.
+//! An optional payment that offers a discard or mana takes exactly those two ways, and one of an
+//! amount of generic mana asks for nothing beside it.
 
 use crate::check::Malformed;
 use crate::check::costs::may_pay_cost;
 use crate::cost::{Cost, CostPart};
+use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 use crate::mana::{ManaCost, mana};
 
@@ -33,4 +35,12 @@ fn other_choices_of_costs_are_refused() {
     ] {
         assert_eq!(may_pay_cost(&cost), Err(Malformed::MayPayCost), "{cost:?}");
     }
+}
+
+#[test]
+fn an_amount_of_generic_mana_is_accepted_alone() {
+    const PRICE: &[CostPart] = &[CostPart::GenericFor(&Amount::ManaValue(Objects::This))];
+    assert_eq!(may_pay_cost(&Cost::of_parts(PRICE)), Ok(()));
+    let with_mana = Cost::of(ManaCost::generic(2), PRICE);
+    assert_eq!(may_pay_cost(&with_mana), Err(Malformed::MayPayCost));
 }

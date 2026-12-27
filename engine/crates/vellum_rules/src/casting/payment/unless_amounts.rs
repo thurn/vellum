@@ -1,22 +1,22 @@
 //! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana, life, the
-//! payer's own counters and the source's.
+//! payer's own counters and the source's. The generic mana of an [`Effect::MayPay`] too.
 //!
 //! CR 118.12 belongs to the parent module.
 //!
-//! Implements: none. The amounts are those of the parent module's instruction.
+//! Implements: none. The amounts are those of the parent module's instructions.
 
 use vellum_card::{Amount, Cost, CostAction, CostPart, Players, Removed};
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::optional::{may_pay_counters, may_pay_counters_for, may_remove_counters};
 use super::{UNLESS, may_pay_for, may_pay_life, unless_about, unless_life_about};
-use crate::card::{ManaCost, Stop};
+use crate::bitboard::Bitboard;
+use crate::card::{ManaCost, Prompt, Purpose, Stop};
 use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
 use vellum_card::Effect;
 
-/// The mana of an [`Effect::Unless`] whose amount is known only as the instruction is reached:
 /// Whether the words of `cost` have {X} in them: "{X}", or "{X}, where X is this creature's power" for
 /// an amount, but not "{1} for each card in your graveyard" or "{2} plus an additional {1} for
 /// each Faerie you control".
@@ -49,20 +49,56 @@ pub(super) fn unless_generic<L: Layout>(
     more: u64,
     cost: Cost,
 ) -> Result<bool, Stop> {
-    let generic = u64::from(cost.mana.generic).saturating_add(more);
-    // A cost keeps its generic part in a byte, so more than that is a cost nobody can pay.
-    let Ok(generic) = u8::try_from(generic) else {
+    let Some(mana) = with_generic(&cost, more) else {
         return Ok(false);
-    };
-    let mana = ManaCost {
-        generic,
-        x: 0,
-        ..cost.mana
     };
     let about = unless_about(run, effect);
     let (game, resolution) = run.resolving();
     let paying = crate::mana::Paying::NOTHING.with_x(asks_for_x(&cost));
     may_pay_for(game, resolution, player, mana, UNLESS, about, paying)
+}
+
+/// The mana of `cost` with `more` generic mana beside it. A cost keeps its generic part in a byte, so
+/// more than that is a cost nobody can pay, and none here.
+fn with_generic(cost: &Cost, more: u64) -> Option<ManaCost> {
+    let generic = u64::from(cost.mana.generic).saturating_add(more);
+    Some(ManaCost {
+        generic: u8::try_from(generic).ok()?,
+        x: 0,
+        ..cost.mana
+    })
+}
+
+/// The generic mana of an [`Effect::MayPay`] that is an amount, read as the instruction is reached:
+/// "you may pay {X}", where X is the mana value of the ability's target. {0} is asked for too (see
+/// [CR 118.5]): "The action necessary for a player to pay such a cost is the player's
+/// acknowledgment that they are paying it." Returns whether `player` paid.
+///
+/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_generic_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    amount: Amount,
+    cost: Cost,
+) -> Result<bool, Stop> {
+    let more = run.scene().amount(amount)?.to_u64();
+    let Some(mana) = with_generic(&cost, more) else {
+        return Ok(false);
+    };
+    let (game, resolution) = run.resolving();
+    let paying = crate::mana::Paying::NOTHING.with_x(asks_for_x(&cost));
+    let prompt = Prompt::new(Purpose::MayPay);
+    may_pay_for(
+        game,
+        resolution,
+        player,
+        mana,
+        prompt,
+        Bitboard::EMPTY,
+        paying,
+    )
 }
 
 /// The life of an [`Effect::Unless`] that is an amount, read as the ability resolves: "Ward—Pay

@@ -6,7 +6,8 @@
 use super::Ctx;
 use super::words::list;
 use crate::characteristics::Keywords;
-use crate::effect::{Amount, CastFace, ChoiceEffect, Effect, Objects, Players};
+use crate::cost::CostPart;
+use crate::effect::{Amount, CastFace, ChoiceEffect, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
@@ -15,8 +16,41 @@ impl Ctx {
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.controller_sacrifices_and_draws(effects)
             .or_else(|| self.play_or_cast_top_card(effects))
+            .or_else(|| self.pays_mana_value_of_target(effects))
             .or_else(|| self.tails_destroyed(effects))
             .or_else(|| Self::aimed_one_destroyed(effects))
+    }
+
+    /// "You may pay {X}. If you do, return another target Zombie creature card with mana value X from
+    /// your graveyard to the battlefield": a payment of the target's mana value, which the text
+    /// calls X before it names the target.
+    fn pays_mana_value_of_target(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::MayPay {
+                player: Players::You,
+                cost,
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then: then @ Effect::ReturnToBattlefield(returned @ Objects::Target(_)),
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let [CostPart::GenericFor(Amount::ManaValue(priced))] = cost.parts() else {
+            return None;
+        };
+        if priced != returned {
+            return None;
+        }
+        let then = self.effect(then).concat();
+        let (card, from) = then.split_once(" from ")?;
+        Some(vec![
+            "you may pay {X}".to_owned(),
+            format!("if you do, {card} with mana value X from {from}"),
+        ])
     }
 
     /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp. Destroy each creature
