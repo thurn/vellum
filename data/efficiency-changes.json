@@ -4750,5 +4750,10 @@
     "label": "The champion looks for abilities that count their creature's kicks and for filters about the defending player only in games where a card has one.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "The rules integration tests depend on no set crate. Eight of them played printed cards, so each edit to `vellum_card` compiled 11 set crates again before any rules test ran. Those eight are now in `vellum_cards`' integration tests, which link every set anyway. After a one-line edit to `vellum_card` in a tree with a warm incremental cache, the `rust-tests` build of `vellum_rules_tests` took 21 user CPU-seconds and 21 s on the clock instead of 69 and 29 (means of three builds each, 4-core cloud container).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

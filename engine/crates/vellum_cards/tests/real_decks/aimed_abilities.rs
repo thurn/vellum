@@ -2,17 +2,16 @@
 //! depend on what the spell or ability it targets has chosen (see CR 115.9b), and "target instant
 //! spell, sorcery spell, or triggered ability", whose card types describe only the spells.
 
-use vellum_card_names::names::{
+use vellum_cards::names::{
     ARC_TRAIL, CRAW_WURM, FLAMETONGUE_KAVU, GRIZZLY_BEARS, ISLAND, LIGHTNING_BOLT, MOUNTAIN,
     NOT_OF_THIS_WORLD, PRODIGAL_SORCERER, SIREN_STORMTAMER, SPIDER_SENSE, ULAMOGS_CRUSHER,
     UNSUMMON,
 };
 
-use super::cast::{Game, cast, index_of, object_index};
-use crate::facade::card::ObjectAbility;
-use crate::facade::ids::{Seat, Slot};
-use crate::facade::state::Zone;
-use crate::facade::{DecisionKind, Decklist, Opt, Profile};
+use vellum_card::ObjectAbility;
+use vellum_engine::{DecisionKind, Decklist, Opt, Seat, Slot, Zone};
+
+use super::{Game, cast, index_of, object_index};
 
 const DECK: &Decklist = &[
     (12, ISLAND),
@@ -39,7 +38,7 @@ enum At {
 
 /// A game in the opponent's main phase in which I hold `card` and control `lands` Islands.
 fn game(card: &str, lands: usize) -> (Game, Slot) {
-    let mut g = Game::with(&crate::REAL_CARDS, DECK, Profile::EXACT);
+    let mut g = Game::with(DECK);
     g.main(g.them);
     for _ in 0..lands {
         g.give(g.me, ISLAND, Zone::Battlefield);
@@ -91,9 +90,10 @@ fn pass_from(g: &mut Game, who: fn(&Game) -> Seat) {
 }
 
 fn untapped(g: &Game) -> usize {
-    crate::fixture_slots(g.s.in_zone(Zone::Battlefield))
+    Slot::all()
         .filter(|&slot| {
-            g.s.controller(slot) == g.me
+            g.s.in_zone(Zone::Battlefield).contains(slot)
+                && g.s.controller(slot) == g.me
                 && g.s.definition_name(&g.t, slot) == ISLAND
                 && !g.s.object(slot).is_tapped()
         })

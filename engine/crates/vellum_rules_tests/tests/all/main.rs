@@ -29,7 +29,6 @@ mod adventures;
 mod affinity;
 mod aggregates;
 mod aggregates_least;
-mod aimed_abilities;
 mod airbend;
 mod alternative_cost_rule;
 mod amass;
@@ -711,10 +710,6 @@ pub(crate) static SPELL_B: CardDef = CardDef {
 };
 
 pub(crate) static CARDS: CardTable = CardTable::new(&[&LAND, &DUAL, &LEGEND, &SPELL_A, &SPELL_B]);
-
-/// The printed cards used by the integration tests. Add any new set their decks need
-/// to this package's dev-dependencies.
-static REAL_CARDS: CardTable = include!(concat!(env!("OUT_DIR"), "/cards.rs"));
 
 pub(crate) const LANDS: &Decklist = &[(40, "Test Land")];
 pub(crate) const MIXED: &Decklist = &[(20, "Test Land"), (20, "Test Spell A")];

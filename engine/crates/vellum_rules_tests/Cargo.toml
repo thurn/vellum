@@ -20,10 +20,6 @@ doctest = false
 vellum_card = { path = "../vellum_card" }
 # Some tests also compare a test card's rules text.
 vellum_card_text = { path = "../vellum_card_text" }
-# The real decks use the names without linking the registry over every set.
-vellum_card_names = { path = "../vellum_card_names" }
-# Match the workspace's embedded store feature for the names library.
-vellum_card_store = { path = "../vellum_card_store" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_kernel = { path = "../vellum_kernel" }
 vellum_rules = { path = "../vellum_rules" }
@@ -32,22 +28,3 @@ vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this
 # package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
-
-[build-dependencies]
-# Read the set dependencies below without a second list or a hand-written TOML parser.
-toml_edit = { version = "0.25.18", default-features = false, features = ["parse"] }
-
-# Only the sets of the cards in the integration tests' decks. Enable scenarios so Cargo
-# reuses the same set libraries as the full test build. Clippy checks each set separately.
-[target.'cfg(not(lint_only))'.dev-dependencies]
-cards_1993 = { path = "../../cards/cards_1993", features = ["scenarios"] }
-cards_1994 = { path = "../../cards/cards_1994", features = ["scenarios"] }
-cards_1998 = { path = "../../cards/cards_1998", features = ["scenarios"] }
-cards_2001 = { path = "../../cards/cards_2001", features = ["scenarios"] }
-cards_2007 = { path = "../../cards/cards_2007", features = ["scenarios"] }
-cards_2010 = { path = "../../cards/cards_2010", features = ["scenarios"] }
-cards_2015 = { path = "../../cards/cards_2015", features = ["scenarios"] }
-cards_2017 = { path = "../../cards/cards_2017", features = ["scenarios"] }
-cards_2024_h1 = { path = "../../cards/cards_2024_h1", features = ["scenarios"] }
-cards_2025_h2 = { path = "../../cards/cards_2025_h2", features = ["scenarios"] }
-cards_2026_q1 = { path = "../../cards/cards_2026_q1", features = ["scenarios"] }

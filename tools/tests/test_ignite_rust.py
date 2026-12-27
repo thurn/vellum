@@ -344,9 +344,11 @@ def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
     assert set(left_out) == listed
 
 
-def test_rust_tests_build_only_the_sets_the_rules_package_requests() -> None:
-    """Both the product and nextest must stay scoped. A dependency on the full
-    registry used to build every set even with the right package arguments."""
+def test_rust_tests_build_no_set_crate_for_the_rules_package() -> None:
+    """Both the product and nextest must stay scoped to the packages asked for, and the rules'
+    integration tests must not depend on a set crate, even through another package: every edit to
+    `vellum_card` would then compile those sets again before a rules test runs. A test that plays
+    printed cards goes in `engine/crates/vellum_cards/tests/real_decks/`."""
     checks = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
     family = checks["family"]["rust"]
     product = checks["product"]["rust-tests"]
@@ -356,14 +358,6 @@ def test_rust_tests_build_only_the_sets_the_rules_package_requests() -> None:
         assert not {"--workspace", "-p", "--package"}.intersection(words)
 
     package = "vellum_rules_tests"
-    manifest = tomllib.loads(
-        (paths.ENGINE / "crates" / package / "Cargo.toml").read_text()
-    )
-    requested = {
-        name
-        for name in manifest["target"]["cfg(not(lint_only))"]["dev-dependencies"]
-        if name.startswith("cards_")
-    }
     tree = subprocess.run(
         ["cargo", "tree", "--locked", "--prefix", "none", "-p", package],
         cwd=paths.ENGINE,
@@ -372,10 +366,10 @@ def test_rust_tests_build_only_the_sets_the_rules_package_requests() -> None:
         check=True,
     )
     resolved = {line.split()[0] for line in tree.stdout.splitlines() if line.strip()}
-    assert "vellum_cards" not in resolved
-    assert {name for name in resolved if name.startswith("cards_")} == requested
+    assert "vellum_rules" in resolved
     all_sets = {p.parent.name for p in paths.ENGINE.glob("cards/*/Cargo.toml")}
-    assert requested and requested < all_sets
+    assert all_sets
+    assert not resolved & {"vellum_cards", *all_sets}
 
 
 def test_clippy_builds_no_set_crate_to_lint_another_package() -> None:

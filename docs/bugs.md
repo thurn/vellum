@@ -350,7 +350,7 @@ was not found and fixed in the same session. Newest first.
   on the stack. `aimed_abilities` in
   `engine/crates/vellum_rules/src/casting/targets/on_stack.rs` now asks an
   ability what it targets. Guard: `aimed_abilities.rs` in
-  `engine/crates/vellum_rules_tests/tests/all/`. No lint covers it, because most
+  `engine/crates/vellum_cards/tests/real_decks/`. No lint covers it, because most
   other parts of such a filter do describe the spells alone.
 
 - Exiling two creatures of one player with Curse of the Swine triggered

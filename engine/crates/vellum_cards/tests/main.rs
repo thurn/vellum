@@ -23,6 +23,7 @@ mod one_of_several_events;
 mod outlet_while_resolving;
 mod paid_targets;
 mod prompts;
+mod real_decks;
 mod replay;
 mod restricted_mana;
 mod restricted_x;

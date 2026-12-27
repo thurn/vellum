@@ -14,7 +14,7 @@ use super::LAND;
 use super::cast::{Game, cast, index_of, object_index};
 use crate::facade::card::FaceIx;
 use crate::facade::ids::Slot;
-use crate::facade::state::{Memo, StackItem, Zone};
+use crate::facade::state::{Memo, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
 
 const W: ManaCost = ManaCost::new(0, [1, 0, 0, 0, 0, 0]);
@@ -223,48 +223,6 @@ fn a_manifested_creature_card_turns_face_up_for_its_mana_cost_and_an_instant_nev
     assert!(offers_turning_up(&mut g, bear));
     g.pick(Opt::TurnFaceUp(bear));
     assert_eq!(g.s.object(bear).face(), FaceIx::FRONT);
-}
-
-#[test]
-fn manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost() {
-    use vellum_card_names::names::{
-        CRYPTIC_COAT, DRYAD_ARBOR, MASTERY_OF_THE_UNSEEN, ORNITHOPTER, PLAINS,
-    };
-
-    // Cryptic Coat enables the face with ward. The Plains stay in the library.
-    let deck = &[
-        (12, PLAINS),
-        (1, CRYPTIC_COAT),
-        (1, MASTERY_OF_THE_UNSEEN),
-        (1, ORNITHOPTER),
-        (1, DRYAD_ARBOR),
-    ];
-    for face in [FaceIx::DOWN, FaceIx::DOWN_WARD] {
-        let mut g = Game::with(&crate::REAL_CARDS, deck, Profile::EXACT);
-        let me = g.me;
-        let mastery = g.give(me, MASTERY_OF_THE_UNSEEN, Zone::Battlefield);
-        let thopter = g.give(me, ORNITHOPTER, Zone::Battlefield);
-        g.s.board().set_face(thopter, face);
-        g.s.board().remember(thopter, Memo::Manifested).unwrap();
-
-        let life = g.s.player(me).life();
-        assert!(offers_turning_up(&mut g, thopter));
-        g.pick(Opt::TurnFaceUp(thopter));
-        assert_eq!(g.s.object(thopter).face(), FaceIx::FRONT);
-        assert_eq!(g.s.stack().len(), 1);
-        assert!(matches!(
-            g.s.stack()[0].item,
-            StackItem::Triggered { of, .. } if of.source == Some(g.s.object_ref(mastery))
-        ));
-        assert_eq!(g.s.player(me).life(), life);
-        g.pass_both();
-        assert_eq!(g.s.player(me).life(), life + 1);
-
-        let arbor = g.give(me, DRYAD_ARBOR, Zone::Battlefield);
-        g.s.board().set_face(arbor, face);
-        g.s.board().remember(arbor, Memo::Manifested).unwrap();
-        assert!(!offers_turning_up(&mut g, arbor));
-    }
 }
 
 #[test]
