@@ -2,19 +2,27 @@
 random from their graveyard". Vellum, XMage and Forge each draw from their own random source, so
 the card each exiles differs, and no command replays Vellum's draw. Both exporters refuse such a
 scenario, and play the ones where every zone has at most one card to choose among. A pile chosen
-at random (Whims of the Fates) differs too, unless the piles are alike."""
+at random (Whims of the Fates) differs too, unless the piles are alike. A random discard whose
+follow-up checks which cards were discarded (such as "if two cards that share a card type are
+discarded this way") also differs across engines, whereas plain random discards are already
+checked without naming the discarded candidates."""
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from typing import cast
 
 from .card_facts import Cards, Json, Unsupported
 
+_DISCARDED_THIS_WAY: re.Pattern[str] = re.compile(r"\bif\b[^.]*\bdiscarded this way\b")
+
 
 def refuse_random_choices(cards: Cards, setup: Json) -> None:
     """Refuses a scenario with a card that chooses at random when a player starts with two or
-    more cards in their hand or in their graveyard (the zones such a choice is made from).
+    more cards in their hand or in their graveyard (the zones such a choice is made from), or
+    with a card whose random discard is followed by a check of which cards were discarded when
+    the discarding player can have two or more cards in hand.
     """
     players = cast(list[Json], setup["players"])
     named = {
@@ -24,14 +32,31 @@ def refuse_random_choices(cards: Cards, setup: Json) -> None:
         for entry in cast(list[object], player.get(zone, []))
         for card in [entry["card"] if isinstance(entry, dict) else entry]
     }
-    if not any(cards.instruction(name, "ChooseAtRandom") for name in named):
-        return
-    if any(
-        len(cast(list[object], player.get(zone, []))) >= 2
-        for player in players
-        for zone in ("hand", "graveyard")
+    has_two_in_hand = any(
+        len(cast(list[object], player.get("hand", []))) >= 2 for player in players
+    )
+    if any(cards.instruction(name, "ChooseAtRandom") for name in named) and (
+        has_two_in_hand
+        or any(
+            len(cast(list[object], player.get("graveyard", []))) >= 2
+            for player in players
+        )
     ):
         raise Unsupported("a random choice among several cards")
+    for name in named:
+        if not cards.instruction(name, "DiscardAtRandom"):
+            continue
+        text = cards.oracle.get(name, "").lower()
+        if not _DISCARDED_THIS_WAY.search(text):
+            continue
+        if (
+            has_two_in_hand
+            or cards.instruction(name, "Draw")
+            or cards.instruction(name, "Search")
+        ):
+            raise Unsupported(
+                "a random discard whose outcome depends on which cards were discarded"
+            )
 
 
 def refuse_random_piles(cards: Cards, entry: Json) -> None:
