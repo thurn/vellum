@@ -311,16 +311,16 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
 ) -> None:
     from vellum_tools import oracle_runner
 
-    java_home = tmp_path / "jdk"
-    xmage = tmp_path / "xmage"
+    java_home: Path = tmp_path / "jdk"
+    xmage: Path = tmp_path / "xmage"
     (xmage / "Mage.Tests").mkdir(parents=True)
     root: Path = tmp_path / "root"
     root.mkdir()
-    src_dir = tmp_path / "src"
+    src_dir: Path = tmp_path / "src"
     src_dir.mkdir()
     (src_dir / "VellumScenarioTest.java").write_text("class VellumScenarioTest {}\n")
     (src_dir / "BoltVellumTest.java").write_text("class BoltVellumTest {}\n")
-    log = tmp_path / "xmage.log"
+    log: Path = tmp_path / "xmage.log"
     log.write_text("")
 
     # Seed a cached classpath so Maven is not invoked.
@@ -339,7 +339,7 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
         args = [line.strip().strip('"') for line in argfile.read_text().splitlines()]
         if cmd[0].endswith("javac"):
             out_dir = Path(args[args.index("-d") + 1])
-            if out_dir == root / "xmage-base":
+            if out_dir.parent == root / "xmage-bases":
                 pkg = out_dir / "org" / "mage" / "test" / "vellum"
                 pkg.mkdir(parents=True, exist_ok=True)
                 (pkg / "VellumScenarioTest.class").write_bytes(b"1")
@@ -364,17 +364,20 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
 
     monkeypatch.setattr(oracle_runner.subprocess, "run", fake_run)
 
-    outcomes = oracle_runner.run_xmage_tests(
-        java_home,
-        xmage,
-        "pin-1",
-        root,
-        lambda *a: ["mvn", *a],
-        src_dir,
-        ["BoltVellumTest"],
-        log,
-        "side-1",
-    )
+    def play(side: str) -> dict[tuple[str, str], str | None]:
+        return oracle_runner.run_xmage_tests(
+            java_home,
+            xmage,
+            "pin-1",
+            root,
+            lambda *a: ["mvn", *a],
+            src_dir,
+            ["BoltVellumTest"],
+            log,
+            side,
+        )
+
+    outcomes = play("side-1")
     assert outcomes == {
         ("BoltVellumTest", "s01_pass"): None,
         ("BoltVellumTest", "s02_fail"): "life 20, expected 17",
@@ -384,10 +387,12 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
 
     # The run loads the cached classes from outside its class path and uses its archive.
     run_args = list(run_argv)
-    assert f"-XX:SharedArchiveFile={root / 'cds' / 'xmage-side-1.jsa'}" in run_args
+    base = root / "xmage-bases" / "side-1"
+    archive = next(a for a in run_args if a.startswith("-XX:SharedArchiveFile="))
+    assert archive.startswith(f"-XX:SharedArchiveFile={root / 'cds' / 'xmage-'}")
     classpath = run_args[run_args.index("-cp") + 1]
-    assert str(root / "xmage-base.jar") in classpath.split(os.pathsep)
-    assert str(root / "xmage-base") not in classpath.split(os.pathsep)
+    assert str(base.with_suffix(".jar")) in classpath.split(os.pathsep)
+    assert str(base) not in classpath.split(os.pathsep)
     cached = list((root / "xmage-classes").iterdir())
     assert len(cached) == 1
     assert sorted(p.name for p in (cached[0] / "org/mage/test/vellum").iterdir()) == [
@@ -397,19 +402,23 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
     assert run_args[-1] == str(cached[0])
 
     # Second run reuses the compiled base classes and the cached test class (only the java run).
-    outcomes2 = oracle_runner.run_xmage_tests(
-        java_home,
-        xmage,
-        "pin-1",
-        root,
-        lambda *a: ["mvn", *a],
-        src_dir,
-        ["BoltVellumTest"],
-        log,
-        "side-1",
-    )
-    assert outcomes2 == outcomes
+    assert play("side-1") == outcomes
     assert len(calls) == 4
+    assert archive in run_argv and run_argv[-1] == run_args[-1]
+
+    # A different harness can use the machine between two batches of the first one.
+    assert play("side-2") == outcomes
+    assert len(calls) == 7
+    assert play("side-1") == outcomes
+    assert len(calls) == 8
+    assert archive in run_argv and run_argv[-1] == run_args[-1]
+
+    # Replacing a dependency invalidates the base, tests and class archive together.
+    junit.write_bytes(b"replacement")
+    assert play("side-1") == outcomes
+    assert len(calls) == 11
+    assert run_argv[-1] != run_args[-1]
+    assert archive not in run_argv
 
 
 def test_a_run_loads_a_directory_of_classes_from_a_jar(tmp_path: Path) -> None:
@@ -605,7 +614,9 @@ def test_candidate_reports_each_exporter_limit_alongside_real_failures(
     monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "require_built", lambda: None)
     monkeypatch.setattr(adapter, "dump", lambda *args: cases)
-    monkeypatch.setattr(adapter.oracle_exports.Exports, "prepare", lambda *args: None)
+    monkeypatch.setattr(
+        adapter.oracle_exports.Exports, "prepare", lambda *args, **kwargs: None
+    )
     monkeypatch.setattr(
         adapter.oracles, "check_forge", lambda *args: {"scenarios": cases}
     )
@@ -736,7 +747,9 @@ def run_with_harness(
     monkeypatch.setattr(
         adapter.oracle_exports.Exports,
         "prepare",
-        classmethod(lambda cls, entries, checkout: SimpleNamespace(xmage=[export])),
+        classmethod(
+            lambda cls, entries, checkout, **kwargs: SimpleNamespace(xmage=[export])
+        ),
     )
     monkeypatch.setattr(
         adapter.oracles, "check_forge", lambda *_: {"scenarios": [], "stale": []}

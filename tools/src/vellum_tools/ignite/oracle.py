@@ -44,15 +44,8 @@ passing messages. An unsupported scenario,
 one the exporter cannot express, is a pass whose message says why: Ignite has no skipped
 outcome, and it is no evidence of a bug.
 
-Each verb needs the oracles that `just oracle-setup` builds. Without them `list` and `next`
-fail, which leaves the family `incomplete`, and `run` reports nothing. A Java harness file of the repository that does not compile is not
-that: each wanted check of its engine fails, with the compiler's first errors as its message.
-
-Check names have no spaces, so a card's and a scenario's names are escaped as in a URL's query
-(`quote_plus`), with `/` escaped too, since it separates the parts.
-
-The oracle runner functions come from `oracles.py`, which imports no orchestration module at
-load time; this module imports neither it nor any other module the switch to Ignite deletes.
+Missing oracle builds leave checks incomplete. A harness compilation error fails the
+requested checks of its engine with the compiler's first errors.
 """
 
 from __future__ import annotations
@@ -744,10 +737,7 @@ def chunk_outcome(
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
     """Plays the named checks under the shared oracle lock, with as many engines at once as fit
     in the core grant. The random scenarios are played in chunks, and each engine's results of
-    a chunk are written as it finishes, so a command stopped at its time limit keeps them. A
-    regression family is one chunk, because one compiled test class holds a card's scenarios.
-    A broken harness fails the affected checks. A run stopped by an oracle error leaves
-    its exploration checks incomplete so Ignite can play them again.
+    a chunk are written as it finishes. Regression checks use one chunk per engine.
     """
     oracles.require_built()
     entries: list[dict[str, object]]
@@ -762,15 +752,21 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         entries, wanted = selected(family, names, repo)
     if not entries:
         return
+    # A Forge-only request must not renumber XMage methods or change the cached class.
+    by_engine: dict[str, list[oracle_seeds.Entry]] = {
+        engine: [e for e in entries if engine in wanted[oracle_exports.label(e)]]
+        for engine in ENGINES
+    }
     exports: oracle_exports.Exports = oracle_exports.Exports.prepare(
-        entries, oracles.checkout(oracles.XMAGE)
+        by_engine["xmage"],
+        oracles.checkout(oracles.XMAGE),
+        forge_entries=by_engine["forge"],
     )
     results_lock: threading.Lock = threading.Lock()
 
     def run_engine(engine: str, part: list[dict[str, object]], number: int) -> None:
-        # The first chunk uses the names a run of one chunk always has.
         suffix = f"-{number}" if number else ""
-        mine = exports.only(part) if len(part) < len(entries) else exports
+        mine = exports.only(part) if len(part) < len(by_engine[engine]) else exports
         try:
             if engine == "xmage":
                 log = oracles.log_dir() / f"ignite-xmage{suffix}.log"
@@ -792,7 +788,7 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
             print(f"oracle: {engine}: {e}", file=sys.stderr)
             if not generated:
                 return
-            # Ignite replays incomplete checks, but files missing results as failures.
+            # Exploration retries need an explicit incomplete result.
             found = chunk_outcome(family, engine, part, wanted, "incomplete", e)
         else:
             found = report(family, engine, result, wanted)
@@ -800,14 +796,16 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
             append(results, found)
 
     width = oracle_seeds.lanes()
-    parts = oracle_seeds.chunks(entries, width) if generated else [entries]
-    # XMage takes longer than Forge, so its chunks start first and none is left alone at the end.
-    runs = [
-        (engine, part, number)
-        for engine in ENGINES
-        if any(engine in want for want in wanted.values())
-        for number, part in enumerate(parts)
-    ]
+    # Start XMage first. A retry can need different chunks for each engine.
+    runs: list[tuple[str, list[oracle_seeds.Entry], int]] = []
+    for engine, selected_entries in by_engine.items():
+        if selected_entries:
+            parts = (
+                oracle_seeds.chunks(selected_entries, width)
+                if generated
+                else [selected_entries]
+            )
+            runs.extend((engine, part, i) for i, part in enumerate(parts))
     with oracles.locked():
         if width == 1 or len(runs) == 1:
             for run in runs:

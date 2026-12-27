@@ -110,11 +110,18 @@ def cds_archive(root: Path, engine: str, side: str) -> Path:
     return root / "cds" / f"{engine}-{side}.jsa"
 
 
-def cds_flags(archive: Path) -> tuple[str, ...]:
-    """Flags that make a `java` run load JDK, XMage or Forge classes from `archive`, which the
-    run writes at exit when it is missing or stale (`-XX:+AutoCreateSharedArchive`, JDK 19+).
-    The class path of such a run holds only jars: the JVM refuses to make an archive while it
-    holds a non-empty directory."""
+def cds_flags(archive: Path, harness: Path | None = None) -> tuple[str, ...]:
+    """Use a shared archive for this engine and build of its harness jar.
+    The JVM writes the archive at exit if missing and the class path holds only jars."""
+    # HotSpot rejects an archive after its harness jar is replaced, even with identical
+    # bytes. AutoCreateSharedArchive can leave that rejected archive in place forever.
+    if harness is not None:
+        stat = harness.stat()
+        key = hashlib.sha256(
+            f"{archive.stem}:{stat.st_size}:{stat.st_mtime_ns}".encode()
+        )
+        engine = archive.stem.partition("-")[0]
+        archive = archive.with_name(f"{engine}-{key.hexdigest()}.jsa")
     archive.parent.mkdir(parents=True, exist_ok=True)
     return ("-XX:+AutoCreateSharedArchive", f"-XX:SharedArchiveFile={archive}")
 
@@ -239,12 +246,14 @@ def run_forge_harness(
     class-data sharing archive of this Forge side (`cds_archive`)."""
     with _SETUP:
         compile_forge_harness(java_home, jar, _FORGE_HARNESS_SRC, classes)
+    # A retry uses the same work directory. Only this invocation can supply verdicts.
+    results.unlink(missing_ok=True)
     with log.open("w") as f:
         code = subprocess.run(
             [
                 str(java_home / "bin" / "java"),
                 *JVM_FLAGS,
-                *cds_flags(archive),
+                *cds_flags(archive, classes.with_suffix(".jar")),
                 "-Djava.awt.headless=true",
                 "-cp",
                 os.pathsep.join([str(jar), str(classes.with_suffix(".jar"))]),
@@ -261,6 +270,8 @@ def run_forge_harness(
     if code != 0:
         tail = "\n".join(log.read_text().splitlines()[-30:])
         raise RuntimeError(f"the Forge harness exited {code}; see {log}\n{tail}")
+    if not results.is_file():
+        raise RuntimeError(f"the Forge harness wrote no results; see {log}")
     return cast(list[dict[str, object]], json.loads(results.read_text()))
 
 
@@ -494,11 +505,23 @@ def xmage_classpath(
     return cp
 
 
-def _xmage_base_stamp(xmage_stamp: str, java_home: Path) -> str:
+def _xmage_base_stamp(xmage_stamp: str, java_home: Path, classpath: str) -> str:
+    # As for the Forge jar, a replacement at the same path invalidates compiled code.
+    inputs = [
+        java_home / "release",
+        *(Path(p) for p in classpath.split(os.pathsep) if p),
+    ]
+    versions = []
+    for path in inputs:
+        if path.is_file():
+            stat = path.stat()
+            versions.append(f"{path}:{stat.st_size}:{stat.st_mtime_ns}")
     payload = "\0".join(
         (
             xmage_stamp,
             str(java_home),
+            classpath,
+            *versions,
             hashlib.sha256(xmage_java.BASE.read_bytes()).hexdigest(),
             hashlib.sha256(XMAGE_RUNNER_SRC.read_bytes()).hexdigest(),
             hashlib.sha256(SNAPSHOT_MATCHER_SRC.read_bytes()).hexdigest(),
@@ -509,14 +532,14 @@ def _xmage_base_stamp(xmage_stamp: str, java_home: Path) -> str:
 
 def compile_xmage_base(
     java_home: Path, classpath: str, xmage_stamp: str, out: Path, log: Path
-) -> None:
+) -> str:
     """Compiles `VellumScenarioTest.java`, `VellumXmageRunner.java` and `SnapshotMatcher.java`
-    into `out` when changed."""
+    into `out` when changed. Returns the stamp for tests compiled against them."""
     out.mkdir(parents=True, exist_ok=True)
     stamp_file = out / ".stamp"
     base_cls = out / "org" / "mage" / "test" / "vellum" / "VellumScenarioTest.class"
     runner_cls = out / "org" / "mage" / "test" / "vellum" / "VellumXmageRunner.class"
-    expected = _xmage_base_stamp(xmage_stamp, java_home)
+    expected = _xmage_base_stamp(xmage_stamp, java_home, classpath)
     if (
         base_cls.is_file()
         and runner_cls.is_file()
@@ -524,7 +547,7 @@ def compile_xmage_base(
         and stamp_file.is_file()
         and stamp_file.read_text().strip() == expected
     ):
-        return
+        return expected
 
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
@@ -565,11 +588,11 @@ def compile_xmage_base(
     # The runs load the base classes from a jar so that the class path holds no directory.
     _jar_directory(out, out.with_suffix(".jar"))
     stamp_file.write_text(expected + "\n", encoding="utf-8")
+    return expected
 
 
 def class_cache_key(source: Path, side: str) -> str:
-    """The key of one compiled test class: the SHA-256 of its source and of the XMage side hash
-    (which covers the XMage pin and the base classes the class compiles against)."""
+    """Hash the generated source with the XMage side and its compilation inputs."""
     return hashlib.sha256(source.read_bytes() + b"\0" + side.encode()).hexdigest()
 
 
@@ -669,10 +692,10 @@ def run_xmage_tests(
     """
     if not classes:
         return {}
-    base_dir = root / "xmage-base"
+    base_dir = root / "xmage-bases" / side
     with _SETUP:
         cp = xmage_classpath(xmage, xmage_stamp, root, mvn_argv, java_home, log)
-        compile_xmage_base(java_home, cp, xmage_stamp, base_dir, log)
+        base_stamp = compile_xmage_base(java_home, cp, xmage_stamp, base_dir, log)
         jars = _jars(cp, root, xmage_stamp)
 
     test_sources = sorted(
@@ -683,7 +706,7 @@ def run_xmage_tests(
 
     cache = root / "xmage-classes"
     cache.mkdir(parents=True, exist_ok=True)
-    keys = {p: class_cache_key(p, side) for p in test_sources}
+    keys = {p: class_cache_key(p, f"{side}:{base_stamp}") for p in test_sources}
     missing = [p for p in test_sources if not (cache / keys[p]).is_dir()]
     if missing and not _compile_missing_classes(
         java_home, os.pathsep.join([str(base_dir), cp]), missing, cache, keys, log
@@ -705,7 +728,10 @@ def run_xmage_tests(
             java_args,
             [
                 *JVM_FLAGS,
-                *cds_flags(cds_archive(root, "xmage", side)),
+                *cds_flags(
+                    cds_archive(root, "xmage", f"{side}-{base_stamp}"),
+                    base_dir.with_suffix(".jar"),
+                ),
                 "-Dxmage.dataCollectors.printGameLogs=false",
                 "-cp",
                 run_cp,

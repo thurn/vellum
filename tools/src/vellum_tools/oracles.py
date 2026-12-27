@@ -594,10 +594,12 @@ def check_forge(
 ) -> dict[str, object]:
     """Plays the scenarios in Forge; the summary of `oracle_summary.summarize`. Runs at the same
     time need a `work` directory and a `log` each."""
+    if not exports.forge:
+        return oracle_summary.summarize([], exports.skipped, {})
     scenarios = work / "forge-scenarios.json"
     scenarios.write_text(json.dumps(exports.forge, indent=1))
-    classes = root() / "forge-harness"
     side = oracle_runner.side_hash(paths.REPO, "forge", FORGE.commit)
+    classes = root() / "forge-harnesses" / side
     results = oracle_runner.run_forge_harness(
         java_home(),
         forge_jar(),
