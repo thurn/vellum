@@ -326,6 +326,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
@@ -382,6 +383,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::ExileGraveyardOrLose
             | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
@@ -431,6 +433,9 @@ fn told_to_untap<L: Layout>(
     crate::replacement::told_to_enter_untapped(s, t, slot, entry).unwrap_or(false)
 }
 
+/// The zone a land in the player's own hand is played from.
+const OWN_HAND: (vellum_card::Zone, bool) = (vellum_card::Zone::Hand, true);
+
 /// What the rest of the turn may ask of `player`'s mana (§10): the mana costs of the cards in
 /// their hand and those they may cast under a permission, and the activation costs of their
 /// permanents' abilities, those that need sorcery speed only while [`sorcery_window`] allows;
@@ -448,7 +453,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     let land_drop = sorcery
         && u32::from(s.player(player).lands_played())
             < crate::continuous::land_plays::land_plays(s, t, player)
-        && !rule_change::prohibits_play_land_from_zone(s, t, player, vellum_card::Zone::Hand);
+        && !rule_change::prohibits_play_land_from_zone(s, t, player, OWN_HAND);
     // A transforming card's back face is never cast: "A double-faced spell is cast with its
     // front face up by default" (see [CR 712.8](https://yawgatog.com/resources/magic-rules/#R7128)).
     // A land is played, not cast (see [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)).
@@ -503,7 +508,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
             }
         }
     }
-    for p in s.cast_permissions().filter(|p| p.terms.player == player) {
+    for p in rule_change::usable_permissions(s, t, player) {
         // Only a card is cast (see CR 601.2a).
         let Some(def) = s.card_def(t, p.card.slot) else {
             continue;

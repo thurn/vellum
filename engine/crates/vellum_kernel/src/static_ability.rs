@@ -192,6 +192,7 @@ impl Settled {
                     | Modification::LoseAllAbilities
                     | Modification::LoseNonManaAbilities
                     | Modification::LoseKeywords(_)
+                    | Modification::LoseProtectionFrom(_)
                     | Modification::LoseProtection
                     | Modification::LoseWard
             )
@@ -230,24 +231,23 @@ pub(crate) fn reads_player_counters(spec: &LayerSpec) -> bool {
     Inputs::of_effect(spec).contains(Inputs::PLAYER_COUNTERS)
 }
 
-/// Whether the layers can read each part of a static ability whose amount they read as it
-/// applies, or why not. "Power is equal to [amount]" ([`Modification::DefinePt`]) has one
-/// path, a characteristic-defining ability's
-/// (see [CR 604.3a](https://yawgatog.com/resources/magic-rules/#R6043a)): the ability "defines
-/// an object's colors, subtypes, power, or toughness", "does not directly affect the
-/// characteristics of any other objects" and "does not set the values of such
-/// characteristics only if certain conditions are met". Its amount is read as layer 7a
-/// applies, against what layers 2 to 6 made of every permanent. "Has base power and
-/// toughness [amount]" ([`Modification::SetBasePt`]) applies in layer 7b on any set, and its
-/// amounts are read for each permanent as that layer applies. "Its
-/// mana value" ([`Amount::ManaValue`] of [`Objects::Those`]) is the mana value of each
-/// permanent the ability affects: Opalescence's "has base power and base toughness each
-/// equal to its mana value" ([`reads_each`]). "Gets +1/+1 for each [object]"
-/// ([`Modification::ModifyPtBy`]) applies in layer 7c on any set, its amounts read as
-/// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
-/// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
-/// affects, and so does "for each other creature you control with the same name as that creature"
-/// ([`namesakes`]) or "that shares a creature type with it" ([`kin`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
+/// Whether the layers can read each part of a static ability whose amount they read as it applies,
+/// or why not. "Power is equal to [amount]" ([`Modification::DefinePt`]) has one path, a
+/// characteristic-defining ability's (see [CR
+/// 604.3a](https://yawgatog.com/resources/magic-rules/#R6043a)): the ability "defines an object's
+/// colors, subtypes, power, or toughness", "does not directly affect the characteristics of any
+/// other objects" and "does not set the values of such characteristics only if certain conditions
+/// are met". Its amount is read as layer 7a applies, against what layers 2 to 6 made of every
+/// permanent. "Has base power and toughness [amount]" ([`Modification::SetBasePt`]) applies in
+/// layer 7b on any set, and its amounts are read for each permanent as that layer applies. "Its
+/// mana value" ([`Amount::ManaValue`] of [`Objects::Those`]) is the mana value of each permanent
+/// the ability affects: Opalescence's "has base power and base toughness each equal to its mana
+/// value" ([`reads_each`]). "Gets +1/+1 for each [object]" ([`Modification::ModifyPtBy`]) applies
+/// in layer 7c on any set, its amounts read as [`Modification::SetBasePt`]'s are: "each creature
+/// gets +1/+1 for each of its creature types" reads [`Amount::CreatureTypesOf`] of
+/// [`Objects::Those`], each permanent the ability affects, and so does "for each other creature you
+/// control with the same name as that creature" ([`namesakes`]) or "that shares a creature type
+/// with it" ([`kin`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
 /// other Skeletons you control" and "for each +1/+1 counter on other creatures you control"
 /// ([`others_than_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {

@@ -8,10 +8,11 @@ use vellum_kernel::query::zone_characteristics::Reach;
 use vellum_kernel::reference::Graveyard;
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::keywords::flashback;
 use crate::layout::Layout;
-use crate::state::{State, Zone, ZoneKey};
+use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 /// An ability an effect grants a card in a graveyard that lets it be cast from there.
@@ -84,7 +85,7 @@ fn mayhem_is_open<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L:
 #[cold]
 #[inline(never)]
 pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
-    s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
+    rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         [
             Granted::Escape,
             Granted::Retrace,

@@ -428,6 +428,7 @@ impl Scope<'_> {
                 | Modification::LoseCreatureTypes
                 | Modification::LoseLandTypes
                 | Modification::LoseKeywords(_)
+                | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseWard
                 | Modification::CantHaveKeywords(_)
@@ -584,6 +585,13 @@ impl Scope<'_> {
                 self.borrowed_from(from)
             }
             Modification::BorrowProtection(from) => self.borrowed_from(from),
+            Modification::LoseProtectionFrom(_)
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
+            {
+                Err(Malformed::NotYet(
+                    "a static ability that removes protection from some colors",
+                ))
+            }
             Modification::RemoveSubtype(subtype) => removed_subtype(*subtype),
             Modification::Control
             | Modification::AddTypes(_)
@@ -603,6 +611,7 @@ impl Scope<'_> {
             | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
             | Modification::CantHaveKeywords(_)

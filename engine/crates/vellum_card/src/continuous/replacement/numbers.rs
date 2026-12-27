@@ -201,6 +201,20 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would gain life, draw that many cards instead." (Nefarious Lich). Each life gain
+    /// event is replaced by one instruction to draw ([CR 614.6]): "If an event is replaced, it never
+    /// happens." Where something has the player gain life instead of one of those draws, this does not
+    /// replace that gain again ([CR 614.5]): "A replacement effect doesn't invoke itself repeatedly".
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    pub const fn draws_instead_of_gaining(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite: Rewrite::DrawInstead,
+        }
+    }
+
     /// "If you would put one or more [kind] counters on [a permanent the filter accepts], put
     /// [rewrite] on it instead" (Prairie Dog): whatever has you put them, an effect, a cost or a
     /// rule, and on a permanent that you would have enter with them too ([CR 122.6]): "This refers

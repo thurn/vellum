@@ -6,9 +6,10 @@
 use super::{granted, graveyard};
 use crate::bitboard::Bitboard;
 use crate::card::{CastingOption, CostKeyword, Face, FaceIx, ManaCost};
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, Zone, ZoneKey};
+use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Whether a face of the card in `slot` prints a way to cast it from a graveyard for one of its
@@ -142,7 +143,7 @@ pub(super) fn printed_graveyard_sources<L: Layout>(
     player: Seat,
 ) -> Bitboard<L::Slot> {
     let conditional = t.can_either(Capability::Mayhem, Capability::ConditionalGraveyardCasts);
-    s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
+    rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         let (cost, self_cast) = printed_graveyard_ways(s, t, slot);
         cost && (!conditional || option_meets_condition(s, t, player, slot))
             || self_cast
@@ -182,7 +183,8 @@ pub fn only_aftermath_from_graveyard<L: Layout>(
     if !faces().any(Face::is_aftermath_half) {
         return false;
     }
-    let permitted = (s.cast_permissions()).any(|p| p.terms.player == player && p.card.slot == slot);
+    let permitted = (s.cast_permissions())
+        .any(|p| rule_change::may_use(s, t, player, &p) && p.card.slot == slot);
     let granted = s.reaches_elsewhere() && granted::sources(s, t, player).contains(slot);
     let allowed = t.can(Capability::CastsFromGraveyard)
         && graveyard::sources(s, t, player).contains(slot)

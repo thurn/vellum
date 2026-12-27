@@ -66,7 +66,10 @@ fn list_resolved<L: Layout>(
         };
         let grant_source = matches!(
             change,
-            LayerChange::Grant(..) | LayerChange::Protect { .. } | LayerChange::LendCard { .. }
+            LayerChange::Grant(..)
+                | LayerChange::Protect { .. }
+                | LayerChange::LoseProtectionFrom(_)
+                | LayerChange::LendCard { .. }
         )
         .then(|| GrantSource::Effect(index::<L>(effect)));
         let pushed = push(list, e.timestamp, target, e.source, change, grant_source);

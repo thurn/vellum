@@ -98,6 +98,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)

@@ -3,7 +3,8 @@
 //! [`Rewrite::PreventAndMillTimes`]), or the player who would be dealt it
 //! ([`Rewrite::InsteadDamagedPlayerMills`]). The controller may exile that many cards from the top
 //! of their library instead ([`Rewrite::PreventAndExileTop`]), or that many of their choice from
-//! their graveyard ([`Rewrite::PreventAndExileFromGraveyard`]).
+//! their graveyard ([`Rewrite::PreventAndExileFromGraveyard`]), and may lose the game where it holds
+//! fewer ([`Rewrite::ExileGraveyardOrLose`]).
 //!
 //! Implements: none. Reads the rewrites that its parent module gathers.
 
@@ -43,6 +44,12 @@ pub(super) fn change<L: Layout>(
             (PlayerSet::only(you), 1),
             preventable,
             Taken::ExileFromGraveyard,
+        ),
+        // It replaces the damage and prevents nothing, so it applies to all damage (see CR 614.1a).
+        (Rewrite::ExileGraveyardOrLose, _) => (
+            (PlayerSet::only(you), 1),
+            true,
+            Taken::ExileFromGraveyardOrLose,
         ),
         (Rewrite::InsteadDamagedPlayerMills, Recipient::Player(player)) => {
             ((PlayerSet::only(player), 1), true, Taken::Mill)

@@ -385,6 +385,7 @@ impl Ability {
                 | Rewrite::ScryFirst(_)
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::EntersUnderChosenOpponent
@@ -400,6 +401,7 @@ impl Ability {
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndCreateTokens(_)
@@ -808,6 +810,7 @@ impl crate::RuleChange {
             | Governed::PlayLandsFrom(_)
             | Governed::PlayFromZone { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayOtherGraveyardsAsYours
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayOpponentLibraryTop { .. }
             // The check accepts only fixed amounts, which hold nothing to visit.

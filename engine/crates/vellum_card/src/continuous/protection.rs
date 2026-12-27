@@ -83,7 +83,9 @@ pub enum Protection {
     /// of characteristics, qualities, or players]” is shorthand for “protection from [A],”
     /// “protection from [B],” and so on for each characteristic, quality, or player in the set."
     /// A static ability reads the colors as they are, as Empty-Shrine Kannushi's "protection from
-    /// each color among permanents you control" does. A resolving effect settles them as it
+    /// each color among permanents you control" does. In a static ability, [`Objects::Those`] is each
+    /// permanent it gives the protection to, read by itself: Earnest Fellowship's "each creature has
+    /// protection from each of its colors", which gives a colorless creature none. A resolving effect settles them as it
     /// begins, as Samite Elder's "protection from each of that permanent's colors" does.
     ///
     /// [CR 702.16i]: https://yawgatog.com/resources/magic-rules/#R70216i

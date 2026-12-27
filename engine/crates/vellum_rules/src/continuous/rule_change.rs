@@ -122,8 +122,9 @@ pub(crate) use stays_tapped::{static_untap_lock, untap_lock_apart};
 pub(crate) use suspicion::cant_become_suspected;
 pub(crate) use umbra::umbra_armors;
 pub(crate) use zone::{
-    played_from, prohibits_cast_from_zone, prohibits_entry_move, prohibits_land_from_zone,
-    prohibits_play_land_from_zone,
+    graveyard_to_play, may_use, played_from, plays_as_held, prohibits_cast_from_zone,
+    prohibits_entry_move, prohibits_land_from_zone, prohibits_play_land_from_zone,
+    usable_permissions, zone_for,
 };
 
 /// Whether a rule change in force has `player` cast the spell `face` would be only when
@@ -401,6 +402,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
+        | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayFromHandOf { .. }
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }

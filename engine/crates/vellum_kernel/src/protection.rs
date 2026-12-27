@@ -15,7 +15,7 @@ use crate::layout::Layout;
 use crate::object::{AbilityMask as _, GrantRow, GrantSource};
 use crate::reference::Permanent;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The colors and the card types a permanent has protection from, one bit each, as the
 /// effects of layer 6 give them and as losing all abilities takes them away. The colors have
@@ -59,6 +59,13 @@ impl Protections {
     #[must_use]
     pub const fn from_colors(colors: Colors) -> Protections {
         Protections((colors.0 & Colors::ALL.0) as u16)
+    }
+
+    /// These without protection from `colors`.
+    #[inline]
+    #[must_use]
+    pub const fn without_colors(self, colors: Colors) -> Protections {
+        Protections(self.0 & !Protections::from_colors(colors).0)
     }
 
     /// Protection from each card type in `types`.
@@ -137,6 +144,9 @@ pub struct GivenProtection<L: Layout> {
     pub you: Seat,
     /// The text changes its words are read with.
     pub words: Words,
+    /// The colors that the permanent lost protection from after this gave it some, which it gives
+    /// none from ([`LayerChange::LoseProtectionFrom`]).
+    pub except: Colors,
 }
 
 impl<L: Layout> State<L> {
@@ -171,12 +181,59 @@ impl<L: Layout> State<L> {
         let granted = self.granted_to(slot);
         (self.grant_rows().iter().enumerate())
             .filter(move |&(k, _)| granted.has_row(k))
-            .filter_map(|(_, &row)| self.given_protection(t, row))
+            .filter_map(move |(k, &row)| {
+                let given = self.given_protection(t, row)?;
+                Some(GivenProtection {
+                    except: self.lost_protection(t, slot, Some(k)),
+                    ..given
+                })
+            })
     }
 
-    /// Whether `row` names a protection that its source gives, for the invariants.
+    /// The colors that effects took the protection of the permanent in `slot` from
+    /// ([`LayerChange::LoseProtectionFrom`]), where the bits of [`State::protection`] can't say what
+    /// is left: those of the rows of the table of grants past the one at `after`, or of all of them.
+    /// The rows are in the order the changes applied (see [CR 613.7]), so a protection keeps every
+    /// color that was lost before it was given.
+    ///
+    /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+    ///
+    /// One test in a game with no card that takes such protection.
+    #[inline]
+    pub fn lost_protection(&self, t: &GameTable, slot: L::Slot, after: Option<usize>) -> Colors {
+        if t.can(Capability::LosesProtectionFromColors) {
+            self.lost_by_row(slot, after)
+        } else {
+            Colors::NONE
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn lost_by_row(&self, slot: L::Slot, after: Option<usize>) -> Colors {
+        let granted = self.granted_to(slot);
+        (self.grant_rows().iter().enumerate())
+            .filter(|&(k, _)| after.is_none_or(|after| k > after) && granted.has_row(k))
+            .filter_map(|(_, &row)| self.protection_loss(row))
+            .fold(Colors::NONE, Colors::union)
+    }
+
+    /// The colors that `row` takes protection from, if it is one of [`loss_row`]'s.
+    fn protection_loss(&self, row: GrantRow<L>) -> Option<Colors> {
+        row.protection()?;
+        let GrantSource::Effect(index) = row.source else {
+            return None;
+        };
+        if let LayerChange::LoseProtectionFrom(colors) = self.layer_effects().nth(index.into())?.2 {
+            Some(colors)
+        } else {
+            None
+        }
+    }
+
+    /// Whether `row` names a protection that its source gives or takes, for the invariants.
     pub(crate) fn gives_protection(&self, t: &GameTable, row: GrantRow<L>) -> bool {
-        self.given_protection(t, row).is_some()
+        self.given_protection(t, row).is_some() || self.protection_loss(row).is_some()
     }
 
     fn given_protection(&self, t: &GameTable, row: GrantRow<L>) -> Option<GivenProtection<L>> {
@@ -204,8 +261,73 @@ impl<L: Layout> State<L> {
             giver,
             you,
             words,
+            except: Colors::NONE,
         })
     }
+
+    /// Whether the permanent in `slot`, which has the rows in `granted` as the layers have applied so
+    /// far, has protection from colors that the bits of [`Protections`] can't say, by a row or by its
+    /// face: from the colors of objects, or from colors by an ability that spares some Auras.
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "the protection a face prints is read from the face"
+    )]
+    pub fn protects_from_colors_by_row(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        granted: L::AbilityMask,
+    ) -> bool {
+        let of_row = |row: &GrantRow<L>| {
+            let place = usize::from(row.protection()?);
+            match row.source {
+                GrantSource::Permanent(_) => static_protections(t.def(row.card)).nth(place),
+                GrantSource::Effect(index) => {
+                    let change = self.layer_effects().nth(index.into())?.2;
+                    if let LayerChange::Protect { number, .. } = change {
+                        Some(t.protection(number))
+                    } else {
+                        None
+                    }
+                }
+                GrantSource::Counter => None,
+            }
+        };
+        let by_row = (self.grant_rows().iter().enumerate())
+            .any(|(k, row)| granted.has_row(k) && of_row(row).is_some_and(is_from_colors));
+        by_row
+            || (self.definition(slot).face(t).abilities.iter())
+                .filter_map(vellum_card::Ability::layer)
+                .filter(|spec| is_on_the_face(spec))
+                .flat_map(|spec| spec.modifications)
+                .any(|m| {
+                    matches!(*m, Modification::AddProtection(from)
+                        if needs_a_row(from) && is_from_colors(from))
+                })
+    }
+}
+
+/// Whether `from` is protection from colors one by one, some of which a permanent may lose
+/// (see [CR 702.16i]): "“Protection from each [set of characteristics, qualities, or players]” is
+/// shorthand for “protection from [A],” “protection from [B],” and so on for each characteristic,
+/// quality, or player in the set."
+///
+/// [CR 702.16i]: https://yawgatog.com/resources/magic-rules/#R70216i
+fn is_from_colors(from: Protection) -> bool {
+    matches!(
+        from.sparing().0,
+        Protection::ColorWords(_) | Protection::ChosenColor | Protection::ColorsOf(_)
+    )
+}
+
+/// The row of the table of grants by which a permanent lost protection from colors to the effect
+/// `source` of `card` ([`LayerChange::LoseProtectionFrom`], [`State::lost_protection`]). It gives
+/// nothing.
+#[cold]
+pub fn loss_row<L: Layout>(card: L::Card, source: GrantSource<L>) -> GrantRow<L> {
+    GrantRow::protecting(card, 0, source)
 }
 
 /// The protections that effects of the game's cards give and [`Protections`] can't say, each

@@ -396,7 +396,7 @@ fn changed_lands<L: Layout>(
     } else {
         rule_lands(s, t, player, None)
     };
-    let in_hand = if rule_change::prohibits_play_land_from_zone(s, t, player, Zone::Hand) {
+    let in_hand = if rule_change::prohibits_play_land_from_zone(s, t, player, (Zone::Hand, true)) {
         Bitboard::EMPTY
     } else {
         lands_in_hand(s, t, player)
@@ -425,7 +425,12 @@ pub fn refusal<L: Layout>(
         None => None,
         // "You can't play lands": the reason a prohibited spell gives too.
         Some(_)
-            if rule_change::prohibits_play_land_from_zone(s, t, player, s.object(slot).zone()) =>
+            if rule_change::prohibits_play_land_from_zone(
+                s,
+                t,
+                player,
+                rule_change::zone_for(s, player, slot),
+            ) =>
         {
             Some(Refusal::Timing { by: None })
         }

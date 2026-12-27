@@ -8,6 +8,7 @@ use vellum_card::{FaceIx, PermitStatus};
 use super::super::permit::allows_face;
 use super::permission_met;
 use crate::casting::timing;
+use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::keywords::flashback;
 use crate::layout::Layout;
@@ -36,7 +37,7 @@ pub(super) fn particular_permission<L: Layout>(
 ) -> Option<Permitted<L>> {
     let mut permitted = s.cast_permissions().filter(|p| {
         p.card.slot == slot
-            && p.terms.player == player
+            && rule_change::may_use(s, t, player, p)
             && allows_face(s, t, &p.terms, slot, face)
             && p.terms
                 .available(s.turn(), || timing::sorcery_timing(s, player))
@@ -52,4 +53,20 @@ pub(super) fn particular_permission<L: Layout>(
         return flashback::granted(s, t, player, slot, face);
     }
     found
+}
+
+/// Whether an effect gave the card in `slot` harmonize for `player`, its cost the card's mana
+/// cost ([`PermitStatus::Harmonized`]). One pass over no entries where no permission lasts.
+#[inline]
+pub(crate) fn harmonized<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    s.cast_permissions().any(|p| {
+        p.card.slot == slot
+            && rule_change::may_use(s, t, player, &p)
+            && p.terms.status == PermitStatus::Harmonized
+    })
 }

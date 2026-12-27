@@ -90,6 +90,7 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::PlayOpponentLibraryTop
                 | RuleKind::PlayFromHandOf
+                | RuleKind::PlaysOtherGraveyards
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast
@@ -119,6 +120,7 @@ impl RuleKind {
                 | RuleKind::PlotFromLibraryTop
                 | RuleKind::PlayOpponentLibraryTop
                 | RuleKind::CastFromGraveyard
+                | RuleKind::PlaysOtherGraveyards
         )
     }
 

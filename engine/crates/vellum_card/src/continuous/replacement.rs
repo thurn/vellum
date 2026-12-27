@@ -378,6 +378,8 @@ pub enum Rewrite {
     TransformAndSetLifeOrLose(u8),
     /// Replace that gain with the same amount of life loss for its recipient.
     LoseThatMuchLife,
+    /// Replace that gain with drawing as many cards ([`Replacement::draws_instead_of_gaining`]).
+    DrawInstead,
     /// Exile this source first, then set the affected player's life total to the given amount.
     ExileSourceAndSetLife(&'static Amount),
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be
@@ -439,6 +441,8 @@ pub enum Rewrite {
     PreventAndExileTop,
     /// [`Replacement::prevents_damage_and_exiles_from_graveyard`].
     PreventAndExileFromGraveyard,
+    /// [`Replacement::damage_exiles_from_graveyard_or_loses`].
+    ExileGraveyardOrLose,
     /// "Prevent that damage. You gain life equal to the damage prevented this way", "you" being the
     /// controller of the permanent with the ability ([`Replacement::prevents_damage_to_gain_life`]).
     /// As with [`Rewrite::PreventAndAddCounters`], the life is gained immediately after the damage

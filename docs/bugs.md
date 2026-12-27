@@ -13,6 +13,21 @@ was not found and fixed in the same session. Newest first.
   both on a normal play and when an effect moves several cards at once. The
   Steam Vents scenarios cover searches, returns and insufficient life.
 
+- While `Cephalid Snitch` was being written, the game crashed when it targeted a
+  creature that had protection from its own colors. A creature that loses
+  protection from one color keeps a record of the effect that took it, but the
+  layers name the source of a resolved effect only for a list of changes
+  (`list_resolved` in `vellum_rules/src/continuous/layers/stored.rs`), and the
+  new change was not on it. Guard: `protection_from_own_colors` in
+  `vellum_rules_tests`. No type ties a change that writes such a record to that
+  list, so another new change can miss it.
+
+- While `Nefarious Lich` was being written, damage that can't be prevented was
+  dealt instead of exiling cards. Its replacement was listed among the effects
+  that only prevent damage, which that damage skips. `only_prevents` in
+  `vellum_rules/src/replacement/damage/modifiers.rs` now names that list. Guard:
+  the card's scenario with `Leyline of Punishment`, which the oracles also play.
+
 - Each rollout that resolved Cabal Therapy allocated on the heap. Every choice
   of a card name was added to a list of the names chosen in the resolution,
   which only Conundrum Sphinx's "has the name they chose" reads. The list is now
@@ -22,6 +37,7 @@ was not found and fixed in the same session. Newest first.
   against Doomsday rollouts must allocate nothing. No type stops a new list in
   `Registers` from being filled in a game that never reads it. The list was
   added in 152241a884.
+
 - `Dichotomancy` would have put one Grizzly Bears onto the battlefield for two
   tapped ones, because its second search of the opponent's library could find
   the same card again. A search inside "for each" that leaves its card in the

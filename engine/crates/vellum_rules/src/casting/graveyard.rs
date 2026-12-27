@@ -314,7 +314,7 @@ pub(super) fn allows<L: Layout>(
     face: &Face,
     x: u8,
 ) -> bool {
-    let own = s.holds(player, slot);
+    let own = rule_change::plays_as_held(s, t, player, slot);
     if !own {
         return rule(s, t, player, face, x, false).is_some();
     }
@@ -338,7 +338,7 @@ pub(super) fn relied_on<L: Layout>(
     face: &Face,
     x: u8,
 ) -> Option<(RuleId, u8)> {
-    let own = s.holds(player, slot);
+    let own = rule_change::plays_as_held(s, t, player, slot);
     rule(s, t, player, face, x, own).filter(|&(id, life)| {
         !own || (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
     })
@@ -364,7 +364,8 @@ pub(super) fn permits<L: Layout>(
     x: u8,
 ) -> bool {
     let Some((_, asked)) = relied_on(s, t, player, slot, face, x) else {
-        return s.holds(player, slot) && by_permanent(s, t, player, face, x);
+        return rule_change::plays_as_held(s, t, player, slot)
+            && by_permanent(s, t, player, face, x);
     };
     asked == 0 || {
         let parts = life_in(face.cost_parts(costs, t.keyed_grants()));
@@ -626,7 +627,7 @@ fn permission_to_begin<L: Layout>(
     });
     if own_cost
         || super::start::permission(s, t, player, slot, at).is_some()
-        || (s.holds(player, slot)
+        || (rule_change::plays_as_held(s, t, player, slot)
             && super::legal::use_self_graveyard_permission(s, t, player, slot, at))
     {
         return None;
@@ -666,7 +667,7 @@ pub fn graveyard_life_cost<L: Layout>(
 ) -> Option<u8> {
     if t.rules_of(RuleKind::CastFromGraveyard).is_empty()
         || s.object(slot).zone() != Zone::Graveyard
-        || !s.holds(player, slot)
+        || !rule_change::plays_as_held(s, t, player, slot)
     {
         return None;
     }
@@ -703,7 +704,7 @@ pub(super) fn sources<L: Layout>(
                 })
         });
     if any_unused || each_type::any_open(s, t, player) || !rules.is_empty() {
-        s.zone(crate::state::ZoneKey::Of(player, Zone::Graveyard))
+        rule_change::graveyard_to_play(s, t, player)
     } else {
         crate::bitboard::Bitboard::EMPTY
     }

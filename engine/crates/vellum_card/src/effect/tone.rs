@@ -555,6 +555,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
             | Modification::CantHaveKeywords(_) => ToneAcc::One(TargetTone::Harmful),
@@ -794,6 +795,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
+        | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayFromHandOf { .. }
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }

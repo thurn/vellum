@@ -707,4 +707,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::EnteredSinceYourLastTurnEnded`]), so each permanent that enters remembers
     /// who has ended no turn since ([`crate::Memo::EnteredSinceTurnOf`]).
     ReadsEntriesSinceTurn = 300,
+    /// An effect takes protection from some colors from a permanent and leaves it the rest
+    /// ([`Modification::LoseProtectionFrom`](vellum_card::Modification::LoseProtectionFrom)), so a
+    /// protection from colors that a row or a face gives asks which of them were lost since.
+    LosesProtectionFromColors = 301,
 }

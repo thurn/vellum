@@ -120,6 +120,9 @@ enum Then<L: Layout> {
     ExileFromGraveyard(PlayerSet),
     /// The permanent's controller sacrifices that many permanents.
     Sacrifice,
+    /// These players each exile that many cards of their choice from their graveyard, and lose the
+    /// game by this ability where it holds fewer.
+    ExileFromGraveyardOrLose(PlayerSet, On<L>),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
     /// This player, who controls the source of the damage, draws that many.
@@ -392,13 +395,12 @@ impl<L: Layout> Prevented<L> {
         self.rows.push(Some(new))
     }
 
-    /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
-    /// to, for `players` to mill `times` that many cards, or to exile them as `cards` says. Damage that can't be prevented counts too (see
+    /// Adds `amount` damage that `ability` of the permanent in `by` applied to, for `players` to mill `times` that many cards, or to exile them as `cards` says. Damage that can't be prevented counts too (see
     /// CR 615.12).
     pub(super) fn mill(
         &mut self,
-        (by, you): (ObjectRef<L>, Seat),
-        ability: ObjectAbility,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
         ((players, times), cards): ((PlayerSet, u8), super::Taken),
         amount: L::Count,
     ) -> Result<(), Full> {
@@ -407,8 +409,19 @@ impl<L: Layout> Prevented<L> {
             super::Taken::Mill => Then::Mill(players),
             super::Taken::ExileTop => Then::ExileTop(players),
             super::Taken::ExileFromGraveyard => Then::ExileFromGraveyard(players),
+            super::Taken::ExileFromGraveyardOrLose => {
+                let (card, face, ability) =
+                    crate::replacement::ability_card(game.state(), game.table(), by, ability);
+                let on = On {
+                    card,
+                    face,
+                    ability,
+                };
+                Then::ExileFromGraveyardOrLose(players, on)
+            }
         };
-        self.then((by, you), ability, then, amount)
+        let s = game.state();
+        self.then((s.object_ref(by), s.controller(by)), ability, then, amount)
     }
 
     /// Adds `amount` damage that the permanent `by.0`, which `by.1` controls, would deal to

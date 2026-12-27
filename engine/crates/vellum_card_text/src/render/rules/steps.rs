@@ -7,6 +7,22 @@ use crate::continuous::{Governed, RuleChange};
 use crate::effect::{Effect, Players};
 
 impl Ctx {
+    /// "You may play lands and cast spells from other players' graveyards this turn as though those
+    /// cards were in your graveyard" ([`Governed::PlayOtherGraveyardsAsYours`]), with "this
+    /// turn" for a resolving effect.
+    pub(in crate::render) fn other_graveyards(
+        &mut self,
+        rule: &RuleChange,
+        this_turn: bool,
+    ) -> String {
+        let (who, whose) = (self.player(rule.players), self.possessive(rule.players));
+        let when = if this_turn { " this turn" } else { "" };
+        format!(
+            "{who} may play lands and cast spells from other players' graveyards{when} as though \
+             those cards were in {whose} graveyard"
+        )
+    }
+
     /// "You may cast spells from your graveyard this turn, and if a card would be put into
     /// your graveyard from anywhere this turn, exile it instead": a rule change and the
     /// replacement that goes with it are one sentence.

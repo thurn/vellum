@@ -748,7 +748,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::PlotFromLibraryTop | G::PlayOpponentLibraryTop { .. } | G::PlayFromHandOf { .. } => {
             library_top::others(what)
         }
-        G::CastFromGraveyard { .. } => graveyard::neighbours(what),
+        G::PlayOtherGraveyardsAsYours | G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::CastOnceFromGraveyard {
             spells,
             enters_with,

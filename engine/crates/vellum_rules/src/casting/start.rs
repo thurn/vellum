@@ -15,7 +15,7 @@ use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use vellum_card::FaceIx;
 
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
@@ -52,6 +52,7 @@ pub(crate) use any_number::cast_any_number_of_kind_free;
 use any_number::offer_any_number;
 pub(crate) use increase::increased_by_permission;
 pub(crate) use offered::{Offered, offer_play_free};
+pub(crate) use particular::harmonized;
 
 /// Offers `player` one cast from `cards` during the resolution, with the option to decline.
 /// Returns the slot of the spell cast, if any.
@@ -546,7 +547,7 @@ pub(crate) fn permission<L: Layout>(
     let turn = s.turn();
     let mut fitting = s.cast_permissions().filter(|p| {
         p.card.slot == slot
-            && p.terms.player == player
+            && rule_change::may_use(s, t, player, p)
             && allows_face(s, t, &p.terms, slot, face)
             && p.terms.available_on(turn)
             && permission_met(s, t, p)
@@ -570,17 +571,6 @@ pub(crate) fn permission<L: Layout>(
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
         found => found,
     }
-}
-
-/// Whether an effect gave the card in `slot` harmonize for `player`, its cost the card's mana
-/// cost ([`PermitStatus::Harmonized`]). One pass over no entries where no permission lasts.
-#[inline]
-pub(crate) fn harmonized<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
-    s.cast_permissions().any(|p| {
-        p.card.slot == slot
-            && p.terms.player == player
-            && p.terms.status == PermitStatus::Harmonized
-    })
 }
 
 /// Whether the permission's condition holds for the player it permits, asked each time the

@@ -26,9 +26,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::Layout;
-use crate::state::{
-    Casting, Continuous, CostChange, Duration, Memo, StackItem, State, Zone, ZoneKey,
-};
+use crate::state::{Casting, Continuous, CostChange, Duration, Memo, StackItem, State, Zone};
 use crate::table::GameTable;
 
 /// The permanent types of a spell (see [CR 110.4]): "There are six permanent types: artifact,
@@ -218,7 +216,7 @@ pub(super) fn lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bit
         return Bitboard::EMPTY;
     }
     let zone = Zone::Graveyard;
-    s.zone(ZoneKey::Of(player, zone)).filter(|slot| {
+    rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     })

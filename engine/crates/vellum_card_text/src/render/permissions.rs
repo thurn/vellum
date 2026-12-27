@@ -474,6 +474,7 @@ impl Ctx {
                 ))
             }
             (Governed::ExtraLoyaltyActivations(_), _) => Some(self.started_change(rule)),
+            (Governed::PlayOtherGraveyardsAsYours, _) => Some(self.other_graveyards(rule, true)),
             (Governed::ExtraLandPlays(n), _) => {
                 let lands = if n == 1 {
                     "an additional land".to_owned()

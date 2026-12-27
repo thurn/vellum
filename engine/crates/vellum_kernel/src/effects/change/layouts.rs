@@ -1,0 +1,153 @@
+//! A [`LayerChange`] in another layout: whether its numbers fit, and the change there.
+//!
+//! Implements: none. Carries the changes of resolved effects from one layout to another.
+
+use super::LayerChange;
+use crate::fit::{Misfit, fits_number};
+use crate::ids::SlotId as _;
+use crate::layout::{Layout, Number};
+use crate::relayout::number;
+
+impl<L: Layout> LayerChange<L> {
+    /// Whether this change's numbers fit layout `M`.
+    pub(crate) fn fits<M: Layout>(self) -> Result<(), Misfit> {
+        match self {
+            LayerChange::DefinedPower(p) | LayerChange::SetBasePower(p) => {
+                fits_number::<M::Pt>("effect power", p.to_i64())
+            }
+            LayerChange::DefinedToughness(t) | LayerChange::SetBaseToughness(t) => {
+                fits_number::<M::Pt>("effect toughness", t.to_i64())
+            }
+            LayerChange::SetBasePt(p, t)
+            | LayerChange::ModifyPt(p, t)
+            | LayerChange::DefinedPt(p, t) => {
+                fits_number::<M::Pt>("effect power", p.to_i64())?;
+                fits_number::<M::Pt>("effect toughness", t.to_i64())
+            }
+            // The object may have left the game since, so the check of the game's objects does
+            // not cover its slot.
+            LayerChange::LendCard { of, .. } => match of.to::<M::Slot>() {
+                Some(_) => Ok(()),
+                None => Err(Misfit::PoolTooSmall {
+                    slots: M::Slot::COUNT - M::Slot::POOL,
+                }),
+            },
+            LayerChange::Control(_)
+            | LayerChange::AddTypes(_)
+            | LayerChange::AddSupertypes(_)
+            | LayerChange::RemoveSupertypes(_)
+            | LayerChange::RemoveSubtype(_)
+            | LayerChange::RemoveTypes(_)
+            | LayerChange::SetTypes(_)
+            | LayerChange::AddSubtype(_)
+            | LayerChange::SetSubtype(_)
+            | LayerChange::LoseCreatureTypes
+            | LayerChange::SetLandTypes(_)
+            | LayerChange::AddKeywords(_)
+            | LayerChange::Grant(..)
+            | LayerChange::SetColors(_)
+            | LayerChange::AddColors(_)
+            | LayerChange::LoseAllAbilities
+            | LayerChange::LoseNonManaAbilities
+            | LayerChange::LoseLandTypes
+            | LayerChange::LoseAbility(_)
+            | LayerChange::LoseKeywords(_)
+            | LayerChange::LoseProtection
+            | LayerChange::LoseProtectionFrom(_)
+            | LayerChange::LoseWard
+            | LayerChange::ForbidKeywords(_)
+            | LayerChange::SwitchPt
+            | LayerChange::Read { .. }
+            | LayerChange::AddProtection(_)
+            | LayerChange::Protect { .. }
+            | LayerChange::GrantEscape
+            | LayerChange::GrantRetrace
+            | LayerChange::GrantJumpStart
+            | LayerChange::GrantDredge
+            | LayerChange::GrantMayhem
+            | LayerChange::AddEveryBasicLandType
+            | LayerChange::GrantFlashback
+            | LayerChange::GrantToCards
+            | LayerChange::AddEveryCreatureType
+            | LayerChange::SetName(_)
+            | LayerChange::Lend { .. } => Ok(()),
+        }
+    }
+
+    /// This change in layout `M`.
+    pub(crate) fn relayout<M: Layout>(self) -> LayerChange<M> {
+        match self {
+            LayerChange::Control(p) => LayerChange::Control(p),
+            LayerChange::AddTypes(t) => LayerChange::AddTypes(t),
+            LayerChange::AddSupertypes(set) => LayerChange::AddSupertypes(set),
+            LayerChange::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
+            LayerChange::RemoveTypes(t) => LayerChange::RemoveTypes(t),
+            LayerChange::RemoveSubtype(s) => LayerChange::RemoveSubtype(s),
+            LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
+            LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
+            LayerChange::SetSubtype(s) => LayerChange::SetSubtype(s),
+            LayerChange::LoseCreatureTypes => LayerChange::LoseCreatureTypes,
+            LayerChange::SetLandTypes(t) => LayerChange::SetLandTypes(t),
+            LayerChange::AddKeywords(k) => LayerChange::AddKeywords(k),
+            LayerChange::Grant(g, words) => LayerChange::Grant(g, words),
+            LayerChange::SetColors(c) => LayerChange::SetColors(c),
+            LayerChange::AddColors(c) => LayerChange::AddColors(c),
+            LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
+            LayerChange::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
+            LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
+            LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
+            LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
+            LayerChange::LoseProtection => LayerChange::LoseProtection,
+            LayerChange::LoseProtectionFrom(c) => LayerChange::LoseProtectionFrom(c),
+            LayerChange::LoseWard => LayerChange::LoseWard,
+            LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
+            LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
+            LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
+            LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
+            LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
+            LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
+            LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
+            LayerChange::GrantFlashback => LayerChange::GrantFlashback,
+            LayerChange::GrantToCards => LayerChange::GrantToCards,
+            LayerChange::SetName(number) => LayerChange::SetName(number),
+            LayerChange::SwitchPt => LayerChange::SwitchPt,
+            LayerChange::Read {
+                layer,
+                face,
+                ability,
+                part,
+            } => LayerChange::Read {
+                layer,
+                face,
+                ability,
+                part,
+            },
+            LayerChange::DefinedPt(p, t) => LayerChange::DefinedPt(number(p), number(t)),
+            LayerChange::AddProtection(c) => LayerChange::AddProtection(c),
+            LayerChange::Protect { number, you, words } => {
+                LayerChange::Protect { number, you, words }
+            }
+            LayerChange::GrantEscape => LayerChange::GrantEscape,
+            LayerChange::GrantRetrace => LayerChange::GrantRetrace,
+            LayerChange::GrantJumpStart => LayerChange::GrantJumpStart,
+            LayerChange::GrantMayhem => LayerChange::GrantMayhem,
+            LayerChange::GrantDredge => LayerChange::GrantDredge,
+            LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
+            LayerChange::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
+            LayerChange::Lend {
+                face,
+                ability,
+                part,
+            } => LayerChange::Lend {
+                face,
+                ability,
+                part,
+            },
+            LayerChange::LendCard { card, of, which } => LayerChange::LendCard {
+                card: crate::relayout::card(card),
+                of: crate::relayout::slot(of),
+                which,
+            },
+        }
+    }
+}

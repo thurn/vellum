@@ -8,6 +8,7 @@ use vellum_kernel::reference::{Graveyard, Spell};
 use crate::casting::permit;
 #[cfg(doc)]
 use crate::casting::start;
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -144,7 +145,7 @@ fn granted_by<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> Option<(Permission, L::Card, FlashbackCost)> {
-    if !s.reaches_elsewhere() || !s.holds(player, slot) {
+    if !s.reaches_elsewhere() || !rule_change::plays_as_held(s, t, player, slot) {
         return None;
     }
     let card = s.card_in(s.object_ref(slot), Graveyard)?;

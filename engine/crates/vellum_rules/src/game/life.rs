@@ -4,7 +4,7 @@
 
 use vellum_kernel::Number as _;
 
-use vellum_card::{Act, Amount, Effect, Players, Span, Types};
+use vellum_card::{Act, Amount, Effect, ObjectAbility, Players, Span, Types};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -12,9 +12,11 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, EventKind, Listens, MatchedEvent, Reason};
-use crate::state::{Continuous, Count, Duration, LayerChange, RuleKind, State, TurnFlag, Zone};
+use crate::state::{
+    Continuous, Count, Duration, LayerChange, ObjectRef, RuleKind, State, TurnFlag, Zone,
+};
 use crate::table::{Capability, GameTable};
 use crate::zones;
 
@@ -76,7 +78,7 @@ fn gain_events<L: Layout>(
         }
     }
     // "If you would gain life, you gain twice that much life instead", that much plus 1, or
-    // "that player loses that much life instead", after the test of whether the player can gain
+    // "that player loses that much life instead", or "draw that many cards instead", after the test of whether the player can gain
     // life at all (CR 119.7).
     let amount = match crate::replacement::life_gained(game, player, amount, events)? {
         crate::replacement::LifeGain::Gain(amount) => amount,
@@ -90,6 +92,9 @@ fn gain_events<L: Layout>(
                 lose(game, player, each)?;
             }
             return Ok(());
+        }
+        crate::replacement::LifeGain::Draw(cards, by) => {
+            return draw_instead(game, player, cards, events, by);
         }
     };
     let e = game.state.gain_life(player, amount)?;
@@ -117,6 +122,33 @@ fn gain_events<L: Layout>(
         spell: game.sink.resolving_spell,
     };
     crate::replacement::event::settle_as(game.state, game.table, game.sink, e, &matched)
+}
+
+/// `player` draws `cards` cards in all instead of as many `events` separate life gain events of
+/// equal size, by the ability `by` of a permanent, each event by an instruction of its own (see
+/// CR 121.2). The ability is recorded as applied while they are drawn, so it does not replace again
+/// a gain that comes instead of one of the draws (see [CR 614.5]): "it gets only one opportunity to
+/// affect an event or any modified events that may replace that event."
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[cold]
+#[inline(never)]
+fn draw_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: L::Life,
+    events: L::Count,
+    by: (ObjectRef<L>, ObjectAbility),
+) -> Result<(), Full> {
+    let count = events.to_i64().max(1);
+    let each = L::Count::try_from_i64(cards.to_i64() / count).ok_or_else(Full::here)?;
+    game.sink.applied.push(by)?;
+    let mut done = Ok(());
+    for _ in 0..count {
+        done = done.and_then(|()| zones::drawing::draw(game, player, each));
+    }
+    game.sink.applied.pop();
+    done
 }
 
 /// `player` gains `amount` life in all as `events` separate life gain events of equal size at

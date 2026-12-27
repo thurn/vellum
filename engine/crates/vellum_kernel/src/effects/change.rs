@@ -13,13 +13,13 @@ use vellum_card::{
 };
 
 use crate::chosen::ChosenValue;
-use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
-use crate::ids::{Seat, SlotId as _};
+use crate::ids::Seat;
 use crate::layout::{Layout, Number, Small};
 use crate::protection::Protections;
-use crate::relayout::number;
 use crate::table::GameTable;
+
+mod layouts;
 
 /// A change to a permanent in a layer, with every word of the card that wrote it settled:
 /// the resolved form of `vellum_card`'s [`Modification`], as [`Duration`] is of its
@@ -207,6 +207,11 @@ pub enum LayerChange<L: Layout = Small> {
         of: L::Slot,
         which: vellum_card::Lends,
     },
+    /// Layer 6: "loses protection from [colors]" ([`Modification::LoseProtectionFrom`]), the colors
+    /// settled: every other protection stays. A permanent whose protection from colors
+    /// [`Protections`] can't say has the bit of a row of the table of grants for it
+    /// ([`crate::protection::loss_row`]). Last, for the same reason as [`LayerChange::SetSubtype`].
+    LoseProtectionFrom(Colors),
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -268,6 +273,9 @@ impl<L: Layout> LayerChange<L> {
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
             Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
             Modification::LoseProtection => LayerChange::LoseProtection,
+            Modification::LoseProtectionFrom(colors) => {
+                LayerChange::LoseProtectionFrom(colors.read(words))
+            }
             Modification::LoseWard => LayerChange::LoseWard,
             Modification::CantHaveKeywords(keywords) => LayerChange::ForbidKeywords(keywords),
             Modification::SetBasePt(&Amount::Fixed(power), &Amount::Fixed(toughness)) => {
@@ -445,6 +453,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
             | LayerChange::LoseProtection
+            | LayerChange::LoseProtectionFrom(_)
             | LayerChange::LoseWard
             | LayerChange::ForbidKeywords(_) => Layer::Ability,
             LayerChange::DefinedPower(_)
@@ -461,146 +470,6 @@ impl<L: Layout> LayerChange<L> {
 }
 
 impl<L: Layout> LayerChange<L> {
-    /// Whether this change's numbers fit layout `M`.
-    pub(crate) fn fits<M: Layout>(self) -> Result<(), Misfit> {
-        match self {
-            LayerChange::DefinedPower(p) | LayerChange::SetBasePower(p) => {
-                fits_number::<M::Pt>("effect power", p.to_i64())
-            }
-            LayerChange::DefinedToughness(t) | LayerChange::SetBaseToughness(t) => {
-                fits_number::<M::Pt>("effect toughness", t.to_i64())
-            }
-            LayerChange::SetBasePt(p, t)
-            | LayerChange::ModifyPt(p, t)
-            | LayerChange::DefinedPt(p, t) => {
-                fits_number::<M::Pt>("effect power", p.to_i64())?;
-                fits_number::<M::Pt>("effect toughness", t.to_i64())
-            }
-            // The object may have left the game since, so the check of the game's objects does
-            // not cover its slot.
-            LayerChange::LendCard { of, .. } => match of.to::<M::Slot>() {
-                Some(_) => Ok(()),
-                None => Err(Misfit::PoolTooSmall {
-                    slots: M::Slot::COUNT - M::Slot::POOL,
-                }),
-            },
-            LayerChange::Control(_)
-            | LayerChange::AddTypes(_)
-            | LayerChange::AddSupertypes(_)
-            | LayerChange::RemoveSupertypes(_)
-            | LayerChange::RemoveSubtype(_)
-            | LayerChange::RemoveTypes(_)
-            | LayerChange::SetTypes(_)
-            | LayerChange::AddSubtype(_)
-            | LayerChange::SetSubtype(_)
-            | LayerChange::LoseCreatureTypes
-            | LayerChange::SetLandTypes(_)
-            | LayerChange::AddKeywords(_)
-            | LayerChange::Grant(..)
-            | LayerChange::SetColors(_)
-            | LayerChange::AddColors(_)
-            | LayerChange::LoseAllAbilities
-            | LayerChange::LoseNonManaAbilities
-            | LayerChange::LoseLandTypes
-            | LayerChange::LoseAbility(_)
-            | LayerChange::LoseKeywords(_)
-            | LayerChange::LoseProtection
-            | LayerChange::LoseWard
-            | LayerChange::ForbidKeywords(_)
-            | LayerChange::SwitchPt
-            | LayerChange::Read { .. }
-            | LayerChange::AddProtection(_)
-            | LayerChange::Protect { .. }
-            | LayerChange::GrantEscape
-            | LayerChange::GrantRetrace
-            | LayerChange::GrantJumpStart
-            | LayerChange::GrantDredge
-            | LayerChange::GrantMayhem
-            | LayerChange::AddEveryBasicLandType
-            | LayerChange::GrantFlashback
-            | LayerChange::GrantToCards
-            | LayerChange::AddEveryCreatureType
-            | LayerChange::SetName(_)
-            | LayerChange::Lend { .. } => Ok(()),
-        }
-    }
-
-    /// This change in layout `M`.
-    pub(crate) fn relayout<M: Layout>(self) -> LayerChange<M> {
-        match self {
-            LayerChange::Control(p) => LayerChange::Control(p),
-            LayerChange::AddTypes(t) => LayerChange::AddTypes(t),
-            LayerChange::AddSupertypes(set) => LayerChange::AddSupertypes(set),
-            LayerChange::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
-            LayerChange::RemoveTypes(t) => LayerChange::RemoveTypes(t),
-            LayerChange::RemoveSubtype(s) => LayerChange::RemoveSubtype(s),
-            LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
-            LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
-            LayerChange::SetSubtype(s) => LayerChange::SetSubtype(s),
-            LayerChange::LoseCreatureTypes => LayerChange::LoseCreatureTypes,
-            LayerChange::SetLandTypes(t) => LayerChange::SetLandTypes(t),
-            LayerChange::AddKeywords(k) => LayerChange::AddKeywords(k),
-            LayerChange::Grant(g, words) => LayerChange::Grant(g, words),
-            LayerChange::SetColors(c) => LayerChange::SetColors(c),
-            LayerChange::AddColors(c) => LayerChange::AddColors(c),
-            LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
-            LayerChange::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
-            LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
-            LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
-            LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
-            LayerChange::LoseProtection => LayerChange::LoseProtection,
-            LayerChange::LoseWard => LayerChange::LoseWard,
-            LayerChange::ForbidKeywords(k) => LayerChange::ForbidKeywords(k),
-            LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
-            LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
-            LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
-            LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
-            LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
-            LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
-            LayerChange::GrantFlashback => LayerChange::GrantFlashback,
-            LayerChange::GrantToCards => LayerChange::GrantToCards,
-            LayerChange::SetName(number) => LayerChange::SetName(number),
-            LayerChange::SwitchPt => LayerChange::SwitchPt,
-            LayerChange::Read {
-                layer,
-                face,
-                ability,
-                part,
-            } => LayerChange::Read {
-                layer,
-                face,
-                ability,
-                part,
-            },
-            LayerChange::DefinedPt(p, t) => LayerChange::DefinedPt(number(p), number(t)),
-            LayerChange::AddProtection(c) => LayerChange::AddProtection(c),
-            LayerChange::Protect { number, you, words } => {
-                LayerChange::Protect { number, you, words }
-            }
-            LayerChange::GrantEscape => LayerChange::GrantEscape,
-            LayerChange::GrantRetrace => LayerChange::GrantRetrace,
-            LayerChange::GrantJumpStart => LayerChange::GrantJumpStart,
-            LayerChange::GrantMayhem => LayerChange::GrantMayhem,
-            LayerChange::GrantDredge => LayerChange::GrantDredge,
-            LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
-            LayerChange::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
-            LayerChange::Lend {
-                face,
-                ability,
-                part,
-            } => LayerChange::Lend {
-                face,
-                ability,
-                part,
-            },
-            LayerChange::LendCard { card, of, which } => LayerChange::LendCard {
-                card: crate::relayout::card(card),
-                of: crate::relayout::slot(of),
-                which,
-            },
-        }
-    }
-
     /// Whether it removes abilities of the face ([`LayerChange::LoseAllAbilities`],
     /// [`LayerChange::LoseNonManaAbilities`], [`LayerChange::LoseAbility`], and [`LayerChange::SetLandTypes`], which removes those
     /// of the rules text).
@@ -696,7 +565,14 @@ impl<L: Layout> LayerChange<L> {
                 .union(Characteristics::ADDS_ABILITIES)
                 .union(Characteristics::REMOVES_ABILITIES),
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Characteristics::COLORS,
+            // A keyword has no effect in the layers, so losing one ends no static ability:
+            // like a grant, it changes only which keywords the permanent has, which an effect of
+            // the same layer reads only in a game with `Capability::ReadsKeywordsInLayer6`.
+            // Nor does losing protection from a color.
             LayerChange::AddKeywords(_)
+            | LayerChange::LoseKeywords(_)
+            | LayerChange::ForbidKeywords(_)
+            | LayerChange::LoseProtectionFrom(_)
             | LayerChange::AddProtection(_)
             | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
@@ -719,12 +595,6 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseProtection
             | LayerChange::LoseWard => Characteristics::REMOVES_ABILITIES,
-            // A keyword has no effect in the layers, so losing one ends no static ability:
-            // like a grant, it changes only which keywords the permanent has, which an effect of
-            // the same layer reads only in a game with `Capability::ReadsKeywordsInLayer6`.
-            LayerChange::LoseKeywords(_) | LayerChange::ForbidKeywords(_) => {
-                Characteristics::ADDS_ABILITIES
-            }
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..)
@@ -768,6 +638,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
+        | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection
         | Modification::LoseWard
         | Modification::CantHaveKeywords(_)

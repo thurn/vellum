@@ -16,7 +16,8 @@ impl Scope<'_> {
             Protection::ColorWords(_)
             | Protection::ChosenColor
             | Protection::ChosenName
-            | Protection::PermanentsCastThisTurn => Ok(()),
+            | Protection::PermanentsCastThisTurn
+            | Protection::ColorsOf(Objects::Those) => Ok(()),
             Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives protection from colorless or a chosen color",
             )),
@@ -30,7 +31,7 @@ impl Scope<'_> {
             }) => self.filter(filter),
             Protection::ColorsOf(_) => Err(Malformed::NotYet(
                 "a static ability that gives protection from the colors of anything but the \
-                 permanents a filter accepts",
+                 permanents a filter accepts or the permanent that has it",
             )),
             Protection::Sparing(Protection::Sparing(..), _) => Err(Malformed::NotYet(
                 "protection that spares two sets of Auras",

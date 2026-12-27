@@ -7,8 +7,8 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Reason;
 use crate::replacement::event::Recipient;
+use crate::replacement::event::{LossCause, Reason};
 use crate::state::{CounterKind, ObjectRef, Zone, ZoneKey};
 use crate::zones::counters::{self, Putter};
 use crate::zones::tokens::stack::split_one;
@@ -49,9 +49,10 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
     }
     for player in game.state.players_in_turn_order(game.state.players()) {
         let times = match cards.then {
-            Then::Mill(players) | Then::ExileTop(players) | Then::ExileFromGraveyard(players) => {
-                u8::from(players.contains(player))
-            }
+            Then::Mill(players)
+            | Then::ExileTop(players)
+            | Then::ExileFromGraveyard(players)
+            | Then::ExileFromGraveyardOrLose(players, _) => u8::from(players.contains(player)),
             Then::BothDraw(that) => u8::from(player == cards.you) + u8::from(player == that),
             Then::Trigger(..)
             | Then::CarryOut(_)
@@ -71,6 +72,9 @@ pub(super) fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> 
                 Then::ExileTop(_) => exile_top(game, player, cards.amount),
                 Then::ExileFromGraveyard(_) => {
                     exile_from_graveyard(game, cards.by, player, cards.amount)
+                }
+                Then::ExileFromGraveyardOrLose(_, on) => {
+                    exile_from_graveyard_or_lose(game, (cards.by, on), player, cards.amount)
                 }
                 Then::BothDraw(_)
                 | Then::Draw(_)
@@ -229,6 +233,31 @@ fn choose_sacrifices<L: Layout>(
         }
         picked.insert(one);
         left -= 1;
+    }
+    Ok(())
+}
+
+/// [`exile_from_graveyard`] for "exile that many cards from your graveyard instead. If you can't, you
+/// lose the game": a player whose graveyard holds fewer than `amount` cards exiles them all (see CR
+/// 609.3) and then loses the game by the ability `on` of the permanent `by`.
+fn exile_from_graveyard_or_lose<L: Layout>(
+    game: &mut Game<'_, L>,
+    (by, on): (Option<ObjectRef<L>>, On<L>),
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let s = &*game.state;
+    let held = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+    let short = u64::from(held.count()) < amount.to_u64();
+    exile_from_graveyard(game, by, player, amount)?;
+    if short {
+        let cause = LossCause::Effect {
+            source: by,
+            card: on.card,
+            face: on.face,
+            ability: Some(vellum_card::FaceAbility::Own(on.ability)),
+        };
+        crate::game::ending::lose_for(game, crate::PlayerSet::only(player), cause)?;
     }
     Ok(())
 }

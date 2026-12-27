@@ -365,6 +365,7 @@ impl Ctx {
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
+                | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseWard
                 | Modification::CantHaveKeywords(_)
@@ -583,6 +584,7 @@ impl Ctx {
                 format!("{} {}", verb("loses", "lose"), list(&keywords(set), "and"))
             }
             Modification::LoseProtection => format!("{} protection", verb("loses", "lose")),
+            Modification::LoseProtectionFrom(set) => self.loses_protection_from(set, plural),
             Modification::LoseWard => format!("{} ward", verb("loses", "lose")),
             // "Creatures your opponents control lose first strike and can't have or gain first
             // strike", as Archetype of Courage says.
@@ -789,8 +791,11 @@ fn part_of_becoming(modification: Modification) -> bool {
 
 /// Whether `modification` raises each permanent by the number of its own creature types or colors,
 /// of its own attacks this turn, of the mana symbols in its own mana cost, or of what is attached
-/// to it, which a card says of "each" permanent.
+/// to it, or gives each protection from its own colors, which a card says of "each" permanent.
 pub(super) fn counts_its_own(modification: &Modification) -> bool {
+    if let Modification::AddProtection(crate::Protection::ColorsOf(Objects::Those)) = modification {
+        return true;
+    }
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
     };

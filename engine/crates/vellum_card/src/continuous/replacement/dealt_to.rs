@@ -344,6 +344,24 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to you, exile that many cards from your graveyard instead. If you
+    /// can't, you lose the game" ([`Rewrite::ExileGraveyardOrLose`]), of the damage `matching`
+    /// accepts. The controller of the permanent with the ability chooses the cards. The damage that
+    /// several sources would deal at the same time exiles one total of cards. Where the graveyard
+    /// holds fewer, all of them are exiled and that player loses the game ([CR 614.1a]): "Effects that
+    /// use the word “instead” are replacement effects." It prevents nothing, so it applies to damage
+    /// that can't be prevented too, and as no damage is dealt, lifelink gains no life. (Nefarious Lich)
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn damage_exiles_from_graveyard_or_loses(
+        matching: &'static DamageMatch,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::ExileGraveyardOrLose,
+        }
+    }
+
     /// "If [a source] would deal [damage] to [a player], instead that player mills that many cards"
     /// ([`Rewrite::InsteadDamagedPlayerMills`]), of the damage `matching` accepts, whose recipients
     /// are players. See [CR 614.1a]: "Effects that use the word 'instead' are replacement effects."

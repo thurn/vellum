@@ -116,7 +116,12 @@ pub fn why<L: Layout>(
             let problem = no_priority.or_else(|| match playable_lands(s, t, player) {
                 Ok(lands) if lands.contains(slot) => None,
                 Ok(_) | Err(Refusal::LandPlayed)
-                    if rule_change::prohibits_play_land_from_zone(s, t, player, object.zone()) =>
+                    if rule_change::prohibits_play_land_from_zone(
+                        s,
+                        t,
+                        player,
+                        rule_change::zone_for(s, player, slot),
+                    ) =>
                 {
                     Some(Failure::RuleChange)
                 }

@@ -154,22 +154,22 @@ impl Ways {
                 // graveyard". A card in a shared graveyard is in each player's, so either may
                 // cast it ([`State::holds`]).
                 let granted_escape = s.reaches_elsewhere()
-                    && s.holds(player, slot)
+                    && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::Escape);
                 // CR 702.81a: "Retrace is a static ability that functions while the card with
                 // retrace is in a player's graveyard."
                 let granted_retrace = s.reaches_elsewhere()
-                    && s.holds(player, slot)
+                    && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::Retrace);
                 // See CR 702.133a: jump-start functions while the card is in a player's graveyard.
                 let granted_jump_start = s.reaches_elsewhere()
-                    && s.holds(player, slot)
+                    && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::JumpStart);
                 let granted_mayhem = s.reaches_elsewhere()
-                    && s.holds(player, slot)
+                    && rule_change::plays_as_held(s, t, player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
                 let granted_harmonize =
-                    t.can(Capability::GivesHarmonize) && start::harmonized(s, player, slot);
+                    t.can(Capability::GivesHarmonize) && start::harmonized(s, t, player, slot);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -218,7 +218,9 @@ impl Ways {
                     printed_graveyard,
                     graveyard: graveyard || library_top || exiled,
                     by_face: s.cast_permissions().any(|p| {
-                        p.card.slot == slot && p.terms.player == player && p.terms.reads_face()
+                        p.card.slot == slot
+                            && rule_change::may_use(s, t, player, &p)
+                            && p.terms.reads_face()
                     }),
                     only: None,
                 }
@@ -485,7 +487,7 @@ fn graveyard_ways<L: Layout>(
         return (false, false);
     }
     let permanent = needs_permission && t.can(Capability::CastsFromGraveyard);
-    if !s.holds(player, slot) || !t.can(Capability::GraveyardCasts) {
+    if !rule_change::plays_as_held(s, t, player, slot) || !t.can(Capability::GraveyardCasts) {
         return (permanent, false);
     }
     let (cost, self_cast) = printed_graveyard_ways(s, t, slot);
@@ -513,7 +515,7 @@ fn graveyard_permits<L: Layout>(
         return super::super::exiled::permits(s, t, player, slot, face, costs);
     }
     (t.can(Capability::GraveyardCasts)
-        && s.holds(player, slot)
+        && rule_change::plays_as_held(s, t, player, slot)
         && self_graveyard_permission(s, t, player, slot, face).is_some())
         || (t.can(Capability::CastsFromGraveyard)
             && graveyard::permits(
@@ -564,7 +566,7 @@ pub(super) fn cast_sources<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let mut cards = s.zone(ZoneKey::Of(player, Zone::Hand));
     for p in s.cast_permissions() {
-        if p.terms.player == player
+        if rule_change::may_use(s, t, player, &p)
             && p.terms
                 .available(s.turn(), || super::super::timing::sorcery_timing(s, player))
             && super::super::start::permission_met(s, t, &p)
@@ -656,10 +658,10 @@ pub fn castable_from_graveyard<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    let graveyard = s.zone(ZoneKey::Of(player, Zone::Graveyard));
+    let graveyard = rule_change::graveyard_to_play(s, t, player);
     let mut cards = Bitboard::EMPTY;
     for p in s.cast_permissions() {
-        if p.terms.player == player
+        if rule_change::may_use(s, t, player, &p)
             && graveyard.contains(p.card.slot)
             && p.terms.available_on(s.turn())
             && super::super::start::permission_met(s, t, &p)
@@ -723,7 +725,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
     let (face, cost) = only_mayhem(s, t, slot, granted(Granted::Mayhem))?;
     let otherwise = s
         .cast_permissions()
-        .any(|p| p.terms.player == player && p.card.slot == slot)
+        .any(|p| rule_change::may_use(s, t, player, &p) && p.card.slot == slot)
         || granted(Granted::Escape)
         || granted(Granted::Retrace)
         || granted(Granted::JumpStart)

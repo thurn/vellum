@@ -8,7 +8,7 @@ use crate::continuous::{
 };
 use crate::effect::Objects;
 use crate::filter::Filter;
-use crate::ids::Zone;
+use crate::ids::{Zone, ZoneSet};
 
 /// How long a rule change that says it last lasts: "Its activated abilities can't be activated
 /// this turn", and otherwise the usual suffix.
@@ -44,6 +44,9 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
         what,
         Governed::PreventDamage { .. }
             | Governed::BeAttackedWithPlaneswalkers
+            | Governed::PlayFromZone {
+                zones: ZoneSet::GRAVEYARD,
+            }
             | Governed::Block(Objects::Target(_))
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedBySpells { .. }

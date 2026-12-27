@@ -3,6 +3,7 @@
 //! Implements: CR 116.2a, CR 116.3, CR 305.1, CR 702.187c
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
 use crate::decision::{Choice, Decision, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -14,7 +15,7 @@ use crate::replacement::{
     event::{self, Entry, EntryChange, Reason, Sink},
 };
 use crate::saga;
-use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
+use crate::state::{Pending, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::{FaceIx, Filter, Governed};
 
@@ -664,7 +665,7 @@ pub(crate) fn rule_lands<L: Layout>(
         let cards = if zone == Zone::Library {
             s.library_cards_from_top(player).take(1).collect()
         } else {
-            s.zone(ZoneKey::Of(player, zone))
+            rule_change::graveyard_to_play(s, t, player)
         };
         lands |= cards.filter(|slot| {
             (land_faces(s, t, slot).into_iter().flatten())
@@ -700,7 +701,7 @@ pub(crate) fn self_permitted_lands<L: Layout>(
         Bitboard::EMPTY
     };
     by_permanent
-        | s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
+        | rule_change::graveyard_to_play(s, t, player).filter(|slot| {
             (land_faces(s, t, slot).into_iter().flatten())
                 .any(|face| own_permission(s, t, player, slot, face).is_some())
                 && !crate::continuous::rule_change::prohibits_land_from_zone(
