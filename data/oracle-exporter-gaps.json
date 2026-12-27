@@ -11313,5 +11313,11 @@
     "card": "Psychic Surgery",
     "scenario": "generated 11: shuffle their library on the battlefield",
     "gap": "Forge's shuffle puts different cards on top of the opponent's library than Vellum's deterministic shuffle, so the script's Counterspell pick is not among the top two cards shown by Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crush Underfoot",
+    "scenario": "generated 8: cast from hand with filter partners",
+    "gap": "XMage asks for the Giant with chooseTarget as the spell resolves, and the script does not give that untargeted choice as a target."
   }
 ]

@@ -756,3 +756,9 @@ def test_a_card_revealed_to_pay_is_the_chosen_creature_or_card() -> None:
     assert card_words.spoken(oracle) != card_words.spoken(
         "You gain life equal to the chosen creature or card's mana value."
     )
+
+
+def test_playing_lands_and_casting_spells_from_among_cards_is_playing_cards() -> None:
+    oracle = "You may play lands and cast spells from among those cards."
+    assert card_words.spoken(oracle) == card_words.spoken("You may play cards.")
+    assert card_words.spoken(oracle) != card_words.spoken("You may cast spells.")

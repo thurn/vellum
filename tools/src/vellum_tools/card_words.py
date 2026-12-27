@@ -51,6 +51,9 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # To play a card is to play it as a land or cast it as a spell (CR 701.18a), which the
+    # renderer says in one word.
+    (r"\bplay lands and cast spells from among (?:those )?cards\b", "play cards"),
     # A creature card revealed to pay a cost is chosen from the hand, which the renderer
     # calls the chosen creature or card. Only that cost is matched, so that another choice
     # still differs.
