@@ -1,9 +1,8 @@
-//! The Baseline spinner beneath the AI opponent's orb is a faint ring with two arcs.
-//! The arcs turn together through `IconLayer::rotation`, so the picture is rasterized once
-//! and only the angle changes from frame to frame. The atlas also holds the same picture at
-//! `CARD_SIZE`, which the table draws over the art of a card whose scan is still loading.
+//! The Baseline opponent indicator turns a tapered arc beneath the life orb. The menu and
+//! loading cards keep their two round strokes. All three use the same ring and rotate their
+//! atlas cells through `IconLayer::rotation`, so only the angle changes from frame to frame.
 
-use std::f32::consts::TAU;
+use std::f32::consts::{PI, TAU};
 
 use glam::Vec2;
 use kit_base::atlas::IconId;
@@ -65,8 +64,12 @@ const PARTS: [Part; 3] = [
     },
 ];
 
+// Two more cells at HUD size tint the same tapered outline gold and ivory.
+const GOLD: usize = PARTS.len();
+const IVORY: usize = GOLD + 1;
+
 /// The first icon id after the spinner's.
-pub(super) const END_ICON: u16 = super::orb::END_ICON + super::turn::ICONS + PARTS.len() as u16;
+pub(super) const END_ICON: u16 = super::orb::END_ICON + super::turn::ICONS + IVORY as u16 + 1;
 
 /// The cell of part `index` rasterized `size` logical points wide. Both sizes share an icon id:
 /// the atlas keys a cell by its icon and its size.
@@ -87,15 +90,58 @@ pub(super) fn atlas_cells() -> impl Iterator<Item = LayerCell> {
     [SIZE as u16, CARD_SIZE]
         .into_iter()
         .flat_map(|size| (0..PARTS.len()).map(move |index| sized_cell(index, size)))
+        .chain([cell(GOLD), cell(IVORY)])
 }
 
 pub(super) fn atlas_artwork() -> impl Iterator<Item = CoverageLayer> {
-    [SIZE as u16, CARD_SIZE].into_iter().flat_map(|size| {
-        PARTS
-            .iter()
-            .enumerate()
-            .map(move |(index, part)| layer(sized_cell(index, size), part))
-    })
+    [SIZE as u16, CARD_SIZE]
+        .into_iter()
+        .flat_map(|size| {
+            PARTS
+                .iter()
+                .enumerate()
+                .map(move |(index, part)| layer(sized_cell(index, size), part))
+        })
+        .chain([sweep(GOLD, 0.0, 0.4), sweep(IVORY, 0.38, 0.9)])
+}
+
+/// The right half of the ring runs from top to bottom, so a vertical fade follows the
+/// arc as it turns. The two fades overlap to avoid a seam between the tail and the tip.
+fn sweep(index: usize, start: f32, full: f32) -> CoverageLayer {
+    // At half scale on a phone the tip is still almost three points across.
+    const HALF_WIDTH: f32 = 2.8;
+    const STEPS: u16 = 48;
+    const CAP: u16 = 16;
+    let edge = |step: u16, side: f32| {
+        let t = f32::from(step) / f32::from(STEPS);
+        let (x, y) = (PI * t).sin_cos();
+        Vec2::new(x, -y) * (RADIUS + side * HALF_WIDTH * t)
+    };
+    // Follow the outside down to the rounded leading edge, then the inside back to the point.
+    let outline = (0..STEPS)
+        .map(|step| edge(step, 1.0))
+        .chain((0..=CAP).map(|step| {
+            let (x, y) = (PI * f32::from(step) / f32::from(CAP)).sin_cos();
+            Vec2::new(-x, y) * HALF_WIDTH + Vec2::Y * RADIUS
+        }))
+        .chain((1..STEPS).rev().map(|step| edge(step, -1.0)))
+        .collect();
+    CoverageLayer {
+        cell: cell(index),
+        outlines: vec![(outline, true)],
+        paint: CoveragePaint {
+            fill: true,
+            stroke: None,
+        },
+        ramp: CoverageRamp::Vertical {
+            top: -SIZE / 2.0,
+            height: SIZE,
+            stops: [start, full, 1.0, 1.0],
+        },
+        blur: Shadow::new(0.0, 0.0, 2.0, [0; 4]).drop_sigma(),
+        drop: 0.0,
+        glow_opacity: Some(0.5),
+    }
 }
 
 /// Part `part` of the spinner, drawn into `cell`.
@@ -160,9 +206,15 @@ const fn layers(palette: Option<[[u8; 4]; PARTS.len()]>) -> [IconLayer; PARTS.le
 /// `CARD_SIZE`, their tints with their opacities, and whether each turns (a `rotation` of 360).
 pub const CARD_LAYERS: [IconLayer; PARTS.len()] = layers(None);
 
-/// The spinner's layers. Over `icon_progress` 0 to 1 the arcs make one turn.
+/// The dark track keeps the bright tip distinct even against the orb's gold rays.
 pub const fn artwork() -> LayeredIcon {
-    const LAYERS: [IconLayer; PARTS.len()] = layers(None);
+    const LAYERS: [IconLayer; PARTS.len()] = {
+        let mut parts = layers(None);
+        parts[0].color = [32, 19, 10, 80];
+        parts[1].icon = cell(GOLD).icon;
+        parts[2].icon = cell(IVORY).icon;
+        parts
+    };
     LayeredIcon {
         layers: &LAYERS,
         origin: [-SIZE / 2.0; 2],
