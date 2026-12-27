@@ -844,6 +844,8 @@ pub enum Governed {
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).
     CantBeTargetedByOpponentsSpells { objects: Objects, spells: Filter },
+    /// A source matching the filter cannot target these objects ([rules](opponent_docs#targetedbysource)).
+    TargetedBySource(Objects, Filter),
     /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).
     CantTargetWithAbilities(Objects),
     /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).

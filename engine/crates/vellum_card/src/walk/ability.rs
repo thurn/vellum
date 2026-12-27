@@ -800,7 +800,8 @@ impl crate::RuleChange {
             Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
-            Governed::CantBeTargetedByOpponentsSpells { objects, spells } => {
+            Governed::CantBeTargetedByOpponentsSpells { objects, spells }
+            | Governed::TargetedBySource(objects, spells) => {
                 objects.walk(visit);
                 spells.walk(visit);
             }

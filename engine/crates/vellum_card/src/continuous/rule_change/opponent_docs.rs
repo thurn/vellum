@@ -55,6 +55,20 @@
 //! black spell. Abilities are not stopped, whatever the color of their source. It is not hexproof,
 //! so effects that ignore hexproof do not bypass it. Fiendslayer Paladin says it.
 //!
+//! # `TargetedBySource`
+//!
+//! "This creature can't be the target of nongreen spells or abilities from nongreen sources."
+//! ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`] for [`crate::Players::EachPlayer`],
+//! because it stops the spells and abilities of every player, the controller of the objects
+//! included. The objects are those `CantBeTargetedByOpponentsSpells` takes. The filter is asked of a
+//! spell itself and of the source of an ability, and asks only for colors and card types
+//! ([`crate::Filter::accepts_qualities`]). So a colorless Equipment is a nongreen source, and a red
+//! and green spell is not nongreen. Targets are checked as they are chosen ([CR 601.2c]), changed
+//! ([CR 115.7a]) and checked again on resolution ([CR 608.2b]), where the source of an ability that
+//! has left the zone it was in is read as it last existed there. It is neither protection nor
+//! hexproof: a nongreen source may still damage or block the object, or affect it without targeting
+//! it, and effects that ignore hexproof do not bypass it. Gaea's Revenge says it.
+//!
 //! # `CantTargetWithAbilities`
 //!
 //! "[This creature] can't be the target of abilities your opponents control." ([CR 115.1c],

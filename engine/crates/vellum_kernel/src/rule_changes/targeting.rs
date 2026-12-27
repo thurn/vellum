@@ -40,10 +40,16 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
             Err(Unchecked::Filter)
         };
     }
-    if let (Governed::CantBeTargetedByOpponentsSpells { objects, spells }, When::Never) =
-        (what, when)
+    if let (
+        Governed::CantBeTargetedByOpponentsSpells {
+            objects,
+            spells: sources,
+        }
+        | Governed::TargetedBySource(objects, sources),
+        When::Never,
+    ) = (what, when)
     {
-        let read = spells.accepts_qualities(Colors::NONE, Types::NONE, &Words::NONE);
+        let read = sources.accepts_qualities(Colors::NONE, Types::NONE, &Words::NONE);
         return if read.is_some()
             && (objects == Objects::This || of_battlefield_or_graveyard(objects))
         {

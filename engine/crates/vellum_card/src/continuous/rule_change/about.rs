@@ -174,6 +174,7 @@ impl Governed {
             | Governed::IgnoreHexproof(objects)
             | Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
+            | Governed::TargetedBySource(objects, _)
             | Governed::CantTargetWithAbilities(objects)
             | Governed::OfPermanents {
                 permanents: objects,

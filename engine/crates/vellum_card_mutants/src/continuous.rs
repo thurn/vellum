@@ -571,6 +571,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::IgnoreHexproof(_) | G::TriggerWard(_) => small::hexproof_or_ward(what),
         G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
         G::CantBeTargetedByOpponentsSpells { objects: o, spells } => small::untargetable(o, spells),
+        G::TargetedBySource(o, sources) => small::untargetable_by_source(o, sources),
         G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),

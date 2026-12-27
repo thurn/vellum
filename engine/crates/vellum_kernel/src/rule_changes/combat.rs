@@ -275,6 +275,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)

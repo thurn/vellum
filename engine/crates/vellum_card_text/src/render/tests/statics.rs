@@ -5,7 +5,7 @@ use crate::definition::{CardDef, Face, card};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::Zone;
 use crate::render::{render, render_ability};
-use crate::{Ability, CounterKind, Filter, Subtype, Types};
+use crate::{Ability, Colors, CounterKind, Filter, Subtype, Types};
 
 const fn at_least(amount: Amount, n: u8) -> Condition {
     Condition::Compare(amount, Comparison::AtLeast, Amount::Fixed(n))
@@ -86,5 +86,34 @@ fn a_ban_on_attacking_in_extra_turns_says_during() {
     assert_eq!(
         render_ability(&BANNED),
         "This permanent can't attack during extra turns."
+    );
+}
+
+/// Exquisite Firecraft's condition comes first, and Gaea's Revenge names the spells and the sources
+/// of abilities apart.
+#[test]
+fn a_conditional_ban_on_countering_says_if_and_a_source_ban_names_spells_and_sources() {
+    static UNCOUNTERABLE: Ability = Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::Counter(Objects::This),
+        when: When::Never,
+    })
+    .only_if(&vellum_card::prelude::spell_mastery());
+    static NONGREEN: Ability = Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::TargetedBySource(
+            Objects::This,
+            Filter::Not(&Filter::Colors(Colors::GREEN)),
+        ),
+        when: When::Never,
+    });
+    assert_eq!(
+        render_ability(&UNCOUNTERABLE),
+        "If there are two or more instant and/or sorcery cards in your graveyard, this permanent \
+         can't be countered."
+    );
+    assert_eq!(
+        render_ability(&NONGREEN),
+        "This permanent can't be the target of nongreen spells or abilities from nongreen sources."
     );
 }

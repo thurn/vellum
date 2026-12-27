@@ -128,6 +128,21 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
                 ctx.group(objects)
             )
         }
+        // "This creature can't be the target of nongreen spells or abilities from nongreen
+        // sources."
+        Governed::TargetedBySource(objects, sources) => {
+            let targets = if ctx.is_plural(objects) {
+                "targets"
+            } else {
+                "target"
+            };
+            let spells = ctx.noun(sources, Kind::Spell).plural(Kind::Spell);
+            let sources = ctx.noun(sources, Kind::Source).plural(Kind::Source);
+            format!(
+                "{} can't be the {targets} of {spells} or abilities from {sources}",
+                ctx.group(objects)
+            )
+        }
         _ => unreachable!("an opponent rule change"),
     }
 }

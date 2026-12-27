@@ -152,6 +152,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)
@@ -783,6 +784,9 @@ impl RuleChange {
             }
             (Governed::CantBeTargetedByOpponentsSpells { spells: filter, .. }, _) => {
                 format!("with objects opponents' {} can't target", spells(filter))
+            }
+            (Governed::TargetedBySource(..), _) => {
+                "unable to target some objects from some sources".to_owned()
             }
             (Governed::CantTargetWithAbilities(_), _) => {
                 "unable to target some objects with abilities".to_owned()

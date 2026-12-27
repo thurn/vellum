@@ -36,6 +36,20 @@ pub(super) fn untargetable(objects: Objects, spells: Filter) -> Neighbours<Gover
     out
 }
 
+/// "[Objects] can't be the target of [quality] spells or abilities from [quality] sources": other
+/// objects and other sources.
+pub(super) fn untargetable_by_source(objects: Objects, sources: Filter) -> Neighbours<Governed> {
+    let mut out = objects_of(objects, |objects| {
+        Governed::TargetedBySource(objects, sources)
+    });
+    out.extend(
+        filters(sources)
+            .into_iter()
+            .map(|(name, sources)| (name, Governed::TargetedBySource(objects, sources))),
+    );
+    out
+}
+
 /// Hexproof that stops nothing, or ward that doesn't trigger, for other objects.
 pub(super) fn hexproof_or_ward(what: Governed) -> Neighbours<Governed> {
     if let Governed::IgnoreHexproof(objects) = what {

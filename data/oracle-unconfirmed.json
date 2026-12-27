@@ -2355,5 +2355,86 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gaea's Revenge",
+    "scenario": [
+      "a white spell can't target Gaea's Revenge, and a black and green one ",
+      "can"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Swords to Plowshares is not on the stack yet when XMage asks whether ",
+      "it can be cast, so CantBeTargetedSourceEffect finds no stack object ",
+      "for the source and doesn't apply, and XMage lists the spell as ",
+      "playable with Gaea's Revenge as its only target. Once the spell is on ",
+      "the stack the effect applies, so the cast can't be completed and the ",
+      "game goes on as in Vellum."
+    ],
+    "cr": [
+      "CR 115.1a (https://yawgatog.com/resources/magic-rules/#R1151a): \"An ",
+      "instant or sorcery spell is targeted if its spell ability identifies ",
+      "something it will affect by using the phrase 'target [something],' ",
+      "where the 'something' is a phrase that describes an object and/or ",
+      "player. The target(s) are chosen as the spell is cast; see rule ",
+      "601.2c. (If an activated or triggered ability of an instant or sorcery ",
+      "uses the word target, that ability is targeted, but the spell is ",
+      "not.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gaea's Revenge",
+    "scenario": [
+      "nongreen spells and abilities of its own controller can't target ",
+      "Gaea's Revenge"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Swords to Plowshares is not on the stack yet when XMage asks whether ",
+      "it can be cast, so CantBeTargetedSourceEffect finds no stack object ",
+      "for the source and doesn't apply, and XMage lists the spell as ",
+      "playable with Gaea's Revenge as its only target. Once the spell is on ",
+      "the stack the effect applies, so the cast can't be completed and the ",
+      "game goes on as in Vellum."
+    ],
+    "cr": [
+      "CR 115.1a (https://yawgatog.com/resources/magic-rules/#R1151a): \"An ",
+      "instant or sorcery spell is targeted if its spell ability identifies ",
+      "something it will affect by using the phrase 'target [something],' ",
+      "where the 'something' is a phrase that describes an object and/or ",
+      "player. The target(s) are chosen as the spell is cast; see rule ",
+      "601.2c. (If an activated or triggered ability of an instant or sorcery ",
+      "uses the word target, that ability is targeted, but the spell is ",
+      "not.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gaea's Revenge",
+    "scenario": [
+      "the third seat's green spell can target Gaea's Revenge, and their ",
+      "white one can't"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Swords to Plowshares is not on the stack yet when XMage asks whether ",
+      "it can be cast, so CantBeTargetedSourceEffect finds no stack object ",
+      "for the source and doesn't apply, and XMage lists the spell as ",
+      "playable with Gaea's Revenge as its only target. Once the spell is on ",
+      "the stack the effect applies, so the cast can't be completed and the ",
+      "game goes on as in Vellum."
+    ],
+    "cr": [
+      "CR 115.1a (https://yawgatog.com/resources/magic-rules/#R1151a): \"An ",
+      "instant or sorcery spell is targeted if its spell ability identifies ",
+      "something it will affect by using the phrase 'target [something],' ",
+      "where the 'something' is a phrase that describes an object and/or ",
+      "player. The target(s) are chosen as the spell is cast; see rule ",
+      "601.2c. (If an activated or triggered ability of an instant or sorcery ",
+      "uses the word target, that ability is targeted, but the spell is ",
+      "not.)\""
+    ]
   }
 ]

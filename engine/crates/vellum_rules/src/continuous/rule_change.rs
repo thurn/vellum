@@ -86,7 +86,7 @@ pub(crate) use makers::{
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use opponent_rules::{
-    asks_what_targets, cant_cause_discard_or_sacrifice, cant_search_own_library,
+    Targeting, asks_what_targets, cant_cause_discard_or_sacrifice, cant_search_own_library,
     without_untargetable,
 };
 pub(crate) use permanent_rules::{
@@ -310,6 +310,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)

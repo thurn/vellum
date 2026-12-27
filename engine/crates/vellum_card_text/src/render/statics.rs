@@ -495,6 +495,13 @@ impl Ctx {
         } else {
             self.condition(condition)
         };
+        // "If there are two or more instant and/or sorcery cards in your graveyard, this spell can't
+        // be countered."
+        if (ability.rule())
+            .is_some_and(|rule| matches!(rule.what, Governed::Counter(Objects::This)))
+        {
+            return format!("if {condition}, {text}");
+        }
         // A restriction or requirement is said "if": "this creature doesn't untap during your
         // untap step if you control a Reflection", "attacks each combat if able if ...",
         // "can't be blocked if an artifact entered the battlefield under your control this
