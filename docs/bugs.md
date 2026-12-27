@@ -138,6 +138,7 @@ was not found and fixed in the same session. Newest first.
   offers only what the attachment can go on. Guard: every `Purpose::AttachTo`
   choice goes through it, and the scenario "Nettlevine Blight can't be put on a
   creature with protection from black".
+
 - An ability that read the mana value of its own source read 0 once that source
   had left the battlefield, unless the source had been a spell. No card in the
   repository showed it: the first two were `Fleshwrither`, which its own cost
