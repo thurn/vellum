@@ -110,12 +110,9 @@ pub enum Effect {
     /// counter a spell or ability means to cancel it, removing it from the stack. It doesn't
     /// resolve and none of its effects occur. A countered spell is put into its owner's graveyard."
     Counter(Objects),
-    /// "Counter [spell]. If that spell is countered this way, [put it into a zone] instead of
-    /// putting it into its owner's graveyard": the second sentence changes where the first
-    /// puts it ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "later text
-    /// on the card may modify the meaning of earlier text". The engine puts a countered spell
-    /// into exile or on top of its owner's library (`Zone::Exile` or `Zone::Library`) and
-    /// nowhere else ([`crate::Malformed::Countered`]).
+    /// "Counter [spell]. If that spell is countered this way, [put it into a zone] instead" (see
+    /// CR 608.2c). The engine puts it into exile or on top of its owner's library, nowhere else
+    /// ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
     /// "Copy [spells][ [count] times][, except ...]" (`build::copy_spell_except`). `controller` puts
     /// the copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
@@ -200,11 +197,9 @@ pub enum Effect {
     ReturnTransformedAttached(super::TransformedAttached),
     /// Turns a transforming permanent to its other face in place (CR 701.27a).
     Transform(Objects),
-    /// "Exile them, then meld them into [result]": exiles this and one permanent `filter` accepts
-    /// owned and controlled by its controller with the other meld card's name
-    /// ([`crate::definition::Shape::Meld`]), putting both onto the battlefield with the combined
-    /// back face up ([CR 701.42a](https://yawgatog.com/resources/magic-rules/#R70142a)); any that
-    /// can't stay in exile ([CR 701.42c](https://yawgatog.com/resources/magic-rules/#R70142c)).
+    /// "Exile them, then meld them into [result]": this and one permanent `filter` accepts with the
+    /// other meld card's name, both owned and controlled by its controller, enter melded with the
+    /// combined back face up (see CR 701.42a, CR 701.42c; [`crate::definition::Shape::Meld`]).
     Meld(Filter),
     /// [`Effect::Meld`] that "enters tapped and attacking" (see CR 508.4).
     MeldAttacking(Filter),
@@ -267,12 +262,9 @@ pub enum Effect {
         top_optional: bool,
         rest: LibraryRest,
     },
-    /// "[Player] looks at the top [count] cards of [library]'s library and may put them on
-    /// the bottom of that library", as to fateseal, of any player's library
-    /// ([CR 701.29a](https://yawgatog.com/resources/magic-rules/#R70129a)): "To 'fateseal N'
-    /// means to look at the top N cards of an opponent's library, then put any number of them
-    /// on the bottom of that library in any order and the rest on top of that library in any
-    /// order." The engine fateseals one card ([`crate::Malformed::Fateseal`]).
+    /// "[Player] looks at the top [count] cards of [library]'s library and may put them on the
+    /// bottom of that library", as to fateseal (see CR 701.29a), of any player's library. The
+    /// engine fateseals one card ([`crate::Malformed::Fateseal`]).
     Fateseal {
         player: Players,
         library: Players,
@@ -371,6 +363,8 @@ pub enum Effect {
         from: Objects,
         parts: &'static [(Recipients, Amount)],
     },
+    /// To `player` or a planeswalker they control, chosen on resolution (see CR 120.3).
+    DealDamageToPlayerOrPlaneswalker { player: Players, amount: Amount },
     /// Deal `primary` to target player or planeswalker and `others` to their creatures at once (`build::damage_target_and_creatures`; see CR 120.4, CR 608.2b).
     DamageTargetAndCreatures {
         index: SpecIx,
@@ -563,11 +557,9 @@ pub enum Effect {
     Attach { objects: Objects, to: Objects },
     /// "Attach this to [a planeswalker] as though it were a creature" (see CR 702.6e).
     EquipPlaneswalker(Objects),
-    /// "[Rule change] [duration]": a continuous effect from a resolving spell or ability that
-    /// changes a rule of the game for the players it names
-    /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
-    /// effects affect game rules rather than objects." Each change is numbered when the game
-    /// loads the ability ([`crate::Ability::try_for_each_rule`]).
+    /// "[Rule change] [duration]": a resolving spell or ability changes a rule of the game for
+    /// the players it names (see CR 613.11). Each change is numbered when the game loads the
+    /// ability ([`crate::Ability::try_for_each_rule`]).
     ChangeRule {
         rule: &'static RuleChange,
         duration: Duration,
@@ -791,6 +783,13 @@ pub enum Effect {
     },
     /// Each player keeps one permanent of `among` per type in `types`, then sacrifices the rest.
     KeepByTypeSacrificeRest {
+        players: Players,
+        among: Filter,
+        types: &'static [Types],
+        chosen_by_you: bool,
+    },
+    /// [`Effect::KeepByTypeSacrificeRest`], destroying the rest instead (see CR 701.8a).
+    KeepByTypeDestroyRest {
         players: Players,
         among: Filter,
         types: &'static [Types],

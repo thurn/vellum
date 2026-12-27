@@ -10806,5 +10806,17 @@
     "card": "Harm's Way",
     "scenario": "Damage to two creatures at once is redirected only up to two in all",
     "gap": "Forge asks the player how to divide the 2 redirected damage between the two creatures. The script does not answer that question, so none is redirected."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divine Reckoning",
+    "scenario": "generated 7: cast with options 1 from the graveyard with several permanents of the same type",
+    "gap": "casting a spell for its own flashback cost: XMage reports a missing target definition"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of the Pierced Heart",
+    "scenario": "the Curse's controller may damage the enchanted player's planeswalker",
+    "gap": "XMage first asks whether to redirect the damage to a planeswalker, a yes or no question the script never answers"
   }
 ]

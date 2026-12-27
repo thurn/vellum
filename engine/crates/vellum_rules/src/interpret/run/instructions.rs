@@ -245,7 +245,8 @@ impl<L: Layout> Run<'_, '_, L> {
             } => sacrifice::chosen_instruction(self, player, filter, count, distinct_types, other)?,
             keep @ (Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
-            | Effect::KeepByTypeSacrificeRest { .. }) => sacrifice::keep(self, keep)?,
+            | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }) => sacrifice::keep(self, keep)?,
             Effect::ReturnToHand(objects) => zones::return_to_hand_instruction(self, objects)?,
             Effect::PutIntoGraveyard(objects) => {
                 zones::put_into_graveyard_instruction(self, objects)?
@@ -381,12 +382,6 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::Throw(throw) => crate::actions::throw::instruction(self, throw)?,
             Effect::RollDie(roll) => dice::instruction(self, roll)?,
             Effect::RollAgain => self.roll_again(),
-            Effect::DealDamage { to, amount } => {
-                let lost = self.sum_life_lost();
-                let dealt = damage::instruction(self, to, amount)?;
-                self.match_life_lost(lost)?;
-                dealt
-            }
             Effect::DealDamageUnpreventable { to, amount } => {
                 damage::split::unpreventable(self, to, amount)?
             }
@@ -590,9 +585,10 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeLifeAndPower { .. } | Effect::ExchangeLifeAndToughness { .. } => {
                 life::exchange_stat_instruction(self, effect)?
             }
-            Effect::DealDamageSplit { .. } | Effect::DamageTargetAndCreatures { .. } => {
-                self.split_damage(effect)?
-            }
+            Effect::DealDamage { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
+            | Effect::DealDamageSplit { .. }
+            | Effect::DamageTargetAndCreatures { .. } => self.damage_in_one_window(effect)?,
             Effect::DealDamageFrom { .. } | Effect::DealDamageToThemselves(_) => {
                 let lost = self.sum_life_lost();
                 counters::at_once::begin(self.game.table, self.game.sink);
@@ -779,6 +775,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::ReturnToHand(_)
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
@@ -799,6 +796,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

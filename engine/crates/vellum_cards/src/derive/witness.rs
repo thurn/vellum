@@ -578,12 +578,14 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::DealDamage { .. }
         | Effect::DealDamageUnpreventable { .. }
-        | Effect::DamageTargetAndCreatures { .. } => {
+        | Effect::DamageTargetAndCreatures { .. }
+        | Effect::DealDamageToPlayerOrPlaneswalker { .. } => {
             out.extend([&SHIELD_COUNTER, &damage::LARGE_CREATURE]);
         }
         Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
+        | Effect::KeepByTypeDestroyRest { .. }
         | Effect::Choice(vellum_card::ChoiceEffect::ChooseByTypeSacrificeRest { .. }) => {
             out.push(&KEEP_CHOICES);
         }

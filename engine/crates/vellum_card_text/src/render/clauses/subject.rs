@@ -29,7 +29,8 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
             player: players, ..
         }
         | Effect::KeepByPowerSacrificeRest { players, .. }
-        | Effect::KeepByTypeSacrificeRest { players, .. } => Some(players),
+        | Effect::KeepByTypeSacrificeRest { players, .. }
+        | Effect::KeepByTypeDestroyRest { players, .. } => Some(players),
         Effect::Choose { player, .. }
         | Effect::ChooseCards { player, .. }
         | Effect::SacrificeChosen { player, .. }
@@ -201,6 +202,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
+        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

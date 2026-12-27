@@ -120,6 +120,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
+        | Effect::KeepByTypeDestroyRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }
@@ -240,6 +241,7 @@ const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
+        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

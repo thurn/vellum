@@ -60,7 +60,7 @@ impl Ctx {
     }
 
     /// "Each opponent chooses an artifact and a creature from among the nonland permanents
-    /// they control, then sacrifices the rest."
+    /// they control", before what becomes of the rest.
     pub(super) fn keep_by_type(
         &mut self,
         players: Players,
@@ -72,7 +72,7 @@ impl Ctx {
             .map(|&category| with_article(&list(&type_words(category), "or")))
             .collect::<Vec<_>>();
         let choices = list(&choices, "and");
-        let choose = self.clause(players, ("choose", "chooses"), |ctx| {
+        self.clause(players, ("choose", "chooses"), |ctx| {
             let control = if players == Players::You {
                 "you control"
             } else {
@@ -88,13 +88,7 @@ impl Ctx {
                 (Filter::Any, _) => format!("from among the {pool} {control} {choices}"),
                 _ => format!("{choices} from among the {pool} {control}"),
             }
-        });
-        let sacrifice = if players == Players::You {
-            "sacrifice"
-        } else {
-            "sacrifices"
-        };
-        format!("{choose}, then {sacrifice} the rest")
+        })
     }
 
     /// "Choose a creature you control", which later instructions name as "it".

@@ -461,7 +461,8 @@ impl Effect {
                 amount: count,
                 ..
             } => Operands::of_players(player).amount(count),
-            Effect::AddRestrictedManaInAnyCombination { player, amount, .. } => {
+            Effect::DealDamageToPlayerOrPlaneswalker { player, amount }
+            | Effect::AddRestrictedManaInAnyCombination { player, amount, .. } => {
                 Operands::of_players(player).amount(amount)
             }
             Effect::AddManaTwoColors(mana) => Operands::of_players(&mana.player),
@@ -544,6 +545,7 @@ impl Effect {
             } => Operands::of_players(player).objects(among).amount(count),
             Effect::KeepByPowerSacrificeRest { players, among, .. }
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
+            | Effect::KeepByTypeDestroyRest { players, among, .. }
             | Effect::Choice(
                 ChoiceEffect::ChooseForEachPlayer { players, among, .. }
                 | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }

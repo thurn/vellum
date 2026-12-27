@@ -74,6 +74,7 @@ impl Effect {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
@@ -217,6 +218,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
@@ -478,6 +480,7 @@ impl Effect {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
@@ -621,6 +624,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

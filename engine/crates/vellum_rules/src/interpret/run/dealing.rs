@@ -3,6 +3,7 @@
 //!
 //! Implements: none. The combat damage module declares the rules of dealing damage at once.
 
+use crate::card::Stop;
 use crate::combat::life_lost;
 use crate::fixed::Full;
 use crate::interpret::Run;
@@ -24,24 +25,30 @@ impl<L: Layout> Run<'_, '_, L> {
         life_lost::matched_in_all(self.game.state, self.game.table, before)
     }
 
-    /// Runs [`crate::combat::damage::split::instruction`] or
-    /// [`crate::combat::damage::split::target_and_creatures`] within one life-lost window.
-    pub(super) fn split_damage(
+    /// Deals the damage of an instruction with no source but the ability's own, within one
+    /// life-lost window.
+    pub(super) fn damage_in_one_window(
         &mut self,
         effect: &vellum_card::Effect,
-    ) -> Result<crate::interpret::Outcome<L>, Full> {
+    ) -> Result<crate::interpret::Outcome<L>, Stop> {
+        use crate::combat::damage;
+        use vellum_card::Effect;
         let lost = self.sum_life_lost();
-        let dealt = if let vellum_card::Effect::DealDamageSplit { from, parts } = *effect {
-            crate::combat::damage::split::instruction(self, from, parts)?
-        } else if let vellum_card::Effect::DamageTargetAndCreatures {
+        let dealt = if let Effect::DealDamage { to, amount } = *effect {
+            damage::instruction(self, to, amount)?
+        } else if let Effect::DealDamageToPlayerOrPlaneswalker { player, amount } = *effect {
+            damage::or_planeswalker::instruction(self, player, amount)?
+        } else if let Effect::DealDamageSplit { from, parts } = *effect {
+            damage::split::instruction(self, from, parts)?
+        } else if let Effect::DamageTargetAndCreatures {
             index,
             primary,
             others,
         } = *effect
         {
-            crate::combat::damage::split::target_and_creatures(self, index, primary, others)?
+            damage::split::target_and_creatures(self, index, primary, others)?
         } else {
-            unreachable!("only split damage effects call split_damage")
+            unreachable!("only damage effects call damage_in_one_window")
         };
         self.match_life_lost(lost)?;
         Ok(dealt)

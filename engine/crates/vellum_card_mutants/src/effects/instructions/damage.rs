@@ -9,7 +9,17 @@ use super::super::super::operands::{self, conditions_matching, objects_in, recip
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::super::{leak, leak_slice};
 use super::super::accepted;
-use super::{Kind, Neighbours, amounts, objects_of, players};
+use super::{Kind, Neighbours, amounts, objects_of, player_count, players};
+
+/// The neighbours of an [`Effect::DealDamageToPlayerOrPlaneswalker`]: another player and amount.
+pub(super) fn or_walker(
+    player: Players,
+    amount: Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |player, amount| Effect::DealDamageToPlayerOrPlaneswalker { player, amount };
+    player_count(player, amount, build, add);
+}
 
 pub(super) fn dealing(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Amount::Divided { spec, total } = amount {

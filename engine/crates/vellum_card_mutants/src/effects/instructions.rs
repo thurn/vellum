@@ -89,7 +89,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             choices::choose(player, among, prompt, optional, hidden, &mut add);
         }
         Effect::ChooseCards { .. } => cards::chosen(*effect, &mut add),
-        Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
+        Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } | Effect::KeepByTypeDestroyRest { .. } => {
             sacrifice::neighbours(*effect, &mut add);
         }
         Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),
@@ -381,6 +381,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             combat_only,
             then,
         } => damage::preventing(to, prevention, from, side, combat_only, then, &mut add),
+        Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => damage::or_walker(player, amount, &mut add),
         Effect::GainLife { player, amount } => {
             player_count(
                 player,

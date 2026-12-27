@@ -23,6 +23,7 @@ use vellum_card::{
 };
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+mod another;
 mod milled;
 
 /// The active player has every prohibition because each applies to everyone (see CR 615.12).
@@ -172,9 +173,6 @@ pub(super) fn changed<L: Layout>(
     Ok(())
 }
 
-/// The part of a source filter that says "another".
-const ANOTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
-
 /// Whether the damage replacement of the permanent in `slot` applies to `p`: its filter of the
 /// source, its recipients and its kind of damage, all read for that permanent's controller. A
 /// source that has left the zone it dealt damage from (a creature sacrificed to pay for its
@@ -203,12 +201,10 @@ fn accepts<L: Layout>(
             return false;
         }
     } else if let Filter::All(parts) = matching.source
-        && parts.contains(&ANOTHER)
+        && another::is_said_by(parts)
     {
-        // "Another red source you control": any source but the permanent with the ability,
-        // which a filter read without a resolution cannot say.
-        if p.source == s.object_ref(slot)
-            || !(parts.iter().filter(|&&part| part != ANOTHER)).all(|&part| {
+        if !another::leaves_in(s, slot, parts, p.source)
+            || !(parts.iter().filter(|&&part| !another::says(part))).all(|&part| {
                 accepts_source_x(s, t, part, p.source, you, &words, it(s, matching, slot))
             })
         {

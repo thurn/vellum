@@ -195,6 +195,21 @@ pub const fn keep_by_type_chosen_by_you_sacrifice_rest(
     }
 }
 
+/// [`Effect::KeepByTypeDestroyRest`]: "[player] chooses a [type] they control. Destroy the
+/// rest." Divine Reckoning.
+pub const fn keep_by_type_destroy_rest(
+    players: Players,
+    among: Filter,
+    types: &'static [Types],
+) -> Effect {
+    Effect::KeepByTypeDestroyRest {
+        players,
+        among,
+        types,
+        chosen_by_you: false,
+    }
+}
+
 /// [`Effect::KeepUpToSacrificeRest`]: "[player] chooses up to [count] [permanents] they
 /// control, then sacrifices the rest". Nothing is targeted, and a player may keep fewer than
 /// `count`, or none.

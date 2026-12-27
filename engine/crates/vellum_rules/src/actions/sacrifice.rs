@@ -3,8 +3,8 @@
 //! Implements: CR 701.21
 
 use vellum_card::{
-    Amount, ChosenKind, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose, Seat,
-    Types,
+    Amount, ChosenKind, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose,
+    Regeneration, Seat, Types,
 };
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
@@ -571,6 +571,19 @@ pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<
             types,
             chosen_by_you,
         } => keep_from(run, players, (among, among), (types, chosen_by_you), None),
+        Effect::KeepByTypeDestroyRest {
+            players,
+            among,
+            types,
+            chosen_by_you,
+        } => keep_or_else(
+            run,
+            players,
+            (among, among),
+            (types, chosen_by_you),
+            None,
+            true,
+        ),
         _ => unreachable!("only the keep instructions come here"),
     }
 }
@@ -602,15 +615,31 @@ pub(crate) enum KeepLimit {
 pub(crate) fn keep_from<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
+    pools: (Filter, Filter),
+    types: (&[Types], bool),
+    limit: Option<KeepLimit>,
+) -> Result<Outcome<L>, Stop> {
+    keep_or_else(run, players, pools, types, limit, false)
+}
+
+/// [`keep_from`], or with `destroy` set, the same choices followed by destroying the rest
+/// (see [CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)). Destroying is not
+/// sacrificing, so what stops a sacrifice does not stop it.
+fn keep_or_else<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
     (choose_from, among): (Filter, Filter),
     (types, chosen_by_you): (&[Types], bool),
     limit: Option<KeepLimit>,
+    destroy: bool,
 ) -> Result<Outcome<L>, Stop> {
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
     let mut to_sacrifice = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
-        if rule_change::cant_cause_sacrifice(run.state(), run.scene().t, player, run.you()) {
+        if !destroy
+            && rule_change::cant_cause_sacrifice(run.state(), run.scene().t, player, run.you())
+        {
             continue;
         }
         let ours = run
@@ -657,6 +686,14 @@ pub(crate) fn keep_from<L: Layout>(
     let permanents = run.state().permanents_in(to_sacrifice);
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
+    }
+    if destroy {
+        let regeneration = Regeneration::Allowed;
+        return Ok(crate::actions::destroy::destroy_these(
+            run,
+            permanents,
+            regeneration,
+        )?);
     }
     Ok(carry_out(run, permanents)?)
 }

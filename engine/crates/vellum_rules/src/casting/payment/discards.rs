@@ -44,6 +44,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
+        | Effect::KeepByTypeDestroyRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }
@@ -189,6 +190,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ExchangeControl(..)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
+        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

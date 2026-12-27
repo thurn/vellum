@@ -744,7 +744,16 @@ impl Ctx {
             || "a permanent or player".to_owned(),
             |to| self.one_recipient(to),
         );
+        // "If equipped creature would deal combat damage, it deals double that damage instead":
+        // of the host's damage, whatever it is dealt to goes unsaid.
+        let hosts_own =
+            matching.to.is_none() && matching.source == Filter::OneOf(&Objects::AttachedTo);
+        let host = Recipients::Permanents(Objects::AttachedTo);
         let that = match matching.to {
+            None if hosts_own => "",
+            Some(to) if to == host && matching.source != Filter::Any => {
+                &format!(" to {}", self.attached_to())
+            }
             None => " to that permanent or player",
             Some(Recipients::Players(Players::EachPlayer | Players::Enchanted)) => {
                 " to that player"
@@ -791,7 +800,12 @@ impl Ctx {
             Dealt::Times(3) => "triple that damage".to_owned(),
             Dealt::Times(n) => format!("{} times that damage", number(n)),
         };
-        format!("if {source} would deal {damage} to {to}, it deals {dealt}{that} instead")
+        let to = if hosts_own {
+            String::new()
+        } else {
+            format!(" to {to}")
+        };
+        format!("if {source} would deal {damage}{to}, it deals {dealt}{that} instead")
     }
 }
 
