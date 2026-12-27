@@ -4515,5 +4515,10 @@
     "label": "Linting `vellum_cards`, or a package above it, compiles no set crate. It still compiled four (`cards_2003`, `cards_2013`, `cards_2023_h1` and `cards_2025_h1`) because its own code named four of their tokens, and a card that landed in one of the four ran those Clippy checks again. In a cloud container with no incremental cache, Clippy of `vellum_card`, `vellum_card_text`, `vellum_rules`, `vellum_cards` and `cards_2024_h1` after an edit to `vellum_card` took 114 CPU-seconds before and 78 after. Replayed over the commits of the three days to December 26, 2026, each onto the four before it, Clippy compiles 17% less by CPU time.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`[product.engine-scenario]` and `[family.card-text]` in `ignite/checks/rust.toml` no longer hash CLI-only crates or data files that `vellum_scenario` does not compile (keeping `engine/crates/vellum_cli_main/Cargo.toml` for Cargo feature unification and `crate-lib:vellum_card_build` to match `-p vellum_card_build`). In the 7 days to December 26, 2026, 140 of 2,550 commits (5.5%) matching `engine-scenario`'s inputs touched only those CLI-only crates or data files.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

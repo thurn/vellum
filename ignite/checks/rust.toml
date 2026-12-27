@@ -312,14 +312,10 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-te
 # a digest; `card-text:allowlist` lists and hashes only the files of allowlisted cards.
 digest_inputs = ["engine/cards/*/*/*.rs"]
 inputs = [
-  "crate:vellum_scenario",
+  "crate-lib:vellum_scenario",
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/save-breaks.json",
-  "data/ui-conventions.json",
-  "data/words/**",
-  "docs/sample-decks/**",
   "data/set-groups.json",
   "data/card-text-allowlist.json",
   "data/card-escalations.json",
@@ -526,7 +522,10 @@ outputs = ["engine/target/clippy"]
 # same features and compiles each library once, whichever builds first. When both requests are
 # pending, Ignite gives Cargo both `--bin` targets and saves each program under its own hash.
 # tools/tests/test_cli_build.py holds the two commands to that and to
-# `CLI_BUILD` (tools/src/vellum_tools/paths.py), and the two input lists to each other. The
+# `CLI_BUILD` (tools/src/vellum_tools/paths.py). `engine-scenario` omits the CLI-only crates and
+# embedded data files that `vellum_scenario` does not compile, while keeping
+# `engine/crates/vellum_cli_main/Cargo.toml` for Cargo feature unification and
+# `crate-lib:vellum_card_build` to match `-p vellum_card_build`. The
 # selected packages share the Rust test build's library artifacts while skipping unrelated
 # workspace libraries (`vellum_art`, `vellum_bench`, `vellum_exhaust`, `vellum_net`,
 # `vellum_shell`, `vellum_test_files`). Whether `vellum_card_build` is selected changes no unit
@@ -549,18 +548,14 @@ build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellu
 dir = "engine"
 inputs = [
   "engine/.cargo/config.toml",
-  "crate-lib:vellum_cli_main",
+  "engine/crates/vellum_cli_main/Cargo.toml", # For Cargo feature unification.
   "crate-lib:vellum_cards", # Owns the dump binary and supplies the card and rules-library scenarios.
   "crate-lib:vellum_scenario",
-  "crate-lib:vellum_protocol",
+  "crate-lib:vellum_card_build",
   "crate-lib:vellum_workspace_hack",
   "Cargo.toml",
   "data/card-store.tsv",
   "data/catalogs.json",
-  "data/deck-printings.csv",
-  "data/save-breaks.json",
-  "data/ui-conventions.json",
-  "data/words/**",
   "data/set-groups.json",
 ]
 outputs = ["target", "engine/target/debug"]

@@ -466,16 +466,50 @@ def test_every_crate_input_names_a_workspace_package() -> None:
 
 
 def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
-    """`engine-scenario` compiles only libraries and binaries, never test targets or runtime-only
-    decks, so its inputs use `crate-lib:` and exclude test/runtime-only data files."""
+    """`engine-scenario` and `engine-cli` compile only libraries and binaries, never test targets
+    or runtime-only decks. `engine-scenario` and `card-text` also omit CLI-only crates and
+    embedded data files that `vellum_scenario` does not compile."""
     manifest = tomllib.loads((REPO / "ignite" / "checks" / "rust.toml").read_text())
-    inputs = manifest["product"]["engine-scenario"]["inputs"]
-    assert not [p for p in inputs if p.startswith("crate:")]
-    assert "crate-lib:vellum_cli_main" in inputs
-    assert "crate-lib:vellum_cards" in inputs
-    assert "crate-lib:vellum_workspace_hack" in inputs
-    assert "docs/sample-decks/**" not in inputs
-    assert "data/deck-printings.csv" in inputs
+    scenario_inputs = manifest["product"]["engine-scenario"]["inputs"]
+    cli_inputs = manifest["product"]["engine-cli"]["inputs"]
+    card_text_inputs = manifest["family"]["card-text"]["inputs"]
+    for inputs in (scenario_inputs, cli_inputs, card_text_inputs):
+        assert not [p for p in inputs if p.startswith("crate:")]
+        assert "docs/sample-decks/**" not in inputs
+    assert "engine/crates/vellum_cli_main/Cargo.toml" in scenario_inputs
+    assert "crate-lib:vellum_cards" in scenario_inputs
+    assert "crate-lib:vellum_card_build" in scenario_inputs
+    assert "crate-lib:vellum_workspace_hack" in scenario_inputs
+    assert "crate-lib:vellum_cli_main" in cli_inputs
+    assert "crate-lib:vellum_cards" in cli_inputs
+    assert "crate-lib:vellum_workspace_hack" in cli_inputs
+    assert "data/deck-printings.csv" in cli_inputs
+    cli_only = {
+        "crate-lib:vellum_cli_main",
+        "crate-lib:vellum_cli",
+        "crate-lib:vellum_protocol",
+        "crate-lib:vellum_session",
+        "crate-lib:vellum_words",
+        "crate-lib:vellum_messages",
+        "crate-lib:vellum_search",
+        "crate-lib:vellum_console",
+        "crate-lib:vellum_view",
+        "crate-lib:vellum_threads",
+        "crate-lib:vellum_card_records",
+        "data/words/**",
+        "data/ui-conventions.json",
+        "data/save-breaks.json",
+        "data/deck-printings.csv",
+    }
+    assert set(scenario_inputs).isdisjoint(cli_only)
+    assert "crate-lib:vellum_scenario" in card_text_inputs
+    for omitted in (
+        "data/save-breaks.json",
+        "data/ui-conventions.json",
+        "data/words/**",
+        "docs/sample-decks/**",
+    ):
+        assert omitted not in card_text_inputs
 
 
 def test_engine_clippy_tracks_embedded_data_and_skips_runtime_decks() -> None:

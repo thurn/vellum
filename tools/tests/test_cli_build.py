@@ -106,8 +106,9 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
 
 def test_each_program_has_a_product_that_builds_only_it() -> None:
     """A check that runs one program builds that one. The two products otherwise name what
-    `CLI_BUILD` names and hash the same inputs, so they share their compiled libraries and a
-    gate that needs both gets programs of the same sources."""
+    `CLI_BUILD` names so they share their compiled libraries and a gate that needs both gets
+    programs of the same sources, while `engine-scenario` omits CLI-only crates and data files
+    that `vellum_scenario` does not compile."""
     products = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())[
         "product"
     ]
@@ -117,8 +118,35 @@ def test_each_program_has_a_product_that_builds_only_it() -> None:
         command = shlex.split(products[name]["build"])
         assert command == without_bin(paths.CLI_BUILD, other), name
         assert products[name]["programs"] == [f"engine/target/debug/{program}"], name
-    for field in ("dir", "inputs", "outputs", "used_outputs"):
+    for field in ("dir", "outputs", "used_outputs"):
         assert scenario[field] == cli[field], field
+    scenario_inputs = set(scenario["inputs"])
+    cli_only = {
+        "crate-lib:vellum_cli_main",
+        "crate-lib:vellum_cli",
+        "crate-lib:vellum_protocol",
+        "crate-lib:vellum_session",
+        "crate-lib:vellum_words",
+        "crate-lib:vellum_messages",
+        "crate-lib:vellum_search",
+        "crate-lib:vellum_console",
+        "crate-lib:vellum_view",
+        "crate-lib:vellum_threads",
+        "crate-lib:vellum_card_records",
+        "data/words/**",
+        "data/ui-conventions.json",
+        "data/save-breaks.json",
+        "data/deck-printings.csv",
+    }
+    assert "engine/crates/vellum_cli_main/Cargo.toml" in scenario_inputs
+    assert scenario_inputs.isdisjoint(cli_only)
+    assert (
+        scenario_inputs
+        - {
+            "engine/crates/vellum_cli_main/Cargo.toml",
+            "crate-lib:vellum_card_build",
+        }
+    ) <= set(cli["inputs"])
 
 
 def test_cli_products_match_the_rust_test_features_on_both_sides() -> None:
