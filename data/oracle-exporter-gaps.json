@@ -9902,5 +9902,23 @@
     "card": "Narset Transcendent",
     "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
     "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Butcher of the Horde",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Butcher of the Horde",
+    "scenario": "generated 10: sacrifice exact targeted fodder for ability 0 on the battlefield",
+    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Butcher of the Horde",
+    "scenario": "generated 11: sacrifice exact targeted fodder for ability 0 on the battlefield",
+    "gap": "The exporter writes a second resolve step after the keyword answer made while the ability resolves. Forge finished resolving in the first one, so the second finds an empty stack."
   }
 ]
