@@ -9383,5 +9383,23 @@
     "card": "Dimensional Infiltrator",
     "scenario": "generated 3: activate ability 0 on the battlefield",
     "gap": "XMage reports \"Can't find ability to activate command: Dimensional Infiltrator\\t{1}{C}: Target opponent exiles\" when driving the activated ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Veteran Warleader",
+    "scenario": "generated 11: pay with Expedition Envoy for ability 1 on the battlefield",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Veteran Warleader",
+    "scenario": "generated 12: pay with Expedition Envoy for ability 1 on the battlefield",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Veteran Warleader",
+    "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
+    "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
   }
 ]

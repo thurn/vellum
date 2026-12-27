@@ -11221,5 +11221,71 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lumbering Falls",
+    "scenario": [
+      "generated 30: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Lumbering Falls says it is still a land, so its animation retains ",
+      "Coward and adds Elemental. XMage defaults to clearing creature ",
+      "subtypes when the retained card type is land, so the Elemental subtype ",
+      "replaces Coward."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shambling Vent",
+    "scenario": [
+      "generated 29: become a creature type after having another on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Shambling Vent says it is still a land, so its animation retains ",
+      "Coward and adds Elemental. XMage defaults to clearing creature ",
+      "subtypes when the retained card type is land, so the Elemental subtype ",
+      "replaces Coward."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureSourceEffect.java#BecomesCreatureSourceEffect.apply"
+    ],
+    "cr": [
+      "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some ",
+      "effects change an object's card type, supertype, or subtype but ",
+      "specify that the object retains a prior card type, supertype, or ",
+      "subtype. In such cases, all the object's prior card types, supertypes, ",
+      "and subtypes are retained. This rule applies to effects that use ",
+      "phrases such as 'in addition to its other types' or that state that ",
+      "something is 'still a [type, supertype, or subtype].' Some effects ",
+      "state that an object becomes an 'artifact creature'; these effects ",
+      "also allow the object to retain all of its prior card types and ",
+      "subtypes. Some effects state that an object becomes a '[creature type ",
+      "or types] artifact creature'; these effects also allow the object to ",
+      "retain all of its prior card types and subtypes other than creature ",
+      "types, but replace any existing creature types.\""
+    ]
   }
 ]
