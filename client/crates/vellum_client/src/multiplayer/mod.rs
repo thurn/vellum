@@ -285,8 +285,7 @@ pub(crate) fn newest_is_hosted(data: &Path) -> bool {
 pub(crate) fn modified(path: &Path) -> String {
     std::fs::metadata(path)
         .and_then(|meta| meta.modified())
-        .map(vellum_session::journal::utc)
-        .unwrap_or_default()
+        .map_or_default(vellum_session::journal::utc)
 }
 
 /// When the newest save in `data`'s replay folder was last written, if it is a single-player

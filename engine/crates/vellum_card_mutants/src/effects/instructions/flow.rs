@@ -20,7 +20,7 @@ pub(super) fn delay(
         carrying,
         object,
     };
-    for (name, amount) in carrying.map(amounts).unwrap_or_default() {
+    for (name, amount) in carrying.map_or_default(amounts) {
         add(Kind::Amount, name, delay(Some(amount), object));
     }
     if let Some(which) = object {

@@ -391,7 +391,7 @@ impl LargeGame {
             .library(owner)
             .iter()
             .copied()
-            .chain(self.s.hand_by_definition(owner).as_slice().iter().copied())
+            .chain(self.s.hand_by_definition(owner).iter().copied())
             .find(|&slot| {
                 self.s
                     .card_def(&self.t, slot)

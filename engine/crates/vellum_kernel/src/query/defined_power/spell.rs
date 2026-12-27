@@ -104,18 +104,16 @@ impl<L: Layout> State<L> {
                 self.is_in_graveyards(slot, scope, you)
                     && (filter == Filter::Any || self.passes_printed(t, slot, filter, words))
             })
-        } else if zone == Zone::Exile && owner.is_some() && owner == you {
-            if foretold_you_own(objects) {
-                self.is_foretold(slot)
-            } else {
-                exiled_you_own(objects).is_some_and(|quality| {
-                    quality == Filter::Any
-                        || !self.object(slot).face().is_face_down()
-                            && self.passes_printed(t, slot, quality, words)
-                })
-            }
-        } else {
+        } else if zone != Zone::Exile || owner.is_none() || owner != you {
             false
+        } else if foretold_you_own(objects) {
+            self.is_foretold(slot)
+        } else {
+            exiled_you_own(objects).is_some_and(|quality| {
+                quality == Filter::Any
+                    || !self.object(slot).face().is_face_down()
+                        && self.passes_printed(t, slot, quality, words)
+            })
         }
     }
 

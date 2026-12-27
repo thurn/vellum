@@ -24,7 +24,6 @@ kit_probe.workspace = true
 game_table.workspace = true
 game_play.workspace = true
 game_hud.workspace = true
-game_probe.workspace = true
 # Reads a card's playground examples from a story's recorded answer, in place of a hand-written
 # reader. The client workspace already depends on it.
 serde.workspace = true
@@ -45,5 +44,3 @@ client_workspace_hack.workspace = true
 vellum_protocol = { workspace = true, features = ["testing"] }
 # Matches the workspace's features so subset test builds reuse client/target.
 game_play = { workspace = true, features = ["driver"] }
-# Matches the workspace's features so subset test builds reuse client/target.
-game_probe = { workspace = true, features = ["stories"] }

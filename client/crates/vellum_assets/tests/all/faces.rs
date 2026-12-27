@@ -175,13 +175,9 @@ fn a_second_match_reads_every_face_from_the_cache_on_worker_threads() {
         }
         .file(&scratch.0.join("faces"))
     };
-    for index in 3..faces.faces.len() {
+    for (index, face) in faces.faces.iter().enumerate().skip(3) {
         let seed = 1 + index % 2;
-        fs::copy(
-            cache_file(&seeds.faces[seed]),
-            cache_file(&faces.faces[index]),
-        )
-        .unwrap();
+        fs::copy(cache_file(&seeds.faces[seed]), cache_file(face)).unwrap();
     }
     fs::remove_dir_all(scratch.0.join("art")).unwrap();
     let old = SystemTime::now() - Duration::from_hours(48);

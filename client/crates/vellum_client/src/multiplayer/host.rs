@@ -93,7 +93,7 @@ impl Pending {
     fn enter(shared: &Arc<Shared>) -> Option<Self> {
         shared
             .pending
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |pending| {
                 (pending < PENDING_LINKS).then_some(pending + 1)
             })
             .ok()

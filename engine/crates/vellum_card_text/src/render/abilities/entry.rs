@@ -195,17 +195,14 @@ impl Ctx {
     /// The creature types the face prints, "Bird and/or Soldier", which amplify's reminder
     /// names for "cards that share a creature type with it".
     fn own_creature_types(&self) -> String {
-        let names: Vec<String> = self
-            .face
-            .map(|face| {
-                face.subtypes
-                    .read(&crate::Words::NONE)
-                    .iter()
-                    .filter(|subtype| subtype.card_type().intersects(crate::Types::CREATURE))
-                    .map(|subtype| subtype.name().to_owned())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let names: Vec<String> = self.face.map_or_default(|face| {
+            face.subtypes
+                .read(&crate::Words::NONE)
+                .iter()
+                .filter(|subtype| subtype.card_type().intersects(crate::Types::CREATURE))
+                .map(|subtype| subtype.name().to_owned())
+                .collect()
+        });
         crate::render::words::list(&names, "and/or")
     }
 

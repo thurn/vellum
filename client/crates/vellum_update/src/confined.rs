@@ -17,18 +17,15 @@ static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// Whether `meta` (from [`fs::symlink_metadata`] or an opened handle) is a symlink or Windows
 /// reparse point.
 pub(crate) fn is_link_or_reparse(meta: &fs::Metadata) -> bool {
-    if meta.file_type().is_symlink() {
-        return true;
-    }
     #[cfg(windows)]
-    {
+    let reparse_point = {
         use std::os::windows::fs::MetadataExt;
         const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
-        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-            return true;
-        }
-    }
-    false
+        meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+    };
+    #[cfg(not(windows))]
+    let reparse_point = false;
+    meta.file_type().is_symlink() || reparse_point
 }
 
 /// An error returned when an update-controlled path component is a symlink or reparse point.

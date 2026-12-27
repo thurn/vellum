@@ -81,7 +81,7 @@ impl Peers {
             .map(|index| self.peers.remove(index));
         let merged_relay = relay.or_else(|| previous.as_ref().and_then(|peer| peer.relay));
         let merged_name = if trimmed.is_empty() {
-            previous.map(|peer| peer.name).unwrap_or_default()
+            previous.map_or_default(|peer| peer.name)
         } else {
             trimmed.to_owned()
         };

@@ -497,15 +497,12 @@ impl BlockSearch {
                 counts[atk] += k;
                 self.pairs_chosen += u32::from(k) * pair;
                 let new_total = total_blockers + k;
-                let new_sole_alone = if new_total == 1 {
-                    if total_blockers == 0 {
+                let new_sole_alone = new_total == 1
+                    && if total_blockers == 0 {
                         class_alone
                     } else {
                         sole_alone
-                    }
-                } else {
-                    false
-                };
+                    };
                 self.search_normal(
                     class_idx,
                     opt_idx + 1,
@@ -531,15 +528,12 @@ impl BlockSearch {
             };
             for k in (0..=max_k).rev() {
                 let new_total = total_blockers + k;
-                let new_sole_alone = if new_total == 1 {
-                    if total_blockers == 0 {
+                let new_sole_alone = new_total == 1
+                    && if total_blockers == 0 {
                         class_alone
                     } else {
                         sole_alone
-                    }
-                } else {
-                    false
-                };
+                    };
                 self.search_normal(
                     class_idx + 1,
                     0,
@@ -612,15 +606,12 @@ impl BlockSearch {
                 }
             }
             let new_total = total_blockers + k;
-            let new_sole_alone = if new_total == 1 {
-                if total_blockers == 0 {
+            let new_sole_alone = new_total == 1
+                && if total_blockers == 0 {
                     class_alone
                 } else {
                     sole_alone
-                }
-            } else {
-                false
-            };
+                };
             self.search_any(
                 any_idx + 1,
                 new_total,

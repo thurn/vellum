@@ -259,7 +259,7 @@ impl Hooks {
         let channel = channel
             .filter(|channel| !channel.is_empty())
             .unwrap_or(DEVELOPMENT_CHANNEL);
-        let consent = settings.map(consent).unwrap_or_default();
+        let consent = settings.map_or_default(consent);
         let last_run_clean = !marker(&data).exists();
         let scrubber = vellum_shell::Scrubber::for_machine(&data);
         let telemetry = Telemetry::start_with(

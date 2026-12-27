@@ -153,7 +153,7 @@ impl Playback {
         for ready in ready {
             client.handle(Input::Device(DeviceInput::Assets(ready)));
         }
-        let drive = Board::parse(name).map(Board::drive).unwrap_or_default();
+        let drive = Board::parse(name).map_or_default(Board::drive);
         let mut moves = if drive.pointer_over_hand {
             let recording = recording(name, Side::YOU).expect("hand recording");
             let mut page =

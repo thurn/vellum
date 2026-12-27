@@ -170,8 +170,7 @@ impl AvatarGlows {
             let wanted = (input
                 .view
                 .filter(|_| input.shown && input.defeated[index] <= 0.0))
-            .map(|view| Wanted::of(side, view, input.latest))
-            .unwrap_or_default();
+            .map_or_default(|view| Wanted::of(side, view, input.latest));
             let mut levels = [0.0; 3];
             for ((cells, want), level) in [
                 (&self.turn, wanted.turn),

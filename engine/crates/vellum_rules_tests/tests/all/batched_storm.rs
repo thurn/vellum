@@ -263,7 +263,7 @@ fn put_card(
         .library(who)
         .iter()
         .copied()
-        .chain(s.hand_by_definition(who).as_slice().iter().copied())
+        .chain(s.hand_by_definition(who).iter().copied())
         .find(|&slot| s.card_def(t, slot).is_some_and(|c| c.name == def.name))
         .unwrap_or_else(|| panic!("no {} in {:?}'s library or hand", def.name, who));
     if s.object(slot).zone() != zone {

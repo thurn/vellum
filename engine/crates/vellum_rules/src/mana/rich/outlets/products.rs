@@ -184,11 +184,11 @@ fn of_one_kind<L: Layout>(
                 outcomes.push(d);
             }
         } else {
-            for k in 0..KINDS {
+            for (k, &more) in changes.if_produced.iter().enumerate().take(KINDS) {
                 let bit = 1u8 << k;
                 if colors & bit != 0 {
                     let mut d = base_delta;
-                    let more = i64::try_from(changes.if_produced[k]).map_err(|_| Full::here())?;
+                    let more = i64::try_from(more).map_err(|_| Full::here())?;
                     d.add(bit, total_i64.checked_add(more).ok_or(Full::here())?);
                     if !outcomes.contains(&d) {
                         outcomes.push(d);

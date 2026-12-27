@@ -28,10 +28,7 @@ impl EngineTokens {
         let mut tokens = Self::default();
         for &card in cards.cards().iter().filter(|card| !card.tokens.is_empty()) {
             let maker = card.face_name(FaceIx::FRONT);
-            let links = STORE
-                .card(maker)
-                .map(|record| record.tokens)
-                .unwrap_or_default();
+            let links = STORE.card(maker).map_or_default(|record| record.tokens);
             for &token in card.tokens {
                 tokens
                     .makers

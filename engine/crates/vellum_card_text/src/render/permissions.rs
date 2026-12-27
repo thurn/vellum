@@ -693,8 +693,7 @@ impl Ctx {
         let free = instead_of_mana_cost(terms, several);
         let only_if = terms
             .only_if
-            .map(|condition| format!(" if {}", self.condition(*condition)))
-            .unwrap_or_default();
+            .map_or_default(|condition| format!(" if {}", self.condition(*condition)));
         let cast = self.clause(player, verb, |_| {
             format!("{it}{after}{timing}{free}{only_if}")
         });

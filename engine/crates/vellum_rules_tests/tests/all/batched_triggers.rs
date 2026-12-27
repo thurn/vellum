@@ -395,7 +395,7 @@ pub(super) fn put_card(
         .library(owner)
         .iter()
         .copied()
-        .chain(s.hand_by_definition(owner).as_slice().iter().copied())
+        .chain(s.hand_by_definition(owner).iter().copied())
         .find(|&slot| s.card_def(t, slot).is_some_and(|c| c.name == def.name))
         .expect("card in player's library or hand");
     if s.object(slot).zone() != to {

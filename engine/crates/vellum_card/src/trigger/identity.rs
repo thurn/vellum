@@ -3,10 +3,6 @@
 use super::TriggerEvent;
 
 impl PartialEq for TriggerEvent {
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one exhaustive match, an arm per entry that holds something"
-    )]
     #[inline]
     #[allow(
         clippy::too_many_lines,

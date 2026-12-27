@@ -400,8 +400,7 @@ pub(in crate::specs) fn heading(def: &'static CardDef, scenario: &Scenario) -> &
     let mut chars = rest.chars();
     let heading = chars
         .next()
-        .map(|c| c.to_uppercase().chain(chars).collect::<String>())
-        .unwrap_or_default();
+        .map_or_default(|c| c.to_uppercase().chain(chars).collect::<String>());
     Box::leak(heading.into_boxed_str())
 }
 

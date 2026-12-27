@@ -57,7 +57,7 @@ pub(super) fn opening<L: Layout>(
                     best = Some((picks, scored));
                 }
             }
-            best.map(|(picks, _)| picks).unwrap_or_default()
+            best.map_or_default(|(picks, _)| picks)
         }
         _ => own,
     };

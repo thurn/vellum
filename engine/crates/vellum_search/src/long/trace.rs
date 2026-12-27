@@ -157,7 +157,7 @@ pub struct Visits {
 impl Visits {
     /// The visit-weighted mean score for the player at the root.
     pub fn mean(self) -> Option<f64> {
-        (self.count > 0).then(|| self.reward / self.count as f64)
+        (self.count > 0).then_some(self.reward / self.count as f64)
     }
 
     fn add(&mut self, other: Self) {

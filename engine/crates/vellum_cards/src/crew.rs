@@ -165,7 +165,7 @@ impl Crew {
     fn leaves(&self) -> bool {
         let size = self.size();
         self.busy
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |busy| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |busy| {
                 (busy > size).then(|| busy - 1)
             })
             .is_ok()
@@ -176,7 +176,7 @@ impl Crew {
         let size = self.size();
         let claimed = self
             .busy
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |busy| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |busy| {
                 (busy < size).then(|| busy + 1)
             })
             .is_ok();

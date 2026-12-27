@@ -128,9 +128,7 @@ impl Library for Fake {
             String::from_utf8_lossy(bytes).into_owned()
         });
         let call = format!("start {loaded}");
-        let recovery_suffix = recovery_reason
-            .map(|r| format!(", recovery {r}"))
-            .unwrap_or_default();
+        let recovery_suffix = recovery_reason.map_or_default(|r| format!(", recovery {r}"));
         self.calls.push(format!(
             "{call} (handoff {handoff}{recovery_suffix}, generation {generation}) as {}",
             self.next_id

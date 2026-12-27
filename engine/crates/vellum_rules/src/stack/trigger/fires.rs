@@ -133,7 +133,7 @@ pub(super) fn fires<L: Layout>(
                 EntersTrigger::EntersFrom(zone)
                     if matches!(zone, Zone::Graveyard | Zone::Library | Zone::Hand)
                         && trigger.whose != vellum_card::Players::EachPlayer
-                        && !graveyard::owner(s, object, you, true).is_some_and(&whose) =>
+                        && !graveyard::owner(s, object, you, true).is_some_and(whose) =>
                 {
                     None
                 }

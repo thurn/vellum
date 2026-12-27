@@ -291,7 +291,6 @@ fn pick_large(
         panic!("expected options for {kind:?}");
     };
     let index = opts
-        .as_slice()
         .iter()
         .position(|&candidate| candidate == opt)
         .unwrap_or_else(|| panic!("expected {opt:?} in {:?}", opts.as_slice()));

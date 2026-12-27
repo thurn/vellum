@@ -445,11 +445,7 @@ impl Laid {
             .map(|layout| {
                 let end = start + layout.items.len();
                 let grid = TrayGrid {
-                    items: self
-                        .items
-                        .get(start..end)
-                        .map(<[_]>::to_vec)
-                        .unwrap_or_default(),
+                    items: self.items.get(start..end).map_or_default(<[_]>::to_vec),
                     cards: start..end,
                     view: layout.view(units_per_point),
                     name: String::new(),

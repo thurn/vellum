@@ -1,10 +1,5 @@
 //! The contract's types hold their promised shapes.
 
-#![expect(
-    clippy::float_cmp,
-    reason = "the constructors copy their arguments, so the values are exact"
-)]
-
 use app_client::Input;
 use app_client::command::Reply;
 use app_client::{Client, Config};

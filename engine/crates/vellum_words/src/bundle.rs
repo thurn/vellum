@@ -196,7 +196,7 @@ fn functions(bundle: &mut Bundle, ops: &Arc<LocaleOps>) {
             })
         }),
         bundle.add_function("POSSESSIVE", move |positional, _| {
-            let name = positional.first().map(text).unwrap_or_default();
+            let name = positional.first().map_or_default(text);
             let apostrophe = positional
                 .get(1)
                 .and_then(|value| text(value).chars().next())

@@ -153,13 +153,14 @@ pub(super) fn sacrifice_random_pile<L: Layout>(
         Table::from_fn(|_| [Bitboard::EMPTY; ChoiceEffect::MOST_PILES]);
     for player in order.clone() {
         let mut taken = Bitboard::EMPTY;
-        for pile in 0..piles {
-            separated[player.index()][pile] = if pile + 1 == piles {
+        let theirs = &mut separated[player.index()];
+        for (index, pile) in theirs.iter_mut().enumerate().take(piles) {
+            *pile = if index + 1 == piles {
                 left(run, player, among, taken)
             } else {
                 next_pile(run, player, player, among, taken)?
             };
-            taken |= separated[player.index()][pile];
+            taken |= *pile;
         }
     }
     let mut chosen = Bitboard::EMPTY;

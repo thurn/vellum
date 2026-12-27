@@ -192,7 +192,7 @@ pub(super) fn events_line(view: &vellum_session::PlayerView) -> Option<String> {
             else {
                 return format!("{e:?}");
             };
-            let mut parts = vec![fields.get("kind").map(text).unwrap_or_default()];
+            let mut parts = vec![fields.get("kind").map_or_default(text)];
             if let (Some(from), Some(to)) = (fields.get("from"), fields.get("to"))
                 && fields.contains_key("slot")
             {
@@ -213,7 +213,7 @@ pub(super) fn events_line(view: &vellum_session::PlayerView) -> Option<String> {
                     "slot" | "source" => parts.push(name(v)),
                     // A stack item by its name: "Currency Converter ability 2".
                     "item" => {
-                        parts.push(v.get("name").map(text).unwrap_or_default());
+                        parts.push(v.get("name").map_or_default(text));
                         if let Some(k) = v.get("ability") {
                             parts.push(format!("ability {}", text(k)));
                         }

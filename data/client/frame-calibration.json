@@ -7,7 +7,7 @@
         "backend": "native",
         "os": "Darwin",
         "arch": "arm64",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json"
@@ -20,7 +20,7 @@
         "backend": "native",
         "os": "Linux",
         "arch": "x86_64",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json"
@@ -38,7 +38,7 @@
         "backend": "native",
         "os": "Darwin",
         "arch": "arm64",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json"
@@ -56,7 +56,7 @@
         "valgrind": "valgrind-3.22.0",
         "libc": "glibc 2.39",
         "cc": "13.3.0",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json",
@@ -159,7 +159,7 @@
         "valgrind": "valgrind-3.22.0",
         "libc": "glibc 2.39",
         "cc": "13.3.0",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json",
@@ -285,7 +285,7 @@
         "valgrind": "valgrind-3.26.0",
         "libc": "glibc 2.43",
         "cc": "15.2.0",
-        "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+        "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)"
       },
       "limits": {
         "base": "budgets.json",

@@ -76,7 +76,7 @@ impl Number {
                     n,
                     index: u16::try_from(i).ok()?,
                     detail: payment.and_then(|payment| payment.cost.clone()),
-                    taps: payment.map(|p| p.taps.clone()).unwrap_or_default(),
+                    taps: payment.map_or_default(|p| p.taps.clone()),
                 })
             })
             .collect();

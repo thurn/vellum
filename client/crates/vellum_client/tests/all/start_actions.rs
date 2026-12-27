@@ -264,8 +264,7 @@ impl App {
                 (frame.resolved.iter())
                     .find(|element| element.role == Role::Text && element.parent as usize == header)
             })
-            .map(|element| frame.name(element.name).to_owned())
-            .unwrap_or_default();
+            .map_or_default(|element| frame.name(element.name).to_owned());
         let mut targets = BTreeMap::new();
         for index in pressable(&frame) {
             let element = &frame.resolved[index as usize];

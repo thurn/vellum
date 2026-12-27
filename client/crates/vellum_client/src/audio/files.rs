@@ -187,10 +187,9 @@ impl Manifest {
                 let entry = &manifest["music"][name];
                 let variants = variants(entry, name)?;
                 let loops = if entry["loop"].as_bool().unwrap_or(false) {
-                    let lengths: Vec<f64> = loops[name]
-                        .as_array()
-                        .map(|lengths| lengths.iter().filter_map(Value::as_f64).collect())
-                        .unwrap_or_default();
+                    let lengths: Vec<f64> = loops[name].as_array().map_or_default(|lengths| {
+                        lengths.iter().filter_map(Value::as_f64).collect()
+                    });
                     if lengths.len() != variants {
                         return Err(format!(
                             "loops.json: {name} has {} lengths for {variants} variants",

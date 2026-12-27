@@ -36,10 +36,9 @@ pub fn icon(name: &str) -> InlineIcon<'_> {
     }
     let (background, ink) = colors(name);
     InlineIcon {
-        glyph: code(name).map_or_else(
-            || (Cow::Borrowed(name), None),
-            |glyph| (Cow::Owned(glyph.to_string()), Some(Font::Symbols)),
-        ),
+        glyph: code(name).map_or((Cow::Borrowed(name), None), |glyph| {
+            (Cow::Owned(glyph.to_string()), Some(Font::Symbols))
+        }),
         background,
         ink,
         other: None,

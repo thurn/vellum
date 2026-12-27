@@ -302,8 +302,7 @@ impl ConsoleSocket {
         let taken: Vec<FrameRequest> = self
             .queue
             .lock()
-            .map(|mut queue| queue.drain(..).collect())
-            .unwrap_or_default();
+            .map_or_default(|mut queue| queue.drain(..).collect());
         for request in taken {
             match request {
                 FrameRequest::Tree(reply) => ops.request_tree(reply),

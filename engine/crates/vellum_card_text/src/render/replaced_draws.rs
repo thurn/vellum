@@ -24,8 +24,7 @@ impl Ctx {
         let n = number(n);
         let condition = ability
             .condition()
-            .map(|&c| format!("as long as {}, ", self.condition(c)))
-            .unwrap_or_default();
+            .map_or_default(|&c| format!("as long as {}, ", self.condition(c)));
         format!(
             "{condition}if {who} would draw one or more cards, {draws} that many cards plus {n} instead"
         )
@@ -40,8 +39,7 @@ impl Ctx {
     ) -> Vec<String> {
         let condition = ability
             .condition()
-            .map(|&c| format!(" while {}", self.condition(c)))
-            .unwrap_or_default();
+            .map_or_default(|&c| format!(" while {}", self.condition(c)));
         if draws == Draws::FromCyclingOtherNonland {
             let who = if players == Players::You {
                 "you"

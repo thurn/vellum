@@ -111,7 +111,7 @@ fn put_card(t: &GameTable, s: &mut State<Large>, owner: Seat, name: &str, to: Zo
         .library(owner)
         .iter()
         .copied()
-        .chain(s.hand_by_definition(owner).as_slice().iter().copied())
+        .chain(s.hand_by_definition(owner).iter().copied())
         .find(|&slot| s.definition_name(t, slot) == name)
         .unwrap_or_else(|| panic!("{name} in {owner:?}'s library or hand"));
     if s.object(slot).zone() != to {
@@ -810,7 +810,7 @@ fn choosing_four_permanents_takes_four_tokens_of_a_stack() {
     for _ in 0..6 {
         let library = s.library(Seat::P0).iter().copied();
         let mountain = library
-            .chain(s.hand_by_definition(Seat::P0).as_slice().iter().copied())
+            .chain(s.hand_by_definition(Seat::P0).iter().copied())
             .find(|&slot| s.definition_name(&t, slot) == names::MOUNTAIN)
             .expect("a Mountain to put down");
         s.board().place(mountain, Zone::Battlefield).unwrap();

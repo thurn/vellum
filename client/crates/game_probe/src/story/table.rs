@@ -177,10 +177,8 @@ impl Card {
                 "phased-out" => PHASED_OUT,
                 "picked" => PICKED,
                 text => {
-                    for (prefix, name) in [("copy(\"", &mut self.really)] {
-                        if let Some(text) = text.strip_prefix(prefix) {
-                            *name = quoted_name(text).map(|(name, _)| name);
-                        }
+                    if let Some(text) = text.strip_prefix("copy(\"") {
+                        self.really = quoted_name(text).map(|(name, _)| name);
                     }
                     continue;
                 }

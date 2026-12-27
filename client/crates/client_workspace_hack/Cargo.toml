@@ -16,8 +16,10 @@ test = false
 bench = false
 doctest = false
 
-[lints]
-workspace = true
+# No code here uses a dependency, by design, so Cargo would warn about every one. A package that
+# inherits the workspace's lints cannot set one of its own.
+[lints.cargo]
+unused_dependencies = "allow"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 arrayvec = { version = "0.7.8", default-features = false, features = ["default", "std"] }

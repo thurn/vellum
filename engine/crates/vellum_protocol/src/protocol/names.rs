@@ -259,31 +259,6 @@ impl CardType {
     ];
 }
 
-#[cfg(test)]
-mod tests {
-    use super::Counter;
-
-    #[test]
-    fn counter_count_label_uses_arena_singular_and_plural_names() {
-        assert_eq!(Counter::Burden.count_label(1), "1 Burden Counter");
-        assert_eq!(Counter::Burden.count_label(2), "2 Burden Counters");
-        assert_eq!(Counter::Charge.count_label(2), "2 Charge Counters");
-        assert_eq!(
-            Counter::FirstStrike.count_label(1),
-            "1 First Strike Counter"
-        );
-        assert_eq!(Counter::PlusOne.count_label(1), "1 +1/+1 Counter");
-        assert_eq!(
-            Counter::PlusOne.count_label(3_000_000_000),
-            "3000000000 +1/+1 Counters"
-        );
-        assert_eq!(
-            Counter::MinusOne.count_label(2),
-            "2 \u{2212}1/\u{2212}1 Counters"
-        );
-    }
-}
-
 /// A counter with a rules-defined name.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -309,4 +284,29 @@ pub enum RowName {
     Creatures,
     Others,
     Lands,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Counter;
+
+    #[test]
+    fn counter_count_label_uses_arena_singular_and_plural_names() {
+        assert_eq!(Counter::Burden.count_label(1), "1 Burden Counter");
+        assert_eq!(Counter::Burden.count_label(2), "2 Burden Counters");
+        assert_eq!(Counter::Charge.count_label(2), "2 Charge Counters");
+        assert_eq!(
+            Counter::FirstStrike.count_label(1),
+            "1 First Strike Counter"
+        );
+        assert_eq!(Counter::PlusOne.count_label(1), "1 +1/+1 Counter");
+        assert_eq!(
+            Counter::PlusOne.count_label(3_000_000_000),
+            "3000000000 +1/+1 Counters"
+        );
+        assert_eq!(
+            Counter::MinusOne.count_label(2),
+            "2 \u{2212}1/\u{2212}1 Counters"
+        );
+    }
 }

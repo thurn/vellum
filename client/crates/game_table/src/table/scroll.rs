@@ -372,7 +372,7 @@ impl Table {
                 let points = rect.height / camera.data.card.height;
                 seen.contains(rect.centre() + Vec2::new(at.x, -at.y) * points)
             });
-            let colors = listed.map(ListedFace::effect_colors).unwrap_or_default();
+            let colors = listed.map_or_default(ListedFace::effect_colors);
             let tint = self.data().effects.palette().resolve(colors);
             write_fire(
                 shown,
