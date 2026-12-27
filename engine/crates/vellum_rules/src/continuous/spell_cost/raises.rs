@@ -46,6 +46,17 @@ impl Raise {
     }
 }
 
+/// Whether a [`PricedRule`] multiplies its change by the number of targets.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PerTarget {
+    /// Applied once regardless of target count.
+    None,
+    /// Applied once per distinct target.
+    Any,
+    /// Applied once per distinct targeted creature permanent.
+    Creature,
+}
+
 /// One rule that changes what the spell being cast costs if its targets are the right ones.
 struct PricedRule<L: Layout> {
     spells: Filter,
@@ -57,8 +68,8 @@ struct PricedRule<L: Layout> {
     you: Seat,
     /// What it adds, or takes away where its mana is negative.
     by: Raise,
-    /// Whether `by` is added once for each different target.
-    each_target: bool,
+    /// Whether `by` is added once for each different target (or creature target).
+    per_target: PerTarget,
 }
 
 /// The rules that may change what casting one spell costs by what it targets, found once for
@@ -117,7 +128,13 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     source,
                     you,
                     by,
-                    each_target: change.counts_targets(),
+                    per_target: if matches!(change, SpellCost::LessPerCreatureTarget(_)) {
+                        PerTarget::Creature
+                    } else if change.counts_targets() {
+                        PerTarget::Any
+                    } else {
+                        PerTarget::None
+                    },
                 });
             }
             Ok(())
@@ -186,7 +203,9 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
 
     /// Whether any rule's change depends on how many targets there are.
     pub(crate) fn counts_targets(&self) -> bool {
-        self.rules.iter().any(|rule| rule.each_target)
+        self.rules
+            .iter()
+            .any(|rule| rule.per_target != PerTarget::None)
     }
 
     /// How much the rules add to the generic mana of the spell, and in life, were its targets `targets`, less
@@ -201,12 +220,16 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             let applies = self.verdict(rule, |what, only| {
                 Some(self.matches(rule, targets, what, only))
             });
-            if applies != Some(true) {
-                Raise::NONE
-            } else if rule.each_target {
-                rule.by.times(super::changes::different_targets(targets))
+            if applies == Some(true) {
+                match rule.per_target {
+                    PerTarget::None => rule.by,
+                    PerTarget::Any => rule.by.times(super::changes::different_targets(targets)),
+                    PerTarget::Creature => rule
+                        .by
+                        .times(super::changes::different_creature_targets(self.s, targets)),
+                }
             } else {
-                rule.by
+                Raise::NONE
             }
         })
     }
@@ -224,16 +247,21 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     self.matches(rule, targets, what, false).then_some(true)
                 }
             });
-            let by = if rule.each_target {
-                let now = super::changes::different_targets(targets);
-                // More targets only lower a reduction further.
-                rule.by.times(if rule.by.mana < 0 {
-                    now.saturating_add(more)
-                } else {
-                    now
-                })
-            } else {
-                rule.by
+            let by = match rule.per_target {
+                PerTarget::None => rule.by,
+                PerTarget::Any | PerTarget::Creature => {
+                    let now = if rule.per_target == PerTarget::Creature {
+                        super::changes::different_creature_targets(self.s, targets)
+                    } else {
+                        super::changes::different_targets(targets)
+                    };
+                    // More targets only lower a reduction further.
+                    rule.by.times(if rule.by.mana < 0 {
+                        now.saturating_add(more)
+                    } else {
+                        now
+                    })
+                }
             };
             match applies {
                 Some(true) => by,
@@ -251,6 +279,9 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
     pub(crate) fn answers(&self, target: Target<L>) -> Vec<bool> {
         let mut answers = Vec::new();
         for rule in &self.rules {
+            if rule.per_target == PerTarget::Creature {
+                answers.push(super::changes::is_creature_target(self.s, target));
+            }
             // Leaves every question open, so that none is skipped for one target and not another.
             verdict(
                 rule.spells,
@@ -331,7 +362,7 @@ pub(crate) fn lowers_per_target(t: &GameTable) -> bool {
         matches!(
             t.rule(id).what,
             Governed::SpellCosts {
-                change: SpellCost::LessPerTarget(_),
+                change: SpellCost::LessPerTarget(_) | SpellCost::LessPerCreatureTarget(_),
                 ..
             }
         )

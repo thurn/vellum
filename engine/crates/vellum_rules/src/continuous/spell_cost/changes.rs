@@ -5,10 +5,10 @@
 
 use crate::table::GameTable;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Castings, Face, ManaCost, SpellCost};
+use vellum_card::{Castings, Face, ManaCost, SpellCost, Types, Zone};
 
-use crate::layout::Layout;
-use crate::state::Target;
+use crate::layout::{Layout, Queue};
+use crate::state::{State, Target};
 
 /// What the rule changes found so far do to the total cost of one spell.
 #[derive(Clone, Copy, Default)]
@@ -80,8 +80,10 @@ impl CostChanges {
             // changes (`casting::strive`), so it counts 0 here.
             // Life is no part of the mana ([`super::Raise::life`]).
             SpellCost::PerExtraTarget(_) | SpellCost::Life(_) => {}
-            // `by` is the number of targets.
-            SpellCost::LessPerTarget(n) => self.less += u64::from(n) * u64::from(by),
+            // `by` is the number of targets (or creature targets).
+            SpellCost::LessPerTarget(n) | SpellCost::LessPerCreatureTarget(n) => {
+                self.less += u64::from(n) * u64::from(by);
+            }
             SpellCost::MorePerTarget(n) => self.more += u64::from(n) * u64::from(by),
         }
     }
@@ -210,12 +212,43 @@ fn next_hybrid<S: SymbolCount>(cost: &ManaCost<u64, S>, left: &[u64; 6]) -> Opti
         .map(|pair| (color, pair))
 }
 
+/// Whether `target` is a creature permanent on the battlefield (see [CR 109.2]): "If a spell or
+/// ability uses a description of an object that includes a card type or subtype, but doesn't refer
+/// to a specific zone or include the word 'card,' 'spell,' 'source,' or 'scheme,' it means a
+/// permanent of that card type or subtype on the battlefield." Players, spells on the stack,
+/// abilities, and creature cards in other zones don't count.
+///
+/// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+#[inline]
+pub(super) fn is_creature_target<L: Layout>(s: &State<L>, target: Target<L>) -> bool {
+    target.as_object().is_some_and(|obj| {
+        s.is_current(obj)
+            && s.object(obj.slot).zone() == Zone::Battlefield
+            && s.derived(obj.slot).types.contains(Types::CREATURE)
+    })
+}
+
 /// How many different objects and players `targets` name, each counted once however many
 /// instances of "target" name it. One instance names like tokens of one stack as one place more
 /// than once, and those are different tokens.
 #[cold]
 #[inline(never)]
 pub(super) fn different_targets<L: Layout>(targets: &[Target<L>]) -> u32 {
+    count_distinct(targets, None)
+}
+
+/// How many different creature permanents on the battlefield `targets` name, each counted once
+/// however many instances of "target" name it (see [CR 109.2]).
+///
+/// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+#[cold]
+#[inline(never)]
+pub(super) fn different_creature_targets<L: Layout>(s: &State<L>, targets: &[Target<L>]) -> u32 {
+    count_distinct(targets, Some(s))
+}
+
+/// Distinct targets in `targets`, restricted to creature permanents when `creatures_in` is `Some`.
+fn count_distinct<L: Layout>(targets: &[Target<L>], creatures_in: Option<&State<L>>) -> u32 {
     // Which of its instance's choices of that place the target at `i` is.
     let nth = |i: usize| {
         let same = |earlier: &&Target<L>| {
@@ -223,9 +256,36 @@ pub(super) fn different_targets<L: Layout>(targets: &[Target<L>]) -> u32 {
         };
         targets[..i].iter().filter(same).count()
     };
-    let first =
-        |&i: &usize| !(0..i).any(|j| targets[j].same_choice(targets[i]) && nth(j) == nth(i));
+    let first = |&i: &usize| {
+        creatures_in.is_none_or(|s| is_creature_target(s, targets[i]))
+            && !(0..i).any(|j| targets[j].same_choice(targets[i]) && nth(j) == nth(i))
+    };
     u32::try_from((0..targets.len()).filter(first).count()).unwrap_or(u32::MAX)
+}
+
+/// How many targets of `targets` a per-target `change` counts.
+#[inline]
+pub(super) fn counted_targets<L: Layout>(
+    s: &State<L>,
+    targets: &[Target<L>],
+    change: SpellCost,
+) -> u32 {
+    if matches!(change, SpellCost::LessPerCreatureTarget(_)) {
+        different_creature_targets(s, targets)
+    } else {
+        different_targets(targets)
+    }
+}
+
+/// The targets chosen so far for `spell`, if it is on the stack being cast or cast: none
+/// before it is (see [CR 601.2c]): "The player announces their choice of an appropriate object
+/// or player for each target the spell requires."
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+pub(super) fn chosen<L: Layout>(s: &State<L>, spell: L::Slot) -> &[Target<L>] {
+    s.spell(s.object_ref(spell))
+        .and_then(|spell| s.spell_entry(spell))
+        .map_or(&[], |entry| Queue::as_slice(&entry.targets))
 }
 
 #[cfg(test)]

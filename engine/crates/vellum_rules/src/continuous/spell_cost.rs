@@ -4,12 +4,11 @@
 //!
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
-use crate::state::Target;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue, Types};
+use vellum_kernel::layout::Layout;
 use vellum_kernel::layout::UnsignedNumber as _;
-use vellum_kernel::layout::{Layout, Queue};
 use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
@@ -31,7 +30,7 @@ mod own;
 mod raises;
 pub(super) mod started;
 use casters::is_for_caster;
-use changes::CostChanges;
+use changes::{CostChanges, chosen};
 use chosen::{accepts_with_chosen, reads_chosen};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
@@ -316,8 +315,10 @@ impl<L: Layout> SpellCosts<L> {
                         let types = types_of(face, spelled);
                         count_of(s, t, *source, controller, player, types, change)?
                     }
-                    SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
-                        changes::different_targets(chosen(s, spell))
+                    SpellCost::LessPerTarget(_)
+                    | SpellCost::LessPerCreatureTarget(_)
+                    | SpellCost::MorePerTarget(_) => {
+                        changes::counted_targets(s, chosen(s, spell), change)
                     }
                     SpellCost::More(_)
                     | SpellCost::Less(_)
@@ -347,6 +348,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)
         | SpellCost::LessPerTarget(_)
+        | SpellCost::LessPerCreatureTarget(_)
         | SpellCost::LessIfTargetController { .. }
         | SpellCost::LessPerSharedCardType(_) => !before && after,
         SpellCost::More(_)
@@ -587,6 +589,7 @@ fn count_of<L: Layout>(
         | SpellCost::PerExtraTarget(_)
         | SpellCost::Life(_)
         | SpellCost::LessPerTarget(_)
+        | SpellCost::LessPerCreatureTarget(_)
         | SpellCost::MorePerTarget(_)
         | SpellCost::LessIfTargetController { .. } => Ok(0),
     }
@@ -733,7 +736,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
                 && cost_rule_holds(s, t, slot, id, lost)
             {
                 let by = if change.counts_targets() {
-                    changes::different_targets(chosen(s, spell))
+                    changes::counted_targets(s, chosen(s, spell), change)
                 } else {
                     let types = types_of(face, spelled);
                     count_of(s, t, slot, d.controller, player, types, change)?
@@ -846,15 +849,4 @@ fn add_emblem_changes<L: Layout>(
             }
         }
     }
-}
-
-/// The targets chosen so far for `spell`, if it is on the stack being cast or cast: none
-/// before it is (see [CR 601.2c]): "The player announces their choice of an appropriate object
-/// or player for each target the spell requires."
-///
-/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
-fn chosen<L: Layout>(s: &State<L>, spell: L::Slot) -> &[Target<L>] {
-    s.spell(s.object_ref(spell))
-        .and_then(|spell| s.spell_entry(spell))
-        .map_or(&[], |entry| Queue::as_slice(&entry.targets))
 }

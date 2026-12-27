@@ -5,10 +5,15 @@
 //! Implements: none. Exercises the numbers of targets offered, a discount that makes a spell
 //! castable, and one creature named by two instances of "target".
 
-use vellum_card::effect::build::{destroy, nth_target, sequence, target};
+use vellum_card::effect::build::{
+    counter, deal_damage_to, deal_damage_to_any_target, destroy, exile, modify, nth_target,
+    sequence, target, this,
+};
+use vellum_card::phrases::{instant_or_sorcery, targets_this};
 use vellum_card::{
-    Ability, Amount, CardDef, Castings, Effect, Face, FaceIx, Filter, ManaCost, Modal, Mode,
-    ModeCount, Players, RuleChange, SpellCost, Stat, TargetSpec, Types, Zone,
+    Ability, Amount, CardDef, Castings, Cost, Duration, Effect, Face, FaceIx, Filter, Keywords,
+    ManaCost, Modal, Mode, ModeCount, Modification, Players, RuleChange, SpecIx, SpellCost, Stat,
+    TargetKind, TargetSpec, Trigger, Types, Zone,
 };
 
 use super::LAND;
@@ -172,8 +177,140 @@ static BEAR: CardDef = vellum_card::card(
     }],
 );
 
+/// Creature with "Each instant and sorcery spell you cast costs {1} less to cast for each
+/// creature it targets" and heroic hexproof.
+static THAUMATURGE: CardDef = vellum_card::card(
+    "Test Priced Thaumaturge",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(1),
+        abilities: &[
+            Ability::rule_change(&RuleChange::spell_costs(
+                Players::You,
+                instant_or_sorcery(),
+                SpellCost::LessPerCreatureTarget(1),
+            )),
+            Ability::triggered(&Trigger::casts(Players::You, targets_this()))
+                .heroic()
+                .effect(&modify(
+                    this(),
+                    &[Modification::AddKeywords(Keywords::HEXPROOF)],
+                    Duration::EndOfTurn,
+                )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// {1}{W} instant: deal 1 damage to any target (creature or player).
+static PING: CardDef = vellum_card::card(
+    "Test Priced Ping",
+    &[Face {
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::any_target())
+            .effect(&deal_damage_to_any_target(1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// {2}{W} instant targeting one creature and one player.
+static MIXED: CardDef = vellum_card::card(
+    "Test Priced Mixed",
+    &[Face {
+        cost: ManaCost::new(2, [1, 0, 0, 0, 0, 0]),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .targeting(&[TargetSpec::creature(), TargetSpec::player()])
+            .effect(&sequence(&[
+                Effect::Tap(target()),
+                deal_damage_to(Players::Target(SpecIx::new(1)), 1),
+            ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// {1}{W} instant targeting a creature card in a graveyard.
+static GRAVE: CardDef = vellum_card::card(
+    "Test Priced Grave",
+    &[Face {
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::Types(Types::CREATURE),
+            ))
+            .effect(&exile(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// {1}{W} instant targeting a spell on the stack.
+static COUNTER: CardDef = vellum_card::card(
+    "Test Priced Counter",
+    &[Face {
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&counter(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A creature land (both Land and Creature types on the battlefield).
+static CREATURE_LAND: CardDef = vellum_card::card(
+    "Test Priced Dryad Land",
+    &[Face {
+        types: Types::LAND.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+);
+
+/// Artifact with an activated ability "{2}{W}: Tap target creature."
+static ROD: CardDef = vellum_card::card(
+    "Test Priced Rod",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::mana(ManaCost::new(2, [1, 0, 0, 0, 0, 0])))
+                .target(&TargetSpec::creature())
+                .effect(&Effect::Tap(target())),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BREAK, &PAIR, &SWEEP, &LIGHT, &CHOICE, &STRIVE, &THORN, &CHEAPEN, &TAX, &BEAR,
+    &LAND,
+    &BREAK,
+    &PAIR,
+    &SWEEP,
+    &LIGHT,
+    &CHOICE,
+    &STRIVE,
+    &THORN,
+    &CHEAPEN,
+    &TAX,
+    &BEAR,
+    &THAUMATURGE,
+    &PING,
+    &MIXED,
+    &GRAVE,
+    &COUNTER,
+    &CREATURE_LAND,
+    &ROD,
 ]);
 const DECK: &Decklist = &[
     (24, LAND.name),
@@ -186,7 +323,14 @@ const DECK: &Decklist = &[
     (2, THORN.name),
     (2, CHEAPEN.name),
     (2, TAX.name),
-    (8, BEAR.name),
+    (4, BEAR.name),
+    (4, THAUMATURGE.name),
+    (2, PING.name),
+    (2, MIXED.name),
+    (2, GRAVE.name),
+    (2, COUNTER.name),
+    (2, CREATURE_LAND.name),
+    (2, ROD.name),
 ];
 
 /// `spell` in hand, `lands` lands, and three bears on the other player's battlefield.
@@ -363,4 +507,127 @@ fn a_discount_takes_off_an_increase() {
     g.give(g.me, THORN.name, Zone::Battlefield);
     begin(&mut g, spell);
     assert_eq!(numbers(&g.current()), [1, 2, 3]);
+}
+
+/// Two creature-target reducers stack: {2}{W} targeting one creature costs {W}, and mixed targets
+/// (one creature, one player) count only the creature.
+#[test]
+fn two_creature_target_reducers_and_mixed_targets() {
+    let (mut g, spell, lands, bears) = board_of(&MIXED, 1, 1);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    assert!(
+        !g.offers_cast(spell),
+        "one reducer leaves {{1}}{{W}} because the player target does not count"
+    );
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    assert!(
+        g.offers_cast(spell),
+        "two reducers take {{2}} off for the creature"
+    );
+    begin(&mut g, spell);
+    if g.current().kind == DecisionKind::Target {
+        let bear = object_index(&g.current(), bears[0]).expect("bear is offered");
+        g.choose(bear);
+    }
+    if g.current().kind == DecisionKind::Target {
+        g.choose(Choice::at(0));
+    }
+    assert_eq!(tapped(&g, &lands), 1);
+
+    // With one land and one reducer, a {1}{W} "any target" spell can target only creatures, not players.
+    let (mut g, ping, lands, bears) = board_of(&PING, 1, 1);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    assert!(g.offers_cast(ping));
+    begin(&mut g, ping);
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::Target);
+    assert!(object_index(&d, bears[0]).is_some());
+    assert!(
+        (0..d.len()).all(|i| !matches!(d.candidates.option(Choice::at(i)), Some(Opt::Player(_)))),
+        "players are not offered when only creature targets leave the spell payable"
+    );
+    g.choose(object_index(&d, bears[0]).unwrap());
+    assert_eq!(tapped(&g, &lands), 1);
+}
+
+/// Players, spells on the stack, and creature cards in graveyards are never counted as creatures.
+#[test]
+fn non_creature_permanent_targets_do_not_reduce_cost() {
+    // Creature card in a graveyard is not a creature permanent.
+    let (mut g, grave, _, _) = board_of(&GRAVE, 1, 0);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    g.give(g.me, BEAR.name, Zone::Graveyard);
+    assert!(
+        !g.offers_cast(grave),
+        "{{1}}{{W}} is not reduced by a graveyard card"
+    );
+
+    // A spell on the stack is not a creature permanent.
+    let (mut g, ping, _, _) = board_of(&PING, 3, 1);
+    let counter = g.give(g.me, COUNTER.name, Zone::Hand);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    // Cast PING targeting a player (costs {1}{W} = 2 lands), leaving 1 land untapped.
+    begin(&mut g, ping);
+    let d = g.current();
+    let player_opt = (0..d.len())
+        .find(|&i| matches!(d.candidates.option(Choice::at(i)), Some(Opt::Player(_))))
+        .expect("player is offered");
+    g.choose(Choice::at(player_opt));
+    // With 1 land left, {1}{W} COUNTER targeting the spell on the stack is not castable.
+    assert!(
+        !g.offers_cast(counter),
+        "{{1}}{{W}} counterspell is not reduced by targeting a spell"
+    );
+}
+
+/// A creature land on the battlefield counts as a creature target.
+#[test]
+fn creature_land_counts_as_creature_target() {
+    let (mut g, ping, lands, _) = board_of(&PING, 1, 0);
+    let dryad = g.give(g.them, CREATURE_LAND.name, Zone::Battlefield);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    assert!(g.offers_cast(ping));
+    begin(&mut g, ping);
+    let d = g.current();
+    if d.kind == DecisionKind::Target {
+        let target = object_index(&d, dryad).expect("creature land is offered");
+        g.choose(target);
+    }
+    assert_eq!(tapped(&g, &lands), 1);
+}
+
+/// An activated ability targeting a creature is not reduced by a spell-cost reducer.
+#[test]
+fn activated_ability_is_not_reduced_by_creature_target_reducer() {
+    let (mut g, _, _, _) = board_of(&BREAK, 2, 1);
+    g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    let rod = g.give(g.me, ROD.name, Zone::Battlefield);
+    let d = g.current();
+    assert!(
+        !(0..d.len()).any(|i| matches!(
+            d.candidates.option(Choice::at(i)),
+            Some(Opt::Activate { slot, .. }) if slot == rod
+        )),
+        "activated ability costing {{2}}{{W}} is not castable with 2 lands"
+    );
+}
+
+/// Casting a reduced spell targeting the reducer triggers its heroic ability.
+#[test]
+fn heroic_triggers_when_casting_reduced_spell_on_source() {
+    let (mut g, ping, lands, _) = board_of(&PING, 1, 0);
+    let thaum = g.give(g.me, THAUMATURGE.name, Zone::Battlefield);
+    assert!(g.offers_cast(ping));
+    begin(&mut g, ping);
+    if g.current().kind == DecisionKind::Target {
+        let target = object_index(&g.current(), thaum).expect("thaumaturge is offered");
+        g.choose(target);
+    }
+    assert_eq!(tapped(&g, &lands), 1);
+    assert_eq!(g.s.stack().len(), 2, "heroic trigger sits above the spell");
+    g.pass_both();
+    assert!(
+        g.s.derived(thaum).keywords.contains(Keywords::HEXPROOF),
+        "heroic grants hexproof before the spell resolves"
+    );
 }

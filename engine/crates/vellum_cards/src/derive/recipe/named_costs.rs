@@ -37,6 +37,7 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::PerExtraTarget(_)
                 | SpellCost::Life(_)
                 | SpellCost::LessPerTarget(_)
+                | SpellCost::LessPerCreatureTarget(_)
                 | SpellCost::MorePerTarget(_)
                 | SpellCost::LessIfTargetController { .. } => 0,
             };

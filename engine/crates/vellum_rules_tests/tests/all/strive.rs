@@ -9,6 +9,7 @@
 //! a spell whose targets are all gone, and the limit on the targets offered.
 
 use vellum_card::effect::build::{destroy, target};
+use vellum_card::phrases::instant_or_sorcery;
 use vellum_card::{
     Ability, CardDef, Castings, Effect, Face, FaceIx, Filter, ManaCost, Players, RuleChange,
     SpellCost, TargetSpec, Types, Zone,
@@ -117,13 +118,30 @@ static BEAR: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &PURGE, &OMNI, &TWIN, &BEAR]);
+static REDUCER: CardDef = vellum_card::card(
+    "Test Strive Reducer",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(1),
+        abilities: &[Ability::rule_change(&RuleChange::spell_costs(
+            Players::You,
+            instant_or_sorcery(),
+            SpellCost::LessPerCreatureTarget(1),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &PURGE, &OMNI, &TWIN, &BEAR, &REDUCER]);
 const DECK: &Decklist = &[
     (24, LAND.name),
     (4, PURGE.name),
     (2, OMNI.name),
     (2, TWIN.name),
-    (8, BEAR.name),
+    (6, BEAR.name),
+    (2, REDUCER.name),
 ];
 
 struct Board {
@@ -269,4 +287,38 @@ fn a_copy_keeps_its_targets_and_the_original_then_does_not_resolve() {
     assert!(b.g.s.stack().is_empty());
     assert_eq!(b.g.s.object(b.purge).zone(), Zone::Graveyard);
     assert_eq!(destroyed(&b), 2);
+}
+
+/// With a creature-target reducer and a nearly empty mana pool (only 1 or 2 lands), strive's
+/// generic increases are reduced while colored pips remain required.
+#[test]
+fn strive_with_creature_target_reducer_and_nearly_empty_pool() {
+    // 1 land: 0 or 1 targets cost {W}; 2 targets cost {W}{W} (not payable).
+    let mut b = board(1);
+    b.g.give(b.g.me, REDUCER.name, Zone::Battlefield);
+    b.g.pick(Opt::Cast {
+        slot: b.purge,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    });
+    let d = b.g.current();
+    assert_eq!(d.kind, DecisionKind::TargetCount);
+    assert_eq!(numbers(&d), [0, 1]);
+
+    // 2 lands: 2 targets cost {W} + {1}{W} - {2} = {W}{W} (payable), 3 targets cost {W}{W}{W}.
+    let mut b = board(2);
+    b.g.give(b.g.me, REDUCER.name, Zone::Battlefield);
+    b.g.pick(Opt::Cast {
+        slot: b.purge,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE,
+    });
+    let d = b.g.current();
+    assert_eq!(d.kind, DecisionKind::TargetCount);
+    assert_eq!(numbers(&d), [0, 1, 2]);
+    b.g.pick(Opt::Number(2));
+    while b.g.current().kind == DecisionKind::Target {
+        b.g.choose(Choice::at(0));
+    }
+    assert_eq!(tapped(&b), 2);
 }

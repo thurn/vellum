@@ -198,12 +198,14 @@ pub(super) fn spell_cost_neighbours(
         | SpellCost::AtLeast(n)
         | SpellCost::Life(n)
         | SpellCost::LessPerTarget(n)
+        | SpellCost::LessPerCreatureTarget(n)
         | SpellCost::MorePerTarget(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
                 SpellCost::Less(_) => SpellCost::Less,
                 SpellCost::Life(_) => SpellCost::Life,
                 SpellCost::LessPerTarget(_) => SpellCost::LessPerTarget,
+                SpellCost::LessPerCreatureTarget(_) => SpellCost::LessPerCreatureTarget,
                 SpellCost::MorePerTarget(_) => SpellCost::MorePerTarget,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessForKind(..)

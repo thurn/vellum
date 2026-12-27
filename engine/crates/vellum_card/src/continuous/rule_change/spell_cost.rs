@@ -128,6 +128,15 @@ pub enum SpellCost {
     /// [`SpellCost::LessPerTarget`] as an increase: "Spells your opponents cast cost {1} more
     /// to cast for each target."
     MorePerTarget(u8),
+    /// "Each instant and sorcery spell you cast costs {N} less to cast for each creature it
+    /// targets.": a reduction of N generic mana for each different creature permanent on the
+    /// battlefield the spell targets, however many times it names each. Players, spells,
+    /// creature cards in other zones, and unchosen objects don't count. Its targets are chosen
+    /// before the total cost is determined ([CR 601.2c], [CR 601.2f]). Battlefield Thaumaturge.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessPerCreatureTarget(u8),
     /// "Reduce the generic cost if the target's controller satisfies the condition.": "This spell
     /// costs {3} less to cast if it targets a creature whose controller has eight or more cards in
     /// their graveyard." The rule's filter says what is targeted ([`Filter::Targets`]), and one
@@ -155,7 +164,9 @@ impl SpellCost {
     pub const fn counts_targets(self) -> bool {
         matches!(
             self,
-            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_)
+            SpellCost::LessPerTarget(_)
+                | SpellCost::LessPerCreatureTarget(_)
+                | SpellCost::MorePerTarget(_)
         )
     }
 
@@ -195,6 +206,7 @@ impl SpellCost {
             | SpellCost::PerExtraTarget(_)
             | SpellCost::Life(_)
             | SpellCost::LessPerTarget(_)
+            | SpellCost::LessPerCreatureTarget(_)
             | SpellCost::MorePerTarget(_)
             | SpellCost::LessIfTargetController { .. } => true,
         }
@@ -222,6 +234,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
         SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
         SpellCost::LessPerTarget(n) => format!("paying {n} less for {spells} for each target"),
+        SpellCost::LessPerCreatureTarget(n) => {
+            format!("paying {n} less for {spells} for each creature it targets")
+        }
         SpellCost::MorePerTarget(n) => format!("paying {n} more for {spells} for each target"),
         SpellCost::LessIfTargetController { amount, .. } => {
             format!("paying {amount} less for {spells} by who controls a target")

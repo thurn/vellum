@@ -155,6 +155,10 @@ impl Ctx {
             SpellCost::LessPerTarget(n) => {
                 format!("{plural} cost {{{n}}} less to cast for each target")
             }
+            SpellCost::LessPerCreatureTarget(n) => {
+                let singular = self.kinds_of_spells(&spells, &noun.singular(Kind::Spell));
+                format!("each {singular} costs {{{n}}} less to cast for each creature it targets")
+            }
             SpellCost::MorePerTarget(n) => {
                 format!("{plural} cost {{{n}}} more to cast for each target")
             }
@@ -287,7 +291,9 @@ impl Ctx {
                 unreachable!("the load check keeps it on the spell")
             }
             SpellCost::Life(n) => format!("{one} an additional {n} life to cast"),
-            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
+            SpellCost::LessPerTarget(_)
+            | SpellCost::LessPerCreatureTarget(_)
+            | SpellCost::MorePerTarget(_) => {
                 unreachable!("the load check keeps it off the stack and off unlock costs")
             }
         }
@@ -518,7 +524,9 @@ impl Ctx {
                 super::super::words::mana_text(*cost)
             ),
             SpellCost::Life(n) => format!("this spell costs an additional {n} life to cast"),
-            SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
+            SpellCost::LessPerTarget(_)
+            | SpellCost::LessPerCreatureTarget(_)
+            | SpellCost::MorePerTarget(_) => {
                 unreachable!("the load check keeps it off the stack and off unlock costs")
             }
         }
