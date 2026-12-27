@@ -106,7 +106,16 @@ pub mod scenarios {
             ]),
         Scenario::new("A copy made during the end step lasts until the next one")
             .interaction(&[SATYR])
-            .battlefield(P0, &[CONJURING, Card::Forest, Card::Forest, Card::Forest, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    CONJURING,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, &[SATYR])
             .library(P0, &[Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island])
