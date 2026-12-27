@@ -518,7 +518,7 @@ pub(crate) fn keep<L: Layout>(run: &mut Run<'_, '_, L>, keep: Effect) -> Result<
 
 /// What bounds the permanents a player keeps, when no card types do.
 #[derive(Clone, Copy)]
-enum KeepLimit {
+pub(crate) enum KeepLimit {
     /// Total power this much or less.
     Power(u8),
     /// This many permanents or fewer.
