@@ -6,7 +6,7 @@
 //! creature token.
 //! When this creature dies, create a token that's a copy of target token you control.
 // End of the generated card header.
-// Provisional (unread de248885df63, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Specimen Collector

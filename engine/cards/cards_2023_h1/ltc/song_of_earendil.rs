@@ -7,7 +7,7 @@
 //! II — Create a Treasure token and a 2/2 blue Bird creature token with flying.
 //! III — Put a flying counter on each creature you control without flying.
 // End of the generated card header.
-// Provisional (unread 58ce46b32914, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Song of Eärendil

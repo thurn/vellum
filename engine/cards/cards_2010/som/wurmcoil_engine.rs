@@ -6,7 +6,7 @@
 //! When this creature dies, create a 3/3 colorless Phyrexian Wurm artifact creature token with
 //! deathtouch and a 3/3 colorless Phyrexian Wurm artifact creature token with lifelink.
 // End of the generated card header.
-// Provisional (unread 4bca86cb9464, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PHYREXIAN_WURM: CardDef = unprinted_token(
