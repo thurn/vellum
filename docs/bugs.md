@@ -24,6 +24,8 @@ was not found and fixed in the same session. Newest first.
 
 - A player who chose a source of damage was not offered a spell that had left the
   stack and that a waiting prevention shield still made deal damage, such as
+- A player who chose a source of damage was not offered a spell that had left
+  the stack and that a waiting prevention shield still made deal damage, such as
   Acolyte's Reward. CR 609.7a allows any object that a waiting prevention effect
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
