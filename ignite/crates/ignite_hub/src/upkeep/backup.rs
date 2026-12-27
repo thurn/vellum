@@ -45,6 +45,8 @@ const DAILY_DAYS: f64 = 7.0;
 const SNAPSHOT_BUDGET_BYTES: u64 = 48 * 1024 * 1024 * 1024;
 // The copy keeps a read transaction open while the hub's writers append to the WAL.
 const LIVE_WRITE_HEADROOM_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+/// How many times the newest archive's size the next one is given room for.
+const ARCHIVE_MARGIN: u64 = 3;
 const EXPORTS_KEPT: usize = 7;
 /// An uncompressed export was 235 MB on 2026-12-03; zstd at this level writes about a tenth.
 const EXPORT_LEVEL: i32 = 3;
@@ -102,7 +104,7 @@ pub(super) fn snapshot_with_space(
     // The pages of the kept tables estimate the copy, including pages in SQLite's WAL.
     let database_bytes = database_bytes(conn)?;
     let required = database_bytes
-        .saturating_add(archive_bytes(database_bytes))
+        .saturating_add(expected_archive_bytes(dir, database_bytes)?)
         .saturating_add(LIVE_WRITE_HEADROOM_BYTES);
     make_snapshot_space(dir, now, required, measure)?;
 
@@ -132,6 +134,23 @@ fn archive_bytes(database_bytes: u64) -> u64 {
     database_bytes
         .saturating_add(database_bytes / 100)
         .saturating_add(128)
+}
+
+/// The room to ask for the archive of a snapshot of `database_bytes`: [`ARCHIVE_MARGIN`] times
+/// the newest archive, or the most an archive can take when there is none or it is larger. The
+/// database compresses about ten to one, so asking for the most an archive can take refused
+/// snapshots that fit. An archive that outgrows this uses the headroom for live writes, which is
+/// why the margin is wide.
+fn expected_archive_bytes(dir: &Path, database_bytes: u64) -> Result<u64> {
+    let most = archive_bytes(database_bytes);
+    for (_, path) in snapshots(dir)? {
+        match fs::metadata(path.join(ARCHIVE)) {
+            Ok(archive) => return Ok(most.min(archive.len().saturating_mul(ARCHIVE_MARGIN))),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(io_error("measuring a snapshot", &error)),
+        }
+    }
+    Ok(most)
 }
 
 fn available_bytes(dir: &Path, measure: &impl Fn(&Path) -> io::Result<DiskSpace>) -> Result<u64> {
@@ -643,6 +662,29 @@ mod tests {
             manifest["sha256"],
             super::super::hex(&Sha256::digest(bytes))
         );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// A 3.7 GB database whose archives were 0.35 GB got no snapshots with 8.8 GB free, because
+    /// the check asked for room for an archive as large as the database.
+    #[test]
+    fn a_snapshot_asks_for_room_for_an_archive_like_the_last_one() {
+        let dir = ignite_core::test_files::temp_dir().join("backup-archive-estimate");
+        let conn = ignite_store::hub::open_in_memory().unwrap();
+        let now = Timestamp::parse("2026-11-21T12:30:00Z").unwrap();
+        let database = database_bytes(&conn).unwrap();
+        // With no archive to go by, the most one can take.
+        let first = LIVE_WRITE_HEADROOM_BYTES + database + archive_bytes(database);
+        let hour_ago = now.plus_seconds(-3_600.0);
+        let take = |at, available| snapshot_with_space(&conn, &dir, at, &|_| Ok(space(available)));
+        assert!(is_shortfall(&take(hour_ago, first - 1).unwrap_err()));
+        let newest = take(hour_ago, first).unwrap();
+
+        let archive = fs::metadata(newest.join(ARCHIVE)).unwrap().len();
+        let next = LIVE_WRITE_HEADROOM_BYTES + database + ARCHIVE_MARGIN * archive;
+        assert!(next < first, "{archive} of {database} bytes");
+        assert!(is_shortfall(&take(now, next - 1).unwrap_err()));
+        take(now, next).unwrap();
         fs::remove_dir_all(dir).unwrap();
     }
 

@@ -1,10 +1,10 @@
 //! Check family listings that machines share, by family and listing hash. The hub keeps each
-//! listing as the text a machine sent and never reads it. Each text is stored once in
-//! `listing_texts` under its SHA-256, which the listing rows name.
+//! listing as the text a machine sent and never reads it. Each text is stored once, compressed,
+//! under its SHA-256, which the listing rows name ([`crate::listing_frames`]).
 
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
-use crate::Result;
+use crate::{Result, listing_frames};
 
 /// Each machine keeps this many listings of each family so a busy platform cannot evict
 /// another platform's listings. With eight, four machines and 248 family names (counting each
@@ -24,16 +24,18 @@ const DELETE_BATCHES: usize = 25;
 
 /// The listing stored for `family` under `hash`, if any.
 pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
-    Ok(conn
+    let row: Option<(Option<String>, String)> = conn
         .query_row(
-            "SELECT CASE WHEN l.digest IS NULL THEN l.listing ELSE t.listing END
-             FROM listings l LEFT JOIN listing_texts t ON t.digest = l.digest
-             WHERE l.family = ?1 AND l.hash = ?2",
+            "SELECT digest, listing FROM listings WHERE family = ?1 AND hash = ?2",
             params![family, hash],
-            |row| row.get::<_, Option<String>>(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .optional()?
-        .flatten())
+        .optional()?;
+    match row {
+        Some((Some(digest), _)) => listing_frames::get(conn, &digest),
+        Some((None, listing)) => Ok(Some(listing)),
+        None => Ok(None),
+    }
 }
 
 /// Whether the key is stored, without loading the listing.
@@ -51,8 +53,8 @@ pub fn stored_digest(conn: &Connection, family: &str, hash: &str) -> Result<Opti
     Ok(conn
         .query_row(
             "SELECT coalesce(l.digest, '') FROM listings l
-             LEFT JOIN listing_texts t ON t.digest = l.digest
-             WHERE l.family = ?1 AND l.hash = ?2 AND (l.digest IS NULL OR t.digest IS NOT NULL)",
+             WHERE l.family = ?1 AND l.hash = ?2 AND (l.digest IS NULL OR EXISTS
+               (SELECT 1 FROM listing_digests t WHERE t.digest = l.digest))",
             params![family, hash],
             |row| row.get(0),
         )
@@ -78,10 +80,7 @@ pub fn put(
     let digest = digest(listing);
     // One transaction, so that `prune` never sees the text before the row that names it.
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
-    tx.execute(
-        "INSERT OR IGNORE INTO listing_texts (digest, listing) VALUES (?1, ?2)",
-        params![digest, listing],
-    )?;
+    listing_frames::put(&tx, &digest, listing)?;
     tx.execute(
         "INSERT OR REPLACE INTO listings (family, hash, listing, machine, at, digest) \
          VALUES (?1, ?2, '', ?3, ?4, ?5)",
@@ -120,13 +119,7 @@ fn prune_batch(conn: &Connection) -> Result<(usize, usize)> {
            WHERE newest > ?1 ORDER BY newest DESC LIMIT ?2)",
         params![KEPT, DELETE_BATCH],
     )?;
-    let texts = tx.execute(
-        "DELETE FROM listing_texts WHERE digest IN (
-           SELECT t.digest FROM listing_texts t WHERE NOT EXISTS
-             (SELECT 1 FROM listings l WHERE l.digest = t.digest)
-           LIMIT ?1)",
-        [DELETE_BATCH],
-    )?;
+    let texts = listing_frames::delete_unnamed(&tx, "listings", DELETE_BATCH)?;
     tx.commit()?;
     Ok((forgotten, texts))
 }
@@ -288,7 +281,7 @@ mod tests {
     }
 
     fn texts(conn: &Connection) -> i64 {
-        conn.query_row("SELECT count(*) FROM listing_texts", [], |row| row.get(0))
+        conn.query_row("SELECT count(*) FROM listing_digests", [], |row| row.get(0))
             .unwrap()
     }
 }

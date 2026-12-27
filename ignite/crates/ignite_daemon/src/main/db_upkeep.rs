@@ -10,8 +10,8 @@ use std::time::Duration;
 use rusqlite::Connection;
 
 use ignite_core::time::Timestamp;
-use ignite_store::compaction;
 use ignite_store::local::{handles, listings, results};
+use ignite_store::{compaction, listing_frames};
 
 use super::assemble::Base;
 use super::loops::Parts;
@@ -69,6 +69,9 @@ pub const UPKEEP_EVERY: Duration = Duration::from_secs(60);
 /// How long maintenance may go without finishing a round before `ignite doctor` calls it stuck.
 const UPKEEP_STALLS_AFTER: Duration = Duration::from_mins(30);
 
+/// How many listing texts from before compression one pass compresses. A text can be 26 MB.
+const TEXTS_COMPRESSED: usize = 50;
+
 /// How many rows one pass of [`run_pass`] deleted from each bounded table.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Report {
@@ -78,7 +81,7 @@ pub struct Report {
 }
 
 /// Runs one maintenance pass over `daemon.db`: prunes `results`, `handles` and `listings`,
-/// releases up to 16 MiB of free pages via `PRAGMA incremental_vacuum`, and truncates the
+/// compresses listing texts stored before the daemon compressed them, releases up to 16 MiB of free pages via `PRAGMA incremental_vacuum`, and truncates the
 /// write-ahead log when no reader holds an old snapshot. Every step runs even if an earlier one
 /// fails, so a transient lock on one step does not skip the rest.
 pub fn run_pass(conn: &Connection, now: Timestamp) -> std::result::Result<Report, String> {
@@ -97,6 +100,9 @@ pub fn run_pass(conn: &Connection, now: Timestamp) -> std::result::Result<Report
     match listings::prune(conn, now) {
         Ok(deleted) => report.listings = deleted,
         Err(error) => errors.push(format!("listings::prune: {error}")),
+    }
+    if let Err(error) = listing_frames::compress_texts(conn, TEXTS_COMPRESSED) {
+        errors.push(format!("listing_frames::compress_texts: {error}"));
     }
     if let Err(error) = compaction::release_free_pages(conn) {
         errors.push(format!("release_free_pages: {error}"));

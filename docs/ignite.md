@@ -7866,12 +7866,14 @@ copies the whole schema but leaves out cached check results, efficiency rows,
 check listings, daily run and failure counts, check statistics and costs, tip
 costs, compile units, machine samples and transcript lines. Daily counts start
 over after a restore. The hub keeps 14 days of those counts and the three newest
-listings per family per machine. Snapshots keep release train evidence because
+listings per family per machine, whose texts it stores compressed. It keeps the
+transcripts that cloud sessions send for 7 days, and at most 3 GiB of them,
+deleting the oldest first. Snapshots keep release train evidence because
 earlier failures can still require a check to run in a later generation.
 
 Upkeep removes abandoned staging directories before writing backups. A snapshot
-needs room on the backup volume for the raw copy and the archive, with 4 GiB of
-headroom for live writes. The hub keeps the newest 6 snapshots and the newest of
+needs room on the backup volume for the raw copy and an archive three times the
+size of the newest one, with 4 GiB of headroom for live writes. The hub keeps the newest 6 snapshots and the newest of
 each day for 7 days when space permits. To fit the next snapshot or stay within
 the 48 GiB retention cap, it drops extra hourly copies before daily copies and
 preserves the newest verified snapshot. A daily export is every ticket with its

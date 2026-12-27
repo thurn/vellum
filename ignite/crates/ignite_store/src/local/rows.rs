@@ -76,8 +76,11 @@ crate::tables! {
     /// A listing key and the SHA-256 of its text.
     ListingKey = "listing_keys" { family: String, hash: String, digest: String, at: String }
 
-    /// One copy of each check listing.
+    /// One copy of each check listing, from before `listing_frames`.
     ListingText = "listing_texts" { digest: String, listing: String }
+
+    /// One copy of each check listing, as a zstd frame.
+    ListingFrame = "listing_frames" { digest: String, frame: Vec<u8> }
 
     Pass = "passes" {
         family: String,

@@ -784,6 +784,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: "CREATE INDEX tickets_landed_at ON tickets(landed_at) WHERE landed_at IS NOT NULL;",
         code: None,
     },
+    Migration {
+        version: 138,
+        sql: crate::listing_frames::SCHEMA,
+        code: None,
+    },
 ];
 
 mod opening;

@@ -13,6 +13,9 @@ use super::UpkeepReport;
 /// make them fail.
 const SLOW_STEP: Duration = Duration::from_secs(2);
 
+/// How many listing texts from before compression one pass compresses. A text can be 26 MB.
+const TEXTS_COMPRESSED: usize = 50;
+
 /// The pass's steps that delete rows older than any reader needs.
 pub(super) fn delete_expired(
     conn: &Connection,
@@ -32,6 +35,10 @@ pub(super) fn delete_expired(
     steps.keep(
         "listings::prune",
         ignite_store::hub::listings::prune(conn).map(|_| ()),
+    );
+    steps.keep(
+        "listing_frames::compress_texts",
+        ignite_store::listing_frames::compress_texts(conn, TEXTS_COMPRESSED).map(|_| ()),
     );
     steps.keep(
         "train::retention::prune",

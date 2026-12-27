@@ -577,14 +577,20 @@ crate::tables! {
         listing: String,
         machine: String,
         at: String,
-        /// The SHA-256 of the text in `listing_texts`.
+        /// The SHA-256 of the text, in `listing_frames` or `listing_texts`.
         digest: Option<String>,
     }
 
-    /// A listing's text, stored once under its SHA-256.
+    /// A listing's text from before `listing_frames`, stored once under its SHA-256.
     ListingText = "listing_texts" {
         digest: String,
         listing: String,
+    }
+
+    /// A listing's text as a zstd frame, stored once under the text's SHA-256.
+    ListingFrame = "listing_frames" {
+        digest: String,
+        frame: Vec<u8>,
     }
 
     /// A verdict, by tree, base and gate settings, as the machine that passed the gate sent it.

@@ -44,6 +44,8 @@
 //!   database pages to the filesystem;
 //! - once an hour, removes the attachment files of tickets closed long ago or beyond the
 //!   budget, and files a ticket when open tickets alone fill it ([`attachments`]);
+//! - deletes the transcripts of cloud sessions that are old or beyond the budget
+//!   ([`cloud_transcripts`]);
 //! - keeps the newest build artifacts of each kind within their budget, and deletes uploads
 //!   abandoned an hour ago (`crate::artifacts::ArtifactFiles::tidy`);
 //! - once an hour, measures each machine's speed from the last week's check records, which
@@ -75,6 +77,7 @@ pub mod attachments;
 pub mod backup;
 pub mod clearing;
 mod clearing_kinds;
+pub mod cloud_transcripts;
 pub(crate) mod culprit_affinity;
 pub mod explore;
 pub(crate) mod fenced;
@@ -582,7 +585,8 @@ impl Upkeep {
         );
     }
 
-    /// The pass's backup steps: a snapshot and an export when they are due.
+    /// The pass's backup steps: a snapshot and an export when they are due, once old cloud
+    /// transcripts are deleted.
     fn backups(
         &mut self,
         conn: &Connection,
@@ -591,6 +595,13 @@ impl Upkeep {
         report: &mut UpkeepReport,
         measure: &impl Fn(&Path) -> std::io::Result<DiskSpace>,
     ) {
+        // First, for the room it makes. Listing a few thousand files takes milliseconds.
+        if let Some(dir) = &self.hub_dir {
+            steps.keep(
+                "cloud_transcripts::tidy",
+                cloud_transcripts::tidy(&dir.join(cloud_transcripts::DIR), now).map(|_| ()),
+            );
+        }
         if let Some(dir) = self.backups.clone() {
             match backup::remove_abandoned(&dir) {
                 Ok(()) => {

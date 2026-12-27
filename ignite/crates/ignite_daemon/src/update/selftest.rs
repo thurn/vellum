@@ -138,6 +138,7 @@ const OMITTED_DATA_TABLES: &[&str] = &[
     "listings",
     "listing_keys",
     "listing_texts",
+    "listing_frames",
     "check_sightings",
 ];
 

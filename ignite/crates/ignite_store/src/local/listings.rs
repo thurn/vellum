@@ -5,7 +5,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, 
 
 use ignite_core::time::Timestamp;
 
-use crate::Result;
+use crate::{Result, listing_frames};
 
 /// How many listings of one family are kept on this machine.
 pub const KEPT: i64 = 4;
@@ -36,16 +36,28 @@ pub(super) fn support_older_writers(tx: &Transaction<'_>) -> Result<()> {
 
 /// The listing stored for `family` under `hash`, if any.
 pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
-    Ok(conn
+    let row: Option<(Option<String>, Option<String>)> = conn
         .query_row(
-            "SELECT listing FROM listings WHERE family = ?1 AND hash = ?2
+            "SELECT NULL, listing FROM listings WHERE family = ?1 AND hash = ?2
              UNION ALL
-             SELECT t.listing FROM listing_keys k JOIN listing_texts t USING (digest)
-             WHERE k.family = ?1 AND k.hash = ?2",
+             SELECT digest, NULL FROM listing_keys WHERE family = ?1 AND hash = ?2",
             params![family, hash],
-            |row| row.get(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .optional()?)
+        .optional()?;
+    text_of(conn, row)
+}
+
+/// The text of an entry: a digest that names it, or the listing an older daemon stored.
+fn text_of(
+    conn: &Connection,
+    entry: Option<(Option<String>, Option<String>)>,
+) -> Result<Option<String>> {
+    match entry {
+        Some((Some(digest), _)) => listing_frames::get(conn, &digest),
+        Some((None, listing)) => Ok(listing),
+        None => Ok(None),
+    }
 }
 
 /// The newest listing stored for `family` under any hash, if any.
@@ -54,17 +66,17 @@ pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>
 pub fn latest(conn: &Connection, family: &str) -> Result<Option<String>> {
     // Pick the key before looking up its text. A missing text is a miss even if
     // an older version is still readable.
-    Ok(conn
+    let row: Option<(Option<String>, Option<String>)> = conn
         .query_row(
-            "SELECT CASE WHEN digest IS NULL THEN (SELECT listing FROM listings WHERE rowid = seq)
-                         ELSE (SELECT listing FROM listing_texts t WHERE t.digest = k.digest) END
+            "SELECT digest, CASE WHEN digest IS NULL
+                            THEN (SELECT listing FROM listings WHERE rowid = seq) END
              FROM (SELECT seq, digest FROM listing_entries WHERE family = ?1
-                   ORDER BY at DESC, seq DESC LIMIT 1) k",
+                   ORDER BY at DESC, seq DESC LIMIT 1)",
             [family],
-            |row| row.get::<_, Option<String>>(0),
+            |row| Ok((row.get(0)?, row.get(1)?)),
         )
-        .optional()?
-        .flatten())
+        .optional()?;
+    text_of(conn, row)
 }
 
 /// When the newest listing stored for `family` was made or copied here, if one is stored.
@@ -96,7 +108,7 @@ pub fn replace(conn: &Connection, family: &str, hash: &str, listing: &str, at: &
         .optional()?;
     let moved = if let Some(old) = legacy.filter(|text| text != listing) {
         let old_digest = crate::hub::tokens::hash(&old);
-        share(&tx, &old_digest, &old)?;
+        listing_frames::put(&tx, &old_digest, &old)?;
         tx.execute(
             "INSERT OR REPLACE INTO listing_keys (rowid, family, hash, digest, at)
                  SELECT rowid, family, ?3, ?4, at FROM listings WHERE family = ?1 AND hash = ?2",
@@ -107,7 +119,7 @@ pub fn replace(conn: &Connection, family: &str, hash: &str, listing: &str, at: &
         tx.execute(
             "UPDATE OR REPLACE listing_keys SET hash = ?3
              WHERE family = ?1 AND hash = ?2 AND digest <> ?4
-               AND EXISTS (SELECT 1 FROM listing_texts t WHERE t.digest = listing_keys.digest)",
+               AND EXISTS (SELECT 1 FROM listing_digests t WHERE t.digest = listing_keys.digest)",
             params![family, hash, previous, digest],
         )?
     };
@@ -137,14 +149,6 @@ pub fn put(conn: &Connection, family: &str, hash: &str, listing: &str, at: &str)
     Ok(())
 }
 
-fn share(tx: &Transaction<'_>, digest: &str, listing: &str) -> Result<()> {
-    tx.execute(
-        "INSERT OR IGNORE INTO listing_texts (digest, listing) VALUES (?1, ?2)",
-        params![digest, listing],
-    )?;
-    Ok(())
-}
-
 fn store(
     tx: &Transaction<'_>,
     family: &str,
@@ -153,7 +157,7 @@ fn store(
     listing: &str,
     at: &str,
 ) -> Result<()> {
-    share(tx, digest, listing)?;
+    listing_frames::put(tx, digest, listing)?;
     tx.execute(
         "DELETE FROM listings WHERE family = ?1 AND hash = ?2",
         params![family, hash],
@@ -202,13 +206,7 @@ pub fn prune(conn: &Connection, now: Timestamp) -> Result<u64> {
         "SELECT legacy, seq FROM listing_age WHERE at < ?1 OR newest > ?2",
         params![cutoff, KEPT],
     )?;
-    tx.execute(
-        "DELETE FROM listing_texts WHERE digest IN (
-           SELECT t.digest FROM listing_texts t WHERE NOT EXISTS
-             (SELECT 1 FROM listing_keys k WHERE k.digest = t.digest)
-           LIMIT ?1)",
-        [DELETE_BATCH],
-    )?;
+    listing_frames::delete_unnamed(&tx, "listing_keys", DELETE_BATCH)?;
     tx.commit()?;
     Ok(forgotten)
 }
@@ -220,7 +218,7 @@ mod tests {
     use crate::migrate;
 
     fn texts(conn: &Connection) -> i64 {
-        conn.query_row("SELECT count(*) FROM listing_texts", [], |row| row.get(0))
+        conn.query_row("SELECT count(*) FROM listing_digests", [], |row| row.get(0))
             .unwrap()
     }
 
@@ -352,8 +350,9 @@ mod tests {
         let at = Timestamp::EPOCH.to_string();
         replace(&conn, "unit", "h", "first", &at).unwrap();
         replace(&conn, "unit", "h", "lost", &at).unwrap();
-        conn.execute("DELETE FROM listing_texts WHERE listing = 'lost'", [])
-            .unwrap();
+        let lost = crate::hub::tokens::hash("lost");
+        let deleted = conn.execute("DELETE FROM listing_frames WHERE digest = ?1", [lost]);
+        assert_eq!(deleted.unwrap(), 1);
         assert_eq!(get(&conn, "unit", "h").unwrap(), None);
         assert_eq!(latest(&conn, "unit").unwrap(), None);
         replace(&conn, "unit", "h", "third", &at).unwrap();

@@ -26,6 +26,7 @@ use crate::routes::cloud::{
     self, BundleTarget, CloudCall, CloudFiles, MAX_CLOUD_BODY, MAX_EXCHANGE_BODY,
     MAX_TRANSCRIPT_BYTES,
 };
+use crate::upkeep::cloud_transcripts;
 
 /// The most requests one token may send in [`RATE_WINDOW_MS`].
 pub const TOKEN_RATE: u32 = 120;
@@ -62,7 +63,7 @@ impl CloudState {
         CloudState {
             rates: RateLimit::default(),
             transcript_uploads: AtomicUsize::new(0),
-            transcripts: dir.join("cloud-transcripts"),
+            transcripts: dir.join(cloud_transcripts::DIR),
             bundles: dir.join("cloud-bundles"),
             target,
         }

@@ -202,6 +202,7 @@ fn the_in_memory_copy_omits_large_cache_tables_and_keeps_all_cli_rows() {
         "listings",
         "listing_keys",
         "listing_texts",
+        "listing_frames",
         "check_sightings",
     ] {
         assert_eq!(count(table), 0, "{table} rows should be omitted");
