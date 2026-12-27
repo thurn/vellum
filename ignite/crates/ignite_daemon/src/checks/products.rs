@@ -384,10 +384,14 @@ pub(super) enum Access {
     },
     /// Runs Cargo in `directories`, which can replace the products in them. While the products
     /// are current it compiles nothing, and then only reads those in `crates`: directories of
-    /// compiled crates that products with other artifacts use too.
+    /// compiled crates that products with other artifacts use too. Any needed product that
+    /// publishes `programs` is held by its snapshot so `IGNITE_PROGRAMS` points at the build
+    /// matching this tree instead of a stale binary left in the live output directory after a
+    /// snapshot restore.
     Cargo {
         directories: Vec<String>,
         crates: Vec<String>,
+        programs: Vec<String>,
     },
     /// Compiles, in directories no product declares.
     WriteTree,
@@ -425,6 +429,10 @@ impl Checks {
         if compiles_here || (nextest && needed.is_empty()) {
             Access::WriteTree
         } else if nextest {
+            let copied = needs.iter().filter_map(|name| {
+                let product = products.get(name)?;
+                (product.uses_build_slot() && !product.programs.is_empty()).then(|| name.clone())
+            });
             Access::Cargo {
                 directories: self.declared(needed.iter().flat_map(|p| &p.outputs)),
                 crates: shared_crates(
@@ -433,6 +441,7 @@ impl Checks {
                         .map(|p| p.outputs.as_slice())
                         .collect::<Vec<_>>(),
                 ),
+                programs: copied.collect(),
             }
         } else if needed.is_empty() {
             Access::Other

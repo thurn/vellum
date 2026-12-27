@@ -262,7 +262,13 @@ fn hold_access(
         Access::Cargo {
             directories,
             crates,
+            programs: copied,
         } => {
+            for product in copied {
+                if let Some(snapshot) = programs::hold(tree, product)? {
+                    snapshots.push(snapshot);
+                }
+            }
             let mut locks = None;
             if !crates.is_empty() {
                 // A landing runs on fixed inputs. In an editable tree, an edit while
@@ -386,8 +392,39 @@ pub(crate) fn cargo_runner(root: &Path, name: &str, own: &str, current: bool) ->
     let access = Access::Cargo {
         directories: vec!["units".to_owned(), own.to_owned()],
         crates: vec!["units".to_owned()],
+        programs: Vec::new(),
     };
     held_for_test(root, name, &access, current)
+}
+
+#[test]
+fn cargo_access_holds_published_program_snapshots() {
+    let root = ignite_core::test_files::temp_dir().join("check-cargo-programs");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(programs::directory(&root));
+    std::fs::create_dir_all(root.join("target")).unwrap();
+    let exe = format!("target/tool{}", std::env::consts::EXE_SUFFIX);
+    let live = root.join(&exe);
+    std::fs::write(&live, "old").unwrap();
+    let hash: ignite_core::ids::InputHash = "ab".repeat(32).parse().unwrap();
+    programs::publish(&root, "tool", &hash, &["target/tool".to_owned()], true).unwrap();
+    // Simulate a newer build leaving different bytes in the live directory.
+    std::fs::write(&live, "new").unwrap();
+
+    let access = Access::Cargo {
+        directories: vec!["target".to_owned()],
+        crates: Vec::new(),
+        programs: vec!["tool".to_owned()],
+    };
+    let held = held_for_test(&root, "tool", &access, true);
+    let (var, paths) = programs::variable().expect("IGNITE_PROGRAMS should be set");
+    assert_eq!(var, "IGNITE_PROGRAMS");
+    let snapshot = std::env::split_paths(&paths).next().unwrap();
+    assert_eq!(std::fs::read_to_string(snapshot.join(exe)).unwrap(), "old");
+
+    drop(held);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(programs::directory(&root));
 }
 
 #[cfg(test)]
