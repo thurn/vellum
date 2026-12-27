@@ -2,11 +2,12 @@
 //! characteristics.
 
 use crate::characteristics::{Colors, Keywords, Supertypes, Types};
-use crate::effect::Comparison;
+use crate::effect::{Comparison, Players};
 use crate::ids::{TurnStep, Zone};
 use crate::mana::{HybridCounts as _, SymbolCount};
 use crate::mana::{ManaColor, ManaCost, ManaSet};
 pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
+use crate::trigger::Trigger;
 
 /// A spending restriction follows the effect, leaving the mana symbols before the colon intact.
 pub(super) fn x_spending_restriction(cost: &crate::cost::Cost, text: &mut String) {
@@ -509,6 +510,23 @@ pub(super) fn step_name(step: TurnStep) -> &'static str {
         TurnStep::PostcombatMain => "postcombat main phase",
         TurnStep::End => "end step",
         TurnStep::Cleanup => "cleanup step",
+    }
+}
+
+/// "At the beginning of combat" on your turn, on each opponent's turn or on every turn
+/// ([CR 507.1](https://yawgatog.com/resources/magic-rules/#R5071)), for an ability that is not
+/// delayed and names no particular turn.
+pub(super) fn combat_trigger(trigger: &Trigger) -> Option<&'static str> {
+    if trigger.delayed || trigger.next_turn || trigger.exact_turn {
+        None
+    } else if trigger.whose == Players::You {
+        Some("at the beginning of combat on your turn")
+    } else if trigger.whose == Players::EachPlayer {
+        Some("at the beginning of each combat")
+    } else if trigger.whose == Players::EachOpponent {
+        Some("at the beginning of combat on each opponent's turn")
+    } else {
+        None
     }
 }
 

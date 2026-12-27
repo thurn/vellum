@@ -2,7 +2,7 @@
 //! and blocked-by, graveyard triggers, batched subjects and whose step.
 
 use super::super::filters::{Kind, zone_name};
-use super::super::words::{ordinal, step_name};
+use super::super::words::{self, ordinal, step_name};
 use super::Ctx;
 use crate::continuous::Draws;
 use crate::continuous::Duration;
@@ -394,19 +394,13 @@ impl Ctx {
             && !trigger.delayed
             && !trigger.next_turn
             && !trigger.exact_turn;
-        if yours && step == TurnStep::BeginningOfCombat {
-            return "at the beginning of combat on your turn".to_owned();
+        if step == TurnStep::BeginningOfCombat
+            && let Some(combat) = words::combat_trigger(trigger)
+        {
+            return combat.to_owned();
         }
         if yours && step == TurnStep::PostcombatMain {
             return "at the beginning of each of your postcombat main phases".to_owned();
-        }
-        if step == TurnStep::BeginningOfCombat
-            && trigger.whose == Players::EachPlayer
-            && !trigger.delayed
-            && !trigger.next_turn
-            && !trigger.exact_turn
-        {
-            return "at the beginning of each combat".to_owned();
         }
         if step == TurnStep::EndOfCombat {
             if yours {
