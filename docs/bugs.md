@@ -42,6 +42,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -9977,11 +9978,11 @@ was not found and fixed in the same session. Newest first.
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
   draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw.
+  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
+  color is chosen. chosen. checks the draw. color is chosen. draw. color is
+  chosen. checks the draw. checks the draw. draw. color is chosen. checks the
+  draw. color is chosen. draw. color is chosen. checks the draw. checks the
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
