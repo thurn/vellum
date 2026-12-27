@@ -1,35 +1,30 @@
 INCIDENT: command the fleet during an operator-declared emergency
 
-The operator appoints one incident commander. Record the timeline and one
-outcome per mitigation on the incident ticket: the postmortem the hub files
-waiting on it accounts for every hour of the incident from that record.
-
+The operator appoints one incident commander. Record each hour and one
+outcome per mitigation on the incident ticket for the postmortem.
 1. File and claim a root incident ticket (ID starts with I), record the
    declaration, evidence and session ID, and check its postmortem exists.
    ignite ticket create "<fault>" --labels incident --pending --independent
    ignite start <ticket>, then ignite rush (the operator's standing approval)
-   If ignite emergency shows one in force, such as upkeep's landings freeze,
-   take it over with ignite emergency adopt <ticket>: it keeps its scope,
-   allowances and end (a freeze still ends once master catches up).
-   Otherwise, if new landings threaten recovery while master stalls, run
+   Adopt an existing emergency with ignite emergency adopt <ticket>. It keeps
+   its scope, allowances and end. If no emergency is active and landings
+   threaten recovery, run
    ignite emergency declare <ticket> --landings-only
    New landings refuse (exit 6) and each refused worker gives its ticket back,
    so for one landing that keeps losing to conflicts, first land it again: the
    hub protects it after two losses. For broken builds, hub or daemon faults or
    resource exhaustion, omit it to also pause hand-offs, heavy verbs and
-   tip and train verification (master cannot move). Renew in the same scope;
+   tip and train verification (master cannot move). Renew only while needed.
    ignite emergency allow <repair> land lets a repair land. Ignite down: notes.
-
 2. Locate affected work with ignite status, ignite pool list, ignite fleet and
    ignite ticket list --status in_progress. Record fleet settings first.
    To stop hand-offs but keep regression and justiciar tickets starting, run
    ignite pool pause --all --except-holding-master. Plain --all stops those
-   too. ignite pool resume --all ends either pause, never the emergency.
+   too. The pool pause is independent of the emergency.
    Unwind over-allocation with ignite pool shed --machine <name>. End one
    worker with ignite pool stop <ticket> -m <why>, a harmful command with
    ignite stop <handle> --force (this machine only; else label the ticket
    machine:<host>). ignite tell --all or one with IDs, facts and action.
-
 3. Stop the harm first. You may take over work, claims or dependencies.
    When leased trees hold every build slot, ignite trees evict <tree> frees
    one (--force if a command runs there). Never delete build output by hand.
@@ -38,18 +33,15 @@ waiting on it accounts for every hour of the incident from that record.
    Target moving master within 30 minutes of declaring the incident. If it
    still waits on a slow secondary platform then, defer the platform and
    record which checks to rerun. Revert known culprits blocking promotion.
-
 4. If Ignite blocks its own repair, prove the fix with the smallest check,
    then push it to the release and integration refs or run ignite install
    (main only if integration is broken). Record commits and skipped checks.
-5. Resume landings as soon as they are safe for the active train. Check
-   ignite train show and ignite status. A train verifies a pinned head.
-   Later staging commits cannot move it. Keep a pause only for a concrete
-   risk, such as new landings repeatedly displacing a repair or workers
-   exhausting the verifier's build slots. Reassess after each mitigation.
-   Run ignite emergency end once landings are safe, even while the train
-   verifies. Run ignite pool resume --all as soon as hand-offs are safe
-   if you paused them. Confirm both with ignite emergency and ignite pool list.
+5. Resume landings as soon as they are safe for the active train. After each
+   mitigation check ignite train show and ignite status. Staging cannot move
+   a pinned train. Run ignite emergency end once landings pose no risk to
+   recovery, even during verification. If you paused hand-offs, run
+   ignite pool resume --all as soon as they are safe. Confirm both pauses
+   ended with ignite emergency and ignite pool list.
 6. Verify recovery with ignite status and ignite doctor. Restore remaining
    fleet settings, withdraw orders and record evidence (logs, tickets, times).
    If master stalled, close the incident ticket once master advances.
