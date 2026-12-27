@@ -11,7 +11,7 @@ use vellum_card::{
     Effect, Filter, Governed, Keywords, Modification, Objects, Players, Subject, Subtype, Tally,
     TriggerEvent, Types, When,
 };
-use vellum_engine::{DecisionKind, TurnStep};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick};
 use vellum_scenario_types::ME;
 
@@ -20,7 +20,7 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
 use crate::derive::recipe::{self, Opening, source_name};
 use crate::derive::witness::trigger::descend_before_end_step;
-use crate::{names, props};
+use crate::{CARDS, names, props};
 
 pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
     let face = match place {
@@ -63,6 +63,11 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         if matches!(place, Place::Battlefield(_)) && makes_unblockable(ability) {
             out.extend(attack_unblockable(def, place, ability, index));
         }
+        if must_be_blocked_target(ability) {
+            for opening in resolving(def, place, ability, index) {
+                attack_must_be_blocked(def, place, ability, &opening, out);
+            }
+        }
         if place == Place::Hand
             && let Some(Modification::Grant(_)) = granted_ban(face, ability)
         {
@@ -98,6 +103,21 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                     attackers: Objects::This,
                     by: BlockedBy::Matching(Filter::Token),
                 } => out.extend(attack_into_tokens(def, place)),
+                Governed::MustBeBlocked(Objects::This) => {
+                    for two in [false, true] {
+                        let label = if two {
+                            "attack into two blockers"
+                        } else {
+                            "attack into one blocker"
+                        };
+                        let mut opening = Opening::new(def, place, label);
+                        if two {
+                            super::two_untapped_blockers(def, &mut opening);
+                        }
+                        attack(&mut opening);
+                        out.push(opening);
+                    }
+                }
                 _ => {}
             }
         }
@@ -147,6 +167,66 @@ fn makes_unblockable(ability: &Ability) -> bool {
     matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
         matches!(e, Effect::ChangeRule { rule, .. } if matches!(rule.what, Governed::BeBlocked(_)))
     }))
+}
+
+/// Whether the ability says that its target must be blocked this turn if able.
+fn must_be_blocked_target(ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+        matches!(e, Effect::ChangeRule { rule, .. }
+            if matches!(rule.what, Governed::MustBeBlocked(Objects::Target(_))))
+    }))
+}
+
+/// "Target creature must be blocked this turn if able": attack with the target into one
+/// untapped blocker (so dropping the rule leaves `Done` legal) and into two untapped blockers
+/// (so `MustBeBlocked` allows `Done` after one block, while `MustBlock` requires both).
+fn attack_must_be_blocked(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    base: &Opening,
+    out: &mut Vec<Opening>,
+) {
+    let target_creature = ability.targets().first().is_some_and(|spec| {
+        CARDS
+            .get(props::GREEN_CREATURE.card)
+            .is_some_and(|card| recipe::matches(spec.filter, card, P0, Zone::Battlefield))
+    });
+    for two in [false, true] {
+        let mut opening = Opening {
+            label: format!(
+                "{} and attack into {}",
+                base.label,
+                if two { "two blockers" } else { "one blocker" }
+            ),
+            start: base.start,
+            place: base.place,
+            stimuli: base.stimuli.clone(),
+        };
+        if matches!(place, Place::Battlefield(_)) {
+            // The target attacks alone, since the source came under its controller's control
+            // this turn.
+            let source = source_name(def, place);
+            board::change(&mut opening, P0, |p| {
+                if p.card == source { p.sick() } else { p }
+            });
+        }
+        if target_creature {
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+            // Kept until the question comes: a permanent's ability chooses its target only
+            // after the permanent resolves.
+            opening.stimuli.push(Stimulus::Act(Action::choose(
+                P0,
+                DecisionKind::Target,
+                props::GREEN_CREATURE.card,
+            )));
+        }
+        if two {
+            super::two_untapped_blockers(def, &mut opening);
+        }
+        attack(&mut opening);
+        out.push(opening);
+    }
 }
 
 /// The modification with which a static ability gives the enchanted creature an ability that
