@@ -78,7 +78,10 @@ pub const THREE_CARDS: &[Scenario] = &[
             &[Permanent::new(PROCESSION).exiled_with(&[BOLT, FOREST])],
         )
         .battlefield(P0, &[PLAINS, PLAINS, ISLAND, FOREST, FOREST])
-        .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP])
+        .battlefield(
+            P0,
+            &[names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP],
+        )
         .exile(P0, &[ELK])
         .battlefield(P1, &[BEARS])
         .actions(&[
@@ -93,7 +96,10 @@ pub const THREE_CARDS: &[Scenario] = &[
         ]),
     Scenario::new("An exiled token does not count toward Profane Procession's three")
         .interaction(&[ALLY])
-        .permanents(P0, &[Permanent::new(PROCESSION).exiled_with(&[BOLT, FOREST])])
+        .permanents(
+            P0,
+            &[Permanent::new(PROCESSION).exiled_with(&[BOLT, FOREST])],
+        )
         .battlefield(P0, &[PLAINS, names::SWAMP, FOREST, FOREST, FOREST])
         .battlefield(P1, &[ALLY])
         .actions(&[
@@ -111,8 +117,16 @@ pub const THREE_CARDS: &[Scenario] = &[
         .battlefield(
             P0,
             &[
-                PLAINS, PLAINS, names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP, FOREST,
-                FOREST, FOREST, FOREST,
+                PLAINS,
+                PLAINS,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                FOREST,
+                FOREST,
+                FOREST,
+                FOREST,
             ],
         )
         .battlefield(P1, &[BEARS, ELK])
@@ -132,8 +146,5 @@ pub const THREE_CARDS: &[Scenario] = &[
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::AZORS_GATEWAY_SANCTUM_OF_THE_SUN, FIVE_MANA_VALUES),
-    (
-        names::PROFANE_PROCESSION_TOMB_OF_THE_DUSK_ROSE,
-        THREE_CARDS,
-    ),
+    (names::PROFANE_PROCESSION_TOMB_OF_THE_DUSK_ROSE, THREE_CARDS),
 ];
