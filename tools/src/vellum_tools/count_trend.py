@@ -16,6 +16,11 @@ verifier's counts go in [`history_path`] for its current calibration, and `repor
 - files one "lower the bar" ticket ([`LOWER_LABEL`]) when the count is more than
   [`LOWER_PERCENT`] below the bar, so a gain isn't left as slack for later rises to use up.
 
+The sweep of `master` measures once a day, and a rise that passes both limits between two sweeps
+fails the gate, which files a repair ticket and no creep ticket. On 2026-12-26 the count rose by
+1.7% of the bar in seven hours that way. So a worker's own run of `just count-gate` also calls
+[`report_base`] with the count of the staging commit its work started from.
+
 While a ticket of either kind is open, a later finding of that kind is added to it as a comment.
 When a verified count clears the finding, the trend closes open tickets whose discussion and
 history show nobody has taken them up.
@@ -62,6 +67,9 @@ STEP_PERCENT = 0.25
 DRIFT_PERCENT = 0.5
 # The count more than this below the bar files a ticket to lower it.
 LOWER_PERCENT = 0.5
+
+# A ticket lists at most this many commits, newest first.
+COMMITS_LISTED = 60
 
 CREEP_LABEL = "count-creep"
 LOWER_LABEL = "count-lower"
@@ -216,6 +224,8 @@ class Creep:
     since: str | None
     total: str | None
     decks: dict[str, str]
+    # Whether the count is within the gate's tolerance, which a worker's base may not be.
+    passed: bool = True
 
 
 BENCH_FILES = (
@@ -239,14 +249,18 @@ def creep_title(c: Creep) -> str:
 
 def creep_body(c: Creep, verifier: str, digest: str) -> str:
     commits = rust_commits(c.since, c.head) if c.since else []
-    listed = "\n".join(f"- {x}" for x in commits) or "- (none under engine/)"
+    listed = "\n".join(f"- {x}" for x in commits[:COMMITS_LISTED])
+    if len(commits) > COMMITS_LISTED:
+        listed += f"\n- and {len(commits) - COMMITS_LISTED} earlier ones"
+    listed = listed or "- (none under engine/)"
     since = c.since[:12] if c.since else "the last measured tip"
     parts = [f"Verifier {verifier}, calibration {digest}."]
     if c.total:
         # `creep_baseline` reads this line back, so keep its form.
         parts.append(
-            f"The count gate measured the rollout benchmark at {c.head[:12]}: {c.total}. The "
-            f"gate itself still passed (tools/src/vellum_tools/count_trend.py)."
+            f"The count gate measured the rollout benchmark at {c.head[:12]}: {c.total}. "
+            f"That count {'passes' if c.passed else 'fails'} the gate itself "
+            f"(tools/src/vellum_tools/count_trend.py)."
         )
     if c.decks:
         rows = "\n".join(f"- {deck}: {why}" for deck, why in c.decks.items())
@@ -608,6 +622,54 @@ def report_found(head: str | None, found: dict[str, Any], store: Tickets) -> lis
         for deck, why in due.items():
             lines.append(f"count creep, {deck}: {why}: {said}")
     return lines
+
+
+def base_may_have_drifted(measured: int, bar: int, store: Tickets) -> bool:
+    """Whether a worker's count calls for a look at the staging commit its work started from: it is
+    more than [`DRIFT_PERCENT`] above the bar, and no creep ticket is open yet. A base that nobody
+    counted takes a build and a count, so while a ticket is open no run spends that again.
+    """
+    return percent(measured, bar) > DRIFT_PERCENT and not open_bead(CREEP_LABEL, store)
+
+
+def report_base(
+    base: str,
+    measured: int,
+    bar: int,
+    passed: bool,
+    since: str | None,
+    store: Tickets,
+    verifier: str,
+    digest: str,
+) -> list[str]:
+    """Files a creep ticket if `base`, the staging commit a worker's change started from, counts
+    more than [`DRIFT_PERCENT`] above the bar, and returns lines to print. `since` is the commit
+    that last moved the bar. The count is of landed work alone, so the worker's change is no part
+    of it. It joins no history: only the sweep's verified commits do. While any creep ticket is
+    open this adds nothing to it, since hundreds of worker runs a day would each comment.
+    """
+    why = judge([], measured, bar, lambda _: False).creep
+    if why is None:
+        return []
+    known = open_bead(CREEP_LABEL, store)
+    if known:
+        return [f"count creep on staging: {why}: {known} is open"]
+    creep = Creep(base, since, why, {}, passed)
+    said = file_or_comment(
+        CREEP_LABEL,
+        creep_title(creep),
+        creep_body(creep, verifier, digest),
+        "tier:high",
+        store,
+        digest,
+    )
+    return [f"count creep on staging: {why}: {said}"]
+
+
+def bar_moved_at(base: str, gate_file: str) -> str | None:
+    """The last commit up to `base` that changed the gate file."""
+    code, out = git("log", "-1", "--format=%H", base, "--", gate_file)
+    return out if code == 0 and out else None
 
 
 def previous_tip(head: str, verifier: str, digest: str) -> str | None:

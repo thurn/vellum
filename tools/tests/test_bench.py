@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from vellum_tools import bench, calibration, count_gate, progress, vm_lock
+from vellum_tools.ignite import rest
 
 TOP = """Processes: 812 total
 CPU usage: 15.0% user, 16.28% sys, 68.71% idle
@@ -834,6 +835,59 @@ def test_workers_share_one_base_and_only_pay_for_their_change(
     assert count_gate.count_gate(args) == 1
     assert calls == [first, base, second]
     assert "1,020,000 instructions before, 1,030,201 after" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("change", "base_count", "is_open", "counts_base", "files"),
+    [
+        (1_004_000, 1_003_000, False, False, False),
+        (1_008_000, 1_007_000, False, True, True),
+        (1_008_000, 1_001_000, False, True, False),
+        (1_008_000, 1_007_000, True, False, False),
+        (1_018_000, 1_017_000, False, True, True),
+    ],
+)
+def test_a_workers_count_reports_drift_that_its_base_already_had(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: int,
+    base_count: int,
+    is_open: bool,
+    counts_base: bool,
+    files: bool,
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    base = commit_file(tmp_path, "base")
+    subprocess.run(
+        ["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/staging", base],
+        check=True,
+    )
+    head = commit_file(tmp_path, "change")
+    monkeypatch.setattr(bench.paths, "REPO", tmp_path)
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
+    monkeypatch.setattr(bench, "read_stored", lambda _: None)
+    counted: list[str | None] = []
+
+    def count(*_args: object, root: Path, **_kw: object) -> tuple[int, str]:
+        counted.append(count_gate.measured_commit(root))
+        n = change if len(counted) == 1 else base_count
+        return 0, summary(GATE.benchmark.rsplit("::", 1)[0], n)
+
+    monkeypatch.setattr(bench, "run_count", count)
+    calls: list[tuple[str, ...]] = []
+
+    def ticket(_self: rest.IgniteTickets, *args: str) -> tuple[int, str]:
+        calls.append(args)
+        found = [{"id": "TOPEN", "labels": ["count-creep"]}] if is_open else []
+        return 0, json.dumps({"tickets": found}) if args[0] == "list" else "TNEW"
+
+    monkeypatch.setattr(rest.IgniteTickets, "call", ticket)
+    args = argparse.Namespace(measure=None, environment=False)
+    # Drift on staging never changes what the worker's own run says.
+    assert count_gate.count_gate(args) == 0
+    assert counted == ([head, base] if counts_base else [head])
+    assert any(call[0] == "create" for call in calls) == files
+    assert not any(call[0] == "comment" for call in calls)
 
 
 def test_a_checkout_edited_during_its_count_stores_nothing(

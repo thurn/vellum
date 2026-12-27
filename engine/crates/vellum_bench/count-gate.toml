@@ -44,7 +44,9 @@
 # taken out before the next regression. For each verifier, tip verification files a
 # `count-lower` ticket when it measures that, and a `count-creep` ticket when one
 # tested range adds more than 0.25% or the count drifts 0.5% above its lowest
-# since the bar moved, while the gate still passes (`count_trend.py`).
+# since the bar moved, while the gate still passes (`count_trend.py`). That verification runs
+# once a day, so a worker's `just count-gate` that reads more than 0.5% above the bar also counts
+# the staging commit it started from, and files a `count-creep` ticket if that is over by 0.5%.
 
 benchmark = "lucca_counts::decide::*"
 fixture = "lucca-champion-decisions/v1"

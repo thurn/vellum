@@ -304,3 +304,50 @@ def test_a_later_finding_comments_on_the_open_ticket(
     measure_decks(tickets, "rise", {"a": 110.0}, 1_003_000)
     assert list(tickets.tickets) == ["T9"]
     assert [issue for issue, _ in tickets.comments] == ["T9"]
+
+
+def base_report(store: TicketStore, measured: int, passed: bool = True) -> list[str]:
+    return count_trend.report_base(
+        "base", measured, BAR, passed, "bar-moved", store, "mac", "original"
+    )
+
+
+@pytest.mark.parametrize(
+    ("measured", "passed"), [(1_006_000, True), (1_017_000, False)]
+)
+def test_a_workers_drifted_base_files_one_ticket_whether_or_not_the_gate_passes(
+    tickets: TicketStore, measured: int, passed: bool
+) -> None:
+    assert count_trend.base_may_have_drifted(measured, BAR, tickets)
+    assert "filed T1" in base_report(tickets, measured, passed)[0]
+    ticket = tickets.tickets["T1"]
+    assert isinstance(labels := ticket["labels"], list) and "count-creep" in labels
+    assert f"That count {'passes' if passed else 'fails'} the gate" in str(
+        ticket["body"]
+    )
+    # Every later worker of the day meets the same drift. None files, comments or counts again.
+    assert not count_trend.base_may_have_drifted(measured, BAR, tickets)
+    assert "T1 is open" in base_report(tickets, measured, passed)[0]
+    assert len(tickets.tickets) == 1 and tickets.comments == []
+    # It is no verified commit, so it is no point of the trend.
+    assert not tickets.history.exists()
+    # The sweep closes the ticket once the count is back at the bar.
+    report("later", BAR, BAR, True, tickets, "mac", "original")
+    assert "T1" in tickets.closed
+
+
+def test_a_base_within_the_drift_files_nothing(tickets: TicketStore) -> None:
+    assert not count_trend.base_may_have_drifted(1_005_000, BAR, tickets)
+    assert base_report(tickets, 1_005_000) == []
+    assert tickets.tickets == {}
+
+
+def test_a_long_list_of_commits_is_cut(
+    tickets: TicketStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        count_trend, "rust_commits", lambda old, new: [f"{old} {n}" for n in range(100)]
+    )
+    base_report(tickets, 1_006_000)
+    body = str(tickets.tickets["T1"]["body"])
+    assert "- bar-moved 59\n- and 40 earlier ones" in body and "moved 60" not in body

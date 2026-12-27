@@ -521,6 +521,7 @@ def compare_base(setup: CalibratedGate, commit: str | None, out: str) -> int:
         bench.log("missing or invalid count for the relative comparison")
         return 2
     drift = before.rollout - gate.instructions
+    report_drift(setup, base, before.rollout)
     ok, lines = count_relative.judge_relative(gate, before, after)
     bench.log(
         f"staging base {base[:12]} counted {before.rollout:,}, {drift:+,} instructions "
@@ -534,6 +535,63 @@ def compare_base(setup: CalibratedGate, commit: str | None, out: str) -> int:
             f"passed within the {gate.tolerance_percent}% allowance against the base"
         )
     return 0 if ok else 1
+
+
+def report_drift(setup: CalibratedGate, base: str, measured: int) -> None:
+    """Files the creep ticket that the count `measured` of the staging commit `base` calls for.
+    It only reports: no failure here changes what the worker's own run says."""
+    from . import count_trend
+    from .ignite.rest import IgniteTickets
+
+    gate = setup.rollout
+    try:
+        for line in count_trend.report_base(
+            base,
+            measured,
+            gate.instructions,
+            judge(gate, measured)[0],
+            count_trend.bar_moved_at(base, GATE_FILE.as_posix()),
+            IgniteTickets(),
+            setup.profile.verifier,
+            setup.profile.digest,
+        ):
+            bench.log(line)
+    except Exception as error:  # noqa: BLE001 - best effort by design
+        bench.log(f"count trend: {error}")
+
+
+def look_for_drift(
+    setup: CalibratedGate, commit: str | None, measured: int, out: str
+) -> None:
+    """For a worker's passing count that is near the tolerance: counts the commit the work
+    started from, unless its count is stored or a creep ticket is already open, and reports it.
+    Without this, staging drifts unseen between two daily sweeps until workers' runs fail.
+    """
+    from . import count_relative, count_trend
+    from .ignite.rest import IgniteTickets
+
+    try:
+        if not count_trend.base_may_have_drifted(
+            measured, setup.rollout.instructions, IgniteTickets()
+        ):
+            return
+        base = count_relative.started_from()
+        if base is None:
+            return
+        if base != commit:
+            bench.log(
+                "this checkout passes. It is near the tolerance, so its base is counted too, to"
+                " find out whether staging has drifted"
+            )
+            code, out, recorded = measure(setup, base, base=True)
+            if code or not recorded:
+                return
+        before = champion_total(out)
+    except Exception as error:  # noqa: BLE001 - best effort by design
+        bench.log(f"count trend: {error}")
+        return
+    if before is not None:
+        report_drift(setup, base, before)
 
 
 def count_gate(args: argparse.Namespace) -> int:
@@ -611,6 +669,8 @@ def count_gate(args: argparse.Namespace) -> int:
         bench.log(line)
     if not ok and not args.measure:
         return compare_base(setup, commit, out)
+    if not args.measure:
+        look_for_drift(setup, commit, measured, out)
     deck_values = champion_counts.per_step_by_deck(
         champion_counts.decide_counts(out), champion_counts.steps_by_pairing(out)
     )
