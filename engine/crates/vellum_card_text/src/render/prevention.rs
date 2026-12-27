@@ -95,6 +95,11 @@ impl Ctx {
             && !self.where_x
         {
             format!("damage equal to the number of {}", self.tallied(*objects))
+        } else if let Amount::Times(n @ 3.., Amount::Count(objects @ Objects::Paid(_))) = amount {
+            // "Damage equal to three times the number of creatures tapped this way".
+            let times = number(n);
+            let counted = self.tallied(**objects);
+            format!("damage equal to {times} times the number of {counted}")
         } else {
             self.quantity(amount, "damage")
         };

@@ -48,7 +48,7 @@ pub enum Measure {
     /// creature cards from your graveyard". An effect of an activated ability
     /// reads how many its player took as the count of [`Objects::Paid`]. As "any number", none
     /// included, it is 0 ([`CostPart::sacrifice_any_number`],
-    /// [`CostPart::sacrifice_any_number_of_others`]).
+    /// [`CostPart::sacrifice_any_number_of_others`], [`CostPart::tap_any_number`]).
     AtLeast(u8),
     /// One object for each of these filters, each object standing for one of them, as the craft
     /// materials "a Dinosaur, a Merfolk, a Pirate, and a Vampire" ([CR 702.167a]): "[materials] is
@@ -158,6 +158,24 @@ impl CostPart {
     pub const fn sacrifice_any_number(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::AtLeast(0),
+            },
+        )
+    }
+
+    /// "Tap any number of untapped [filter]s you control", none if the player likes, tapped
+    /// together: Burn at the Stake's "As an additional cost to cast this spell, tap any number of
+    /// untapped creatures you control." The spell's effect counts them as
+    /// [`crate::Amount::Count`] of [`Objects::Paid`]. Only a spell's cost has it. One that came
+    /// under its controller's control this turn may be tapped, since the cost has no tap symbol
+    /// of that creature's (see [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
+    pub const fn tap_any_number(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
                 filter,

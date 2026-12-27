@@ -413,7 +413,8 @@ impl<L: Layout> Payment<'_, L> {
                 }
                 CostPart::Chosen(action, chosen) => {
                     // "Exile X cards from your graveyard" takes cards that escape can't take too.
-                    let n = if let Measure::Count(n) = chosen.measure {
+                    // "Any number" is paid with the fewest it takes, none.
+                    let n = if let Measure::Count(n) | Measure::AtLeast(n) = chosen.measure {
                         n
                     } else if part.moves_x_objects() {
                         self.x

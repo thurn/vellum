@@ -557,7 +557,10 @@ impl Ctx {
         let mut noun = self.noun(chosen.filter, kind);
         // "Tap an untapped Ally you control": a player pays with a permanent they control that
         // can still be tapped (see CR 118.3).
-        if matches!(chosen.measure, Measure::Count(_) | Measure::ExactlyX) {
+        if matches!(
+            chosen.measure,
+            Measure::Count(_) | Measure::ExactlyX | Measure::AtLeast(0)
+        ) {
             if action == CostAction::Tap {
                 noun.of_yours("untapped");
             } else if action == CostAction::Untap {

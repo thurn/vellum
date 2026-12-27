@@ -117,6 +117,7 @@ mod script_build;
 mod shortcuts;
 mod source_words;
 mod spree_and_special_actions;
+mod tap_any_number;
 mod waterbend_costs;
 mod write_failures;
 

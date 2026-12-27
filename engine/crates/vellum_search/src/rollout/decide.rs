@@ -303,6 +303,19 @@ impl RolloutPolicy {
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Proliferate => {
                 p.proliferate(d, pick)
             }
+            // A cost that taps any number of permanents, for an effect that counts them: every
+            // one it can, though its end comes first. The scores are fixed, so a choice among
+            // many is one pass a pick.
+            DecisionKind::ChooseUpTo
+                if d.prompt.purpose == Purpose::TapCost
+                    && vellum_engine::chosen_cost_being_paid(obs.shown(), t).is_some_and(
+                        |(_, chosen, _)| {
+                            matches!(chosen.measure, vellum_engine::card::Measure::AtLeast(_))
+                        },
+                    ) =>
+            {
+                pick.choose_fixed(d, |c| Some(i32::from(c.object().is_some())))
+            }
             // Harmonize's creatures come by greatest power first and "none" last, so the
             // first option taps the creature that reduces the cost most.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::TapCost => {

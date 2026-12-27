@@ -4,6 +4,7 @@
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
+use super::names_only_how_many;
 use vellum_card::{
     Ability, AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Face, Filter, Measure,
     Node, Objects, StatValue,
@@ -79,6 +80,47 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
     a.kind() == AbilityKind::Spell && sacrifices_any_number && !announces_x && !others
 }
 
+/// Whether the engine keeps what the spell ability `a` of `face` reads of the permanents its
+/// additional cost tapped, where that cost taps any number of them
+/// ([`CostPart::tap_any_number`]): how many ([`Amount::Count`] of [`Objects::Paid`]) and nothing
+/// else. The spell keeps the number as its X, so no cost it may be cast for has an {X} or sets
+/// one, and the ability reads no X.
+pub(super) fn keeps_tapped(face: &Face, a: &Ability) -> bool {
+    let mut with_objects = (face.additional_cost.iter())
+        .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)));
+    let taps_any_number = matches!(
+        (with_objects.next(), with_objects.next()),
+        (
+            Some(CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    measure: Measure::AtLeast(_),
+                    ..
+                },
+            )),
+            None,
+        )
+    );
+    if a.kind() != AbilityKind::Spell || !taps_any_number {
+        return false;
+    }
+    let announces_x = face.cost.x > 0
+        || face.casting.iter().any(|option| option.cost().x > 0)
+        || (face.additional_cost.iter()).any(|part| matches!(part, CostPart::LifeX));
+    let mut reads_x = false;
+    a.walk(&mut |node| {
+        reads_x |= matches!(
+            node,
+            Node::Amount(Amount::X | Amount::TotalPowerPaid)
+                | Node::Filter(Filter::Stat {
+                    value: StatValue::X | StatValue::XPlus(_),
+                    ..
+                })
+        );
+    });
+    !announces_x && !reads_x && names_only_how_many(a, CostAction::Tap)
+}
+
 /// Whether the engine keeps what the spell ability `a` of `face` reads of the cards its additional
 /// cost discards, where that cost is "discard X cards" ([`CostPart::discard_x`]): their total mana
 /// value alone ([`Amount::ManaValue`] of [`Objects::Paid`]). X has chosen the number of targets
@@ -118,12 +160,12 @@ pub(super) fn keeps_discarded(face: &Face, a: &Ability) -> bool {
 #[cfg(test)]
 mod tests {
     use vellum_card::{
-        Ability, Amount, CardDef, CostAction, CostPart, Effect, Face, ManaCost, Objects, Players,
-        SizedTokens,
+        Ability, Amount, CardDef, CostAction, CostPart, Effect, Face, Filter, ManaCost, Objects,
+        Players, SizedTokens,
     };
 
     use super::super::{Unpayable, ability};
-    use super::keeps_discarded;
+    use super::{keeps_discarded, keeps_tapped};
     use vellum_card::effect::build::sequence;
 
     static TOKEN: CardDef = vellum_card::definition::card("Token", &[Face::EMPTY]);
@@ -182,5 +224,42 @@ mod tests {
         assert!(!keeps_discarded(&DISCARDS_X, &gains(&BESIDE_X)));
         assert!(!keeps_discarded(&with_x_in_mana, &gains(&TOTAL_ALONE)));
         assert!(!keeps_discarded(&Face::EMPTY, &gains(&TOTAL_ALONE)));
+    }
+
+    /// "Tap any number of untapped creatures you control. You gain life equal to the number of
+    /// creatures tapped this way." The number takes the place of X on the stack entry, so a spell
+    /// that also reads an X, or what one of the creatures is, is refused.
+    #[test]
+    fn a_spell_keeps_how_many_it_tapped_only_where_nothing_reads_x() {
+        const TAPS: Face = Face {
+            additional_cost: &[CostPart::tap_any_number(Filter::Any)],
+            ..Face::EMPTY
+        };
+        const TAPPED: Objects = Objects::Paid(CostAction::Tap);
+        const COUNT: Amount = Amount::Count(&TAPPED);
+        static COUNTS: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: COUNT,
+        };
+        static BESIDE_X: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Sum(&COUNT, &Amount::X),
+        };
+        static POWER: Effect = Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Power(TAPPED),
+        };
+        let with_x_in_mana = Face {
+            cost: ManaCost {
+                x: 1,
+                ..ManaCost::NONE
+            },
+            ..TAPS
+        };
+        assert!(keeps_tapped(&TAPS, &gains(&COUNTS)));
+        assert!(!keeps_tapped(&TAPS, &gains(&BESIDE_X)));
+        assert!(!keeps_tapped(&TAPS, &gains(&POWER)));
+        assert!(!keeps_tapped(&with_x_in_mana, &gains(&COUNTS)));
+        assert!(!keeps_tapped(&DISCARDS_X, &gains(&COUNTS)));
     }
 }

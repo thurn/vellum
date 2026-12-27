@@ -178,7 +178,8 @@ fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability)
 }
 
 /// The X of the spell `e`. One that reads the total mana value of the X cards its cost discarded
-/// keeps that total in its place once it is cast, which is no X the card names.
+/// keeps that total in its place once it is cast, and one that counts what its cost took keeps the
+/// number there. Neither is an X the card names.
 fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> u64 {
     let shown = obs.shown();
     let being_cast = matches!(shown.pending(), Pending::Casting(_))
@@ -186,18 +187,19 @@ fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>)
     if being_cast {
         return e.x.to_u64();
     }
-    let mut reads_total = false;
+    let mut reads_paid = false;
     if let Some(ability) = e.ability_in(t).filter(|ability| ability.names_paid()) {
         ability.walk(&mut |node| {
-            reads_total |= matches!(
+            reads_paid |= matches!(
                 node,
-                vellum_card::Node::Amount(Amount::ManaValue(vellum_card::Objects::Paid(
-                    vellum_card::CostAction::Discard
-                )))
+                vellum_card::Node::Amount(
+                    Amount::ManaValue(vellum_card::Objects::Paid(vellum_card::CostAction::Discard))
+                        | Amount::Count(vellum_card::Objects::Paid(_))
+                )
             );
         });
     }
-    if reads_total { 0 } else { e.x.to_u64() }
+    if reads_paid { 0 } else { e.x.to_u64() }
 }
 
 /// A reflexive trigger shares the paragraph of the effect that creates it. The phone

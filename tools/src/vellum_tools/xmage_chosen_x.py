@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from .additional_costs import taps_any_number
 from .card_facts import Json
 from .xmage_java import java_string
 from .xmage_optional import optional_answer
@@ -26,23 +27,23 @@ def pays_with(exporter: Exporter, card: str | None, action: str, measure: str) -
     )
 
 
-def picks_card(exporter: Exporter, at: int) -> bool:
-    """Whether the action at `at` picks a permanent to sacrifice."""
+def picks_card(exporter: Exporter, at: int, purpose: str = "sacrifice") -> bool:
+    """Whether the action at `at` picks a permanent for `purpose`."""
     action = exporter.actions[at]
     return (
         action["action"] == "Answer"
-        and exporter.trace[at].purpose == "sacrifice"
+        and exporter.trace[at].purpose == purpose
         and cast(Json, action["pick"]).get("card") is not None
     )
 
 
-def picked_from(exporter: Exporter, step: int) -> int:
-    """How many picks of a permanent to sacrifice follow the current action, or with a `step` of
+def picked_from(exporter: Exporter, step: int, purpose: str = "sacrifice") -> int:
+    """How many picks of a permanent for `purpose` follow the current action, or with a `step` of
     -1 come right before it."""
     picks = 0
     at = exporter.index + step
     while 0 <= at < len(exporter.actions):
-        if picks_card(exporter, at):
+        if picks_card(exporter, at, purpose):
             picks += 1
         elif exporter.actions[at]["action"] != "Assert":
             break
@@ -65,6 +66,18 @@ def exile(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
     exporter.emit(end)
 
 
+def taps(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
+    """Queues one of Vellum's picks of creatures for "tap any number of untapped creatures you
+    control", or the Done that ends them. XMage's `TapVariableTargetCost` takes X and then that
+    many creatures, so X comes before the first pick, and before a Done with no pick it is 0.
+    """
+    if not picked_from(exporter, -1, "tap-cost"):
+        x = picked_from(exporter, 1, "tap-cost") + (card is not None)
+        exporter.emit(f'setChoice({who}, "X={x}");')
+    if card is not None:
+        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -85,6 +98,13 @@ def answered(
     the cost that takes cards until it is told to stop.
     """
     pick = cast(Json, action["pick"])
+    if (
+        purpose == "tap-cost"
+        and source is not None
+        and taps_any_number(exporter.cards, source)
+    ):
+        taps(exporter, who, p, cast("str | None", pick.get("card")))
+        return True
     if (
         action["kind"] == "X"
         and "purpose" in action

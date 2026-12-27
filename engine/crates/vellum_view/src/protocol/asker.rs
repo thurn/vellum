@@ -44,6 +44,7 @@ pub(super) fn decision_does<L: Layout>(
             Does::StationWithToughness
         }
         _ if vellum_engine::choosing_emerge_sacrifice(obs.shown(), t) => Does::Emerge,
+        Purpose::TapCost if taps_any_number(obs.shown(), t) => Does::AnyNumber,
         Purpose::May => resolving
             .and_then(|entry| optional::does(entry.ability_in(t)?))
             .unwrap_or_else(|| asker_does(t, resolving)),
@@ -192,7 +193,16 @@ pub(super) fn several_targets_what<L: Layout>(
     ))
 }
 
-/// The permanent an activation taps or the X permanents a tap cost asks for.
+/// Whether the cost being paid taps any number of permanents
+/// ([`vellum_card::CostPart::tap_any_number`]).
+pub(crate) fn taps_any_number<L: Layout>(s: &vellum_engine::State<L>, t: &GameTable) -> bool {
+    vellum_engine::chosen_cost_being_paid(s, t).is_some_and(|(action, chosen, _)| {
+        action == CostAction::Tap && matches!(chosen.measure, Measure::AtLeast(_))
+    })
+}
+
+/// The permanent an activation taps, the X permanents a tap cost asks for, or the kind of which a
+/// spell's cost taps any number.
 pub(super) fn tap_cost_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -205,6 +215,14 @@ pub(super) fn tap_cost_what<L: Layout>(
     let n = match chosen.measure {
         Measure::Count(1) => 1,
         Measure::ExactlyX => u8::try_from(d.prompt.count).unwrap_or(u8::MAX),
+        Measure::AtLeast(_) => {
+            let tapped = vellum_card::AnyNumber {
+                action: CostAction::Tap,
+                filter: chosen.filter,
+                less: 0,
+            };
+            return vellum_card_text::render_given_up(tapped, &words);
+        }
         _ => return None,
     };
     Some(vellum_card_text::render_tapped_permanents(

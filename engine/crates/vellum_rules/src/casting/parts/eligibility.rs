@@ -364,7 +364,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::SameName(_)
             | Measure::EachOf(_),
         ) => Purpose::Sacrifice,
-        (CostAction::Tap, Measure::Count(1)) => Purpose::TapCost,
+        (CostAction::Tap, Measure::Count(1) | Measure::AtLeast(_)) => Purpose::TapCost,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
         (CostAction::Process, Measure::Count(_)) => Purpose::Process,

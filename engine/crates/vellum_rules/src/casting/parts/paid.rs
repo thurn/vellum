@@ -120,8 +120,8 @@ pub(super) fn discarded_mana_value<L: Layout>(
 /// revealed card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
 /// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
-/// the total power ([`sacrificed_power`]), and of the X cards that it discarded the total mana
-/// value ([`discarded_mana_value`]).
+/// the total power ([`sacrificed_power`]), of any number that it tapped how many, and of the X
+/// cards that it discarded the total mana value ([`discarded_mana_value`]).
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(in crate::casting) fn keeps_paid<L: Layout>(

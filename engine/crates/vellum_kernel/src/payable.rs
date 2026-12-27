@@ -266,12 +266,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         CostPart::Choose(_)
         | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
-        // casting step chooses and taps.
+        // casting step chooses and taps, and "tap any number of untapped creatures you control",
+        // which may be none.
         | CostPart::Chosen(
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::UpTo(1),
+                measure: Measure::UpTo(1) | Measure::AtLeast(0),
                 ..
             },
         )
@@ -699,6 +700,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
                 Err(Unpayable::Named)
                     if paid_object::keeps(face, a)
                         || paid_power::keeps(face, a)
+                        || paid_power::keeps_tapped(face, a)
                         || paid_power::keeps_discarded(face, a) => {}
                 paid => paid?,
             }

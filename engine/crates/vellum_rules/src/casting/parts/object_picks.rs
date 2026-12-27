@@ -176,7 +176,7 @@ pub(super) fn pay_with_object<L: Layout>(
 /// pick, all of them pay the part at once ([CR 601.2h]): "The player pays the total cost." An
 /// effect that counts them reads the number as the X of the ability's entry, which has no other
 /// ([`keeps_paid`]). A spell's effect reads the total power of what it sacrificed there
-/// ([`sacrificed_power`]).
+/// ([`sacrificed_power`]), and the number of what it tapped.
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[cold]
@@ -242,7 +242,7 @@ pub(super) fn take_all<L: Layout>(
         taken.insert(source.slot);
     }
     if keeps_paid(t, top(s), action, part_at(t, top(s), index)) {
-        let kept = if top(s).spell().is_some() {
+        let kept = if action == CostAction::Sacrifice && top(s).spell().is_some() {
             sacrificed_power(s, t, sink, taken)?
         } else {
             taken.count().into()

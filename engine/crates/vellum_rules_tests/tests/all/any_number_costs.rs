@@ -1,6 +1,7 @@
 //! Spells that cost less for each card exiled from hand or creature tapped as they are cast
 //! ("you may exile any number of blue cards from your hand"), with the X and the targets chosen
-//! before them and with mana that would use the same object up (see CR 601.2b and CR 601.2h).
+//! before them and with mana that would use the same object up (see CR 601.2b and CR 601.2h). And
+//! spells whose own cost taps any number of creatures, which their effect counts.
 
 use vellum_card::prelude::*;
 
@@ -132,12 +133,40 @@ static HYMN: CardDef = card(
         .casting(&[TAPS])],
 );
 
+/// {U} sorcery. As an additional cost to cast this spell, tap any number of untapped creatures you
+/// control. You gain life equal to three times the number of creatures tapped this way.
+static BLAZE: CardDef = card(
+    "Test Blaze",
+    &[Face::EMPTY
+        .cost(mana("{U}"))
+        .types(Types::SORCERY)
+        .additional_cost(&[CostPart::tap_any_number(creature())])
+        .abilities(&[Ability::spell().effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Times(3, &Amount::Count(&Objects::Paid(CostAction::Tap))),
+        })])],
+);
+
+/// {U} sorcery. As an additional cost to cast this spell, sacrifice a creature and tap any number of
+/// untapped creatures you control. You gain 1 life.
+static PYRE: CardDef = card(
+    "Test Pyre",
+    &[Face::EMPTY
+        .cost(mana("{U}"))
+        .types(Types::SORCERY)
+        .additional_cost(&[
+            CostPart::sacrifice(creature()),
+            CostPart::tap_any_number(creature()),
+        ])
+        .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &ISLAND, &DRAKE, &ADEPT, &GUIDE, &TIDE, &BANISH, &RALLY, &CHORUS, &GOLEM, &HYMN,
+    &ISLAND, &DRAKE, &ADEPT, &GUIDE, &TIDE, &BANISH, &RALLY, &CHORUS, &GOLEM, &HYMN, &BLAZE, &PYRE,
 ]);
 
 const DECK: &Decklist = &[
-    (12, "Test Island"),
+    (8, "Test Island"),
     (10, "Test Drake"),
     (4, "Test Adept"),
     (4, "Test Guide"),
@@ -147,6 +176,8 @@ const DECK: &Decklist = &[
     (2, "Test Chorus"),
     (2, "Test Golem"),
     (2, "Test Hymn"),
+    (2, "Test Blaze"),
+    (2, "Test Pyre"),
 ];
 
 /// A game with `permanents` on the battlefield and `cards` and `spell` in hand. It returns the
@@ -308,4 +339,75 @@ fn a_creature_is_kept_from_the_cost_where_only_convoke_pays_a_color() {
     g.pick(cast(spell));
     assert!(index_of(&g.current(), Opt::Object(golem)).is_some());
     assert!(index_of(&g.current(), Opt::Object(drake)).is_none());
+}
+
+/// The life gained by `BLAZE` cast with an Island and three creatures that arrived this turn, `n`
+/// of which are tapped for it.
+fn blaze(n: usize) -> i64 {
+    let (mut g, _, spell) = with(&[(1, &ISLAND), (1, &DRAKE), (2, &GOLEM)], &[], &BLAZE);
+    let creatures: Vec<Slot> = (g.s.battlefield().iter().copied())
+        .filter(|&slot| g.s.definition_name(&g.t, slot) != "Test Island")
+        .collect();
+    for &slot in &creatures {
+        g.s.board().set_sick(slot, true);
+    }
+    let before = i64::from(g.s.player(g.me).life());
+    g.pick(cast(spell));
+    for _ in 0..n {
+        let d = g.current();
+        assert_eq!(d.prompt.purpose, Purpose::TapCost);
+        let offered = |slot: &Slot| index_of(&d, Opt::Object(*slot)).is_some();
+        let slot = creatures.iter().copied().find(offered).expect("a creature");
+        g.pick(Opt::Object(slot));
+        // They are tapped together, once the last is chosen.
+        let paid = n == 3 && !asks(&mut g);
+        let tapped = creatures.iter().filter(|&&c| g.s.object(c).is_tapped());
+        assert_eq!(tapped.count(), if paid { 3 } else { 0 });
+    }
+    if asks(&mut g) {
+        g.pick(Opt::Done);
+    }
+    let tapped = creatures.iter().filter(|&&c| g.s.object(c).is_tapped());
+    assert_eq!(tapped.count(), n);
+    // The number was settled as the cost was paid.
+    for &slot in &creatures {
+        g.s.board().set_tapped(slot, false);
+    }
+    g.pass_both();
+    i64::from(g.s.player(g.me).life()) - before
+}
+
+fn asks(g: &mut Game) -> bool {
+    g.current().prompt.purpose == Purpose::TapCost
+}
+
+#[test]
+fn a_spell_counts_the_creatures_its_own_cost_tapped() {
+    assert_eq!([0, 1, 2, 3].map(blaze), [0, 3, 6, 9]);
+}
+
+#[test]
+fn with_no_creature_the_cost_of_any_number_asks_nothing() {
+    let (mut g, _, spell) = with(&[(1, &ISLAND)], &[], &BLAZE);
+    let before = g.s.player(g.me).life();
+    g.pick(cast(spell));
+    assert!(!asks(&mut g));
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), before);
+}
+
+#[test]
+fn any_number_may_be_tapped_beside_a_sacrifice() {
+    let (mut g, _, spell) = with(&[(1, &ISLAND), (1, &DRAKE), (1, &GOLEM)], &[], &PYRE);
+    let named = |g: &Game, name: &str| {
+        (g.s.battlefield().iter().copied())
+            .find(|&slot| g.s.definition_name(&g.t, slot) == name)
+            .expect("a permanent")
+    };
+    let (drake, golem) = (named(&g, "Test Drake"), named(&g, "Test Golem"));
+    g.pick(cast(spell));
+    g.pick_object(drake);
+    g.pick(Opt::Object(golem));
+    assert_eq!(in_zone(&g, &[drake], Zone::Graveyard), 1);
+    assert!(g.s.object(golem).is_tapped());
 }

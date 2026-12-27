@@ -93,7 +93,7 @@ impl Holes<'_> {
     /// A required tap while activating differs from an offer during resolution.
     pub(super) fn tap_cost(&self) -> Said {
         match self.what {
-            Some(what) if self.does == Does::Emerge => {
+            Some(what) if matches!(self.does, Does::Emerge | Does::AnyNumber) => {
                 Said::picks(Msg::prompt_any_number_tap(what))
             }
             Some(what) if !self.optional && self.count == 0 => {

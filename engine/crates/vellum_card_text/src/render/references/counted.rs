@@ -270,6 +270,17 @@ impl Ctx {
         } else if objects == Objects::Paid(crate::CostAction::Exile) {
             // What the ability's own cost took is counted only where it takes "one or more".
             "cards exiled this way".to_owned()
+        } else if objects == Objects::Paid(crate::CostAction::Tap)
+            && let Some(filter) = self.face.and_then(|face| {
+                face.additional_cost.iter().find_map(|part| match part {
+                    crate::CostPart::Chosen(crate::CostAction::Tap, chosen) => Some(chosen.filter),
+                    _ => None,
+                })
+            })
+        {
+            // What a spell's own cost tapped is counted only where it taps "any number".
+            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            format!("{noun} tapped this way")
         } else if let Objects::All {
             zone: Zone::Battlefield,
             filter,

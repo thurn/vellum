@@ -58,8 +58,8 @@ pub(super) fn exact<L: Layout>(table: &Table<'_, L>) -> Option<Vec<ObjectId>> {
 #[derive(Clone, Debug)]
 pub(super) enum Limit {
     None,
-    /// As many creatures as the player likes, tapped for a lower cost, where other picks to tap
-    /// are all taken or none.
+    /// As many creatures as the player likes, tapped for a lower cost or as a spell's cost, where
+    /// other picks to tap are all taken or none.
     AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
@@ -107,7 +107,10 @@ impl Limit {
         });
         let s = table.shown;
         match d.prompt.purpose {
-            Purpose::TapCost if vellum_engine::giving_up_any_number(s, table.t).is_some() => {
+            Purpose::TapCost
+                if vellum_engine::giving_up_any_number(s, table.t).is_some()
+                    || crate::protocol::asker::taps_any_number(s, table.t) =>
+            {
                 Self::AnyNumber
             }
             // "Sacrifice a Swamp and a Forest", and craft's materials of several kinds.

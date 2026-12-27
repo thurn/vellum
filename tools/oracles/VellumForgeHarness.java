@@ -2158,6 +2158,11 @@ public final class VellumForgeHarness {
             if (hasTapChosen) {
                 // "Tap an untapped Wizard you control": the AI would choose the permanents.
                 ArrayDeque<JsonObject> picks = costPicks(step, "tap-chosen");
+                // "Tap any number of untapped creatures you control" taps X of them in Forge, whose
+                // AI would choose X. The picks say how many.
+                if (payment.getCostParts().stream().anyMatch(part -> part instanceof CostTapType tap && "X".equals(tap.getAmount()))) {
+                    ability.setXManaCostPaid(picks.size());
+                }
                 payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
                         ? new ScriptedTapType(tap, picks) : part);
             }

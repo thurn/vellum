@@ -588,7 +588,7 @@ prompt-sacrifice =
 # Composed: from `prompt-sacrifice`, a choice of any number of permanents, ended by "Submit" and the
 # number picked, Submit 0 included. `$what` names them in the plural ("other creatures", "Equipment",
 # "Sagas") and `$kind` a counter ("lore"). `.exile` and `.tap` are what a spell's caster gives up for
-# a lower cost: "white cards from your hand", "untapped creatures you control".
+# a lower cost, or taps as an additional cost: "white cards from your hand", "untapped creatures you control".
 prompt-any-number =
     .sacrifice = Sacrifice any number of { $what }.
     .exile = Exile any number of { $what }.
