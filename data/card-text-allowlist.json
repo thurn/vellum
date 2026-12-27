@@ -1550,14 +1550,6 @@
       "not"
     ]
   },
-  "Skoa, Embermage": {
-    "reason": "wording",
-    "note": "The card discarded is in your hand while the ability is activated from Skoa on the battlefield, so any card of that name there is another card.",
-    "missing": [
-      "another"
-    ],
-    "extra": []
-  },
   "Gideon, Ally of Zendikar": {
     "reason": "wording",
     "note": "The renderer says each change on its own and writes \"in addition to its other types\" where the card says Gideon is still a planeswalker. Both keep the types he had.",
@@ -12945,5 +12937,57 @@
       "ojanen"
     ],
     "extra": []
+  },
+  "Heartwood Storyteller": {
+    "reason": "wording",
+    "note": "Each player other than the spell's controller is each of that player's opponents in a free-for-all game, and each chooses whether to draw.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "controller",
+      "other"
+    ]
+  },
+  "Homing Sliver": {
+    "reason": "wording",
+    "note": "The affected cards are Sliver cards in any hand; the renderer does not say that the zone is each player's hand.",
+    "missing": [
+      "hand",
+      "player"
+    ],
+    "extra": []
+  },
+  "Mesmeric Sliver": {
+    "reason": "wording",
+    "note": "Fateseal 1 is choosing an opponent, looking at the top card of their library and optionally putting it on the bottom, which the renderer spells out.",
+    "missing": [
+      "1",
+      "fateseal"
+    ],
+    "extra": [
+      "bottom",
+      "card",
+      "chosen",
+      "library",
+      "look",
+      "opponent",
+      "player",
+      "top"
+    ],
+    "order": "fateseal -> look"
+  },
+  "Scout's Warning": {
+    "reason": "wording",
+    "note": "Playing a creature card as a spell is casting a creature spell.",
+    "missing": [
+      "play",
+      "played"
+    ],
+    "extra": [
+      "cast",
+      "spell"
+    ],
+    "order": "play, draw -> draw"
   }
 }

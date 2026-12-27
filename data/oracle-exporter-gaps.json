@@ -11743,5 +11743,17 @@
     "card": "Shaper Parasite",
     "scenario": "generated 21: cast back face and turn face up and on to the next upkeep from hand with a large creature against -2 toughness",
     "gap": "XMage implements +2/-2 or -2/+2 with player.chooseUse (a yes/no question) rather than a two-branch choice, while the exporter sends vellum:branch:0, so XMage reports an unused choice. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mesmeric Sliver",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage takes the only opponent to fateseal without asking, so the script's choice of opponent is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderblade Charge",
+    "scenario": "Two creatures connecting let it be cast from the graveyard once",
+    "gap": "XMage casts the card as soon as the cost is paid, without asking whether to, so the script's answer to the cast offer is never used."
   }
 ]

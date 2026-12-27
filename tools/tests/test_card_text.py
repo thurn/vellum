@@ -1172,3 +1172,9 @@ def test_a_pact_upkeep_payment_is_phrasing() -> None:
     oracle = "pay {2}{b}. if you don't, you lose the game."
     rendered = "you lose the game unless you pay {2}{b}."
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+def test_discarding_another_card_of_a_name_is_discarding_a_card_of_that_name() -> None:
+    assert card_words.spoken("discard another card named ~.") == card_words.spoken(
+        "discard a card named ~."
+    )

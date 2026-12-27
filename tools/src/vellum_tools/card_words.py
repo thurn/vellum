@@ -128,6 +128,9 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # Discarding your hand discards every card in it.
     (r"\bdiscard all the cards in your hand\b", "discard your hand"),
+    # Grandeur discards "another card named ~" from your hand. The ability is activated from
+    # the battlefield, so any card of that name in your hand is another card.
+    (r"\bdiscard another card named\b", "discard a card named"),
     # One life per card in hand is life equal to the size of that hand.
     (
         r"\bgain 1 life for each card in your hand\b",
