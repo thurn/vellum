@@ -9,8 +9,9 @@ use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::times::Caused;
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
+use vellum_card::ZoneMoves;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Limit, Node, Objects, Subject, TriggerEvent, Words};
+use crate::card::{Ability, Limit, Node, Objects, Subject, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -53,41 +54,28 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             // "Put them onto the battlefield" names every card of the batch that matched, not
             // only the one that made the ability trigger.
             let names_batch = names_the_batch(ability(t, &of));
+            // "For the first time each turn" is asked of the whole batch too.
+            let first_only = ability(t, &of).limit() == Limit::FirstTimeEachTurn;
             let mut named = Bitboard::EMPTY;
             let mut first_match = None;
-            // What the trigger keeps of one card, if it is about it, and whether the player who put
-            // the card into the shared graveyard has claimed it for the match.
-            let arrival = |s: &mut State<L>, slot: L::Slot, from: Zone| {
-                if !origin.contains(from)
-                    || super::times::arrival_is_silent(s, t, slot, from, trigger)
-                {
+            // The arrivals a silenced death hides, which the count of arrivals still holds.
+            let mut silenced = Bitboard::EMPTY;
+            let listener = Arrivals {
+                trigger,
+                of,
+                words,
+                putters,
+                count_silenced: first_only,
+            };
+            let mut arrival = |s: &mut State<L>, slot: L::Slot, from: Zone| {
+                if !origin.contains(from) {
                     return (None, false);
                 }
-                let object = s.object_ref(slot);
-                // The shared graveyard has no owner. Match with the player who put the card
-                // there, just as ordinary graveyard arrival triggers do.
-                let putter = putters
-                    .iter()
-                    .find_map(|&(moved, player)| (moved == slot).then_some(player))
-                    .filter(|_| !s.has_owner(slot));
-                if let Some(player) = putter {
-                    if of.source == Some(object) && of.controller.seat() != player {
-                        return (None, false);
-                    }
-                    s.claim(slot, player);
+                let (info, claimed, silent) = listener.arrival(s, t, slot, from);
+                if silent && info.is_some() {
+                    silenced.insert(slot);
                 }
-                let source = of.source.map(|source| source.slot);
-                let subject = MatchSubject {
-                    state: s,
-                    table: t,
-                    subject: &trigger.subject,
-                    source,
-                    controller: of.controller.seat(),
-                };
-                let info = graveyard::arrival(s, object, &trigger.whose, &subject, || {
-                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
-                });
-                (info, putter.is_some())
+                (info.filter(|_| !silent), claimed)
             };
             // Of all it is about, any permanent that died may be what an effect asks of the cause.
             let mut died = Bitboard::EMPTY;
@@ -109,7 +97,7 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             };
             for (slot, from) in moved.clone() {
                 let (info, claimed) = arrival(s, slot, from);
-                if names_batch {
+                if names_batch || first_only {
                     if let Some(info) = info {
                         named.insert(slot);
                         first_match.get_or_insert(info);
@@ -128,15 +116,103 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                     break;
                 }
             }
-            if let Some(info) = first_match {
-                // A group nothing comes to name, where the ability does not trigger after all,
-                // is forgotten at the next priority.
-                let info = s.carry(info, named)?;
+            if let Some(mut info) = first_match {
+                if first_only
+                    && !first_arrivals_this_turn(
+                        s,
+                        t,
+                        ability(t, &of),
+                        of.controller.seat(),
+                        named | silenced,
+                    )
+                {
+                    return Ok(());
+                }
+                if names_batch {
+                    // A group nothing comes to name, where the ability does not trigger after
+                    // all, is forgotten at the next priority.
+                    info = s.carry(info, named)?;
+                }
                 queue_batched_zone_trigger(s, t, of, info, words, caused)?;
             }
             Ok(())
         },
     )
+}
+
+/// One "one or more cards are put into a graveyard" ability listening to a batch.
+struct Arrivals<'a, L: Layout> {
+    trigger: &'a Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    words: Option<Words>,
+    putters: &'a [(L::Slot, Seat)],
+    /// Whether an arrival that a silenced death hides still counts, as one does for "for the
+    /// first time each turn".
+    count_silenced: bool,
+}
+
+impl<L: Layout> Arrivals<'_, L> {
+    /// What the trigger keeps of the card in `slot`, which arrived from `from`, if it is about
+    /// it; whether the player who put the card into the shared graveyard has claimed it for the
+    /// match; and whether a silenced death hides the arrival from the trigger.
+    fn arrival(
+        &self,
+        s: &mut State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        from: Zone,
+    ) -> (Option<TriggerInfo<L>>, bool, bool) {
+        let (of, trigger) = (self.of, self.trigger);
+        let silent = super::times::arrival_is_silent(s, t, slot, from, trigger);
+        if silent && !self.count_silenced {
+            return (None, false, true);
+        }
+        let object = s.object_ref(slot);
+        // The shared graveyard has no owner. Match with the player who put the card there, just
+        // as ordinary graveyard arrival triggers do.
+        let putter = (self.putters.iter())
+            .find_map(|&(moved, player)| (moved == slot).then_some(player))
+            .filter(|_| !s.has_owner(slot));
+        if let Some(player) = putter {
+            if of.source == Some(object) && of.controller.seat() != player {
+                return (None, false, silent);
+            }
+            s.claim(slot, player);
+        }
+        let source = of.source.map(|source| source.slot);
+        let subject = MatchSubject {
+            state: s,
+            table: t,
+            subject: &trigger.subject,
+            source,
+            controller: of.controller.seat(),
+        };
+        let info = graveyard::arrival(s, object, &trigger.whose, &subject, || {
+            (self.words).unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+        });
+        (info, putter.is_some(), silent)
+    }
+}
+
+/// Whether `batch`, the cards that just arrived in `you`'s graveyard, is all that `ability`'s
+/// count of such arrivals holds this turn, so that they arrived "for the first time each turn".
+/// The count is kept from the start of each turn, so arrivals before the ability's object was on
+/// the battlefield count too. A count at one time is compared with the batch at the same time:
+/// the move that raised it is the one being matched.
+#[cold]
+#[inline(never)]
+fn first_arrivals_this_turn<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    ability: &Ability,
+    you: Seat,
+    batch: Bitboard<L::Slot>,
+) -> bool {
+    let arrivals = ability.trigger().and_then(Trigger::first_arrivals);
+    arrivals.is_some_and(|cards| {
+        let counted = ZoneMoves::put_into_graveyard(cards, None);
+        s.moves_matching(t, &counted, you).to_i64() <= i64::from(batch.count())
+    })
 }
 
 /// Whether `ability` is a "one or more cards are put into a graveyard" trigger, or a "you discard

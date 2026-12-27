@@ -9974,5 +9974,24 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Fevered Visions": {
+    "reason": "wording",
+    "note": "The player whose end step it is is the active player, so that player is your opponent exactly when it isn't your turn, with any number of players.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "not",
+      "turn"
+    ]
+  },
+  "Crawling Sensation": {
+    "reason": "wording",
+    "note": "A land card is a land that isn't a token, and the definition says so to keep a land token's death from using up the turn's first time.",
+    "missing": [],
+    "extra": [
+      "nontoken"
+    ]
   }
 }

@@ -5,7 +5,7 @@
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
     EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, StatValue,
-    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Subject, Tally, Trigger, TriggerEvent, Zone, ZoneMoves, trigger::CastNumber,
 };
 
 mod tallies;
@@ -574,6 +574,21 @@ fn keyword_conditions(def: &CardDef) -> impl Iterator<Item = &'static Condition>
     })
 }
 
+/// Adds to `moves` the graveyard arrivals that the "for the first time each turn" triggers of
+/// `def` count ([`vellum_card::Trigger::first_arrivals`]), each once.
+fn add_first_arrivals(def: &CardDef, moves: &mut Vec<ZoneMoves>) {
+    let abilities = (def.faces.iter()).flat_map(|face| face.abilities.iter().chain(face.grants));
+    for cards in abilities
+        .filter(|ability| ability.limit() == Limit::FirstTimeEachTurn)
+        .filter_map(|ability| ability.trigger()?.first_arrivals())
+    {
+        let counted = ZoneMoves::put_into_graveyard(cards, None);
+        if !moves.contains(&counted) {
+            moves.push(counted);
+        }
+    }
+}
+
 /// The counts of the spans the cards of `defs` read ([`Amount::Tally`]), for the table to
 /// give each a place ([`crate::trackers::Tallies`]), and whether a static ability reads one as
 /// its layer applies or as the layers find the rule changes in force for each player. A tally compared only for whether it happened this turn is read from
@@ -752,6 +767,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
         }
+        add_first_arrivals(def, &mut found.moves);
         if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
             || found.damager_counts.len() > crate::trackers::DAMAGER_PLACES
