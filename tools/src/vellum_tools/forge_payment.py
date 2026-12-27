@@ -310,7 +310,7 @@ def record_payment_pick(
     # "Sacrifice an artifact: Add {C}{C}" and "Tap an untapped Druid you control: Add {G}".
     mana_cost = (
         purpose == "sacrifice"
-        or purpose == "choose"
+        or purpose in ("choose", "tap-cost")
         and (paying is not None and paying.get("taps_chosen"))
     )
     if (
@@ -324,7 +324,7 @@ def record_payment_pick(
                 "a return-to-hand cost outside a scripted cast or non-mana activation"
             )
         return False
-    if purpose in ("choose", "tap-x") and paying.get("taps_chosen"):
+    if purpose in ("choose", "tap-x", "tap-cost") and paying.get("taps_chosen"):
         purpose = "tap-chosen"
     if purpose == "tap-x":
         return False

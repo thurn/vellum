@@ -567,21 +567,7 @@ impl Holes<'_> {
             Purpose::UntapCost => {
                 Said::picks(Msg::prompt_untap_named_title(what.unwrap_or_default()))
             }
-            // Any number of creatures tapped for a lower cost, ended by Submit 0.
-            Purpose::TapCost if self.does == Does::Emerge && what.is_some() => {
-                Said::picks(Msg::prompt_any_number_tap(what.unwrap_or_default()))
-            }
-            // Permanents an effect offers to tap, all of them or none.
-            Purpose::TapCost if let Some(what) = what => {
-                Said::picks(Msg::prompt_tap_named_title(what)).declining()
-            }
-            // Harmonize's pick of up to one creature to tap, which a decline ends with none
-            // tapped and the full cost to pay.
-            Purpose::TapCost if self.optional => {
-                Said::picks(Msg::prompt_tap_cost_title()).declining()
-            }
-            // Conspire's two creatures, which the cost must tap to be paid.
-            Purpose::TapCost => Said::picks(Msg::prompt_tap_two_title()),
+            Purpose::TapCost => self.tap_cost(),
             // Composed: the permanents an effect offers to sacrifice, all of them or none.
             Purpose::MaySacrifice => {
                 // With mana as well, the whole cost is named before the pick.

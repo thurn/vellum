@@ -2,9 +2,9 @@
 
 use std::cell::Cell;
 
-use vellum_card::CounterKind;
-use vellum_engine::card::{Behavior, Effect, Purpose};
-use vellum_engine::state::StackEntry;
+use vellum_card::{CounterKind, Filter};
+use vellum_engine::card::{Behavior, CostAction, Effect, Measure, Purpose};
+use vellum_engine::state::{Pending, StackEntry};
 use vellum_engine::{
     Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone, stations_with_toughness,
 };
@@ -134,4 +134,56 @@ pub(crate) fn targeting_face<'t, L: Layout>(
 ) -> Option<&'t vellum_card::Face> {
     let entry = obs.stack().last()?;
     (entry.spell().is_none()).then(|| t.def(entry.card()).face(entry.face()))
+}
+
+/// What a pick of several targets names, with its limit: "up to two creatures you control".
+pub(super) fn several_targets_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    let entry = obs.stack().last()?;
+    let (mut spec, words) = super::decide::pending_target_spec(t, obs.shown(), entry)?;
+    // "Other creatures" excludes the source, not the creature an Aura enchants.
+    // Only say "other" when the source itself has the requested type.
+    if spec.other
+        && let Filter::Types(types) = spec.filter
+    {
+        spec.other = entry.source().is_some_and(|source| {
+            obs.shown().is_current(source) && obs.shown().types(t, source.slot).intersects(types)
+        });
+    }
+    // "Divided as you choose among any number of targets" has its total as the spec's count,
+    // which is no limit the card prints.
+    if let Pending::Casting(casting) = obs.shown().pending()
+        && vellum_engine::divides_among(obs.shown(), t, entry, casting.spec)
+    {
+        spec.count = u8::MAX;
+    }
+    let most = u8::try_from(d.prompt.most).unwrap_or(u8::MAX);
+    Some(vellum_card_text::render_divided_recipients(
+        spec, most, &words, false,
+    ))
+}
+
+/// The permanent an activation taps or the X permanents a tap cost asks for.
+pub(super) fn tap_cost_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) -> Option<String> {
+    let (CostAction::Tap, chosen, words) = vellum_engine::chosen_cost_being_paid(obs.shown(), t)?
+    else {
+        return None;
+    };
+    let n = match chosen.measure {
+        Measure::Count(1) => 1,
+        Measure::ExactlyX => u8::try_from(d.prompt.count).unwrap_or(u8::MAX),
+        _ => return None,
+    };
+    Some(vellum_card_text::render_tapped_permanents(
+        chosen.filter,
+        n,
+        &words,
+    ))
 }

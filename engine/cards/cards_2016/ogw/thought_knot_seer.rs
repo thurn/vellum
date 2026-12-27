@@ -43,6 +43,10 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Four colored mana cannot pay for the Seer")
+            .battlefield(P0, &[Card::Island; 4])
+            .hand(P0, &[SEER, Card::Island])
+            .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
         casting("Thought-Knot Seer exiles the chosen nonland card")
             .hand(P1, &[Card::Island, Prop::Artifact, Prop::Vanilla])
             .library(P1, &[Card::Mountain; 2])

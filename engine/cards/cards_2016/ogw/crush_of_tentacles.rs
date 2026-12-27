@@ -32,6 +32,50 @@ pub mod scenarios {
     const CRUSH: &str = Card::CrushOfTentacles;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Surge returns a borrowed creature to its owner before making the Octopus")
+            .interaction(&[Card::ActOfTreason, Card::DelverOfSecrets])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Prop::Flier),
+                    Permanent::new(Card::DelverOfSecrets).transformed(),
+                    Permanent::token(OCTOPUS_TOKEN),
+                    Permanent::new(Card::Forest),
+                ],
+            )
+            .hand(P0, &[Card::ActOfTreason, CRUSH])
+            .actions(&[
+                ME.casts(Card::ActOfTreason),
+                ME.targets(Prop::Flier),
+                Resolve,
+                ME.controls(Prop::Flier, 1),
+                Action::Cast {
+                    player: P0,
+                    card: CRUSH,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                THEM.has(Zone::Hand, Prop::Flier, 1),
+                THEM.has(Zone::Hand, Card::DelverOfSecrets, 1),
+                THEM.controls(Card::Forest, 1),
+                THEM.controls(OCTOPUS_TOKEN, 0),
+                ME.controls(OCTOPUS_TOKEN, 1),
+            ]),
         // The first spell of the turn: surge is not offered, only the {4}{U}{U} cast and
         // passing. Every nonland permanent returns to its owner's hand, and no Octopus comes.
         Scenario::new("cast first in the turn, it has no surge offer and makes no Octopus")

@@ -1,6 +1,9 @@
 //! What the prompt wording's messages are filled from.
 
 use vellum_engine::Zone;
+use vellum_messages::Msg;
+
+use super::said::Said;
 
 /// What fills a message's variables (the module comment of `wording.rs` lists them): the
 /// record's numbers and cost, and the names and places the view gives.
@@ -81,5 +84,24 @@ pub(super) fn sacrificed_kind(count: u16) -> i64 {
         3
     } else {
         0
+    }
+}
+
+impl Holes<'_> {
+    /// A required tap while activating differs from an offer during resolution.
+    pub(super) fn tap_cost(&self) -> Said {
+        match self.what {
+            Some(what) if self.does == Does::Emerge => {
+                Said::picks(Msg::prompt_any_number_tap(what))
+            }
+            Some(what) if !self.optional && self.count == 0 => {
+                Said::picks(Msg::prompt_tap_named_title(what))
+            }
+            Some(what) => Said::picks(Msg::prompt_tap_named_title(what)).declining(),
+            // Harmonize can be declined to pay the full cost.
+            None if self.optional => Said::picks(Msg::prompt_tap_cost_title()).declining(),
+            // Conspire requires both creatures.
+            None => Said::picks(Msg::prompt_tap_two_title()),
+        }
     }
 }
