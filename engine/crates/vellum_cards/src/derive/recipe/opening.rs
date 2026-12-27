@@ -15,6 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
 use crate::{CARDS, names, props, scenario_names};
 
 mod chapters;
+mod damager;
 pub(super) mod foretell;
 pub(super) mod madness;
 mod mana;
@@ -244,7 +245,7 @@ pub(in crate::derive) fn open_recipe(
         } => {
             let after_damage = step == TurnStep::PostcombatMain;
             let (turn, label) = if after_damage {
-                (TURN, "cast after combat with an Assassin")
+                (TURN, damager::label(def, action))
             } else if let CombatAction::CastWith(_) = action {
                 (TURN, "cast with an unblocked attacker")
             } else if step == TurnStep::BeginningOfCombat {
@@ -258,7 +259,9 @@ pub(in crate::derive) fn open_recipe(
             // The opponent already starts with creatures. Give the source's controller
             // one too, then let the walk explore the attacker choices.
             if after_damage {
-                out.permanent(P0, props::FLASH_CREATURE.card);
+                let card = damager::card(def, action)?;
+                out.permanent(P0, card);
+                out.admit(def, card);
             } else if attacker == P0 {
                 out.permanent(P0, props::VANILLA.card);
             }

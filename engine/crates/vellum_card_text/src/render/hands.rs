@@ -7,6 +7,68 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "Target player reveals three cards from their hand. You choose two of them. That player
+    /// discards those cards.": the player picks which cards of their hand to reveal, and someone
+    /// else picks from those.
+    pub(super) fn some_of_hand_revealed_then_discarded(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseCards {
+                player: owner,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players: from,
+                        filter: Filter::Any,
+                    },
+                count: Amount::Fixed(shown @ 2..),
+                limit: PickLimit::Exactly,
+                ..
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::ChooseCards {
+                player: picker,
+                among: Objects::Those,
+                count: Amount::Fixed(picks @ 2..),
+                limit: PickLimit::Exactly,
+                ..
+            },
+            Effect::DiscardCards(Objects::Those),
+            ..,
+        ] = effects
+        else {
+            return None;
+        };
+        if owner != *from || picker == owner {
+            return None;
+        }
+        let first = self.clause(owner, ("reveal", "reveals"), |c| {
+            format!(
+                "{} cards from {} hand",
+                words::number(shown),
+                c.possessive(owner)
+            )
+        });
+        // A sentence that follows another player's names you: "You choose two of them."
+        let second = if picker == Players::You {
+            format!("you choose {} of them", words::number(picks))
+        } else {
+            self.clause(picker, ("choose", "chooses"), |_| {
+                format!("{} of them", words::number(picks))
+            })
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(vec![
+            first,
+            second,
+            "that player discards those cards".to_owned(),
+        ])
+    }
+
     /// A player reveals their hand, or has it looked at, then someone chooses a card to
     /// discard or exile.
     #[allow(

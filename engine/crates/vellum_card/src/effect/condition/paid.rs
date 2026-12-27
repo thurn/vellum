@@ -40,6 +40,7 @@ impl Condition {
             | Condition::MeldPair(_)
             | Condition::FirstCastThisTurn { .. }
             | Condition::RolledAtLeast(_)
+            | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::ExiledMatching(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.names_paid(),

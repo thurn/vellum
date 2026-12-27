@@ -275,6 +275,7 @@ pub(super) fn casting_options(
                     CostKeyword::Freerunning => {
                         Msg::prompt_candidate_with_freerunning(mana(cost))
                     }
+                    CostKeyword::Prowl => Msg::prompt_candidate_with_prowl(mana(cost)),
                 },
                 CastingOption::Reduced {
                     keyword: ReducingKeyword::Harmonize,

@@ -1,0 +1,132 @@
+//! Which conditions of state triggers the layers watch, and which of those every like permanent
+//! answers the same.
+//!
+//! Implements: none. Classifies state trigger conditions.
+
+use vellum_card::Condition;
+
+use super::super::GraveyardScope;
+use super::compares;
+use super::counted::{Counted, counted};
+
+/// Whether a change in whether `condition` holds always marks the layer results stale, so
+/// that a state trigger with it needs to be matched only after they were stored
+/// (`vellum_rules`' `match_states`): a comparison of amounts as a static ability's "as long
+/// as" reads them (`counted`), whose inputs the layers watch ([`super::Inputs::of`]), or a
+/// combination of such comparisons. Each variant is placed here, so a new one must be.
+pub fn watched(condition: &Condition) -> bool {
+    match condition {
+        Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
+        Condition::Not(condition) => watched(condition),
+        Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(watched),
+        Condition::Paid(_)
+        | Condition::SpentMana(_)
+        | Condition::ActivationSpentFrom(_)
+        | Condition::SpentSnowMana
+        | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
+        | Condition::AbilityNotUsedThisTurn
+        | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
+        | Condition::TributeNotPaid
+        | Condition::ItIs(_)
+        | Condition::Did
+        | Condition::DidEach
+        | Condition::PowerBecameThisWay(_)
+        | Condition::DealtDamageToPlayer
+        | Condition::WonFlip
+        | Condition::WonClash
+        | Condition::RolledAtLeast(_)
+        | Condition::WasCastWith(..)
+        | Condition::Is(..)
+        | Condition::CardIs(..)
+        | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
+        | Condition::FirstCountersOfKindThisTurn(..)
+        | Condition::PutCounterThisTurn(..)
+        | Condition::OnBattlefield(_)
+        | Condition::Cast(_)
+        | Condition::CastFrom(..)
+        | Condition::EnteredOrCastFromYour(_)
+        | Condition::ChoseOtherRingBearer
+        | Condition::IsExtraTurn
+        | Condition::YouDiscarded(_)
+        | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackingAlone(_)
+        | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
+        | Condition::AttackedBattleThisTurn(_)
+        | Condition::DealtCombatDamageToCreatureThisTurn(_)
+        | Condition::ColoredManaSymbolsAtLeast(..)
+        | Condition::HasSingleTarget(_)
+        | Condition::Renowned(_)
+        | Condition::Paired(_)
+        | Condition::PairedWithSoulbond(_)
+        | Condition::WasControlledBy(..)
+        | Condition::AnyWasControlledBy(..)
+        | Condition::ExiledMatching(_)
+        | Condition::HasChosenName(_)
+        | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
+        | Condition::FirstOfTurn(_)
+        | Condition::StartingPlayer(_)
+        | Condition::IsPlayer(..)
+        | Condition::TurnOf(_)
+        | Condition::Holds(..)
+        | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
+        | Condition::CompletedDungeon(_)
+        | Condition::CompletedDungeonNamed(..)
+        | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
+        | Condition::AttackedWithTotalPower(..)
+        | Condition::DealtCombatDamageBy { .. }
+        | Condition::DealtCombatDamageWith { .. }
+        | Condition::DealtCombatDamageWithTypeOfThis
+        | Condition::BeenAttackedThisStep(_)
+        | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::During { .. }
+        | Condition::MeldPair(_)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::EnteredLastTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
+        | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
+        | Condition::CrewedThisTurnBy(_)
+        | Condition::ShareNameAtLeast { .. }
+        | Condition::ShareCardType(_)
+        | Condition::ShareColor(_)
+        | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
+        | Condition::Token(_) => false,
+    }
+}
+
+/// Whether every permanent with the same card, ability and controller gets the same answer to
+/// this state trigger's `condition`: it is [`watched`] and compares no counters, so it reads
+/// only permanents through a filter, a life total or a hand size, all for the controller. Nor
+/// does it count "another" permanent, which leaves out a different one for each.
+pub fn shared(condition: &Condition) -> bool {
+    watched(condition)
+        && !compares(condition, &|n| {
+            matches!(
+                n,
+                Counted::Counters(_)
+                    | Counted::AllCounters
+                    | Counted::Devoured
+                    | Counted::Others(_)
+                    | Counted::OfHostsController(_)
+                    | Counted::GraveyardCards(GraveyardScope::AttachedController, _)
+                    | Counted::ExiledWithThisTypes
+                    | Counted::ExiledWithThis
+            )
+        })
+}

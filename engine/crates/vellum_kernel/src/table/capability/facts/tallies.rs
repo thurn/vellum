@@ -68,7 +68,10 @@ pub(super) fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
             read_this_turn(reads, Count::CombatDamagerKinds);
-        } else if let Node::Condition(Condition::DealtCombatDamageWith { .. }) = node {
+        } else if let Node::Condition(
+            Condition::DealtCombatDamageWith { .. } | Condition::DealtCombatDamageWithTypeOfThis,
+        ) = node
+        {
             read_this_turn(reads, Count::CombatDamageDealtKinds);
         } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
             *seen = true;

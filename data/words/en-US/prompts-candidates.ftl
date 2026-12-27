@@ -90,6 +90,8 @@ prompt-candidate-with-mayhem = { " with mayhem " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-freerunning = { " with freerunning " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.
+prompt-candidate-with-prowl = { " with prowl " }{ $cost }
+# Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-cleave = { " with cleave " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-squad = { " with squad " }{ $cost }

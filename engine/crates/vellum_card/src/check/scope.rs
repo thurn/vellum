@@ -632,6 +632,7 @@ impl Scope<'_> {
                 self.objects(&Objects::This),
                 self.history(&crate::Players::You, filter),
             ),
+            Condition::DealtCombatDamageWithTypeOfThis => self.objects(&Objects::This),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::CastAnother(filter) => self.cast_another(filter),
             Condition::AsCast(condition) => self.as_cast(condition),

@@ -283,14 +283,14 @@ pub(super) fn casting_line(
         // the last of the text, and the other keyed ways' the first.
         CastingOption::Keyed { keyword, cost } => (
             keyword.zone() != crate::Zone::Graveyard,
-            keyed_line(keyword, &mana_text(cost)),
+            keyed_line(ctx, keyword, &mana_text(cost)),
         ),
         // "Freerunning—Return a blue creature you control to its owner's hand."
         CastingOption::KeyedParts { keyword, parts } => {
             let cost = format!("\u{2014}{}.", dashed_cost(ctx, ManaCost::NONE, parts));
             (
                 keyword.zone() != crate::Zone::Graveyard,
-                keyed_line(keyword, &cost),
+                keyed_line(ctx, keyword, &cost),
             )
         }
     };
@@ -300,10 +300,14 @@ pub(super) fn casting_line(
 /// A keyed way's line ([`CostKeyword`]) with its reminder text: "Surge {3}{U}{U} (You may cast
 /// this spell for its surge cost if you or a teammate has cast another spell this turn.)",
 /// "Jump-start (You may cast this card from your graveyard by discarding a card in addition
-/// to paying its other costs. Then exile this card.)"
-fn keyed_line(keyword: CostKeyword, cost: &str) -> String {
+/// to paying its other costs. Then exile this card.)", "Prowl {2}{U} (You may cast this for its
+/// prowl cost if you dealt combat damage to a player this turn with a Faerie or Rogue.)"
+fn keyed_line(ctx: &Ctx, keyword: CostKeyword, cost: &str) -> String {
     let (name, reminder) = keyword.words();
-    let reminder = reminder.replace("{cost}", cost);
+    let mut reminder = reminder.replace("{cost}", cost);
+    if reminder.contains("{types}") {
+        reminder = reminder.replace("{types}", &own_creature_types(ctx));
+    }
     if cost.starts_with('\u{2014}') {
         format!("{name}{cost} ({reminder})")
     } else if keyword.alternative() {
@@ -311,6 +315,17 @@ fn keyed_line(keyword: CostKeyword, cost: &str) -> String {
     } else {
         format!("{name} ({reminder})")
     }
+}
+
+/// "a Goblin or Rogue": the creature types that the face prints.
+fn own_creature_types(ctx: &Ctx) -> String {
+    let printed = (ctx.face).map(|face| face.subtypes.read(&crate::Words::NONE));
+    let types: Vec<String> = (printed.into_iter())
+        .flat_map(crate::Subtypes::iter)
+        .filter(|subtype| subtype.card_type().intersects(Types::CREATURE))
+        .map(|subtype| subtype.name().to_owned())
+        .collect();
+    super::super::words::with_article(&list(&types, "or"))
 }
 
 /// "As an additional cost to cast this spell, you may waterbend {2}." or "you may pay {2}{R}."

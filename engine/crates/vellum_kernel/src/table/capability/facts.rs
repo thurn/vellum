@@ -8,6 +8,7 @@ use vellum_card::{
     Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+mod own_types;
 mod tallies;
 mod targets;
 mod triggers;
@@ -654,7 +655,8 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
-/// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`]), of the permanents that entered
+/// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`],
+/// [`Condition::DealtCombatDamageWithTypeOfThis`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`], [`Condition::EnteredLastTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
 /// ([`Condition::CrewedThisTurnBy`]), the moves between zones that a tally
@@ -750,6 +752,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         def.walk(&mut visit);
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
+        }
+        for filter in own_types::asked_by(def) {
+            add(&mut found.damager, filter);
         }
         super::rule_facts::add_first_arrivals(def, &mut found.moves);
         if found.moves.len() > crate::trackers::MOVE_PLACES

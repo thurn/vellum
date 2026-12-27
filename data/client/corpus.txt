@@ -7356,6 +7356,8 @@ propaganda/under-propaganda-each-combats-attack-is-paid-for
 propaganda/under-propaganda-three-lands-pay-for-one-attacker-and-a-second-is-not-offered
 propaganda/under-propaganda-two-attackers-cost-4-and-four-lands-are-tapped
 propaganda/under-two-propagandas-one-attacker-costs-4
+prowl-chooser
+prowl-unmet
 psionic-gift/s-creature-deals-1-damage-to-a-creature
 psionic-gift/s-creature-deals-1-damage-to-the-opponent-once
 psionic-gift/s-creature-deals-1-damage-to-the-opponent-once-0

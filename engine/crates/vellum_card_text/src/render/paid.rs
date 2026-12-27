@@ -182,7 +182,8 @@ impl Ctx {
             | CastingKind::Surge
             | CastingKind::Sneak
             | CastingKind::Mayhem
-            | CastingKind::Freerunning => cost_name(kind),
+            | CastingKind::Freerunning
+            | CastingKind::Prowl => cost_name(kind),
         };
         let whose = if super::words::is_it(&it) {
             "its".to_owned()
@@ -231,6 +232,7 @@ pub(super) const fn cost_name(kind: CastingKind) -> &'static str {
         CastingKind::Sneak => "sneak",
         CastingKind::Mayhem => "mayhem",
         CastingKind::Freerunning => "freerunning",
+        CastingKind::Prowl => "prowl",
         CastingKind::WebSlinging => "web-slinging",
         CastingKind::Foretell => "foretell",
         CastingKind::Escape => "escape",

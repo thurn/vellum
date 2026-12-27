@@ -189,3 +189,27 @@ fn every_declared_option_renders_its_oracle_keyword_line() {
         );
     }
 }
+
+/// Prowl's reminder text names the creature types that its own card prints.
+#[test]
+fn prowl_names_the_creature_types_of_its_card() {
+    use crate::Subtype::{Elf, Faerie, Goblin, Rogue};
+    const PROWL: CastingOption = CastingOption::keyed(CostKeyword::Prowl, mana("{2}{U}"));
+    let printed: [(&[crate::Subtype], &str); 4] = [
+        (&[Goblin, Rogue], "a Goblin or Rogue"),
+        (&[Faerie, Rogue], "a Faerie or Rogue"),
+        (&[Elf, Rogue], "an Elf or Rogue"),
+        (&[Rogue], "a Rogue"),
+    ];
+    for (subtypes, named) in printed {
+        let mut def = unchecked(Types::CREATURE, &PROWL);
+        def.faces = vec![def.faces[0].subtypes(crate::Subtypes::of(subtypes))].leak();
+        assert_eq!(
+            render_casting_option(&def, FaceIx::FRONT, PROWL),
+            Some(format!(
+                "Prowl {{2}}{{U}} (You may cast this for its prowl cost if you dealt combat damage \
+                 to a player this turn with {named}.)"
+            ))
+        );
+    }
+}
