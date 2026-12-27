@@ -54,7 +54,7 @@ from .xmage_optional import (
     skipped_zones,
     x_answer,
 )
-from .xmage_order import trigger_choice
+from .xmage_order import copied_target, orders_copies, trigger_choice
 from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
@@ -258,11 +258,9 @@ def queue_answer(
         if card is not None and exporter.cards.shapes.get(card) == "Meld":
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
-    if action.get("purpose", p.purpose) in ("copy-target-order", "copy-order"):
-        raise Unsupported(
-            "the order of copies, which XMage's question names by the random ids of their targets"
-        )
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if orders_copies(exporter, action.get("purpose", p.purpose), source, pick, p):
+        return
     if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
         exporter, who, source or "", (kind, what), card
     ):
@@ -567,7 +565,8 @@ def queue_answer(
         if p.target_ref is not None:
             name = permanent_target(p.target_ref, exporter.player)
         else:
-            name = ability_target(exporter, p, source, card)
+            target = copied_target(exporter, source, card)
+            name = ability_target(exporter, p, source, target)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":

@@ -3419,3 +3419,33 @@ def test_a_printed_loyalty_of_x_is_none_to_place() -> None:
     """Exporting a set with Nissa, Steward of Elements failed on her printed "X"."""
     name = "Nissa, Steward of Elements"
     assert forge.card_faces(card_store.STORE, [name])[name].loyalty is None
+
+
+@pytest.mark.parametrize("first", ["Lightning Bolt", "Shock"])
+def test_forge_stacks_the_copies_of_two_spells_in_the_order_chosen(
+    first: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The scenario asserts the player's life after each copy resolves, and the two copies deal
+    different damage, so Forge passes only with the copies in the order Vellum's player chose.
+    """
+    entries = json.loads(
+        (Path(__file__).parent / "fixtures" / "copy-orders.json").read_text()
+    )
+    [entry] = [e for e in entries if f"copies {first} before" in e["name"]]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    [scenario] = scenarios
+    chosen = [s["pick"] for s in steps(scenario) if s.get("purpose") == "copy-order"]
+    assert chosen == [{"pick": "Card", "card": first}]
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
+
+
+def test_forge_cannot_tell_which_of_two_like_spells_is_copied_first() -> None:
+    entries = json.loads(
+        (Path(__file__).parent / "fixtures" / "copy-orders.json").read_text()
+    )
+    renamed = json.loads(json.dumps(entries[0]).replace("Shock", "Lightning Bolt"))
+    scenarios, skipped = forge.export([renamed], card_store.STORE)
+    assert scenarios == []
+    assert "share a name" in str(skipped)

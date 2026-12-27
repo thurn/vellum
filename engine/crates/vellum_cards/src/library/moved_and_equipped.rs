@@ -194,6 +194,104 @@ const UNCOPYABLE: &[Scenario] = &[
             Resolve,
             THEM.life(8),
         ]),
+    Scenario::new("Display of Power copies Lightning Bolt before Shock")
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .hand(P0, &[DISPLAY, BOLT, names::SHOCK])
+        .interaction(&[BOLT, names::SHOCK])
+        .actions(&[
+            ME.casts(names::SHOCK),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(DISPLAY),
+            ME.target_count(2),
+            ME.targets(names::SHOCK),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, BOLT),
+            ME.targets_player(THEM),
+            ME.targets_player(THEM),
+            stack(4),
+            // The copy made first is the lower of the two, so the other resolves first.
+            Resolve,
+            THEM.life(18),
+            Resolve,
+            THEM.life(15),
+            Resolve,
+            THEM.life(12),
+            Resolve,
+            THEM.life(10),
+        ]),
+    Scenario::new("Display of Power copies Shock before Lightning Bolt")
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .hand(P0, &[DISPLAY, BOLT, names::SHOCK])
+        .interaction(&[BOLT, names::SHOCK])
+        .actions(&[
+            ME.casts(names::SHOCK),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(DISPLAY),
+            ME.target_count(2),
+            ME.targets(names::SHOCK),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, names::SHOCK),
+            ME.targets_player(THEM),
+            ME.targets_player(THEM),
+            stack(4),
+            // The copy made first is the lower of the two, so the other resolves first.
+            Resolve,
+            THEM.life(17),
+            Resolve,
+            THEM.life(15),
+            Resolve,
+            THEM.life(12),
+            Resolve,
+            THEM.life(10),
+        ]),
+    Scenario::new("Display of Power copies three spells in the order chosen")
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::PLAINS,
+            ],
+        )
+        .hand(P0, &[DISPLAY, BOLT, names::SHOCK, names::LIGHTNING_HELIX])
+        .interaction(&[BOLT, names::SHOCK, names::LIGHTNING_HELIX])
+        .actions(&[
+            ME.casts(names::LIGHTNING_HELIX),
+            ME.targets_player(THEM),
+            ME.casts(names::SHOCK),
+            ME.targets_player(THEM),
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            ME.casts(DISPLAY),
+            ME.target_count(3),
+            ME.targets(names::LIGHTNING_HELIX),
+            ME.targets(names::SHOCK),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, BOLT),
+            ME.targets_player(THEM),
+            ME.chooses(DecisionKind::ChooseObject, names::LIGHTNING_HELIX),
+            ME.targets_player(THEM),
+            ME.targets_player(THEM),
+            stack(6),
+            // Shock, copied last, resolves first, then Lightning Helix and Lightning Bolt.
+            Resolve,
+            THEM.life(18),
+            ME.life(20),
+            Resolve,
+            THEM.life(15),
+            ME.life(23),
+            Resolve,
+            THEM.life(12),
+            ME.life(23),
+        ]),
     Scenario::new("Twincast targets Display of Power and makes no copy of it")
         .battlefield(
             P0,

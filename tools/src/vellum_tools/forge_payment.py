@@ -14,7 +14,7 @@ from .card_facts import (
     Unsupported,
 )
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
-from .oracle_choices import name_counter
+from .oracle_choices import COPY_ORDER, name_counter, refuse_like_spells
 from .payment_mana import made_by
 from .payment_trace import (
     paying_position,
@@ -70,6 +70,11 @@ def add_position_details(step: JsonObject, position: JsonObject) -> None:
     put a trigger on the stack in its place, which leaves both stacks the same size, so
     `held_ability` says that an ability, not a spell, was on top."""
     name_counter(step, position)
+    if step.get("purpose") == COPY_ORDER:
+        refuse_like_spells(
+            cast(JsonObject, step["pick"]),
+            cast(list[JsonObject], position.get("stack", [])),
+        )
     if step["op"] in ("cast", "activate") and position.get("kind") == "Priority":
         if stack := cast(list[JsonObject], position.get("stack", [])):
             step["held"] = len(stack)
