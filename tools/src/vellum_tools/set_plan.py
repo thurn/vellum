@@ -69,8 +69,8 @@ class Group:
 class Plan:
     # The cards with a file that someone wrote or read.
     implemented: list[str] = field(default_factory=list)
-    # The cards whose file is a Phase draft that nobody has read. `classify` leaves them in the
-    # `drafted` tier, whose size is how much Phase drafts, and `run_plan` takes them out.
+    # The cards whose file is a Phase draft that nobody has read. `classify` sorts them into the
+    # tiers like cards with no file, and `take_landed` moves them here.
     landed_drafts: list[str] = field(default_factory=list)
     tiers: dict[str, list[str]] = field(
         default_factory=lambda: {tier: [] for tier in TIERS}
@@ -81,6 +81,25 @@ class Plan:
     examples: dict[str, str] = field(default_factory=dict)
     # The `drafted` tier by what a measuring run found, when the plan was given one.
     drafts: set_drafts.Drafts | None = None
+
+    def take_landed(self, with_file: set[str]) -> None:
+        """Takes the cards that have a file out of every list of cards still to write.
+
+        A landed draft can be in any tier, because the translator that runs now may leave a
+        clause of it unresolved.
+        """
+        for tier, names in self.tiers.items():
+            self.landed_drafts += [name for name in names if name in with_file]
+            self.tiers[tier] = [name for name in names if name not in with_file]
+        self.landed_drafts.sort()
+        for group, cards in list(self.vocabulary.items()):
+            waiting = {name: cards[name] for name in cards if name not in with_file}
+            if waiting:
+                self.vocabulary[group] = waiting
+            else:
+                del self.vocabulary[group]
+        for name in with_file & self.mechanisms.keys():
+            del self.mechanisms[name]
 
     def groups(self) -> list[tuple[Group, dict[str, list[str]]]]:
         return sorted(
@@ -538,10 +557,7 @@ def run_plan(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
     )
     # A draft that ingest landed is a playable card, so no one need write it.
     landed = card_files.implemented(sources.cards, sources.store)
-    with_file = {str(r["name"]) for r in records if has_file(r, landed)}
-    drafted = plan.tiers["drafted"]
-    plan.landed_drafts = [name for name in drafted if name in with_file]
-    plan.tiers["drafted"] = [name for name in drafted if name not in with_file]
+    plan.take_landed({str(r["name"]) for r in records if has_file(r, landed)})
     if measured:
         engine_names = {str(r["name"]): set_groups.file_name(r) for r in records}
         plan.drafts = set_drafts.sort(plan.tiers["drafted"], engine_names, measured)

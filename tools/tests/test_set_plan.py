@@ -237,6 +237,34 @@ def test_list_and_plan_partition_a_sets_first_printings(
     assert "absent.json" in capsys.readouterr().err
 
 
+def test_a_landed_draft_leaves_every_tier() -> None:
+    shared = set_plan.Group("phase", "effect:Shared")
+    alone = set_plan.Group("sentence", "scry 2.")
+    plan = set_plan.Plan(
+        tiers={
+            "drafted": ["Drafted"],
+            "composed": ["Composed", "Unwritten"],
+            "vocabulary": ["Clause", "Waiting"],
+            "mechanism": ["Escalated"],
+        },
+        vocabulary={
+            shared: {"Clause": ["a"], "Waiting": ["b"]},
+            alone: {"Clause": ["scry 2."]},
+        },
+        mechanisms={"Escalated": ["Custom rule"]},
+    )
+    plan.take_landed({"Drafted", "Composed", "Clause", "Escalated"})
+    assert plan.landed_drafts == ["Clause", "Composed", "Drafted", "Escalated"]
+    assert plan.tiers == {
+        "drafted": [],
+        "composed": ["Unwritten"],
+        "vocabulary": ["Waiting"],
+        "mechanism": [],
+    }
+    assert plan.vocabulary == {shared: {"Waiting": ["b"]}}
+    assert plan.mechanisms == {}
+
+
 def test_a_blocker_that_a_written_card_has_does_not_block(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
