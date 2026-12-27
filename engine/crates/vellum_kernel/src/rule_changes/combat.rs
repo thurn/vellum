@@ -33,7 +33,10 @@ pub(super) const fn cast_spells_players_allowed(
     let attackers = matches!(when, When::Never)
         && matches!(
             players,
-            Players::OpponentsWhoAttackedYou | Players::OpponentsWho(_) | Players::DefendingPlayer
+            Players::OpponentsWhoAttackedYou
+                | Players::OpponentsWho(_)
+                | Players::OpponentsControllingMore(_)
+                | Players::DefendingPlayer
         );
     supported_players || named || attackers
 }

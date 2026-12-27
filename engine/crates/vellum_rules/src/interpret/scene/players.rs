@@ -314,6 +314,9 @@ impl<L: Layout> Scene<'_, L> {
             // No card says it of a resolution yet, which would read the same record.
             Players::OpponentsWhoAttackedYou => self.s.attackers_of(self.t, self.you()),
             Players::OpponentsWho(deed) => self.s.opponents_who(self.t, self.you(), deed),
+            Players::OpponentsControllingMore(types) => {
+                crate::continuous::layers::controlling_more(self.s, self.you(), types)
+            }
             Players::Unable => self.registers.unable,
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),

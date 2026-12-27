@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the capabilities that readers of the turn's history need.
 
-use vellum_card::{CardDef, Condition, Filter, Node, Span, Tally};
+use vellum_card::{Amount, CardDef, Condition, Filter, Node, Span, Tally};
 
 use super::{Capabilities, Capability};
 use crate::trackers::{Count, TurnFlag};
@@ -15,6 +15,10 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     }
     if matches!(condition, Condition::CrewedThisTurnBy(_)) {
         return Capability::ReadsCrewerKinds.bit();
+    }
+    // Whether the object that asks was itself cast tells which of the casts is another one.
+    if matches!(condition, Condition::CastAnother(_)) {
+        return Capability::TracksSpellCasts.bit() | Capability::RemembersCast.bit();
     }
     if matches!(condition, Condition::CastSpellOfColor(..)) {
         Capability::SpellColorsCast.bit()
@@ -30,6 +34,18 @@ pub(super) fn facts_of_the_turn(condition: &Condition) -> Capabilities {
         Capability::CombatDamageDealt.bit()
     } else {
         Capabilities::NONE
+    }
+}
+
+/// The filter whose spells `node` counts as they become cast: a tally of them
+/// ([`Tally::SpellsCastMatching`]) or [`Condition::CastAnother`].
+pub(super) fn casts_counted_by(node: Node<'_>) -> Option<&'static Filter> {
+    if let Node::Amount(&Amount::Tally(_, Tally::SpellsCastMatching(filter), _))
+    | Node::Condition(&Condition::CastAnother(filter)) = node
+    {
+        Some(filter)
+    } else {
+        None
     }
 }
 

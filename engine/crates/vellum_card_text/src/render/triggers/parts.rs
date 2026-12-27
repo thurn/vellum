@@ -557,6 +557,7 @@ impl Ctx {
                     | Players::AttackedByThisTurn(_)
                     | Players::OpponentsWhoAttackedYou
                     | Players::OpponentsWho(_)
+                    | Players::OpponentsControllingMore(_)
                     | Players::EachOther(_) => "their",
                 };
                 format!("{whose} {}", zone_name(zone))
@@ -653,6 +654,7 @@ impl Ctx {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)) => (self.player(other), true),
         }
     }

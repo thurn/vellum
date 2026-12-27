@@ -137,3 +137,31 @@ fn a_limit_on_what_an_equipment_can_be_attached_to_names_the_creatures() {
         "This permanent can be attached only to a creature with toughness 4 or greater."
     );
 }
+
+/// Ward of Bones: the bans for further card types are one sentence, and the ban on lands is a
+/// paragraph of its own.
+#[test]
+fn bans_for_further_types_say_that_the_same_is_true() {
+    const fn ban(types: Types, what: Governed) -> RuleChange {
+        RuleChange {
+            players: Players::OpponentsControllingMore(types),
+            what,
+            when: When::Never,
+        }
+    }
+    const fn spells(types: Types) -> RuleChange {
+        ban(types, Governed::CastSpells(Filter::Types(types)))
+    }
+    static FACES: &[Face] = &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
+        Ability::rule_change(&const { spells(Types::CREATURE) }),
+        Ability::rule_change(&const { spells(Types::ARTIFACT) }),
+        Ability::rule_change(&const { spells(Types::ENCHANTMENT) }),
+        Ability::rule_change(&const { ban(Types::LAND, Governed::PlayLands) }),
+    ])];
+    assert_eq!(
+        render(&card("Test", FACES)),
+        "Each opponent who controls more creatures than you can't cast creature spells. The same is \
+         true for artifacts and enchantments.\nEach opponent who controls more lands than you can't \
+         play lands."
+    );
+}

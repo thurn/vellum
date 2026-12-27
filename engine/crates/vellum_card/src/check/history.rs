@@ -45,6 +45,24 @@ impl Scope<'_> {
         self.filters(filters)
     }
 
+    /// The checks of [`Condition::CastAnother`]. The object that asks remembers whether it was cast,
+    /// and by whom, only while it is a spell or enters: a permanent may change controllers later.
+    pub(super) const fn cast_another(self, filter: &Filter) -> Checked {
+        let enters = match self.ability.replacement() {
+            Some(replacement) => matches!(replacement.replaces, Replaced::ThisEnters),
+            None => self.ability.triggers_as_this_enters(),
+        };
+        if !self.casting() && !enters && !matches!(self.ability.kind(), AbilityKind::Spell) {
+            return Err(Malformed::NotYet(
+                "Condition::CastAnother of an object that is neither a spell nor entering",
+            ));
+        }
+        if filter.reads_source_power() {
+            return Err(NEEDS_A_RESOLUTION);
+        }
+        self.history(&Players::You, filter)
+    }
+
     /// The checks of [`Condition::AsCast`], which the table keeps for the ability of a spell
     /// ([`AbilityKind::Spell`]) and reads as the spell becomes cast, when nothing is resolving
     /// and no target is an instruction's yet. The intervening "if" of a permanent's own enters

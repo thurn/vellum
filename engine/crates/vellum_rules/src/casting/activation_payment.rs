@@ -38,9 +38,9 @@ enum ChosenRemoval {
     Return(&'static Chosen),
     Materials(&'static Chosen),
     Counters(CostAction, &'static Chosen),
-    /// Tapped permanents untapped (see CR 701.26b), which a mana ability may tap first, and whether
-    /// the cost also taps the ability's source, which may then be one of them.
-    Untap(&'static Chosen, bool),
+    /// Tapped permanents untapped (see CR 701.26b), which a mana ability may tap first, and what the
+    /// cost does to the ability's source, which decides whether that may be one of them.
+    Untap(&'static Chosen, parts::SourceStatus),
     /// A choice of costs, and the alternative chosen once the ability is announced.
     OneOf(&'static [Cost], Option<u8>),
 }
@@ -203,8 +203,8 @@ impl<L: Layout> ActivationPayment<L> {
             .or_else(|| cost.chosen_return().map(ChosenRemoval::Return))
             .or_else(|| materials.map(ChosenRemoval::Materials))
             .or_else(|| {
-                let taps_source = cost.does(CostAction::Tap);
-                (cost.chosen_untap()).map(|chosen| ChosenRemoval::Untap(chosen, taps_source))
+                let source = parts::SourceStatus::of(cost);
+                (cost.chosen_untap()).map(|chosen| ChosenRemoval::Untap(chosen, source))
             })
             .or_else(|| {
                 cost.parts().iter().find_map(|part| {
@@ -514,9 +514,9 @@ impl<L: Layout> ActivationPayment<L> {
                     let (player, source) = (self.player, self.source.slot);
                     parts::payable_through(s, t, player, source, action, chosen, words)
                 }
-                ChosenRemoval::Untap(chosen, taps_source) => {
+                ChosenRemoval::Untap(chosen, status) => {
                     let (player, source) = (self.player, self.source.slot);
-                    parts::untap_payable(s, t, player, source, chosen, words, taps_source)
+                    parts::untap_payable(s, t, player, source, chosen, words, status)
                 }
                 ChosenRemoval::Materials(chosen) => {
                     parts::materials_payable(s, t, self.player, self.source.slot, chosen, words)

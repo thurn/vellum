@@ -266,7 +266,8 @@ pub(super) fn continues_paragraph(
     ability: &Ability,
     lines: &mut [String],
 ) -> bool {
-    third_rule(ctx, before, ability, lines)
+    ctx.same_ban_is_true(before, ability, lines)
+        || third_rule(ctx, before, ability, lines)
         || after_crew_ban(ctx, before, ability, lines)
         || and_with_haste(ability, lines)
         || ctx.and_others_have_hexproof(ability, lines)

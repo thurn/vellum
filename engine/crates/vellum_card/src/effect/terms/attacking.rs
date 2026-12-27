@@ -86,6 +86,7 @@ impl Defenders {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::GiftRecipient

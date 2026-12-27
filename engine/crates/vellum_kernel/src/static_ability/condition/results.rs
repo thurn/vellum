@@ -106,6 +106,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)

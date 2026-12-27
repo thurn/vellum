@@ -81,7 +81,7 @@ fn keeps_mana(a: &Ability) -> bool {
 }
 
 /// Whether the part of the cost of `a` that untaps chosen permanents, if it has one, is the only
-/// part paid with chosen objects. The permanents it takes may be tapped for mana first, so whether
+/// part paid with chosen objects. {T} and {Q} are about the permanent with the ability. The permanents it takes may be tapped for mana first, so whether
 /// it can be paid is asked after the mana, of that part alone.
 fn one_untap(a: &Ability) -> Result<(), Unpayable> {
     let cost = a.cost();
@@ -97,7 +97,8 @@ fn one_untap(a: &Ability) -> Result<(), Unpayable> {
                 | CostPart::Choose(_)
                 | CostPart::Behold(_)
                 | CostPart::Granter(_)
-        ) || matches!(part, CostPart::This(action) if *action != CostAction::Tap)
+        ) || matches!(part, CostPart::This(action)
+            if !matches!(action, CostAction::Tap | CostAction::Untap))
     });
     match chosen.nth(1) {
         Some(part) => Err(Unpayable::Part(*part)),

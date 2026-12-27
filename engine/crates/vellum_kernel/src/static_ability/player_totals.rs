@@ -48,6 +48,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
+        | Players::OpponentsControllingMore(_)
         | Players::EachOther(_) => s.opponents_of(controller),
     };
     who.in_seat_order()

@@ -662,7 +662,11 @@ impl RuleKind {
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
             }
-            (Governed::PlayLands, When::Never) => for_players(RuleKind::CantPlayLands),
+            (Governed::PlayLands, When::Never) => {
+                super::land_plays::play_lands_players_allowed(rule.players, supported_players)
+                    .then_some(RuleKind::CantPlayLands)
+                    .ok_or(Unchecked::Players)
+            }
             (Governed::PayLifeFromLibrary, When::AsUsual) => for_players(RuleKind::PayLife),
             (Governed::PlayLandsFrom(Zone::Graveyard), When::Never) => {
                 for_players(RuleKind::CantCastFromZone)

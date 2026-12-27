@@ -11,7 +11,7 @@ use crate::state::State;
 
 mod counted;
 
-use counted::{Counted, counted, different_powers, flag_compared};
+use counted::{Counted, counted, different_powers, flag_compared, player_counters};
 
 use super::mentions::{
     mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
@@ -118,6 +118,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
@@ -227,6 +228,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
@@ -326,6 +328,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
@@ -561,6 +564,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)
@@ -659,14 +663,6 @@ fn read_amount<L: Layout>(
         }
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
-}
-
-/// How many counters of `kind` `player` has (see CR 122.1), out of line: few games read them.
-#[cold]
-#[inline(never)]
-fn player_counters<L: Layout>(s: &State<L>, player: crate::ids::Seat, kind: CounterKind) -> i64 {
-    use crate::layout::Number as _;
-    s.player_counters_of(player, kind).to_i64()
 }
 
 /// [`read_amount`] out of line, for the amount inside a sum, so that the compiler can still
@@ -846,6 +842,7 @@ pub fn holds<L: Layout>(
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
         | Condition::CastAnotherOfThisName
+        | Condition::CastAnother(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareNameAtLeast { .. }
         | Condition::ShareCardType(_)

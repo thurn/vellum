@@ -2,8 +2,10 @@
 //!
 //! Implements: none. Reads cost filters for the rules declared by the parent module.
 
+use vellum_kernel::Number as _;
+
 use crate::bitboard::Bitboard;
-use crate::card::{Chosen, CostAction, CostPart, Face, Measure, Purpose, Words};
+use crate::card::{Chosen, Cost, CostAction, CostPart, Face, Measure, Purpose, Words};
 use crate::continuous::rule_change::{cant_be_sacrificed, crew_power};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
@@ -298,10 +300,36 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
     })
 }
 
+/// What a cost that untaps chosen permanents does to the ability's source by its own {T} or {Q}.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::casting) enum SourceStatus {
+    Unchanged,
+    /// {T} taps it, so it may be one of the tapped permanents chosen, since a player pays the
+    /// parts of a cost in any order (see CR 601.2h).
+    Tapped,
+    /// {Q} untaps it, so it can't be untapped again for the other part (see [CR 701.26b]): "Only
+    /// tapped permanents can be untapped."
+    ///
+    /// [CR 701.26b]: https://yawgatog.com/resources/magic-rules/#R70126b
+    Untapped,
+}
+
+impl SourceStatus {
+    pub(in crate::casting) fn of(cost: &Cost) -> Self {
+        if cost.does(CostAction::Tap) {
+            Self::Tapped
+        } else if cost.untaps() {
+            Self::Untapped
+        } else {
+            Self::Unchanged
+        }
+    }
+}
+
 /// Whether `player` can pay the part `chosen` that untaps permanents ([`CostPart::untap_n`]) with
 /// permanents tapped by now (see [CR 118.3]): "A player can't pay a cost without having the
-/// necessary resources to pay it fully." The ability's source `itself` counts too where its cost
-/// `taps_source`, since a player pays the parts of a cost in any order (see CR 601.2h).
+/// necessary resources to pay it fully." What the cost does to the ability's source `itself`
+/// decides whether that is one of them ([`SourceStatus`]).
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 pub(in crate::casting) fn untap_payable<L: Layout>(
@@ -311,13 +339,17 @@ pub(in crate::casting) fn untap_payable<L: Layout>(
     itself: L::Slot,
     chosen: &Chosen,
     words: Words,
-    taps_source: bool,
+    source: SourceStatus,
 ) -> bool {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the card table refuses a cost the engine cannot pay");
     };
     let mut able = candidates_through(s, t, player, itself, CostAction::Untap, chosen, words);
-    if taps_source
+    // A stun counter on it is removed instead (see CR 122.1d), and it stays tapped.
+    if source == SourceStatus::Untapped && s.counters_of(itself, CounterKind::Stun).is_zero() {
+        able.remove(itself);
+    }
+    if source == SourceStatus::Tapped
         && s.permanent_at(itself).is_some()
         && s.controller(itself) == player
         && chosen.filter.matches(s, t, itself, player, &words)

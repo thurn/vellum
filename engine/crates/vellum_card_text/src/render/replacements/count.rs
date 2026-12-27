@@ -150,6 +150,7 @@ impl Ctx {
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

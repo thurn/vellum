@@ -12,7 +12,7 @@ use super::Filter;
 
 /// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single
 /// direct term of a cast trigger's subject filter, of the filter of a search, of the set a
-/// "destroy each" instruction names, or of the kind of spell an offer to cast a card names, or is
+/// "destroy each" instruction names or a player chooses from, or of the kind of spell an offer to cast a card names, or is
 /// the spells that an effect stops players casting ([`Filter::is_mana_value_of_that_spell`]),
 /// whose number is kept as the effect begins. Only the cast-trigger matcher, the search
 /// instructions, the offer of a cast and the resolution's reading of a set evaluate its amount;
@@ -80,7 +80,8 @@ fn stops_that_mana_value(ability: &Ability) -> usize {
 /// or of the permanents it destroys, as "each nonland permanent with mana value equal to the
 /// number of oil counters" on its source, or of the spells it lets a player cast, as "a permanent
 /// spell from your hand with mana value equal to 1 plus the greatest mana value among other
-/// permanents you control".
+/// permanents you control", or of the objects it has a player choose among, as "the creature card
+/// in your graveyard with the greatest power".
 fn instructions_for_amount(ability: &Ability) -> usize {
     let found = Cell::new(0);
     let count = |effect: &Effect| {
@@ -89,6 +90,10 @@ fn instructions_for_amount(ability: &Ability) -> usize {
             | Effect::SearchZones { filter, .. }
             | Effect::Destroy {
                 objects: Objects::All { filter, .. },
+                ..
+            }
+            | Effect::Choose {
+                among: Objects::InZoneOf { filter, .. } | Objects::All { filter, .. },
                 ..
             } = instruction
             {
@@ -114,7 +119,7 @@ fn instructions_for_amount(ability: &Ability) -> usize {
 
 /// Whether `filter` is itself a comparison "equal to" an amount ([`StatValue::Amount`]), as
 /// Chalice of the Void's cast trigger says, which only the cast-trigger matcher, a search, an
-/// offer to cast a card and a destroyed set evaluate.
+/// offer to cast a card, a destroyed set and a choice among objects evaluate.
 const fn equals_amount(filter: &Filter) -> bool {
     matches!(
         filter,
