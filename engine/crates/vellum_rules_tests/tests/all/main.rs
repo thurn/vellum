@@ -312,6 +312,7 @@ mod no_mana_cost;
 mod noncombat_damage_taken;
 mod off_battlefield_static;
 mod omen;
+mod once_a_turn_offers;
 mod once_each_turn;
 mod one_loyalty;
 mod opening_hand;

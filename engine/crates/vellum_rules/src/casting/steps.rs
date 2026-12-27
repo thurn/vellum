@@ -511,6 +511,10 @@ pub(super) fn finish_announcing<L: Layout>(
         if super::targets::costs::priced(t) {
             c.target_life = super::targets::costs::life_added(s, t, &c)?;
         }
+        // Before the costs are paid, which may sacrifice the permanent whose offer it is.
+        if t.can(Capability::KeyedCostRule) {
+            super::legal::granted::use_once_each_turn(s, t, sink, c.player)?;
+        }
         return begin_payment(s, t, sink, c);
     }
     let event = ability_event(top(s));
@@ -542,6 +546,16 @@ pub(super) fn begin_payment<L: Layout>(
     if super::cost_choice::pending(s, t, &c) && !super::cost_choice::settle(s, t, &mut c)? {
         return Ok(());
     }
+    choice_made(s, t, sink, c)
+}
+
+/// [`begin_payment`] once any choice of costs ([`CastStep::CostChoice`]) is made.
+pub(super) fn choice_made<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+) -> Result<(), Full> {
     // An emerge or harmonize cost's permanent is chosen before the total cost is found (see
     // CR 702.119c and see CR 702.180b).
     if t.can(Capability::UsesPermanentToCast) && super::reduced::ask(s, t, &c) {
@@ -699,9 +713,6 @@ pub(super) fn finish<L: Layout>(
     }
     if c.from_graveyard_permission() {
         graveyard::use_permission(s, t, sink, c.player)?;
-    }
-    if t.can(Capability::KeyedCostRule) {
-        super::legal::granted::use_once_each_turn(s, t, sink, c.player)?;
     }
     if State::<L>::KEEPS_COMMAND_ZONE
         && c.from == Zone::Command

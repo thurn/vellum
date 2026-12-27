@@ -18,7 +18,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
+use crate::layout::{Layout, Number as _, Queue, UnsignedNumber as _, index};
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, CastStep, Casting, State, Target};
 use crate::table::{Capability, GameTable};
@@ -164,8 +164,15 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("an X answer");
             };
             s.announce_x(x);
+            if x.is_zero() && super::super::cost_choice::free_cycling(s, t, top(s)).is_some() {
+                c.pay_nothing();
+            }
             super::super::costs::lock_reduction(s, t, &mut c)?;
-            c.step = phyrexian::after_x(s, t, top(s), c.free());
+            c.step = if c.pays_nothing() {
+                CastStep::TargetCount
+            } else {
+                phyrexian::after_x(s, t, top(s), c.free())
+            };
             settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Phyrexian => {

@@ -34,6 +34,7 @@ pub mod scenarios {
 
     const CELEBRANT: &str = Card::CombatCelebrant;
     const WATCHING: &str = Card::AlwaysWatching;
+    const STASIS: &str = Card::Stasis;
 
     pub const SCENARIOS: &[Scenario] = &[
         // With vigilance it attacks in both combats, and an exert question in the second would
@@ -51,6 +52,34 @@ pub mod scenarios {
                 ME.passes(),
                 ME.attacks_with(CELEBRANT),
                 advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(10),
+            ]),
+        // No untap step ends the exert of turn 1, and vigilance keeps the creature untapped.
+        Scenario::new("It is offered exert on a later turn though no untap step came between")
+            .interaction(&[WATCHING, STASIS])
+            .battlefield(P0, &[CELEBRANT, WATCHING])
+            .battlefield(P1, &[STASIS, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(CELEBRANT),
+                ME.yes(),
+                Resolve,
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                THEM.yes(),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(CELEBRANT),
+                ME.yes(),
+                Resolve,
+                advance_to(3, TurnStep::EndOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PostcombatMain),
                 THEM.life(10),
             ]),
     ];

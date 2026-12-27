@@ -28,14 +28,15 @@
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 //! [CR 701.68b]: https://yawgatog.com/resources/magic-rules/#R70168b
 
-use crate::card::{Cost, CostAction, CostPart, Face, ManaCost, Prompt, Purpose, Words};
+use crate::card::{Ability, Cost, CostAction, CostPart, Face, ManaCost, Prompt, Purpose, Words};
+use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, Pending, StackEntry, StackItem, State};
+use crate::state::{CastStep, Casting, Pending, RuleKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::UnsignedNumber as _;
 
@@ -67,6 +68,62 @@ pub(super) fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> &'sta
 /// stack, as its [`Purpose::CostChoice`] question offers them by index; none without one.
 pub fn cost_alternatives<L: Layout>(s: &State<L>, t: &GameTable) -> &'static [Cost] {
     s.stack().last().map_or(&[], |entry| of_entry(t, entry))
+}
+
+/// The alternative at `index` that the [`Purpose::CostChoice`] question about the spell or ability on
+/// top of the stack offers: one of [`cost_alternatives`], or, of a cycling ability that may be
+/// activated for {0}, that and its printed cost.
+pub fn cost_alternative<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    index: u8,
+) -> Option<&'static Cost> {
+    let entry = s.stack().last()?;
+    if let Some(printed) = beside_nothing(s, t, entry) {
+        return [&Cost::NONE, printed].get(usize::from(index)).copied();
+    }
+    of_entry(t, entry).get(usize::from(index))
+}
+
+/// The cycling ability `entry` on the stack, if a permanent now lets its player pay {0} rather than
+/// its cost ([`vellum_card::CostedAbilities::FreeCycling`]). One test in a game with no such card.
+#[inline]
+pub(super) fn free_cycling<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<&'static Ability> {
+    if t.rules_of(RuleKind::AbilityCost).is_empty() {
+        return None;
+    }
+    let StackItem::Activated { of, .. } = entry.item else {
+        return None;
+    };
+    let ability = entry.ability_in(t).filter(|ability| ability.is_cycling())?;
+    let source = of.source.filter(|&source| s.is_current(source))?;
+    rule_change::pays_nothing(s, t, entry.controller(), source.slot, ability).then_some(ability)
+}
+
+/// The printed cost of the cycling ability `entry`, where its player may pay that or {0} and could
+/// want either: "you may pay {0} rather than pay cycling costs" leaves "Cycling—Pay 2 life" and
+/// "Cycling—Sacrifice a land" to be paid. No player prefers to pay mana, so a cost of mana alone
+/// is not asked about, and for one with {X} the choice of X decides it.
+fn beside_nothing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<&'static Cost> {
+    (free_cycling(s, t, entry).map(Ability::cost)).filter(|cost| may_be_preferred(cost))
+}
+
+/// Whether a player offered {0} rather than the cycling cost `cost` is asked which to pay
+/// ([`beside_nothing`]).
+pub(super) fn may_be_preferred(cost: &Cost) -> bool {
+    let discards = |part: &CostPart| *part == CostPart::DISCARD;
+    cost.mana.is_zero()
+        && cost.parts().iter().any(|part| !discards(part))
+        && (cost.parts().iter())
+            .all(|part| discards(part) || matches!(part, CostPart::Life(_) | CostPart::Chosen(..)))
 }
 
 /// The part paid for `part` by the casting `c`: the chosen alternative's own part where `part`
@@ -347,10 +404,10 @@ pub(super) fn least_ability_cost<L: Layout>(
 /// Whether the spell or ability being cast by `c` still has its choice of costs to make.
 #[inline]
 pub(super) fn pending<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
-    t.can(Capability::CostChoices)
-        && c.cost_choice().is_none()
+    c.cost_choice().is_none()
         && !c.pays_nothing()
-        && !of_entry(t, top(s)).is_empty()
+        && (t.can(Capability::CostChoices) && !of_entry(t, top(s)).is_empty()
+            || beside_nothing(s, t, top(s)).is_some())
 }
 
 /// Makes the choice of costs where it has one answer, and otherwise asks it
@@ -364,12 +421,28 @@ pub(super) fn settle<L: Layout>(
 ) -> Result<bool, Full> {
     let options = options(s, t, c)?;
     if let [Opt::Number(only)] = options.as_slice() {
-        c.choose_cost(only.to_u8_saturating());
+        choose(s, t, c, only.to_u8_saturating())?;
         return Ok(true);
     }
     c.step = CastStep::CostChoice;
     s.ask(Pending::Casting(*c));
     Ok(false)
+}
+
+/// Keeps in `c` that the alternative at `index` is paid.
+fn choose<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+    index: u8,
+) -> Result<(), Full> {
+    if beside_nothing(s, t, top(s)).is_none() {
+        c.choose_cost(index);
+    } else if index == 0 {
+        c.pay_nothing();
+        super::costs::lock_reduction(s, t, c)?;
+    }
+    Ok(())
 }
 
 /// The answers to [`CastStep::CostChoice`]: the index of each alternative whose parts the
@@ -388,6 +461,16 @@ fn options<L: Layout>(
     let words = s.entry_words(entry);
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    if let Some(printed) = beside_nothing(s, t, entry) {
+        // The activation was offered as payable for {0}.
+        out.push(Opt::Number(L::Count::from(0)))?;
+        if parts_payable(s, t, c.player, itself, printed, words)
+            && payability.covers(s, t, c, entry, total_cost(s, t, entry, c)?)?
+        {
+            out.push(Opt::Number(L::Count::from(1)))?;
+        }
+        return Ok(out);
+    }
     for (index, cost) in (0u8..).zip(alternatives) {
         if !parts_payable(s, t, c.player, itself, cost, words) {
             continue;
@@ -416,9 +499,12 @@ pub(super) fn decision<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<Decision<L>, Full> {
-    let alternatives = of_entry(t, top(s));
-    let prompt = Prompt::new(Purpose::CostChoice)
-        .most(u16::try_from(alternatives.len()).unwrap_or(u16::MAX));
+    let alternatives = match beside_nothing(s, t, top(s)) {
+        Some(_) => 2,
+        None => of_entry(t, top(s)).len(),
+    };
+    let prompt =
+        Prompt::new(Purpose::CostChoice).most(u16::try_from(alternatives).unwrap_or(u16::MAX));
     Ok(Decision::options(
         c.player,
         DecisionKind::Mode,
@@ -440,6 +526,6 @@ pub(super) fn perform<L: Layout>(
     let Some(Opt::Number(index)) = option else {
         unreachable!("an alternative's index");
     };
-    c.choose_cost(index.to_u8_saturating());
-    super::steps::begin_payment(s, t, sink, c)
+    choose(s, t, &mut c, index.to_u8_saturating())?;
+    super::steps::choice_made(s, t, sink, c)
 }

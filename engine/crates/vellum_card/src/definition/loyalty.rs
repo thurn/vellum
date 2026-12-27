@@ -24,4 +24,15 @@ impl Face {
             ..self
         }
     }
+
+    /// The loyalty a planeswalker enters with once its spell is cast for `x`: X itself where that is
+    /// what is printed, the number printed otherwise, and 0 for a face that prints none.
+    #[must_use]
+    pub const fn starting_loyalty(&self, x: u8) -> u8 {
+        match self.loyalty {
+            Some(loyalty) => loyalty,
+            None if self.loyalty_x => x,
+            None => 0,
+        }
+    }
 }

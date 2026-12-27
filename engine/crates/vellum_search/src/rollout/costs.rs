@@ -23,11 +23,10 @@ impl<L: Layout> Policy<'_, L> {
     /// which the engine offers only where the seat can pay it with the rest of the cost; else
     /// the first offered.
     pub(super) fn cost_choice(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-        let alternatives = vellum_engine::cost_alternatives(self.obs.shown(), self.t);
         pick.choose_fixed(d, |c| match c.option() {
             Some(Opt::Number(n)) => {
-                let only_mana = alternatives
-                    .get(usize::from(n.to_u8_saturating()))
+                let index = n.to_u8_saturating();
+                let only_mana = vellum_engine::cost_alternative(self.obs.shown(), self.t, index)
                     .is_some_and(|cost| cost.parts().is_empty());
                 Some(i32::from(only_mana))
             }

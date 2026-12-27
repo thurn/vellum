@@ -389,6 +389,10 @@ pub(crate) fn by_shape(def: &CardDef, face_value: impl Fn(&Face) -> i16) -> i16 
     }
 }
 
+/// The X that a planeswalker with a printed loyalty of X is valued at while no spell has said it:
+/// the loyalty a planeswalker of middling mana value starts with.
+pub(crate) const USUAL_X: u8 = 3;
+
 /// A value from what the face shows, for cards and tokens the overlay has no value for under
 /// [`Knowledge::Tuned`]: a creature by its stats and evasion, a planeswalker by its loyalty,
 /// anything else by its mana value. The tuned agents' rollouts depend on it, so it stays as
@@ -405,7 +409,7 @@ fn shown(face: &Face) -> i16 {
         };
         4 * stats + 3 * mana_value + flying
     } else if face.types.intersects(Types::PLANESWALKER) {
-        15 * i16::from(face.loyalty.unwrap_or(0))
+        15 * i16::from(face.starting_loyalty(USUAL_X))
     } else if face.types.intersects(Types::LAND) {
         10
     } else {
