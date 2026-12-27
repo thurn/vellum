@@ -43,13 +43,19 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Two Oaths of Gideon each add a loyalty counter")
             .interaction(&[Card::MirrorBox, WALKER])
-            .battlefield(P0, &[OATH, OATH, Card::MirrorBox, PLAINS, PLAINS, PLAINS, PLAINS])
+            .battlefield(
+                P0,
+                &[OATH, OATH, Card::MirrorBox, PLAINS, PLAINS, PLAINS, PLAINS],
+            )
             .hand(P0, &[WALKER])
             .actions(&[ME.casts(WALKER), Resolve, ME.has_loyalty(WALKER, 6)]),
         // CR 616.1: the counters are one sum before an effect that doubles them applies.
         Scenario::new("Doubling Season doubles the loyalty and Oath of Gideon's counter")
             .interaction(&[Card::DoublingSeason, WALKER])
-            .battlefield(P0, &[OATH, Card::DoublingSeason, PLAINS, PLAINS, PLAINS, PLAINS])
+            .battlefield(
+                P0,
+                &[OATH, Card::DoublingSeason, PLAINS, PLAINS, PLAINS, PLAINS],
+            )
             .hand(P0, &[WALKER])
             .actions(&[ME.casts(WALKER), Resolve, ME.has_loyalty(WALKER, 10)]),
         // It is a creature on your turn, so Solemnity stops every counter, loyalty too.
@@ -68,10 +74,7 @@ pub mod scenarios {
         // CR 614.12: the Oath is not on the battlefield yet as the planeswalker enters.
         Scenario::new("Oath of Gideon returning beside a planeswalker adds nothing to it")
             .interaction(&[Card::EerieUltimatum, WALKER])
-            .battlefield(
-                P0,
-                &[PLAINS, PLAINS, SWAMP, SWAMP, SWAMP, FOREST, FOREST],
-            )
+            .battlefield(P0, &[PLAINS, PLAINS, SWAMP, SWAMP, SWAMP, FOREST, FOREST])
             .hand(P0, &[Card::EerieUltimatum])
             .graveyard(P0, &[OATH, WALKER])
             .actions(&[
@@ -90,7 +93,9 @@ pub mod scenarios {
             .interaction(&[Card::GontiLordOfLuxury, WALKER])
             .battlefield(
                 P0,
-                &[OATH, SWAMP, SWAMP, SWAMP, SWAMP, PLAINS, PLAINS, PLAINS, PLAINS],
+                &[
+                    OATH, SWAMP, SWAMP, SWAMP, SWAMP, PLAINS, PLAINS, PLAINS, PLAINS,
+                ],
             )
             .battlefield(P1, &[OATH])
             .hand(P0, &[Card::GontiLordOfLuxury])
