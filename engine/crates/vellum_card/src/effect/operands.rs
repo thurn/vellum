@@ -411,6 +411,7 @@ impl Effect {
             }
             | Effect::ExchangeControl(objects, to)
             | Effect::Fight(objects, to)
+            | Effect::MutualDamage { first: objects, second: to, .. }
             | Effect::BecomeCopy {
                 objects, of: to, ..
             } => Operands {

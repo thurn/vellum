@@ -603,9 +603,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.match_life_lost(lost)?;
                 dealt
             }
-            Effect::Fight(first, second) => {
+            Effect::Fight(..) | Effect::MutualDamage { .. } => {
                 let lost = self.sum_life_lost();
-                let dealt = fight::instruction(self, first, second)?;
+                let dealt = fight::instruction(self, effect)?;
                 self.match_life_lost(lost)?;
                 dealt
             }
@@ -802,6 +802,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

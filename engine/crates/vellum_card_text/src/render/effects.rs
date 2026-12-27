@@ -187,17 +187,7 @@ impl Ctx {
                 )]
             }
             Effect::DealDamageToThemselves(objects) => vec![self.damage_to_themselves(objects)],
-            Effect::Fight(first, second) => {
-                // A target "choose" named is "that creature"; "may have" precedes the verb.
-                let named = self.note_fought(first, second);
-                let second = if named {
-                    "that creature".to_owned()
-                } else {
-                    self.objects(second)
-                };
-                let verb = if self.may { "fight" } else { "fights" };
-                vec![format!("{} {verb} {second}", self.objects(first))]
-            }
+            Effect::Fight(..) | Effect::MutualDamage { .. } => vec![self.fights(effect)],
             Effect::Transform(objects) => vec![self.acts(("transform", "transforms"), objects, "")],
             // "Them" are this object and its partner, which the ability's condition named.
             Effect::Meld(_) => vec![self.meld_text()],

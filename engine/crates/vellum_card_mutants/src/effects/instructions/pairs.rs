@@ -1,7 +1,7 @@
 //! Neighbouring values of the instructions that name two objects, each changed alone: a fight and
 //! an attachment.
 
-use vellum_card::{Effect, Objects};
+use vellum_card::{Effect, Objects, Stat};
 
 use super::super::super::operands::{objects_in, objects_of};
 use super::Kind;
@@ -17,6 +17,38 @@ pub(super) fn fight(first: Objects, second: Objects, add: &mut impl FnMut(Kind, 
             Effect::Fight(first, second),
         );
     }
+}
+
+/// The neighbours of an [`Effect::MutualDamage`].
+pub(super) fn mutual_damage(
+    first: Objects,
+    second: Objects,
+    stat: Stat,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let with = |first, second, stat| Effect::MutualDamage {
+        first,
+        second,
+        stat,
+    };
+    objects_of(first, |first| with(first, second, stat), add);
+    for (name, second) in objects_in(second, &|second| with(first, second, stat)) {
+        add(
+            Kind::EffectObjects,
+            format!("second: {name}"),
+            with(first, second, stat),
+        );
+    }
+    let other = if stat == Stat::Power {
+        Stat::Toughness
+    } else {
+        Stat::Power
+    };
+    add(
+        Kind::EffectObjects,
+        "other stat".to_owned(),
+        with(first, second, other),
+    );
 }
 
 /// The neighbours of an [`Effect::Attach`].

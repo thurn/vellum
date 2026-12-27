@@ -1,9 +1,9 @@
 //! Fight ([`vellum_card::Effect::Fight`]): two creatures deal damage equal to their power to each
-//! other.
+//! other. [`vellum_card::Effect::MutualDamage`] deals the same way without being a fight.
 //!
 //! Implements: CR 701.14
 
-use vellum_card::{Objects, Recipients, Types};
+use vellum_card::{Objects, Recipients, Stat, Types};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -50,9 +50,22 @@ use crate::zones::tokens::stack::split_one;
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    first: Objects,
-    second: Objects,
+    effect: &vellum_card::Effect,
 ) -> Result<Outcome<L>, Full> {
+    // A fight deals power and is heard as one; "each deals damage equal to its [stat] to the
+    // other" is not a fight.
+    let (first, second, stat) = if let vellum_card::Effect::Fight(first, second) = *effect {
+        (first, second, None)
+    } else if let vellum_card::Effect::MutualDamage {
+        first,
+        second,
+        stat,
+    } = *effect
+    {
+        (first, second, Some(stat))
+    } else {
+        return Ok(Outcome::NOTHING);
+    };
     let (Some(a), Some(b)) = (fighter(run, first), fighter(run, second)) else {
         return Ok(Outcome::NOTHING);
     };
@@ -64,7 +77,9 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         (one, split_one(game.state, game.sink, b)?)
     };
-    let power = |slot| run.state().derived(slot).power.to_i64().max(0);
+    let table = run.game().table;
+    let read = stat.unwrap_or(Stat::Power);
+    let power = |slot| run.state().filter_stat(table, slot, read).max(0);
     let mut fought = Bitboard::single(a);
     fought.insert(b);
     let s = run.state();
@@ -117,7 +132,7 @@ pub(crate) fn instruction<L: Layout>(
         prevented.put(run.game())?;
     }
     excess.keep(run);
-    if run.game().table.listens_anywhere().hears(EventKind::Fights) {
+    if stat.is_none() && run.game().table.listens_anywhere().hears(EventKind::Fights) {
         offer_fight(run, fought)?;
     }
     Ok(Outcome {

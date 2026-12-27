@@ -134,7 +134,13 @@ pub const fn unprepare(objects: Objects) -> Effect {
     }
 }
 
-/// [`Effect::PhaseOut`]: "[permanents] phase out".
+/// [`Effect::PhaseOut`]: "[permanents] phase out" ([CR 702.26b]): "If a permanent phases out, its status changes to
+/// “phased out.” Except for rules and effects that specifically mention phased-out
+/// permanents, a phased-out permanent is treated as though it does not exist." Attachments go
+/// too (CR 702.26g), and all phase in as their controller untaps ([CR 502.1]).
+///
+/// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+/// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
 pub const fn phase_out(objects: Objects) -> Effect {
     Effect::PhaseOut(objects)
 }

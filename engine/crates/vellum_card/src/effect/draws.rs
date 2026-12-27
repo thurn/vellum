@@ -147,7 +147,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
-            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::DealDamageToThemselves(_)
+            | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
             | Effect::Exile(_)
             | Effect::Airbend(_)
             | Effect::ExileLinked(_)

@@ -674,6 +674,7 @@ impl Scope<'_> {
             | Effect::DamageTargetAndCreatures { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
+            | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)

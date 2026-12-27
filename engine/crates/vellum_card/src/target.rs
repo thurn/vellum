@@ -778,7 +778,7 @@ impl TargetSpec {
     /// as the ability resolves (see [CR 608.2b]): "Other changes to the game state may cause a
     /// target to no longer be legal; for example, its characteristics may have changed". A
     /// target that has left the battlefield is compared as it last existed there. The load
-    /// check takes [`Quality::CreatureType`] of a fixed number of permanents.
+    /// check says which qualities and counts it takes.
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b

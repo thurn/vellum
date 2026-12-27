@@ -7,6 +7,7 @@
 
 use super::Ctx;
 use super::words::number;
+use crate::Stat;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
 
@@ -80,6 +81,42 @@ impl Ctx {
     pub(super) fn damage_to_themselves(&mut self, objects: Objects) -> String {
         let each = self.each_of(objects);
         format!("{each} deals damage to itself equal to its power")
+    }
+
+    /// "[First] fights [second]", or the two dealing damage to each other without fighting.
+    pub(super) fn fights(&mut self, effect: &Effect) -> String {
+        if let Effect::MutualDamage {
+            first,
+            second,
+            stat,
+        } = *effect
+        {
+            return self.mutual_damage(first, second, stat);
+        }
+        let Effect::Fight(first, second) = *effect else {
+            return String::new();
+        };
+        // A target "choose" named is "that creature"; "may have" precedes the verb.
+        let named = self.note_fought(first, second);
+        let second = if named {
+            "that creature".to_owned()
+        } else {
+            self.objects(second)
+        };
+        let verb = if self.may { "fight" } else { "fights" };
+        format!("{} {verb} {second}", self.objects(first))
+    }
+
+    /// "Choose [first] and [second]. Each of those creatures deals damage equal to its [stat]
+    /// to the other."
+    fn mutual_damage(&mut self, first: Objects, second: Objects, stat: Stat) -> String {
+        let first = self.objects(first);
+        let second = self.objects(second);
+        let stat = stat.name();
+        format!(
+            "choose {first} and {second}. Each of those creatures deals damage equal to its \
+             {stat} to the other"
+        )
     }
 
     /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
