@@ -1137,3 +1137,11 @@ def test_a_pact_upkeep_payment_is_phrasing() -> None:
     oracle = "pay {2}{b}. if you don't, you lose the game."
     rendered = "you lose the game unless you pay {2}{b}."
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+def test_other_than_a_basic_land_card_is_a_card_that_is_not_one() -> None:
+    assert card_words.spoken(
+        "choose target card in a graveyard other than a basic land card."
+    ) == card_words.spoken(
+        "choose target card in a graveyard that isn't a basic land card."
+    )

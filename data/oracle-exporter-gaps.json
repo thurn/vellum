@@ -11701,5 +11701,11 @@
     "card": "Plague of Vermin",
     "scenario": "Each player gets a Rat for each life they paid over every round",
     "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Extirpate",
+    "scenario": "generated 12: cast from hand with filter partners",
+    "gap": "XMage searches the graveyard, the hand and the library with separate questions, where Vellum asks once for the cards of all three, so the exporter has no answer to one of XMage's questions."
   }
 ]

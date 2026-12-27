@@ -665,6 +665,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bwhen(?:ever)? you cycle ~ and when(?:ever)? ~ dies\b",
         "when ~ is cycled or dies",
     ),
+    # "Target card other than a basic land card" is one that isn't a basic land card.
+    (r"\bother than a basic land card\b", "that is not a basic land card"),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
