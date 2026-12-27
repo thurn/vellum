@@ -431,10 +431,23 @@ def test_a_split_card_slug_maps_to_its_card_file(repo: Path) -> None:
     ]
 
 
-def test_every_card_is_listed_without_a_card(repo: Path) -> None:
-    names = [c["check"] for c in adapter.script_checks(repo, [])]
-    assert "script:beta/start/theirs" in names
-    assert len(names) == 4
+@pytest.mark.parametrize("grant", ["1", "4"])
+def test_listing_and_fixture_verification_pass_the_grant(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, grant: str
+) -> None:
+    monkeypatch.setenv("IGNITE_CORES", grant)
+    adapter.binary(repo).write_text(
+        f"import os\nassert os.environ['IGNITE_CORES'] == {grant!r}\n" + CHECKER
+    )
+    assert [c["check"] for c in adapter.script_checks(repo, [])] == [
+        f"script:{card}/start/{seat}"
+        for card in ("alpha", "beta")
+        for seat in ("yours", "theirs")
+    ]
+    results = repo / "results.jsonl"
+    names = [check["check"] for check in adapter.fixture_checks(repo)]
+    adapter.run_script(names, repo, results, adapter.FIXTURE_FAMILY)
+    assert results_of(results) == [{"check": name, "outcome": "pass"} for name in names]
 
 
 def test_only_live_edited_modules_play_in_a_scoped_gate(

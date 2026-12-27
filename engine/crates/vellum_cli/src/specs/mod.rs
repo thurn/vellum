@@ -24,13 +24,12 @@ pub mod script;
 pub mod start;
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use vellum_engine::card::CardDef;
 use vellum_scenario::{Action, Scenario};
 use vellum_session::Seat;
 
-use crate::Catalog;
+use crate::{Catalog, workers};
 
 pub use describe::{Unreached, describe, trace};
 pub use recording::recording;
@@ -154,20 +153,10 @@ pub fn chosen(catalog: &'static Catalog, cards: &[String]) -> Result<Vec<&'stati
     Ok(chosen)
 }
 
-/// Generates each of `specs` not yet generated, on as many threads as the machine has cores.
+/// Generates each of `specs` not yet generated, within the available core grant.
 pub fn generate(specs: &[&Spec]) {
-    let next = AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZero::get)
-        .min(specs.len());
-    std::thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| {
-                while let Some(spec) = specs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    spec.moments();
-                }
-            });
-        }
+    workers::for_each(specs, workers::granted(), |spec| {
+        spec.moments();
     });
 }
 

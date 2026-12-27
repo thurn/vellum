@@ -71,9 +71,8 @@ budget = { landing_seconds = 60, landing_billions = 1800 }
 adapter = "jsonl"
 platforms = "any"
 needs = ["engine-cli", "python-env"]
-# `vellum_cli specs-check --digests` runs card generation on a thread pool sized to the
-# machine (`std::thread::available_parallelism()`). Without `list_cores`, Ignite's scheduler
-# requested only 1 core for a whole listing even though the process runs across multiple cores.
+# Listing plays card moments in parallel. Request four cores for it; the CLI sizes its
+# worker pool to the grant it receives.
 list_cores = 4
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list script"
 # The listing comes from what a built program does, which comments cannot change, so a change

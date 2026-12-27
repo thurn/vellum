@@ -3,6 +3,7 @@
 //! `just gate` at two ladder rungs. Every thread that searches is started with
 //! [`vellum_search::threads::spawn`], with a stack of [`STACK`] bytes.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
 pub use vellum_search::threads::{STACK, spawn};
@@ -24,6 +25,23 @@ pub(crate) fn granted() -> usize {
         .and_then(|path| std::fs::read_to_string(path).ok())
         .and_then(|text| text.trim().parse::<std::num::NonZeroUsize>().ok())
         .map_or_else(cores, |grant| grant.get().min(available))
+}
+
+/// Runs each job once, with at most one worker per granted core.
+pub(crate) fn for_each<T: Sync>(items: &[T], grant: usize, job: impl Fn(&T) + Sync) {
+    let threads = grant.min(items.len());
+    let next = AtomicUsize::new(threads);
+    let (next, job) = (&next, &job);
+    thread::scope(|scope| {
+        for first in &items[..threads] {
+            scope.spawn(move || {
+                job(first);
+                while let Some(item) = items.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    job(item);
+                }
+            });
+        }
+    });
 }
 
 /// How long a thread beyond the grant waits before it reads the grant again.
@@ -79,6 +97,21 @@ mod tests {
     fn a_worker_survives_a_recursion_that_overflows_two_mebibytes() {
         // 8192 frames of more than 1 KiB each need over 8 MiB, far past a 2 MiB stack.
         assert_eq!(run(|| recurse(8192)), 4096);
+    }
+
+    #[test]
+    fn every_job_runs_once_within_the_grant() {
+        for grant in [1, 2] {
+            let jobs: [_; 6] = std::array::from_fn(|_| std::sync::OnceLock::new());
+            for_each(&jobs, grant, |job| {
+                assert!(job.set(thread::current().id()).is_ok());
+            });
+            let workers: std::collections::HashSet<_> = jobs
+                .iter()
+                .map(|job| job.get().expect("each job ran"))
+                .collect();
+            assert_eq!(workers.len(), grant);
+        }
     }
 
     #[test]
