@@ -19,7 +19,7 @@ use super::flight::{FlightGuard, Turn};
 use super::output_locks::OutputLocks;
 use super::pending::Late;
 use super::room::PreparedBuild;
-use super::{BuildManager, NOT_STARTED, Plan, lock, programs, repair};
+use super::{BuildManager, NOT_STARTED, Plan, lock, programs};
 
 /// The outputs of one build, for the launcher that queues its command.
 pub(super) struct Queued<'a, 'g> {
@@ -70,9 +70,7 @@ impl<'a, 'g> Queued<'a, 'g> {
     /// What `run_reserved` and `repair` did to the outputs before the build stood aside, again
     /// for what another command left in them.
     fn make_ready(&self) -> Result<(), BuildResult> {
-        for output in &self.plan.product.outputs {
-            repair::clear_if_suspect(&self.plan.path.join(output));
-        }
+        BuildManager::clear_unfinished(self.plan, self.outputs.borrow().as_ref());
         programs::before_build(self.plan).map_err(|error| {
             let product = &self.plan.request.product;
             self.manager
@@ -108,9 +106,7 @@ impl Yields for Queued<'_, '_> {
         if !matches!(self.guard.take_turn(self.plan), Turn::Ours) {
             return false;
         }
-        let taken = self
-            .manager
-            .try_writer(&self.plan.path, &self.plan.product.outputs);
+        let taken = self.manager.try_plan(self.plan);
         // An error is met again, and reported, by `wait_for_turn`.
         let Ok(Some(locks)) = taken else {
             return false;

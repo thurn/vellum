@@ -3,6 +3,7 @@
 use std::fs::File;
 use std::io;
 use std::path::Path;
+use std::sync::{Mutex, PoisonError};
 
 use super::OpenTree;
 use super::products::Access;
@@ -10,13 +11,44 @@ use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs};
 use crate::server::Context;
 
 pub(crate) struct Products {
+    hold: Mutex<Hold>,
+    _cleanup: File,
+    _programs: programs::Entered,
+}
+
+/// The output directories a command holds, and the record that says so.
+pub(crate) struct Hold {
     // Dropped first, so that no record outlives the locks it describes.
     record: Option<holders::Holding>,
     /// `None` when the command holds nothing a build could wait for.
     held: Option<HeldOutputs>,
-    _cleanup: File,
     outputs: Option<OutputLocks>,
-    _programs: programs::Entered,
+}
+
+/// Whether the command still holds crates that builds could add to once its tests run.
+pub(super) fn holds_crates(hold: &Mutex<Hold>) -> bool {
+    let hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    let how = hold.held.as_ref().map(|held| &held.how);
+    matches!(how, Some(Use::Cargo(_)))
+}
+
+/// Lets builds of other products add to the crates the command shares, because its Cargo has
+/// ended and it only runs test programs from here on. Nothing may delete a crate or replace a
+/// program until the command ends.
+pub(super) fn tests_started(hold: &Mutex<Hold>) {
+    let mut hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    let hold = &mut *hold;
+    let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
+        return;
+    };
+    let Use::Cargo(crates) = &uses.how else {
+        return;
+    };
+    outputs.let_builds_add(crates);
+    uses.how = Use::Kept(crates.clone());
+    if let Some(record) = &mut hold.record {
+        record.update(&uses.directories, &uses.how);
+    }
 }
 
 /// The output directories a command holds.
@@ -36,6 +68,25 @@ pub(super) struct Repairs<'a> {
 }
 
 impl Repairs<'_> {
+    /// The hold of the command about to run, for [`tests_started`].
+    pub(super) fn hold(&self) -> Option<&Mutex<Hold>> {
+        self.products.as_deref().map(|products| &products.hold)
+    }
+
+    /// Before Cargo runs once more for the same products: waits for a build that adds to their
+    /// crates. Cargo would wait for it too, but with cores in hand. `false` when stopped.
+    pub(super) fn ready_for_cargo(&mut self, tree: &OpenTree, family: &str) -> bool {
+        let Some(products) = &mut self.products else {
+            return true;
+        };
+        let stopped = || super::execute::stopped(self.stop) || crate::steps::stop_requested();
+        let held = products.hold_crates_again(&tree.path, family, &stopped);
+        if let Err(error) = &held {
+            eprintln!("ignite: {family} cannot run Cargo again: {error}");
+        }
+        held.is_ok()
+    }
+
     /// Makes sure that no other command reads the directories, so that damaged crates there may
     /// be deleted. `false` when the run was stopped while it waited for one that does.
     pub(super) fn may_clear(&mut self, ctx: &Context, tree: &OpenTree, family: &str) -> bool {
@@ -53,6 +104,39 @@ impl Repairs<'_> {
 }
 
 impl Products {
+    fn hold(&mut self) -> &mut Hold {
+        self.hold.get_mut().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn tests_started(&self) {
+        tests_started(&self.hold);
+    }
+
+    /// Undoes [`tests_started`], after the builds that add to the crates have ended.
+    pub(crate) fn hold_crates_again(
+        &mut self,
+        tree: &Path,
+        family: &str,
+        stopped: &dyn Fn() -> bool,
+    ) -> io::Result<()> {
+        let hold = self.hold();
+        let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
+            return Ok(());
+        };
+        let Use::Kept(crates) = &uses.how else {
+            return Ok(());
+        };
+        let how = Use::Read;
+        let again = hold_outputs_saying(tree, Some(crates), &how, family, &|| None, stopped)?;
+        outputs.join(again);
+        uses.how = Use::Cargo(crates.clone());
+        if let Some(record) = &mut hold.record {
+            record.update(&uses.directories, &uses.how);
+        }
+        Ok(())
+    }
+
     /// Makes a Cargo command that shares a directory of compiled crates hold it alone, so that
     /// it may delete damaged crates there. It gives up what it holds first, so two commands that
     /// ask at once cannot wait for each other.
@@ -63,18 +147,19 @@ impl Products {
         files: &dyn Fn() -> Option<String>,
         stopped: &dyn Fn() -> bool,
     ) -> io::Result<()> {
-        let Some(held) = &mut self.held else {
+        let hold = self.hold();
+        let Some(uses) = &mut hold.held else {
             return Ok(());
         };
-        if matches!(held.how, Use::Read | Use::Replace) {
+        if matches!(uses.how, Use::Read | Use::Replace) {
             return Ok(());
         }
-        held.how = Use::Replace;
-        let all = held.directories.clone();
-        self.record = None;
-        self.outputs = None;
+        uses.how = Use::Replace;
+        let all = uses.directories.clone();
+        hold.record = None;
+        hold.outputs = None;
         let how = Use::Replace;
-        self.outputs = Some(hold_outputs_saying(
+        hold.outputs = Some(hold_outputs_saying(
             tree,
             Some(&all),
             &how,
@@ -94,16 +179,15 @@ impl Products {
         family: &str,
         files: impl FnOnce() -> Option<String>,
     ) {
-        if let Some(held) = &self.held {
-            self.record = holders::record(
-                tree,
-                family,
-                &held.directories,
-                &held.how,
-                held.alone,
-                files,
-            );
-        }
+        let hold = self.hold();
+        // A command that holds no directory still keeps a cleanup of the tree waiting.
+        let (directories, how, alone) = hold
+            .held
+            .as_ref()
+            .map_or((&[][..], &Use::Read, false), |held| {
+                (held.directories.as_slice(), &held.how, held.alone)
+            });
+        hold.record = holders::record(tree, family, directories, how, alone, files);
     }
 }
 
@@ -223,10 +307,12 @@ pub(super) fn hold_build_products<E>(
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
             return Ok(Some(Products {
-                record: None,
-                held: taken.held,
+                hold: Mutex::new(Hold {
+                    record: None,
+                    held: taken.held,
+                    outputs: taken.outputs,
+                }),
                 _cleanup: lock,
-                outputs: taken.outputs,
                 _programs: programs::enter(taken.snapshots),
             }));
         }

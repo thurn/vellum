@@ -11,6 +11,7 @@ use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::holds::{Products, hold_build_products};
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
+use crate::build::shared_crates;
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -412,7 +413,12 @@ impl Checks {
         } else if nextest {
             Access::Cargo {
                 directories: self.declared(needed.iter().flat_map(|p| &p.outputs)),
-                crates: shared_crates(&needed),
+                crates: shared_crates(
+                    &needed
+                        .iter()
+                        .map(|p| p.outputs.as_slice())
+                        .collect::<Vec<_>>(),
+                ),
             }
         } else if needed.is_empty() {
             Access::Other
@@ -447,30 +453,6 @@ impl Checks {
             .cloned()
             .collect()
     }
-}
-
-/// The directories of compiled crates that a Cargo command using `needed` shares with commands of
-/// other products while it compiles nothing.
-///
-/// Only the first directory of a product with others qualifies. The command still holds the
-/// others alone, so no two commands of one product run at once. Without that, sources edited
-/// while the second waited for cores would make its Cargo replace the test programs that the
-/// first was still running.
-fn shared_crates(needed: &[&ignite_core::manifest::Product]) -> Vec<String> {
-    let mut crates: Vec<String> = Vec::new();
-    for product in needed {
-        let [first, _, ..] = product.outputs.as_slice() else {
-            continue;
-        };
-        let own = |p: &&ignite_core::manifest::Product| {
-            let mut own = p.outputs.iter().skip(usize::from(p.outputs.len() > 1));
-            own.any(|output| crate::build::outputs_overlap(output, first))
-        };
-        if !crates.contains(first) && !needed.iter().any(own) {
-            crates.push(first.clone());
-        }
-    }
-    crates
 }
 
 /// Whether `pending` can run now without compiling anything: every product `family` needs is
@@ -554,11 +536,8 @@ impl Checks {
 /// whose crates are another product's artifacts, leaves nothing to share.
 #[test]
 fn only_a_directory_of_crates_beside_other_artifacts_is_shared() {
-    let product = |outputs: &[&str]| {
-        let text = format!("[product.p]\nbuild = \"b\"\ninputs = [\"src\"]\noutputs = {outputs:?}");
-        let files = [(PathBuf::from("checks/test.toml"), text)];
-        let mut manifest = ignite_core::manifest::Manifest::from_files(&files).unwrap();
-        manifest.products.remove("p").unwrap()
+    let product = |outputs: &[&str]| -> Vec<String> {
+        outputs.iter().map(|output| (*output).to_owned()).collect()
     };
     let engine = product(&["target", "engine/target/debug"]);
     let programs = product(&["target", "engine/target/release"]);

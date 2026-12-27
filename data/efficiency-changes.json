@@ -4640,5 +4640,10 @@
     "label": "Full release trains share each CPU reservation across check families so helpers and the verifier can start independent batches together.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's `nextest` command stops holding the shared directory of compiled crates once its first test has run, so a build of another product no longer waits for the whole test run. The client's build used to wait for the engine's tests: from 8:33 PM Pacific on December 26, 2026 one landing waited 72 minutes beside its own two `rust` runs of 36 and 30 minutes. Judge it by the `wait` records of family `land:outputs-in-use` in `ignite_records`.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

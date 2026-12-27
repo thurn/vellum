@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
@@ -15,6 +16,7 @@ use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::traits::{CommandSpec, Error, Reserve, RunResult};
 
 use super::flaky::{self, FirstTry};
+use super::holds::Hold;
 use super::keying::moved_inputs;
 use super::units::CompileSpan;
 use crate::build::repair;
@@ -553,7 +555,7 @@ impl Checks {
     ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
         if family.adapter != Adapter::Nextest {
             let (reported, output, record) =
-                self.run_family_once(ctx, tree, name, family, checks, options);
+                self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
             let targets = self.target_dirs(tree, family);
             if !repairs.done
                 && !reported.iter().any(Reported::build_failed)
@@ -562,10 +564,13 @@ impl Checks {
                 repairs.done = true;
                 run.spend(name, &output.usage);
                 let (reported, output, record) =
-                    self.run_family_once(ctx, tree, name, family, checks, options);
+                    self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
                 return Some((reported, output, record, false));
             }
             return Some((reported, output, record, false));
+        }
+        if !repairs.ready_for_cargo(tree, name) {
+            return None;
         }
         let targets = self.target_dirs(tree, family);
         if targets.iter().any(|target| repair::is_suspect(target)) {
@@ -577,7 +582,7 @@ impl Checks {
             }
         }
         let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options);
+            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
         if repair::mark_if_ended(&output, &targets) {
             return Some((reported, output, record, false));
         }
@@ -603,7 +608,7 @@ impl Checks {
             failure.crates.join(", ")
         );
         let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options);
+            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
         let ended = repair::mark_if_ended(&output, &targets);
         let unbuilt = !ended && build_failure(&reported, &output).is_some();
         Some((reported, output, record, unbuilt))
@@ -612,6 +617,7 @@ impl Checks {
     /// Runs the family's `run` command once for `checks` and reads what it reported, with the
     /// ID the hub gave the run's record if it took it. Callers use `run_family` (`split.rs`),
     /// which splits a run that one command line cannot hold.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run_family_once(
         &self,
         ctx: &Context,
@@ -620,6 +626,7 @@ impl Checks {
         family: &Family,
         checks: &[Keyed],
         options: &RunOptions,
+        hold: Option<&Mutex<Hold>>,
     ) -> (Vec<Reported>, RunResult, Option<RecordId>) {
         let _running = crate::steps::during(format!("running {} checks of {name}", checks.len()));
         let journal = self.journal(ctx, name, checks);
@@ -640,8 +647,9 @@ impl Checks {
                 if let Some(path) = tree.signals.path(name) {
                     env.push(("IGNITE_STAGE_HISTORY".to_owned(), path));
                 }
-                let (result, record, _, _) = self
-                    .launch_recorded(ctx, tree, name, family, RUN, args, &tree.path, env, options);
+                let (result, record, _, _) = self.launch_recorded(
+                    ctx, tree, name, family, RUN, args, &tree.path, env, options, None,
+                );
                 let text = fs::read_to_string(&file).unwrap_or_default();
                 if journal.is_none() {
                     let _ = fs::remove_file(&file);
@@ -674,8 +682,8 @@ impl Checks {
                     env.push((super::run_reads::READS_ENV.to_owned(), path_text(dir)));
                 }
                 let cwd = self.nextest_dir(tree, family);
-                let (result, record, _, tests) =
-                    self.launch_recorded(ctx, tree, name, family, RUN, args, &cwd, env, options);
+                let (result, record, _, tests) = self
+                    .launch_recorded(ctx, tree, name, family, RUN, args, &cwd, env, options, hold);
                 let mut reported = nextest_reported(&result, checks);
                 // Each test ran in a process of its own, so its check is charged what that
                 // process cost rather than an equal share of the whole command.
@@ -711,13 +719,15 @@ impl Checks {
         env: Vec<(String, String)>,
         options: &RunOptions,
     ) -> (RunResult, Option<CompileSpan>) {
-        let (result, _, span, _) =
-            self.launch_recorded(ctx, tree, name, family, command, args, cwd, env, options);
+        let (result, _, span, _) = self.launch_recorded(
+            ctx, tree, name, family, command, args, cwd, env, options, None,
+        );
         (result, span)
     }
 
     /// [`Checks::launch`], with the ID the hub gave the command's record, if it took it, and
-    /// when the command's first compile started and its last one ended.
+    /// when the command's first compile started and its last one ended. `hold` is narrowed once
+    /// the command's tests start.
     #[allow(clippy::too_many_arguments)]
     fn launch_recorded(
         &self,
@@ -730,6 +740,7 @@ impl Checks {
         cwd: &Path,
         mut env: Vec<(String, String)>,
         options: &RunOptions,
+        hold: Option<&Mutex<Hold>>,
     ) -> (
         RunResult,
         Option<RecordId>,
@@ -769,7 +780,7 @@ impl Checks {
             },
         };
         let result = if command == RUN {
-            self.run_watched(ctx, &spec, name)
+            self.run_watched(ctx, &spec, name, hold)
         } else {
             ctx.launcher.run(&spec)
         };

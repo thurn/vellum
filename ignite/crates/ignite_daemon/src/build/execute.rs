@@ -374,17 +374,15 @@ impl BuildManager {
                     // Observe the actual package selection, including a combined build and
                     // any separate retry after it fails, while we own the output directories.
                     let programs = self.test_programs(plan);
-                    let outcome = {
-                        let outputs = alone.then_some(&mut writer);
-                        self.run(
-                            plan,
-                            &guard,
-                            &mut prepared,
-                            outputs,
-                            late.as_ref().filter(|_| alone),
-                            cancelled,
-                        )
-                    };
+                    let outcome = self.run(
+                        plan,
+                        &guard,
+                        &mut prepared,
+                        &mut writer,
+                        alone,
+                        late.as_ref().filter(|_| alone),
+                        cancelled,
+                    );
                     if matches!(outcome.0, BuildResult::Built { .. }) {
                         self.publish_test_programs(programs);
                         package_build = self.package_build(plan);

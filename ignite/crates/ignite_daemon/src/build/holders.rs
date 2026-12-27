@@ -13,7 +13,6 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs::{self, File};
-use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -49,13 +48,47 @@ struct Record {
     replaces: Vec<String>,
     /// Whether the whole tree is held alone.
     alone: bool,
+    /// Whether this is a build, which writes the directories.
+    #[serde(default)]
+    builds: bool,
+}
+
+impl Record {
+    fn hold(&mut self, directories: &[String], how: &Use) {
+        let locks = how.locks(directories);
+        self.directories = locks.keys().cloned().collect();
+        self.replaces = locks
+            .into_iter()
+            .filter_map(|(name, exclusive)| exclusive.then_some(name))
+            .collect();
+    }
+
+    fn name(&self) -> String {
+        format!("{} {} ({})", self.verb, self.handle, self.what)
+    }
 }
 
 /// A record that stands until this is dropped.
 pub(crate) struct Holding {
     record: PathBuf,
     lock: PathBuf,
+    entry: Record,
     _held: File,
+}
+
+impl Holding {
+    fn write(&self) -> std::io::Result<()> {
+        // A reader sees the old record or the new one, never half of one.
+        let new = self.record.with_extension("new");
+        fs::write(&new, serde_json::to_vec(&self.entry)?)?;
+        fs::rename(new, &self.record)
+    }
+
+    /// Records that the command now uses `directories` as `how` says.
+    pub(crate) fn update(&mut self, directories: &[String], how: &Use) {
+        self.entry.hold(directories, how);
+        let _ = self.write();
+    }
 }
 
 impl Drop for Holding {
@@ -79,26 +112,46 @@ pub(crate) fn record(
     alone: bool,
     tree_id: impl FnOnce() -> Option<String>,
 ) -> Option<Holding> {
+    write_record(tree, what, directories, how, (alone, false), tree_id)
+}
+
+/// Records that the calling thread's command builds `product` into `outputs` of `tree`.
+pub(super) fn record_build(
+    tree: &Path,
+    product: &str,
+    outputs: &[String],
+    how: &Use,
+) -> Option<Holding> {
+    let what = format!("the build of {product}");
+    write_record(tree, &what, outputs, how, (false, true), || None)
+}
+
+fn write_record(
+    tree: &Path,
+    what: &str,
+    directories: &[String],
+    how: &Use,
+    (alone, builds): (bool, bool),
+    tree_id: impl FnOnce() -> Option<String>,
+) -> Option<Holding> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let activity = steps::current()?;
     let steps::Kind::Verb(verb) = activity.kind() else {
         return None;
     };
-    let locks = how.locks(directories);
-    let entry = Record {
+    let mut entry = Record {
         handle: activity.handle()?.to_string(),
         session: activity.work().session?.to_string(),
         verb: verb.clone(),
         what: what.to_owned(),
         started_ms: activity.timing().0.millis(),
         tree_id: tree_id(),
-        directories: locks.keys().cloned().collect(),
-        replaces: locks
-            .into_iter()
-            .filter_map(|(name, exclusive)| exclusive.then_some(name))
-            .collect(),
+        directories: Vec::new(),
+        replaces: Vec::new(),
         alone,
+        builds,
     };
+    entry.hold(directories, how);
     let name = format!(
         "{}{}-{}",
         prefix(tree)?,
@@ -112,11 +165,30 @@ pub(crate) fn record(
     let holding = Holding {
         record,
         lock,
+        entry,
         _held: held,
     };
-    let mut file = File::create(&holding.record).ok()?;
-    file.write_all(&serde_json::to_vec(&entry).ok()?).ok()?;
+    holding.write().ok()?;
     Some(holding)
+}
+
+/// The commands that use `tree` for its outputs, such as `land L-1 (rust)`, joined by `and`.
+/// A cleanup of the tree waits for all of them. `None` when none left a record. The calling
+/// thread's own build is left out, because it may be what asks for the cleanup.
+pub(crate) fn users(tree: &Path) -> Option<String> {
+    let me = steps::current().and_then(|activity| activity.handle());
+    let me = me.map(|handle| handle.to_string());
+    let mut users = records(tree);
+    users.retain(|record| !(record.builds && Some(&record.handle) == me.as_ref()));
+    let names = names(&users);
+    (!names.is_empty()).then(|| names.join(" and "))
+}
+
+fn names(records: &[Record]) -> Vec<String> {
+    let mut names: Vec<_> = records.iter().map(Record::name).collect();
+    names.sort();
+    names.dedup();
+    names
 }
 
 /// The live records of `tree`, removing those whose process has gone.
@@ -158,6 +230,7 @@ struct Blocker {
     started_ms: i64,
     tree_id: Option<String>,
     alone: bool,
+    builds: bool,
 }
 
 /// A landing can wait on another family in its own verb. Include it in the timing
@@ -168,7 +241,7 @@ fn blockers(tree: &Path, directories: Option<&[String]>, how: &Use) -> Vec<Recor
         .into_iter()
         .filter(|record| {
             record.alone
-                || wanted.as_ref().is_none_or(|w| {
+                || wanted.as_ref().map_or(!record.directories.is_empty(), |w| {
                     let mut held = record.directories.iter();
                     held.any(|d| {
                         w.get(d)
@@ -198,6 +271,7 @@ fn own_blockers(records: Vec<Record>) -> BTreeMap<String, Blocker> {
             started_ms: record.started_ms,
             tree_id: record.tree_id,
             alone: record.alone,
+            builds: record.builds,
         });
         if !blocker.what.contains(&record.what) {
             blocker.what.push(record.what);
@@ -220,16 +294,16 @@ fn text(blockers: &BTreeMap<String, Blocker>, files: Option<&str>, now: Timestam
             )
         })
         .collect();
+    let builds = blockers.values().any(|b| b.builds);
     let holds = match (blockers.len(), blockers.values().any(|b| b.alone)) {
-        (1, false) => "which reads",
-        (1, true) => "which holds",
-        (_, false) => "which read",
-        (_, true) => "which hold",
+        (1, _) if builds => "which holds the outputs this command uses",
+        (_, _) if builds => "which hold the outputs this command uses",
+        (1, false) => "which reads the outputs this build replaces",
+        (1, true) => "which holds the outputs this build replaces",
+        (_, false) => "which read the outputs this build replaces",
+        (_, true) => "which hold the outputs this build replaces",
     };
-    let mut text = format!(
-        "{}, {holds} the outputs this build replaces",
-        named.join(" and ")
-    );
+    let mut text = format!("{}, {holds}", named.join(" and "));
     for (handle, blocker) in blockers {
         let old = blocker.tree_id.as_deref();
         if old.zip(files).is_some_and(|(old, now)| old != now) {
@@ -285,12 +359,7 @@ impl<'a> OutputsWait<'a> {
         }
         self.looked = Some(Instant::now());
         let records = blockers(self.tree, self.directories, &self.how);
-        let mut names: Vec<_> = records
-            .iter()
-            .map(|r| format!("{} {} ({})", r.verb, r.handle, r.what))
-            .collect();
-        names.sort();
-        names.dedup();
+        let names = names(&records);
         if self.shown.as_ref().is_some_and(|(old, _)| *old == names) {
             return;
         }

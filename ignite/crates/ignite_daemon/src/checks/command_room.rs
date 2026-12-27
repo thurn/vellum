@@ -26,6 +26,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::manifest::Family;
 use ignite_core::traits::{CommandSpec, Error, Result, RunResult};
 
+use super::holds::{self, Hold};
 use super::{CheckRun, Checks, OpenTree};
 use crate::build::{DiskRoom, NativeRoom, outputs_overlap};
 use crate::server::Context;
@@ -384,14 +385,31 @@ impl Checks {
         room.admit(&tree.id, name, compiles, &required_outputs, stopped)
     }
 
-    /// Runs a family's `run` command, ending it when the disk is nearly full.
-    pub(super) fn run_watched(&self, ctx: &Context, spec: &CommandSpec, family: &str) -> RunResult {
-        match self.command_room.get() {
-            Some(room) => ctx
-                .launcher
-                .run_until(spec, &|| room.must_stop(spec.tree.as_ref(), family)),
-            None => ctx.launcher.run(spec),
+    /// Runs a family's `run` command, ending it when the disk is nearly full. Once a test
+    /// process has ended, Cargo has too, and builds may add to the crates of `hold`.
+    pub(super) fn run_watched(
+        &self,
+        ctx: &Context,
+        spec: &CommandSpec,
+        family: &str,
+        hold: Option<&Mutex<Hold>>,
+    ) -> RunResult {
+        let room = self.command_room.get();
+        let narrows = hold
+            .filter(|hold| holds::holds_crates(hold))
+            .zip(super::units::env_units_file(&spec.env));
+        if room.is_none() && narrows.is_none() {
+            return ctx.launcher.run(spec);
         }
+        ctx.launcher.run_until(spec, &|| {
+            if let Some((hold, units)) = &narrows
+                && holds::holds_crates(hold)
+                && super::units::ran_a_test(units)
+            {
+                holds::tests_started(hold);
+            }
+            room.is_some_and(|room| room.must_stop(spec.tree.as_ref(), family))
+        })
     }
 
     /// Whether `output` is of a command that did not end well while the disk was full. What it

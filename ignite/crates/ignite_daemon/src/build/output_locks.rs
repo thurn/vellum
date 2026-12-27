@@ -10,6 +10,14 @@
 //! One lock for the tree made a build of the client wait for every command that read the
 //! engine's programs. On release train 32 (December 23) the client's build waited three
 //! minutes for the listing of the `oracle` checks, which reads nothing the client builds.
+//!
+//! A directory of compiled crates that several products share has a second lock, `kept`. A build
+//! that takes the first alone may add crates there, and one that also takes the second alone may
+//! delete them. A landing's test command holds both until its tests start, and then only `kept`.
+//! Cargo names each compiled file after its package, profile and features, and a landing's files
+//! do not change, so a build of another product leaves the test programs as they are. A build of
+//! the same product replaces its other directories, which the command holds to the end. Before
+//! this lock, the client's build waited for the last of the engine's tests, long after Cargo.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions, TryLockError};
@@ -19,10 +27,10 @@ use std::sync::{Arc, PoisonError, Weak};
 
 use ignite_core::traits::BuildResult;
 
-use super::execute::record_output_wait;
+use super::execute::{outputs_overlap, record_output_wait};
 use super::flight::{FlightGuard, STOP_RECHECK, Turn};
 use super::room::PreparedBuild;
-use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock};
+use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock, repair};
 
 /// How a command uses the output directories it names.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -33,34 +41,118 @@ pub(crate) enum Use {
     ReplaceBut(Vec<String>),
     /// Reads current outputs on a landing, sharing only the named crates with other Cargo runs.
     Cargo(Vec<String>),
+    /// [`Use::Cargo`] once Cargo has ended and only test programs run: builds of other products
+    /// may add to the named crates, but nothing may delete there.
+    Kept(Vec<String>),
+    /// A build that adds to these directories of crates and replaces the others it names.
+    AddTo(Vec<String>),
+}
+
+/// The second lock of the directory whose lock is `name`, which keeps its files from deletion.
+fn kept(name: &str) -> String {
+    format!(".kept{name}")
 }
 
 impl Use {
+    /// How a build that writes `outputs` of `tree` uses them. It clears what an earlier build
+    /// left unfinished first, and has to keep every reader out for that.
+    pub(super) fn build(tree: &Path, outputs: &[String]) -> Self {
+        let crates = shared_crates(&[outputs]);
+        let suspect = |output: &String| repair::is_suspect(&tree.join(output));
+        if crates.is_empty() || outputs.iter().any(suspect) {
+            Self::Replace
+        } else {
+            Self::AddTo(crates)
+        }
+    }
+
     /// Each lock name and whether it is exclusive. A landing's current Cargo command
     /// can run beside live readers. Keep Cargo commands of the same profile serialized
     /// on a separate lock. Directory suffixes contain no dots after the leading one.
     pub(super) fn locks(&self, directories: &[String]) -> BTreeMap<String, bool> {
         let shared = match self {
             Self::Read | Self::Replace => BTreeSet::new(),
-            Self::ReplaceBut(shared) | Self::Cargo(shared) => suffixes(shared),
+            Self::ReplaceBut(shared)
+            | Self::Cargo(shared)
+            | Self::Kept(shared)
+            | Self::AddTo(shared) => suffixes(shared),
         };
         let mut locks = BTreeMap::new();
         for name in suffixes(directories) {
             let own = !shared.contains(&name);
-            if own && matches!(self, Self::Cargo(_)) {
-                locks.insert(format!(".cargo{name}"), true);
+            match self {
+                Self::Kept(_) if !own => {
+                    locks.insert(kept(&name), false);
+                    continue;
+                }
+                Self::Cargo(_) if !own => {
+                    locks.insert(kept(&name), false);
+                }
+                Self::Cargo(_) | Self::Kept(_) => {
+                    locks.insert(format!(".cargo{name}"), true);
+                }
+                Self::Replace | Self::ReplaceBut(_) | Self::AddTo(_) if own => {
+                    locks.insert(kept(&name), true);
+                }
+                _ => {}
             }
-            let exclusive = *self == Self::Replace || (own && matches!(self, Self::ReplaceBut(_)));
+            let exclusive = match self {
+                Self::Replace | Self::AddTo(_) => true,
+                Self::ReplaceBut(_) => own,
+                Self::Read | Self::Cargo(_) | Self::Kept(_) => false,
+            };
             locks.insert(name, exclusive);
         }
         locks
     }
 }
 
+/// The directories of compiled crates that a Cargo command using products with these `outputs`
+/// shares with commands of other products while it compiles nothing.
+///
+/// Only the first directory of a product with others qualifies. The command still holds the
+/// others alone, so no two commands of one product run at once. Without that, sources edited
+/// while the second waited for cores would make its Cargo replace the test programs that the
+/// first was still running.
+pub(crate) fn shared_crates(outputs: &[&[String]]) -> Vec<String> {
+    let mut crates: Vec<String> = Vec::new();
+    for product in outputs {
+        let [first, _, ..] = product else {
+            continue;
+        };
+        let own = |outputs: &&[String]| {
+            let mut own = outputs.iter().skip(usize::from(outputs.len() > 1));
+            own.any(|output| outputs_overlap(output, first))
+        };
+        if !crates.contains(first) && !outputs.iter().any(own) {
+            crates.push(first.clone());
+        }
+    }
+    crates
+}
+
 /// The locks a command holds while it uses a tree's outputs, freed when dropped.
 pub(crate) struct OutputLocks {
+    // Dropped first, so that no record outlives the locks it describes.
+    record: Option<holders::Holding>,
     _tree: File,
-    _directories: Vec<Arc<File>>,
+    directories: BTreeMap<String, Arc<File>>,
+    /// Whether nothing else uses the directories, so that files there may be deleted.
+    alone: bool,
+}
+
+impl OutputLocks {
+    /// Lets builds add to `crates`, whose files stay kept.
+    pub(crate) fn let_builds_add(&mut self, crates: &[String]) {
+        for name in suffixes(crates) {
+            self.directories.remove(&name);
+        }
+    }
+
+    /// Holds what `other` holds too.
+    pub(crate) fn join(&mut self, other: Self) {
+        self.directories.extend(other.directories);
+    }
 }
 
 fn open(tree: &Path, suffix: &str) -> io::Result<File> {
@@ -126,7 +218,7 @@ pub(crate) fn try_outputs(
     if !taken(locked)? {
         return Ok(None);
     }
-    let mut held = Vec::new();
+    let mut held = BTreeMap::new();
     for (suffix, exclusive) in how.locks(directories.unwrap_or_default()) {
         let file = open(tree, &suffix)?;
         let locked = if exclusive {
@@ -137,11 +229,13 @@ pub(crate) fn try_outputs(
         if !taken(locked)? {
             return Ok(None);
         }
-        held.push(Arc::new(file));
+        held.insert(suffix, Arc::new(file));
     }
     Ok(Some(OutputLocks {
+        record: None,
         _tree: whole,
-        _directories: held,
+        directories: held,
+        alone: directories.is_none() || *how == Use::Replace,
     }))
 }
 
@@ -165,18 +259,16 @@ pub(crate) fn hold_outputs_saying(
         if let Some(locks) = try_outputs(tree, directories, how)? {
             return Ok(locks);
         }
-        if *how != Use::Read {
-            wait.get_or_insert_with(|| {
-                holders::OutputsWait::new(
-                    tree,
-                    directories,
-                    how.clone(),
-                    format!("published products in use before {product}"),
-                    files,
-                )
-            })
-            .still_waiting(product);
-        }
+        wait.get_or_insert_with(|| {
+            holders::OutputsWait::new(
+                tree,
+                directories,
+                how.clone(),
+                format!("published products in use before {product}"),
+                files,
+            )
+        })
+        .still_waiting(product);
         std::thread::sleep(STOP_RECHECK);
     }
 }
@@ -205,11 +297,12 @@ impl BuildManager {
         let mut state = lock(&self.state);
         let writers = &mut state.pending.writers;
         writers.retain(|_, entry| entry.strong_count() > 0);
-        let mut held = Vec::new();
-        for suffix in suffixes(outputs) {
+        let how = Use::build(path, outputs);
+        let mut held = BTreeMap::new();
+        for suffix in how.locks(outputs).into_keys() {
             let name = lock_path(path, &suffix)?;
             if let Some(existing) = writers.get(&name).and_then(Weak::upgrade) {
-                held.push(existing);
+                held.insert(suffix, existing);
                 continue;
             }
             let file = open(path, &suffix)?;
@@ -218,12 +311,75 @@ impl BuildManager {
             }
             let file = Arc::new(file);
             writers.insert(name, Arc::downgrade(&file));
-            held.push(file);
+            held.insert(suffix, file);
         }
         Ok(Some(OutputLocks {
+            record: None,
             _tree: whole,
-            _directories: held,
+            directories: held,
+            alone: how == Use::Replace,
         }))
+    }
+
+    /// [`Self::try_writer`] for the build of `plan`, which a command that waits for the
+    /// outputs can then name.
+    pub(super) fn try_plan(&self, plan: &Plan) -> io::Result<Option<OutputLocks>> {
+        let outputs = &plan.product.outputs;
+        let mut locks = self.try_writer(&plan.path, outputs)?;
+        if let Some(locks) = &mut locks {
+            locks.record = holders::record_build(
+                &plan.path,
+                &plan.request.product,
+                outputs,
+                &Use::build(&plan.path, outputs),
+            );
+        }
+        Ok(locks)
+    }
+
+    /// Clears what an earlier build left unfinished in the outputs of `plan`, unless commands
+    /// may be reading them. The mark then stays for a build that has them alone.
+    pub(super) fn clear_unfinished(plan: &Plan, outputs: Option<&OutputLocks>) {
+        if outputs.is_none_or(|locks| locks.alone) {
+            for output in &plan.product.outputs {
+                repair::clear_if_suspect(&plan.path.join(output));
+            }
+        }
+    }
+
+    /// Makes the build of `plan`, which added to a directory of crates, hold its outputs alone,
+    /// so that it may delete damaged crates there. It gives the outputs up before it waits, so
+    /// a test command that needs Cargo again gets its turn. The flight keeps other builds out.
+    pub(super) fn hold_alone(
+        &self,
+        plan: &Plan,
+        outputs: &mut Option<OutputLocks>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<(), BuildResult> {
+        if outputs.as_ref().is_none_or(|locks| locks.alone) {
+            return Ok(());
+        }
+        *outputs = None;
+        let files = || self.git.tree_id(&plan.path).ok();
+        let locks = hold_outputs_saying(
+            &plan.path,
+            Some(&plan.product.outputs),
+            &Use::Replace,
+            &plan.request.product,
+            &files,
+            stopped,
+        );
+        let mut locks = locks.map_err(|error| {
+            self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}"))
+        })?;
+        locks.record = holders::record_build(
+            &plan.path,
+            &plan.request.product,
+            &plan.product.outputs,
+            &Use::Replace,
+        );
+        *outputs = Some(locks);
+        Ok(())
     }
 
     /// Holds the outputs of `plan` for its build, whose slot and room are `prepared`.
@@ -247,7 +403,7 @@ impl BuildManager {
             self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}"))
         };
         loop {
-            let taken = self.try_writer(&plan.path, &plan.product.outputs);
+            let taken = self.try_plan(plan);
             if let Some(locks) = taken.map_err(|error| failed(&error))? {
                 return Ok(Some(locks));
             }
@@ -286,7 +442,7 @@ impl BuildManager {
                             holders::OutputsWait::new(
                                 &plan.path,
                                 Some(&plan.product.outputs),
-                                Use::Replace,
+                                Use::build(&plan.path, &plan.product.outputs),
                                 format!("published products in use in {}", plan.request.tree),
                                 &files,
                             )
@@ -327,7 +483,8 @@ impl State {
             taken(open(path, suffix)?.try_lock())
         };
         let whole = || taken(product_lock(path)?.try_lock_shared());
-        whole().unwrap_or(false) && suffixes(outputs).iter().all(|s| free(s).unwrap_or(false))
+        let locks = Use::build(path, outputs).locks(outputs);
+        whole().unwrap_or(false) && locks.keys().all(|s| free(s).unwrap_or(false))
     }
 }
 

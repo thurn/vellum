@@ -42,6 +42,7 @@ mod refused_paths;
 mod replay_reasons;
 mod repository_platforms;
 mod rule_sample;
+mod running_tests;
 mod scope;
 mod script_launcher;
 mod stage;

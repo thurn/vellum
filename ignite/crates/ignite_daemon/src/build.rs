@@ -73,7 +73,9 @@ pub(crate) mod programs;
 mod queued;
 #[cfg(test)]
 pub(crate) use output_locks::hold_outputs;
-pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, product_lock, try_outputs};
+pub(crate) use output_locks::{
+    OutputLocks, Use, hold_outputs_saying, product_lock, shared_crates, try_outputs,
+};
 mod rejoin;
 pub mod repair;
 mod room;

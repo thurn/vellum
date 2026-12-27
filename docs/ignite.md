@@ -1540,7 +1540,17 @@ Rules for trees:
   command shares that directory with other checks and holds only the product's
   other directories alone (`checks/holds.rs`). So the tests of the engine and of
   the client run at once in one tree, while a build that writes the crates waits
-  for both. A command that finds a product out of date once it has the locks
+  for both to start their tests. When the first test process of a landing's
+  `nextest` command has ended, its Cargo has too, and the command stops keeping
+  builds of other products out of the crates. Such a build only adds files
+  there, because Cargo names each file after its package, profile and features.
+  The command holds its product's other directories to the end, so a build of
+  its own product waits. A second lock keeps its crates from being deleted, and
+  a build that repairs damaged crates, or clears what a stopped build left,
+  waits for it. Before the command runs Cargo again, for a failed test or a
+  second batch, it waits for the builds that have started meanwhile. So the
+  client's build does not wait for engine tests that are only running.
+  A command that finds a product out of date once it has the locks
   takes every directory alone, and so does one that has to clear a damaged build
   there. A shell's Cargo command could write anywhere, so it holds the whole
   tree. One lock for the whole tree made the client's build wait three minutes
@@ -2167,8 +2177,11 @@ Rules for cores:
   build pack. `listing` is a gate's time listing its families, recorded from one
   minute up. It leaves out the time in which a build that a listing needs is
   running, which that build's own record holds. Until December 26, 2026 it was
-  counted twice. `outputs-in-use` is a build's or a Cargo command's wait for
-  commands that read the outputs it replaces. Commands that run copied
+  counted twice. `outputs-in-use` is a command's wait for others that hold the
+  outputs it uses: a build's or a Cargo command's for those that read them, or a
+  check's for a build that writes them. Its text names the product, each holder
+  and the seconds, such as `30 s: client waited for land L-1 (rust)`, and that
+  of `tree-cleanup` names the checks that keep the tree in use. Commands that run copied
   `programs` hold up only a raw Cargo command. When a command of the same
   session holds them, the wait's text names it with its handle, family and age,
   says when its results are for files since edited and prints the `ignite stop`

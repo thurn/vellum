@@ -488,3 +488,149 @@ fn a_current_landing_shares_live_programs_while_a_writer_waits() {
     f.launcher.release_one();
     assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
 }
+
+/// The client's build waited until the last of a landing's engine tests had run, although all
+/// were compiled long before, because both products keep their compiled crates in one directory. The build now starts once the tests run. A build of the tests' own product still
+/// waits, and so does anything that would delete the crates.
+#[test]
+fn a_build_of_another_product_starts_while_tests_still_run() {
+    let (f, clock, steps) = sharing_units("tests-running");
+    f.launcher.with(|s| s.cores_busy = false);
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let rust = {
+        let _entered = engine.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    // While Cargo may still run for the tests, the build of the client waits.
+    let unrelated = ensure(&f, &client, "fixed");
+    until_said(&client, "land L-1 (rust");
+    clock.advance(5.0);
+    assert!(f.launcher.builds().is_empty());
+    rust.tests_started();
+    f.launcher.wait_for(|s| s.active == 1);
+
+    let same = landing(&steps, "L-3");
+    let replacing = ensure(&f, &same, "tests");
+    f.launcher.release_one();
+    let built = unrelated.join().unwrap();
+    assert!(matches!(built, BuildResult::Built { .. }), "{built:?}");
+    until_said(&same, "land L-1 (rust");
+    let (units, own) = (names(&["units"]), names(&["app/out"]));
+    let free = |dirs, how: Use| {
+        let tried = crate::build::try_outputs(&f.dir, Some(dirs), &how);
+        tried.unwrap().is_some()
+    };
+    assert!(!free(&units, Use::Replace));
+    assert!(!free(&own, Use::Replace));
+    assert!(free(&units, Use::Read) && free(&own, Use::Read));
+    clock.advance(60.0);
+    assert_eq!(f.launcher.builds().len(), 1);
+
+    drop(rust);
+    f.launcher.wait_for(|s| s.builds == 2);
+    f.launcher.release_one();
+    let built = replacing.join().unwrap();
+    assert!(matches!(built, BuildResult::Built { .. }), "{built:?}");
+    assert!(free(&units, Use::Replace));
+    let waited =
+        |work: &crate::steps::Activity| work.test_snapshot().details["outputs-in-use"].clone();
+    assert_eq!(waited(&client), "5 s: fixed waited for land L-1 (rust)");
+    assert_eq!(waited(&same), "60 s: tests waited for land L-1 (rust)");
+}
+
+/// A failed test runs once more through Cargo, which would wait for the build that has started
+/// to add to the crates. The check waits for that build first, and its record names it.
+#[test]
+fn a_second_run_of_the_tests_waits_for_the_build_that_adds_crates() {
+    let (f, clock, steps) = sharing_units("tests-again");
+    f.launcher.with(|s| s.cores_busy = false);
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let (narrowed, tests_run) = std::sync::mpsc::channel();
+    let (fail, failed) = std::sync::mpsc::channel::<()>();
+    let again = {
+        let (dir, engine) = (f.dir.clone(), engine.clone());
+        thread::spawn(move || {
+            let _entered = engine.enter();
+            let mut rust = crate::checks::cargo_runner(&dir, "rust", "app/out", true);
+            rust.tests_started();
+            narrowed.send(()).unwrap();
+            failed.recv().unwrap();
+            rust.hold_crates_again(&dir, "rust", &|| false).unwrap();
+        })
+    };
+    tests_run.recv().unwrap();
+    let build = ensure(&f, &client, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    fail.send(()).unwrap();
+    until_said(&engine, "land L-2 (the build of fixed");
+    clock.advance(20.0);
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    again.join().unwrap();
+    assert_eq!(
+        engine.test_snapshot().details["outputs-in-use"],
+        "20 s: rust waited for land L-2 (the build of fixed)"
+    );
+}
+
+/// A build that was ended partway leaves a mark, and the next build deletes what it left. It
+/// needs the crates alone for that, so it waits for the tests even when it is of another product.
+#[test]
+fn a_build_that_clears_unfinished_crates_waits_for_running_tests() {
+    let (f, _, steps) = sharing_units("tests-suspect");
+    f.launcher.with(|s| s.cores_busy = false);
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let rust = {
+        let _entered = engine.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    rust.tests_started();
+    fs::create_dir_all(f.dir.join("units")).unwrap();
+    crate::build::repair::mark_suspect(&f.dir.join("units"));
+    let build = ensure(&f, &client, "fixed");
+    until_said(&client, "land L-1 (rust");
+    assert!(f.launcher.builds().is_empty());
+    drop(rust);
+    f.launcher.wait_for(|s| s.active == 1);
+    assert!(!crate::build::repair::is_suspect(&f.dir.join("units")));
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+}
+
+/// A failed build deletes the crates that look damaged and builds once more. Tests of another
+/// product may be running from the same directory, so it deletes nothing until they have ended.
+#[test]
+fn a_build_repairs_shared_crates_only_after_running_tests_end() {
+    let (f, clock, steps) = sharing_units("tests-damaged");
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    f.launcher.with(|s| {
+        s.cores_busy = false;
+        let failure = super::super::repair::LINK_FAILURE;
+        s.fail_with.push_back(failure.to_owned());
+    });
+    let deps = f.dir.join("units/debug/deps");
+    fs::create_dir_all(&deps).unwrap();
+    let damaged = deps.join("session-1d2e56b5d8df6699");
+    fs::write(&damaged, "x").unwrap();
+    let rust = {
+        let _entered = engine.enter();
+        crate::checks::cargo_runner(&f.dir, "rust", "app/out", true)
+    };
+    rust.tests_started();
+    let build = ensure(&f, &client, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    f.launcher.release_one();
+    until_said(&client, "land L-1 (rust");
+    clock.advance(40.0);
+    assert!(damaged.exists());
+    assert_eq!(f.launcher.builds().len(), 1);
+    drop(rust);
+    f.launcher.wait_for(|s| s.builds == 2);
+    assert!(!damaged.exists());
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(
+        client.test_snapshot().details["outputs-in-use"],
+        "40 s: fixed waited for land L-1 (rust)"
+    );
+}

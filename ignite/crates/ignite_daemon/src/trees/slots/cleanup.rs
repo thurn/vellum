@@ -461,7 +461,11 @@ impl Trees {
             if guard.is_none() {
                 command = self.command_owner(path);
             }
-            if let Some(command) = &command {
+            // A check's record says which family holds the tree. Its processes do not.
+            let users = guard.is_none().then(|| crate::build::holders::users(path));
+            if let Some(users) = users.flatten() {
+                users
+            } else if let Some(command) = &command {
                 command.description.clone()
             } else {
                 let occupants = self.tree_occupants(tree, path)?;

@@ -696,12 +696,15 @@ impl BuildManager {
     /// Runs the build command, first clearing what a build ended partway left, and once more
     /// after clearing the crates that failed when the failure looks like damage to this tree's
     /// build (see the module documentation). The flag is as for [`BuildManager::run_once`].
+    /// With `yields`, it gives up `outputs` while it waits for cores.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn run(
         &self,
         plan: &Plan,
         flight: &super::flight::FlightGuard<'_>,
         prepared: &mut Option<PreparedBuild>,
-        outputs: Option<&mut Option<OutputLocks>>,
+        outputs: &mut Option<OutputLocks>,
+        yields: bool,
         late: Option<&Late<'_>>,
         cancelled: &dyn Fn() -> bool,
     ) -> (BuildResult, bool) {
@@ -711,12 +714,9 @@ impl BuildManager {
             .iter()
             .map(|output| plan.path.join(output))
             .collect();
-        for target in &targets {
-            clear_if_suspect(target);
-        }
-        let queued = outputs.filter(|outputs| outputs.is_some()).map(|outputs| {
-            Queued::new(self, plan, flight, &mut *prepared, outputs, late, cancelled)
-        });
+        Self::clear_unfinished(plan, outputs.as_ref());
+        let queued = (yields && outputs.is_some())
+            .then(|| Queued::new(self, plan, flight, prepared, outputs, late, cancelled));
         let (first, units_file) = match self.run_once(plan, flight.progress(), queued.as_ref()) {
             Ok(ran) => ran,
             Err(failed) => return (failed, false),
@@ -731,6 +731,9 @@ impl BuildManager {
         };
         let first_units = read_units(&units_file);
         let _ = fs::remove_file(&units_file);
+        if let Err(failed) = self.hold_alone(plan, outputs, cancelled) {
+            return (failed, false);
+        }
         for target in &targets {
             clear_crates(target, &failure.crates);
         }

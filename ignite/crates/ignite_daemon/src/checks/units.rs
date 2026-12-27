@@ -192,6 +192,19 @@ pub(super) fn test_costs(units_text: &str) -> TestCosts {
     costs
 }
 
+/// Whether a units file has the record of a test process, which runs only after Cargo ended.
+pub(super) fn ran_a_test(file: &Path) -> bool {
+    #[derive(Deserialize)]
+    struct Mode {
+        mode: String,
+    }
+    fs::read_to_string(file).is_ok_and(|text| {
+        text.lines()
+            .filter_map(|line| serde_json::from_str::<Mode>(line).ok())
+            .any(|line| line.mode == crate::wrap::RUN_MODE)
+    })
+}
+
 /// Reads and deletes a command's units file.
 pub(super) fn take(file: &Path) -> (Vec<CompileUnit>, Option<CompileSpan>, TestCosts) {
     let text = fs::read_to_string(file).unwrap_or_default();
