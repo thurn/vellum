@@ -6,7 +6,7 @@ use glam::Vec2;
 use kit_base::data::pointer::ThrowTuning;
 use kit_base::data::profiles::SizeClass;
 use kit_base::geometry::Rect;
-use kit_base::tokens::space;
+use kit_base::tokens::{space, type_style};
 use vellum_protocol::throw::{GAP, HEIGHT, Mat, Release, WIDTH};
 
 const REFERENCE_COLUMNS: f32 = 5.0; // scene-literals: 5.0 is the fixed mat width for measuring speed.
@@ -33,12 +33,15 @@ pub struct Layout {
 )]
 impl Layout {
     #[must_use]
-    pub fn new(profile: Profile, mat: Mat, tuning: ThrowTuning) -> Self {
+    pub fn new(profile: Profile, mat: Mat, tuning: ThrowTuning, font_scale: f32) -> Self {
         let area = profile.window().safe_rect();
         let tilt = tuning.tilt_degrees.to_radians().cos();
         let target = profile.data().checks.target_points;
+        // Anchor the heading by its top edge so larger text scales grow downward instead of
+        // crossing the top of the safe area, and leave room beneath it before the mat begins.
         let heading = Vec2::new(area.centre().x, area.y + space::L);
-        let top = heading.y + space::L;
+        let heading_height = type_style::TITLE.size * type_style::TITLE.line_height * font_scale;
+        let top = heading.y + heading_height + space::M;
         let edge = area.bottom() - space::M;
         // A tall window has no room for a button on either side of the card, so there the
         // buttons take a row each below it.

@@ -421,8 +421,12 @@ impl Client {
         {
             let held = self.features.throw_state().held();
             if let Some(mat) = held {
-                let layout =
-                    Layout::new(self.show.table().profile(), mat, self.data().pointer.throw);
+                let layout = Layout::new(
+                    self.show.table().profile(),
+                    mat,
+                    self.data().pointer.throw,
+                    self.settings.font_scale.factor(),
+                );
                 self.dispatch(&Action::new(Message::Sample(
                     pointer,
                     layout,

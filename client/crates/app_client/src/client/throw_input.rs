@@ -97,7 +97,11 @@ impl Client {
         };
         if phase != NavPhase::Up {
             self.hide_focus();
-            let layout = grip.layout(self.show.table().profile(), self.data().pointer.throw);
+            let layout = grip.layout(
+                self.show.table().profile(),
+                self.data().pointer.throw,
+                self.settings.font_scale.factor(),
+            );
             self.dispatch(&Action::new(Message::Aim(grip, layout, direction)));
         }
         true
@@ -109,8 +113,11 @@ impl Client {
             if charging && phase == NavPhase::Up {
                 let mat = self.throw_grip();
                 if let Some(grip) = mat {
-                    let layout =
-                        grip.layout(self.show.table().profile(), self.data().pointer.throw);
+                    let layout = grip.layout(
+                        self.show.table().profile(),
+                        self.data().pointer.throw,
+                        self.settings.font_scale.factor(),
+                    );
                     let now = self.table_time(self.now);
                     self.dispatch(&Action::new(Message::Loose(layout, now)));
                 }
@@ -127,7 +134,11 @@ impl Client {
         let Some(grip) = self.throw_grip().filter(|_| !pressing_a_button) else {
             return false;
         };
-        let layout = grip.layout(self.show.table().profile(), self.data().pointer.throw);
+        let layout = grip.layout(
+            self.show.table().profile(),
+            self.data().pointer.throw,
+            self.settings.font_scale.factor(),
+        );
         let now = self.table_time(self.now);
         self.dispatch(&Action::new(Message::Charge(grip, layout, now)));
         true

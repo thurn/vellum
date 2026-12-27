@@ -136,6 +136,7 @@ impl Feature for Throw {
             input.profile,
             surface,
             input.data.pointer.throw,
+            input.font_scale,
         ));
         let mut pictures = faces(input, mat);
         key.cells = (1..=surface.cards)
@@ -215,7 +216,7 @@ impl Feature for Throw {
         }
         if !key.label.is_empty() {
             let mut label = text(&key.label).style(type_style::TITLE);
-            label.anchor = Some(Anchor::Point(layout.heading, Vec2::splat(0.5)));
+            label.anchor = Some(Anchor::Point(layout.heading, Vec2::new(0.5, 0.0)));
             screen = screen.child(label);
         }
         if let Some((grip, lies)) = key.pickup {

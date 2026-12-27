@@ -28,7 +28,7 @@ pub fn draw(
 ) {
     let tuning = table.data().pointer.throw;
     let mat = Mat::new(u16::try_from(thrown.mat.len()).unwrap_or(u16::MAX));
-    let layout = Layout::new(table.profile(), mat, tuning);
+    let layout = Layout::new(table.profile(), mat, tuning, 1.0);
     let fading = u64::from(tuning.fade_ms) * MS;
     let (from, to, now) = (thrown.over.from, thrown.over.to, thrown.now);
     let edge = now.saturating_sub(from).min(to.saturating_sub(now));

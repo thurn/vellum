@@ -33,8 +33,8 @@ pub struct Grip {
 
 impl Grip {
     #[must_use]
-    pub fn layout(&self, profile: Profile, tuning: ThrowTuning) -> Layout {
-        Layout::new(profile, self.mat, tuning)
+    pub fn layout(&self, profile: Profile, tuning: ThrowTuning, font_scale: f32) -> Layout {
+        Layout::new(profile, self.mat, tuning, font_scale)
     }
 }
 
@@ -312,6 +312,7 @@ impl State {
         now: u64,
         profile: Profile,
         tuning: ThrowTuning,
+        font_scale: f32,
         faces: &game_table::faces::Faces,
         plane: &kit_base::geometry::plane::ScreenPlane,
         builder: &mut FrameBuilder,
@@ -319,7 +320,7 @@ impl State {
         let Some((grip, motion)) = &self.motion else {
             return false;
         };
-        let layout = grip.layout(profile, tuning);
+        let layout = grip.layout(profile, tuning, font_scale);
         let card = Card {
             face: grip.face,
             faces,
