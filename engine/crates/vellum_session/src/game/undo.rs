@@ -11,7 +11,7 @@ use crate::replay::Entry;
 
 use super::{At, Boards, Game, Open, Snapshot, on_board};
 
-/// The game as it stood at the human's priority before they began to cast a spell or activate
+/// The game as it stood at the human's decision before they began to cast a spell or activate
 /// an ability, kept until its costs are paid so that they can take it back ([`Game::cancel`]).
 #[derive(Clone)]
 pub(super) struct BeforeCast {
@@ -61,8 +61,34 @@ pub(super) struct UndoPoint {
 }
 
 impl Game {
+    /// Keep the offer itself for a spell cast during resolution. Playing a land or
+    /// declining the offer does not start a cast.
+    pub(super) fn starts_cast(
+        d: &vellum_engine::Decision<Large>,
+        choice: vellum_engine::Choice,
+    ) -> bool {
+        use vellum_engine::{DecisionKind, Opt, card::Purpose};
+        d.kind == DecisionKind::Priority
+            || (d.prompt.purpose == Purpose::Madness
+                && d.candidates.option(choice) == Some(Opt::Yes))
+            || (d.kind == DecisionKind::CastOffer
+                && matches!(d.candidates.option(choice), Some(Opt::Cast { .. })))
+    }
+
+    /// A resolution can ask another question after the offered spell has been cast.
+    /// Only the replay up to this question shows whether the cast is still pending.
+    pub(super) fn still_casting(&mut self) -> bool {
+        if self.before_cast.is_some() && self.board.resolving() {
+            return on_board!(&mut self.board, b => {
+                matches!(vellum_engine::view(&b.state, &self.table, &mut b.peek).pending(),
+                    vellum_engine::state::Pending::Casting(c) if !c.triggered())
+            });
+        }
+        self.casting()
+    }
+
     /// Whether the human's open decision is part of a spell they are casting or an ability
-    /// they are activating from their priority, whose costs are not yet paid: they may take
+    /// they are activating, whose costs are not yet paid: they may take
     /// it back ([`Game::cancel`]).
     pub(super) fn cancellable(&self) -> bool {
         self.before_cast.is_some()
@@ -77,16 +103,16 @@ impl Game {
     /// identical to the process for casting a spell").
     pub(super) fn casting(&self) -> bool {
         self.board.casting() == Some(false)
-            // Casting steps inside a madness trigger pause its resolution. They never
+            // Casting steps inside an ability pause its resolution. They never
             // leave a pending cast on the committed board.
             || (self.before_cast.as_ref().is_some_and(|before| {
                 matches!(&before.at, At::Human(_, Open::Decision(d))
-                    if d.prompt.purpose == vellum_engine::card::Purpose::Madness)
+                    if d.prompt.purpose == vellum_engine::card::Purpose::Madness || d.kind == vellum_engine::DecisionKind::CastOffer)
             }) && self.board.resolving())
     }
 
     /// Takes back the spell the human is casting or the ability they are activating, before
-    /// its costs are paid, and returns the view of their priority again, as it was before they
+    /// its costs are paid, and returns the view of the original decision, as it was before they
     /// began. The choice log forgets the cast, so a replay never sees it. Like a client's
     /// cancel button, this follows the rule for a cast that cannot be completed
     /// ([CR 601.2](https://yawgatog.com/resources/magic-rules/#R6012)): "the casting of the
