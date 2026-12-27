@@ -25,10 +25,12 @@ impl Turns {
     /// what happens to it at the limit of a turn. It is `on_replay` or on a `staging` commit, and
     /// its passes may `count` on any tip, so that it is not ended once begun.
     pub(in crate::land) fn rules(&self, on_replay: bool, count: bool) -> (Heeds, bool, AtLimit) {
-        let heeds = match self.heeds() {
-            _ if !on_replay => Heeds::Nothing,
-            Heeds::Always if count => Heeds::BeforeItBegins,
-            heeds => heeds,
+        // A tip move while waiting for or resetting the tree would discard a replay
+        // that can still settle every outstanding check. The push still checks the tip.
+        let heeds = if on_replay && !count {
+            self.heeds()
+        } else {
+            Heeds::Nothing
         };
         let at_limit = if count {
             AtLimit::FreesLease

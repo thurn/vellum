@@ -4825,5 +4825,10 @@
     "label": "The daemon hears at once that a landing's wait ended, and the release family's checks have a span of their own. This corrects the records and makes no landing faster: 1,633 of 5,848 `land:hub` waits between 10 AM and 2:45 PM Pacific on December 27, 2026 had lasted the 1.0 seconds between two polls (1,636 s in all), however short the request was, and `land:step` counted the builds and tests of Ignite's own checks, up to 359 s at a time, although each has a record. Expect fewer seconds of `land:hub` and `land:step` from this change alone.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
