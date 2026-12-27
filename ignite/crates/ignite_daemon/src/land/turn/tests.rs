@@ -155,7 +155,7 @@ fn only_checks_that_have_to_run_on_the_pushed_commit_are_ended_for_a_moved_tip()
     let turns = Turns::default();
     let stops = (Heeds::Always, true, AtLimit::Stops);
     assert_eq!(turns.rules(true, false), stops);
-    let goes_on = (Heeds::BeforeItBegins, false, AtLimit::FreesLease);
+    let goes_on = (Heeds::Nothing, false, AtLimit::FreesLease);
     assert_eq!(turns.rules(true, true), goes_on);
     assert_eq!(turns.rules(false, false).0, Heeds::Nothing);
 }

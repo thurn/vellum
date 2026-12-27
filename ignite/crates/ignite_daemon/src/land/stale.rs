@@ -23,7 +23,7 @@
 //!
 //! None of this holds for a check that the gate left to the replay because it could not judge it at
 //! its older base. The landing drops such a check once it passes on any replay, so a recheck of
-//! only those runs to its end once begun ([`super::by_verdict`]'s `Recheck::counts_on_any_tip`),
+//! only those ignores tip moves even while waiting for a tree ([`super::by_verdict`]'s `Recheck::counts_on_any_tip`),
 //! and the next pass only pushes. They used to be ended like the others. On December 27, 2026,
 //! while a card reached `staging` every few minutes, one landing lost seven passes, five of them
 //! with such a recheck ended or cut off, before one finished and found that the check failed on

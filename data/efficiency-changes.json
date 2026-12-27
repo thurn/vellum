@@ -4815,5 +4815,10 @@
     "label": "Ignite's removed-crate disk cleaner recognizes Cargo's `build/<package>/<hash>/` layout instead of splitting hyphenated package names at `-` and deleting live crates (`proc-macro2`, `cfg-if`, `unicode-ident`, `num-traits`, `native-tls`, `linux-raw-sys`, `pkg-config`, `rustls-pki-types`, `webpki-roots`, `zlib-rs` and 23 others), and `[product.rust-tests]` sets `grows = true` to expand through Cargo's jobserver. In a paired measurement of `cargo nextest run --no-run --locked -p vellum_rules_tests` after a clean pass on a warm tree, build time dropped from 176.1 s wall / 257.4 CPU-s (87 units rebuilt) to 1.8 s wall / 1.3 CPU-s (0 units rebuilt).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "When all remaining checks can pass on any replay, a landing keeps its replay if staging moves while it waits for a tree or resets one. With three changes to staging in the daemon test, replay checkouts fell from four to one and landing passes from four to two.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

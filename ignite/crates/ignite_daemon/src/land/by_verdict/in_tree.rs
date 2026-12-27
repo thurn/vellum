@@ -59,7 +59,7 @@ impl Landing {
     /// first, and nothing else runs when one of them did not pass. A run on the replayed commit
     /// outside a turn gives up when `staging` has moved before it begins, or moves during it in a
     /// way that makes it useless (see [`stale`]). Checks whose pass counts on any tip
-    /// ([`Recheck::counts_on_any_tip`]) run to their end once begun. When they outlast a turn,
+    /// ([`Recheck::counts_on_any_tip`]) ignore tip moves even during checkout. When they outlast a turn,
     /// the lease is freed and they go on. `Ok(Err)` says why the pass ended first.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn verdicts_at(

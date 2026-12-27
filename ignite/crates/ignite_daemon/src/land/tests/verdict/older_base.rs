@@ -483,3 +483,35 @@ fn a_check_left_to_the_replay_that_no_longer_exists_is_cleared() {
     assert_eq!(world.git.pushes().len(), 1);
     assert!(world.hub.hub.regressions().is_empty());
 }
+
+#[test]
+fn a_check_that_counts_on_any_tip_survives_moves_during_checkout() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    let resets = Arc::new(AtomicUsize::new(0));
+    let (seen, git) = (resets.clone(), world.git.clone());
+    *world.trees.on_replay_checkout.lock().unwrap() = Some(Box::new(move |_| {
+        let n = seen.fetch_add(1, Ordering::SeqCst);
+        if n < 3 {
+            git.land_other(&[("b.txt", &format!("fixed again {n}"))]);
+        }
+    }));
+
+    // Deliver any moves still due before the push, even if only one checkout ran.
+    let (seen, git) = (resets.clone(), world.git.clone());
+    world.gate.during_recheck(move || {
+        for n in seen.load(Ordering::SeqCst)..3 {
+            git.land_other(&[("b.txt", &format!("fixed again {n}"))]);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(resets.load(Ordering::SeqCst), 1, "{}", reply.text);
+    assert_eq!(rechecks(&world), [["unit:both"]]);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+}
