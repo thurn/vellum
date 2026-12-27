@@ -141,6 +141,8 @@ fn shown(
             }
         }
         Governed::BlockAdditional(_, more) => block_several(def, filter, more, begin, out),
+        // The number is counted, so there is one attacker more than a count of 1 would allow.
+        Governed::BlockAdditionalAmount(..) => block_several(def, filter, 1, begin, out),
         // A creature that must attack is offered with no way to end the declaration.
         Governed::MustAttack(_) | Governed::Attack(_) => {
             for whose in [&Players::You, &Players::EachOpponent] {

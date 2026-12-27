@@ -283,6 +283,7 @@ impl Ctx {
             Governed::PlayLinkedOneSpellPerTurn => return self.exiled_one_spell(&who),
             Governed::BlockAnyNumber(who) => return self.blocks_more(who, None),
             Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
+            Governed::BlockAdditionalAmount(who, more) => return self.blocks_counted(who, *more),
             // "This creature can't attack": of the creatures, not of who declares attacks.
             Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.

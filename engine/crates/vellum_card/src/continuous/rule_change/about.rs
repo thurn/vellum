@@ -43,6 +43,7 @@ impl Governed {
         | Governed::MustAttack(objects)
         | Governed::BlocksAnyIfAble(objects)
         | Governed::BlockAdditional(objects, _)
+        | Governed::BlockAdditionalAmount(objects, _)
         | Governed::UntapInUntapStep(objects)
         | Governed::Attack(objects)
         | Governed::OfPermanents {
@@ -119,6 +120,7 @@ impl Governed {
             | Governed::UntapDuringUntapStepOf { objects, .. }
             | Governed::BlockAnyNumber(objects)
             | Governed::BlockAdditional(objects, _)
+            | Governed::BlockAdditionalAmount(objects, _)
             | Governed::Attack(objects)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)

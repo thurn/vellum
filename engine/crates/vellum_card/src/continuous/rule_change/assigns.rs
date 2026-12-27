@@ -19,3 +19,18 @@ pub enum Assigns {
     /// assigns damage while blocked: yes assigns all of it to what it attacks.
     AsThoughUnblocked,
 }
+
+impl Assigns {
+    /// [`super::RuleChange::words`] of a rule about how creatures assign their combat damage.
+    pub(super) const fn words(self) -> &'static str {
+        match self {
+            Assigns::Toughness => {
+                "with creatures that assign combat damage equal to their toughness"
+            }
+            Assigns::Nothing => "with creatures that assign no combat damage",
+            Assigns::AsThoughUnblocked => {
+                "with creatures that may assign combat damage as though unblocked"
+            }
+        }
+    }
+}

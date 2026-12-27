@@ -121,6 +121,19 @@ impl Scope<'_> {
         if let Governed::MaximumHandSize(size) = rule.what {
             return self.hand_size(size, rule.when);
         }
+        // "An additional creature each combat for each Equipment attached to this creature" is
+        // counted anew at each declaration, so it needs a permanent that says it then.
+        if let Governed::BlockAdditionalAmount(_, amount) = rule.what {
+            return if matches!(self.ability.kind(), crate::AbilityKind::Static)
+                && !amount.needs_a_resolution()
+            {
+                self.amount(amount)
+            } else {
+                Err(Malformed::NotYet(
+                    "a number of additional blocks counted outside a static ability",
+                ))
+            };
+        }
         if let Governed::PlayerProtection(protection) = rule.what {
             return self.player_protection(&protection, rule.when);
         }

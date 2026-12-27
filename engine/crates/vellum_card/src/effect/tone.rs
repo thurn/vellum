@@ -615,6 +615,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         }
         Governed::BlockAnyNumber(objects)
         | Governed::BlockAdditional(objects, _)
+        | Governed::BlockAdditionalAmount(objects, _)
         | Governed::AttackDespiteDefender(objects)
             if matches_obj(objects) =>
         {
@@ -646,6 +647,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BeBlocked(_)
         | Governed::BlockAnyNumber(_)
         | Governed::BlockAdditional(..)
+        | Governed::BlockAdditionalAmount(..)
         | Governed::AttackDespiteDefender(_)
         | Governed::TakeStep(_)
         | Governed::LegendRule(_)

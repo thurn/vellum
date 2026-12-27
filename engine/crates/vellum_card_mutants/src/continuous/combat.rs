@@ -1,6 +1,8 @@
 //! Neighbours of combat requirements, restrictions and costs to attack.
 
-use vellum_card::{BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, ManaCost, Objects};
+use vellum_card::{
+    Amount, BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, ManaCost, Objects,
+};
 
 use super::{
     Neighbours, affected, assigns, blocked_by_neighbours, costs, here, leak, objects_of, operands,
@@ -81,6 +83,35 @@ pub(super) fn blocks_more(objects: Objects, more: u8) -> Neighbours<Governed> {
     ));
     // No rule lets each creature of a group block any number.
     if !of_group {
+        out.push((
+            "any number of creatures".to_owned(),
+            Governed::BlockAnyNumber(objects),
+        ));
+    }
+    out
+}
+
+/// The neighbours of "can block an additional creature each combat for each [object]": another
+/// number, one creature whatever the count, any number of them, and another creature or group.
+pub(super) fn blocks_counted(objects: Objects, more: &'static Amount) -> Neighbours<Governed> {
+    let build = |objects| Governed::BlockAdditionalAmount(objects, more);
+    let of_group = build(objects).group().is_some();
+    let mut out = if of_group {
+        other_groups(objects, build)
+    } else {
+        self_or_attached(objects, build)
+    };
+    out.extend(
+        operands::amounts_matching(*more, &|amount| !amount.needs_a_resolution())
+            .into_iter()
+            .map(|(name, amount)| (name, Governed::BlockAdditionalAmount(objects, leak(amount)))),
+    );
+    out.push((
+        "1 additional creature".to_owned(),
+        Governed::BlockAdditional(objects, 1),
+    ));
+    // No rule lets each creature of a group, or an attached creature, block any number.
+    if objects == Objects::This {
         out.push((
             "any number of creatures".to_owned(),
             Governed::BlockAnyNumber(objects),

@@ -85,6 +85,37 @@ fn a_ban_on_blocking_is_checked_of_the_creatures_a_reader_can_find() {
     );
 }
 
+/// "Can block an additional creature each combat for each ..." is about the creature with the
+/// ability, the one it is attached to or a group, and its number is one a permanent alone gives.
+#[test]
+fn a_counted_additional_block_needs_no_resolution() {
+    use vellum_card::Amount;
+    static EQUIPMENT: Objects = Objects::All {
+        zone: vellum_card::Zone::Battlefield,
+        filter: Filter::AttachedTo(&Objects::This),
+    };
+    static ATTACHED: Amount = Amount::Count(&EQUIPMENT);
+    let blocks = |blockers, amount| {
+        RuleKind::of(&RuleChange {
+            players: Players::You,
+            what: Governed::BlockAdditionalAmount(blockers, amount),
+            when: When::AsUsual,
+        })
+    };
+    let creatures = Objects::All {
+        zone: vellum_card::Zone::Battlefield,
+        filter: Filter::Types(vellum_card::Types::CREATURE),
+    };
+    for blockers in [Objects::This, Objects::AttachedTo, creatures] {
+        assert_eq!(blocks(blockers, &ATTACHED), Ok(RuleKind::BlockAdditional));
+        assert_eq!(blocks(blockers, &Amount::X), Err(Unchecked::Rule));
+    }
+    assert_eq!(
+        blocks(Objects::Target(vellum_card::SpecIx::new(0)), &ATTACHED),
+        Err(Unchecked::Rule)
+    );
+}
+
 /// "Can block an additional creature each combat" is checked of the creature with the ability and
 /// of the creatures a filter accepts, if it reads no value of the object that says it.
 #[test]

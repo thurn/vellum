@@ -538,19 +538,11 @@ impl crate::RuleChange {
         match &self.what {
             Governed::SpellCosts { spells, change, .. } => {
                 spells.walk(visit);
-                if let crate::SpellCost::LessBy(amount)
-                | crate::SpellCost::NextLessBy(amount)
-                | crate::SpellCost::MoreBy(amount)
-                | crate::SpellCost::LessManaForEach((_, amount)) = *change
-                {
-                    amount.walk(visit);
-                }
-                if let crate::SpellCost::LessPerSharedCardType(objects) = *change {
-                    objects.walk(visit);
-                }
-                if let Some(condition) = change.target_controller_condition() {
-                    condition.walk(visit);
-                }
+                change.walk(visit);
+            }
+            Governed::BlockAdditionalAmount(objects, amount) => {
+                objects.walk(visit);
+                amount.walk(visit);
             }
             Governed::CastFromLibraryTopWithParts { spells, parts } => {
                 spells.walk(visit);

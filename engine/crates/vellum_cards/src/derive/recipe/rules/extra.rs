@@ -28,7 +28,10 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             && def.front().abilities.iter().any(|a| {
                 matches!(
                     a.rule().map(|r| r.what),
-                    Some(Governed::BlockAdditional(Objects::AttachedTo, _))
+                    Some(
+                        Governed::BlockAdditional(Objects::AttachedTo, _)
+                            | Governed::BlockAdditionalAmount(Objects::AttachedTo, _)
+                    )
                 )
             })
             && let Some(mut opening) = open_recipe(def, place, Recipe::EnchantThenAttack(P1))
