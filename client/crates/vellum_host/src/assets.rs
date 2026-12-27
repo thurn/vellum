@@ -115,9 +115,19 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 title: plate.title.clone(),
                 numeral: plate.numeral,
             });
-            let name = (plate.as_ref().and_then(|plate| plate.title.clone()))
-                .or_else(|| named.names.first().cloned())
-                .unwrap_or_default();
+            // Arena's token and its ability use the printed title (Ho50lkx10Zc 08:01).
+            // The rules name, including the Token suffix, remains the lookup key.
+            let source_name = named.names.first().map_or("", String::as_str);
+            let printed = if named.text.token {
+                source_name.strip_suffix(" Token").unwrap_or(source_name)
+            } else {
+                source_name
+            };
+            let name = plate
+                .as_ref()
+                .and_then(|plate| plate.title.as_deref())
+                .unwrap_or(printed)
+                .to_owned();
             let built = if let Some(localized) =
                 table.and_then(|table| table.localize_image_url(&face.image))
             {

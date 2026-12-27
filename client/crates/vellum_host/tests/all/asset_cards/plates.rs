@@ -7,6 +7,22 @@ use vellum_host::match_faces;
 use vellum_protocol::card_records::{CARD_BACK_ID, CardRecords};
 
 #[test]
+fn a_tokens_drawn_face_and_ability_use_the_printed_title() {
+    let records = card_records(
+        &CardRecordsRequest {
+            names: vec!["Clue Token".to_owned()],
+        },
+        TokenMakers::NONE,
+    );
+    let list = FaceList::from_records(&records);
+    let faces = match_faces(&list);
+    let source = list.find("Clue Token").unwrap();
+    let ability = list.plate("Clue Token", None, false, 0).unwrap();
+    assert_eq!(faces.get(source).unwrap().name, "Clue");
+    assert_eq!(faces.get(ability).unwrap().name, "Clue");
+}
+
+#[test]
 fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
     let records = card_records(
         &CardRecordsRequest {

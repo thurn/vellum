@@ -2877,6 +2877,8 @@ defiant-stand/generated-8-attack-and-be-unable-to-cast-from-hand
 defiant-stand/generated-9-attack-and-be-unable-to-cast-from-hand
 defiant-stand/untaps-and-strengthens-a-creature-after-attackers-are-declared
 defiant-stand/untaps-and-strengthens-a-creature-after-attackers-are-declared-3
+delirium-response
+delirium-three
 delver-of-secrets/a-land-can-be-revealed-and-stays-on-top
 delver-of-secrets/a-single-faced-copy-of-delver-cannot-transform
 delver-of-secrets/a-single-faced-copy-of-delver-cannot-transform-ask-5
@@ -5142,6 +5144,8 @@ invasion-of-zendikar/its-controller-defeats-it-and-casts-its-back-face-for-free-
 invasion-of-zendikar/its-controller-may-decline-the-cast-and-the-card-stays-in-exile
 invasion-of-zendikar/its-protector-blocks-the-attacker-and-its-defense-stays
 invasion-of-zendikar/with-no-defense-counters-it-goes-to-the-graveyard-and-is-not-cast
+investigate-cancel
+investigate-copy
 irreverent-gremlin/declining-irreverent-gremlins-discard-lets-the-next-grizzly-bears-trigger-it
 irreverent-gremlin/declining-irreverent-gremlins-discard-lets-the-next-grizzly-bears-trigger-it-yes-1
 irreverent-gremlin/generated-2-cast-a-matching-spell-on-the-battlefield
@@ -9391,6 +9395,7 @@ tormods-crypt/ability-0
 tormods-crypt/exiles-an-opponents-graveyard
 tormods-crypt/exiles-an-opponents-graveyard-bounced-0
 tormods-crypt/exiles-an-opponents-graveyard-next-turn
+transform-copy
 treetop-rangers/a-creature-with-flying-blocks-treetop-rangers
 treetop-rangers/a-creature-with-flying-blocks-treetop-rangers-ask-2
 treetop-rangers/a-creature-with-reach-and-no-flying-cannot-block-treetop-rangers
@@ -9576,6 +9581,7 @@ upkeep-chasm-theirs
 upkeep-tabernacle-order
 upkeep-tabernacle-pay
 upkeep-tabernacle-theirs
+upkeep-transform
 urborg-emissary/kicked-returns-an-opposing-permanent
 urborg-emissary/kicked-returns-an-opposing-permanent-0
 urborg-emissary/kicked-returns-an-opposing-permanent-ways-0
