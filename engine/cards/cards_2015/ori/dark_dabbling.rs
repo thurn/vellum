@@ -7,13 +7,13 @@
 //! Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, also
 //! regenerate each other creature you control.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
-const YOUR_CREATURES: Objects = permanents(Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Whose(&Players::You),
+const OTHER_CREATURES: Objects = permanents(Filter::All(&[
+    creature_you_control(),
+    Filter::Not(&Filter::OneOf(&target())),
 ]));
 
 pub static CARD: CardDef = Printed::DarkDabbling
@@ -22,10 +22,46 @@ pub static CARD: CardDef = Printed::DarkDabbling
         .effect(&sequence(&[
             regenerate(target()),
             draw(you(), 1),
-            if_then(
-                spell_mastery(),
-                &regenerate(Objects::ExceptThose(&YOUR_CREATURES)),
-            ),
+            if_then(spell_mastery(), &regenerate(OTHER_CREATURES)),
         ]))])
     .flavor_words(&[FlavorWord::last(0, "Spell mastery")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Spell mastery shields each creature once")
+        .interaction(&[Card::Pyroclasm])
+        .graveyard(P0, &[Prop::Instant, Prop::Sorcery])
+        .battlefield(
+            P0,
+            &[
+                Prop::GreenCreature,
+                Prop::Vanilla,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+            ],
+        )
+        .hand(P0, &[Card::DarkDabbling, Card::Pyroclasm, Card::Pyroclasm])
+        .library(P0, &[Card::Island])
+        .actions(&[
+            ME.casts(Card::DarkDabbling),
+            ME.targets(Prop::GreenCreature),
+            Resolve,
+            ME.has(Zone::Hand, Card::Island, 1),
+            ME.casts(Card::Pyroclasm),
+            Resolve,
+            ME.tapped(Prop::GreenCreature, 1),
+            ME.tapped(Prop::Vanilla, 1),
+            ME.casts(Card::Pyroclasm),
+            Resolve,
+            ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
+            ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+        ])];
+}

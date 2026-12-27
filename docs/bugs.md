@@ -15,6 +15,11 @@ was not found and fixed in the same session. Newest first.
   `a_set_of_objects_refuses_players_nothing_reads` in
   `engine/crates/vellum_card/src/check/tests/filter_players.rs`.
 
+- With spell mastery, Dark Dabbling could save its target from destruction
+  twice. The spell excluded the card just drawn from the second instruction
+  to regenerate creatures. It now excludes the spell's target. The scenario
+  "Spell mastery shields each creature once" deals lethal damage twice to
+  both creatures after the draw.
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a
   Forest destroyed with it made no Insect. The count of arrivals held the
