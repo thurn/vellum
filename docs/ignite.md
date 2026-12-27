@@ -9728,8 +9728,9 @@ the rest by their record as a fleet machine's gate does. It writes neither: its
 own results and verdicts stay in the container's local database, because the
 fleet does not trust what an unwatched container reports. It does queue the
 record of each command as the command ends and sends what has gathered every 5
-seconds (`POST /cloud/v1/records`), so that no command waits for the hub. The
-hub stores them under the session's machine, session and ticket whatever the
+seconds (`POST /cloud/v1/records`), so that no command waits for the hub. It
+sends the rest when it ends, which is when its last command has been answered.
+The hub stores them under the session's machine, session and ticket whatever the
 body says. Records only measure cost, and the hub's records show what each build
 and check of a cloud landing took while the landing is still running. A landing
 revokes the work token, so the daemon sends the landing's waits and whatever is

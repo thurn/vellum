@@ -10,7 +10,7 @@
 //! So a command that finds no daemon runs `ignite internal cloud-daemon` ([`launch`]). That
 //! process starts the daemon (`--serve`, [`serve`]) and ends as soon as the daemon listens. The
 //! daemon's parent is then the container's first process, and no command's end reaches it. It
-//! ends by itself once no request is left (`ignite_daemon::server::serve_cloud`).
+//! ends by itself once no request is left (`ignite_daemon::main::CloudDaemon::serve`).
 //!
 //! The daemon writes its notes to [`LOG`] in the Ignite home, and each command copies what is
 //! added there meanwhile to its own standard error ([`Notes`]). It must not hold a command's
@@ -149,7 +149,7 @@ pub fn serve(cwd: &Path) -> Reply {
         Err(error) => return crate::cloud::failed(&error),
     };
     eprintln!("ignite: cloud daemon {} listens", std::process::id());
-    let served = ignite_daemon::server::serve_cloud(daemon.server, &socket, listener, || {
+    let served = daemon.serve(&socket, listener, || {
         crate::cloud::print_now(READY);
     });
     match served {

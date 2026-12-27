@@ -335,6 +335,27 @@ fn a_cloud_session_starts_checks_and_lands_its_ticket() {
     );
     let (status, text) = session.ignite(&["check"]);
     assert_eq!(status, Some(0), "{text}");
+    // The records of the check reach the hub without a landing, which sends what is still queued.
+    // A round that looks for stalled sessions reads them.
+    let hub_db = hub::open(&cloud.root.join("hub.db")).unwrap();
+    let records = || -> i64 {
+        hub_db
+            .query_row(
+                "SELECT COUNT(*) FROM records WHERE machine = ?1 AND ticket = ?2",
+                [format!("cloud-{SESSION}"), id.to_string()],
+                |row| row.get(0),
+            )
+            .unwrap()
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while records() == 0 {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the hub has no record of the check before the landing"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let checked = records();
 
     let (status, text, errors) =
         session.ignite_split(&["--json", "land", "-m", "Alpha adds three."]);
@@ -356,15 +377,7 @@ fn a_cloud_session_starts_checks_and_lands_its_ticket() {
     assert_eq!(ticket["landed"]["note"], "Alpha adds three.");
 
     // The hub has the records of the session's checks, under the session's machine.
-    let hub_db = hub::open(&cloud.root.join("hub.db")).unwrap();
-    let records: i64 = hub_db
-        .query_row(
-            "SELECT COUNT(*) FROM records WHERE machine = ?1 AND ticket = ?2",
-            [format!("cloud-{SESSION}"), id.to_string()],
-            |row| row.get(0),
-        )
-        .unwrap();
-    assert!(records > 0, "the session sent no records");
+    assert!(records() > checked, "the landing sent no records");
 
     let pushes = cloud.pushes();
     assert!(!pushes.is_empty(), "the landing pushed staging");

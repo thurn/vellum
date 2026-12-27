@@ -16,7 +16,7 @@
 //! change that touches a path `[pool.cloud] refuse_paths` names (`crate::checks::deferred`).
 //! Every long verb reports its progress to the hub while it runs (`crate::cloud_progress`).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use ignite_core::capacity::derive_for_cloud;
@@ -28,6 +28,7 @@ use ignite_core::protocol::cloud::{CLOUD_PREFIX, CloudSessionFile, is_cloud_gate
 use ignite_core::time::SystemClock;
 use ignite_core::traits::{Builds, Clock, Error, Git, Hub, Result};
 use ignite_git::GitCli;
+use ignite_os::ipc::Listener;
 use rusqlite::Connection;
 
 use super::assemble::{self, Base};
@@ -55,27 +56,35 @@ use crate::verbproc::{
     Assembled, Remote, RemoteBuilds, RemoteLandTrees, RemoteLauncher, RemoteLender,
 };
 
-/// A cloud session's daemon, ready to serve its socket.
+/// A cloud session's daemon, ready to serve its socket with [`CloudDaemon::serve`].
 pub struct CloudDaemon {
     pub server: Arc<Server>,
     pub ctx: Context,
     pub options: DaemonOptions,
-    /// The local database, until the thread that sends the outbox takes it.
-    outbox: Mutex<Option<Connection>>,
+    /// The local database, for the thread that sends the outbox.
+    outbox: Connection,
 }
 
 impl CloudDaemon {
-    /// Serves the socket until the process ends, and sends the records that its commands queue
-    /// (see `crate::cache::distant`).
-    pub fn serve(&self, socket: &Path) -> std::io::Result<()> {
-        let outbox = crate::handles::lock(&self.outbox).take();
-        if let Some(outbox) = outbox {
-            let hub = self.ctx.hub.clone();
-            std::thread::Builder::new()
-                .name("ignite-outbox".to_owned())
-                .spawn(move || crate::cache::distant::send_queued(&outbox, hub.as_ref()))?;
-        }
-        crate::server::serve(&self.server, &socket.to_string_lossy())
+    /// Serves `listener`, calls `ready` once it does, and returns when every admitted command has
+    /// been answered (`crate::server::serve_cloud`). Meanwhile it sends the records that the
+    /// commands queue, and it sends the last of them before it returns
+    /// (`crate::cache::distant`).
+    pub fn serve(
+        self,
+        socket: &str,
+        listener: Box<dyn Listener>,
+        ready: impl FnOnce(),
+    ) -> std::io::Result<()> {
+        let (outbox, hub) = (self.outbox, self.ctx.hub.clone());
+        let (stop, stopped) = std::sync::mpsc::channel();
+        let sender = std::thread::Builder::new()
+            .name("ignite-outbox".to_owned())
+            .spawn(move || crate::cache::distant::send_queued(&outbox, hub.as_ref(), &stopped))?;
+        let served = crate::server::serve_cloud(self.server, socket, listener, ready);
+        drop(stop);
+        let _ = sender.join();
+        served
     }
 }
 
@@ -166,7 +175,7 @@ impl Daemon {
         Ok(CloudDaemon {
             server,
             ctx,
-            outbox: Mutex::new(Some(base.open()?)),
+            outbox: base.open()?,
             options: base.options,
         })
     }

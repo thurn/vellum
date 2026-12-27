@@ -18,6 +18,7 @@
 //! meanwhile, the check runs here although it need not have.
 
 use std::collections::HashMap;
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
@@ -109,11 +110,18 @@ impl ResultCache {
     }
 }
 
-/// Sends the outbox behind `conn` to `hub` until the process ends. The daemon of a cloud session
-/// runs this: it has no heartbeat, whose loop sends a fleet machine's outbox.
-pub(crate) fn send_queued(conn: &Connection, hub: &dyn Hub) {
+/// Sends the outbox behind `conn` to `hub` every [`SEND_EVERY`], and once more when the other end
+/// of `stop` is dropped. The daemon of a cloud session runs this: it has no heartbeat, whose loop
+/// sends a fleet machine's outbox. That daemon ends with the last command it serves, often within
+/// seconds, so without the last send a record would wait for the session's next command.
+///
+/// The first send comes after a pause, because the daemon before this one may still be sending
+/// its last records, and two senders would send the same entries twice.
+pub(crate) fn send_queued(conn: &Connection, hub: &dyn Hub, stop: &Receiver<()>) {
+    let mut pause = SEND_EVERY;
     let mut failing = false;
     loop {
+        let last = stop.recv_timeout(pause) != Err(RecvTimeoutError::Timeout);
         let sent = {
             let _sending = SENDING.lock().unwrap_or_else(PoisonError::into_inner);
             outbox::flush(conn, hub)
@@ -121,8 +129,11 @@ pub(crate) fn send_queued(conn: &Connection, hub: &dyn Hub) {
         if let (Err(error), false) = (&sent, failing) {
             eprintln!("ignite: queued records were not sent, and are tried again: {error}");
         }
+        if last {
+            return;
+        }
         failing = sent.is_err();
-        std::thread::sleep(if failing { RETRY_AFTER } else { SEND_EVERY });
+        pause = if failing { RETRY_AFTER } else { SEND_EVERY };
     }
 }
 
