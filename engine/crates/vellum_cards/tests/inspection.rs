@@ -19,6 +19,7 @@ fn game() -> (State, GameTable) {
         (1, names::COUNTERSPELL),
         (1, names::DEFIANT_STAND),
         (1, names::TEFERI_TIME_RAVELER),
+        (1, names::AGGRESSIVE_MINING),
         (12, names::ISLAND),
     ];
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
@@ -143,6 +144,9 @@ fn inspection_distinguishes_land_timing_limit_and_permission() {
     check(&s, Some(Failure::Timing));
     s.board().set_step(TurnStep::PrecombatMain);
     s.board().set_lands_played(Seat::P0, 0);
+    let mining = place(&mut s, &t, names::AGGRESSIVE_MINING, Zone::Battlefield);
+    check(&s, Some(Failure::RuleChange));
+    s.board().place(mining, Zone::Graveyard).unwrap();
     s.board().place(island, Zone::Graveyard).unwrap();
     rederive(&mut s, &t).unwrap();
     check(&s, Some(Failure::Zone));

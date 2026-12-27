@@ -719,15 +719,12 @@ impl crate::RuleChange {
                 blockers.walk(visit);
             }
             Governed::BlocksIfAble {
-                blockers,
-                attackers,
-            } => {
-                blockers.walk(visit);
-                attackers.walk(visit);
+                blockers: first,
+                attackers: second,
             }
-            Governed::AttacksPermanentIfAble(attackers, attacked) => {
-                attackers.walk(visit);
-                attacked.walk(visit);
+            | Governed::AttacksPermanentIfAble(first, second) => {
+                first.walk(visit);
+                second.walk(visit);
             }
             Governed::BlocksOnly {
                 blockers,
@@ -815,6 +812,7 @@ impl crate::RuleChange {
             | Governed::BlockCost(_)
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
+            | Governed::PlayLands
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
             | Governed::PlayFromZone { .. }

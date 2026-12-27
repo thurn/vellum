@@ -31,6 +31,28 @@ fn extra_land_plays_render_as_their_oracle_sentences() {
     );
 }
 
+/// Aggressive Mining's static ability.
+#[test]
+fn a_ban_on_land_plays_renders_as_an_oracle_sentence() {
+    static NONE: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::PlayLands,
+        when: When::Never,
+    };
+    static NOBODY: RuleChange = RuleChange {
+        players: Players::EachPlayer,
+        ..NONE
+    };
+    assert_eq!(
+        render_ability(&Ability::rule_change(&NONE)),
+        "You can't play lands."
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&NOBODY)),
+        "Players can't play lands."
+    );
+}
+
 /// Crucible of Worlds' static ability and temporary graveyard land-play permissions.
 #[test]
 fn play_lands_from_graveyard_renders_as_oracle_sentences() {

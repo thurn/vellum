@@ -422,7 +422,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     let land_drop = sorcery
         && u32::from(s.player(player).lands_played())
             < crate::continuous::land_plays::land_plays(s, t, player)
-        && !rule_change::prohibits_play_from_zone(s, t, player, vellum_card::Zone::Hand);
+        && !rule_change::prohibits_play_land_from_zone(s, t, player, vellum_card::Zone::Hand);
     // A transforming card's back face is never cast: "A double-faced spell is cast with its
     // front face up by default" (see [CR 712.8](https://yawgatog.com/resources/magic-rules/#R7128)).
     // A land is played, not cast (see [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)).

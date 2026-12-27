@@ -110,6 +110,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
     matches!(
         kind,
         RuleKind::ExtraLandPlays
+            | RuleKind::CantPlayLands
             | RuleKind::PlayLandsFrom
             | RuleKind::PlayFromExile
             | RuleKind::PlayOpponentLibraryTop

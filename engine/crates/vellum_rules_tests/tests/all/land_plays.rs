@@ -40,6 +40,19 @@ static EXPLORER: CardDef = card(
         })])],
 );
 
+/// "You can't play lands."
+static MINE: CardDef = card(
+    "Test Mine",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::PlayLands,
+            when: When::Never,
+        })])],
+);
+
 /// A land with "When you play another land, you gain 1 life."
 static TRAITOR: CardDef = card(
     "Test Traitor",
@@ -120,6 +133,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ISLAND,
     &EXPLORER,
+    &MINE,
     &TRAITOR,
     &BEAR,
     &DIVER,
@@ -136,6 +150,7 @@ const DECK: &Decklist = &[
     (20, "Test Land"),
     (10, "Test Island"),
     (2, "Test Explorer"),
+    (1, "Test Mine"),
     (2, "Test Traitor"),
     (2, "Test Bear"),
     (2, "Test Diver"),
@@ -354,6 +369,34 @@ fn a_permission_for_some_lands_offers_only_those() {
     assert!(offered_lands(&mut g).is_empty());
     g.give(me, "Test Crucible", Zone::Battlefield);
     assert_eq!(offered_lands(&mut g), [plain]);
+}
+
+/// CR 101.2: "When a rule or effect allows or directs something to happen, and another effect states
+/// that it can't happen, the "can't" effect takes precedence."
+#[test]
+fn a_player_who_cannot_play_lands_has_no_land_plays_whatever_allows_them() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let in_hand = g.give(me, "Test Land", Zone::Hand);
+    let buried = g.give(me, "Test Island", Zone::Graveyard);
+    g.give(me, "Test Crucible", Zone::Battlefield);
+    g.give(me, "Test Explorer", Zone::Battlefield);
+    assert_eq!(offered_lands(&mut g).len(), 2);
+    assert_eq!(left(&mut g, me), 2);
+
+    let mine = g.give(me, "Test Mine", Zone::Battlefield);
+    assert!(offered_lands(&mut g).is_empty());
+    assert_eq!(left(&mut g, me), 0);
+    assert!(castable_from_graveyard(&g.s, &g.t, me).is_empty());
+    // "You": the opponent's own land play is all they have.
+    assert_eq!(left(&mut g, them), 1);
+
+    // The ban ends as its permanent leaves the battlefield.
+    g.s.move_object(&mut g.x.events, mine, Zone::Graveyard, Place::Top)
+        .unwrap();
+    let offered = offered_lands(&mut g);
+    assert!(offered.contains(&in_hand) && offered.contains(&buried));
+    assert_eq!(left(&mut g, me), 2);
 }
 
 #[test]

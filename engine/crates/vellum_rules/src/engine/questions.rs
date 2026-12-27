@@ -376,7 +376,7 @@ fn lands_in_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboa
 }
 
 /// The lands `player` may play in a game with a card that changes land plays: those of their hand,
-/// unless a rule change stops them from playing cards from there (see [CR 101.2]): "When a rule
+/// unless a rule change stops them from playing lands from there (see [CR 101.2]): "When a rule
 /// or effect allows or directs something to happen, and another effect states that it can't
 /// happen, the "can't" effect takes precedence." Then those in other zones that something lets
 /// them play. A permission to play one card ([`permitted_lands`]) is read by the caller.
@@ -397,7 +397,7 @@ fn changed_lands<L: Layout>(
     } else {
         rule_lands(s, t, player, None)
     };
-    let in_hand = if rule_change::prohibits_play_from_zone(s, t, player, Zone::Hand) {
+    let in_hand = if rule_change::prohibits_play_land_from_zone(s, t, player, Zone::Hand) {
         Bitboard::EMPTY
     } else {
         lands_in_hand(s, t, player)
@@ -486,8 +486,10 @@ pub fn refusal<L: Layout>(
     let (s, player) = (obs.shown(), obs.viewer());
     let land = match land_face(s, t, slot) {
         None => None,
-        // "They can't play cards from their hand": the reason a prohibited spell gives too.
-        Some(_) if rule_change::prohibits_play_from_zone(s, t, player, s.object(slot).zone()) => {
+        // "You can't play lands": the reason a prohibited spell gives too.
+        Some(_)
+            if rule_change::prohibits_play_land_from_zone(s, t, player, s.object(slot).zone()) =>
+        {
             Some(Refusal::Timing { by: None })
         }
         Some(_) if turn::may_play_land(s, t, player) => return None,
