@@ -86,7 +86,7 @@ impl Ctx {
             Effect::ChooseRandomUpTo { among, count } => self.choose_randoms(among, count),
             Effect::WithSavedCount(count, body) => self.with_saved_count(*count, body),
             // Spells on the stack.
-            Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
+            Effect::Counter(spells) => vec![self.counters_target(spells)],
             Effect::CounterInto { spells, zone } => self.counter_into(spells, zone),
             Effect::CopySpell {
                 spells,
@@ -621,6 +621,16 @@ impl Ctx {
                     (_, crate::Amount::Fixed(n)) => super::counter_payment(kind, n),
                     // "You get X {E}", and "an amount of {E} equal to" any other number.
                     (CounterKind::Energy, crate::Amount::X) => "X {E}".to_owned(),
+                    // "You get {E} for each creature you control".
+                    (
+                        CounterKind::Energy,
+                        crate::Amount::Count(
+                            &objects @ Objects::All {
+                                zone: crate::Zone::Battlefield,
+                                ..
+                            },
+                        ),
+                    ) => format!("{{E}} for each {}", c.one_of_counted(objects)),
                     (CounterKind::Energy, count) => {
                         format!("an amount of {{E}} equal to {}", c.amount(count))
                     }

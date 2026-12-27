@@ -132,7 +132,10 @@ impl Ctx {
         // opponents control with the chosen name". An instruction says "with that name" instead.
         let that_name = crate::render::chosen::filter(crate::ChosenKind::CardName);
         let who = who.replace(that_name, "with the chosen name");
-        if let Some(text) = self.becomes_artifact_creature(layer) {
+        if let Some(text) = self
+            .becomes_artifact_creature(layer)
+            .or_else(|| self.host_becomes_creature(layer))
+        {
             return text;
         }
         // "Lose all land types and abilities, and they gain "{T}: Add one mana of any color."", as

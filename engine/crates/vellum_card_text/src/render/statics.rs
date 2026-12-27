@@ -479,6 +479,9 @@ impl Ctx {
     /// `text` of a static ability with the condition it holds under: "as long as you control an
     /// artifact, this creature has flying", and "it" where the condition names the object first.
     fn while_condition(&mut self, ability: &Ability, condition: Condition, text: &str) -> String {
+        if let Some(text) = self.said_of_crewed_vehicle(ability, condition, text) {
+            return text;
+        }
         let layered = ability.layer().is_some();
         let condition = if layered {
             self.lasting_condition(condition)

@@ -187,6 +187,10 @@ impl Ctx {
         self.state_you = false;
         let who = match (effect, player) {
             (Effect::Counter(spells), Players::ControllerOf(of)) if *spells == of => {
+                // "Counter target spell or ability unless its controller pays {3}".
+                if let Some(first) = clauses.first_mut() {
+                    *first = first.replace(super::control::ANY_ONE_LISTED, super::control::ANY_ONE);
+                }
                 "its controller".to_owned()
             }
             _ => self.player(player),

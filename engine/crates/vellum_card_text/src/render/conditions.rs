@@ -63,6 +63,9 @@ impl Ctx {
             Condition::AbilityNotUsedThisTurn => {
                 "you haven't added mana with this ability this turn".to_owned()
             }
+            Condition::Did if self.wording.is_some_and(|wording| wording.asks_if_you_pay()) => {
+                "you pay".to_owned()
+            }
             Condition::Did | Condition::DidEach => "you do".to_owned(),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::PowerBecameThisWay(n) => format!("its power becomes {n} this way"),

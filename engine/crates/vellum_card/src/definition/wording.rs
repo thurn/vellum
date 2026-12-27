@@ -95,6 +95,7 @@ pub struct Wording {
     names_you: bool,
     duration_first: bool,
     short_name: bool,
+    if_you_pay: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -118,6 +119,7 @@ impl Wording {
             names_you: false,
             duration_first: false,
             short_name: false,
+            if_you_pay: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -135,6 +137,20 @@ impl Wording {
 
     pub const fn uses_short_name(self) -> bool {
         self.short_name
+    }
+
+    /// The text asks "if you pay" after offering a payment, where it usually asks "if you do".
+    #[must_use]
+    pub const fn says_if_you_pay(self) -> Wording {
+        Wording {
+            if_you_pay: true,
+            ..self
+        }
+    }
+
+    /// Whether the text asks "if you pay" ([`Wording::says_if_you_pay`]).
+    pub const fn asks_if_you_pay(&self) -> bool {
+        self.if_you_pay
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a
