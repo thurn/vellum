@@ -8,6 +8,7 @@
 //! When this creature becomes monstrous, it deals damage to each opponent equal to the number of
 //! cards in that player's hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

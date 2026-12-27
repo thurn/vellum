@@ -8,6 +8,7 @@
 //! As long as this creature is monstrous, it has reach and can block an additional ninety-nine
 //! creatures each combat.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

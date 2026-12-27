@@ -7,6 +7,7 @@
 //! When this creature dies, exile it and each player returns all creature cards from their
 //! graveyard to their hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

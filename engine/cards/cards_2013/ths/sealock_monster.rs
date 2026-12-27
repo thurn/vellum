@@ -8,6 +8,7 @@
 //! When this creature becomes monstrous, target land becomes an Island in addition to its other
 //! types.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

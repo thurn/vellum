@@ -9190,5 +9190,29 @@
     "card": "Not Forgotten",
     "scenario": "Not Forgotten puts an opponent's card on top of their library and its caster gets the Spirit",
     "gap": "Forge does not ask whether the card goes on the top or the bottom as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Akroan Horse",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The generator does not answer XMage's non-targeting opponent choice (TargetOpponent with notTarget) as the enters trigger resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Disciple of Phenax",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The generator does not answer XMage's question to the targeted player of which cards to reveal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Warriors' Lesson",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "gap": "The script gives XMage no target definition for the spell's up to two creatures in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Xenagos, the Reveler",
+    "scenario": "generated 50: activate ability 0 on the battlefield with contrasting creatures of your own",
+    "gap": "The generator does not answer XMage's choice of how much red and green mana Xenagos's +1 adds."
   }
 ]

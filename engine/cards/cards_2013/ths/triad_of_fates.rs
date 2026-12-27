@@ -7,6 +7,7 @@
 //! under its owner's control.
 //! {B}, {T}: Exile target creature that has a fate counter on it. Its controller draws two cards.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

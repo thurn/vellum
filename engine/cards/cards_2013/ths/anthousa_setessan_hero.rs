@@ -5,6 +5,7 @@
 //! Heroic — Whenever you cast a spell that targets Anthousa, up to three target lands you control
 //! each become 2/2 Warrior creatures until end of turn. They're still lands.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

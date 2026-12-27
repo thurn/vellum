@@ -4,6 +4,7 @@
 //!
 //! {2}{U}: This creature can't be blocked this turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

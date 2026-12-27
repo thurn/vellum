@@ -9752,5 +9752,13 @@
       "among",
       "owner"
     ]
+  },
+  "Nighthowler": {
+    "reason": "wording",
+    "note": "The one sentence about this creature and the enchanted creature is written as two static abilities with the same +X/+X, one for each.",
+    "missing": [],
+    "extra": [
+      "+x/+x"
+    ]
   }
 }

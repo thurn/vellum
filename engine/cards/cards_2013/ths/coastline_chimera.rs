@@ -5,6 +5,7 @@
 //! Flying
 //! {1}{W}: This creature can block an additional creature this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

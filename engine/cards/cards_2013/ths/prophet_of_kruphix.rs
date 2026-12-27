@@ -5,6 +5,7 @@
 //! Untap all creatures and lands you control during each other player's untap step.
 //! You may cast creature spells as though they had flash.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
