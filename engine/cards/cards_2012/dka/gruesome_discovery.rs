@@ -21,7 +21,11 @@ pub static CARD: CardDef = Printed::GruesomeDiscovery
             ),
             &sequence(&[
                 reveal(hand_of(&target_player())),
-                choose_cards_among(you(), cards_in(Zone::Hand, &target_player(), Filter::Any), 2),
+                choose_cards_among(
+                    you(),
+                    cards_in(Zone::Hand, &target_player(), Filter::Any),
+                    2,
+                ),
                 discard_cards(those()),
             ]),
             &Effect::Discard {
@@ -29,11 +33,9 @@ pub static CARD: CardDef = Printed::GruesomeDiscovery
                 count: Amount::Fixed(2),
             },
         ))])
-    .wordings(&[Wording::of(0)
-        .joined(&[Join::Then, Join::Then])
-        .refers(&[
-            (0, Reference::It),
-            (1, Reference::That(ReferenceNoun::Card)),
-        ])])
+    .wordings(&[Wording::of(0).joined(&[Join::Then, Join::Then]).refers(&[
+        (0, Reference::It),
+        (1, Reference::That(ReferenceNoun::Card)),
+    ])])
     .flavor_words(&[FlavorWord::instead_if(0, "Morbid")])
     .card();

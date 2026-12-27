@@ -44,10 +44,7 @@ pub mod scenarios {
                     Card::Island,
                 ],
             )
-            .hand(
-                P0,
-                &[Prop::GreenCreature, Card::Counterlash, Prop::Vanilla],
-            )
+            .hand(P0, &[Prop::GreenCreature, Card::Counterlash, Prop::Vanilla])
             .actions(&[
                 ME.casts(Prop::GreenCreature),
                 ME.casts(Card::Counterlash),
