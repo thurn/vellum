@@ -196,6 +196,7 @@ impl Ability {
             | OfKind::Splice(_)
             | OfKind::Rebound
             | OfKind::Echo
+            | OfKind::Recover
             | OfKind::UnearthExile
             | OfKind::CastSelfUsing(..)
             | OfKind::Replacement(_)

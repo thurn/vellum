@@ -52,6 +52,7 @@ impl Scope<'_> {
             Effect::Keyword(crate::KeywordEffect::Ante(_)) => self.only_for_ante(),
             Effect::Keyword(crate::KeywordEffect::GainInExile(g)) => self.gained_in_exile(g),
             Effect::Keyword(crate::KeywordEffect::GrantSpellAbility(g)) => self.gained_by_spell(g),
+            Effect::Keyword(crate::KeywordEffect::Recover) => super::recover::cost(self.ability),
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)

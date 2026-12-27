@@ -232,6 +232,12 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
     Echo,
+    /// Recover's instruction ([CR 702.59a]): "you may pay [cost]. If you do, return this card
+    /// from your graveyard to your hand. Otherwise, exile this card", with the ability's own cost
+    /// ([`crate::Ability::recover`]). A card no longer there is not asked about. Krovikan Rot.
+    ///
+    /// [CR 702.59a]: https://yawgatog.com/resources/magic-rules/#R70259a
+    Recover,
     /// "[Permanents] become renowned" ([CR 702.112b]): "Renowned is a designation that has no
     /// rules meaning other than to act as a marker that the renown ability and other spells and
     /// abilities can identify. Only permanents can be or become renowned." An object that is
@@ -493,6 +499,7 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::Recover
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Behold { .. }
@@ -646,6 +653,7 @@ impl KeywordEffect {
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
+            | KeywordEffect::Recover
             | KeywordEffect::Harness
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher => Operands::NONE,
@@ -731,6 +739,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
+            | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }

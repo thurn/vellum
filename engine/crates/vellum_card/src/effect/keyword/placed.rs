@@ -32,6 +32,7 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
+            | KeywordEffect::Recover
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }

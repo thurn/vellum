@@ -920,6 +920,7 @@ mod may_pay;
 mod mill;
 mod one_at_a_time;
 mod players_who;
+mod recover;
 mod ring;
 mod sacrificed;
 mod taps;

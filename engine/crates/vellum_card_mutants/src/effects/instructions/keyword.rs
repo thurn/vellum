@@ -134,6 +134,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
+        KeywordEffect::Recover => add(Kind::Keyword, "no recover".to_owned(), Effect::NOTHING),
         KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);
         }

@@ -538,19 +538,21 @@ fn keyword_and_set_operands_have_their_own_sites() {
     }
 }
 
-/// Echo, cumulative upkeep, and proliferate each produce a validated `Effect::NOTHING` mutant.
+/// Echo, recover, cumulative upkeep, and proliferate each produce a validated `Effect::NOTHING` mutant.
 #[test]
-fn echo_cumulative_upkeep_and_proliferate_have_validated_mutants() {
+fn echo_recover_cumulative_upkeep_and_proliferate_have_validated_mutants() {
     for (name, bucket) in [
         ("Karmic Guide", "KeywordEffect::Echo"),
+        ("Krovikan Rot", "KeywordEffect::Recover"),
         ("Glacial Chasm", "Effect::CumulativeUpkeep"),
         ("Bloated Contaminator", "Effect::Proliferate"),
     ] {
         let def = card(name);
         assert!(
-            mutants(def)
-                .iter()
-                .any(|m| m.neighbour == "no echo" || m.neighbour == "no effect"),
+            mutants(def).iter().any(
+                |m| ["no echo", "no recover"].contains(&m.neighbour.as_str())
+                    || m.neighbour == "no effect"
+            ),
             "{name}: expected drop mutant"
         );
         let found = unmutated(def);

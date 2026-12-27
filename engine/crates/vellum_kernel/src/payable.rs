@@ -443,10 +443,10 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             CostPart::RETURN_THIS | CostPart::This(CostAction::PutCounters(..))
         ) && a.zones() == ZoneSet::BATTLEFIELD
     };
-    // Ward's effect asks for life equal to an amount, and pays its random discard, itself.
-    let paid_by_ward = |part: &&CostPart| {
+    // Ward's and recover's effects ask for life equal to an amount, and ward's for its discard.
+    let paid_by_effect = |part: &&CostPart| {
         matches!(part, CostPart::LifeFor(_) | CostPart::DiscardAtRandom(_))
-            && a.ward_cost().is_some()
+            && (a.ward_cost().is_some() || a.is_recover())
     };
     if let Some(part) = cost.parts().iter().find(|part| {
         !(supports(part, CostContext::Activation)
@@ -455,7 +455,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
             || exiles_itself(part)
             || acts_on_its_permanent(part)
             || activation::bottoms_itself(a, part)
-            || paid_by_ward(part))
+            || paid_by_effect(part))
     }) {
         return Err(Unpayable::Part(*part));
     }
