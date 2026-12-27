@@ -2,10 +2,23 @@
 //! control".
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use super::super::words::counted;
 use crate::effect::{Amount, Objects, Players, Span, Tally};
+use crate::filter::Filter;
 
 impl Ctx {
+    /// The cards of `filter` where all of them are meant: all of two kinds are "creature and
+    /// land cards".
+    pub(in crate::render) fn all_of_the_kinds(&mut self, filter: Filter, kind: Kind) -> String {
+        let cards = self.noun(filter, kind).plural(kind);
+        if matches!(filter, Filter::AnyOf(_)) {
+            cards.replace(" or ", " and ")
+        } else {
+            cards
+        }
+    }
+
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]

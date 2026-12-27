@@ -339,11 +339,7 @@ impl Ctx {
                     && top == 0 =>
             {
                 let kind = Kind::Card(None);
-                // All of two kinds are "creature and land cards".
-                let mut cards = self.noun(choose.filter, kind).plural(kind);
-                if matches!(choose.filter, Filter::AnyOf(_)) {
-                    cards = cards.replace(" or ", " and ");
-                }
+                let cards = self.all_of_the_kinds(choose.filter, kind);
                 let library = self.possessive(player);
                 let rest = dig_rest_place(rest, &library);
                 let puts = format!(
