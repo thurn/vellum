@@ -147,6 +147,31 @@ fn settles_x<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
         || t.can(Capability::XTargets) && super::super::x_from_cost::of_entry(t, top(s))
 }
 
+/// Announces the chosen option or object as the next target of the pending spec.
+pub(crate) fn announce_chosen<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    option: Option<Opt<L>>,
+    object: Option<L::Slot>,
+) -> Result<(), Full> {
+    let target = match (option, object) {
+        (Some(Opt::Player(player)), _) => Target::player(c.spec, player),
+        (Some(Opt::Ability(place)), _) => {
+            let place = s.peel_stack_entry(place.into())?;
+            Target::ability(c.spec, place)
+        }
+        (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
+            let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+            let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
+            chosen_for_player(s, t, c, Target::object(c.spec, s.object_ref(slot)), slot)
+        }
+        _ => unreachable!("a target"),
+    };
+    s.announce_target(target)
+}
+
 /// Applies an answer to the machine's question: an option, or an object for a target.
 #[allow(clippy::too_many_lines)]
 pub(crate) fn perform<L: Layout>(
@@ -267,20 +292,7 @@ pub(crate) fn perform<L: Layout>(
             }
         }
         CastStep::Target { left } => {
-            let target = match (option, object) {
-                (Some(Opt::Player(player)), _) => Target::player(c.spec, player),
-                (Some(Opt::Ability(place)), _) => {
-                    let place = s.peel_stack_entry(place.into())?;
-                    Target::ability(c.spec, place)
-                }
-                (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
-                    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-                    let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
-                    chosen_for_player(s, t, &c, Target::object(c.spec, s.object_ref(slot)), slot)
-                }
-                _ => unreachable!("a target"),
-            };
-            s.announce_target(target)?;
+            announce_chosen(s, t, sink, &c, option, object)?;
             c.step = CastStep::Target { left: left - 1 };
         }
         CastStep::Divide {
