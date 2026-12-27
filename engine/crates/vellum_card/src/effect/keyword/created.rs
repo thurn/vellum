@@ -46,6 +46,7 @@ impl KeywordEffect {
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

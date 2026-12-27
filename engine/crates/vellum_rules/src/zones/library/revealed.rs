@@ -59,7 +59,7 @@ pub(super) fn may_cast_below<L: Layout>(
 /// corresponding zone."
 #[cold]
 #[inline(never)]
-pub(super) fn rest_to_graveyard<L: Layout>(
+pub(crate) fn rest_to_graveyard<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: Bitboard<L::Slot>,
@@ -98,7 +98,7 @@ pub(super) fn rest_to_hand<L: Layout>(
 /// card, show that card to all players for a brief time."
 #[cold]
 #[inline(never)]
-pub(super) fn reveal_dig<L: Layout>(
+pub(crate) fn reveal_dig<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: Bitboard<L::Slot>,

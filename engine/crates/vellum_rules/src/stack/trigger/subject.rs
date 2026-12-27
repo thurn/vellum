@@ -65,6 +65,9 @@ impl<L: Layout> MatchSubject<'_, L> {
                 filter
             }
         };
+        if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
+            return self.state.is_current(object) && self.names_an_exiled_card(object.slot);
+        }
         self.state.is_current(object)
             && filter.matches(
                 self.state,

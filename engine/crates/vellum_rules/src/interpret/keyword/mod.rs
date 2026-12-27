@@ -14,6 +14,7 @@ mod clash;
 mod connive;
 mod destroy_then_damage;
 mod detain;
+mod dig_and_fight;
 mod endure;
 mod exploit;
 mod fabricate;
@@ -133,6 +134,11 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
         KeywordEffect::GrantSpellAbility(given) => Ok(gain_in_exile::grant_spell(run, given)?),
         KeywordEffect::LinkExiled { cards, to } => Ok(link_exiled::instruction(run, cards, to)?),
+        KeywordEffect::DigBothAndFight {
+            opponent,
+            look,
+            filter,
+        } => dig_and_fight::instruction(run, opponent, look, &filter),
         KeywordEffect::RepeatDamageWatch(objects, index) => {
             // See CR 603.7b: "unless it has a stated duration, such as “this turn.”"
             // The indexed trigger carries the duration. Register it just once, as for Delay.

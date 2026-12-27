@@ -11086,5 +11086,21 @@
     ],
     "extra": [],
     "order": "activate -> "
+  },
+  "Jace, Architect of Thought": {
+    "reason": "wording",
+    "note": "The cards exiled this way are the nonland cards exiled by the preceding for-each-player search, and each may be cast without paying its mana cost.",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Search the City": {
+    "reason": "wording",
+    "note": "Choosing a card with the same name as the played card exiled with this enchantment and returning it to its owner's hand means the same as putting one of those cards with that name into its owner's hand.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
   }
 }

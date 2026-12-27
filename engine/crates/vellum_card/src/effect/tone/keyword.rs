@@ -77,6 +77,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::GainInExile(_)
         | KeywordEffect::GrantSpellAbility(_)
         | KeywordEffect::LinkExiled { .. }
+        | KeywordEffect::DigBothAndFight { .. }
         | KeywordEffect::NextSpellCantBeCountered(_)
         | KeywordEffect::NextSpellHas(..)
         | KeywordEffect::NextSpellCostsLess(..)

@@ -9,6 +9,8 @@ use super::put::{dig_rest, other_place};
 use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Objects, Players, PutTo, Taken};
 use crate::filter::Filter;
 
+mod piles;
+
 /// "Up to " before the number of cards a dig puts on top, when that number is a most.
 const fn up_to(optional: bool) -> &'static str {
     if optional { "up to " } else { "" }
@@ -100,16 +102,16 @@ impl Ctx {
             return self.dig_alternate(player, look);
         }
         if let Taken::FaceDownPile { chooser } = take {
-            return self.dig_piles(player, look, *chooser, false);
+            return self.dig_piles(player, look, *chooser, false, rest);
         }
         if let Taken::RevealedPiles { chooser } = take {
-            return self.dig_piles(player, look, *chooser, true);
+            return self.dig_piles(player, look, *chooser, true, rest);
         }
         if let Taken::OpponentSeparatesPiles = take {
-            return self.dig_opponent_separates(player, look);
+            return self.dig_opponent_separates(player, look, rest);
         }
         if let Taken::SeparatedBy { separator } = take {
-            return self.dig_separated_by(look, *separator);
+            return self.dig_separated_by(look, *separator, rest);
         }
         if let Taken::ExiledPiles { chooser } = take {
             return self.dig_exiled_piles(player, look, *chooser);
@@ -605,97 +607,6 @@ impl Ctx {
             });
         }
         clauses
-    }
-
-    /// "Look at the top five cards of your library and separate them into a face-down pile and a
-    /// face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the
-    /// other into your graveyard."
-    fn dig_piles(
-        &mut self,
-        player: Players,
-        look: Amount,
-        chooser: Players,
-        revealed: bool,
-    ) -> Vec<String> {
-        let separates = if revealed {
-            self.clause(player, ("reveal", "reveals"), |c| {
-                let separate = c.verb("separate", "separates");
-                let cards = c.top_cards(player, look);
-                format!("{cards} and {separate} them into two piles")
-            })
-        } else {
-            self.clause(player, ("look", "looks"), |c| {
-                let separate = c.verb("separate", "separates");
-                format!(
-                    "at {} and {separate} them into a face-down pile and a face-up pile",
-                    c.top_cards(player, look)
-                )
-            })
-        };
-        let picks = if chooser == Players::You {
-            "you choose one of those piles"
-        } else {
-            "an opponent chooses one of those piles"
-        };
-        vec![
-            separates,
-            picks.to_owned(),
-            "put that pile into your hand and the other into your graveyard".to_owned(),
-        ]
-    }
-
-    /// "Exile the top three cards of your library in a face-down pile, then exile the top three
-    /// cards of your library in another face-down pile. Look at the cards in each pile, then
-    /// turn a pile of your choice face up. An opponent chooses one of those piles. Put that pile
-    /// into your hand and the other into your graveyard."
-    fn dig_exiled_piles(&mut self, player: Players, look: Amount, chooser: Players) -> Vec<String> {
-        let first = self.clause(player, ("exile", "exiles"), |c| {
-            format!("{} in a face-down pile", c.top_cards(player, look))
-        });
-        let second = self.clause(player, ("exile", "exiles"), |c| {
-            format!("{} in another face-down pile", c.top_cards(player, look))
-        });
-        let picks = if chooser == Players::You {
-            "you choose one of those piles"
-        } else {
-            "an opponent chooses one of those piles"
-        };
-        vec![
-            format!("{first}, then {second}"),
-            "look at the cards in each pile, then turn a pile of your choice face up".to_owned(),
-            picks.to_owned(),
-            "put that pile into your hand and the other into your graveyard".to_owned(),
-        ]
-    }
-
-    /// "Choose an opponent. They look at the top four cards of your library and separate them
-    /// into a face-down pile and a face-up pile. Put one pile into your hand and the other into
-    /// your graveyard."
-    fn dig_separated_by(&mut self, look: Amount, separator: Players) -> Vec<String> {
-        let chosen = if separator == Players::EachOpponent {
-            "choose an opponent"
-        } else {
-            "choose a player"
-        };
-        let cards = self.top_cards(Players::You, look);
-        vec![
-            chosen.to_owned(),
-            format!(
-                "they look at {cards} and separate them into a face-down pile and a face-up pile"
-            ),
-            "put one pile into your hand and the other into your graveyard".to_owned(),
-        ]
-    }
-
-    /// "Reveal the top X cards of your library. An opponent separates those cards into two
-    /// piles. Put one pile into your hand and the other into your graveyard."
-    fn dig_opponent_separates(&mut self, player: Players, look: Amount) -> Vec<String> {
-        let reveals = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
-        vec![
-            reveals,
-            "an opponent separates those cards into two piles".to_owned(),
-            "put one pile into your hand and the other into your graveyard".to_owned(),
-        ]
     }
 
     /// "Choose any number of artifact and/or land cards revealed this way. Put all nonland cards

@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 700.3, CR 700.3a, CR 700.3d
 
-use vellum_card::Players;
+use vellum_card::{LibraryRest, Players, prompt};
 use vellum_kernel::memos::LinkKind;
 
 use super::revealed;
@@ -43,7 +43,15 @@ pub(super) fn instruction<L: Layout>(
         let looked = super::top(run.state(), player, look);
         zones::look_at(run.game(), player, looked);
         let purposes = (Purpose::Separate, Purpose::ChoosePile);
-        if let Some((chosen, _)) = piles(run, player, player, looked, Some(chooser), purposes)? {
+        if let Some((chosen, _)) = piles(
+            run,
+            player,
+            player,
+            looked,
+            Some(chooser),
+            purposes,
+            LibraryRest::Graveyard,
+        )? {
             taken |= chosen;
         }
     }
@@ -64,6 +72,7 @@ pub(super) fn instruction_revealed<L: Layout>(
     players: Players,
     look: u32,
     chooser: Players,
+    rest: LibraryRest,
 ) -> Result<Outcome<L>, Stop> {
     let mut buried = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -71,7 +80,7 @@ pub(super) fn instruction_revealed<L: Layout>(
         revealed::reveal_dig(run.game(), player, shown)?;
         let purposes = (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile);
         let chooser = Some(chooser);
-        if let Some((_, other)) = piles(run, player, player, shown, chooser, purposes)? {
+        if let Some((_, other)) = piles(run, player, player, shown, chooser, purposes, rest)? {
             buried |= other.filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
         }
     }
@@ -80,8 +89,9 @@ pub(super) fn instruction_revealed<L: Layout>(
 
 /// "Choose an opponent. They look at the top [look] cards of your library and separate them into
 /// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
-/// graveyard." The player who separates is chosen before anything is looked at, and only they
-/// learn the cards of the face-down pile. The outcome is the cards of the pile chosen.
+/// graveyard" (or onto the bottom of your library in any order). The player who separates is
+/// chosen before anything is looked at, and only they learn the cards of the face-down pile. The
+/// outcome is the cards of the pile chosen.
 #[cold]
 #[inline(never)]
 pub(super) fn instruction_separated_by<L: Layout>(
@@ -89,6 +99,7 @@ pub(super) fn instruction_separated_by<L: Layout>(
     players: Players,
     look: u32,
     separator: Players,
+    rest: LibraryRest,
 ) -> Result<Outcome<L>, Stop> {
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -98,7 +109,7 @@ pub(super) fn instruction_separated_by<L: Layout>(
         let looked = super::top(run.state(), player, look);
         zones::look_at(run.game(), separator, looked);
         let purposes = (Purpose::Separate, Purpose::ChoosePile);
-        if let Some((chosen, _)) = piles(run, player, separator, looked, None, purposes)? {
+        if let Some((chosen, _)) = piles(run, player, separator, looked, None, purposes, rest)? {
             taken |= chosen;
         }
     }
@@ -106,15 +117,16 @@ pub(super) fn instruction_separated_by<L: Layout>(
 }
 
 /// "Reveal the top [look] cards of your library. An opponent separates those cards into two
-/// piles. Put one pile into your hand and the other into your graveyard." The player whose
-/// library it is chooses which opponent after the cards are revealed, and then chooses the
-/// pile. The outcome is the cards of the pile chosen.
+/// piles. Put one pile into your hand and the other into your graveyard" (or on the bottom of
+/// your library in any order). The player whose library it is chooses which opponent after the
+/// cards are revealed, and then chooses the pile. The outcome is the cards of the pile chosen.
 #[cold]
 #[inline(never)]
 pub(super) fn instruction_opponent_separates<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     look: u32,
+    rest: LibraryRest,
 ) -> Result<Outcome<L>, Stop> {
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -128,7 +140,7 @@ pub(super) fn instruction_opponent_separates<L: Layout>(
             continue;
         };
         let purposes = (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile);
-        if let Some((chosen, _)) = piles(run, player, separator, shown, None, purposes)? {
+        if let Some((chosen, _)) = piles(run, player, separator, shown, None, purposes, rest)? {
             taken |= chosen;
         }
     }
@@ -230,6 +242,7 @@ fn piles<L: Layout>(
     cards: Bitboard<L::Slot>,
     chooser: Option<Players>,
     (separate, choose): (Purpose, Purpose),
+    rest: LibraryRest,
 ) -> Result<Option<Piles<L>>, Stop> {
     if cards.is_empty() {
         return Ok(None);
@@ -265,6 +278,12 @@ fn piles<L: Layout>(
         (second, first)
     };
     zones::move_all_by(game, player, chosen, Zone::Hand, Reason::Effect)?;
-    revealed::rest_to_graveyard(game, player, other)?;
+    if matches!(rest, LibraryRest::Graveyard) {
+        revealed::rest_to_graveyard(game, player, other)?;
+    } else {
+        let arrange =
+            Prompt::new(Purpose::Arrange).places(prompt::Place::Bottom, prompt::Place::Bottom);
+        super::put_rest(game, resolution, player, other, rest, (arrange, arrange))?;
+    }
     Ok(Some((chosen, other)))
 }

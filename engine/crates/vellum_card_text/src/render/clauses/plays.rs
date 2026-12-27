@@ -59,6 +59,14 @@ impl Ctx {
         };
         // From every zone, the trigger names none.
         if zones == ZoneSet::ALL {
+            if matches!(
+                trigger.subject,
+                crate::Subject::A(crate::Filter::SameNameAs(&crate::Objects::ExiledWithThis))
+            ) {
+                return format!(
+                    "whenever {play} a card with the same name as one of the exiled cards"
+                );
+            }
             return format!("whenever {play} a land or {verb} {spell}");
         }
         if zones == ZoneSet::OUTSIDE_HAND {

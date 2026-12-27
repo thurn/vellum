@@ -199,14 +199,24 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         {
             Err(Malformed::Dig)
         }
-        // The two piles are all the cards, and only the graveyard is built for the other one.
+        // The two piles are all the cards; the other pile may go to the graveyard, or to the
+        // bottom of the library in any order for revealed/separated piles.
         (
-            Taken::FaceDownPile { .. }
-            | Taken::RevealedPiles { .. }
-            | Taken::SeparatedBy { .. }
-            | Taken::ExiledPiles { .. },
+            Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. } | Taken::OpponentSeparatesPiles,
             rest,
-        ) if *top > 0 || !matches!(rest, LibraryRest::Graveyard) => Err(Malformed::Dig),
+        ) if *top > 0
+            || !matches!(
+                rest,
+                LibraryRest::Graveyard | LibraryRest::Bottom(LibraryOrder::Any)
+            ) =>
+        {
+            Err(Malformed::Dig)
+        }
+        (Taken::FaceDownPile { .. } | Taken::ExiledPiles { .. }, rest)
+            if *top > 0 || !matches!(rest, LibraryRest::Graveyard) =>
+        {
+            Err(Malformed::Dig)
+        }
         (
             Taken::ChooseThen(
                 Choose {
