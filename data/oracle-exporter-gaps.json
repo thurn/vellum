@@ -10904,5 +10904,11 @@
     "card": "Quenchable Fire",
     "scenario": "Paying {U} before that upkeep stops the additional damage",
     "gap": "The script that drives Forge cannot take the special action that pays to stop a delayed triggered ability before it triggers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mire's Toll",
+    "scenario": "generated 10: cast from hand",
+    "gap": "The generator does not answer XMage's question to the targeted player of which cards to reveal."
   }
 ]
