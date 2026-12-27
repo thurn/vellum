@@ -358,7 +358,7 @@ impl<L: Layout> Walk<L> {
                 unavailable: false,
             },
             next: 0,
-            last_turn: LAST_TURN,
+            last_turn: LAST_TURN.max(start.setup.turn + 1),
             trigger_order: Vec::new(),
         })
     }

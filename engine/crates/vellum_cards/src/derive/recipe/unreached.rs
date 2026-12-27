@@ -36,6 +36,7 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     out.extend(numbered_spell_to_answer(def));
     out.extend(exiled_card_target(def));
     out.extend(card_to_reveal(def));
+    out.extend(after_early_turns(def));
     out
 }
 
@@ -86,6 +87,27 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
     }
     changed |= permanents_to_cast(&mut opening, def);
     changed.then_some(opening.start)
+}
+
+/// For a spell that cannot be cast during player 0's earliest turns (such as Serra Avenger's
+/// "You can't cast this spell during your first, second, or third turns"): start on player 0's
+/// first legal turn and cast it.
+fn after_early_turns(def: &'static CardDef) -> Option<Opening> {
+    let condition = def.front().cast_condition?;
+    let mut after = 0u8;
+    condition.walk(&mut |node| {
+        if let Node::Condition(Condition::TurnsBegun(Players::You, Comparison::AtMost, n)) = node {
+            after = after.max(*n);
+        }
+    });
+    if after == 0 {
+        return None;
+    }
+    let mut opening = Opening::new(def, Place::Hand, "cast after the early turns");
+    let turn = u16::from(after) * 2 + 1;
+    opening.start = opening.start.at(turn, P0, TurnStep::PrecombatMain);
+    opening.stimuli = vec![Stimulus::Try(Action::cast(P0, def.name))];
+    Some(opening)
 }
 
 /// A card whose mana value is compared with a count in your graveyard can itself

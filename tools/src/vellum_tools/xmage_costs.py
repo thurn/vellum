@@ -380,7 +380,7 @@ def free_cycling(exporter: Exporter, who: str, card: str, p: Position) -> None:
         re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle)
     )
     has_free_cycling = any(
-        "pay {0} rather than pay the cycling cost" in o.lower()
+        "pay {0} rather than pay cycling costs" in o.lower()
         for o in exporter.cards.oracle.values()
     )
     next_purpose = (

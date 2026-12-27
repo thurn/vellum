@@ -40,8 +40,6 @@ pub(super) fn boxes(prompt: &PromptView, input: &HudIn<'_>) -> Vec<Element> {
                         .color(color::HEADING)
                         .text_align(TextAlign::Center)
                         .grow(1.0)
-                        .min_width(0.0)
-                        .fit(true)
                         .min_height(heading),
                 );
             group_box.anchor = Some(Anchor::Point(Vec2::new(area.x, area.y), Vec2::ZERO));
