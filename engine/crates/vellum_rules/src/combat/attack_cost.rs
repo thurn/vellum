@@ -3,6 +3,11 @@
 //! that's attacking you." makes one: which picks of the attack declaration can still be paid
 //! for, and the payment once the attackers are chosen and tapped.
 //!
+//! A cost with Phyrexian symbols, as {W/P}, lets the active player pay 2 life for any of them in
+//! place of its mana: the total holds each as a symbol of its color, and the tests of what can be
+//! paid try each number of them paid with life
+//! ([`crate::continuous::combat_rules::phyrexian`]).
+//!
 //! The total is fixed once the attackers are chosen and is paid after they tap, so a chosen
 //! attacker without vigilance can't tap for mana to pay it. An attacker is offered only while
 //! the total for it and those already chosen can be paid without the chosen attackers that
@@ -30,19 +35,22 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
+mod with_life;
+
 use vellum_card::{Hybrid, ManaCost};
 use vellum_kernel::Number as _;
-use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::unattackable::{limits_possible, room};
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
-use crate::casting::color_for_life::{self, special};
+use crate::casting::color_for_life::special;
+use crate::continuous::combat_rules::phyrexian::{
+    attack_life_symbols, attack_life_symbols_of, phyrexian_attack_possible,
+};
 use crate::continuous::combat_rules::{
     any_combat_cost_on, attack_cost, attack_cost_of, combat_cost_on, combat_cost_on_possible,
     planeswalker_attack_cost, planeswalkers_may_cost, times,
 };
-use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -53,6 +61,8 @@ use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::state::{AttackTarget, ColorForLife, Pending, RuleKind, State};
 use crate::table::{Capability, GameTable};
+use with_life::pays_total;
+pub(crate) use with_life::phyrexian_owed;
 
 /// The cost to attack in force this declaration, with what the active player could pay it
 /// with, found once for the many tests of one decision.
@@ -66,6 +76,10 @@ pub(super) struct AttackCosts<L: Layout> {
     /// already and what they owe together, which [`AttackCosts::pays`] counts in place of `per`
     /// for each of them.
     declared: Option<(u64, ManaCost<L::Mana>)>,
+    /// What one more attacker costs and the Phyrexian symbols of that: of the one defending player,
+    /// or with targets of different costs, of the target with the most such symbols, which life may
+    /// make the one to pay where `per` can't be paid. `None` where no cost has any.
+    life: Option<(ManaCost, ManaCost)>,
     /// Whether some target costs nothing to attack: a planeswalker no cost names, a battle, or
     /// one of several defending players.
     walker: bool,
@@ -104,8 +118,10 @@ impl<L: Layout> AttackCosts<L> {
         if per.is_zero() {
             return Ok(None);
         }
+        let life = attack_life_symbols(s, t, defending, false)?;
         Ok(Some(AttackCosts {
             per,
+            life: (!life.is_zero()).then_some((per, life)),
             walker: controls_planeswalker(s, t, defending) || protects_battle(s, defending),
             declared: None,
             funds: Funds::of(s, t, s.turn().active())?,
@@ -118,6 +134,14 @@ impl<L: Layout> AttackCosts<L> {
         // Each player's own cost and that of the planeswalkers they control.
         let mut costs: L::Queue<ManaCost, { 2 * Seat::MAX }> = Default::default();
         let mut walker = false;
+        let mut life: Option<(ManaCost, ManaCost)> = None;
+        let mut richest = |cost: ManaCost, symbols: ManaCost| {
+            if !symbols.is_zero()
+                && life.is_none_or(|(_, most)| symbols.mana_value() > most.mana_value())
+            {
+                life = Some((cost, symbols));
+            }
+        };
         for player in s.defending_players().in_seat_order() {
             let cost = attack_cost(s, t, player)?;
             walker |= cost.is_zero();
@@ -125,10 +149,12 @@ impl<L: Layout> AttackCosts<L> {
                 dearest = cost;
             }
             costs.push_bounded(cost);
+            richest(cost, attack_life_symbols(s, t, player, false)?);
             if controls_planeswalker(s, t, player) {
                 let cost = planeswalker_attack_cost(s, t, player)?;
                 walker |= cost.is_zero();
                 costs.push_bounded(cost);
+                richest(cost, attack_life_symbols(s, t, player, true)?);
             }
             walker |= protects_battle(s, player);
         }
@@ -145,6 +171,7 @@ impl<L: Layout> AttackCosts<L> {
         Ok(Some(AttackCosts {
             per,
             walker,
+            life,
             declared: Some((
                 attacking_at_a_cost(s, t, attackers),
                 total(s, t, attackers)?,
@@ -191,21 +218,13 @@ impl<L: Layout> AttackCosts<L> {
         if n == 0 && self.declared.is_none_or(|(_, owed)| owed.is_zero()) {
             return Ok(true);
         }
-        let total = match self.declared {
-            None => times::<L::Mana>(self.per, n),
-            Some((m, owed)) => {
-                times::<L::Mana>(self.per, n.saturating_sub(m)).and_then(|more| plus(owed, more))
-            }
-        };
-        let total = match total {
-            Ok(total) => total,
-            Err(_) if L::Multiplicity::SUPPORTED => return Ok(false),
-            Err(full) => return Err(full),
-        };
-        if total.is_zero() {
+        if self.pays_with(s, t, self.per, ManaCost::NONE, n, attackers)? {
             return Ok(true);
         }
-        pays_total(s, t, &self.funds, total, tapping(s, attackers))
+        match self.life {
+            Some((per, life)) => self.pays_with(s, t, per, life, n, attackers),
+            None => Ok(false),
+        }
     }
 
     /// Groups creatures that will tap as they attack by their contribution to payment. A
@@ -236,22 +255,6 @@ impl<L: Layout> AttackCosts<L> {
             amount,
         })
     }
-}
-
-/// Whether the active player can pay `total` from `funds` with none of `tapped`, some of its symbols
-/// with life where a rule lets them.
-fn pays_total<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    funds: &Funds<L>,
-    total: ManaCost<L::Mana>,
-    tapped: Bitboard<L::Slot>,
-) -> Result<bool, Full> {
-    color_for_life::payable_so(s, t, s.turn().active(), total, 0, |total, life| {
-        let paying = mana::Paying::NOTHING.owing(life);
-        let total = as_paid(s, t, s.turn().active(), total)?;
-        Ok(funds.pays_without_outlets(s, t, total, tapped, paying))
-    })
 }
 
 /// Of `costs`, the nonzero one that is no harder to pay than any other: no more of each color
@@ -454,7 +457,9 @@ fn pays_for_company<L: Layout>(
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
     let alone = Bitboard::single(chosen);
-    let owed = total_with(s, t, alone, Some((chosen, target)))?;
+    let moved = Some((chosen, target));
+    let owed = total_with(s, t, alone, moved, Summed::Mana)?;
+    let life = total_with(s, t, alone, moved, Summed::Life)?;
     for other in super::eligible_attackers::<L, false>(s, t)
         .filter(|&slot| slot != chosen && super::requirements::may_join(s, t, alone, slot))
     {
@@ -474,7 +479,8 @@ fn pays_for_company<L: Layout>(
                 times(combat_cost_on(s, t, other)?, 1)?,
             )?;
             let total = plus(owed, more)?;
-            if pays_total(s, t, funds, total, tapping(s, both))? {
+            let life = plus(life, times(attack_life_symbols_of(s, t, place)?, 1)?)?;
+            if pays_total(s, t, funds, (total, life), tapping(s, both))? {
                 return Ok(true);
             }
         }
@@ -510,11 +516,13 @@ fn pays_attacking<L: Layout>(
     chosen: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    let owed = total_with(s, t, attackers, Some((chosen, target)))?;
+    let moved = Some((chosen, target));
+    let owed = total_with(s, t, attackers, moved, Summed::Mana)?;
     if owed.is_zero() {
         return Ok(true);
     }
-    pays_total(s, t, funds, owed, tapping(s, attackers))
+    let life = total_with(s, t, attackers, moved, Summed::Life)?;
+    pays_total(s, t, funds, (owed, life), tapping(s, attackers))
 }
 
 /// What a creature attacks that is given `opt`, one of [`super::attack_targets`].
@@ -541,7 +549,16 @@ fn total<L: Layout>(
     t: &GameTable,
     attackers: Bitboard<L::Slot>,
 ) -> Result<ManaCost<L::Mana>, Full> {
-    total_with(s, t, attackers, None)
+    total_with(s, t, attackers, None, Summed::Mana)
+}
+
+/// What of the costs to attack [`total_with`] sums.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Summed {
+    /// All of each cost, its Phyrexian symbols as symbols of their color.
+    Mana,
+    /// The Phyrexian symbols alone, which life may pay.
+    Life,
 }
 
 /// [`total`] with `moved`, a creature of `attackers` and a target, counted as attacking that
@@ -551,6 +568,7 @@ fn total_with<L: Layout>(
     t: &GameTable,
     attackers: Bitboard<L::Slot>,
     moved: Option<(L::Slot, AttackTarget<L>)>,
+    summed: Summed,
 ) -> Result<ManaCost<L::Mana>, Full> {
     let mut sum = ManaCost {
         generic: L::Mana::ZERO,
@@ -558,6 +576,9 @@ fn total_with<L: Layout>(
         x: 0,
         hybrid: Hybrid::NONE,
     };
+    if summed == Summed::Life && !phyrexian_attack_possible(t) {
+        return Ok(sum);
+    }
     let walkers = planeswalkers_may_cost(t);
     let target = |slot| match moved {
         Some((chosen, to)) if chosen == slot => Some(to),
@@ -568,7 +589,11 @@ fn total_with<L: Layout>(
             .filter(|slot| matches!(target(slot), Some(AttackTarget::Player(p)) if p == player));
         let n = s.count_objects(facing);
         if n > 0 {
-            sum = plus(sum, times(attack_cost(s, t, player)?, n)?)?;
+            let cost = match summed {
+                Summed::Mana => attack_cost(s, t, player)?,
+                Summed::Life => attack_life_symbols(s, t, player, false)?,
+            };
+            sum = plus(sum, times(cost, n)?)?;
         }
         if walkers {
             let facing = attackers.filter(
@@ -576,11 +601,16 @@ fn total_with<L: Layout>(
             );
             let n = s.count_objects(facing);
             if n > 0 {
-                sum = plus(sum, times(planeswalker_attack_cost(s, t, player)?, n)?)?;
+                let cost = match summed {
+                    Summed::Mana => planeswalker_attack_cost(s, t, player)?,
+                    Summed::Life => attack_life_symbols(s, t, player, true)?,
+                };
+                sum = plus(sum, times(cost, n)?)?;
             }
         }
     }
-    if combat_cost_on_possible(t) {
+    // No cost that a creature makes to attack with it has a Phyrexian symbol.
+    if summed == Summed::Mana && combat_cost_on_possible(t) {
         for &slot in s.battlefield() {
             if !attackers.contains(slot) {
                 continue;

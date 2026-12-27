@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The parts of protection are in `crate::replacement::protection`.
 
-use vellum_card::{ChosenKind, Colors, Filter, Protection};
+use vellum_card::{ChosenKind, Colors, Filter, Protection, Types};
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
 use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::Permanents;
@@ -20,6 +20,7 @@ pub(super) const fn is_settled(from: Protection) -> bool {
         from,
         Protection::ChosenColor
             | Protection::ColorlessOrChosenColor
+            | Protection::ArtifactOrChosenColor
             | Protection::ColorsOf(_)
             | Protection::From(Filter::Chosen(ChosenKind::CardType))
     )
@@ -27,7 +28,7 @@ pub(super) const fn is_settled(from: Protection) -> bool {
 
 /// The colors or card type that `from` names for `permanents` as the effect begins, which it
 /// then gives protection from for as long as it lasts: "the color of your choice", colorless
-/// where that is offered too, or "the card type of your choice", which the controller of what is
+/// or artifacts where either is offered too, or "the card type of your choice", which the controller of what is
 /// resolving chooses (see CR 608.2d), or the colors of objects (see [CR 608.2h]): "If an effect
 /// requires information from the game (such as the number of creatures on the battlefield), the
 /// answer is determined only once, when the effect is applied."
@@ -68,13 +69,17 @@ pub(super) fn colors<L: Layout>(
     }
     let kind = if from == Protection::ColorlessOrChosenColor {
         ChosenKind::ColorOrColorless
+    } else if from == Protection::ArtifactOrChosenColor {
+        ChosenKind::ArtifactOrColor
     } else {
         ChosenKind::Color
     };
-    let ChosenValue::Color(color) =
-        choices::catalog(game, resolution, you, kind, permanents.slots())?
-    else {
-        unreachable!("a color is chosen as a color")
+    let chosen = choices::catalog(game, resolution, you, kind, permanents.slots())?;
+    if matches!(chosen, ChosenValue::Artifacts) {
+        return Ok(Protections::from_types(Types::ARTIFACT));
+    }
+    let ChosenValue::Color(color) = chosen else {
+        unreachable!("a color or artifacts is chosen")
     };
     Ok(if color == Colors::NONE {
         Protections::COLORLESS

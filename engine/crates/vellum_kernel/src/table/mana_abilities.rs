@@ -509,6 +509,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                         ..
                     } if supported_added(added) && change.adds_what_it_asks()
                 ) || matches!(*change, ManaChange::Multiplies { by, .. } if by >= 2)
+                    || matches!(*change, ManaChange::AddsChosenColor { .. })
                     || supported_replacement(*change);
                 if !ok {
                     return Err(super::TableError::ManaChange { card: def.name });

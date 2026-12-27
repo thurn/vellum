@@ -4509,11 +4509,21 @@ public final class VellumForgeHarness {
         /**
          * Vellum's answer to a choice of a color (its purpose "color"), a number in the order
          * white, blue, black, red, green (CR 105.1), or a card type (its purpose "card-type"),
-         * as the quality of a protection Forge offers among `choices`.
+         * as the quality of a protection Forge offers among `choices`. Where artifacts are
+         * offered beside the colors (its purpose "artifact-or-color"), they are named, or number 5.
          */
         @Override
         public String chooseProtectionType(SpellAbility sa, List<String> choices) {
             JsonObject pick = run.takeFollowingFor(player, "color");
+            if (pick == null) {
+                pick = run.takeFollowingFor(player, "artifact-or-color");
+                if (pick != null && (!pick.has("n") || pick.get("n").getAsInt() == COLORS.length)) {
+                    return choices.stream()
+                            .filter(choice -> choice.equalsIgnoreCase("artifact"))
+                            .findFirst()
+                            .orElseThrow(() -> new StepFailed("protection from artifacts among " + choices));
+                }
+            }
             if (pick != null) {
                 String color = COLORS[pick.get("n").getAsInt()];
                 if (!choices.contains(color)) {

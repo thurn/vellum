@@ -181,7 +181,8 @@ impl Ability {
                     ..
                 }
                 | crate::continuous::ManaChange::Multiplies { tapped: filter, .. }
-                | crate::continuous::ManaChange::ReplaceIfAtLeast { tapped: filter, .. } => {
+                | crate::continuous::ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+                | crate::continuous::ManaChange::AddsChosenColor { source: filter } => {
                     filter.walk(visit);
                 }
                 crate::continuous::ManaChange::Adds {
@@ -538,6 +539,7 @@ impl crate::Protection {
             | crate::Protection::ChosenColor
             | crate::Protection::ChosenName
             | crate::Protection::ColorlessOrChosenColor
+            | crate::Protection::ArtifactOrChosenColor
             | crate::Protection::PermanentsCastThisTurn => {}
         }
     }

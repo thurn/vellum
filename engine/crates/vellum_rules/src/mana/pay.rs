@@ -779,9 +779,9 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         .filter(|ability| s.changes_text() || matches!(ability, ObjectAbility::Granted(_)))
         .map(|ability| s.ability_words(t, slot, ability));
     let tapped = ability.cost().does(CostAction::Tap);
-    let has_changes = tapped && printed::tap_has_changes(s, t, slot, ability);
+    let has_changes = printed::cost_has_changes(s, t, slot, ability, tapped);
     let changed = if has_changes {
-        let changes = super::changes::matching(s, t, slot)?;
+        let changes = super::changes::of_cost(s, t, slot, tapped)?;
         let product = printed::choose_product(s, sink, controller, ability, &changes)?;
         Some((changes, product))
     } else {

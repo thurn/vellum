@@ -524,13 +524,17 @@ fn searchable_entry(
 fn icon(purpose: Purpose, words: &str) -> Option<String> {
     let symbol = match purpose {
         Purpose::CardType => return Some(format!("{{type:{words}}}")),
-        Purpose::Color | Purpose::ColorOrColorless | Purpose::BasicLandType => match words {
+        Purpose::Color
+        | Purpose::ColorOrColorless
+        | Purpose::ArtifactOrColor
+        | Purpose::BasicLandType => match words {
             "White" | "Plains" => "{W}",
             "Blue" | "Island" => "{U}",
             "Black" | "Swamp" => "{B}",
             "Red" | "Mountain" => "{R}",
             "Green" | "Forest" => "{G}",
             "Colorless" => "{C}",
+            "Artifacts" => return Some("{type:Artifact}".to_owned()),
             _ => return None,
         },
         _ => return None,

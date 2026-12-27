@@ -22,6 +22,11 @@ pub enum ChosenKind {
     /// ([`crate::Protection::ColorlessOrChosenColor`]). Its last value is colorless, a set of no
     /// colors. No permanent chooses one as it enters.
     ColorOrColorless,
+    /// Artifacts, or one of the five colors, as a resolving effect that gives "protection from
+    /// artifacts or from the color of your choice" asks
+    /// ([`crate::Protection::ArtifactOrChosenColor`]). Its last value is artifacts. No permanent
+    /// chooses one as it enters.
+    ArtifactOrColor,
     /// A creature type ([CR 205.3e](https://yawgatog.com/resources/magic-rules/#R2053e)): "If
     /// an effect instructs a player to choose a subtype, that player must choose one, and
     /// only one, existing subtype".
@@ -99,6 +104,7 @@ impl ChosenKind {
         match self {
             ChosenKind::Color | ChosenKind::TwoColors => Purpose::Color,
             ChosenKind::ColorOrColorless => Purpose::ColorOrColorless,
+            ChosenKind::ArtifactOrColor => Purpose::ArtifactOrColor,
             ChosenKind::CreatureType => Purpose::CreatureType,
             ChosenKind::PlaneswalkerType => Purpose::PlaneswalkerType,
             ChosenKind::CardName => Purpose::CardName,
@@ -118,6 +124,7 @@ impl ChosenKind {
         match purpose {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
             Purpose::ColorOrColorless => Some(ChosenKind::ColorOrColorless),
+            Purpose::ArtifactOrColor => Some(ChosenKind::ArtifactOrColor),
             Purpose::CreatureType => Some(ChosenKind::CreatureType),
             Purpose::PlaneswalkerType => Some(ChosenKind::PlaneswalkerType),
             Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),

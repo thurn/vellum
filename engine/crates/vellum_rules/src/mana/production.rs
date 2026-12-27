@@ -53,8 +53,8 @@ pub(super) fn activate_product<L: Layout>(
     let (card, face) = s.definition(slot).record(t);
     // Effects that change what a source makes apply when it is tapped for mana.
     let tapped = printed.cost().does(CostAction::Tap);
-    let changes = if tapped && t.can(Capability::ManaChanges) && s.has_mana_changes() {
-        changes::matching(s, t, slot)?
+    let changes = if t.can(Capability::ManaChanges) && s.has_mana_changes() {
+        changes::of_cost(s, t, slot, tapped)?
     } else {
         MatchingChanges::default()
     };

@@ -87,6 +87,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             prompt.purpose,
             Purpose::Color
                 | Purpose::ColorOrColorless
+                | Purpose::ArtifactOrColor
                 | Purpose::BasicLandType
                 | Purpose::CardType
                 | Purpose::Parity

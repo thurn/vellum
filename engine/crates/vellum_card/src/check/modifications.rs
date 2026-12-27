@@ -44,7 +44,8 @@ impl Scope<'_> {
                 return Err(Malformed::ManaChange);
             }
             return match change {
-                ManaChange::ReplaceIfAtLeast { tapped, .. } => self.filter(tapped),
+                ManaChange::ReplaceIfAtLeast { tapped, .. }
+                | ManaChange::AddsChosenColor { source: tapped } => self.filter(tapped),
                 ManaChange::Adds {
                     added: crate::Added::AnyColor(0),
                     ..

@@ -143,6 +143,7 @@ fn blockers(def: &'static CardDef, from: Protection) -> Vec<&'static str> {
         | Protection::ChosenColor
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
+        | Protection::ArtifactOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::Sparing(..) => Vec::new(),
     };
@@ -250,6 +251,7 @@ fn quality(from: Protection) -> Option<&'static Filter> {
         | Protection::ChosenColor
         | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
+        | Protection::ArtifactOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)
         | Protection::Sparing(..) => None,

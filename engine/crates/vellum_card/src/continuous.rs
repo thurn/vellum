@@ -735,6 +735,7 @@ impl Modification {
             if let Modification::AddProtection(
                 Protection::ChosenColor
                 | Protection::ColorlessOrChosenColor
+                | Protection::ArtifactOrChosenColor
                 | Protection::From(crate::Filter::Chosen(ChosenKind::CardType)),
             )
             | Modification::HexproofFromChosenColor

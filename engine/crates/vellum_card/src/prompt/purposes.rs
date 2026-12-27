@@ -771,4 +771,8 @@ purposes! {
     /// [`Prompt::count`] ([`crate::ChoiceEffect::GuessChosenManaValue`], see CR 608.2d). Option 0
     /// is greater than `count` and option 1 is `count` or less.
     GuessManaValue = "guess-mana-value" => Mode,
+    /// Artifacts or a color, as an effect that gives "protection from artifacts or from the
+    /// color of your choice" asks ([`crate::Protection::ArtifactOrChosenColor`]). The five
+    /// colors are offered as [`Purpose::Color`] offers them, and artifacts after them.
+    ArtifactOrColor = "artifact-or-color" => Catalog,
 }

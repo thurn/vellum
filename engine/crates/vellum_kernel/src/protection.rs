@@ -340,6 +340,7 @@ pub fn borrowed<L: Layout>(
                 | Protection::ChosenColor
                 | Protection::ChosenName
                 | Protection::ColorlessOrChosenColor
+                | Protection::ArtifactOrChosenColor
                 | Protection::From(_)
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
@@ -356,7 +357,8 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
     match from {
         Protection::ColorWords(_)
         | Protection::ChosenColor
-        | Protection::ColorlessOrChosenColor => false,
+        | Protection::ColorlessOrChosenColor
+        | Protection::ArtifactOrChosenColor => false,
         Protection::From(filter) => Protections::from_filter(filter).is_none(),
         Protection::ChosenName
         | Protection::PermanentsCastThisTurn

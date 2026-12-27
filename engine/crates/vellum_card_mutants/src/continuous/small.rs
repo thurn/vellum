@@ -220,6 +220,7 @@ pub(super) fn maximum_hand_size(size: vellum_card::HandSize) -> Neighbours<Gover
 }
 
 /// Neighbours of a permanent's mana-changing ability ([`ManaChange`]).
+#[allow(clippy::too_many_lines, reason = "one match arm per kind of change")]
 pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, String, Ability)> {
     let mut out = Vec::new();
     let mut push = |name: String, changed: ManaChange| {
@@ -286,6 +287,16 @@ pub(super) fn mana_changes(change: &ManaChange) -> Vec<(&'static str, Kind, Stri
                         },
                     );
                 }
+            }
+        }
+        ManaChange::AddsChosenColor { source } => {
+            // Every tap adds the mana, whatever color it made.
+            push(
+                "any mana produced".to_owned(),
+                ManaChange::adds(Tapped::Your(source), Added::ChosenColor),
+            );
+            for (name, f) in super::filters(source) {
+                push(name, ManaChange::AddsChosenColor { source: f });
             }
         }
         ManaChange::Multiplies { tapped, by } => {

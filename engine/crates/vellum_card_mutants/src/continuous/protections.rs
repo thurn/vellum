@@ -1,6 +1,6 @@
 //! Neighbours of what a permanent has protection from ([`Protection`]).
 
-use vellum_card::{Comparison, Filter, Governed, Protection, Stat, StatValue};
+use vellum_card::{Comparison, Filter, Governed, Protection, Stat, StatValue, Types};
 
 use super::super::{Neighbours, leak};
 
@@ -45,6 +45,11 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
         Protection::ColorlessOrChosenColor => {
             vec![Protection::COLORLESS, Protection::ChosenColor]
         }
+        // Artifacts alone, and a color alone.
+        Protection::ArtifactOrChosenColor => vec![
+            Protection::From(&Filter::Types(Types::ARTIFACT)),
+            Protection::ChosenColor,
+        ],
         // From everything with a color.
         Protection::ColorsOf(_) => vec![Protection::From(&Filter::Colored)],
         // The Aura that gives it is put into its owner's graveyard where it has the quality.

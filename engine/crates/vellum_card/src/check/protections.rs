@@ -20,6 +20,9 @@ impl Scope<'_> {
             Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives protection from colorless or a chosen color",
             )),
+            Protection::ArtifactOrChosenColor => Err(Malformed::NotYet(
+                "a static ability that gives protection from artifacts or a chosen color",
+            )),
             Protection::From(filter) => quality(filter),
             Protection::ColorsOf(Objects::All {
                 zone: Zone::Battlefield,
@@ -69,6 +72,7 @@ impl Scope<'_> {
             Protection::ColorWords(_)
             | Protection::ChosenColor
             | Protection::ColorlessOrChosenColor
+            | Protection::ArtifactOrChosenColor
             | Protection::From(Filter::Chosen(crate::ChosenKind::CardType))
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::ChosenName => Err(Malformed::NotYet(

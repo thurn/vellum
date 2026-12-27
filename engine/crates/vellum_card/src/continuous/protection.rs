@@ -39,6 +39,15 @@ pub enum Protection {
     ///
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ColorlessOrChosenColor,
+    /// "Protection from artifacts or from the color of your choice", as Apostle's Blessing gives:
+    /// as the effect begins, the controller of the resolving spell or ability chooses artifacts
+    /// or one of the five colors ([`crate::Purpose::ArtifactOrColor`]). Artifacts is a card type
+    /// ([CR 702.16a]): "If the quality is a card type, subtype, or supertype, the ability applies
+    /// to sources that are permanents with that card type, subtype, or supertype". No static
+    /// ability has it.
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    ArtifactOrChosenColor,
     /// From each source the filter accepts, whose parts are those of
     /// [`Filter::is_source_quality`]: "protection from creatures" (Beloved Chaplain), "from
     /// Goblins" (Warren-Scourge Elf), "from multicolored" (Stonecoil Serpent), "from mana value 3
@@ -143,6 +152,7 @@ impl Protection {
             Protection::ChosenColor
             | Protection::ChosenName
             | Protection::ColorlessOrChosenColor
+            | Protection::ArtifactOrChosenColor
             | Protection::ColorsOf(_) => true,
             Protection::From(filter) => filter.reads_chosen(),
             Protection::Sparing(from, _) => from.is_read_from_the_game(),
@@ -158,6 +168,7 @@ impl Protection {
             | Protection::ChosenColor
             | Protection::ChosenName
             | Protection::ColorlessOrChosenColor
+            | Protection::ArtifactOrChosenColor
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn
             | Protection::ColorsOf(_) => (self, None),
