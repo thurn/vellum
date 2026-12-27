@@ -15,7 +15,8 @@
 //! first-parent ancestor (including the mirror's recent-pack index), downloads its parts with
 //! `curl` and unpacks them beside the checkout as they arrive (`seed_stream.rs`). The manifest
 //! is the pack's first member, so it is read and checked before anything is written, and when
-//! the disk is short the largest target directories are left out (`seed_fit.rs`). Then, as a seed from another tree does
+//! the disk is short the largest target directories, or parts of them, are left out
+//! (`seed_fit.rs`). Then, as a seed from another tree does
 //! (`seed.rs`), it makes the build look to Cargo as it looked on the machine that made it:
 //!
 //! - Each file whose content at the leased commit is its content at the pack's commit takes the
@@ -97,6 +98,10 @@ struct Manifest {
     /// whole.
     #[serde(default)]
     sizes: Vec<(String, u64)>,
+    /// The unpacked bytes of folders inside those of `sizes` that may be left out on their own
+    /// when the disk is short (`seed_fit.rs`). A pack from before they were recorded has none.
+    #[serde(default)]
+    parts: Vec<(String, u64)>,
     #[serde(default)]
     products: Option<Vec<Product>>,
 }
@@ -422,7 +427,7 @@ fn download(
 }
 
 /// The directory of `targets` holding `wanted`, when the unpack would not bring it: the pack
-/// lacks it or it is left out. A pack that records no sizes is taken to hold everything.
+/// lacks it, or `wanted` lies in a folder that is left out. A pack that records no sizes is taken to hold everything.
 fn absent(
     manifest: &Manifest,
     targets: &[String],
@@ -433,7 +438,10 @@ fn absent(
         .iter()
         .find(|dir| Path::new(wanted).starts_with(dir))?;
     let held = manifest.sizes.is_empty() || manifest.sizes.iter().any(|(name, _)| name == dir);
-    (!held || left_out.contains(dir)).then(|| dir.clone())
+    let dropped = left_out
+        .iter()
+        .any(|out| Path::new(wanted).starts_with(out));
+    (!held || dropped).then(|| dir.clone())
 }
 
 /// [`unpack`] once a pack is found, using `staging` beside the checkout. A pack that would not

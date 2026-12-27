@@ -9298,7 +9298,13 @@ last, the workspace of the last pattern listed first, and the pack is skipped
 when not even the first-listed workspace's target directory fits. Both
 `engine/crates/**` and `client/crates/**` belong to the root workspace. The
 daemon can therefore omit `client/target` and still keep the units in `target`
-that the client needs to link its binaries.
+that the client needs to link its binaries. The manifest's optional `parts` give
+the sizes of folders inside a target directory, such as `target/release`. Each
+may be left out before any of those workspaces' directories is given up, while
+the rest of its target directory is unpacked. A folder left out takes with it
+every such folder whose path ends in its own (`engine/target/release` goes with
+`target/release`), because the binaries in one are hard links to the units in
+the other.
 
 The lease sets times so that Cargo sees what it saw on the machine that made the
 pack. A file whose content at the leased commit is its content at the pack's
@@ -9363,7 +9369,11 @@ GB free, and both lost their tickets. So the unpack and the preflight that
 - If the pack still cannot be used, the session keeps its ticket and builds what
   the checkout lacks. That can be a full build in a new container.
 - Only a pack that does not fit in a container with no build outputs of its own
-  releases the ticket, since a full build has no room there either.
+  can release the ticket, and only when the disk has no room for a first build
+  either: less than 10 GB free, or less than the largest `cold_gb` of the
+  products that the gate's families need. On December 27, 2026 a pack had grown
+  to 50 GB, and each Codex container, with 14 to 19 GB free, released its ticket
+  though it had room to build.
 
 If the client build fails, the producer logs the failure and publishes the
 engine and count gate builds. Cloud checks that need the client can build it

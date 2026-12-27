@@ -13,6 +13,12 @@
 //! fit, the workspace of the last pattern listed may be left out too, then the one before it, so
 //! a small disk still takes the first-listed workspace's build ([`fit_required`]). When not even
 //! the first-listed workspace's build fits, nothing is unpacked.
+//!
+//! The manifest may also size folders inside a target directory (`parts`), such as the build
+//! directory of a profile that few checks use. [`split`] lists each of them beside what is left
+//! of its target directory, and each may be left out while the rest is unpacked. On
+//! December 27, 2026 the shared build directory held 30 GB, no container with 14 to 19 GB free
+//! could take it whole, and 8.8 GB of it was a profile that only nightly checks build.
 
 use std::fmt;
 use std::path::Path;
@@ -60,6 +66,8 @@ pub struct NoRoom {
     pub reason: String,
     /// How many more bytes must be free before the pack can be tried again.
     pub missing: u64,
+    /// Free bytes on the staging volume when the sizes were compared.
+    pub free: u64,
 }
 
 impl fmt::Display for NoRoom {
@@ -82,6 +90,7 @@ pub(super) fn parts_fit(parts: &[(String, u64)], free: Option<u64>) -> Result<()
                 gb(free)
             ),
             missing: bytes - free,
+            free,
         }),
         _ => Ok(()),
     }
@@ -96,6 +105,33 @@ pub(super) enum Fit {
     Without(Shortfall),
     /// Not even the folders that are never left out fit, for the reason given.
     Nothing(NoRoom),
+}
+
+/// `sizes` with each folder of `parts` listed on its own and taken off the folder that holds it.
+/// A part that no folder of `sizes` holds is ignored.
+pub(super) fn split(sizes: &[(String, u64)], parts: &[(String, u64)]) -> Vec<(String, u64)> {
+    let mut folders = sizes.to_vec();
+    for (part, bytes) in parts {
+        let holder = folders
+            .iter_mut()
+            .find(|(dir, _)| part != dir && Path::new(part).starts_with(dir));
+        if let Some((_, whole)) = holder {
+            *whole = whole.saturating_sub(*bytes);
+            folders.push((part.clone(), *bytes));
+        }
+    }
+    folders
+}
+
+/// Whether leaving out `dir` leaves out `other` too: it is the same folder, or its path ends in
+/// `dir`. Cargo hard-links a workspace's binaries (`app/target/release`) to the units in a shared
+/// build directory (`target/release`), so the archive stores one of the two as a link to the
+/// other, and `tar` fails on a link whose file it was told to leave out. Its `--exclude` matches
+/// in the same way.
+fn goes_with(dir: &str, other: &str) -> bool {
+    other
+        .strip_suffix(dir)
+        .is_some_and(|rest| rest.is_empty() || rest.ends_with('/'))
 }
 
 /// Which of the pack's folders to leave out. `sizes` are the manifest's (folder and unpacked
@@ -123,12 +159,16 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
     candidates.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     let mut left = needed;
     let mut left_out = Vec::new();
-    for (dir, bytes) in candidates {
+    for (dir, _) in &candidates {
         if left <= free {
             break;
         }
-        left -= bytes;
-        left_out.push((dir.clone(), *bytes));
+        for (other, bytes) in &candidates {
+            if goes_with(dir, other) && !left_out.iter().any(|(out, _)| out == other) {
+                left -= bytes;
+                left_out.push((other.clone(), *bytes));
+            }
+        }
     }
     if left > free {
         let reason = format!(
@@ -151,6 +191,7 @@ pub(super) fn fit(sizes: &[(String, u64)], droppable: &[String], free: Option<u6
         return Fit::Nothing(NoRoom {
             reason,
             missing: left - free,
+            free,
         });
     }
     Fit::Without(Shortfall {
@@ -239,6 +280,50 @@ mod tests {
         assert_eq!(shortfall.left_out, [("gate".to_owned(), 2_000_000_000)]);
         assert!(matches!(
             fit_required(&sizes, &targets, &required, Some(13_000_000_000)),
+            Fit::Nothing(_)
+        ));
+    }
+
+    #[test]
+    fn a_part_is_left_out_with_the_binaries_linked_to_it_and_the_rest_is_kept() {
+        let whole = sizes(&[("target", 15), ("engine/target", 4), ("gate", 4)]);
+        let parts = sizes(&[
+            ("target/release", 5),
+            ("engine/target/release", 1),
+            ("engine/target/clippy", 2),
+            ("elsewhere/release", 9),
+        ]);
+        let folders = split(&whole, &parts);
+        assert_eq!(
+            folders,
+            sizes(&[
+                ("target", 10),
+                ("engine/target", 1),
+                ("gate", 4),
+                ("target/release", 5),
+                ("engine/target/release", 1),
+                ("engine/target/clippy", 2),
+            ])
+        );
+        let targets = ["target".to_owned(), "engine/target".to_owned()];
+        let required = ["engine/crates/**".to_owned()];
+        // 27 GB with the margin; the units and their binaries go together, and are enough.
+        let Fit::Without(shortfall) =
+            fit_required(&folders, &targets, &required, Some(21_000_000_000))
+        else {
+            panic!("expected the rest to fit");
+        };
+        assert_eq!(
+            shortfall.left_out,
+            sizes(&[("target/release", 5), ("engine/target/release", 1)])
+        );
+        // The debug units and binaries, 11 GB, fit a container with 15 GB free.
+        assert!(matches!(
+            fit_required(&folders, &targets, &required, Some(15_000_000_000)),
+            Fit::Without(_)
+        ));
+        assert!(matches!(
+            fit_required(&folders, &targets, &required, Some(14_000_000_000)),
             Fit::Nothing(_)
         ));
     }

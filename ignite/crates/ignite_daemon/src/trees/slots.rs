@@ -28,7 +28,7 @@ mod reclaim;
 mod shared_volume;
 mod sizing;
 
-pub(super) use cleanup::CLOUD_HEADROOM_BYTES;
+pub(crate) use cleanup::CLOUD_HEADROOM_BYTES;
 pub(super) use cleanup::CleanupLock;
 pub(crate) use occupancy::caller_processes;
 pub(super) use occupancy::describe_occupant;

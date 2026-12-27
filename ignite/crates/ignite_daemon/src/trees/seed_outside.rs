@@ -16,7 +16,7 @@ use ignite_core::ids::{Commit, TreeId};
 use serde::{Deserialize, Serialize};
 
 use super::super::Trees;
-use super::fit::{Fit, NoRoom, Shortfall, fit, fit_required, parts_fit};
+use super::fit::{Fit, NoRoom, Shortfall, fit, fit_required, parts_fit, split};
 use super::lookup::{ANCESTORS, find, recent};
 use super::stream::{Stream, twice};
 use super::{
@@ -52,11 +52,9 @@ pub(super) fn plan_fit(
 ) -> Result<FitPlan, NoRoom> {
     let deferred = deferred(manifest);
     let deferred_dirs: HashSet<&str> = deferred.iter().map(|e| e.dir.as_str()).collect();
-    let active_sizes: Vec<(String, u64)> = manifest
-        .sizes
-        .iter()
+    let active_sizes: Vec<(String, u64)> = split(&manifest.sizes, &manifest.parts)
+        .into_iter()
         .filter(|(dir, _)| !deferred_dirs.contains(dir.as_str()))
-        .cloned()
         .collect();
     // Every active folder in the pack may be left out when disk is short before the checkout
     // target directories whose workspace `required` names. Active `outside` folders (whose names

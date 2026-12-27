@@ -791,6 +791,9 @@ fn make_pack_with_families(
     fs::write(mirror.join(format!("{name}.parts")), index).unwrap();
 }
 
+#[path = "seed_pack_parts_tests.rs"]
+mod parts;
+
 #[path = "seed_pack_root_tests.rs"]
 mod root;
 

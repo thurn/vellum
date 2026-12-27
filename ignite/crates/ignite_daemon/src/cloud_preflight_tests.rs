@@ -542,6 +542,7 @@ fn combined_failures_are_reported_in_one_verdict() {
     packs.set_probe(Ok(PackProbe::NoRoom(crate::trees::NoRoom {
         reason: "the pack needs 22.0 GB".to_owned(),
         missing: 1,
+        free: 9_000_000_000,
     })));
 
     let reply = run_start(&world, packs.clone(), "T.7");

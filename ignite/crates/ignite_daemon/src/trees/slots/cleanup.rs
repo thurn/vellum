@@ -24,7 +24,7 @@ use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive
 /// `build/growth.rs`): a quarter of the 40 GB ceiling. The caches of the five products that an
 /// engine change builds take 19 GB, and a container has about 25 GB beside its unpacked pack.
 /// At 15 GB, each check therefore deleted most of the caches that its next builds needed.
-pub(in crate::trees) const CLOUD_HEADROOM_BYTES: u64 = 10 * BYTES_PER_GB;
+pub(crate) const CLOUD_HEADROOM_BYTES: u64 = 10 * BYTES_PER_GB;
 /// Let short commands finish before refusing a build that needs the only checkout cleaned.
 const CHECKOUT_CLEANUP_WAIT_SECONDS: u64 = 30;
 

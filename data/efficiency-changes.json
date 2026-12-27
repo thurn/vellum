@@ -4760,5 +4760,10 @@
     "label": "Cygnus empties the cloud pack's folders when `rustc` or `cargo` changes, and the pack's manifest sizes the release profile and Clippy's folder apart so that a small disk can leave them out. The first packs after the move from Rust 1.98.1 to 1.101 held both toolchains' outputs: 16.5 GB of 50 GB was of no use to any build.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A new cloud container whose disk cannot hold the build pack keeps its ticket and builds from cold when it has room for that, and a pack whose manifest lists parts is unpacked without the ones that do not fit. In the two hours to 12:30 PM Pacific on December 27, 2026, 21 Codex launches with 14 to 19 GB free released their tickets over a 50 GB pack.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

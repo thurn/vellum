@@ -27,9 +27,12 @@
 //!    only the manifest and disk fit are probed so the verdict still reports pack status without
 //!    extracting. A pack only saves building time, so one that is missing, was cut short twice or
 //!    cannot be read leaves the landing to build what is missing. One that does not fit fails
-//!    the check only in a container with no build outputs of its own: there the disk has no room
-//!    for a full build either. `ignite start` runs again in a container that has worked for
-//!    hours, whose outputs fill much of its disk, and that container needs no pack to land.
+//!    the check only in a container with no build outputs of its own and less free disk than its
+//!    first build needs ([`cold_build_room`]). `ignite start` runs again in a container that has
+//!    worked for hours, whose outputs fill much of its disk, and that container needs no pack to
+//!    land. A new container with 15 GB free can hold a build of what its ticket changes, though
+//!    not a pack that holds every product: on December 27, 2026 a pack that had grown to 50 GB
+//!    released the ticket of each such container, 21 times in two hours.
 //!
 //! When the verdict fails, [`CloudStartVerb`] releases the ticket immediately with the failure
 //! reasons and prints the verdict. A failure of the pack or runtime check is the container's,
@@ -42,6 +45,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
+use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::config::{CloudPool, Os};
 use ignite_core::ids::{Commit, TreeId};
 use ignite_core::manifest::{Adapter, Kind, Manifest};
@@ -58,7 +62,7 @@ use crate::cloud_preflight_scope::TicketScope;
 use crate::cloud_trees;
 use crate::manifests::{LiveManifest, cloud_tip_config, in_tree};
 use crate::server::{Context, Verb};
-use crate::trees::{PackOutcome, PackProbe, Shortfall, Trees};
+use crate::trees::{CLOUD_HEADROOM_BYTES, NoRoom, PackOutcome, PackProbe, Shortfall, Trees};
 
 /// Hang limit for a single preflight family listing (e.g. probing a calibrated runtime).
 const PROBE_HANG_LIMIT_S: u64 = 300;
@@ -247,7 +251,8 @@ pub fn run(
         scope.as_ref(),
     );
     let fast_ok = gate.ok && runtime.ok;
-    let pack = check_pack(ctx, &held.tree, &required_paths, fast_ok, packs);
+    let room = cold_build_room(&manifest, &gate_families);
+    let pack = check_pack(ctx, &held.tree, &required_paths, room, fast_ok, packs);
     Verdict {
         pack,
         gate,
@@ -588,13 +593,29 @@ fn fallback_pack_commit(ctx: &Context) -> Option<Commit> {
         .ok()
 }
 
+/// The free bytes with which a container that holds no build outputs can build without a pack:
+/// the largest `cold_gb` among the products the gate's families need, and at least the free space
+/// below which a build deletes outputs before it starts. Builds after the first reclaim what
+/// they do not use, so the sizes are not added up.
+fn cold_build_room(manifest: &Manifest, gate_families: &[String]) -> u64 {
+    gate_families
+        .iter()
+        .filter_map(|name| manifest.families.get(name))
+        .flat_map(|declared| &declared.family.needs)
+        .filter_map(|product| manifest.products.get(product)?.cold_gb)
+        .map(|gb| u64::from(gb) * BYTES_PER_GB)
+        .fold(CLOUD_HEADROOM_BYTES, u64::max)
+}
+
 /// Checks build pack existence and disk fit (and unpacks when `fast_ok` is true). A landing
 /// needs no pack, only room to build, so a pack that cannot be used fails the check only when
-/// the disk has no room for it and the checkout has no build outputs of its own to go on from.
+/// it does not fit, the checkout has no build outputs of its own to go on from, and less than
+/// `room` bytes ([`cold_build_room`]) are free.
 fn check_pack(
     ctx: &Context,
     tree: &TreeId,
     required: &[String],
+    room: u64,
     fast_ok: bool,
     packs: &dyn PackBackend,
 ) -> CheckVerdict {
@@ -618,6 +639,10 @@ fn check_pack(
             CheckVerdict::fail(reason.clone(), vec![reason])
         }
     };
+    let no_room = |short: NoRoom| {
+        let has_room = short.free >= room;
+        without(short.reason, has_room)
+    };
     if fast_ok {
         match packs.unpack(tree, &mirror.url, required, fallback.as_ref()) {
             Ok(PackOutcome::Unpacked {
@@ -629,7 +654,7 @@ fn check_pack(
             Ok(PackOutcome::Skipped(reason)) if reason.starts_with("the checkout's build, at ") => {
                 CheckVerdict::ok(reason)
             }
-            Ok(PackOutcome::NoRoom(short)) => without(short.reason, false),
+            Ok(PackOutcome::NoRoom(short)) => no_room(short),
             Ok(PackOutcome::InUse(command)) => {
                 without(format!("{command} is using the build directories"), true)
             }
@@ -649,7 +674,7 @@ fn check_pack(
                 behind,
                 shortfall,
             }) => fits(&commit, behind, shortfall),
-            Ok(PackProbe::NoRoom(short)) => without(short.reason, false),
+            Ok(PackProbe::NoRoom(short)) => no_room(short),
             Ok(PackProbe::Unusable(reason)) | Err(reason) => without(reason, true),
         }
     }

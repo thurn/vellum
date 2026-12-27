@@ -75,6 +75,7 @@ fn a_file_written_during_the_unpack_does_not_take_the_recorded_time() {
         times: vec![("src/kept.rs".to_owned(), RECORDED)],
         outside: Vec::new(),
         sizes: Vec::new(),
+        parts: Vec::new(),
         products: None,
     };
     let file = f.clone.join("src/kept.rs");
