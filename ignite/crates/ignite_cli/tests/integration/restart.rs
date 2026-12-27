@@ -174,6 +174,9 @@ impl Drill {
         );
         // Every update of a branch is logged, so the test can count the landing's pushes.
         git(&remote, &["config", "core.logAllRefUpdates", "always"]);
+        // A push otherwise leaves `git maintenance` running here, which can pack the loose objects
+        // and delete them while the clone below copies them.
+        git(&remote, &["config", "receive.autogc", "false"]);
         git(&seed, &["init", "-q", "-b", "staging"]);
         configure_git(&seed);
         git(&seed, &["add", "."]);
