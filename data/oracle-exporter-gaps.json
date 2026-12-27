@@ -9663,5 +9663,17 @@
     "card": "Infinite Obliteration",
     "scenario": "Infinite Obliteration can target an opponent other than the next seat",
     "gap": "The Forge harness does not consume the scripted search pick for the combined graveyard, hand, and library search and advances until the game ends before step 4. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "Bruna takes Auras from the battlefield, the graveyard and the hand",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruna, Light of Alabaster",
+    "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
+    "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
   }
 ]

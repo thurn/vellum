@@ -37,23 +37,22 @@ pub enum Filter {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     Colored,
-    /// Controlled by (on the battlefield or stack) or owned by (elsewhere) one of these
-    /// players, read for the controller of the spell or ability the filter is part of: "you
-    /// control", "an opponent controls", "your graveyard"
-    /// ([CR 109.4](https://yawgatog.com/resources/magic-rules/#R1094)): "Only objects on the
-    /// stack or on the battlefield have a controller." Held by reference, as a [`Players`]
-    /// names objects and so filters.
+    /// Controlled by (on the battlefield or stack) or owned by (elsewhere) one of these players,
+    /// read for the controller of the spell or ability the filter is part of: "you control", "an
+    /// opponent controls", "your graveyard" ([CR
+    /// 109.4](https://yawgatog.com/resources/magic-rules/#R1094)): "Only objects on the stack or on
+    /// the battlefield have a controller." Held by reference, as a [`Players`] names objects and so
+    /// filters.
     ///
-    /// The players are the card's words, not what they come to in a two-player game.
-    /// "You don't control" is `Filter::Not(&Filter::Whose(&Players::You))`, which a
-    /// teammate's object passes and [`Players::EachOpponent`] does not
-    /// ([CR 102.3](https://yawgatog.com/resources/magic-rules/#R1023)): "a player's
-    /// teammates are the other players on their team, and the player's opponents are all
-    /// players not on their team."
+    /// The players are the card's words, not what they come to in a two-player game. "You don't
+    /// control" is `Filter::Not(&Filter::Whose(&Players::You))`, which a teammate's object passes
+    /// and [`Players::EachOpponent`] does not ([CR
+    /// 102.3](https://yawgatog.com/resources/magic-rules/#R1023)): "a player's teammates are the
+    /// other players on their team, and the player's opponents are all players not on their team."
     Whose(&'static Players),
-    /// Owned by one of these players, wherever it is, read as [`Filter::Whose`] is: "creature
-    /// you own" ([CR 108.3]): "The owner of a card in the game is the player who started the
-    /// game with it in their deck."
+    /// Owned by one of these players, wherever it is, read as [`Filter::Whose`] is: "creature you
+    /// own" ([CR 108.3]): "The owner of a card in the game is the player who started the game with
+    /// it in their deck."
     ///
     /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
     Owned(&'static Players),
@@ -124,14 +123,13 @@ pub enum Filter {
     /// commander is not one. Not a commander is "noncommander".
     ///
     /// What it names depends on the zone it is read in ([CR 903.3d]): "If an effect refers to
-    /// controlling a commander, it refers to a permanent on the battlefield that is a
-    /// commander. If an effect refers to casting a commander, it refers to a spell that is a
-    /// commander. If an effect refers to a commander in a specific zone, it refers to a card in
-    /// that zone that is a commander." So Bastion Protector's "commander creatures you control"
-    /// is this with [`Filter::Whose`] over the battlefield, and Command Beacon's "your commander
-    /// ... from the command zone" is this with [`Filter::Owned`] over that zone
-    /// ([`crate::your_commander_in_command_zone`]). In a game without commanders it passes
-    /// nothing.
+    /// controlling a commander, it refers to a permanent on the battlefield that is a commander. If
+    /// an effect refers to casting a commander, it refers to a spell that is a commander. If an
+    /// effect refers to a commander in a specific zone, it refers to a card in that zone that is a
+    /// commander." So Bastion Protector's "commander creatures you control" is this with
+    /// [`Filter::Whose`] over the battlefield, and Command Beacon's "your commander ... from the
+    /// command zone" is this with [`Filter::Owned`] over that zone
+    /// ([`crate::your_commander_in_command_zone`]). In a game without commanders it passes nothing.
     ///
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
     /// [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
@@ -159,10 +157,9 @@ pub enum Filter {
     /// token you control". Unlike [`Filter::SameNameAs`] it names no object of a resolution, so a
     /// target's filter may ask it, as the target is chosen and again as the spell or ability
     /// resolves ([CR 608.2b]). "Two or more objects have the same name if they have at least one
-    /// name in common" ([CR 201.2a]), so either name of a Room with both doors unlocked counts,
-    /// and "an object with no name doesn't have the same name as any other object", so a
-    /// face-down permanent never passes. The layers read no names, so a static ability can't
-    /// have it.
+    /// name in common" ([CR 201.2a]), so either name of a Room with both doors unlocked counts, and
+    /// "an object with no name doesn't have the same name as any other object", so a face-down
+    /// permanent never passes. The layers read no names, so a static ability can't have it.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
@@ -204,29 +201,27 @@ pub enum Filter {
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     GreatestOfController(Stat, crate::Types),
-    /// [`Filter::GreatestOfController`] with the least value instead of the greatest:
-    /// Witch-king, Bringer of Ruin's "a creature with the least power among creatures they
-    /// control". Tied permanents all pass, so a sacrifice lets their controller choose among
-    /// them.
+    /// [`Filter::GreatestOfController`] with the least value instead of the greatest: Witch-king,
+    /// Bringer of Ruin's "a creature with the least power among creatures they control". Tied
+    /// permanents all pass, so a sacrifice lets their controller choose among them.
     LeastOfController(Stat, crate::Types),
     /// Shares a creature type with some permanent the inner filter accepts, read for the same
     /// "you": Radagast the Brown's "a creature card that doesn't share a creature type with a
     /// creature you control", under [`Filter::Not`]. Creatures and kindreds share their creature
-    /// types (see CR 205.3m), and one in common is enough; a changeling has every creature
-    /// type (see CR 702.73a). The layers don't read it, so a static ability can't have it.
+    /// types (see CR 205.3m), and one in common is enough; a changeling has every creature type
+    /// (see CR 702.73a). The layers don't read it, so a static ability can't have it.
     SharesCreatureTypeWith(&'static Filter),
-    /// Shares at least one color with some permanent the inner filter accepts, read for the
-    /// same "you": Ringsight's "a card that shares a color with a legendary creature you
-    /// control". There are five colors (see CR 105.1), and colorless is none of them, so a
-    /// colorless object shares a color with nothing. The layers don't read it, so a static
-    /// ability can't have it.
+    /// Shares at least one color with some permanent the inner filter accepts, read for the same
+    /// "you": Ringsight's "a card that shares a color with a legendary creature you control". There
+    /// are five colors (see CR 105.1), and colorless is none of them, so a colorless object shares
+    /// a color with nothing. The layers don't read it, so a static ability can't have it.
     SharesColorWith(&'static Filter),
     /// Shares a land type with some permanent the inner filter accepts, read for the same "you":
     /// Hiveheart Shaman's "a basic land card that doesn't share a land type with a land you
-    /// control", under [`Filter::Not`]. Every subtype correlated with lands counts, not the
-    /// basic ones alone ([CR 205.3i]): "Lands have their own unique set of subtypes; these
-    /// subtypes are called land types." A land with none, such as Wastes, shares one with
-    /// nothing. The layers don't read it, so a static ability can't have it.
+    /// control", under [`Filter::Not`]. Every subtype correlated with lands counts, not the basic
+    /// ones alone ([CR 205.3i]): "Lands have their own unique set of subtypes; these subtypes are
+    /// called land types." A land with none, such as Wastes, shares one with nothing. The layers
+    /// don't read it, so a static ability can't have it.
     ///
     /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
     SharesLandTypeWith(&'static Filter),
@@ -840,6 +835,10 @@ pub enum Filter {
     SharesCreatureTypeWithObjects(&'static crate::Objects),
     /// Could be every target of this spell: "that spell could target" (see CR 707.10c).
     CouldBeTargetedBy(&'static crate::Objects),
+    /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).
+    CouldEnchant(&'static crate::Objects),
+    /// Is the nth spell cast this turn, from 1, on the stack ([`nth_cast_this_turn`]).
+    SpellCastOrdinalThisTurn(u8),
 }
 
 mod builders;
@@ -854,6 +853,6 @@ mod queries;
 mod source_quality;
 pub mod stat;
 
-pub use builders::{two_colors, with_any_counter, with_counter};
+pub use builders::{could_enchant, nth_cast_this_turn, two_colors, with_any_counter, with_counter};
 pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};

@@ -361,6 +361,8 @@ impl Evaluate for Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::SpellCastOrdinalThisTurn(_)
+            | Filter::CouldEnchant(_)
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
     }
@@ -574,6 +576,7 @@ fn matches_printed(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -626,6 +629,7 @@ fn matches_printed(
         | Filter::SharesCreatureTypeWithThis
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         // A card that is no spell on the stack was not cast.
         | Filter::CastFromOwnersHand
         // A card that is no spell on the stack targets nothing.

@@ -230,6 +230,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Blocked
@@ -239,6 +240,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
@@ -358,6 +360,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -402,6 +405,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

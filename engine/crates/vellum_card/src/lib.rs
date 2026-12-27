@@ -156,7 +156,9 @@ pub mod prelude {
         power_at_least, power_at_most, total_power_and_toughness_at_most, toughness_at_least,
         toughness_at_most,
     };
-    pub use crate::filter::{two_colors, with_any_counter, with_counter};
+    pub use crate::filter::{
+        could_enchant, nth_cast_this_turn, two_colors, with_any_counter, with_counter,
+    };
     pub use crate::mana::Rider;
     pub use crate::phrases::{
         ATTACHED_CANT_BE_TURNED_FACE_UP, ATTACHED_CANT_BECOME_SUSPECTED, ATTACHED_CANT_CREW,

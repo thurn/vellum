@@ -26,7 +26,8 @@ pub(super) fn matches<L: Layout>(
         None => true,
         Some(CastNumber::InTurn(number)) => {
             use vellum_kernel::UnsignedNumber as _;
-            s.players()
+            // Those who have left the game cast theirs all the same.
+            s.seated()
                 .in_seat_order()
                 .map(|player| {
                     s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)

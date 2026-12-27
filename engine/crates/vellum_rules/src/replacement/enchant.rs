@@ -20,6 +20,7 @@ use crate::card::{Subtype, Words};
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, EntryChange, Sink};
 use crate::state::{State, Zone};
@@ -210,6 +211,34 @@ pub(crate) fn may_enter_enchanting<L: Layout>(
         Some(present && attach::may_enchant(copy, t, slot, host))
     })?;
     Ok(found.unwrap_or(true))
+}
+
+/// Whether the object in `slot` is an Aura that could enchant one of the permanents `hosts`
+/// ([`vellum_card::Filter::CouldEnchant`]). A card that is not on the battlefield is asked as it
+/// would exist there under the control of `player`, who would put it there, as
+/// [`may_enter_enchanting`] asks it when it is put there. If the copy that answers ran out of
+/// room, the card counts as one that could: putting it there asks again, and reports [`Full`].
+#[cold]
+#[inline(never)]
+pub(crate) fn could_enchant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    hosts: Bitboard<L::Slot>,
+) -> bool {
+    let could = |s: &State<L>| {
+        (t.subtypes().has(Subtype::Aura)).of(s.derived(slot).subtypes)
+            && hosts.any(|host| attach::may_enchant(s, t, slot, host))
+    };
+    if s.object(slot).on_battlefield() {
+        return could(s);
+    }
+    let entry = Entry {
+        controller: Some(player),
+        ..Entry::default()
+    };
+    layers::entered(s, t, slot, entry, None, could).unwrap_or(true)
 }
 
 /// What an object put onto the battlefield attached to something is.

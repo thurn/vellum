@@ -176,6 +176,7 @@ impl<L: Layout> State<L> {
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }
                 | Memo::CastRank(..)
+                | Memo::CastOrdinal(_)
                 | Memo::HeldAsCast(_)
                 | Memo::AmountAsCast(..)
                 | Memo::SpellTakenFrom(_)

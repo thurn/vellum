@@ -34,6 +34,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
@@ -115,6 +116,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::CouldBeTargetedBy(objects)
+            | Filter::CouldEnchant(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => {

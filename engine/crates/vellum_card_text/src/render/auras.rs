@@ -7,6 +7,7 @@ use super::{Attached, Ctx};
 use crate::ability::{Ability, AbilityKind};
 use crate::continuous::Modification;
 use crate::effect::{Amount, Departure, Effect, Objects, PickLimit, Players, PutOnto};
+use crate::filter::Filter;
 use crate::{Types, Zone};
 
 impl Ctx {
@@ -145,6 +146,83 @@ impl Ctx {
             }));
         }
         Some(clauses)
+    }
+
+    /// "You may attach to it any number of Auras on the battlefield and you may put onto the
+    /// battlefield attached to it any number of Aura cards that could enchant it from your graveyard
+    /// and/or hand."
+    pub(super) fn any_number_attached_and_put(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let any_number = |effect: &Effect| match *effect {
+            Effect::ChooseCards {
+                player: Players::You,
+                among,
+                count: Amount::Fixed(u8::MAX),
+                limit: PickLimit::UpTo,
+                ..
+            } => Some(among),
+            _ => None,
+        };
+        let [
+            permanents,
+            Effect::Attach {
+                objects: Objects::Those,
+                to,
+            },
+            cards,
+            Effect::PutOntoAttached {
+                put:
+                    PutOnto {
+                        objects: Objects::Those,
+                        under: None,
+                        tapped: false,
+                        linked: false,
+                        counters: [],
+                        changed: [],
+                        ..
+                    },
+                host: Filter::OneOf(host),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: moved,
+        } = any_number(permanents)?
+        else {
+            return None;
+        };
+        let Objects::And(
+            &Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter,
+            },
+            &Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: Players::You,
+                filter: in_hand,
+            },
+        ) = any_number(cards)?
+        else {
+            return None;
+        };
+        if *host != to || filter != in_hand {
+            return None;
+        }
+        let (card, permanent) = (Kind::Card(None), Kind::Permanent);
+        let moved = self.noun(moved, permanent).plural(permanent);
+        let host = self.objects(*to);
+        let cards = self.noun(filter, card).plural(card);
+        Some(vec![format!(
+            "you may attach to {host} any number of {moved} on the battlefield and you may put \
+             onto the battlefield attached to {host} any number of {cards} from your graveyard \
+             and/or hand"
+        )])
     }
 
     /// An Aura's enchant ability, such as "Enchant creature card in a graveyard" or "Enchant

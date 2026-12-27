@@ -154,6 +154,7 @@ fn matches_spell<L: Layout>(
         Filter::Any
         | Filter::Keywords(_)
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::Historic
@@ -206,6 +207,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

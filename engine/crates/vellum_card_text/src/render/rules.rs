@@ -9,7 +9,7 @@ mod equip;
 mod joined;
 mod opposing;
 mod parity;
-mod requirements;
+pub(in crate::render) mod requirements;
 mod spend;
 mod steps;
 

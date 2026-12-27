@@ -643,4 +643,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Objects::Creator`]), so creating one records that permanent
     /// ([`crate::Memo::CreatedBy`]).
     NamesCreator = 286,
+    /// A card asks which spell of the turn a spell on the stack was
+    /// ([`vellum_card::Filter::SpellCastOrdinalThisTurn`]), so each spell remembers it as it is cast
+    /// ([`crate::Memo::CastOrdinal`]).
+    RemembersCastOrdinal = 287,
 }

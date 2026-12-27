@@ -112,6 +112,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -132,6 +133,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
@@ -250,6 +252,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -270,6 +273,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
@@ -366,6 +370,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -387,6 +392,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
@@ -466,6 +472,7 @@ impl Filter {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
@@ -511,6 +518,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -614,6 +622,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
             | Filter::WasCast
+            | Filter::SpellCastOrdinalThisTurn(_)
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -688,7 +697,9 @@ impl Filter {
             | Filter::ChosenNumberIs(_) => false,
             // Its reader passes the source of the resolving ability, or of the one that targets.
             // No reader outside a resolution asks what is attached to a player.
-            Filter::CrewedOrSaddledThisThisTurn | Filter::AttachedToPlayer(_) => true,
+            Filter::CrewedOrSaddledThisThisTurn
+            | Filter::CouldEnchant(_)
+            | Filter::AttachedToPlayer(_) => true,
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),

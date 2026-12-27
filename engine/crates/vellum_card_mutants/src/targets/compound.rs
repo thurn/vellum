@@ -94,6 +94,7 @@ pub(super) fn not_parts(
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast
+                | Filter::SpellCastOrdinalThisTurn(_)
                 | Filter::HasDealtDamage
                 | Filter::DealtDamageAsSourceThisTurn
                 | Filter::DealtCombatDamageToYouThisTurn

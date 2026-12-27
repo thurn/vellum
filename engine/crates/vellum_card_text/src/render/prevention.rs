@@ -236,6 +236,16 @@ impl Ctx {
     pub(super) fn recipients(&mut self, to: Recipients) -> String {
         match to {
             Recipients::Players(players) => self.player(players),
+            // "Each creature target player controls".
+            Recipients::Permanents(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: &who @ Players::Target(_),
+                filter,
+            }) => {
+                let kind = Kind::Permanent;
+                let one = self.noun(filter, kind).singular(kind);
+                format!("each {one} {} controls", self.player(who))
+            }
             Recipients::Permanents(objects) => self.objects(objects),
             Recipients::AttackedBy(attacker) => self.attacked_by(attacker),
             Recipients::TargetAndCreatures(spec) => self.target_and_creatures(spec),

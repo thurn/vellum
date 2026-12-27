@@ -391,6 +391,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::Cast(_)) | Node::Filter(Filter::WasCast) => {
             Capability::RemembersCast.bit()
         }
+        Node::Filter(Filter::SpellCastOrdinalThisTurn(_)) => {
+            Capability::SpellsCast.bit() | Capability::RemembersCastOrdinal.bit()
+        }
         Node::Condition(Condition::CastFrom(..)) | Node::Filter(Filter::CastFromOwnersHand) => {
             Capability::RemembersCastZone.bit()
         }
@@ -460,6 +463,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)
+            | Filter::CouldEnchant(_)
             | Filter::Whose(Players::DefendingPlayer)
             | Filter::Owned(Players::DefendingPlayer | Players::Target(_))
             | Filter::Chosen(vellum_card::ChosenKind::CardName),

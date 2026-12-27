@@ -419,6 +419,7 @@ fn last_drop_in_filter(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -439,6 +440,7 @@ fn last_drop_in_filter(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
@@ -514,9 +516,8 @@ fn last_drop_in_filter(
 /// Whether `player` casts `spell` from a zone `spells` asks for ([`Filter::for_each_cast_zone`]),
 /// as "Spells you cast from your graveyard" does; true of a filter that asks for none. A card
 /// that is not on the stack yet would be cast from where it is, and a spell remembers its zone
-/// ([`State::cast_from`]) in a game with a card that asks. "Your graveyard" is the caster's
-/// own, so a spell cast from another player's is not one of these, but it is one of the spells
-/// cast "from graveyards".
+/// ([`State::cast_from`]) in a game with a card that asks. "Your graveyard" is the caster's own, so
+/// a spell cast from another player's is not one of these, but is one cast "from graveyards".
 #[inline]
 pub(crate) fn cast_from_its_zone<L: Layout>(
     s: &State<L>,
@@ -547,9 +548,8 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
     accepted
 }
 
-/// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's
-/// controller as "you", and a tax reads the spell's caster. `types` are the spell's card types,
-/// which a reduction for each one it shares with some objects counts.
+/// The dynamic amount, with the object in `slot` as "this", and as "you" its controller for a
+/// reduction and the caster for a tax. `types` are the spell's, for a reduction by shared types.
 #[inline]
 fn count_of<L: Layout>(
     s: &State<L>,

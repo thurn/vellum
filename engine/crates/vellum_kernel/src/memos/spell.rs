@@ -92,6 +92,20 @@ impl<L: Layout> State<L> {
         (self.memos.find(Kinds::CAST, slot, counted)).unwrap_or(L::Count::ZERO)
     }
 
+    /// Which spell cast this turn, by any player, the spell in `slot` was, from 1
+    /// ([`Memo::CastOrdinal`]); 0 for a copy, which was not cast (see CR 707.10), and in a game
+    /// with no card that asks.
+    pub fn cast_ordinal(&self, slot: L::Slot) -> L::Count {
+        let nth = |memo| {
+            if let Memo::CastOrdinal(nth) = memo {
+                Some(nth)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MODES, slot, nth)).unwrap_or(L::Count::ZERO)
+    }
+
     /// The zone other than the stack that the permanent in `slot` was put onto the battlefield
     /// from ([`Memo::EnteredFrom`]), in a game with a card that asks. None for one that
     /// resolved from the stack and for a token, which was in no zone.

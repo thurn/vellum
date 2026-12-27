@@ -86,7 +86,7 @@ pub(crate) use draws::{
     next_instruction,
 };
 pub(crate) use enchant::{
-    Attaches, Enchants, enchants, has_nothing_to_enchant, may_enter_attached,
+    Attaches, Enchants, could_enchant, enchants, has_nothing_to_enchant, may_enter_attached,
     may_enter_attached_to, may_enter_enchanting,
 };
 pub(crate) use entering::enters_with_additional;

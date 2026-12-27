@@ -130,6 +130,10 @@ pub(super) fn combined<L: Layout>(
         Filter::CastFromOwnersHand => {
             s.object(slot).zone == Zone::Stack && s.cast_from(slot) == Some(Zone::Hand)
         }
+        // A copy was not cast, so its ordinal is 0 ([`State::cast_ordinal`]).
+        Filter::SpellCastOrdinalThisTurn(n) => {
+            s.object(slot).zone == Zone::Stack && s.cast_ordinal(slot) == L::Count::from(n)
+        }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
@@ -263,7 +267,8 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::InCombatWith(..)
         | Filter::SharesCreatureTypeWithObjects(_)
-        | Filter::CouldBeTargetedBy(_) => false,
+        | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
@@ -585,6 +590,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
+        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
@@ -654,6 +660,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

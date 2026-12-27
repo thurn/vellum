@@ -582,6 +582,9 @@ pub enum Memo<L: Layout = Small> {
     /// so a new object in the same slot (see CR 400.7) is never taken for the creator. Written
     /// only for a permanent whose face has such an ability.
     CreatedBy(Link<L>),
+    /// This spell was the nth spell cast this turn, by any player. Never 0. Written as it becomes
+    /// cast (see CR 601.2i), only in a game with [`crate::Capability::RemembersCastOrdinal`].
+    CastOrdinal(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -671,7 +674,9 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
-            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) => Kinds::MODES,
+            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) | Memo::CastOrdinal(_) => {
+                Kinds::MODES
+            }
             Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
@@ -789,6 +794,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
             | Memo::CastRank(..)
+            | Memo::CastOrdinal(_)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::SoleTarget(_)

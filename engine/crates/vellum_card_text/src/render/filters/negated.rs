@@ -101,6 +101,10 @@ impl Ctx {
                 noun.suffix("that wasn't dealt noncombat damage this turn".to_owned());
             }
             Filter::WasCast => noun.suffix("that wasn't cast".to_owned()),
+            Filter::SpellCastOrdinalThisTurn(n) => {
+                let nth = crate::render::words::ordinal(n);
+                noun.suffix(format!("that isn't the {nth} spell cast this turn"));
+            }
             Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
             Filter::DealtDamageAsSourceThisTurn => {
                 noun.suffix("that didn't deal damage this turn".to_owned());
@@ -311,6 +315,7 @@ impl Ctx {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::CouldEnchant(_)
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }
