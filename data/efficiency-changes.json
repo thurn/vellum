@@ -4475,5 +4475,10 @@
     "label": "A landing whose turn a protected landing ended before the push takes its turn again in the next pass, in the landing tree it kept. In the test it rechecks twice after the first lost pass, down from three times.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Clippy of Ignite's workspace keeps its incremental caches, and a build of Ignite's tests in a cloud container that is short of disk deletes the unpacked builds of the game before its own incremental caches. After a one-line edit to `ignite_core` in a container, Clippy takes 65 CPU-seconds, down from 171, and the tests of `ignite_daemon` and `ignite_cli` build in 33 CPU-seconds, down from 294 without the caches.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

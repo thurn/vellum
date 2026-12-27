@@ -361,6 +361,13 @@ fn machinery(base: &Base) -> Result<Machinery> {
                 .cloud
                 .as_ref()
                 .map_or_else(Default::default, |cloud| cloud.reclaim.clone()),
+        )
+        .with_discard_first(
+            base.config
+                .pool
+                .cloud
+                .as_ref()
+                .map_or_else(Default::default, |cloud| cloud.discard_first.clone()),
         ),
     );
     let ceiling = base

@@ -57,6 +57,12 @@ impl BuildManager {
         self
     }
 
+    /// Outputs that a product's build in a cloud checkout deletes before incremental caches.
+    pub(crate) fn with_discard_first(mut self, outputs: BTreeMap<String, Vec<String>>) -> Self {
+        self.discard_first = outputs;
+        self
+    }
+
     /// A room probe for tests. The live manager reads the tree root from the fleet notice.
     #[cfg(test)]
     #[must_use]
@@ -207,6 +213,7 @@ impl BuildManager {
     ) -> Result<PreparedBuild> {
         let slot = Self::wait_for_slot(trees, tree, outputs, stopped)?;
         let (_, settings) = trees.build_volume();
+        self.discard_unneeded(trees, tree, outputs, own);
         trees.prepare_build(tree, ceiling_bytes(&settings), self.probe(), stopped)?;
         let path = trees
             .path(tree)

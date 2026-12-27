@@ -100,7 +100,7 @@ pub(crate) fn hold_outputs(
 
 /// A check that needs several directories must not pin the first while it waits for
 /// the last. Drop the partial set on contention so a stopped check leaves no locks.
-fn try_outputs(
+pub(crate) fn try_outputs(
     tree: &Path,
     directories: Option<&[String]>,
     how: Use<'_>,

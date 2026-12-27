@@ -17,6 +17,7 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 REPO: Path = Path(__file__).resolve().parents[2]
 COMMANDS: tuple[str, ...] = ("list", "run", "next")
@@ -103,6 +104,29 @@ def test_nextest_manifest_paths_resolve_where_the_commands_run() -> None:
         for key in ("list", "run"):
             words = str(family.get(key) or "").split()
             assert manifest_exists(REPO / dir_name, words, REPO), f"{name}.{key}"
+
+
+def test_ignite_builds_discard_the_games_outputs_before_their_own_caches() -> None:
+    """A listed directory that no product declares would never be deleted, and one that Ignite's
+    build writes would take the caches that the list is there to keep."""
+    cloud = tomllib.loads((REPO / "ignite.toml").read_text())["pool"]["cloud"]
+    products = tables("product")
+    discarded = cloud["discard_first"]["ignite-tests"]
+    declared = {o for product in products.values() for o in product.get("outputs", [])}
+    assert set(discarded) <= declared
+    # The crates that the game's products share take most of a build pack.
+    assert discarded[-1] == products["rust-tests"]["outputs"][0]
+    for own in products["ignite-tests"]["outputs"]:
+        assert not any(f"{own}/".startswith(f"{path}/") for path in discarded)
+
+
+def test_ignites_clippy_keeps_incremental_caches_outside_windows() -> None:
+    from vellum_tools.ignite import rest
+
+    with patch.dict("os.environ", clear=True):
+        assert "CARGO_INCREMENTAL" not in rest.ignite_env("linux")
+        assert "CARGO_INCREMENTAL" not in rest.ignite_env("darwin")
+        assert rest.ignite_env("win32")["CARGO_INCREMENTAL"] == "0"
 
 
 def test_client_completion_stays_out_of_landing_gate() -> None:
