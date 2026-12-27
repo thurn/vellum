@@ -10563,5 +10563,11 @@
     "card": "Shrine of Piercing Vision",
     "scenario": "generated 20: pay exact targeted cost for ability 1 on the battlefield",
     "gap": "XMage asks the opponent for a choice that the script has no answer for ('Missing CHOICE def for turn 2, step PRECOMBAT_MAIN, PlayerB')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abuna Acolyte",
+    "scenario": "generated 42: activate ability 1 on the battlefield then deal 2 damage to each creature",
+    "gap": "Both activated abilities have the same cost, {T}, and the exporter picks XMage's ability by its cost, so it activates the first one and prevents 1 damage instead of 2."
   }
 ]

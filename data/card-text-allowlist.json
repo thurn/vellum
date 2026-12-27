@@ -22,16 +22,6 @@
     ],
     "extra": []
   },
-  "Cerebral Vortex": {
-    "reason": "wording",
-    "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
-    "missing": [
-      "drawn"
-    ],
-    "extra": [
-      "drew"
-    ]
-  },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",
@@ -3992,16 +3982,6 @@
       "sacrificed"
     ],
     "extra": []
-  },
-  "Even the Score": {
-    "reason": "wording",
-    "note": "\"An opponent has drawn four or more cards this turn\" and \"an opponent drew four or more cards this turn\" count the same cards.",
-    "missing": [
-      "drawn"
-    ],
-    "extra": [
-      "drew"
-    ]
   },
   "Academic Probation": {
     "reason": "wording",
@@ -11287,5 +11267,81 @@
       "you"
     ],
     "extra": []
+  },
+  "Cerebral Eruption": {
+    "reason": "wording",
+    "note": "The revealed card is the top card of the target opponent's library, which is how the rendered text names it.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
+  },
+  "Elspeth Tirel": {
+    "reason": "wording",
+    "note": "Destroying all other nonland, nontoken permanents is destroying all other permanents except for lands and tokens.",
+    "missing": [
+      "except",
+      "land",
+      "token"
+    ],
+    "extra": [
+      "nonland",
+      "nontoken"
+    ]
+  },
+  "Fulgent Distraction": {
+    "reason": "wording",
+    "note": "Unattaching all Equipment attached to them is unattaching all Equipment from them.",
+    "missing": [],
+    "extra": [
+      "attached"
+    ]
+  },
+  "Geth, Lord of the Vault": {
+    "reason": "wording",
+    "note": "The card comes from an opponent's graveyard, so that player is its owner.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Liege of the Tangle": {
+    "reason": "wording",
+    "note": "Choosing any number of targets includes choosing none, and adding the creature type and subtype leaves them lands.",
+    "missing": [
+      "may",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Psychic Miasma": {
+    "reason": "wording",
+    "note": "Only one card is discarded, and the condition asks whether that discarded card is a land.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": []
+  },
+  "Tunnel Ignus": {
+    "reason": "wording",
+    "note": "The land that entered is one of that player's lands this turn, so another one entered exactly when two or more did.",
+    "missing": [
+      "another",
+      "had"
+    ],
+    "extra": [
+      "2",
+      "entered",
+      "least"
+    ]
   }
 }
