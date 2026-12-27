@@ -9972,5 +9972,11 @@
     "card": "Return to the Ranks",
     "scenario": "generated 8: cast with one convoke creature from hand",
     "gap": "XMage's test player does not find the command to cast the spell when the cast needs a convoke creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smoke Teller",
+    "scenario": "Smoke Teller's target is blinked before the ability resolves",
+    "gap": "The script names the face-down manifested Grizzly Bears as a target. XMage reports that the target was set up and not used. Forge plays the scenario."
   }
 ]
