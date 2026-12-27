@@ -59,6 +59,46 @@ impl Ctx {
         })
     }
 
+    /// "Each player chooses ..., then sacrifices the rest", or "..., destroy the rest".
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "the caller's arm names the two instructions"
+    )]
+    pub(super) fn keep_by_type_rest(&mut self, keep: &Effect) -> Vec<String> {
+        let (chosen_by_you, clauses) = match *keep {
+            Effect::KeepByTypeSacrificeRest {
+                players,
+                among,
+                types,
+                chosen_by_you,
+            } => {
+                let choose = self.keep_by_type(players, among, types);
+                let sacrifice = if players == Players::You {
+                    "sacrifice"
+                } else {
+                    "sacrifices"
+                };
+                let clause = format!("{choose}, then {sacrifice} the rest");
+                (chosen_by_you, vec![clause])
+            }
+            Effect::KeepByTypeDestroyRest {
+                players,
+                among,
+                types,
+                chosen_by_you,
+            } => {
+                let choose = self.keep_by_type(players, among, types);
+                (chosen_by_you, vec![choose, "destroy the rest".to_owned()])
+            }
+            _ => unreachable!("only the keeps by type come here"),
+        };
+        let mut clauses = clauses;
+        if chosen_by_you {
+            clauses.insert(1, YOU_CHOOSE.to_string());
+        }
+        clauses
+    }
+
     /// "Each opponent chooses an artifact and a creature from among the nonland permanents
     /// they control", before what becomes of the rest.
     pub(super) fn keep_by_type(

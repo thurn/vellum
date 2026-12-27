@@ -12,7 +12,6 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
-use choose::YOU_CHOOSE;
 
 mod changed;
 pub(in crate::render) mod choose;
@@ -262,37 +261,8 @@ impl Ctx {
             }
             keep @ (Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }) => vec![self.keep_bounded(&keep)],
-            Effect::KeepByTypeSacrificeRest {
-                players,
-                among,
-                types,
-                chosen_by_you,
-            } => {
-                let choose = self.keep_by_type(players, among, types);
-                let sacrifice = if players == Players::You {
-                    "sacrifice"
-                } else {
-                    "sacrifices"
-                };
-                let mut clauses = vec![format!("{choose}, then {sacrifice} the rest")];
-                if chosen_by_you {
-                    clauses.push(YOU_CHOOSE.to_string());
-                }
-                clauses
-            }
-            Effect::KeepByTypeDestroyRest {
-                players,
-                among,
-                types,
-                chosen_by_you,
-            } => {
-                let mut clauses = vec![self.keep_by_type(players, among, types)];
-                if chosen_by_you {
-                    clauses.push(YOU_CHOOSE.to_string());
-                }
-                clauses.push("destroy the rest".to_owned());
-                clauses
-            }
+            keep @ (Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }) => self.keep_by_type_rest(&keep),
             Effect::ReturnToHand(objects) => self.return_to_hand(objects),
             Effect::PutIntoGraveyard(objects) => self.put_into_graveyard(objects),
             Effect::ReturnToBattlefield(Objects::ExceptThose(&Objects::All {
