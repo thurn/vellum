@@ -149,7 +149,11 @@ fn looking_at_another_players_top_cards_hides_the_new_order_from_the_owner() {
     // Suppose the opponent already knew all three cards on top (e.g. from an earlier scry).
     let mut sink = crate::facade::replacement::event::Sink::off();
     for card in [land, bear, seer_card] {
-        g.s.look(&mut sink, opp, crate::facade::bitboard::Bitboard::single(card));
+        g.s.look(
+            &mut sink,
+            opp,
+            crate::facade::bitboard::Bitboard::single(card),
+        );
     }
     assert!(g.s.knows(opp, land) && g.s.knows(opp, bear) && g.s.knows(opp, seer_card));
     let seer = g.give(me, SEER.name, Zone::Battlefield);

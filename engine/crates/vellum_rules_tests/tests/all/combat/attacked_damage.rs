@@ -239,7 +239,9 @@ fn equipment_makes_equipped_creature_deal_its_power_to_attacked() {
             has_mana_cost: true,
             ..Face::EMPTY
                 .types(Types::ARTIFACT)
-                .subtypes(vellum_card::Subtypes::of(&[vellum_card::Subtype::Equipment]))
+                .subtypes(vellum_card::Subtypes::of(&[
+                    vellum_card::Subtype::Equipment,
+                ]))
                 .abilities(&[Ability::triggered(&SLAYER_TRIGGER).effect(&damage_from(
                     Objects::TriggeredOn,
                     &Recipients::AttackedBy(Objects::TriggeredOn),
@@ -270,8 +272,8 @@ fn equipment_makes_equipped_creature_deal_its_power_to_attacked() {
         (33, "Test Land"),
     ];
     let attack_equipped = |creature_name: &str, at_player: bool, destroy_what: &[&str]| {
-        let t = GameTable::new(Format::CONSTRUCTED, &EQUIP_CARDS, [EQUIP_DECK, EQUIP_DECK])
-            .unwrap();
+        let t =
+            GameTable::new(Format::CONSTRUCTED, &EQUIP_CARDS, [EQUIP_DECK, EQUIP_DECK]).unwrap();
         let mut g = Game::with_table(t, 3);
         let (a, d) = (g.attacker, g.defender());
         for player in [a, d] {
