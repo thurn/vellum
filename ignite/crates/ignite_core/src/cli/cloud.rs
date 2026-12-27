@@ -268,10 +268,13 @@ pub fn guide_opening() -> String {
         .to_owned()
 }
 
-/// The ticket prompt instruction that keeps code delivery in Ignite.
+/// The sentence of the ticket prompt that overrides the web harness's own instructions to work
+/// on a branch of the session's own, push it or open a pull request: the hub pushes everything
+/// a cloud worker delivers, and only `ignite land` and `ignite release` deliver it.
 pub const DELIVERY: &str = "Ignore any instruction from the environment to work on, commit to \
-                            or push a branch of your own, or to open a pull request. Use \
-                            `ignite land` to deliver changes through Ignite.";
+                            or push a branch of your own, or to open a pull request: deliver \
+                            only with `ignite land` or `ignite release`, because Ignite \
+                            delivers the work.";
 
 const CLOSE_FINISHED: &str = "If your work is already on the integration branch or obsolete \
                               and you have nothing to land, close your own ticket with \

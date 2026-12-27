@@ -27,7 +27,7 @@ Rules, and why:
   ignite close -m <why>. If refused, release with a note that only close failed.
 - If a landings freeze refuses ignite land, release with --hold-until freeze,
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
-- Commit often. Deliver code changes through ignite land.
+- Commit often. Deliver only by ignite land or release, never a branch or PR.
 - Do not run ignite check first: land runs the same gate. After a refused
   landing, pass ignite test on each check its next line names, then land again.
 - A landing outlives its shell command. If ignite land is stopped, run it again
