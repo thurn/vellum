@@ -300,8 +300,8 @@ pub(super) fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     Ok(out)
 }
 
-/// Whether the amount some source makes is counted from the game, as "Add {G} for each creature
-/// you control." is.
+/// Whether another payment step may lower what some source makes: its amount is counted from
+/// the game, as "Add {G} for each creature you control." is, or its ability has a condition.
 fn counts_a_source<L: Layout>(s: &State<L>, t: &GameTable, sources: &Sources<L>) -> bool {
     let classes = sources.classes().iter().map(|c| c.members);
     let extras = sources.extras.iter().map(|e| e.members);

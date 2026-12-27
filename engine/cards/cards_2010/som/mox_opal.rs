@@ -47,6 +47,18 @@ pub mod scenarios {
                 card: Prop::Flier,
                 available: false,
             })]),
+        // Sacrificing the artifact creature leaves two artifacts, so the Opal taps first.
+        Scenario::new("Mox Opal taps before Phyrexian Altar sacrifices the third artifact")
+            .interaction(&[Card::PhyrexianAltar, Card::StranglerootGeist])
+            .battlefield(P0, &[MOX, Card::PhyrexianAltar, Card::Ornithopter])
+            .hand(P0, &[Card::StranglerootGeist])
+            .actions(&[
+                ME.casts(Card::StranglerootGeist),
+                Resolve,
+                ME.controls(Card::StranglerootGeist, 1),
+                ME.controls(Card::Ornithopter, 0),
+                ME.tapped(MOX, 1),
+            ]),
         // The second Opal is the third artifact and so could tap for mana, but the legend rule
         // is checked before anyone has priority: one Opal is put into the graveyard first,
         // leaving two artifacts and no metalcraft.

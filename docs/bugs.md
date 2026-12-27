@@ -104,6 +104,19 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/token_creator.rs`. The copy paths
   now carry one `Inherited` value in place of a bare X, so a new thing that a
   copy must remember is a field there and reaches all of them.
+- In a shared-deck game, a card such as Jack-o'-Lantern in the shared graveyard
+  made no mana. Nobody owns a card there, and `mana/graveyard.rs` took the
+  payer from the card's owner, so the engine did not offer a spell that the
+  player could pay for. It now takes the player whose graveyard it is. Guard:
+  "in the shared graveyard it pays for the creature of the player casting" in
+  `jack_o_lantern.rs`. The shrinking shared-deck fuzz games found it.
+
+- A game stopped with "a spell offered is payable" when the only payment was to
+  tap Mox Opal and then sacrifice an artifact creature to Phyrexian Altar. The
+  spell was offered, but the payment never offered to tap the Opal first,
+  because `floats_first` did not count a mana ability with a condition, which
+  the sacrifice can switch off. It now does. Guard: "Mox Opal taps before
+  Phyrexian Altar sacrifices the third artifact" in `mox_opal.rs`.
 
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the

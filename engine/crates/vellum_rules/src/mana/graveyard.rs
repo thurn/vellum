@@ -4,8 +4,9 @@
 //! for a player who taps ahead. Nothing here is read in a game whose cards have no such ability
 //! ([`Capability::GraveyardMana`]).
 //!
-//! The card's owner may activate the ability whenever they could activate any other mana ability
-//! (see [CR 605.3a]): "A player may activate an activated mana ability whenever they have
+//! The player whose graveyard holds the card may activate the ability whenever they could
+//! activate any other mana ability. In the shared-deck format that is either player: they share
+//! one graveyard, and nobody owns its cards (see [CR 605.3a]): "A player may activate an activated mana ability whenever they have
 //! priority, whenever they are casting a spell or activating an ability that requires a mana
 //! payment, or whenever a rule or effect asks for a mana payment". A card being cast from a
 //! graveyard is never its own source: it is on the stack before its cost is paid (see
@@ -34,18 +35,18 @@ use super::pool::Funds;
 use super::{KINDS, production, resolved};
 
 /// The mana ability of the card in `slot` that works in a graveyard, if it is in one and has one
-/// its owner may activate: none of a card with a name whose abilities are prohibited
-/// ([`card_mana_locked`]).
+/// `player` may activate: none of a card with a name whose abilities are prohibited
+/// ([`card_mana_locked`]). The caller passes the player whose graveyard it is: in the shared-deck
+/// format both players share one graveyard and nobody owns its cards.
 pub(super) fn ability_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, &'static Ability)> {
-    let o = s.object(slot);
-    if o.zone() != Zone::Graveyard {
+    if s.object(slot).zone() != Zone::Graveyard {
         return None;
     }
-    let player = o.owner()?;
     s.abilities(t, slot)
         .find(|&(_, a)| is_graveyard_mana(a) && !card_mana_locked(s, t, player, slot))
 }
@@ -59,14 +60,15 @@ pub(super) fn is_ability<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> bool {
-    t.can(Capability::GraveyardMana) && ability_of(s, t, slot).is_some_and(|(id, _)| id == ability)
+    t.can(Capability::GraveyardMana)
+        && ability_of(s, t, super::price::payer(s, slot), slot).is_some_and(|(id, _)| id == ability)
 }
 
 /// The cards in `player`'s graveyard that make mana there whose price they can pay now.
 fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     let cards = s
         .zone(ZoneKey::Of(player, Zone::Graveyard))
-        .filter(|slot| ability_of(s, t, slot).is_some());
+        .filter(|slot| ability_of(s, t, player, slot).is_some());
     if cards.is_empty() {
         return cards;
     }
@@ -75,7 +77,7 @@ fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::
         return Bitboard::EMPTY;
     };
     cards.filter(|slot| {
-        ability_of(s, t, slot).is_some_and(|(ability, a)| {
+        ability_of(s, t, player, slot).is_some_and(|(ability, a)| {
             let price = reduced_mana_at(s, t, player, slot, a, 0, Begins::Later);
             super::price::pays(
                 s,
@@ -104,7 +106,7 @@ pub(super) fn options<L: Layout>(
 ) {
     let cards = crate::engine::collapse(s, payable(s, t, player));
     let _full = Candidates::<L>::extend_options(out, cards, |out, slot| {
-        if let Some((ability, _)) = ability_of(s, t, slot) {
+        if let Some((ability, _)) = ability_of(s, t, player, slot) {
             out.push(Opt::Activate { slot, ability })?;
         }
         Ok(())
@@ -131,7 +133,8 @@ pub(crate) fn begin<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> Result<(), Full> {
-    let Some((_, printed)) = ability_of(s, t, slot).filter(|&(id, _)| id == ability) else {
+    let player = super::price::payer(s, slot);
+    let Some((_, printed)) = ability_of(s, t, player, slot).filter(|&(id, _)| id == ability) else {
         return Ok(());
     };
     // See CR 117.3c: "If a player has priority when they ... activate an ability ..., that player
@@ -181,7 +184,7 @@ pub(super) fn activate_planned<L: Layout>(
     slot: L::Slot,
     made: [L::Mana; KINDS],
 ) -> Result<(), Full> {
-    let (_, printed) = ability_of(s, t, slot).expect("a card that makes mana in a graveyard");
+    let (_, printed) = ability_of(s, t, player, slot).expect("a card that makes mana in a graveyard");
     let watched = resolved::begin(s, t, player, slot, false)?;
     let source: ObjectRef<L> = s.object_ref(slot);
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;

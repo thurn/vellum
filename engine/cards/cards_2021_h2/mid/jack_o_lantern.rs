@@ -63,5 +63,18 @@ pub mod scenarios {
             .graveyard(P0, &[LANTERN])
             .hand(P0, &[GREEN])
             .actions(&[ME.casts(GREEN), ME.has(Zone::Graveyard, LANTERN, 1)]),
+        // Nobody owns a card in the shared graveyard, so the player paying may exile it.
+        Scenario::new("in the shared graveyard it pays for the creature of the player casting")
+            .shared_library(&[Card::Island, Card::Island])
+            .battlefield(P0, &[Card::Island, Card::Island])
+            .shared_graveyard(&[LANTERN])
+            .hand(P0, &[GREEN])
+            .actions(&[
+                ME.casts(GREEN),
+                ME.has(Zone::Exile, LANTERN, 1),
+                ME.tapped(Card::Island, 2),
+                Resolve,
+                ME.controls(GREEN, 1),
+            ]),
     ];
 }

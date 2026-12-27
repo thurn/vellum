@@ -42,13 +42,17 @@ use super::solver::lowest_kind;
 /// Whether the permanent in `slot` may have to make its mana before an outlet is activated in
 /// the same payment: an outlet could sacrifice it (it is in `fodder`), or the amount it makes
 /// is counted from the game, so sacrificing another permanent could lower it, as sacrificing a
-/// creature lowers "Add {G} for each creature you control". So may the mana that an effect gives
+/// creature lowers "Add {G} for each creature you control". A mana ability with a condition may
+/// stop being activatable the same way, as sacrificing an artifact creature can stop "Activate
+/// only if you control three or more artifacts" (see [CR 602.5]): "A player can't begin to
+/// activate an ability that's prohibited from being activated." So may the mana that an effect gives
 /// it be gone once the outlet has sacrificed what the effect is from: a nonbasic land makes {R}
 /// only while a creature with "Nonbasic lands are Mountains" is there. See [CR 605.3a]: "A player may
 /// activate an activated mana ability whenever they have priority, whenever they are casting a
 /// spell or activating an ability that requires a mana payment, or whenever a rule or effect
 /// asks for a mana payment".
 ///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
 /// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 pub(crate) fn floats_first<L: Layout>(
     s: &State<L>,
@@ -60,6 +64,7 @@ pub(crate) fn floats_first<L: Layout>(
         || s.abilities(t, slot).any(|(_, printed)| {
             let mut terms = printed.product().iter();
             terms.any(|term| !matches!(term.amount, Amount::Fixed(_)))
+                || printed.kind() == AbilityKind::Mana && printed.condition().is_some()
         })
         || mana_from_effect(s, t, slot) && gives_effects(s, t, fodder)
 }

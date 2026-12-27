@@ -39,7 +39,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
         if kept.contains(slot) {
             continue;
         }
-        let Some((ability, a)) = graveyard::ability_of(s, t, slot) else {
+        let Some((ability, a)) = graveyard::ability_of(s, t, player, slot) else {
             continue;
         };
         let made = a.produces();
@@ -120,7 +120,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
 #[inline(never)]
 pub(super) fn most_made<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u64 {
     (s.graveyard(player).iter())
-        .filter_map(|&slot| graveyard::ability_of(s, t, slot))
+        .filter_map(|&slot| graveyard::ability_of(s, t, player, slot))
         .fold(0, |most, (_, a)| {
             most.saturating_add(u64::from(a.produces().amount))
         })
