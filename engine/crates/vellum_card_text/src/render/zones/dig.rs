@@ -186,6 +186,20 @@ impl Ctx {
                 format!("at {}", c.top_cards(player, look))
             })
         };
+        // "Look at the top three cards of target player's library. Put one back and the rest
+        // into that player's graveyard."
+        if let (Taken::None, Some(&owner)) = (take, library)
+            && top > 0
+            && rest == LibraryRest::Graveyard
+        {
+            let looks = self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(owner, look))
+            });
+            let puts = self.clause(player, ("put", "puts"), |_| {
+                format!("{} back and the rest into that player's graveyard", number(top))
+            });
+            return vec![looks, puts];
+        }
         let takes = match take {
             Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
             Taken::FaceDown(n) => return self.dig_face_down(player, None, look, n, rest),

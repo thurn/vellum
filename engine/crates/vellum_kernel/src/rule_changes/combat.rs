@@ -22,12 +22,14 @@ pub(super) const fn cast_spells_players_allowed(
     when: When,
     supported_players: bool,
 ) -> bool {
-    let named = matches!(players, Players::Target(_) | Players::ThatPlayer)
-        || matches!(when, When::Never)
-            && matches!(
-                players,
-                Players::OwnerOf(Objects::Target(_)) | Players::ControllerOf(Objects::Target(_))
-            );
+    let named = matches!(
+        players,
+        Players::Target(_) | Players::ThatPlayer | Players::DamagedThisWay
+    ) || matches!(when, When::Never)
+        && matches!(
+            players,
+            Players::OwnerOf(Objects::Target(_)) | Players::ControllerOf(Objects::Target(_))
+        );
     let attackers = matches!(when, When::Never)
         && matches!(
             players,

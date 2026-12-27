@@ -10806,5 +10806,14 @@
       "player"
     ],
     "extra": []
+  },
+  "Vizkopa Confessor": {
+    "reason": "wording",
+    "note": "Paying 0 life is paying no amount, so the optional payment is the same. The opponent chooses that many cards from their hand and reveals them, then you choose one of those and exile it: the renderer words the reveal as a choice followed by revealing it.",
+    "missing": [],
+    "extra": [
+      "among",
+      "may"
+    ]
   }
 }

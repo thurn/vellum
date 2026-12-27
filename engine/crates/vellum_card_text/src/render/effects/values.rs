@@ -5,6 +5,7 @@
 use super::Ctx;
 use crate::ChosenKind;
 use crate::PerPlayer;
+use crate::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
@@ -65,9 +66,19 @@ impl Ctx {
     }
 
     pub(in crate::render) fn tap(&mut self, objects: Objects) -> String {
+        if self.dealt_damage_this_way && creatures_of_those(objects) {
+            return "tap each creature dealt damage this way".to_owned();
+        }
         let lead = self.per_lead(objects);
         format!("{lead}tap {}", self.moved(objects))
     }
+}
+
+/// Whether `objects` are the creatures among those the instruction before acted on: after one
+/// that dealt damage they are "each creature dealt damage this way".
+pub(in crate::render) fn creatures_of_those(objects: Objects) -> bool {
+    matches!(objects, Objects::Matching(&Objects::Those, filter)
+        if filter == Filter::Types(Types::CREATURE))
 }
 
 /// "Put X +1/+1 counters on each of them", of several just named.

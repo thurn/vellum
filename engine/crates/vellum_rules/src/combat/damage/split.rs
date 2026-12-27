@@ -169,10 +169,9 @@ fn deal<L: Layout>(
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
-    run.dealt_to_player(!to_players.is_empty());
+    run.dealt_to_players(to_players);
     Ok(Outcome {
         did: !to_players.is_empty(),
-        players: to_players,
         ..Outcome::of(damaged, dealt)?
     })
 }

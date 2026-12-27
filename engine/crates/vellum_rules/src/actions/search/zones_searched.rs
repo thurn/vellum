@@ -111,6 +111,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
+        | Found::RandomDistinctToHand { .. }
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis
         | Found::DifferentNamesExileOpponentShuffles { .. }
@@ -179,6 +180,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
+        | Found::RandomDistinctToHand { .. }
         | Found::DifferentQualityOpponentShuffles { .. }
         | Found::DifferentNamesExileWithThis
         | Found::DifferentNamesExileOpponentShuffles { .. }

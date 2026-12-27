@@ -703,6 +703,13 @@ impl Ctx {
                     let exile = verb("exile", "exiles");
                     return format!("{library} library for {cards} that have different names, {exile} {it}, then {shuffle}");
                 }
+                Found::RandomDistinctToHand { required } => {
+                    let reveal = verb("reveal", "reveals");
+                    let shuffle = verb("Shuffle", "Shuffles");
+                    let cards = c.count_of(count, &one, &many);
+                    let n = super::words::number(required);
+                    return format!("{library} library for {cards} and {reveal} {it}. If you {reveal} {n} cards with different names, choose one of them at random and {put} that card into {library} hand. {shuffle} the rest into {library} library");
+                }
                 Found::DifferentNamesRevealToHand => {
                     let reveal = verb("reveal", "reveals");
                     let cards = format!("up to {}", c.count_of(count, &one, &many));

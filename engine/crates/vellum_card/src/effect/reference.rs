@@ -505,11 +505,11 @@ pub enum Players {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisWay,
-    /// "Each player dealt damage this way": the players dealt positive damage by the preceding
-    /// instruction. A player whose damage was all prevented is none of them ([CR 615.6]): "If
+    /// "Each player dealt damage this way": the players dealt positive damage by the last
+    /// instruction to deal damage, whatever other instructions came since. A player whose damage was all prevented is none of them ([CR 615.6]): "If
     /// damage that would be dealt is prevented, it never happens." A player dealt it in place of
     /// another is one, and neither depends on what became of the player's life total. Chandra,
-    /// Roaring Flame.
+    /// Roaring Flame, Aurelia's Fury.
     ///
     /// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
     DamagedThisWay,

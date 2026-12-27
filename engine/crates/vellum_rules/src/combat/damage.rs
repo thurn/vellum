@@ -728,10 +728,9 @@ pub(crate) fn instruction<L: Layout>(
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
     // permanent.
-    run.dealt_to_player(!to_players.is_empty());
+    run.dealt_to_players(to_players);
     Ok(Outcome {
         did: !to_players.is_empty(),
-        players: to_players,
         ..Outcome::of(damaged, dealt)?
     })
 }
@@ -847,9 +846,6 @@ fn divided<L: Layout>(
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
-    run.dealt_to_player(!to_players.is_empty());
-    Ok(Outcome {
-        players: to_players,
-        ..Outcome::of(damaged, dealt)?
-    })
+    run.dealt_to_players(to_players);
+    Outcome::of(damaged, dealt)
 }

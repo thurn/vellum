@@ -126,7 +126,11 @@ fn started<L: Layout>(
 fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerSet {
     if matches!(
         rule.players,
-        Players::Target(_) | Players::OwnerOf(_) | Players::ControllerOf(_) | Players::ThatPlayer
+        Players::Target(_)
+            | Players::OwnerOf(_)
+            | Players::ControllerOf(_)
+            | Players::ThatPlayer
+            | Players::DamagedThisWay
     ) {
         run.scene().players(rule.players)
     } else {

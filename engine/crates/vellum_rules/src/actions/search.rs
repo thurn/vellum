@@ -478,6 +478,9 @@ pub(crate) fn instruction<L: Layout>(
                     zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
                 }
             }
+            Found::RandomDistinctToHand { required } => {
+                found::random_distinct_to_hand(game, player, cards, required)?;
+            }
             Found::OntoBattlefield
             | Found::ThatCardOntoBattlefield
             | Found::DifferentNamesOntoBattlefield => {
