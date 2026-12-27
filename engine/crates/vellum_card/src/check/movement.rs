@@ -508,8 +508,8 @@ impl super::Scope<'_> {
 pub(super) use super::look_places::dig;
 
 /// Whether `effect` is a search that asks what no search can do: one card of each of two or
-/// three kinds names as many kinds as cards, a found card that arrives some way attacks
-/// nothing, and only a search of a library finds these.
+/// more kinds (at most 32) names as many kinds as cards, a found card that arrives some way
+/// attacks nothing, and only a search of a library finds these.
 #[allow(clippy::wildcard_enum_match_arm, reason = "only searches ask this")]
 #[allow(
     clippy::too_many_lines,
@@ -529,11 +529,14 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             found: Found::OneOfEach(to),
             ..
         } => {
-            !(matches!(
-                (filter, count),
-                (Filter::AnyOf([_, _]), Amount::Fixed(2))
-                    | (Filter::AnyOf([_, _, _]), Amount::Fixed(3))
-            ) && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
+            if let (Filter::AnyOf(kinds), Amount::Fixed(n)) = (filter, count) {
+                !(kinds.len() >= 2
+                    && kinds.len() <= u32::BITS as usize
+                    && (*n as usize) == kinds.len()
+                    && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
+            } else {
+                true
+            }
         }
         // "Exactly two cards".
         Effect::Search {

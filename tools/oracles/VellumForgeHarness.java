@@ -1127,11 +1127,12 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * A single search for one of each kind can ask for the two kinds in either
-         * order. Match only picks from this search, leaving other answers in place.
+         * A single search for one of each kind can ask for the kinds in any order.
+         * Match only picks from this search, leaving other answers in place.
          */
         boolean orderSearchPair(Player player, List<?> options) {
-            JsonObject first = null;
+            int first = -1;
+            int stopAt = -1;
             for (int i = next; i < steps.size(); i++) {
                 JsonObject step = steps.get(i);
                 if (op(step).equals("assert")) {
@@ -1140,28 +1141,31 @@ public final class VellumForgeHarness {
                 if (!isAnswerFor(step, player, "search-pair")) {
                     break;
                 }
+                if (first < 0) {
+                    first = i;
+                }
                 JsonObject pick = step.getAsJsonObject("pick");
                 if (!pick.has("card")) {
-                    if (first == null) {
+                    if (i == first) {
                         return true;
                     }
-                    // Vellum found the other kind and stopped. Finding none of this kind
-                    // here is that stop, which Forge does not ask about again.
-                    steps.remove(i);
-                    return false;
+                    stopAt = i;
+                    break;
                 }
                 String name = pick.get("card").getAsString();
                 if (options.stream().anyMatch(option -> option instanceof Card card && named(card, name))) {
-                    if (first != null) {
-                        step.add("pick", first.getAsJsonObject("pick"));
-                        first.add("pick", pick);
+                    if (i != first) {
+                        JsonObject firstPick = steps.get(first).getAsJsonObject("pick");
+                        steps.get(i).add("pick", firstPick);
+                        steps.get(first).add("pick", pick);
                     }
                     return true;
                 }
-                if (first != null) {
-                    break;
-                }
-                first = step;
+            }
+            if (stopAt >= 0) {
+                // Vellum found the other kinds and stopped. Finding none of this kind
+                // here is that stop, which Forge does not ask about again.
+                steps.remove(stopAt);
             }
             return false;
         }

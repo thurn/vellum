@@ -427,6 +427,7 @@ mod sacrificed_power;
 mod saddle;
 mod saga;
 mod search;
+mod search_one_of_each;
 mod search_zones;
 mod second_main;
 mod secret_choices;
