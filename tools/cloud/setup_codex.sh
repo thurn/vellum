@@ -133,17 +133,23 @@ ensure_dir "$WORK" VELLUM_CODEX_HOME
 
 # `fetch <name> <path in the release host's URL> <default host> <destination>`: downloads to a
 # temporary file, checks the SHA-256, then moves it into place, so a failed or truncated
-# download never leaves a file that the next run would trust.
+# download never leaves a file that the next run would trust. A transient failure (a timeout, a
+# refused connection, or HTTP 408, 429, 500, 502, 503 or 504) is retried up to three times; other
+# failures, such as HTTP 404, end the setup at once.
 fetch() {
-  local name=$1 path=$2 host=$3 dest=$4 want got tmp
+  local name=$1 path=$2 host=$3 dest=$4 want got tmp url
   want=$(checksum "$name")
   [ -n "$want" ] || die "no pinned SHA-256 for $name"
   tmp=$(mktemp "$WORK/download.XXXXXX")
   if [ -n "${CODEX_MIRROR:-}" ]; then
-    curl -fsSL -o "$tmp" "${CODEX_MIRROR%/}/$(basename "$path")" \
-      || die "cannot download $(basename "$path") from $CODEX_MIRROR"
+    url=${CODEX_MIRROR%/}/$(basename "$path")
   else
-    curl -fsSL -o "$tmp" "$host/$path" || die "cannot download $host/$path"
+    url=$host/$path
+  fi
+  if ! curl -fsSL --retry 3 --retry-connrefused --connect-timeout 15 --max-time 600 \
+    --retry-max-time 900 -o "$tmp" "$url"; then
+    rm -f "$tmp"
+    die "cannot download $name from $url"
   fi
   got=$(sha256sum "$tmp" | awk '{ print $1 }')
   if [ "$got" != "$want" ]; then

@@ -966,6 +966,65 @@ def test_changed_download_is_refused(fixture: Fixture) -> None:
     assert not (fixture.state / "cargo/bin/cargo").exists()
 
 
+@pytest.mark.parametrize(
+    ("statuses", "requests", "failure"),
+    [
+        ([503], 2, None),
+        ([404], 1, "404"),
+        ([503] * 4, 4, "503"),
+    ],
+    ids=["transient", "permanent", "exhausted"],
+)
+def test_pinned_download_retries_only_transient_failures(
+    fixture: Fixture, statuses: list[int], requests: int, failure: str | None
+) -> None:
+    pending = list(statuses)
+    seen: list[str] = []
+
+    class FlakyHandler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            name = self.path.lstrip("/")
+            if name.startswith("just-"):
+                seen.append(name)
+                if pending:
+                    status = pending.pop(0)
+                    self.send_response(status)
+                    # curl waits this long before it retries, in place of its backoff.
+                    self.send_header("Retry-After", "1")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            data = (fixture.mirror / name).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+    with HTTPServer(("127.0.0.1", 0), FlakyHandler) as server:
+        thread = Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            result = fixture.run(
+                CODEX_MIRROR=f"http://127.0.0.1:{server.server_port}",
+                NO_PROXY="127.0.0.1",
+            )
+        finally:
+            server.shutdown()
+            thread.join()
+
+    assert len(seen) == requests, result.stderr
+    installed = fixture.state / "bin/just"
+    if failure is None:
+        assert result.returncode == 0, result.stderr + result.stdout
+        assert installed.is_file()
+    else:
+        assert result.returncode != 0
+        assert "cannot download just-" in result.stderr
+        assert failure in result.stderr
+        assert not installed.exists()
+        assert not list((fixture.state / "work").glob("download.*"))
+
+
 @pytest.mark.skipif(RUNS_AS_ROOT, reason="root can write any folder")
 def test_unwritable_directory_is_named(fixture: Fixture) -> None:
     locked = fixture.root / "locked"
