@@ -49,8 +49,10 @@ pub mod scenarios {
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
+                THEM.passes(),
                 ME.attacks_with(RATS),
                 ME.passes(),
+                THEM.passes(),
                 THEM.chooses(DecisionKind::Blocker, Prop::ColorlessCreature),
                 advance_to(1, TurnStep::DeclareBlockers),
                 ME.passes(),
@@ -72,9 +74,11 @@ pub mod scenarios {
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
+                THEM.passes(),
                 ME.attacks_with(RATS),
                 ME.attacks_with(Prop::GreenWhiteCreature),
                 ME.passes(),
+                THEM.passes(),
                 THEM.chooses(DecisionKind::Blocker, Prop::ColorlessCreature),
                 THEM.chooses(DecisionKind::BlockTarget, RATS),
                 THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
