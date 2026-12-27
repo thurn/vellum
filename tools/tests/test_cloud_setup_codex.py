@@ -1025,6 +1025,80 @@ def test_pinned_download_retries_only_transient_failures(
         assert not list((fixture.state / "work").glob("download.*"))
 
 
+@pytest.mark.parametrize(
+    ("failures", "expected_attempts", "message", "succeeds"),
+    [
+        (
+            1,
+            2,
+            "error: http request returned an unsuccessful status code: 503",
+            True,
+        ),
+        (
+            1,
+            1,
+            "error: http request returned an unsuccessful status code: 404",
+            False,
+        ),
+        (
+            5,
+            4,
+            "error: http request returned an unsuccessful status code: 503",
+            False,
+        ),
+    ],
+    ids=["transient_then_succeed", "permanent_fails_immediately", "transient_exhausted"],
+)
+def test_rustup_init_retries_only_transient_failures(
+    fixture: Fixture,
+    failures: int,
+    expected_attempts: int,
+    message: str,
+    succeeds: bool,
+) -> None:
+    attempts_file = fixture.root / "rustup-attempts"
+    flaky_rustup = executable(
+        fixture.mirror / "rustup-init",
+        f"""#!/bin/sh
+count=0
+[ -f "{attempts_file}" ] && count=$(cat "{attempts_file}")
+count=$((count + 1))
+echo "$count" > "{attempts_file}"
+if [ "$count" -le {failures} ]; then
+  echo "{message}" >&2
+  exit 1
+fi
+mkdir -p "$CARGO_HOME/bin" "$RUSTUP_HOME"
+cat > "$CARGO_HOME/bin/cargo" <<'EOF'
+{FAKE_CARGO}EOF
+chmod +x "$CARGO_HOME/bin/cargo"
+echo "$@" > "$RUSTUP_HOME/args"
+""",
+    )
+    arch = "aarch64" if os.uname().machine in {"aarch64", "arm64"} else "x86_64"
+    lines = [
+        line
+        for line in fixture.checksums.read_text().splitlines()
+        if not line.startswith(f"rustup-{arch} ")
+    ]
+    lines.append(f"rustup-{arch} {sha(flaky_rustup)}")
+    fixture.checksums.write_text("\n".join(lines) + "\n")
+
+    result = fixture.run(CODEX_RUSTUP_RETRY_DELAY="0")
+
+    attempts = int(attempts_file.read_text().strip())
+    assert attempts == expected_attempts, result.stdout + result.stderr
+    if succeeds:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert (fixture.state / "cargo/bin/cargo").is_file()
+        assert "retrying in 0s" in result.stdout
+    else:
+        assert result.returncode != 0
+        assert "rustup-init failed" in result.stderr
+        assert message in result.stderr
+        assert not (fixture.state / "cargo/bin/cargo").exists()
+
+
 @pytest.mark.skipif(RUNS_AS_ROOT, reason="root can write any folder")
 def test_unwritable_directory_is_named(fixture: Fixture) -> None:
     locked = fixture.root / "locked"

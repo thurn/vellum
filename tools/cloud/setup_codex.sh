@@ -215,6 +215,12 @@ reuse_image_toolchain() {
   log "reusing image Rust $channel"
 }
 
+is_transient_rustup_error() {
+  grep -iEq \
+    '(status code: *(408|429|500|502|503|504)|http[^0-9]{0,20}(408|429|500|502|503|504)|service unavailable|bad gateway|gateway timeout|internal server error|too many requests|request timeout|timed out|timeout|connection reset|connection refused|temporary failure|network is unreachable|error sending request|broken pipe|unexpected eof|early eof|dns error|failed to lookup address)' \
+    "$1"
+}
+
 install_toolchain() {
   local channel stamp target targets=() target_args=()
   channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' "$REPO/rust-toolchain.toml" | head -n 1)
@@ -246,9 +252,22 @@ install_toolchain() {
   fetch "rustup-$ARCH" "rustup/archive/$RUSTUP_VERSION/$ARCH-unknown-linux-gnu/rustup-init" \
     https://static.rust-lang.org "$init"
   chmod +x "$init"
-  "$init" -y --no-modify-path --profile minimal --default-toolchain "$channel" \
-    -c rustfmt -c clippy ${target_args[@]+"${target_args[@]}"} > "$WORK/rustup-init.log" 2>&1 \
-    || { tail -n 20 "$WORK/rustup-init.log" >&2; die "rustup-init failed (log $WORK/rustup-init.log)"; }
+  local max_retries=3 attempt=1 backoff=${CODEX_RUSTUP_RETRY_DELAY:-5}
+  while true; do
+    if "$init" -y --no-modify-path --profile minimal --default-toolchain "$channel" \
+      -c rustfmt -c clippy ${target_args[@]+"${target_args[@]}"} > "$WORK/rustup-init.log" 2>&1; then
+      break
+    fi
+    if [ "$attempt" -le "$max_retries" ] && is_transient_rustup_error "$WORK/rustup-init.log"; then
+      log "rustup-init failed with a transient error (attempt $attempt/$((max_retries + 1))); retrying in ${backoff}s"
+      sleep "$backoff"
+      attempt=$((attempt + 1))
+      backoff=$((backoff * 2))
+      continue
+    fi
+    tail -n 20 "$WORK/rustup-init.log" >&2
+    die "rustup-init failed (log $WORK/rustup-init.log)"
+  done
   rm -f "$init"
   [ -x "$CARGO_HOME/bin/cargo" ] || die "rustup-init did not install $CARGO_HOME/bin/cargo"
   touch "$stamp"
