@@ -10,19 +10,21 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::VampireLacerator
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .only_if(&Condition::Not(&Condition::Compare(
-                Amount::PlayersWho(
-                    Players::EachOpponent,
-                    &Condition::Compare(
-                        Amount::Life(Players::You),
-                        Comparison::AtMost,
-                        Amount::Fixed(10),
+            .effect(&if_then(
+                Condition::Not(&Condition::Compare(
+                    Amount::PlayersWho(
+                        Players::EachOpponent,
+                        &Condition::Compare(
+                            Amount::Life(Players::You),
+                            Comparison::AtMost,
+                            Amount::Fixed(10),
+                        ),
                     ),
-                ),
-                Comparison::AtLeast,
-                Amount::Fixed(1),
-            )))
-            .effect(&lose_life(you(), 1)),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                )),
+                &lose_life(you(), 1),
+            )),
     ])
     .wordings(&[Wording::of(0).says_you()])
     .card();
