@@ -4494,6 +4494,29 @@
       "covered": "ReducingKeyword::Emerge"
     }
   ],
+  "Crater's Claws": [
+    {
+      "published_at": "2014-09-20",
+      "hash": "6d4d01fe0864",
+      "untestable": "Crater's Claws uses “instead”, so it has no additional effect to demonstrate."
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "112016e34ee4",
+      "scenario": [
+        "Crater's Claws kills a 2/2 with X of 0",
+        "Crater's Claws deals three with X of 1 when a second 4/4 stays"
+      ]
+    },
+    {
+      "published_at": "2014-09-20",
+      "hash": "76f03442e827",
+      "scenario": [
+        "Crater's Claws deals three with X of 1 when a second 4/4 stays",
+        "Crater's Claws deals only X when the last 4/4 leaves"
+      ]
+    }
+  ],
   "Craterhoof Behemoth": [
     {
       "published_at": "2025-04-04",

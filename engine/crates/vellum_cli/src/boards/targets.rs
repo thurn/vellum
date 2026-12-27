@@ -1,12 +1,13 @@
 //! Boards that choose targets, and the arrows drawn to them.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, ANIMATE_DEAD, CHAMELEON_COLOSSUS, COUNTERSPELL, ELVISH_VISIONARY,
-    FOREST, FORK, GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
-    JACE_WIELDER_OF_MYSTERIES, KAPPA_CANNONEER, LIGHTNING_BOLT, LLANOWAR_ELVES, MANA_CRYPT,
-    MOUNTAIN, ORNITHOPTER, OUST, PLAINS, REPRIEVE, SECRET_TUNNEL, SNAPCASTER_MAGE,
-    STAFF_OF_THE_STORYTELLER, STOCK_UP, SWAMP, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER,
-    THE_ONE_RING, THE_RISE_OF_SOZIN, THIRST_FOR_DISCOVERY, TORMODS_CRYPT, TRINKET_MAGE, WATCHWOLF,
+    ADELINE_RESPLENDENT_CATHAR, ANIMATE_DEAD, CHAMELEON_COLOSSUS, COUNTERSPELL, CRATERS_CLAWS,
+    ELVISH_VISIONARY, FOREST, FORK, GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR,
+    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAPPA_CANNONEER, LIGHTNING_BOLT, LLANOWAR_ELVES,
+    MANA_CRYPT, MOUNTAIN, ORNITHOPTER, OUST, PLAINS, REPRIEVE, RUMBLING_BALOTH, SECRET_TUNNEL,
+    SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SWAMP, TEFERI_HERO_OF_DOMINARIA,
+    TEFERI_TIME_RAVELER, THE_ONE_RING, THE_RISE_OF_SOZIN, THIRST_FOR_DISCOVERY, TORMODS_CRYPT,
+    TRINKET_MAGE, WATCHWOLF,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -15,6 +16,22 @@ use super::shorthand::{ISLAND_, LANDS, PLAINS_, choose};
 
 /// Boards that choose targets, and the arrows drawn to them.
 pub(super) const TARGETS: &[Scenario] = &[
+    // The human can cast Crater's Claws with X of 1 at any creature or player.
+    Scenario::new("any-target")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(MOUNTAIN),
+                Permanent::new(MOUNTAIN),
+                Permanent::new(RUMBLING_BALOTH),
+                Permanent::new(WATCHWOLF),
+            ],
+        )
+        .hand(P0, &[CRATERS_CLAWS])
+        .library(P0, LANDS)
+        .permanents(P1, &[ISLAND_, Permanent::new(GRIZZLY_BEARS)])
+        .library(P1, LANDS),
     // The opponent casts Lightning Bolt after the Ring's enter trigger has resolved.
     Scenario::new("player-protection")
         .at(1, P0, TurnStep::PrecombatMain)

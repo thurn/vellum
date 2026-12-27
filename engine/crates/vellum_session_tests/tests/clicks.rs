@@ -9,10 +9,11 @@ use crate::play;
 use play::{Casts, Play, SESSION, cards};
 use vellum_cards::CARDS;
 use vellum_cards::names::{
-    COUNTERSPELL, ELITE_SPELLBINDER, GET_LOST, ISLAND, KAPPA_CANNONEER, LLANOWAR_ELVES, MANA_CRYPT,
-    MANA_TITHE, OUST, PLAINS, REPRIEVE, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP,
-    TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THUNDERTRAP_TRAINER, TIME_SPIRAL, TUNDRA,
-    UNSTABLE_EXPERIMENT, WIREWOOD_SYMBIOTE,
+    COUNTERSPELL, ELITE_SPELLBINDER, GET_LOST, GRIZZLY_BEARS, ISLAND, KAPPA_CANNONEER,
+    LIGHTNING_BOLT, LLANOWAR_ELVES, MANA_CRYPT, MANA_TITHE, MOUNTAIN, OUST, PLAINS, REPRIEVE,
+    SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, TEFERI_HERO_OF_DOMINARIA,
+    TEFERI_TIME_RAVELER, THUNDERTRAP_TRAINER, TIME_SPIRAL, TUNDRA, UNSTABLE_EXPERIMENT,
+    WIREWOOD_SYMBIOTE,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Seat, TurnStep};
@@ -548,6 +549,27 @@ fn a_player_target_is_named() {
     let asked = play.prompt();
     assert!(
         asked.starts_with("pick target: Target a player.\n"),
+        "{asked}"
+    );
+}
+
+/// "Any target" has no noun, so it is asked for in Arena's words for it, "Choose any target."
+/// (`K4pLirrqGmg` 1:18:00.0).
+#[test]
+fn any_target_is_asked_for_in_arenas_words() {
+    let mut play = Play::scenario(
+        &Scenario::new("any target")
+            .at(3, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[LIGHTNING_BOLT])
+            .battlefield(P0, &[MOUNTAIN, GRIZZLY_BEARS])
+            .library(P0, &[PLAINS; 6])
+            .library(P1, &[PLAINS; 6]),
+    );
+    let spell = play.named(LIGHTNING_BOLT, ZoneName::Hand, Side::YOU)[0];
+    assert_eq!(play.on(spell), None, "Lightning Bolt is cast");
+    let asked = play.prompt();
+    assert!(
+        asked.starts_with("pick target: Choose any target.\n"),
         "{asked}"
     );
 }

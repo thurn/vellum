@@ -405,13 +405,14 @@ fn a_target_pick_that_may_take_none_says_up_to_one() {
         let holes = Holes {
             most: 1,
             optional,
-            what: Some(what),
+            what,
             ..Holes::default()
         };
         english(&holes.said(&prompt, None).title)
     };
-    assert_eq!(title(true, "player"), "Target up to one player.");
-    assert_eq!(title(false, "a creature"), "Target a creature.");
+    assert_eq!(title(true, Some("player")), "Target up to one player.");
+    assert_eq!(title(false, Some("a creature")), "Target a creature.");
+    assert_eq!(title(false, None), "Choose any target.");
 }
 
 /// Emerge's sacrifice is a selection (`TbrYIs2juCw` 54:31.5), and a retrace cast's discard names

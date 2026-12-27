@@ -1095,6 +1095,12 @@
       "until": "first target decision for seat 0 from turn 6"
     },
     {
+      "name": "any-target",
+      "board": "any-target",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Crater's Claws", "number 1", "press confirm"]
+    },
+    {
       "name": "arrow-spell",
       "board": "arrow-spell",
       "until": "first priority decision for seat 0",
