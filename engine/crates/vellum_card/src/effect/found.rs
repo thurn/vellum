@@ -54,6 +54,11 @@ pub enum Found {
     /// as [`Found::DifferentNamesOntoBattlefieldTapped`] compares them (see CR 201.2b), and the
     /// player may find fewer, or none (see CR 701.23b).
     DifferentNamesRevealToHand,
+    /// "Search your library for [count] [filter] cards and reveal them. If you reveal
+    /// [`required`] cards with different names, choose one of them at random and put that card
+    /// into your hand. Shuffle the rest into your library." With fewer names than that, every
+    /// card is shuffled back. Signal the Clans.
+    RandomDistinctToHand { required: u8 },
     /// The following instruction handles the shuffle, even if the search found nothing.
     OntoBattlefieldTappedWithoutShuffle,
     /// Leave the found card(s) in the library without moving them or shuffling, so a following

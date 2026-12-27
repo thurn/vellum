@@ -560,6 +560,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             found:
                 Found::DifferentQualityOpponentShuffles { .. }
                 | Found::RevealOneOfEachToHand
+                | Found::RandomDistinctToHand { .. }
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
                 | Found::ByType(_)

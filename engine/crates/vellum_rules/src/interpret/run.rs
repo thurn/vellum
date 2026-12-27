@@ -379,10 +379,13 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.excess = excess;
     }
 
-    /// Notes that the instruction being carried out dealt damage to a player, where `dealt`,
-    /// for the rest of the resolution ([`vellum_card::Condition::DealtDamageToPlayer`]).
-    pub(crate) fn dealt_to_player(&mut self, dealt: bool) {
-        self.registers.player_damaged |= dealt;
+    /// Notes the players the instruction being carried out dealt damage to: for the rest of the
+    /// resolution that there was one ([`vellum_card::Condition::DealtDamageToPlayer`]), and
+    /// until the next instruction to deal damage who they are
+    /// ([`vellum_card::Players::DamagedThisWay`]).
+    pub(crate) fn dealt_to_players(&mut self, players: PlayerSet) {
+        self.registers.player_damaged |= !players.is_empty();
+        self.registers.damaged_players = players;
     }
 
     /// Marks the instruction just carried out as done though it moved nothing, for what the
@@ -613,10 +616,13 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         let (before, outer) = (self.registers.outcome, self.registers.that_player);
         let mut together = Outcome::NOTHING;
         let mut controlled = self.registers.controlled.clone();
+        let mut damaged = crate::PlayerSet::NOBODY;
         for player in self.state().players_in_turn_order_from(first, who) {
             self.registers.that_player = Some(player);
             self.registers.outcome = before;
+            self.registers.damaged_players = crate::PlayerSet::NOBODY;
             self.carry_out(effect)?;
+            damaged = damaged.union(self.registers.damaged_players);
             together = together.with(self.registers.outcome)?;
             let theirs = &self.registers.controlled;
             controlled = Table::from_fn(|player| controlled[player] | theirs[player]);
@@ -624,6 +630,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.that_player = outer;
         self.registers.outcome = together;
         self.registers.controlled = controlled;
+        self.registers.damaged_players = damaged;
         Ok(())
     }
 

@@ -31,6 +31,7 @@ impl Ctx {
         let dealt_damage_before = std::mem::take(&mut self.dealt_damage_this_way);
         if matches!(effect, Effect::Sequence(_) | Effect::ExiledInstead { .. })
             || super::rules::requirements::makes_those_attack(effect)
+            || matches!(*effect, Effect::Tap(objects) if values::creatures_of_those(objects))
         {
             self.dealt_damage_this_way = dealt_damage_before;
         }

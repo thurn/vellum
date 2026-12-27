@@ -450,7 +450,7 @@ pub fn dig<L: Layout>(
         (
             Taken::ChooseRevealed(_),
             LibraryRest::Bottom(vellum_card::LibraryOrder::Random),
-        )
+        ) | (Taken::None, LibraryRest::Graveyard)
     ) {
         owner
     } else {

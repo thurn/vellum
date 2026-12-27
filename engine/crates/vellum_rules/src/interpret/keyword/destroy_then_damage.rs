@@ -6,7 +6,8 @@ use vellum_card::{Objects, Players, Regeneration, Types};
 use vellum_kernel::Number as _;
 
 use crate::actions::destroy;
-use crate::combat::damage::OneGain;
+use crate::PlayerSet;
+use crate::combat::damage::{OneGain, note_player};
 use crate::combat::damage::excess::Excess;
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -80,15 +81,15 @@ pub(super) fn instruction<L: Layout>(
     };
     let lost = run.sum_life_lost();
     let mut gain = OneGain::new(run.game());
-    let mut to_players = false;
+    let mut to_players = PlayerSet::NOBODY;
     for player in run.state().players_in_turn_order(players) {
         let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
-        to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
+        note_player::<L>(&mut to_players, damage, to);
     }
     let mut excess = Excess::new(run.game().table);
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
-    run.dealt_to_player(to_players);
+    run.dealt_to_players(to_players);
     run.match_life_lost(lost)?;
     Ok(destroyed)
 }

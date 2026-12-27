@@ -22,8 +22,7 @@ pub(crate) struct Outcome<L: Layout> {
     pub(crate) did: bool,
     pub(crate) hidden: bool,
     /// The players the instruction singled out: those who didn't win the subgame it played
-    /// ([`vellum_card::Players::SubgameNonwinners`]), or those it dealt damage
-    /// ([`vellum_card::Players::DamagedThisWay`]).
+    /// ([`vellum_card::Players::SubgameNonwinners`]).
     pub(crate) players: PlayerSet,
     /// The card an [`vellum_card::Effect::RevealUntil`] stopped at, which
     /// [`Objects::LastOfThose`] names. Every other instruction leaves it `None`.

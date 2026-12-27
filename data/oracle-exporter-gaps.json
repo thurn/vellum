@@ -84,6 +84,12 @@
     "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
   },
   {
+    "oracle": "xmage",
+    "card": "Dimir Charm",
+    "scenario": "generated 3: cast from hand",
+    "gap": "XMage's Dimir Charm asks for the card to put back on the library through a target prompt that the harness does not script, so it stops with a missing TARGET definition. Forge plays it."
+  },
+  {
     "oracle": "forge",
     "card": "Falling Star",
     "scenario": "The flip hits two neighbors, killing one and tapping the other",
@@ -196,6 +202,18 @@
     "card": "Serra Avenger",
     "scenario": "Serra Avenger waits for your fourth turn",
     "gap": "Forge still offers no cast on turn 7, the caster's fourth turn. Its restriction reads the count of turns the caster has begun, which the replay appears to leave short."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Signal the Clans",
+    "scenario": "generated 12: search with 4 distinct matching cards in library from hand",
+    "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and XMage use independent random number generators, so Vellum put Crimson Kobolds into the hand and XMage chose another of the three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Signal the Clans",
+    "scenario": "generated 12: search with 4 distinct matching cards in library from hand",
+    "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and Forge use independent random number generators, so Vellum put Crimson Kobolds into the hand and Forge chose another of the three."
   },
   {
     "oracle": "xmage",
@@ -364,6 +382,18 @@
     "card": "Time Vault",
     "scenario": "Two Vault activations grant turns without requiring skips",
     "gap": "the two activations must use distinct permanents with the same name. The harness looks up the first by name again once that copy is tapped"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vizkopa Confessor",
+    "scenario": "generated 3: cast from hand",
+    "gap": "XMage asks the opponent to choose the cards to reveal through a target prompt that the harness does not script, so it stops with a missing TARGET definition for PlayerB."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vizkopa Confessor",
+    "scenario": "generated 3: cast from hand",
+    "gap": "Forge's script for Vizkopa Confessor pays the life as a cost whose amount its AI picks without asking the harness, so the script cannot give the amount Vellum chose."
   },
   {
     "oracle": "xmage",
@@ -10209,36 +10239,6 @@
     "gap": "Vellum takes the one instant among the four cards through an \"up to two\" choice. XMage's class asks for both in one selection, the exporter's single answer does not put the card into XMage's hand, and XMage ends with 3 cards where Vellum has 4. Forge passes the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Psychic Spiral",
-    "scenario": "generated 1: cast from hand",
-    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Polymorphous Rush",
-    "scenario": "generated 10: cast from hand with exclusive partners",
-    "gap": "Polymorphous Rush chooses the creature to copy at resolution without targeting it, but XMage implements that choice via controller.chooseTarget, so its test player expects a TARGET definition the exporter does not emit for a ChooseObject decision. Forge plays the scenario and agrees with Vellum."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Descent into Madness",
-    "scenario": "each player exiles a permanent or a card from their hand",
-    "gap": "XMage asks for a permanent first and then for a card from hand. Our script does not answer the first question with no permanent, so it cannot choose the hand card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sigarda, Host of Herons",
-    "scenario": "Sigarda stops each opponent's optional sacrifice",
-    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sigarda, Host of Herons",
-    "scenario": "Tamiyo stops each opponent's optional sacrifice",
-    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
-  },
-  {
     "oracle": "xmage",
     "card": "Goblin Test Pilot",
     "scenario": "Goblin Test Pilot's target drawn at random can be its controller",
@@ -10297,5 +10297,35 @@
     "card": "Nivmagus Elemental",
     "scenario": "Nivmagus Elemental exiles its controller's bolt for two counters",
     "gap": "The harness scripts no choice for Forge's ExileFromStack cost, so Forge's AI pays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Polymorphous Rush",
+    "scenario": "generated 10: cast from hand with exclusive partners",
+    "gap": "Polymorphous Rush chooses the creature to copy at resolution without targeting it, but XMage implements that choice via controller.chooseTarget, so its test player expects a TARGET definition the exporter does not emit for a ChooseObject decision. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Descent into Madness",
+    "scenario": "each player exiles a permanent or a card from their hand",
+    "gap": "XMage asks for a permanent first and then for a card from hand. Our script does not answer the first question with no permanent, so it cannot choose the hand card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Sigarda stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigarda, Host of Herons",
+    "scenario": "Tamiyo stops each opponent's optional sacrifice",
+    "gap": "XMage still asks the protected player which creature to sacrifice and then refuses the sacrifice. Our script has no answer for that question."
   }
 ]

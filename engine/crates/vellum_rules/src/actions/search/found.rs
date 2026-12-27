@@ -3,15 +3,18 @@
 //!
 //! Implements: none. Applies the parent module's rules to some of its destinations.
 
-use vellum_card::{Found, Players};
+use vellum_card::{Found, Players, Quality};
 use vellum_kernel::Attachment;
 
+use crate::actions::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::{Purpose, Stop};
+use crate::casting::targets::different::differ;
+use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::Run;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::objects::linked;
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
@@ -53,6 +56,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
         | Found::MayEnterTappedIfElseHand(_)
+        | Found::RandomDistinctToHand { .. }
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown
         | Found::TappedWithCounters { .. }
@@ -126,4 +130,30 @@ fn link_exiled<L: Layout>(
         linked::link(game, exiled, source, LinkKind::ExiledWith)?;
     }
     Ok(())
+}
+
+/// [`Found::RandomDistinctToHand`]: every card found is revealed (see CR 701.20a). With
+/// `required` cards found, no two sharing a name (see CR 201.2b), one of them chosen at random
+/// goes to the hand. The rest stay in the library, which the caller shuffles.
+#[cold]
+#[inline(never)]
+pub(super) fn random_distinct_to_hand<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    required: u8,
+) -> Result<(), Full> {
+    let order = game.state.in_game_order(game.table, cards)?;
+    for &slot in order.iter() {
+        reveal::reveal(game, player, slot);
+    }
+    let distinct = order.iter().enumerate().all(|(i, &a)| {
+        (order.iter().skip(i + 1)).all(|&b| differ(game.state, game.table, Quality::Name, a, b))
+    });
+    if required == 0 || cards.count() != u32::from(required) || !distinct {
+        return Ok(());
+    }
+    let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, cards)?;
+    let card = game.state.object_ref(chosen);
+    zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)
 }

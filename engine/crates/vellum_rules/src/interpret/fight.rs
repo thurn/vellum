@@ -135,10 +135,8 @@ pub(crate) fn instruction<L: Layout>(
     if stat.is_none() && run.game().table.listens_anywhere().hears(EventKind::Fights) {
         offer_fight(run, fought)?;
     }
-    Ok(Outcome {
-        players: to_players,
-        ..Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)?
-    })
+    run.dealt_to_players(to_players);
+    Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
 }
 
 /// Offers the fight to the abilities that trigger as a creature fights: once for each creature in
@@ -351,10 +349,8 @@ fn deal_each_to_itself<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    Ok(Outcome {
-        players: to_players,
-        ..Outcome::of_count(damaged, total)
-    })
+    run.dealt_to_players(to_players);
+    Ok(Outcome::of_count(damaged, total))
 }
 
 /// The instruction names the sources (see [CR 120.2b]): "The spell or ability will
@@ -470,10 +466,8 @@ fn deal_from_each<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    Ok(Outcome {
-        players: to_players,
-        ..Outcome::of_count(Bitboard::single(target.slot()), total)
-    })
+    run.dealt_to_players(to_players);
+    Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
 }
 
 /// The damage that a stack of `tokens` identical tokens deals, `each` of them a source of its
@@ -607,7 +601,7 @@ fn deal_from_to_any<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    run.dealt_to_player(!to_players.is_empty());
+    run.dealt_to_players(to_players);
     let dealt = Outcome::of_count(damaged, total);
     // "If a player is dealt damage this way" asks about the players, when there are any.
     let did = if players.is_some() {
@@ -617,7 +611,6 @@ fn deal_from_to_any<L: Layout>(
     };
     Ok(Outcome {
         did,
-        players: to_players,
         ..dealt
     })
 }
