@@ -41,8 +41,7 @@ pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
 /// The two need not be "another target": Searing Blaze's creature may be the planeswalker.
 #[inline]
 pub(super) fn followed(specs: &[TargetSpec]) -> bool {
-    specs.len() > 1
-        && (specs.iter()).any(|spec| spec.follows().is_some() && spec.required() > 0)
+    specs.len() > 1 && (specs.iter()).any(|spec| spec.follows().is_some() && spec.required() > 0)
 }
 
 /// The object chosen for the spec `of` of `entry`, while it is still that object.

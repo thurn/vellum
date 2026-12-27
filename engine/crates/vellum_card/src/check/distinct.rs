@@ -4,13 +4,13 @@
 //! ([`TargetSpec::exactly_x`]).
 
 use super::{Checked, Malformed};
-use crate::definition::Face;
-use crate::{CastingOption, ChosenKind};
 use crate::ability::{Ability, AbilityKind};
+use crate::definition::Face;
 use crate::effect::{Amount, Quality};
 use crate::filter::Filter;
 use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{CastingOption, ChosenKind};
 
 /// The most specs one ability or mode may link by distinctness, so that the rules check
 /// whether they can all be filled over at most thirty-two subsets of them. Rogues' Gallery

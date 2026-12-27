@@ -486,12 +486,12 @@ pub(super) fn targetable_through<L: Layout>(
         specs.iter().all(|spec| {
             spec.required_at(x) == 0
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
-        }) && distinct::linked(specs).is_none_or(|n| {
-            distinct::fillable(s, t, specs, n, you, itself, x, source, words())
-        }) && (!restricted::followed(specs)
-            || restricted::pairable(s, t, specs, |spec| {
-                candidates_through(s, t, spec, you, itself, x, source, words())
-            }))
+        }) && distinct::linked(specs)
+            .is_none_or(|n| distinct::fillable(s, t, specs, n, you, itself, x, source, words()))
+            && (!restricted::followed(specs)
+                || restricted::pairable(s, t, specs, |spec| {
+                    candidates_through(s, t, spec, you, itself, x, source, words())
+                }))
     })
 }
 
