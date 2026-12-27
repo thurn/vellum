@@ -35,7 +35,9 @@ def hidden_pick_directly(cards: Cards, source: str | None) -> bool:
     if source is None:
         return False
     return any(
-        i["kind"] == "Choose"
+        # Aura swap's class asks for the Aura card itself (CR 702.65a).
+        i["kind"] == "AuraSwap"
+        or i["kind"] == "Choose"
         and i.get("optional")
         and i.get("hidden")
         and i.get("objects") in ("LookedAt", "HandOrGraveyard")

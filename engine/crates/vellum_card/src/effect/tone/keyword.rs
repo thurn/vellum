@@ -75,6 +75,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Harness
         | KeywordEffect::IgnoreThis
         | KeywordEffect::Cipher
+        | KeywordEffect::AuraSwap
         | KeywordEffect::GainSuspend(_)
         | KeywordEffect::GainInExile(_)
         | KeywordEffect::GrantSpellAbility(_)

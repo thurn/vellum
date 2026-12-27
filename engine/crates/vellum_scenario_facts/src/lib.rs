@@ -180,6 +180,11 @@ pub struct AbilityFacts {
     /// Whether it is craft's ability (CR 702.167a), which an oracle names by its keyword line.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub craft: bool,
+    /// "Fortify", "Aura swap", "Transmute" or "Transfigure" (CR 702.67a, CR 702.65a, CR 702.53a,
+    /// CR 702.71a): a keyword whose line is its name and a mana cost, by which an oracle names
+    /// the ability.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mana_keyword: Option<&'static str>,
 }
 
 /// The mana a mana ability adds: `amount` mana of one of `colors`, a choice among several.
@@ -549,6 +554,22 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         },
         plots_spells: plots_spells(ability),
         craft: ability.is_craft(),
+        mana_keyword: mana_keyword(ability),
+    }
+}
+
+/// The name of a keyword whose line is that name and a mana cost ([`AbilityFacts::mana_keyword`]).
+fn mana_keyword(ability: &Ability) -> Option<&'static str> {
+    if ability.is_fortify() {
+        Some("Fortify")
+    } else if ability.is_aura_swap() {
+        Some("Aura swap")
+    } else if ability.is_transmute() {
+        Some("Transmute")
+    } else if ability.is_transfigure() {
+        Some("Transfigure")
+    } else {
+        None
     }
 }
 

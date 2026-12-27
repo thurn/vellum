@@ -40,6 +40,7 @@ impl Capability {
         }
         // A later Role of the same player on a permanent puts an earlier one into the graveyard.
         if subtypes.has(Subtype::Equipment).possible()
+            || subtypes.has(Subtype::Fortification).possible()
             || subtypes.has(Subtype::Role).possible()
             || capabilities.contains(Self::PlayerAttachments)
         {
@@ -457,8 +458,9 @@ impl Capability {
             {
                 found |= Capability::ActivatesFromGraveyardOrExile.bit();
             }
-            // Scavenge reads the card its cost exiled as it last was in the graveyard.
-            found |= Capabilities::when(a.is_scavenge(), Capability::ReadsPaid);
+            // Scavenge reads the card its cost exiled as it last was in the graveyard, and
+            // transmute the card its cost discarded as it last was in the hand.
+            found |= Capabilities::when(a.reads_its_moved_card(), Capability::ReadsPaid);
             found |= facts_read_by(a);
         }
         found

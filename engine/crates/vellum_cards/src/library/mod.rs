@@ -335,6 +335,7 @@ pub mod station;
 mod successive_types;
 pub mod summons;
 mod survival_instructions;
+mod swaps_and_mana_value_searches;
 mod taken_and_handed_over;
 pub mod taken_creatures_and_replaced_losses;
 pub mod tallies;
@@ -518,6 +519,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     graveyard_plays::BY_CARD,
     legendary_spells::BY_CARD,
     survival_instructions::BY_CARD,
+    swaps_and_mana_value_searches::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
     you_tap::BY_CARD,

@@ -46,6 +46,9 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     if ability.get("craft"):
         # XMage's rule text of craft is its keyword line, "Craft with creature {4}{B}".
         return "Craft with"
+    if ability.get("mana_keyword"):
+        # XMage's rule text starts with the keyword's line too, "Aura swap {2}{U}".
+        return f"{ability['mana_keyword']} {cost.get('mana', '')}"
     if ability.get("channel"):
         # XMage's selector matches the raw HTML ability word and printed cost.
         return f"<i>Channel</i> &mdash; {cost['mana']}, Discard this card"

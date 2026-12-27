@@ -1,0 +1,93 @@
+//! What the definition check asks of a keyword's instruction by itself ([`crate::Malformed`]).
+
+use super::{KeywordEffect, next_resolve};
+use crate::effect::Players;
+
+impl KeywordEffect {
+    /// What the definition check asks of the entry alone, apart from its operands
+    /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
+    /// incubate, investigate and attached creation ask nothing more. The next spell is given one
+    /// keyword that pays with objects, or costs less by a number the engine has a rule for.
+    pub const fn check(&self) -> Result<(), crate::Malformed> {
+        match self {
+            // A permanent has one controller.
+            KeywordEffect::ReturnFaceDownUnder(
+                _,
+                Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+            ) => Err(crate::Malformed::Under),
+            KeywordEffect::Bolster { .. }
+            | KeywordEffect::Blight { .. }
+            | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::PairedWith(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+            | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
+            | KeywordEffect::ManifestShuffled(_)
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
+            | KeywordEffect::Connive { .. }
+            | KeywordEffect::Learn(_)
+            | KeywordEffect::Clash { .. }
+            | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
+            | KeywordEffect::Incubate { .. }
+            | KeywordEffect::CreateAttached { .. }
+            | KeywordEffect::Echo
+            | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
+            | KeywordEffect::IgnoreThis
+            | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
+            | KeywordEffect::RemoveFromCombat(_)
+            | KeywordEffect::Harness
+            | KeywordEffect::Cipher
+            | KeywordEffect::AuraSwap
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::GrantSpellAbility(_)
+            | KeywordEffect::LinkExiled { .. }
+            | KeywordEffect::DigBothAndFight { .. }
+            | KeywordEffect::NextSpellCantBeCountered(_)
+            | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::DestroyThenDamageByPower { .. }
+            // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
+            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::ExtraTurn(_)
+            | KeywordEffect::Ante(_)
+            | KeywordEffect::Players(_)
+            | KeywordEffect::NextTime(_)
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::WishOntoLibrary { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
+            KeywordEffect::NextResolveToHand { spells, from, .. } => {
+                next_resolve::check(spells, *from)
+            }
+            KeywordEffect::ChooseRandomNumber { min, max } => {
+                if *min <= *max {
+                    Ok(())
+                } else {
+                    Err(crate::Malformed::NotYet("a random choice among no numbers"))
+                }
+            }
+            KeywordEffect::NextSpellHas(..) | KeywordEffect::NextSpellCostsLess(..) => {
+                if self.started_rule().is_some() {
+                    Ok(())
+                } else {
+                    Err(crate::Malformed::Rules)
+                }
+            }
+        }
+    }
+}

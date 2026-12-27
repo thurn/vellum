@@ -552,16 +552,11 @@ impl<L: Layout> Scene<'_, L> {
             ),
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
             // object’s last known information." The original spell's chosen face and X
-            // survive when an ability still needs them after it has left the stack.
-            Amount::ManaValue(Objects::This) if self.objects(Objects::This).is_empty() => self
-                .subject
-                .of
-                .source
-                .and_then(|source| self.s.departed_spell(source))
-                .map_or(0, |spell| {
-                    i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
-                        .unwrap_or(i64::MAX)
-                }),
+            // survive when an ability still needs them after it has left the stack. A permanent
+            // or a card that its ability's cost moved is read from the row kept as it left.
+            Amount::ManaValue(Objects::This) if self.objects(Objects::This).is_empty() => {
+                self.departed_this_mana_value()
+            }
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." A spell a cast trigger triggered on that has left the
             // stack, as one countered before Ancient Cornucopia's trigger resolves, is read

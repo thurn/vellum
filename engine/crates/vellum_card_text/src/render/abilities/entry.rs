@@ -91,6 +91,7 @@ impl Ctx {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::Cipher
+            | KeywordEffect::AuraSwap
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)

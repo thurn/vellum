@@ -5,6 +5,7 @@
 //! their permanent dies are in `dies`, devour and exploit are in `entry`, firebending is in
 //! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`,
 //! champion is in `champion`, gravestorm is in `gravestorm`, and soulbond is in `soulbond`.
+//! Aura swap, fortify, transmute and transfigure are in `aura_swap`, `fortify` and `transmute`.
 
 mod dies;
 mod firebending;
@@ -21,9 +22,11 @@ mod hideaway;
 pub use hideaway::HIDEAWAY_MOST;
 mod hand_casts;
 pub use hand_casts::{GIVEN_MADNESS_CAST, MADNESS_CAST};
+mod aura_swap;
 mod craft;
 mod cycling;
 mod forecast;
+mod fortify;
 mod permanent_costs;
 mod reconfigure;
 mod reinforce;
@@ -32,6 +35,7 @@ pub(crate) use permanent_costs::ECHO_TRIGGER;
 mod champion;
 mod soulbond;
 mod special_actions;
+mod transmute;
 pub use special_actions::{SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP};
 
 use crate::characteristics::{Keywords, Types};

@@ -197,6 +197,10 @@ impl Ctx {
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::Cipher => vec!["cipher".to_owned()],
+            KeywordEffect::AuraSwap => vec![format!(
+                "you may exchange {} with an Aura card in your hand",
+                self.this_word()
+            )],
             KeywordEffect::Harness => vec![format!(
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()

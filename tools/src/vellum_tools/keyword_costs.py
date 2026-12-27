@@ -38,6 +38,11 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # "Embalm [cost]" and "Eternalize [cost]" are activated abilities of a graveyard
         # card, named by the keyword.
         return f"{ability['graveyard_keyword']} {cost.get('mana', '')}"
+    if ability.get("mana_keyword"):
+        # CR 702.53a, 702.65a, 702.67a, 702.71a: "Transmute [cost]", "Aura swap [cost]",
+        # "Fortify [cost]" and "Transfigure [cost]" are activated abilities whose costs also
+        # discard or sacrifice their own object, which the keyword's line leaves out.
+        return f"{ability['mana_keyword']} {cost.get('mana', '')}"
     if ability.get("reconfigure"):
         # CR 702.151a: "Reconfigure [cost]" represents two activated abilities, "[Cost]:
         # Attach this permanent to another target creature you control" and "[Cost]: Unattach
