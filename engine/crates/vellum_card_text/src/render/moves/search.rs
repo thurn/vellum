@@ -152,6 +152,7 @@ impl Ctx {
             Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
             Found::OneOfEach(_) => ("Put those cards", "hand"),
             Found::DifferentNamesOpponentSplit { .. }
+            | Found::DifferentNamesOpponentSplitRestToHand { .. }
             | Found::DifferentNamesOpponentSplitToHand
             | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesExileOpponentShuffles { .. }
@@ -290,6 +291,7 @@ impl Ctx {
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOpponentSplitRestToHand { .. }
                 | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::DifferentNamesOntoBattlefield
@@ -432,5 +434,27 @@ pub(super) fn opponent_shuffle(cards: &str, whose: &str, to_library: u8) -> Stri
     format!(
         "{cards} and reveal them. An opponent chooses {n} of those cards. Shuffle the chosen \
          cards into {whose} library and put the rest onto the battlefield"
+    )
+}
+
+/// "Up to four land cards with different names and reveal them. An opponent chooses two of those
+/// cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle",
+/// after the zone searched: `found` says where the rest goes.
+pub(super) fn opponent_split(
+    found: Found,
+    to_graveyard: u8,
+    cards: &str,
+    whose: &str,
+    shuffle: &str,
+) -> String {
+    let n = super::super::words::number(to_graveyard);
+    let rest = if matches!(found, Found::DifferentNamesOpponentSplitRestToHand { .. }) {
+        format!("into {whose} hand. Then {shuffle}")
+    } else {
+        format!("onto the battlefield tapped, then {shuffle}")
+    };
+    format!(
+        "{cards} with different names and reveal them. An opponent chooses {n} of those cards. \
+         Put the chosen cards into {whose} graveyard and the rest {rest}"
     )
 }

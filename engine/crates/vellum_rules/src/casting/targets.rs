@@ -442,13 +442,18 @@ pub(super) fn specs_fillable<L: Layout>(
             || enough_candidates(s, t, spec, you, itself, x, source, &|| {
                 printed_on(s, itself, source)
             })
-    }) && distinct::linked(specs).is_none_or(|n| {
-        let words = printed_on(s, itself, source);
-        distinct::fillable(s, t, specs, n, you, itself, x, source, words)
-            && restricted::pairable(s, t, specs, |spec| {
-                candidates_through(s, t, spec, you, itself, x, source, words)
-            })
-    })
+    }) && (specs.len() < 2
+        || restricted::graveyards_hold(s, specs, x, &|spec| {
+            let words = printed_on(s, itself, source);
+            candidates_through(s, t, spec, you, itself, x, source, words)
+        }))
+        && distinct::linked(specs).is_none_or(|n| {
+            let words = printed_on(s, itself, source);
+            distinct::fillable(s, t, specs, n, you, itself, x, source, words)
+                && restricted::pairable(s, t, specs, |spec| {
+                    candidates_through(s, t, spec, you, itself, x, source, words)
+                })
+        })
 }
 
 /// The objects `ability` of the object in `slot`, which has one target, may target for `you`.
@@ -484,12 +489,16 @@ pub(super) fn targetable_through<L: Layout>(
         specs.iter().all(|spec| {
             spec.required_at(x) == 0
                 || enough_candidates(s, t, spec, you, itself, x, source, &words)
-        }) && distinct::linked(specs).is_none_or(|n| {
-            distinct::fillable(s, t, specs, n, you, itself, x, source, words())
-                && restricted::pairable(s, t, specs, |spec| {
-                    candidates_through(s, t, spec, you, itself, x, source, words())
-                })
-        })
+        }) && (specs.len() < 2
+            || restricted::graveyards_hold(s, specs, x, &|spec| {
+                candidates_through(s, t, spec, you, itself, x, source, words())
+            }))
+            && distinct::linked(specs).is_none_or(|n| {
+                distinct::fillable(s, t, specs, n, you, itself, x, source, words())
+                    && restricted::pairable(s, t, specs, |spec| {
+                        candidates_through(s, t, spec, you, itself, x, source, words())
+                    })
+            })
     })
 }
 
@@ -702,14 +711,14 @@ pub(super) fn options_with_limit<L: Layout>(
     let own = match entry.ability_in(t).map(Ability::targets_or_modes) {
         Some(Ok(specs)) => specs.get(c.spec.index()).map(|spec| {
             let later = distinct::linked(specs).is_some_and(|n| c.spec.index() + 1 < n);
-            (spec, later)
+            (spec, later, specs)
         }),
         Some(Err(_)) | None => None,
     };
     let of_mode = own.is_none();
-    let (spec, later) = own.unwrap_or_else(|| {
+    let (spec, later, specs) = own.unwrap_or_else(|| {
         let spec = target_spec(s, t, entry, c.spec).expect("the pending target spec");
-        (spec, distinct::later(s, t, entry, c.spec))
+        (spec, distinct::later(s, t, entry, c.spec), &[])
     });
     let itself = Itself::top(entry);
     let mut set = entry_candidates(s, t, entry, spec, itself);
@@ -723,6 +732,12 @@ pub(super) fn options_with_limit<L: Layout>(
             let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
             restricted::narrow_shared(s, t, specs, c.spec.index(), candidates, &mut set);
         }
+    }
+    // A player is offered only while their graveyard holds the cards a later spec requires.
+    if !set.players.is_empty() && specs.len() > 1 {
+        let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
+        let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
+        restricted::narrow_graveyards(s, specs, c.spec.index(), x, &candidates, &mut set);
     }
     if of_mode
         && let Some(modal) = entry

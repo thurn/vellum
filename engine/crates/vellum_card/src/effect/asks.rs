@@ -33,19 +33,30 @@ impl Effect {
             Effect::Bring(super::Bring::ReturnCountedByType { put, .. }) => {
                 Effect::PutOntoBattlefield(put).asks()
             }
-            // Whether to cast the card found is asked.
+            // Whether to cast the card found is asked, and the order of a rest that goes to the
+            // bottom "in any order".
             Effect::RevealUntil {
                 then:
-                    Some(&crate::Revealed {
-                        found: crate::PutTo::CastFreeOrBottom,
-                        ..
-                    }),
+                    Some(
+                        &crate::Revealed {
+                            found: crate::PutTo::CastFreeOrBottom,
+                            ..
+                        }
+                        | &crate::Revealed {
+                            rest: crate::LibraryRest::Bottom(crate::LibraryOrder::Any),
+                            ..
+                        },
+                    ),
                 ..
             }
             | Effect::RevealUntilCounted {
                 then:
                     &crate::Revealed {
                         found: crate::PutTo::CastFreeOrBottom,
+                        ..
+                    }
+                    | &crate::Revealed {
+                        rest: crate::LibraryRest::Bottom(crate::LibraryOrder::Any),
                         ..
                     },
                 ..

@@ -1,10 +1,12 @@
 //! Revealing cards from the top of a library until a card of a kind is revealed, then acting
 //! on every revealed card or on the one that matched.
 
+use vellum_card::effect::build::reveal_until_then;
 use vellum_card::effect::build::{
     exile, gain_life, last_of_those, put_into_graveyard, reveal_until, sequence, target_player,
     those, you,
 };
+use vellum_card::{LibraryOrder, LibraryRest, PutTo, Revealed};
 
 use super::cast::{Game, cast};
 use super::{LAND, SPELL_A};
@@ -13,7 +15,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, Decklist, Profile};
+use crate::facade::{CardTable, Choice, Decklist, Profile};
 use vellum_card::Filter;
 
 /// Balustrade Spy's shape: "target player reveals cards from the top of their library until
@@ -46,7 +48,25 @@ static DRUID: CardDef = vellum_card::definition::card(
         ]))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &SPY, &DRUID]);
+/// Explosive Revelation's reveal: the card found goes to hand and the rest to the bottom "in any
+/// order", which its player is asked for.
+static ORDERER: CardDef = vellum_card::definition::card(
+    "Test Reveal Orderer",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&reveal_until_then(
+            you(),
+            Filter::Types(Types::PLANESWALKER),
+            &Revealed {
+                found: PutTo::Hand { reveal: false },
+                rest: LibraryRest::Bottom(LibraryOrder::Any),
+                matches: 1,
+            },
+        ))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SPELL_A, &SPY, &DRUID, &ORDERER]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -54,6 +74,10 @@ const DECK: &Decklist = &[
     (1, SPY.name),
     (1, DRUID.name),
 ];
+
+/// Few enough cards to order in [`crate::facade::Small`], of two names, since cards alike are
+/// not asked about.
+const FEW: &Decklist = &[(6, LAND.name), (6, SPELL_A.name), (1, ORDERER.name)];
 
 /// Sixty cards and no land among them, a full library in [`crate::facade::Small`].
 const NO_LANDS: &Decklist = &[(59, SPELL_A.name), (1, SPY.name)];
@@ -163,4 +187,24 @@ fn both_players_see_every_revealed_card() {
         assert!(g.s.knows(me, card) && g.s.knows(them, card));
     }
     assert!(!g.s.knows(them, under));
+}
+
+/// The library holds no planeswalker, so all of it is revealed and its player orders it.
+#[test]
+fn the_rest_is_put_on_the_bottom_in_an_order_its_player_chooses() {
+    let mut g = Game::with(&CARDS, FEW, Profile::EXACT);
+    let me = g.me;
+    let spell = g.give(me, ORDERER.name, Zone::Hand);
+    let cards = g.s.library(me).len();
+
+    g.pick(cast(spell));
+    g.pass_both();
+    // The order is asked before the spell finishes.
+    assert!(g.is_paused());
+    while g.is_paused() {
+        g.choose(Choice(0));
+    }
+
+    assert_eq!(g.s.library(me).len(), cards);
+    assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
 }

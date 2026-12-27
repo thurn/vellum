@@ -105,6 +105,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOpponentSplitRestToHand { .. }
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
@@ -183,6 +184,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::KeepWithoutShuffle
         | Found::OntoBattlefieldAttachedToTarget => {}
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOpponentSplitRestToHand { .. }
         | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield

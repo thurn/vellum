@@ -4,15 +4,16 @@
 //!
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
+use vellum_card::effect::build::permanents;
 use vellum_card::effect::build::{
     damage_from, deals_prevented_damage, destroy, exchange_control, exile, prevent_from_to,
     prevent_next_amount_then, return_to_battlefield, sequence, target, this,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, ManaCost, Objects,
-    Players, Purpose, Recipients, Replacement, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes,
-    TargetSpec, Types, When,
+    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, LayerSpec, ManaCost,
+    Modification, Objects, Players, Purpose, Recipients, Replacement, RuleChange, SpecIx, Subtype,
+    SubtypeWords, Subtypes, TargetSpec, Types, When,
 };
 use vellum_kernel::format::Format;
 
@@ -53,6 +54,32 @@ static ETERNAL_UMBRA: CardDef = card(
         ],
         ..FREE
     }],
+);
+/// An Aura with no ability of its own.
+static PLAIN_AURA: CardDef = card(
+    "Test Plain Aura",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Aura])),
+        abilities: &[Ability::spell().target(&TargetSpec::creature())],
+        ..FREE
+    }],
+);
+static YOUR_PERMANENTS: Objects = permanents(Filter::Whose(&Players::You));
+/// "Auras attached to permanents you control have umbra armor."
+static MYSTIC: CardDef = card(
+    "Test Mystic",
+    &[FREE
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Subtype(Subtype::Aura),
+                Filter::AttachedTo(&YOUR_PERMANENTS),
+            ])),
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })])
+        .grants(&[Ability::umbra_armor()])],
 );
 static REMOVAL: CardDef = card(
     "Test Removal",
@@ -185,6 +212,8 @@ static CARDS: CardTable = CardTable::new(&[
     &PINGER,
     &SWAP,
     &FLICKER,
+    &PLAIN_AURA,
+    &MYSTIC,
 ]);
 
 const DECK: &[(u8, &str)] = &[
@@ -201,6 +230,8 @@ const DECK: &[(u8, &str)] = &[
     (4, PINGER.name),
     (2, SWAP.name),
     (2, FLICKER.name),
+    (2, PLAIN_AURA.name),
+    (2, MYSTIC.name),
 ];
 
 fn game() -> Game {
@@ -480,5 +511,28 @@ fn prevent_from_to_does_not_survive_zone_change() {
         g.pick(Opt::Object(fortifier));
         g.pass_both();
         assert_eq!(g.s.object(fortifier).damage(), 2);
+    }
+}
+
+/// Granted umbra armor: your Aura on your creature has it, and one on an opponent's does not.
+#[test]
+fn an_aura_on_your_permanent_is_granted_umbra_armor() {
+    for (mine, survives) in [(true, true), (false, false)] {
+        let mut g = game();
+        let me = g.me;
+        let owner = if mine { me } else { g.them };
+        g.give(me, MYSTIC.name, Zone::Battlefield);
+        let bear = g.give(owner, BEAR.name, Zone::Battlefield);
+        let aura = g.give(me, PLAIN_AURA.name, Zone::Battlefield);
+        g.s.board().attach(aura, bear);
+        settle(&mut g);
+        crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+        let removal = g.give(me, REMOVAL.name, Zone::Hand);
+        g.pick(cast(removal));
+        g.pass_both();
+        // State-based actions put an Aura left unattached into the graveyard.
+        g.decide();
+        assert_eq!(g.s.object(bear).zone() == Zone::Battlefield, survives);
+        assert_eq!(g.s.object(aura).zone(), Zone::Graveyard);
     }
 }

@@ -4,6 +4,7 @@
 //! Implements: none. Checks the layers' table of grants against a reference calculation.
 
 use vellum_card::{FaceIx, GrantIx, LayerSpec, Words};
+use vellum_kernel::static_ability::attached_to_a;
 
 use crate::card::{Ability, Modification, ObjectAbility, Objects};
 use crate::filter::{Evaluate, Filter};
@@ -282,6 +283,9 @@ fn passes<L: Layout>(
     let inner = |filter| passes(s, t, filter, from, slot, words);
     if let Filter::OneOf(Objects::This) = filter {
         from == slot
+    } else if let Some(host) = attached_to_a(filter) {
+        // "Attached to permanents you control": "you" is still the controller of `from`.
+        (s.object(slot).attached_to()).is_some_and(|on| passes(s, t, host, from, on, words))
     } else if let Filter::Not(filter) = filter {
         !inner(*filter)
     } else if let Filter::All(filters) = filter {

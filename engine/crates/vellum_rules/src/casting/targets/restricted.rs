@@ -286,6 +286,52 @@ pub(super) fn owned_by_chosen<L: Layout>(
         .any(|(_, target)| target.as_player() == s.object(object).owner())
 }
 
+/// Takes out of `set`, the options of the player spec at `ix`, the players whose graveyard
+/// holds fewer cards than a later spec of "their graveyard" ([`TargetSpec::owned_by_target`])
+/// requires with `x`, counting the cards among `candidates` of that spec: "The player announces
+/// their choice of an appropriate object or player for each target the spell requires" (see
+/// CR 601.2c).
+#[cold]
+#[inline(never)]
+pub(super) fn narrow_graveyards<L: Layout>(
+    s: &State<L>,
+    specs: &[TargetSpec],
+    ix: usize,
+    x: u64,
+    candidates: &dyn Fn(&TargetSpec) -> TargetSet<L>,
+    set: &mut TargetSet<L>,
+) {
+    for spec in specs {
+        if spec.owned_by_target.map(usize::from) != Some(ix) || spec.required_at(x) == 0 {
+            continue;
+        }
+        let cards = candidates(spec).objects;
+        set.players = set
+            .players
+            .filter(|player| u64::from(owned_by(s, cards, Some(player))) >= spec.required_at(x));
+    }
+}
+
+/// Whether, for every spec of "their graveyard" among `specs` that requires a card with `x`,
+/// the spec of the player has a player left to choose ([`narrow_graveyards`]).
+#[cold]
+#[inline(never)]
+pub(super) fn graveyards_hold<L: Layout>(
+    s: &State<L>,
+    specs: &[TargetSpec],
+    x: u64,
+    candidates: &dyn Fn(&TargetSpec) -> TargetSet<L>,
+) -> bool {
+    specs.iter().all(|spec| {
+        let owner = spec.owned_by_target.filter(|_| spec.required_at(x) > 0);
+        owner.is_none_or(|owner| {
+            let mut players = candidates(&specs[usize::from(owner)]);
+            narrow_graveyards(s, specs, owner.into(), x, candidates, &mut players);
+            !players.players.is_empty()
+        })
+    })
+}
+
 /// Takes out of `set` the players who can't replace the target player at `ix` while cards of
 /// "their graveyard" are chosen ([`TargetSpec::owned_by_target`]): one whose graveyard holds
 /// fewer cards than are chosen could not take their places, as every target must stay legal

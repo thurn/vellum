@@ -454,7 +454,10 @@ pub(crate) fn instruction<L: Layout>(
                 }
             }
             Found::DifferentNamesOpponentSplit { to_graveyard } => {
-                opponent_split(run, player, cards, to_graveyard)?;
+                opponent_split(run, player, cards, to_graveyard, prompt::Place::Battlefield)?;
+            }
+            Found::DifferentNamesOpponentSplitRestToHand { to_graveyard } => {
+                opponent_split(run, player, cards, to_graveyard, prompt::Place::Hand)?;
             }
             Found::DifferentNamesOpponentSplitToHand => {
                 two::opponent_splits(run, player, cards)?;
@@ -654,6 +657,7 @@ fn opponent_split<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
     count: u8,
+    rest: prompt::Place,
 ) -> Result<(), Stop> {
     for &slot in run.in_game_order(cards)?.iter() {
         reveal::reveal(run.game(), player, slot);
@@ -664,7 +668,7 @@ fn opponent_split<L: Layout>(
         let (game, resolution) = run.resolving();
         let prompt = Prompt::new(Purpose::Choose)
             .most(u16::from(count))
-            .places(prompt::Place::Graveyard, prompt::Place::Battlefield);
+            .places(prompt::Place::Graveyard, rest);
         choices::pick_up_to(
             game,
             resolution,
@@ -678,7 +682,14 @@ fn opponent_split<L: Layout>(
         Bitboard::EMPTY
     };
     zones::move_all_by(run.game(), player, chosen, Zone::Graveyard, Reason::Effect)?;
-    zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
+    if rest == prompt::Place::Hand {
+        for &slot in run.in_game_order(cards & !chosen)?.iter() {
+            let card = run.state().object_ref(slot);
+            zones::move_to_by(run.game(), player, card, Zone::Hand, Reason::Effect)?;
+        }
+    } else {
+        zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
+    }
     Ok(())
 }
 

@@ -646,9 +646,10 @@ impl Ctx {
                 Found::KeepWithoutShuffle => {
                     return format!("{library} library for {cards}");
                 }
-                Found::DifferentNamesOpponentSplit { to_graveyard } => {
-                    let n = super::words::number(to_graveyard);
-                    return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
+                Found::DifferentNamesOpponentSplit { to_graveyard: n }
+                | Found::DifferentNamesOpponentSplitRestToHand { to_graveyard: n } => {
+                    let found = search::opponent_split(found, n, &cards, &library, shuffle);
+                    return format!("{library} library for {found}");
                 }
                 Found::DifferentNamesExileOpponentShuffles { to_library } => {
                     let n = super::words::number(to_library);

@@ -24,6 +24,12 @@ pub enum Found {
     /// Reveal cards with different names. An opponent chooses the indicated number
     /// for the graveyard and the rest enter tapped before the shuffle.
     DifferentNamesOpponentSplit { to_graveyard: u8 },
+    /// [`Found::DifferentNamesOpponentSplit`] with the rest going to the searcher's hand: "Search
+    /// your library for up to four land cards with different names and reveal them. An opponent
+    /// chooses two of those cards. Put the chosen cards into your graveyard and the rest into
+    /// your hand. Then shuffle." With no more than `to_graveyard` cards found, all of them go to
+    /// the graveyard. Realms Uncharted.
+    DifferentNamesOpponentSplitRestToHand { to_graveyard: u8 },
     /// "Search your library for exactly two [filter] cards that have different names. If you do,
     /// reveal those cards. An opponent chooses one of them. Put the chosen card into your hand
     /// and the other into your graveyard, then shuffle." The searcher finds two such cards or
