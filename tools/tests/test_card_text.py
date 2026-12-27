@@ -1131,3 +1131,9 @@ def test_attacked_with_creatures_said_two_ways_has_the_same_words() -> None:
     assert not card_words.difference(
         compared(oracle, rendered.replace("three", "two"))
     ).same
+
+
+def test_a_pact_upkeep_payment_is_phrasing() -> None:
+    oracle = "pay {2}{b}. if you don't, you lose the game."
+    rendered = "you lose the game unless you pay {2}{b}."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

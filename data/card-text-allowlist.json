@@ -363,16 +363,6 @@
     ],
     "extra": []
   },
-  "Pact of Negation": {
-    "reason": "wording",
-    "note": "Oracle says \"pay {3}{U}{U}. If you don't, you lose the game\"; the renderer says \"you lose the game unless you pay {3}{U}{U}\". Both are the same optional payment with the same penalty.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "unless"
-    ]
-  },
   "Come Back Wrong": {
     "reason": "wording",
     "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way, and \"that card\" is the one returned.",
@@ -12836,6 +12826,25 @@
     "note": "The nonland cards and the rest that the renderer names are those of the cards just revealed.",
     "missing": [
       "revealed"
+    ],
+    "extra": []
+  },
+  "Lost Auramancers": {
+    "reason": "wording",
+    "note": "Oracle says it \"had no time counters on it\"; the renderer says it \"didn't have a time counter on it\". Both are true exactly when the creature left with no time counter.",
+    "missing": [
+      "had",
+      "no"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Ravaging Riftwurm": {
+    "reason": "wording",
+    "note": "Vanishing already gives two time counters, so the kicked replacement's three are on top of them; the renderer leaves out \"additional\".",
+    "missing": [
+      "additional"
     ],
     "extra": []
   }
