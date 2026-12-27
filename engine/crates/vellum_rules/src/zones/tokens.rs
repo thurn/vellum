@@ -7,9 +7,9 @@
 pub(crate) mod stack;
 mod together;
 
-pub(crate) use together::create_on_each;
 pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_for, host_left, make_kind};
+pub(crate) use together::{create_by_each, create_on_each};
 
 use vellum_card::{Amount, Arrival, Attacking, CostAction, ExceptIx, Objects, Players};
 
@@ -310,10 +310,16 @@ pub(crate) fn create_instruction<L: Layout>(
     count: Amount,
     arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
-    // A token that takes abilities from "the exiled cards" is exiled with those its ability's
-    // cost exiled, as it enters, so that its enters abilities among them trigger (see
-    // CR 607.2a). One whose own ability names what created it remembers the source of the ability
-    // creating it, even one that has left (see CR 201.5a).
+    let link = entry_link(run, token);
+    create_predefined(run, players, token, count, arrival, link)
+}
+
+/// What an ability of `token` is linked to as the resolving ability creates it. A token that takes
+/// abilities from "the exiled cards" is exiled with those its ability's cost exiled, as it enters,
+/// so that its enters abilities among them trigger (see CR 607.2a). One whose own ability names
+/// what created it remembers the source of the ability creating it, even one that has left (see
+/// CR 201.5a).
+fn entry_link<L: Layout>(run: &mut Run<'_, '_, L>, token: &'static CardDef) -> EntryLink<L> {
     let table = run.game().table;
     let kind: fn(Link<L>) -> EntryLink<L> =
         if table.can(Capability::LendsTriggers) && token.lends_exiled_with() {
@@ -324,8 +330,20 @@ pub(crate) fn create_instruction<L: Layout>(
             |_| EntryLink::None
         };
     let source = run.resolution().entry.source();
-    let link = source.map_or(EntryLink::None, |source| kind(Link::to(source)));
-    create_predefined(run, players, token, count, arrival, link)
+    source.map_or(EntryLink::None, |source| kind(Link::to(source)))
+}
+
+/// What a token whose ability is linked to `link` remembers of what created it.
+fn creator_kept<L: Layout>(link: EntryLink<L>) -> Inherited<L> {
+    let creator = if let EntryLink::Creator(creator) = link {
+        Some(creator)
+    } else {
+        None
+    };
+    Inherited {
+        creator,
+        ..Inherited::NOTHING
+    }
 }
 
 /// [`create_instruction`] with the object an ability of the tokens is linked to, if any.
@@ -345,15 +363,7 @@ fn create_predefined<L: Layout>(
     let who = run.scene().players(players);
     if who.sole().is_none() && arrival.attacking.is_none() {
         let what = predefined(run.game().table, token);
-        let creator = if let EntryLink::Creator(creator) = link {
-            Some(creator)
-        } else {
-            None
-        };
-        let kept = Inherited {
-            creator,
-            ..Inherited::NOTHING
-        };
+        let kept = creator_kept(link);
         let tokens = create_for(run, who, &[(what, count, kept)], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }

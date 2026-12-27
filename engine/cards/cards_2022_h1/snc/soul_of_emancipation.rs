@@ -5,7 +5,7 @@
 //! When this creature enters, destroy up to three other target nonland permanents. For each of
 //! those permanents, its controller creates a 3/3 white Angel creature token with flying.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

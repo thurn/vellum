@@ -2,15 +2,17 @@
 //!
 //! Implements: none. The run module owns the order of an effect's instructions.
 
-use vellum_card::{Effect, Objects, Prompt, Purpose};
+use vellum_card::{Amount, Arrival, CardDef, Effect, Objects, Players, Prompt, Purpose};
 
 use super::Run;
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::payment;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, choices};
 use crate::layout::{Layout, Table};
+use crate::zones::tokens;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Carries out `effect` once for each of `objects`, each of them [`Objects::Each`] in it:
@@ -28,9 +30,20 @@ impl<L: Layout> Run<'_, '_, L> {
     /// (see CR 608.2d, and [`Run::next_of_yours`]). Where the controller of each carries out the effect
     /// ([`Effect::is_by_each_controller`]), it is done for permanents that have left the
     /// battlefield, once for each however many cards it was ([`Run::one_for_each_permanent`]),
-    /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]).
+    /// and a player chooses which of theirs is next ([`Run::next_of_a_controller`]). Where that
+    /// effect is only to create tokens, every token enters in one event
+    /// ([`Run::tokens_for_each`]).
     #[inline(never)]
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
+        if let Effect::CreateTokens {
+            player: player @ Players::ControllerOf(Objects::Each),
+            token,
+            count: count @ Amount::Fixed(_),
+            arrival: Arrival::NONE,
+        } = *effect
+        {
+            return self.tokens_for_each(objects, player, token, count);
+        }
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();
         let by_you = if let Effect::UnlessAny { players, cost, .. } = *effect {
@@ -81,6 +94,46 @@ impl<L: Layout> Run<'_, '_, L> {
         self.registers.each = outer;
         self.registers.outcome = together;
         self.registers.controlled = controlled;
+        Ok(())
+    }
+
+    /// "For each creature exiled this way, its controller creates [count] [token] tokens": one
+    /// instruction to several players, whose tokens all enter in one event (see [CR 608.2f]):
+    /// "Some spells and abilities include actions taken on multiple players and/or objects. In
+    /// most cases, each such action is processed simultaneously." So "whenever one or more
+    /// creatures enter" triggers once for a player who lost several. A melded or merged permanent
+    /// that left as several cards is one permanent ([`Run::one_for_each_permanent`]). "For each of
+    /// those permanents", said of targets, counts those that an instruction before destroyed and
+    /// those that it could not.
+    ///
+    /// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
+    #[cold]
+    #[inline(never)]
+    fn tokens_for_each(
+        &mut self,
+        objects: Objects,
+        player: Players,
+        token: &'static CardDef,
+        count: Amount,
+    ) -> Flow {
+        // A target that has moved is no longer named by its place, so who controlled it is read
+        // from what was kept of it.
+        let mut creators: Vec<_> = (self.scene().moved(objects))
+            .map(|known| PlayerSet::only(known.controller))
+            .collect();
+        let named = self.scene().objects(objects);
+        let each = if objects == Objects::Those {
+            self.one_for_each_permanent(named)
+        } else {
+            named
+        };
+        let outer = self.registers.each;
+        for object in each.sorted(|slot| slot) {
+            self.registers.each = Some(object);
+            creators.push(self.scene().players(player));
+        }
+        self.registers.each = outer;
+        self.registers.outcome = tokens::create_by_each(self, &creators, token, count)?;
         Ok(())
     }
 

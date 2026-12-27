@@ -100,6 +100,8 @@ impl Ctx {
         let token = self.sized_tokens(token, Amount::Fixed(1), "", Some("_"));
         let token = token.replacen("_ ", "", 1);
         let card = self.objects(from);
+        // After the token, "it" would be the token.
+        let card = if card == "it" { "that card" } else { &card };
         format!(
             "create {token} with power equal to {card}'s power and toughness equal to \
              {card}'s toughness"

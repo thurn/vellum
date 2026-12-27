@@ -1,21 +1,29 @@
 //! How a created token arrives ([`vellum_card::Arrival`]): tapped, attacking, or with counters,
-//! under the player who creates it.
+//! under the player who creates it. Tokens created "for each creature exiled this way" go to the
+//! player who controlled each, in one event.
 
 use vellum_card::effect::build::{
     create_attacking_tokens, create_copies_arriving, create_tapped_tokens, create_tokens_arriving,
     each_opponent, permanents, target, you,
 };
-use vellum_card::{Amount, Arrival, CardDef, Effect, Face, LayerSpec, Modification, Types, card};
+use vellum_card::prelude::{
+    Duration, Keywords, Objects, Players, Trigger, TriggerEvent, add_counters, controller_of,
+    create_tokens, destroy, exile, for_each_object, modify, sequence, this, those,
+};
+use vellum_card::{
+    Amount, Arrival, CardDef, Effect, Face, LayerSpec, Modification, Subject, Types, card,
+};
 
 use crate::facade::card::{Ability, SpecIx, TargetKind, TargetSpec};
 use crate::facade::filter::Filter;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Event;
 use crate::facade::state::{AttackTarget, CounterKind, Target, TurnStep, Zone};
-use crate::facade::{CardTable, GameTable, Profile, Scratch, State};
+use crate::facade::{CardTable, DecisionKind, Decklist, GameTable, Opt, Profile, Scratch, State};
 use vellum_kernel::format::Format;
 
 use super::LAND;
+use super::cast::{Game, cast};
 use super::effects::resolve;
 use super::events::{CARDS, DECK, INSECT, put};
 
@@ -278,4 +286,264 @@ fn an_arrival_attacking_named_players_may_ask() {
     assert!(ATTACKING_INSECT.asks());
     assert!(ATTACKING_COPY.asks());
     assert!(!TAPPED_INSECT.asks());
+}
+
+static BEAR: CardDef = card(
+    "Test Bear",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(2, 2)],
+);
+static SPHINX: CardDef = card(
+    "Test Sphinx",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(4, 4)],
+);
+
+const fn free_instant(abilities: &'static [Ability]) -> Face {
+    Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities,
+        ..Face::EMPTY
+    }
+}
+
+/// "Create a 1/1 Insect."
+static HATCH: CardDef = card(
+    "Test Hatch",
+    &[free_instant(&[Ability::spell().effect(&create_tokens(
+        you(),
+        &INSECT,
+        1,
+    ))])],
+)
+.creating(&[&INSECT]);
+
+/// "Gain control of target creature."
+static STEAL: CardDef = card(
+    "Test Steal",
+    &[free_instant(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&modify(
+            target(),
+            &[Modification::Control],
+            Duration::Indefinite,
+        ))])],
+);
+
+/// "Exile target creature."
+static BANISH: CardDef = card(
+    "Test Banish",
+    &[free_instant(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&exile(target()))])],
+);
+
+/// "Exile any number of target creatures. For each creature exiled this way, its controller
+/// creates a 4/4 Sphinx."
+static NEED: CardDef = card(
+    "Test Need",
+    &[free_instant(&[Ability::spell()
+        .target(&TargetSpec::up_to(
+            u8::MAX,
+            TargetKind::Permanent,
+            Filter::Types(Types::CREATURE),
+        ))
+        .effect(&sequence(&[
+            exile(target()),
+            for_each_object(
+                those(),
+                &create_tokens(controller_of(Objects::Each), &SPHINX, 1),
+            ),
+        ]))])],
+)
+.creating(&[&SPHINX]);
+
+static STATUE: CardDef = card(
+    "Test Statue",
+    &[Face {
+        keywords: Keywords::INDESTRUCTIBLE,
+        ..Face::EMPTY.types(Types::CREATURE).power_toughness(0, 4)
+    }],
+);
+
+/// "Destroy up to three target creatures. For each of those creatures, its controller creates a
+/// 4/4 Sphinx."
+static RAZE: CardDef = card(
+    "Test Raze",
+    &[free_instant(&[Ability::spell()
+        .target(&TargetSpec::up_to(
+            3,
+            TargetKind::Permanent,
+            Filter::Types(Types::CREATURE),
+        ))
+        .effect(&sequence(&[
+            destroy(target()),
+            for_each_object(
+                target(),
+                &create_tokens(controller_of(Objects::Each), &SPHINX, 1),
+            ),
+        ]))])],
+)
+.creating(&[&SPHINX]);
+
+/// "Whenever one or more creatures enter under your control, put a slime counter on this
+/// enchantment."
+static WITNESS: CardDef = card(
+    "Test Witness",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(
+            &const {
+                Trigger::of(
+                    TriggerEvent::Enters,
+                    Subject::A(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                )
+                .batched()
+            },
+        )
+        .effect(&add_counters(this(), CounterKind::Slime, 1))],
+        ..Face::EMPTY
+    }],
+);
+
+static EXILE_CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &STATUE, &HATCH, &STEAL, &BANISH, &NEED, &RAZE, &WITNESS,
+]);
+const EXILE_DECK: &Decklist = &[
+    (26, "Test Land"),
+    (1, "Test Statue"),
+    (1, "Test Raze"),
+    (4, "Test Bear"),
+    (2, "Test Hatch"),
+    (2, "Test Steal"),
+    (2, "Test Banish"),
+    (1, "Test Need"),
+    (1, "Test Witness"),
+];
+
+/// `player`, who has priority, casts their free card `name` at `targets`. Neither the number of
+/// targets nor the targets are asked for where only one answer is possible.
+fn casts(g: &mut Game, player: Seat, name: &str, targets: &[Slot]) {
+    let card = g.give(player, name, Zone::Hand);
+    g.pick(cast(card));
+    if g.current().kind == DecisionKind::TargetCount {
+        g.pick(Opt::Number(targets.len() as _));
+    }
+    for &target in targets {
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(target);
+        }
+    }
+}
+
+/// Casts [`NEED`] at `targets`.
+fn casts_need(g: &mut Game, targets: &[Slot]) {
+    casts(g, g.me, NEED.name, targets);
+}
+
+fn settle(g: &mut Game) {
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    g.decide();
+    g.main(g.me);
+}
+
+/// How many permanents named `name` each player controls: the player whose turn it is, then the
+/// other.
+fn each_has(g: &mut Game, name: &str) -> [usize; 2] {
+    g.current();
+    [g.me, g.them].map(|player| {
+        (g.s.battlefield().iter())
+            .filter(|&&slot| g.s.definition_name(&g.t, slot) == name)
+            .filter(|&&slot| g.s.derived(slot).controller == player)
+            .count()
+    })
+}
+
+/// Each player creates a Sphinx for each creature they controlled that was exiled, and all of the
+/// Sphinxes enter in one event, so "whenever one or more creatures enter under your control"
+/// triggers once for a player who gets two (see CR 608.2f and CR 603.2c).
+#[test]
+fn tokens_for_each_exiled_creature_enter_in_one_event() {
+    let mut g = Game::with(&EXILE_CARDS, EXILE_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let mine = [(); 2].map(|()| g.give(me, "Test Bear", Zone::Battlefield));
+    let theirs = g.give(them, "Test Bear", Zone::Battlefield);
+    let spared = g.give(them, "Test Bear", Zone::Battlefield);
+    let witnesses = [me, them].map(|player| g.give(player, "Test Witness", Zone::Battlefield));
+    casts_need(&mut g, &[mine[0], theirs, mine[1]]);
+    settle(&mut g);
+    assert_eq!(each_has(&mut g, "Test Sphinx"), [2, 1]);
+    assert_eq!(each_has(&mut g, "Test Bear"), [0, 1]);
+    assert_eq!(g.s.object(spared).zone(), Zone::Battlefield);
+    let slime = witnesses.map(|slot| g.s.counters_of(slot, CounterKind::Slime));
+    assert_eq!(slime, [1, 1]);
+}
+
+/// An illegal target isn't exiled (see CR 608.2b), so nobody creates a token for it.
+#[test]
+fn a_target_that_left_in_response_gives_no_token() {
+    let mut g = Game::with(&EXILE_CARDS, EXILE_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, "Test Bear", Zone::Battlefield);
+    let theirs = g.give(them, "Test Bear", Zone::Battlefield);
+    casts_need(&mut g, &[mine, theirs]);
+    casts(&mut g, me, BANISH.name, &[mine]);
+    settle(&mut g);
+    assert_eq!(each_has(&mut g, "Test Sphinx"), [0, 1]);
+}
+
+/// The player who controlled a stolen creature as it was exiled creates the token, though another
+/// player owns it (see CR 608.2h). A stolen token counts too, though it soon ceases to exist.
+#[test]
+fn the_last_controller_of_a_stolen_creature_creates_the_token() {
+    let mut g = Game::with(&EXILE_CARDS, EXILE_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let card = g.give(me, "Test Bear", Zone::Battlefield);
+    casts(&mut g, me, HATCH.name, &[]);
+    settle(&mut g);
+    let token = insect(&g.s, &g.t);
+    g.main(them);
+    for stolen in [card, token] {
+        casts(&mut g, them, STEAL.name, &[stolen]);
+        while !g.s.stack().is_empty() {
+            g.pass_both();
+        }
+        g.main(them);
+    }
+    assert_eq!(each_has(&mut g, "Test Insect"), [0, 1]);
+    g.main(me);
+    casts_need(&mut g, &[card, token]);
+    settle(&mut g);
+    assert_eq!(each_has(&mut g, "Test Insect"), [0, 0]);
+    assert_eq!(each_has(&mut g, "Test Sphinx"), [0, 2]);
+}
+
+/// "For each of those creatures" includes one that an instruction could not destroy, beside one
+/// that it did.
+#[test]
+fn each_of_those_creatures_gives_a_token_destroyed_or_not() {
+    let mut g = Game::with(&EXILE_CARDS, EXILE_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let bear = g.give(me, "Test Bear", Zone::Battlefield);
+    let statue = g.give(them, "Test Statue", Zone::Battlefield);
+    casts(&mut g, me, RAZE.name, &[bear, statue]);
+    settle(&mut g);
+    assert_eq!(each_has(&mut g, "Test Statue"), [0, 1]);
+    assert_eq!(each_has(&mut g, "Test Bear"), [0, 0]);
+    assert_eq!(each_has(&mut g, "Test Sphinx"), [1, 1]);
+}
+
+/// The spell may have no target, and then it creates nothing.
+#[test]
+fn no_exiled_creature_gives_no_token() {
+    let mut g = Game::with(&EXILE_CARDS, EXILE_DECK, Profile::EXACT);
+    g.give(g.me, "Test Bear", Zone::Battlefield);
+    casts_need(&mut g, &[]);
+    settle(&mut g);
+    assert_eq!(each_has(&mut g, "Test Sphinx"), [0, 0]);
+    assert_eq!(each_has(&mut g, "Test Bear"), [1, 0]);
 }

@@ -6,6 +6,28 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Soul of Emancipation's "destroy up to three other target nonland permanents.
+  For each of those permanents, its controller creates a 3/3 white Angel" created
+  no Angel for a permanent it destroyed, only for one it could not destroy. The
+  loop asked which permanents the targets still name, and a target that has left
+  the battlefield is no longer named. `Run::tokens_for_each` in
+  `engine/crates/vellum_rules/src/interpret/run/each_object.rs` now also reads
+  what was kept of each target as it was moved. Guard:
+  `each_of_those_creatures_gives_a_token_destroyed_or_not` in
+  `engine/crates/vellum_rules_tests/tests/all/token_arrival.rs`. No lint refuses
+  another instruction repeated for each target after one that moves the targets.
+
+- Exiling two creatures of one player with Curse of the Swine triggered "whenever
+  one or more creatures enter under your control" twice for that player. The
+  tokens of "for each creature exiled this way, its controller creates a token"
+  were created one creature at a time, each as an event of its own, but CR
+  608.2f has them created simultaneously. `Run::tokens_for_each` in
+  `engine/crates/vellum_rules/src/interpret/run/each_object.rs` now has every
+  player create theirs in one event. Guard:
+  `tokens_for_each_exiled_creature_enter_in_one_event` in
+  `engine/crates/vellum_rules_tests/tests/all/token_arrival.rs`. No lint covers
+  other instructions repeated for each object that ought to be one event.
+
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted

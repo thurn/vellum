@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
-use vellum_card::{Arrival, CardDef, Subtype};
+use vellum_card::{Amount, Arrival, CardDef, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::memos::Inherited;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
@@ -19,7 +19,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId};
-use crate::interpret::Run;
+use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Event, Reason, Sink};
@@ -89,6 +89,37 @@ pub(crate) fn create_on_each<L: Layout>(
     let hosts = Hosts::Each(hosts);
     let by = creators(game, players)?;
     create_together(game, &by, &kinds, Entry::default(), false, hosts)
+}
+
+/// Has the players in each of `players` create `count` of `token`, all in one event (see
+/// CR 608.2f). A player who is in several of the sets creates that many for each of them, and
+/// their replacement effects apply once to all of those. The outcome is the tokens.
+pub(crate) fn create_by_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: &[PlayerSet],
+    token: &'static CardDef,
+    count: Amount,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().amount(count)?;
+    let everyone = run.state().players();
+    let mut by = Vec::new();
+    for player in run.state().players_in_turn_order(everyone) {
+        by.extend(
+            players
+                .iter()
+                .filter(|set| set.contains(player))
+                .map(|_| player),
+        );
+    }
+    if by.is_empty() || count.is_zero() {
+        return Ok(Outcome::NOTHING);
+    }
+    let kept = super::creator_kept(super::entry_link(run, token));
+    let game = run.game();
+    let kinds = [(super::predefined(game.table, token), count, kept)];
+    let by = creators(game, by.into_iter())?;
+    let tokens = create_together(game, &by, &kinds, Entry::default(), true, Hosts::None)?;
+    Ok(Outcome::acted_on(run.state(), tokens))
 }
 
 /// Has each of `players` create the tokens `kinds` says, arriving as `arrival` says, all in one
