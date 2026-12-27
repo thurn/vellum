@@ -14,12 +14,13 @@ static ELF_WARRIOR: CardDef = Token::ElfWarriorToken.card();
 
 const TOKENS: Objects = permanents(Filter::All(&[creature(), Filter::Token, yours()]));
 
-pub static CARD: CardDef = Printed::RhysTheRedeemed
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{2}{G/W}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &ELF_WARRIOR, 1)),
-        Ability::activated(Cost::of(mana("{4}{G/W}{G/W}"), &[CostPart::TAP]))
-            .effect(&create_copy(you(), TOKENS)),
-    ])
-    .card()
-    .creating(&[&ELF_WARRIOR]);
+pub static CARD: CardDef =
+    Printed::RhysTheRedeemed
+        .abilities(&[
+            Ability::activated(Cost::of(mana("{2}{G/W}"), &[CostPart::TAP]))
+                .effect(&create_tokens(you(), &ELF_WARRIOR, 1)),
+            Ability::activated(Cost::of(mana("{4}{G/W}{G/W}"), &[CostPart::TAP]))
+                .effect(&create_copy(you(), TOKENS)),
+        ])
+        .card()
+        .creating(&[&ELF_WARRIOR]);

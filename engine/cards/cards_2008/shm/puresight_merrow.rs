@@ -11,10 +11,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PuresightMerrow
     .abilities(&[
-        Ability::activated(Cost::of(mana("{W/U}"), &[CostPart::UNTAP]))
-            .effect(&sequence(&[
-                look_at(you(), top_of_library(&you(), 1)),
-                may(you(), &exile(those())),
-            ])),
+        Ability::activated(Cost::of(mana("{W/U}"), &[CostPart::UNTAP])).effect(&sequence(&[
+            look_at(you(), top_of_library(&you(), 1)),
+            may(you(), &exile(those())),
+        ])),
     ])
     .card();
