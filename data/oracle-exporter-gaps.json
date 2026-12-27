@@ -9572,5 +9572,41 @@
     "scenario": "an opponent with no cards in hand still loses 2 life",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the target opponent for the card to exile as a target even when they hold none. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bane Alley Broker",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks for the card to exile from the hand as a target, which the driver scripts as a choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bane Alley Broker",
+    "scenario": "generated 18: choose from hand with only P1 holding permanent cards on the battlefield",
+    "gap": "XMage asks for the card to exile from the hand as a target, which the driver scripts as a choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dinrova Horror",
+    "scenario": "generated 21: cast from hand with a stolen creature",
+    "gap": "XMage asks a choice for the discard that the driver does not script."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lord of the Void",
+    "scenario": "generated 13: deal combat damage with a different creature on the battlefield",
+    "gap": "XMage asks for the creature card among the exiled seven as a target, which the driver does not script when only one qualifies."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Luminate Primordial",
+    "scenario": "generated 12: cast from hand with no targets",
+    "gap": "XMage asks for a target that may be declined, and the driver scripts no answer when there is none to choose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lord of the Void",
+    "scenario": "Lord of the Void takes a creature card from the exiled seven",
+    "gap": "XMage asks for the creature card among the exiled seven as a target, which the driver does not script when only one qualifies."
   }
 ]

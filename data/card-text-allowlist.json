@@ -10051,5 +10051,72 @@
     "extra": [
       "card"
     ]
+  },
+  "Bane Alley Broker": {
+    "reason": "wording",
+    "note": "The renderer says who may look as part of the exile instruction and says \"choose a card, return it\" for \"return a card\"; the same card is exiled, seen and returned.",
+    "missing": [],
+    "extra": [
+      "long",
+      "remain"
+    ]
+  },
+  "Dinrova Horror": {
+    "reason": "wording",
+    "note": "\"That player\" who discards is the owner whose hand the permanent went to.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Duskmantle Seer": {
+    "reason": "wording",
+    "note": "Returning the revealed card to its owner's hand is putting it into the hand of the player whose library it was in.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Illusionist's Bracers": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"of equipped creature\", which the trigger's subject still reads; a scenario proves that another creature's ability isn't copied.",
+    "missing": [
+      "activated",
+      "creature",
+      "equipped"
+    ],
+    "extra": [
+      "activate",
+      "player"
+    ],
+    "order": " -> activate"
+  },
+  "Luminate Primordial": {
+    "reason": "wording",
+    "note": "The renderer words the per-opponent targets and the exile as a loop over the targets: each is exiled and its controller, who is that opponent, gains life equal to its power.",
+    "missing": [
+      "1",
+      "control",
+      "creature",
+      "every-opponent",
+      "player",
+      "target",
+      "up"
+    ],
+    "extra": [
+      "card",
+      "controller"
+    ]
+  },
+  "Nightveil Specter": {
+    "reason": "wording",
+    "note": "\"Play\" covers both playing lands and casting spells from among the exiled cards.",
+    "missing": [
+      "among",
+      "cast",
+      "land",
+      "spell"
+    ],
+    "extra": []
   }
 }
