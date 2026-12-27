@@ -10917,5 +10917,48 @@
     "extra": [
       "many"
     ]
+  },
+  "Ravenous Demon // Archdemon of Greed": {
+    "reason": "wording",
+    "note": "\"If you can't\" is printed as \"if you don't\": the sacrifice is mandatory, so you don't sacrifice a Human exactly when you can't.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Lost in the Woods": {
+    "reason": "wording",
+    "note": "The revealed card is still the top card of your library, which you own, so putting that top card on the bottom of its owner's library is putting the revealed card on the bottom of yours.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Warden of the Wall": {
+    "reason": "wording",
+    "note": "\"Is a 2/3 Gargoyle artifact creature with flying\" is printed as the separate base power and toughness, flying, types and creature type that the one static ability gives.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Flayer of the Hatebound": {
+    "reason": "wording",
+    "note": "A card is only ever in its owner's graveyard, so a creature you own entering from a graveyard is a creature entering from your graveyard.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own",
+      "you"
+    ]
   }
 }
