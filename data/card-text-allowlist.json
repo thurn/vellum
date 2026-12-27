@@ -12033,5 +12033,15 @@
     "extra": [
       "owner"
     ]
+  },
+  "Mycosynth Fiend": {
+    "reason": "wording",
+    "note": "+1/+1 for each poison counter is +X/+X where X is how many there are, and each opponent's poison counters are added together.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "+x/+x"
+    ]
   }
 }

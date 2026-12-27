@@ -239,7 +239,7 @@ impl<L: Layout> MatchSubject<'_, L> {
         })
     }
 
-    /// Whether the spell in `slot` has a name in common with a card in exile that the source
+    /// Whether the spell or permanent in `slot` has a name in common with a card in exile that the source
     /// exiled, for good or until it leaves the battlefield (see [CR 607.2a]): "The second ability
     /// refers only to cards in the exile zone that were put there as a result of an instruction to
     /// exile them in the first ability." A token that was exiled is no card there.
@@ -284,6 +284,48 @@ impl<L: Layout> MatchSubject<'_, L> {
             return self.matches_by_source(attacker, filter, &words);
         }
         self.matches(attacker, || words)
+    }
+
+    /// [`MatchSubject::matches`] for a permanent that entered, which a filter may ask for a name in
+    /// common with a card exiled with the source ([`Filter::is_named_as_exiled`]): "whenever a land
+    /// an opponent controls with the same name as the exiled card enters". One AND in a game with
+    /// no filter that compares names.
+    #[inline]
+    pub(super) fn matches_entering(
+        &self,
+        entered: ObjectRef<L>,
+        words: impl FnOnce() -> Words,
+    ) -> bool {
+        if self.table.can(Capability::SameName)
+            && let Subject::A(filter) = self.subject
+            && filter.is_named_as_exiled()
+        {
+            return self.matches_named_as_exiled(entered, filter, &words());
+        }
+        self.matches(entered, words)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn matches_named_as_exiled(
+        &self,
+        entered: ObjectRef<L>,
+        filter: &Filter,
+        words: &Words,
+    ) -> bool {
+        let (s, t, you) = (self.state, self.table, self.controller);
+        if !s.is_current(entered) {
+            return false;
+        }
+        if let Filter::SameNameAs(Objects::ExiledWithThis) = filter {
+            self.names_an_exiled_card(entered.slot)
+        } else if let Filter::All(filters) = filter
+            && filter.is_named_as_exiled()
+        {
+            (filters.iter()).all(|filter| self.matches_named_as_exiled(entered, filter, words))
+        } else {
+            filter.matches(s, t, entered.slot, you, words)
+        }
     }
 
     /// [`MatchSubject::matches`] for a permanent about to leave the battlefield, which a filter

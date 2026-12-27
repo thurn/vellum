@@ -297,7 +297,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
 /// read where the card is no permanent (`crate::query::defined_power`). The counters on the
 /// permanent itself or on its host, its own mana value, what a host is, its controller's speed and
-/// unspent mana and the dungeons its controller has completed are read only by the layers. The test
+/// unspent mana, the dungeons its controller has completed and the counters that players have are
+/// read only by the layers. The test
 /// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
@@ -315,6 +316,7 @@ fn read_off_the_battlefield(amount: &Amount) -> bool {
                     | Amount::Speed(_)
                     | Amount::UnspentManaOf(..)
                     | Amount::CompletedDungeonsDistinct(_)
+                    | Amount::PlayerCounters(..)
             )
         ) && !matches!(node, vellum_card::Node::Filter(filter) if attached_to_a(*filter).is_some());
     });
@@ -480,6 +482,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Party(vellum_card::Players::You)
         | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
+        // No layer changes the counters a player has, and a change of them marks the results stale
+        // ([`Inputs::PLAYER_COUNTERS`]): "+1/+1 for each poison counter your opponents have".
+        | Amount::PlayerCounters(vellum_card::Players::You | vellum_card::Players::EachOpponent, _)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..

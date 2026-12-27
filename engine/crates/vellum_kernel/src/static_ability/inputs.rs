@@ -97,9 +97,9 @@ impl Inputs {
     /// Which creatures block which ([`vellum_card::Filter::InCombatWith`]) or are blocking, or
     /// which attackers are unblocked ([`vellum_card::Filter::Unblocked`]).
     pub const BLOCKS: Inputs = Inputs(8192);
-    /// The counters a player has, which an "as long as" compares
+    /// The counters a player has, which an "as long as" compares or an amount counts
     /// ([`vellum_card::Amount::PlayerCounters`]): "as long as an opponent has three or more
-    /// poison counters".
+    /// poison counters", "+1/+1 for each poison counter your opponents have".
     pub const PLAYER_COUNTERS: Inputs = Inputs(16384);
     /// The cards in graveyards have static abilities that work there
     /// ([`crate::elsewhere::in_graveyard`]), beside [`Inputs::GRAVEYARDS`]. A card put into a
@@ -183,41 +183,35 @@ impl Inputs {
         if graveyards {
             inputs = inputs.union(Inputs::GRAVEYARDS);
         }
+        let amounts = || {
+            (spec.modifications.iter())
+                .filter_map(|m| m.pt_amounts())
+                .flat_map(|(power, toughness)| [power, toughness])
+                .flatten()
+        };
         // "Gets -X/-X, where X is your life total": only such a face makes a life change
         // mark the results stale.
-        if spec.modifications.iter().any(|m| {
-            m.pt_amounts().is_some_and(|(power, toughness)| {
-                power.is_some_and(reads_life) || toughness.is_some_and(reads_life)
-            })
-        }) {
+        if amounts().any(reads_life) {
             inputs = inputs.union(Inputs::LIFE);
         }
         // "+X/+0, where X is the life you've lost this turn": the beginning of a turn
         // changes it, and so does each change in a tally while the layers read one
         // ([`crate::trackers::Tallies::in_layers`]).
-        if spec.modifications.iter().any(|m| {
-            m.pt_amounts().is_some_and(|(power, toughness)| {
-                power.is_some_and(reads_tally) || toughness.is_some_and(reads_tally)
-            })
-        }) {
+        if amounts().any(reads_tally) {
             inputs = inputs.union(Inputs::TURN);
+        }
+        // "+1/+1 for each poison counter your opponents have" (see CR 122.1).
+        if amounts().any(reads_player_counters) {
+            inputs = inputs.union(Inputs::PLAYER_COUNTERS);
         }
         // "Gets -1/-1 for each card in the chosen player's hand": a hand change marks
         // the results stale while a permanent reads it.
-        if spec.modifications.iter().any(|m| {
-            m.pt_amounts().is_some_and(|(power, toughness)| {
-                power.is_some_and(reads_hand) || toughness.is_some_and(reads_hand)
-            })
-        }) {
+        if amounts().any(reads_hand) {
             inputs = inputs.union(Inputs::HAND);
         }
         // "The number of cards you own in exile": a move into or out of exile marks the
         // results stale while a permanent reads it.
-        if spec.modifications.iter().any(|m| {
-            m.pt_amounts().is_some_and(|(power, toughness)| {
-                power.is_some_and(reads_exile) || toughness.is_some_and(reads_exile)
-            })
-        }) {
+        if amounts().any(reads_exile) {
             inputs = inputs.union(Inputs::EXILE);
         }
         // "Power is equal to the total power of the exiled cards used to craft it".
@@ -230,12 +224,6 @@ impl Inputs {
         // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
         // counter's change on any permanent, mark the results stale while an amount
         // reads them.
-        let amounts = || {
-            (spec.modifications.iter())
-                .filter_map(|m| m.pt_amounts())
-                .flat_map(|(power, toughness)| [power, toughness])
-                .flatten()
-        };
         if amounts().any(|amount| amount_mentions(amount, mentions_tapped)) {
             inputs = inputs.union(Inputs::TAPPED);
         }
@@ -471,6 +459,16 @@ fn reads_tally(amount: &Amount) -> bool {
     let mut found = false;
     amount.walk(&mut |node| {
         found |= matches!(node, vellum_card::Node::Amount(Amount::Tally(..)));
+    });
+    found
+}
+
+/// Whether the layers' reading of `amount` counts the counters that players have
+/// ([`Amount::PlayerCounters`]).
+fn reads_player_counters(amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Amount(Amount::PlayerCounters(..)));
     });
     found
 }

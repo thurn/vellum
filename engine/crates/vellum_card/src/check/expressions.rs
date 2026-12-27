@@ -111,10 +111,11 @@ impl Scope<'_> {
             Players::ThatPlayer => match self.ability.trigger() {
                 Some(trigger) if trigger.names_a_player() => Ok(()),
                 // "Whenever a creature enchanted player controls enters, that player loses 1 life"
-                // records the enchanted player, whom an entry otherwise doesn't name.
+                // records the enchanted player, and "a land an opponent controls enters" the opponent
+                // who controlled it then. An entry otherwise names no player.
                 Some(trigger)
                     if matches!(trigger.event, crate::TriggerEvent::Enters)
-                        && matches!(trigger.whose, Players::Enchanted) =>
+                        && matches!(trigger.whose, Players::Enchanted | Players::EachOpponent) =>
                 {
                     Ok(())
                 }

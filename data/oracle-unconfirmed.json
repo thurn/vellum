@@ -2740,5 +2740,28 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Invader Parasite",
+    "scenario": [
+      "the player who controlled the land as it entered is dealt the damage"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge deals the damage to whoever controls the land as the ability ",
+      "resolves (Defined$ TriggeredCardController in its card script), so ",
+      "after an exchange of control it damages Invader Parasite's own ",
+      "controller. Its text says \"that player\", the opponent who controlled ",
+      "the land as it entered, and XMage damages that player. No rule quoted ",
+      "here says in so many words when the player is settled."
+    ],
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
   }
 ]

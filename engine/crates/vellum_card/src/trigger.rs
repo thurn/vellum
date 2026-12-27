@@ -42,9 +42,10 @@ pub use subject::Subject;
 pub enum TriggerEvent {
     /// "When [subject] enters"
     /// ([CR 603.6a](https://yawgatog.com/resources/magic-rules/#R6036a)). For
-    /// [`Players::Enchanted`] ([`Trigger::whose`]) it is "whenever [subject] enchanted player
-    /// controls enters", and that player is [`Players::ThatPlayer`]. Any other controller is said
-    /// by the subject's filter.
+    /// [`Players::Enchanted`] or [`Players::EachOpponent`] ([`Trigger::whose`]) it is "whenever
+    /// [subject] enchanted player controls enters" or "an opponent controls", and the player who
+    /// controlled it as it entered is [`Players::ThatPlayer`]. The subject's filter can say any
+    /// other controller, or an opponent whom no effect names.
     Enters,
     /// A permanent entered the battlefield directly from the specified zone.
     EntersFrom(Zone),
