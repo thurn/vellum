@@ -9707,5 +9707,19 @@
     "card": "Bruna, Light of Alabaster",
     "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
     "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dragonlord Ojutai",
+    "scenario": "generated 49: take the last of 3 cards looked at on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "XMage asks for the card to take as a target. Vellum takes the last card without asking once the others are bottomed, and the exporter queues no target answer for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sight Beyond Sight",
+    "scenario": "generated 5: cast from hand",
+    "failure": "Missing TARGET def for turn 3, step UPKEEP, PlayerA",
+    "gap": "On the rebound cast, XMage asks for the card to take as a target and the exporter queues the pick as a choice. The first cast from hand is answered. Forge plays the scenario."
   }
 ]
