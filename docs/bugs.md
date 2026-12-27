@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- `Triton Tactics` did not tap a creature, or keep it from untapping, if the
+  targeted creature that blocked it had died before the end of combat. The
+  delayed ability asked what its carried creatures had blocked through the
+  objects still in the zone, which leaves out one that has left. It now asks
+  about every carried reference. Guard: the card's two scenarios with a blocker
+  that dies. No type stops another reading of a departed object's past from
+  going through the current objects.
+
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The
   check now prices the minimum payment and preserves mana restrictions. Guard:
