@@ -10,21 +10,21 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::TreasureKeeper.abilities(&[Ability::triggered(
-    &Trigger::DIES,
-)
-.effect(&Effect::RevealUntil {
-    player: Players::You,
-    filter: Filter::All(&[
-        Filter::Not(&Filter::Types(Types::LAND)),
-        mana_value_at_most(3),
-    ]),
-    then: Some(&Revealed::new(
-        PutTo::CastFreeOrBottom,
-        LibraryRest::Bottom(LibraryOrder::Random),
-    )),
-})])
-.card();
+pub static CARD: CardDef = Printed::TreasureKeeper
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).effect(&Effect::RevealUntil {
+            player: Players::You,
+            filter: Filter::All(&[
+                Filter::Not(&Filter::Types(Types::LAND)),
+                mana_value_at_most(3),
+            ]),
+            then: Some(&Revealed::new(
+                PutTo::CastFreeOrBottom,
+                LibraryRest::Bottom(LibraryOrder::Random),
+            )),
+        }),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
