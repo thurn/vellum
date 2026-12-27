@@ -2,7 +2,7 @@
 
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::{PlayerSlot, SlotName};
-use kit_base::tokens::{color, shadow, space, type_style};
+use kit_base::tokens::{color, shadow, size, space, type_style};
 use kit_ui::element::{Anchor, Element, LayerDepth, TextAlign, holder, text};
 use kit_ui::input::Rect;
 use kit_ui::widgets::{button, primary};
@@ -19,8 +19,7 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
     if !has_browser(prompt) {
         return None;
     }
-    let (slot, y, height) = place(input)?;
-    let y = clear_of_marked(prompt, input, Rect { y, height, ..slot });
+    let slot = place(prompt, input)?;
     // The chooser's upper-right button changes its label when pressed (3SEgIYXJgdQ 8:40.9,
     // 9-iWvWANENU 34:27.7, 6aai5sMxV1o 4:33.4).
     let toggle = if input.browser_hidden {
@@ -29,31 +28,43 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
         button(&input.words.format(&Msg::hud_game_over_view_battlefield()))
     }
     .on_press(Message::ToggleBrowser);
-    let mut toggle = fitted(toggle, slot.width, height, input);
-    toggle.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
+    let mut toggle = fitted(toggle, slot.width, slot.height, input);
+    toggle.anchor = Some(Anchor::Point(Vec2::new(slot.x, slot.y), Vec2::ZERO));
     toggle.layer_depth = LayerDepth::AboveCards;
     Some(toggle)
 }
 
-/// The top of the toggle in `area`, under the life total of a player the chooser marks where it
-/// would lie on it: on a narrow phone the opponent's reaches into the toggle's corner.
-pub(super) fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
-    (prompt.marks.iter())
-        .filter_map(|marked| match marked.on {
-            Subject::Player { player } => input.profile.player_slot(PlayerSlot::Player, player),
-            _ => None,
-        })
-        .filter(|slot| kit_scene::hit::intersection(slot.rect, area).is_some())
-        .map(|slot| slot.rect.bottom() + space::S)
-        .fold(area.y, f32::max)
+/// Keep the life total and its counter badges readable while the player can select them.
+fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
+    let mut top = area.y;
+    for mark in &prompt.marks {
+        let Subject::Player { player } = mark.on else {
+            continue;
+        };
+        let Some(slot) = input.profile.player_slot(PlayerSlot::Player, player) else {
+            continue;
+        };
+        if kit_scene::hit::intersection(slot.rect, area).is_some() {
+            top = top.max(slot.rect.bottom() + space::S);
+        }
+        // On phones the opponent's counters start below and to the right of the orb.
+        // Reserve their row even when the button clears the orb itself.
+        if player != Side::YOU && input.profile.bands().is_some() {
+            let offset = input.profile.data().play.life.counter_offsets[1];
+            let centre = slot.rect.centre() + Vec2::from_array(offset);
+            let radius = size::PLAYER_COUNTER_WIDTH / 2.0;
+            if area.right() > centre.x - radius && top + area.height > centre.y - radius {
+                top = top.max(centre.y + radius + space::S);
+            }
+        }
+    }
+    top
 }
 
-/// The slot of the chooser's toggle, the top of the toggle in it and the toggle's height: at
-/// least the touch target tall, above the desktop's card tray where the tray reaches into the
-/// slot, and under the phone pager's strip of opponent badges. The phone's slot stands under the
-/// backs of the opponent's hand, or beside them on a phone held sideways, so that they can be
-/// counted while the toggle is up.
-pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
+/// The browser toggle and the lands buttons share this area. It sits above the desktop
+/// card tray and below the phone pager's opponent badges. The opponent's hand stays
+/// visible above the buttons on an upright phone and beside them on a phone held sideways.
+pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     let mut slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
     // A phone held sideways has no room under the opponent's hand, so the toggle stands left
     // of its cards, between them and the life total.
@@ -100,7 +111,9 @@ pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
     if let Some(foot) = pager_foot {
         y = y.max(foot + space::S);
     }
-    Some((slot, y, height))
+    let mut area = Rect { y, height, ..slot };
+    area.y = clear_of_marked(prompt, input, area);
+    Some(area)
 }
 
 /// `widget` sized `width` by `height`, its label kept readable in the narrow phone slot.

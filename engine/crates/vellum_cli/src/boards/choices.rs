@@ -5,20 +5,20 @@ use vellum_card_names::names::{
     AJANI_NACATL_PARIAH, AUGUR_OF_AUTUMN, BRUNA_THE_FADING_LIGHT, CAVES_OF_CHAOS_ADVENTURER,
     COUNTERSPELL, CURATOR_OF_DESTINIES, CURRENCY_CONVERTER, DAMN, DARK_MATTER_MANIPULATOR,
     DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER, FINALE_OF_PROMISE,
-    FLOODFARM_VERGE, FOREST, FORTRESS_KIN_GUARD, GET_LOST, GISELA_THE_BROKEN_BLADE, GRIZZLY_BEARS,
-    ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, JADELIGHT_RANGER, KABIRA_OUTRIDER,
-    LAVA_SPIKE, LIFE_AND_LIMB, LIGHTNING_BOLT, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL,
-    MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MIND_TWIST, MOTHER_OF_RUNES, MOUNTAIN, OUST,
-    PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE, SEACHROME_COAST, SEASON_OF_LOSS,
-    SEASON_OF_THE_BURROW, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP,
-    STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
-    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE,
-    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, VISIONARY_AUGMENTER,
-    WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    FLOODFARM_VERGE, FLUX_CHANNELER, FOREST, FORTRESS_KIN_GUARD, GET_LOST, GISELA_THE_BROKEN_BLADE,
+    GRIZZLY_BEARS, INVADE_THE_CITY, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    JADELIGHT_RANGER, KABIRA_OUTRIDER, LAVA_SPIKE, LIFE_AND_LIMB, LIGHTNING_BOLT, LLANOWAR_ELVES,
+    MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MIND_TWIST, MISHRAS_BAUBLE,
+    MOTHER_OF_RUNES, MOUNTAIN, NARSET_PARTER_OF_VEILS, OUST, PAINTERS_SERVANT, PLAINS, PREDICT,
+    REPRIEVE, SEACHROME_COAST, SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SINK_INTO_STUPOR,
+    SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
+    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
+    THIRST_FOR_DISCOVERY, THOUGHTSEIZE, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA,
+    UNDERCITY, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, Counters, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{AJANI_NACATL_AVENGER, ISLAND_, LANDS, MAP_TOKEN, PLAINS_};
 
@@ -51,6 +51,44 @@ const CURATED: &[&str] = &[
 
 /// Boards that put a choice to the human.
 pub(super) const CHOICES: &[Scenario] = &[
+    // The first spell creates a 2/2 Army. It then counts toward the second spell,
+    // which puts three more counters on the same Army.
+    Scenario::new("amass-twice")
+        .at(6, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[ISLAND, MOUNTAIN, PLAINS, ISLAND, MOUNTAIN, PLAINS])
+        .graveyard(P1, &[COUNTERSPELL, OUST])
+        .hand(P1, &[INVADE_THE_CITY; 2])
+        .hand(P0, &[ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P1, INVADE_THE_CITY),
+            Action::Resolve,
+            Action::cast(P1, INVADE_THE_CITY),
+        ]),
+    // One pick includes an avatar, a creature, a planeswalker and a land.
+    Scenario::new("proliferate-mixed")
+        .at(4, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(FLUX_CHANNELER),
+                Permanent::new(GRIZZLY_BEARS).counters(CounterKind::PlusOne, 1),
+                Permanent::new(NARSET_PARTER_OF_VEILS).counters(CounterKind::Loyalty, 3),
+                ISLAND_.counters(CounterKind::Charge, 1),
+            ],
+        )
+        .player_counters(
+            P1,
+            &[Counters {
+                kind: CounterKind::Poison,
+                count: 1,
+            }],
+        )
+        .hand(P0, &[MISHRAS_BAUBLE])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, MISHRAS_BAUBLE)]),
     // No permanent card lies in the graveyard, so the mode that costs three pawprints has no
     // legal target.
     Scenario::new("pawprints-open")

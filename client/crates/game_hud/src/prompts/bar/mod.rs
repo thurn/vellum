@@ -14,7 +14,6 @@ mod view;
 
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Element, holder};
-use kit_ui::input::Rect;
 use vellum_protocol::prompt::ButtonId;
 
 use super::feature::{Command, Details, Inputs, ViewKey};
@@ -127,9 +126,9 @@ impl Feature for PromptBar {
                 // The question keeps clear of these buttons, so their box is registered first.
                 if (has_browser(prompt) || stands_in_toggle_slot(prompt, hud))
                     && let Some(scene) = hud.placement_scene
-                    && let Some((slot, y, height)) = browser::place(hud)
+                    && let Some(slot) = browser::place(prompt, hud)
                 {
-                    scene.register_prompt_toggle(Rect { y, height, ..slot });
+                    scene.register_prompt_toggle(slot);
                 }
                 view::bar(prompt, hud, super::number::stepper(prompt, hud))
                     .children(browser::toggle(prompt, hud))

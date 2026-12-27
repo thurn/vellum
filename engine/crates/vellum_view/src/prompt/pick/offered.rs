@@ -1,11 +1,34 @@
-//! What a choice of targets offers, and the cards that stand for what it offers.
+//! The objects and players a pick offers, including interchangeable cards.
 
 use vellum_engine::Layout;
 
-use super::card;
-use crate::prompt::held::Table;
+use super::{card, limits};
+use crate::prompt::held::{Table, offered};
 use crate::protocol::{Candidate, DecisionView, ObjectId, TargetRef};
 use crate::script::Subject;
+
+/// The cards whose zones determine the tray, and everything the player can select.
+/// A pick can offer players alongside permanents without targeting either.
+pub(super) fn on_table<L: Layout>(
+    table: &Table<'_, L>,
+    decision: &DecisionView,
+    whether: bool,
+) -> (Vec<ObjectId>, Vec<Subject>) {
+    let cards = if whether {
+        decision.prompt.about.clone()
+    } else {
+        limits::exact(table).unwrap_or_else(|| offered(decision))
+    };
+    let mut eligible: Vec<_> = cards.iter().copied().map(card).collect();
+    if !whether {
+        eligible.extend(decision.candidates.iter().filter_map(|c| match c.option {
+            Candidate::Player { player } => Some(Subject::Player { player }),
+            _ => None,
+        }));
+    }
+    with_stand_ins(table, &mut eligible);
+    (cards, eligible)
+}
 
 /// What `decision`, a choice of targets, offers to target, in its order, and the numbers of
 /// targets it offers to announce: at a count, what each count lets the first target be.

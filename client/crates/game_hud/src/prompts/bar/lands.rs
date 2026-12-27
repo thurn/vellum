@@ -23,7 +23,7 @@ use crate::prompts::has_browser;
 /// One button for each lands row the prompt marks a land in, the viewer's own first.
 pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     let sides = shown_rows(prompt, input)?;
-    let (slot, y, height) = place(input)?;
+    let slot = place(prompt, input)?;
     let gap = space::S;
     let labels: Vec<String> = sides
         .iter()
@@ -41,7 +41,7 @@ pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element>
     let mut group = row().name("lands buttons").gap(gap).children(
         (sides.into_iter().zip(&labels).zip(widths)).map(|((side, label), width)| {
             let widget = button(label).on_press(Message::ViewLands(side));
-            let mut widget = fitted(widget, width, height, input);
+            let mut widget = fitted(widget, width, slot.height, input);
             if let (true, Some(least)) = (shared, checks.text_points) {
                 // "Opponent's" fits its part of the slot only at the profile's least type
                 // size, so a larger text size does not enlarge it.
@@ -51,7 +51,7 @@ pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element>
             widget
         }),
     );
-    group.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
+    group.anchor = Some(Anchor::Point(Vec2::new(slot.x, slot.y), Vec2::ZERO));
     group.layer_depth = LayerDepth::AboveCards;
     Some(group)
 }

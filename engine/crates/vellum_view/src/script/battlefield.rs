@@ -4,9 +4,30 @@ use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
 use crate::protocol::{
-    Counter, CounterAction, DesignationView, DoorSide, Facing, GameEvent, ObjectId, StackItem,
-    ZoneName,
+    Counter, CounterAction, DesignationView, DoorSide, Facing, GameEvent, ObjectId, ObjectView,
+    StackItem, ZoneName,
 };
+
+/// Apply a counter change to the badge and stats together. Reconstructing a permanent's
+/// arrival from the final view must undo both before the script plays the change forward.
+pub(super) fn change_counters(object: &mut ObjectView, counter: Counter, by: i64) {
+    let had = counted(&object.counters, counter);
+    let count = had.saturating_add(by).max(0);
+    set_counters(object, counter, count);
+    // The counter's own change to its creature shows with it
+    // ([CR 122.1a](https://yawgatog.com/resources/magic-rules/#R1221a): "A +X/+Y counter
+    // on a creature ... adds X to that object's power and Y to that object's toughness.
+    // Similarly, -X/-Y counters subtract from power and toughness").
+    let each = match counter {
+        Counter::PlusOne => count.saturating_sub(had),
+        Counter::MinusOne => had.saturating_sub(count),
+        _ => 0,
+    };
+    if let Some(pt) = &mut object.pt {
+        pt.power = pt.power.saturating_add(each);
+        pt.toughness = pt.toughness.saturating_add(each);
+    }
+}
 
 impl Builder<'_> {
     /// The next event can already use the new slot, even if the token leaves before
@@ -100,22 +121,7 @@ impl Builder<'_> {
         let Some(mut object) = self.table.objects.get(&slot).cloned() else {
             return;
         };
-        let had = counted(&object.counters, counter);
-        let count = had.saturating_add(by).max(0);
-        set_counters(&mut object, counter, count);
-        // The counter's own change to its creature shows with it
-        // ([CR 122.1a](https://yawgatog.com/resources/magic-rules/#R1221a): "A +X/+Y counter
-        // on a creature ... adds X to that object's power and Y to that object's toughness.
-        // Similarly, -X/-Y counters subtract from power and toughness").
-        let each = match counter {
-            Counter::PlusOne => count.saturating_sub(had),
-            Counter::MinusOne => had.saturating_sub(count),
-            _ => 0,
-        };
-        if let Some(pt) = &mut object.pt {
-            pt.power = pt.power.saturating_add(each);
-            pt.toughness = pt.toughness.saturating_add(each);
-        }
+        change_counters(&mut object, counter, by);
         let action = if by > 0 && counter == Counter::Charge && self.stations(cause, slot) {
             CounterAction::Station
         } else {
