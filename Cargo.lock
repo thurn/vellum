@@ -8152,10 +8152,6 @@ dependencies = [
 name = "vellum_cards_tests"
 version = "0.1.0"
 dependencies = [
- "cards_2003",
- "cards_2013",
- "cards_2023_h1",
- "cards_2025_h1",
  "serde_json",
  "sha2",
  "vellum_card",

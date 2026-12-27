@@ -5,18 +5,17 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
-use crate::tokens::{HUMAN_TOKEN, TREASURE_TOKEN};
+use crate::tokens::{HUMAN_TOKEN, SPIRIT_TOKEN, TREASURE_TOKEN, WARRIOR_TOKEN};
 use crate::{names, props};
 
 const ADELINE: &str = names::ADELINE_RESPLENDENT_CATHAR;
 const PARALLEL_LIVES: &str = names::PARALLEL_LIVES;
 const STAFF: &str = names::STAFF_OF_THE_STORYTELLER;
-const SPIRIT_TOKEN: &str = cards_2023_h1::onc::staff_of_the_storyteller::SPIRIT_TOKEN;
 
 const RIDER: &str = names::FLAMERUSH_RIDER;
 
 const MOBILIZER: &str = names::DALKOVAN_PACKBEASTS;
-const WARRIOR: &str = cards_2025_h1::tdm::dalkovan_packbeasts::WARRIOR.name;
+const WARRIOR: &str = WARRIOR_TOKEN;
 
 /// Created attackers are in combat and are sacrificed by the delayed trigger (CR 702.181a).
 pub const MOBILIZE: &[Scenario] = &[

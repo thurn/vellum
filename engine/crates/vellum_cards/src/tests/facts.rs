@@ -253,7 +253,7 @@ fn a_scenario_names_its_cards_and_the_tokens_they_make() {
     );
     assert!(named.contains_key(names::STAFF_OF_THE_STORYTELLER));
     assert!(
-        named.contains_key(cards_2023_h1::onc::staff_of_the_storyteller::SPIRIT_TOKEN),
+        named.contains_key(crate::tokens::SPIRIT_TOKEN),
         "{:?}",
         named.keys()
     );

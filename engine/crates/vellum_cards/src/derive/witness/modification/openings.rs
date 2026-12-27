@@ -15,7 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, source_name};
 use crate::{names, props};
 
-const ELEMENTAL: &str = cards_2013::m14::young_pyromancer::ELEMENTAL.name;
+const ELEMENTAL: &str = crate::tokens::ELEMENTAL_TOKEN;
 
 pub(super) fn extra_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     while_source_shrink_openings(def, out);

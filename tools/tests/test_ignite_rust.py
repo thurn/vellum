@@ -344,6 +344,33 @@ def test_clippy_hashes_no_set_crate_that_its_build_leaves_out() -> None:
     assert set(left_out) == listed
 
 
+def test_clippy_builds_no_set_crate_to_lint_another_package() -> None:
+    """A dependency on a set crate that `lint_only` does not leave out makes each lint of the
+    package, and of every package above it, compile that set crate, and run again when a card
+    of it lands."""
+    tables = ("dependencies", "dev-dependencies", "build-dependencies")
+    found = [
+        f"{file.parent.name}: {name}"
+        for file in sorted(paths.ENGINE.glob("crates/*/Cargo.toml"))
+        for manifest in [tomllib.loads(file.read_text())]
+        for table in (
+            manifest,
+            *(
+                target
+                for cfg, target in manifest.get("target", {}).items()
+                if cfg != "cfg(not(lint_only))"
+            ),
+        )
+        for kind in tables
+        for name in table.get(kind, {})
+        if name.startswith("cards_")
+    ]
+    assert not found, (
+        "keep a token's name in vellum_card_shared and look a card up in CARDS: "
+        f"{found}"
+    )
+
+
 def test_clippy_build_and_run_scope_to_requested_packages(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

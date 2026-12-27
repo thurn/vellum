@@ -4510,5 +4510,10 @@
     "label": "The `client-validation` family now sets `gate_list_paths` and filters `IGNITE_GATE_PATHS` in the landing gate so card-only additions editing `data/card-store.tsv` and cards not named by `data/client/corpus.txt` or `data/client/conventions/` skip full corpus validation runs. Candidate and tip verification omit `IGNITE_GATE_PATHS` and keep full coverage.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Linting `vellum_cards`, or a package above it, compiles no set crate. It still compiled four (`cards_2003`, `cards_2013`, `cards_2023_h1` and `cards_2025_h1`) because its own code named four of their tokens, and a card that landed in one of the four ran those Clippy checks again. In a cloud container with no incremental cache, Clippy of `vellum_card`, `vellum_card_text`, `vellum_rules`, `vellum_cards` and `cards_2024_h1` after an edit to `vellum_card` took 114 CPU-seconds before and 78 after. Replayed over the commits of the three days to December 26, 2026, each onto the four before it, Clippy compiles 17% less by CPU time.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

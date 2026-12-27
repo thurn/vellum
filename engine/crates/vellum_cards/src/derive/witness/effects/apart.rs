@@ -490,7 +490,7 @@ fn hit_with_two(def: &'static CardDef, ability: &Ability) -> Option<Opening> {
         add_permanent(&mut opening, def, P0, creature);
         add_permanent(&mut opening, def, P0, creature);
     } else if token {
-        let soldier = cards_2003::mrd::raise_the_alarm::CARD.tokens[0];
+        let soldier = CARDS.get(names::RAISE_THE_ALARM)?.tokens[0];
         if partners::matches(filter, P0, &|part| {
             let token = Permanent::token(soldier.name);
             partners::printed(part, token, soldier.front(), Zone::Battlefield)

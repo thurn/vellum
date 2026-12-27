@@ -654,7 +654,10 @@ fn act_on_tokens(
     group: &Group,
     out: &mut Vec<Opening>,
 ) {
-    let soldier = cards_2003::mrd::raise_the_alarm::CARD.tokens[0];
+    let Some(alarm) = CARDS.get(names::RAISE_THE_ALARM) else {
+        return;
+    };
+    let soldier = alarm.tokens[0];
     let token = Permanent::token(soldier.name);
     let fits = partners::matches(group.filter, P0, &|part| {
         partners::printed(part, token, soldier.front(), Zone::Battlefield)

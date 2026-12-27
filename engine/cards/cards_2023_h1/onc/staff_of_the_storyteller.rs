@@ -9,8 +9,6 @@
 
 use crate::prelude::*;
 
-pub const SPIRIT_TOKEN: &str = "Spirit Token";
-
 pub static SPIRIT: CardDef = Token::SpiritToken.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::StaffOfTheStoryteller
@@ -31,7 +29,7 @@ pub static CARD: CardDef = Printed::StaffOfTheStoryteller
 pub mod scenarios {
     use crate::prelude::*;
 
-    use super::SPIRIT_TOKEN;
+    use crate::tokens::SPIRIT_TOKEN;
 
     const STAFF: &str = Card::StaffOfTheStoryteller;
 

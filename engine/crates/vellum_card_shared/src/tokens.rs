@@ -20,6 +20,7 @@ use vellum_card::{
 /// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)): "If the spell or ability
 /// doesn't specify the name of the token, its name is the same as its subtype(s) plus the word
 /// 'Token.'"
+pub const ELEMENTAL_TOKEN: &str = "Elemental Token";
 pub const HUMAN_KNIGHT_TOKEN: &str = "Human Knight Token";
 pub const HUMAN_TOKEN: &str = "Human Token";
 pub const INSECT_TOKEN: &str = "Insect Token";
@@ -27,6 +28,8 @@ pub const MAP_TOKEN: &str = "Map Token";
 pub const ROGUE_TOKEN: &str = "Rogue Token";
 pub const SAMURAI_TOKEN: &str = "Samurai Token";
 pub const SHARK_TOKEN: &str = "Shark Token";
+pub const SPIRIT_TOKEN: &str = "Spirit Token";
+pub const WARRIOR_TOKEN: &str = "Warrior Token";
 
 /// The Food token's name: its subtype plus the word "Token"
 /// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).

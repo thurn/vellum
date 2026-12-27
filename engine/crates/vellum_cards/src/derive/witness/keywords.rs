@@ -52,7 +52,7 @@ pub(super) const CHANGED_TOUGHNESS: Witness = Witness {
 
 /// The Elemental token Young Pyromancer creates, and the Eldrazi Spawn token Nest Invader
 /// creates: creature tokens whose definitions a game has when those cards are in it.
-const ELEMENTAL: &str = cards_2013::m14::young_pyromancer::ELEMENTAL.name;
+const ELEMENTAL: &str = crate::tokens::ELEMENTAL_TOKEN;
 const SPAWN: &str = crate::tokens::ELDRAZI_SPAWN.name;
 
 /// `KeywordEffect::Populate`: one creature token, which populate copies without asking. The

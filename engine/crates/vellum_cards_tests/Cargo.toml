@@ -41,11 +41,6 @@ vellum_scenario_types = { path = "../vellum_scenario_types" }
 vellum_scenario_facts = { path = "../vellum_scenario_facts" }
 # Links the already-compiled `vellum_cards` library for `CARDS`, `SHORTCUTS`, and `scenarios`.
 vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
-# Set crates referenced directly by `derive/witness`, `library/tokens`, and `tests/facts`.
-cards_2003 = { path = "../../cards/cards_2003", features = ["scenarios"] }
-cards_2013 = { path = "../../cards/cards_2013", features = ["scenarios"] }
-cards_2023_h1 = { path = "../../cards/cards_2023_h1", features = ["scenarios"] }
-cards_2025_h1 = { path = "../../cards/cards_2025_h1", features = ["scenarios"] }
 # Opens repository files and records each read, so Ignite reruns the tests when one changes.
 vellum_test_files = { path = "../vellum_test_files" }
 # Every shared dependency with the whole workspace's features, so that a build of this
