@@ -867,6 +867,33 @@ def test_a_permanent_other_than_another_object_still_differs() -> None:
     assert not card_words.difference(compared(oracle, rendered)).same
 
 
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "when ~ dies , if it had no time counters on it , create two tokens that "
+            "are copies of it .",
+            "when ~ dies , if it didn't have a time counter on it , create two tokens "
+            "that are copies of it .",
+        ),
+        (
+            "when ~ dies , if it had no +1/+1 counters on it , return it to the "
+            "battlefield .",
+            "when ~ dies , if it didn't have a +1/+1 counter on it , return it to the "
+            "battlefield .",
+        ),
+        (
+            "if it had no counters on it , draw a card .",
+            "if it didn't have counters on it , draw a card .",
+        ),
+    ],
+)
+def test_didnt_have_a_counter_and_had_no_counters_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
 def test_up_to_one_nonland_permanent_other_than_the_card_is_up_to_one_other() -> None:
     oracle = "return up to one target nonland permanent other than ~ ."
     rendered = "return up to one other target nonland permanent ."

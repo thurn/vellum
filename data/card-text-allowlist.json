@@ -12936,5 +12936,14 @@
     "extra": [
       "owner"
     ]
+  },
+  "Jedit Ojanen of Efrava": {
+    "reason": "wording",
+    "note": "The renderer uses the card's self-reference (~) where Oracle uses the shortened name \"Jedit Ojanen\", and both refer to this creature.",
+    "missing": [
+      "jedit",
+      "ojanen"
+    ],
+    "extra": []
   }
 }

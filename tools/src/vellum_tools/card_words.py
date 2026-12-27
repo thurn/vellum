@@ -51,6 +51,11 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # A permanent that "didn't have a <kind> counter" "had no <kind> counters" on it.
+    (
+        r"\bdidn't have (?:(?:a|an|any) )?(?=[^.,]*\bcounters?\b)",
+        "had no ",
+    ),
     # "You attacked with N or more creatures" and "N or more creatures you controlled attacked"
     # count the same declared attackers.
     (

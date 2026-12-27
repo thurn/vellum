@@ -11707,5 +11707,41 @@
     "card": "Cloud Key",
     "scenario": "generated 6: cast a nonmatching spell on the battlefield",
     "gap": "Cloud Key starts on the battlefield, where XMage still asks for its as-enters card type, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dust Elemental",
+    "scenario": "generated 4: cast from hand with filter partners",
+    "gap": "XMage's ReturnToHandChosenControlledPermanentEffect asks which creatures to return as a TARGET prompt that the exporter does not script, so it stops with \"Missing TARGET def\". Forge plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Firefright Mage",
+    "scenario": "generated 10: activate ability 0 on the battlefield with blockers for a blocking restriction",
+    "gap": "Forge's script tries to pick Wind Drake from a prompt that only lists Firefright Mage (22), so the exporter fails to match the activation's discard or target choice. XMage plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaper Parasite",
+    "scenario": "generated 11: cast back face and turn face up and on to the next upkeep from hand",
+    "gap": "XMage implements +2/-2 or -2/+2 with player.chooseUse (a yes/no question) rather than a two-branch choice, while the exporter sends vellum:branch:1, so XMage reports an unused choice. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaper Parasite",
+    "scenario": "generated 17: cast back face and turn face up from hand with a large creature against -2 toughness",
+    "gap": "XMage implements +2/-2 or -2/+2 with player.chooseUse (a yes/no question) rather than a two-branch choice, while the exporter sends vellum:branch:0, so XMage reports an unused choice. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaper Parasite",
+    "scenario": "generated 18: cast back face and turn face up from hand with a large creature against -2 toughness",
+    "gap": "XMage implements +2/-2 or -2/+2 with player.chooseUse (a yes/no question) rather than a two-branch choice, while the exporter sends vellum:branch:0 and XMage defaults to +2/-2 (power 4 instead of 0). Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shaper Parasite",
+    "scenario": "generated 21: cast back face and turn face up and on to the next upkeep from hand with a large creature against -2 toughness",
+    "gap": "XMage implements +2/-2 or -2/+2 with player.chooseUse (a yes/no question) rather than a two-branch choice, while the exporter sends vellum:branch:0, so XMage reports an unused choice. Forge plays it."
   }
 ]
