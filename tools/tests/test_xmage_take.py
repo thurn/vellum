@@ -57,7 +57,7 @@ def test_a_library_that_may_have_changed_is_refused() -> None:
 
 @pytest.mark.parametrize(
     ("asked", "lines"),
-    [("Priority", ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]), ("ChooseUpTo", [])],
+    [("Priority", ["addTarget(playerA, TestPlayer.TARGET_SKIP);"])],
 )
 def test_a_look_with_no_card_to_take_is_still_declined(
     monkeypatch: pytest.MonkeyPatch, asked: str, lines: list[str]

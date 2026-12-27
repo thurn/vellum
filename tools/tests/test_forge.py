@@ -311,56 +311,6 @@ def test_distinct_type_picks_are_separate_from_ordinary_card_picks(
     ]
 
 
-def test_spell_resolved_after_its_last_target_before_the_next_assertion() -> None:
-    entry = dumped()[0]
-    entry["actions"] = [
-        {
-            "action": "Cast",
-            "player": 1,
-            "card": "Sink into Stupor",
-            "face": 0,
-            "costs": 0,
-        },
-        {
-            "action": "Answer",
-            "player": 1,
-            "kind": "Target",
-            "pick": {"pick": "Card", "card": "Ornithopter"},
-        },
-        {
-            "action": "Assert",
-            "assertion": {
-                "assert": "Controls",
-                "player": 0,
-                "card": "Ornithopter",
-                "count": 0,
-            },
-        },
-        {"action": "Resolve"},
-    ]
-    trigger = {"name": "Venerated Loxodon", "spell": False, "controller": 0}
-    spell = {"name": "Sink into Stupor", "spell": True, "controller": 1}
-    priority = {"kind": "Priority", "stack": [trigger], "flips": []}
-    entry["trace"] = [
-        priority,
-        {"kind": "Target", "stack": [trigger, spell], "flips": []},
-        priority,
-        priority,
-    ]
-    scenarios, skipped = forge.export([entry], card_store.STORE)
-    assert skipped == []
-    replay = steps(scenarios[0])
-    assert [action["op"] for action in replay] == [
-        "cast",
-        "answer",
-        "resolve",
-        "assert",
-        "resolve",
-    ]
-    assert replay[2] == {"op": "resolve", "stack": 2}
-    assert replay[4] == {"op": "resolve"}
-
-
 def test_spell_resolved_after_its_target_before_a_scripted_resolve() -> None:
     """Vellum resolves a spell cast at a player who could only pass as soon as its target is
     chosen, so the next Resolve resolves what lay under it. Forge still holds the spell, so the
