@@ -239,13 +239,15 @@ programs = ["target/dump"]"#;
     let (world, _, _, builds, compiler) = workspace(&text.replace(both, &core));
     let tree = TreeId::new("tree-01").unwrap();
     let other = tree.clone();
-    *compiler.while_queued.lock().unwrap() = Some(overlap(&builds, &compiler, move |builds| {
+    let (queued, join) = overlap(&builds, &compiler, move |builds| {
         builds.ensure(&other, "dump", &[]);
-    }));
+    });
+    *compiler.while_queued.lock().unwrap() = Some(queued);
     builds.ensure(&tree, "player", &[]);
     for bin in ["player", "dump"] {
         builds.ensure(&tree, bin, &[]);
     }
+    join();
     assert_eq!(built(&compiler), [["player", "dump"]]);
     let ask = |bins: &[&str]| {
         for bin in bins {
@@ -262,15 +264,20 @@ programs = ["target/dump"]"#;
     assert_eq!(ask(&["player", "dump"]), ["player"]);
 }
 
+type Overlap = (Box<dyn FnOnce() + Send>, Box<dyn FnOnce()>);
+
 /// Runs `work` on a thread of its own, and returns once it waits for the running build or has
-/// started one itself.
+/// started one itself. Call the returned joiner before another edit or overlapping request so
+/// the previous thread cannot still be counted in `builds.waiting()`.
 fn overlap(
     builds: &Arc<BuildManager>,
     compiler: &Arc<DisjointLauncher>,
     work: impl FnOnce(&BuildManager) + Send + 'static,
-) -> Box<dyn FnOnce() + Send> {
+) -> Overlap {
     let (builds, compiler) = (Arc::clone(builds), Arc::clone(compiler));
-    Box::new(move || {
+    let (send, recv) = std::sync::mpsc::channel();
+    let queued = Box::new(move || {
+        assert_eq!(builds.waiting(), (0, 0));
         let manager = Arc::clone(&builds);
         let asking = std::thread::spawn(move || work(&manager));
         while builds.waiting() == (0, 0)
@@ -279,7 +286,14 @@ fn overlap(
         {
             std::thread::yield_now();
         }
-    })
+        let _ = send.send(asking);
+    });
+    let join = Box::new(move || {
+        if let Ok(asking) = recv.recv() {
+            asking.join().unwrap();
+        }
+    });
+    (queued, join)
 }
 
 /// What a command that needs `bin` would run.
@@ -308,13 +322,14 @@ fn built(compiler: &DisjointLauncher) -> Vec<Vec<String>> {
 fn a_program_asked_for_while_its_sibling_waits_for_cores_is_built_with_it() {
     let (world, _, _, builds, compiler) = workspace(&manifest());
     let tree = TreeId::new("tree-01").unwrap();
-    let ask = |queued: Box<dyn FnOnce() + Send>, first: &str| {
+    let ask = |(queued, join): Overlap, first: &str| {
         *compiler.while_queued.lock().unwrap() = Some(queued);
         builds.ensure(&tree, first, &[]);
         // Joins the sibling's request, whichever build answered it.
         for bin in ["player", "dump", "player"] {
             builds.ensure(&tree, bin, &[]);
         }
+        join();
         built(&compiler)
     };
     let request = |bin: &'static str| {
@@ -347,12 +362,14 @@ fn programs_with_other_features_are_built_apart_and_once() {
     let (world, _, _, builds, compiler) = workspace(&text);
     let tree = TreeId::new("tree-01").unwrap();
     let other = tree.clone();
-    *compiler.while_queued.lock().unwrap() = Some(overlap(&builds, &compiler, move |builds| {
+    let (queued, join) = overlap(&builds, &compiler, move |builds| {
         builds.ensure(&other, "dump", &[]);
-    }));
+    });
+    *compiler.while_queued.lock().unwrap() = Some(queued);
     for bin in ["player", "dump", "player", "dump"] {
         builds.ensure(&tree, bin, &[]);
     }
+    join();
     let mut calls = built(&compiler);
     calls.sort();
     assert_eq!(calls, [["dump"], ["player"]]);
