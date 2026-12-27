@@ -435,6 +435,24 @@ pub const fn cast_copies_free_if_able(player: Players, cards: Objects) -> Effect
     }
 }
 
+/// [`Effect::MayCastUpTo`] with [`CastBudget::if_able`] for a single card: "[player] casts [card]
+/// without paying its mana cost if able". There is no option to decline when the card can be cast;
+/// if it cannot be cast, it stays in its zone.
+/// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)). Omen Machine.
+pub const fn cast_free_if_able(player: Players, card: Objects) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards: card,
+        terms: &CastTerms::FREE,
+        max: CastBudget {
+            spells: 1,
+            total_mana_value: None,
+            copy: false,
+            if_able: true,
+        },
+    }
+}
+
 /// [`Taken::RevealMayCastFreeAtMost`]: "[player] reveals the top [look] cards of their library.
 /// You may cast a spell with mana value [bound] or less from among them without paying its
 /// mana cost. Put the rest [rest]". Sunbird's

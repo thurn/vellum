@@ -12348,5 +12348,22 @@
       "otherwise",
       "plu"
     ]
+  },
+  "Omen Machine": {
+    "reason": "wording",
+    "note": "The renderer says \"exile the top card of that player's library\" and \"return it to the battlefield under that player's control\" instead of \"that player exiles the top card of their library\" and \"the player puts it onto the battlefield\", which performs the same exile and puts the land onto the battlefield under that player's control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Psychic Surgery": {
+    "reason": "wording",
+    "note": "The renderer says \"that player's library\" instead of \"that library\", naming the same opponent's library that was just shuffled.",
+    "diff": [
+      "Psychic Surgery: whenever an opponent shuffles their library , you may look at the top two cards of that {+player's+} library . you may exile one of those cards . then put the rest on top of that library in any order ."
+    ]
   }
 }

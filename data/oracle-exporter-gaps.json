@@ -11301,5 +11301,17 @@
     "card": "Doubling Chant",
     "scenario": "two creatures with one name find two different cards",
     "gap": "Forge searches once for all the cards. The script answers one search for each creature, so Forge has finished the spell before the script's search answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Psychic Surgery",
+    "scenario": "generated 11: shuffle their library on the battlefield",
+    "gap": "After an opponent shuffles their library, XMage prompts to choose from the top two cards in a different order than the script supplies, so the script reports Missing CHOICE def for PlayerA."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Surgery",
+    "scenario": "generated 11: shuffle their library on the battlefield",
+    "gap": "Forge's shuffle puts different cards on top of the opponent's library than Vellum's deterministic shuffle, so the script's Counterspell pick is not among the top two cards shown by Forge."
   }
 ]

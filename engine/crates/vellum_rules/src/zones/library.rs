@@ -442,7 +442,17 @@ pub fn dig<L: Layout>(
         }
     }
     let bottom_arrange = bottom_arrange(take, top_count, arrange);
-    let top_arrange = if matches!(take, Taken::None) {
+    let top_arrange = if matches!(take, Taken::None)
+        || matches!(
+            (take, rest),
+            (
+                Taken::Choose(&Choose {
+                    to: PutTo::Exile,
+                    ..
+                }),
+                LibraryRest::Top,
+            )
+        ) {
         Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top)
     } else {
         arrange

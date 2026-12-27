@@ -14,7 +14,8 @@ use super::Governed;
 /// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
 /// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
-/// and bit 33 is being dealt damage as though its source had infect.
+/// bit 33 is being dealt damage as though its source had infect, bit 34 is playing with your hand
+/// revealed, and bit 35 is being unable to draw cards.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -222,6 +223,10 @@ impl PlayerRules {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     pub const HAND_REVEALED: PlayerRules = PlayerRules(1 << 34);
+
+    /// "Players can't draw cards": no draw can happen, and a draw that can't happen can't be
+    /// replaced either (see CR 614.17c).
+    pub const CANT_DRAW_CARDS: PlayerRules = PlayerRules(1 << 35);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

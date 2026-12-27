@@ -297,6 +297,10 @@ impl Ctx {
                 effect,
                 Effect::Tap(_)
                     | Effect::ExchangeControl(..)
+                    | Effect::Dig {
+                        player: Players::You,
+                        ..
+                    }
                     | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
                     | Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { .. })
             );

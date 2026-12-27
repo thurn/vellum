@@ -23,6 +23,10 @@ impl CastBudget {
     /// The casts to count on: [`CastBudget::spells`], or two where "cast the copies if able"
     /// states no number, as of the two cards Spelltwine copies.
     pub const fn expected(self) -> u8 {
-        if self.if_able { 2 } else { self.spells }
+        if self.if_able && self.spells == u8::MAX {
+            2
+        } else {
+            self.spells
+        }
     }
 }

@@ -194,6 +194,24 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         // "Look at the top three cards of target player's library, then put them back in any
         // order" (Architects of Will).
         (Taken::None, LibraryRest::Top) if *top == 0 && !*top_optional => Ok(()),
+        // "Look at the top two cards of that library. You may exile one of those cards. Then put
+        // the rest on top of that library in any order." (Psychic Surgery)
+        (
+            Taken::Choose(Choose {
+                count: 1,
+                up_to: true,
+                to: PutTo::Exile,
+                ..
+            }),
+            LibraryRest::Top,
+        ) if *top == 0
+            && matches!(
+                library,
+                Some(crate::Players::ThatPlayer | crate::Players::Target(_))
+            ) =>
+        {
+            Ok(())
+        }
         _ if library.is_some()
             && !matches!(
                 (take, rest),

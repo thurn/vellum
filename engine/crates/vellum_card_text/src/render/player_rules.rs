@@ -82,6 +82,16 @@ impl Ctx {
                 "all damage is dealt to {who} as though its source had infect"
             ));
         }
+        if changes.contains(PlayerRules::CANT_DRAW_CARDS) {
+            let who = if players == Players::EachOpponent {
+                "your opponents".to_owned()
+            } else if players == Players::EachPlayer {
+                "players".to_owned()
+            } else {
+                self.player(players)
+            };
+            clauses.push(format!("{who} can't draw cards"));
+        }
         if changes.contains(PlayerRules::ONE_DRAW_EACH_TURN) {
             clauses.push(self.stated(players, ("can't", "can't"), |_| {
                 "draw more than one card each turn".to_owned()

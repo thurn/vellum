@@ -203,6 +203,29 @@ impl Ctx {
             });
             return vec![looks, puts];
         }
+        if let (
+            Taken::Choose(&Choose {
+                filter: Filter::Any,
+                count: 1,
+                up_to: true,
+                to: PutTo::Exile,
+                different: None,
+            }),
+            Some(&owner),
+        ) = (take, library)
+            && top == 0
+            && rest == LibraryRest::Top
+        {
+            let looks = self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(owner, look))
+            });
+            self.may = true;
+            return vec![
+                looks,
+                "you may exile one of those cards".to_owned(),
+                "then put the rest on top of that library in any order".to_owned(),
+            ];
+        }
         let takes = match take {
             Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
             Taken::FaceDown(n) => return self.dig_face_down(player, None, look, n, rest),

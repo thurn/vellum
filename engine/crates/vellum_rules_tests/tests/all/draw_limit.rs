@@ -69,12 +69,33 @@ static MAY_DRAW: CardDef = card(
         .abilities(&[Ability::spell().effect(&may(you(), &draw(you(), 1)))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &LIMIT, &TOLL, &DRAW_ONE, &DRAW_THREE, &MAY_DRAW]);
+/// "Players can't draw cards."
+static NO_DRAW: CardDef = card(
+    "Test No Draw",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::Player(PlayerRules::CANT_DRAW_CARDS),
+            when: When::AsUsual,
+        })])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &LIMIT,
+    &NO_DRAW,
+    &TOLL,
+    &DRAW_ONE,
+    &DRAW_THREE,
+    &MAY_DRAW,
+]);
 
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Draw Limit"),
+    (1, "Test No Draw"),
     (1, "Test Draw Toll"),
     (4, "Test Draw One"),
     (4, "Test Draw Three"),
@@ -218,4 +239,35 @@ fn the_rule_ends_when_its_permanent_leaves() {
         g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
         4
     );
+}
+
+#[test]
+fn cant_draw_cards_blocks_draws_and_replacements_until_it_leaves() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let no_draw = g.give(them, "Test No Draw", Zone::Battlefield);
+    g.give(them, "Test Draw Toll", Zone::Battlefield);
+
+    // No draw happens and no draw replacement fires (CR 614.17c).
+    let library = g.s.library(me).len();
+    assert!(cast_from_library(&mut g, me, "Test Draw Three").is_empty());
+    assert_eq!(g.s.library(me).len(), library - 1, "only the spell left it");
+    assert_eq!(g.s.player(them).life(), 20);
+    assert_eq!(
+        g.s.counted(&g.t, Count::CardsDrawn, vellum_card::Span::ThisTurn, me),
+        0
+    );
+
+    // "You may draw" is not offered while no draw can happen.
+    let spell = g.give(me, "Test May Draw", Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert!(g.s.stack().is_empty());
+    assert_ne!(g.current().prompt.purpose, Purpose::MayDraw);
+
+    // Once the permanent leaves, draws happen again.
+    leaves(&mut g, no_draw);
+    assert!(cast_from_library(&mut g, me, "Test Draw One").is_empty());
+    assert_eq!(g.s.player(them).life(), 21);
+    assert_eq!(g.s.check_invariants(&g.t), Ok(()));
 }

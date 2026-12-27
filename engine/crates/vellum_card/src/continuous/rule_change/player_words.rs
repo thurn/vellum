@@ -8,12 +8,19 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
     if changes == PlayerRules::ONE_DRAW_EACH_TURN {
         return "unable to draw more than one card each turn".to_owned();
     }
+    if changes == PlayerRules::CANT_DRAW_CARDS {
+        return "unable to draw cards".to_owned();
+    }
     let mut rules = Vec::new();
     for (rule, words) in [
         (PlayerRules::NO_MAXIMUM_HAND_SIZE, "no maximum hand size"),
         (
             PlayerRules::ONE_DRAW_EACH_TURN,
             "a limit of one draw each turn",
+        ),
+        (
+            PlayerRules::CANT_DRAW_CARDS,
+            "a prohibition on drawing cards",
         ),
         (
             PlayerRules::LIFE_CANT_CHANGE,

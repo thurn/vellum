@@ -194,6 +194,23 @@ impl Ctx {
             });
             return vec![copy, cast];
         }
+        // "The player casts it without paying its mana cost if able."
+        if most.if_able {
+            let cast = self.clause(player, ("cast", "casts"), |c| {
+                let what = if cards == Objects::Those && most.spells == 1 {
+                    "it".to_owned()
+                } else {
+                    c.objects(cards)
+                };
+                let free = if terms.free {
+                    " without paying its mana cost"
+                } else {
+                    ""
+                };
+                format!("{what}{free} if able")
+            });
+            return vec![cast];
+        }
         if let Some(clauses) = self
             .cast_two_targets(player, cards, terms, most)
             .or_else(|| self.cast_one_of_each_graveyard(player, cards, terms))
