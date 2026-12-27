@@ -43,7 +43,9 @@ pub mod scenarios {
     /// The Enforcers attack and are blocked by a 2/2, which kills them unless they strike
     /// first, and whose controller loses life only if they trample.
     const fn blocked(scenario: Scenario) -> Scenario {
-        scenario.battlefield(P0, &[ENFORCERS]).battlefield(P1, &[BEARS])
+        scenario
+            .battlefield(P0, &[ENFORCERS])
+            .battlefield(P1, &[BEARS])
     }
 
     pub const SCENARIOS: &[Scenario] = &[

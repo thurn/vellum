@@ -23,10 +23,12 @@ const CONTROLS_THE_TOUGHEST: Condition = Condition::All(&[
 const YOURS: Objects = permanents(Filter::All(&[creature(), Filter::Whose(&Players::You)]));
 
 pub static CARD: CardDef = Printed::AbzanBeastmaster
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-        // Not an intervening "if" (CR 603.4: the "if" does not follow the trigger event), so the
-        // creatures are compared only as the ability resolves.
-        .effect(&if_then(CONTROLS_THE_TOUGHEST, &draw(you(), 1)))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            // Not an intervening "if" (CR 603.4: the "if" does not follow the trigger event), so the
+            // creatures are compared only as the ability resolves.
+            .effect(&if_then(CONTROLS_THE_TOUGHEST, &draw(you(), 1))),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
