@@ -178,7 +178,11 @@ impl Ledger {
         None
     }
 
-    fn non_core_blocker(&self, waiter: &Waiter, trees: &BTreeSet<TreeId>) -> Option<Blocker> {
+    pub(super) fn non_core_blocker(
+        &self,
+        waiter: &Waiter,
+        trees: &BTreeSet<TreeId>,
+    ) -> Option<Blocker> {
         if self.draining && waiter.request.class == Class::Idle {
             return Some(Blocker::IdlePolicy);
         }
@@ -296,16 +300,29 @@ impl Ledger {
     /// such grants as shared cores, and at least one, are held at once, so the machine is
     /// oversubscribed by no more than that.
     fn starts_past_pool(&self, waiter: &Waiter, now: Timestamp) -> bool {
-        let most = (self.limits.cores / 4).max(1);
         waiter.request.class == Class::Land
             && waiter.request.reserve.is_none()
             && self.want_of(waiter) == 1
             && now.seconds_since(waiter.since) >= PAST_POOL_SECONDS
-            && self.held.values().map(|h| h.past_pool).sum::<u32>() < most
+            && self.past_pool(Class::Land) < self.most_past_pool()
+    }
+
+    /// The cores past the shared ones that grants of `class` hold.
+    pub(super) fn past_pool(&self, class: Class) -> u32 {
+        self.held
+            .values()
+            .filter(|h| h.class == class)
+            .map(|h| h.past_pool)
+            .sum()
+    }
+
+    /// The most cores past the shared ones that grants of one class may hold at once.
+    pub(super) fn most_past_pool(&self) -> u32 {
+        (self.limits.cores / 4).max(1)
     }
 
     /// Grants `waiter` one core that the shared cores do not count.
-    fn hold_past_pool(&mut self, waiter: Waiter, now: Timestamp) -> Grant {
+    pub(super) fn hold_past_pool(&mut self, waiter: Waiter, now: Timestamp) -> Grant {
         let grant = self.hold(waiter, 1, 0, 0, now);
         if let Some(held) = self.held.get_mut(&grant.id) {
             held.past_pool = 1;

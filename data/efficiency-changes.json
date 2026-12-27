@@ -4735,5 +4735,10 @@
     "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A tip round's check that finds every reserved and shared core granted starts on one core after 2 or 10 seconds while the CPU has an idle core. Cygnus's rounds waited 652 minutes for cores in the day to 10:30 AM Pacific on December 27, 2026, while its commands used 9.2 of 16 cores.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

@@ -1,12 +1,16 @@
 //! Families are listed and run on threads of their own, so the products they need build at
 //! once, in the landing gate as outside it.
 
+use std::collections::BTreeMap;
 use std::sync::Condvar;
 use std::time::Duration;
 
-use ignite_core::traits::{BuildFor, BuildResult, Builds};
+use ignite_core::capacity::Floor;
+use ignite_core::time::Timestamp;
+use ignite_core::traits::{BuildFor, BuildResult, Builds, Reserve};
 
 use super::*;
+use crate::sched::{GrantRequest, Ledger, Limits, PAST_POOL_SECONDS, RECLAIM_SECONDS};
 
 /// How long a build waits for the others before it gives up. It only ends a test that would
 /// otherwise hang: a runner that asks for products one at a time never lets them meet.
@@ -393,4 +397,145 @@ fn a_tip_rounds_listing_lets_the_builds_of_what_it_reads_go_first() {
         let first = *builds.listed_first.lock().unwrap();
         assert_eq!(first, Some(listings), "{class:?}, {second}");
     }
+}
+
+/// Cygnus's limits: 8 shared cores with floors of 2 for `tip` and 4 for `batch`, 6 cores kept
+/// for tip rounds and 2 for express landings.
+fn small_machine() -> Ledger {
+    let mut ledger = Ledger::new(Limits {
+        cores: 8,
+        reserved: 8,
+        tip_build: 6,
+        floor: Floor { batch: 4, tip: 2 },
+        one_session: false,
+        resources: BTreeMap::from([("guest".to_owned(), 1)]),
+    });
+    // The round's first checks hold its reserve, and a landing and a batch command that keep
+    // their size hold the shared cores.
+    for requests in [
+        [round_check(5), round_check(1)],
+        [cores_for(Class::Land, 4), cores_for(Class::Batch, 4)],
+    ] {
+        let asked = requests.map(|request| {
+            let cores = request.cores;
+            (ledger.enqueue(request, seconds(0.0)), cores)
+        });
+        let mut started = starts(&mut ledger, 0.0);
+        started.sort_unstable();
+        assert_eq!(started, asked);
+    }
+    ledger
+}
+
+fn seconds(after: f64) -> Timestamp {
+    Timestamp::from_millis(1_800_000_000_000).plus_seconds(after)
+}
+
+fn cores_for(class: Class, cores: u32) -> GrantRequest {
+    GrantRequest {
+        class,
+        cores,
+        resources: Vec::new(),
+        memory_mb: None,
+        shrinks: false,
+        grows: false,
+        cores_file: None,
+        reserve: None,
+        priority_ticket: None,
+        urgency: None,
+        run: false,
+        beside: None,
+    }
+}
+
+fn round_check(cores: u32) -> GrantRequest {
+    GrantRequest {
+        reserve: Some(Reserve::TipRound),
+        ..cores_for(Class::Tip, cores)
+    }
+}
+
+fn growing_check(cores: u32) -> GrantRequest {
+    GrantRequest {
+        grows: true,
+        cores_file: Some("cores".into()),
+        ..round_check(cores)
+    }
+}
+
+fn starts(ledger: &mut Ledger, after: f64) -> Vec<(u64, u32)> {
+    let step = ledger.step(seconds(after));
+    step.granted.iter().map(|g| (g.id, g.cores)).collect()
+}
+
+/// On December 27, 2026 cygnus's tip rounds had waited 652 minutes in a day for cores that
+/// grants held and left partly idle. A check now starts on one core after a short wait instead
+/// of waiting for one of those grants to end, and grows once cores are free.
+#[test]
+fn a_rounds_check_starts_beside_full_grants_that_leave_the_cpu_idle() {
+    let mut ledger = small_machine();
+    ledger.observe(Some(0.6), None);
+    let growing = ledger.enqueue(growing_check(5), seconds(1.0));
+    let fixed = ledger.enqueue(round_check(5), seconds(1.0));
+    assert_eq!(starts(&mut ledger, 1.0), []);
+    assert_eq!(starts(&mut ledger, 1.0 + PAST_POOL_SECONDS), [(growing, 1)]);
+    // It keeps its thread count, so it waits longer for a start on several cores.
+    assert_eq!(starts(&mut ledger, 0.9 + RECLAIM_SECONDS), []);
+    assert_eq!(starts(&mut ledger, 1.0 + RECLAIM_SECONDS), [(fixed, 1)]);
+    // Two at a time for 8 shared cores.
+    let third = ledger.enqueue(round_check(1), seconds(12.0));
+    assert_eq!(starts(&mut ledger, 60.0), []);
+    ledger.release(fixed);
+    assert_eq!(starts(&mut ledger, 61.0), [(third, 1)]);
+    // The round's five-core command ends.
+    ledger.release(1);
+    assert_eq!(ledger.step(seconds(62.0)).resized, [(growing, 5)]);
+}
+
+/// The round's extra starts need a CPU reading that shows an idle core for each of them.
+#[test]
+fn a_rounds_check_waits_while_the_cpu_is_busy() {
+    let mut ledger = small_machine();
+    let first = ledger.enqueue(round_check(1), seconds(1.0));
+    let second = ledger.enqueue(round_check(1), seconds(1.0));
+    assert_eq!(starts(&mut ledger, 10.0), [], "before any reading");
+    ledger.observe(Some(1.0), None);
+    assert_eq!(starts(&mut ledger, 11.0), []);
+    ledger.observe(Some(0.9), None);
+    assert_eq!(starts(&mut ledger, 12.0), [(first, 1)]);
+    ledger.observe(Some(0.9), None);
+    assert_eq!(starts(&mut ledger, 13.0), [(second, 1)]);
+}
+
+/// A landing's one-core step starts past the pool while the round holds all of its own such
+/// starts, and a landing takes the next shared cores that come free.
+#[test]
+fn a_rounds_extra_starts_take_nothing_from_landings() {
+    let mut ledger = small_machine();
+    ledger.observe(Some(0.6), None);
+    let checks = [1, 1].map(|cores| ledger.enqueue(round_check(cores), seconds(1.0)));
+    assert_eq!(starts(&mut ledger, 3.0), checks.map(|id| (id, 1)));
+    let steps = [1, 1].map(|cores| ledger.enqueue(cores_for(Class::Land, cores), seconds(4.0)));
+    let landing = ledger.enqueue(cores_for(Class::Land, 4), seconds(4.0));
+    assert_eq!(starts(&mut ledger, 6.0), steps.map(|id| (id, 1)));
+    // The batch command ends. The two starts past the pool leave all four cores to the landing.
+    ledger.release(4);
+    assert_eq!(starts(&mut ledger, 7.0), [(landing, 4)]);
+}
+
+/// Two checks that need the machine's one guest do not both start past the pool.
+#[test]
+fn a_rounds_extra_starts_keep_resources_to_their_capacity() {
+    let mut ledger = small_machine();
+    ledger.observe(Some(0.6), None);
+    let guest = GrantRequest {
+        resources: vec!["guest".to_owned()],
+        ..round_check(1)
+    };
+    let first = ledger.enqueue(guest.clone(), seconds(1.0));
+    let second = ledger.enqueue(guest, seconds(1.0));
+    assert_eq!(starts(&mut ledger, 3.0), [(first, 1)]);
+    assert_eq!(starts(&mut ledger, 4.0), []);
+    ledger.release(first);
+    assert_eq!(starts(&mut ledger, 5.0), [(second, 1)]);
 }

@@ -87,8 +87,9 @@ struct Held {
     lent: u32,
     /// Of `cores`, those borrowed by an agent or landing from idle tip and express reserves.
     agent_lent: u32,
-    /// Of `cores`, those a small landing step started on past the shared cores
-    /// ([`Ledger::starts_past_pool`]), which they do not count.
+    /// Of `cores`, those a small landing step or a tip round's check started on past the shared
+    /// cores ([`Ledger::starts_past_pool`], [`Ledger::round_starts_past_pool`]), which they do
+    /// not count.
     past_pool: u32,
     /// The reserve the request was made for. A `Reserve::TipBuild` grant is scheduled ahead of
     /// every class ([`Held::rank`]) and never gives cores back for another request.

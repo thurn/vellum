@@ -55,7 +55,9 @@
 //!   requests with `Reserve::TipBuild`, its build checks, first, then requests with
 //!   `Reserve::TipRound`, its other builds and checks, then overdue platform sweeps
 //!   (`Reserve::Sweep`) on one core each. A check of the round that finds the reserve full takes
-//!   the next free shared core before every class (`ledger/order.rs`). Agents borrow idle tip and express cores
+//!   the next free shared core before every class (`ledger/order.rs`), and
+//!   starts without one after a short wait while the CPU has an idle core, at most one such
+//!   grant for every four shared cores. Agents borrow idle tip and express cores
 //!   until an owner asks. A landing with no cores may borrow one the same way.
 //!   Owners still start on their reserve immediately. Reserve cores no request waits for go to
 //!   the running owners that hold fewer than they asked for, until another request wants them.

@@ -2256,6 +2256,14 @@ Rules for cores:
     builds give a core back for it. It gets one core that way and grows in its
     own class. While no landing holds a core, the first free one is left for a
     waiting landing.
+  - One that finds no shared core free either starts on one core without it, if
+    the machine's CPU has an idle core at the last reading. A check that wants
+    one core or can use more as it grows first waits 2 seconds, and any other 10
+    seconds, because it keeps the thread count it starts with. At most one such
+    grant for every four shared cores, and at least one, is held at a time,
+    apart from those of landings. In the 24 hours to 10:30 AM Pacific on
+    December 27, 2026, cygnus's rounds waited 652 minutes while grants held its
+    shared cores, and its commands used 9.2 of its 16 cores during those waits.
   - A scheduled sweep on the reserve (`Reserve::Sweep`) starts on one core of
     what the round leaves and grows into idle ones, which the round's next
     request takes back. Sweeps used to ask as the round's own commands did, for

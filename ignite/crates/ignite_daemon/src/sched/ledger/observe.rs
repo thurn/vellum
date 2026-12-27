@@ -49,6 +49,13 @@ impl Ledger {
         }
     }
 
+    /// The whole cores no process used at the last reading, or 0 before the first.
+    pub(super) fn idle_cpu_cores(&self) -> u32 {
+        self.cpu_percent.map_or(0, |busy| {
+            self.limits.machine_cores() * 100_u32.saturating_sub(busy) / 100
+        })
+    }
+
     /// Records that grant `id`'s command and every process it started have used `cpu_s`
     /// seconds of CPU so far, read at `now`. Unknown IDs are ignored: the grant was released
     /// while its use was read.

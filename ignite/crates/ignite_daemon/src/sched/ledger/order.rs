@@ -31,7 +31,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::Reserve;
 
 use super::super::{Grant, GrantRequest, Urgency};
-use super::{Held, Ledger, Waiter};
+use super::{Held, Ledger, PAST_POOL_SECONDS, RECLAIM_SECONDS, Waiter};
 
 /// How long a request waits before it goes ahead of every request of its class that has waited
 /// less, and before a shrinking grant of its class gives cores back for it whatever its size.
@@ -61,6 +61,8 @@ impl Ledger {
     /// Gives one shared core each to the tip round's requests (`Reserve::TipRound`) that found
     /// none of the reserve free, before any class is served. Leaves a core for the first landing
     /// while no landing holds one, and starts nothing while the machine is `pressed` for memory.
+    /// A request that finds no shared core either may start past them
+    /// ([`Ledger::round_starts_past_pool`]).
     /// Returns the grants, and whether a request that could run is
     /// left without a core, for which lower classes' shrinking grants give theirs back.
     pub(super) fn start_round(
@@ -89,7 +91,7 @@ impl Ledger {
             from_reserve,
             &mut Vec::new(),
         );
-        let grants = picked
+        let mut grants: Vec<Grant> = picked
             .into_iter()
             .map(|id| {
                 *free -= 1;
@@ -97,7 +99,46 @@ impl Ledger {
                 self.hold(waiter, 1, 0, 0, now)
             })
             .collect();
-        (grants, !left.is_empty())
+        let mut idle = self.idle_cpu_cores();
+        let mut waits = false;
+        for id in left {
+            let index = super::index_of(&self.waiting, id);
+            let waiter = &self.waiting[index];
+            // An earlier start in this step may have taken the memory or resource it needs.
+            if self.non_core_blocker(waiter, &BTreeSet::new()).is_some() {
+                continue;
+            }
+            if idle == 0 || !self.round_starts_past_pool(waiter, now) {
+                waits = true;
+                continue;
+            }
+            idle -= 1;
+            let waiter = self.waiting.remove(index);
+            grants.push(self.hold_past_pool(waiter, now));
+        }
+        (grants, waits)
+    }
+
+    /// Whether `waiter`, a check of a tip round, has waited long enough to start on one core
+    /// that the shared cores do not count. At most a quarter as many such grants as shared
+    /// cores, and at least one, are held at once. They are counted apart from the landings'
+    /// ([`Ledger::starts_past_pool`]), so a round never takes a landing's place.
+    ///
+    /// On December 27, 2026 cygnus's rounds had waited 652 minutes for cores in 24 hours, while
+    /// grants held all 8 of its shared cores. Its commands used 9.2 of its 16 cores on average
+    /// during those waits.
+    ///
+    /// A command that wants one core, or rereads its cores file and so uses what it grows to,
+    /// waits [`PAST_POOL_SECONDS`]. Any other keeps the thread count it starts with, so it waits
+    /// [`RECLAIM_SECONDS`] for the reserve, which could start it on more than one core.
+    fn round_starts_past_pool(&self, waiter: &Waiter, now: Timestamp) -> bool {
+        let wait = if waiter.request.grows || self.want_of(waiter) == 1 {
+            PAST_POOL_SECONDS
+        } else {
+            RECLAIM_SECONDS
+        };
+        now.seconds_since(waiter.since) >= wait
+            && self.past_pool(Class::Tip) < self.most_past_pool()
     }
 
     fn serve_before(&self, a: &Waiter, b: &Waiter, now: Timestamp) -> Ordering {
