@@ -84,6 +84,20 @@
   animation: c-shimmer 1.4s var(--ease-in-out) infinite;
 }
 
+.c-nav-error {
+  position: sticky;
+  top: var(--c-header-height);
+  z-index: 9;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  text-align: center;
+}
+
+.c-nav-error a {
+  text-decoration: underline;
+}
+
 .c-progress-bar {
   position: fixed;
   top: 0;

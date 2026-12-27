@@ -1,18 +1,9 @@
-// Cirrus's one script. It makes a server-rendered site feel instant:
-// - navigation fetches the next page (usually already prefetched), swaps the
-//   header and <main> inside a view transition, and keeps scroll positions;
-// - links are prefetched on hover, focus and touch, and cards as they scroll
-//   into view while the browser is idle;
-// - [data-tip] shows a tooltip, [data-hovercard] a card from a <template> and
-//   [data-card] a data card built from JSON, on hover, keyboard focus or a tap;
-// - [data-include] fragments load after the page, replacing a skeleton;
-// - <time> shows a relative time in the viewer's clock;
-// - pages follow the hub's change feed and show a progress bar while they
-//   load or catch up.
-// Without script every page is still complete and every link still works.
+// Cirrus enhances server-rendered links with prefetch, view transitions and live
+// updates. Without script every page is still complete and every link works.
 (() => {
     "use strict";
 
+    const PAGE_TIMEOUT_MS = 15_000;
     const PREFETCH_LIMIT = 300;
     const PREFETCH_TTL_MS = 60_000;
     const HOVER_INTENT_MS = 60;
@@ -48,30 +39,27 @@
 
     const pages = new Map(); // url -> {at, promise}
 
-    function key(url) {
-        const u = new URL(url, location.href);
-        u.hash = "";
-        return u.href;
-    }
-
     function fetchPage(url, fresh = false) {
-        const k = key(url);
+        const page = new URL(url, location.href);
+        page.hash = "";
+        const k = page.href;
         const hit = pages.get(k);
         if (!fresh && hit && performance.now() - hit.at < PREFETCH_TTL_MS) {
             return hit.promise;
         }
+        // A tap can inherit a pending prefetch. Bound the whole read, including
+        // the body, so a stalled request cannot hold navigation and live updates.
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
         const promise = fetch(k, {
             credentials: "same-origin",
+            signal: controller.signal,
             cache: fresh ? "no-store" : "default",
         }).then((r) => {
-            if (
-                !r.ok ||
-                !(r.headers.get("content-type") || "").includes("html")
-            ) {
+            if (!r.ok || !r.headers.get("content-type")?.includes("html"))
                 throw new Error(String(r.status));
-            }
             return r.text();
-        });
+        }).finally(() => clearTimeout(timer));
         promise.catch(() => {
             if (pages.get(k)?.promise === promise) pages.delete(k);
         });
@@ -104,14 +92,9 @@
         hoverTimer = setTimeout(() => prefetch(a), HOVER_INTENT_MS);
     });
     document.addEventListener("pointerout", () => clearTimeout(hoverTimer));
-    document.addEventListener(
-        "touchstart",
-        (e) => prefetch(e.target.closest?.("a")),
-        { passive: true },
-    );
-    document.addEventListener("focusin", (e) =>
-        prefetch(e.target.closest?.("a")),
-    );
+    const prefetchLink = (e) => prefetch(e.target.closest?.("a"));
+    document.addEventListener("touchstart", prefetchLink, { passive: true });
+    document.addEventListener("focusin", prefetchLink);
 
     // Cards in view are prefetched while the browser is idle, two at a time.
     const idle = window.requestIdleCallback || ((f) => setTimeout(f, 200));
@@ -151,9 +134,7 @@
 
     const bar = () => document.querySelector(".c-progress-bar");
 
-    // The bar at the top of the page shows that content is loading. It appears
-    // only when the load takes longer than PROGRESS_DELAY_MS, so a fast load
-    // does not flash it. `startProgress` returns the handle `endProgress` takes.
+    // Delay the bar so fast loads do not flash it.
     function startProgress() {
         return setTimeout(() => {
             bar()?.classList.remove("c-done");
@@ -163,17 +144,12 @@
 
     function endProgress(timer) {
         clearTimeout(timer);
-        if (bar()?.classList.contains("c-loading")) {
-            bar().classList.replace("c-loading", "c-done");
-        }
+        bar()?.classList.replace("c-loading", "c-done");
     }
     let navigation = 0;
     let navigating = false;
 
-    // The home page's last scroll position. A link back to the home page (the
-    // wordmark or a breadcrumb) returns to it, as the Back button does, instead
-    // of opening the page at its top. It is kept in sessionStorage, so it also
-    // outlives a full page load.
+    // Return to the same position even after a full reload of the board.
     const HOME_SCROLL = "cirrus-home-scroll";
     const isHome = (url) => new URL(url, location.href).pathname === rootUrl().pathname;
 
@@ -196,6 +172,7 @@
     addEventListener("pagehide", rememberHomeScroll);
 
     async function navigate(url, { push = true, scroll = null } = {}) {
+        document.querySelector(".c-nav-error")?.remove();
         if (push) rememberHomeScroll();
         if (push && scroll === null && isHome(url) && !new URL(url, location.href).hash)
             scroll = homeScroll();
@@ -215,8 +192,22 @@
                     doc = parse(await fetchPage(url, true));
                 } catch {} // Keep cached navigation available offline.
             }
-        } catch {
-            if (ticket === navigation) location.href = url;
+        } catch (error) {
+            if (ticket !== navigation) return;
+            navigating = false;
+            if (!push || error.name !== "AbortError") {
+                location.href = url;
+                return;
+            }
+            const notice = document.createElement("div");
+            notice.className = "c-nav-error";
+            notice.setAttribute("role", "alert");
+            const retry = document.createElement("a");
+            retry.href = url;
+            retry.textContent = "Try again";
+            notice.append("The page took too long to load. ", retry);
+            main().before(notice);
+            flushChanges();
             return;
         } finally {
             if (ticket === navigation) endProgress(progress);
