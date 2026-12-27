@@ -44,10 +44,20 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         code = assertion_code(assertion, exporter.player, exporter.cards)
     who = exporter.retargeted or exporter.player(p.decider)
     exporter.prepare(who, p)
-    if p.stack and exporter.resolver not in (None, who):
-        # XMage would run this at the priority `who` had before the object resolved.
+    if p.stack and exporter.resolver is not None:
+        resolved_spell = exporter.resolved_spell
+        if exporter.resolver != who and resolved_spell is not None:
+            # Wait for the spell the other player resolved to appear and resolve, even when
+            # the stack held the same counts before it was cast.
+            exporter.emit(
+                f"resolveSpell({exporter.at(p)}, {who}, "
+                f"{java_string(resolved_spell)});"
+            )
+        # XMage would run this at an earlier priority before the object finished resolving
+        # (including when the other player tapped a mana source and reset priority).
         exporter.emit(p.stack_wait(exporter.at(p), who))
     exporter.resolver = None
+    exporter.resolved_spell = None
     exporter.emit(
         f"runCode({java_string(what)}, {exporter.at(p)}, {who}, "
         f"(info, player, game) -> {code});"

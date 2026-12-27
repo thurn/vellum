@@ -165,8 +165,9 @@ class Exporter:
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
         # The other player may have held priority before the copy was made.
         self.retargeted: str | None = None
-        # Who passed for the last object to resolve. The other player also held priority before it.
+        # Who passed for the last object to resolve, and its spell name if it was a spell.
         self.resolver: str | None = None
+        self.resolved_spell: str | None = None
         # The resolving object and kind of the last answer, for XMage's untap shortcut.
         self.last_answer: tuple[str | None, str] = (None, "")
         self.hidden_picks = 0
@@ -312,8 +313,15 @@ class Exporter:
                 flush_look_take(self)
             p.check_simultaneous_emblem_triggers()
             self.act(action, p)
-            if action.get("kind") in ("Mode", "Target") and i + 1 < len(trace):
-                self.resolve_cast_after_choice(p, trace[i + 1])
+            if i + 1 < len(trace):
+                if (
+                    action["action"] == "Answer"
+                    and p.kind != "Priority"
+                    and self.resolver is None
+                ):
+                    self.resolve_cast_after_choice(p, trace[i + 1])
+                elif action["action"] == "Cast":
+                    self.resolve_cast_without_choice(action, p, trace[i + 1])
             kept = action["action"] == "Answer" and p.kept is not None
             if not p.stack or not (kept or action["action"] in ("Assert", "Resolve")):
                 self.retargeted = None
@@ -351,6 +359,7 @@ class Exporter:
             before.kept is None
             and (before.turn, before.step) == (after.turn, after.step)
             and after.kind == "Priority"
+            and after.decider is not None
             and after.stack
             and before.stack[:-1] == after.stack
             and before.spell_on_top() is not None
@@ -358,6 +367,28 @@ class Exporter:
             who = self.player(after.decider)
             name = java_string(cast(str, before.spell_on_top()))
             self.emit(f"resolveSpell({self.at(after)}, {who}, {name});")
+
+    def resolve_cast_without_choice(
+        self, action: Json, before: Position, after: Position
+    ) -> None:
+        """Pass to let a response cast with no choices resolve if Vellum is
+        already back at the underlying stack."""
+        if (
+            (before.turn, before.step) == (after.turn, after.step)
+            and after.kind == "Priority"
+            and after.decider is not None
+            and before.stack
+            and before.stack == after.stack
+        ):
+            who = self.player(after.decider)
+            card = cast(str, action["card"])
+            face = cast(int, action["face"])
+            chosen = spell_cast(
+                self.cards, card, face, before.supported_castings(action)
+            )
+            self.emit(
+                f"resolveSpell({self.at(after)}, {who}, {java_string(chosen.name)});"
+            )
 
     def unasked(self, p: Position) -> None:
         """The no XMage asks for each payment Vellum did not ask (`xmage_answer.unasked`)."""
@@ -474,6 +505,9 @@ class Exporter:
 
     def act(self, action: Json, p: Position) -> None:
         kind = cast(str, action["action"])
+        if kind not in ("Assert", "Answer"):
+            self.resolver = None
+            self.resolved_spell = None
         if kind == "Assert":
             xmage_assert.check(self, cast(Json, action["assertion"]), p)
         elif kind == "AdvanceTo":
@@ -492,6 +526,7 @@ class Exporter:
             self.emit(f"resolveTop({self.at(p)}, {who});")
             self.passes.resolved(self.waiting)
             self.resolver = who
+            self.resolved_spell = p.spell_on_top()
             meld_partner(self, p)
             xmage_division.resolving(self, who, p)
             moved_counters.resolving(self, p)

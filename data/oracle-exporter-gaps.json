@@ -4653,6 +4653,12 @@
   {
     "oracle": "xmage",
     "card": "Ob Nixilis, the Adversary",
+    "scenario": "A copy of Ob Nixilis's token has the starting loyalty the token had",
+    "gap": "XMage writes casualty X as a cost of its own that asks for zero or one creature as the spell is paid for, not as the casualty option of its other cards, so the exporter's answers do not match its questions. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ob Nixilis, the Adversary",
     "scenario": "A creature with power 0 makes a copy of Ob Nixilis that dies at once",
     "gap": "XMage writes casualty X as a cost of its own that asks for zero or one creature as the spell is paid for, not as the casualty option of its other cards, so the exporter's answers do not match its questions. Forge plays the scenario."
   },
@@ -8724,12 +8730,6 @@
     "gap": "XMage's test player stops before it runs the exported actions and leaves 91 of them unexecuted. The cause in the exported script is not known. Forge passes this scenario, and XMage passes the hand-written scenario that pays X."
   },
   {
-    "oracle": "xmage",
-    "card": "Fabrication Module",
-    "scenario": "Fabrication Module triggers after its energy ability resolves",
-    "gap": "The script names the ability by Vellum's text, and XMage does not find an ability of that name to activate."
-  },
-  {
     "oracle": "forge",
     "card": "Timmerian Fiends",
     "scenario": "A player can't exchange their own artifact with themself",
@@ -8830,5 +8830,17 @@
     "card": "Azor's Gateway",
     "scenario": "generated 13: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks which card to exile from the hand in a way the exporter writes no CHOICE command for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fabrication Module",
+    "scenario": "Fabrication Module triggers after its energy ability resolves",
+    "gap": "The script names the ability by Vellum's text, and XMage does not find an ability of that name to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ureni's Rebuff",
+    "scenario": "A target that lowers the cost is offered beside the creature that pays",
+    "gap": "CastFromGraveyardAbility carries no targets until cast, so XMage's playability check skips Killian's {2} target-dependent reduction and refuses to offer Harmonize {5}{U} with only one Island and Geist of the Moors. Forge's AI also declines the harmonize payment with Geist of the Moors, so neither oracle backs a divergence entry."
   }
 ]
