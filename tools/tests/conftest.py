@@ -32,6 +32,13 @@ def own_cache(
 
 
 @pytest.fixture(autouse=True)
+def no_real_tickets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test files, lists or comments on a real ticket: the client that the count gate and the
+    checks run is one that does not exist. A test of the client sets its own."""
+    monkeypatch.setenv("IGNITE_BIN", "no-ignite-in-tests")
+
+
+@pytest.fixture(autouse=True)
 def outside_the_cloud(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:

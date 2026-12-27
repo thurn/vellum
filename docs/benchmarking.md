@@ -223,12 +223,17 @@ beside the total. It is how a deck that costs more than the others shows.
 **The trends.** `tools/src/vellum_tools/ignite/count_trend.py` keeps the gated
 total's history under `$VELLUM_CACHE/ci/counts/<verifier>/`, and files
 `count-lower` and `count-creep` tickets from it. A bar that moves starts a new
-history, whose first floor is the bar. It also keeps two series there.
-`champion-decks` holds one value per deck per tip, and a deck whose instructions
-per step are more than 2% above its lowest since the bar last moved files a
-`count-creep` ticket naming the deck, even while the total passes.
-`champion-dandan` is tracked and files nothing. Ignite reports the check as
-`counts:champion`, with the per-deck table in its detail.
+history, whose first floor is the bar. The sweep adds to it once a day, so a
+worker's `just count-gate` watches for drift too: when it counts more than 0.5%
+above the bar and no `count-creep` ticket is open, it also counts the staging
+commit that the work started from, or reads its stored count, and files the
+ticket if that commit is more than 0.5% above the bar. This never changes the
+worker's own result. It also keeps two series there. `champion-decks` holds one
+value per deck per tip, and a deck whose instructions per step are more than 2%
+above its lowest since the bar last moved files a `count-creep` ticket naming
+the deck, even while the total passes. `champion-dandan` is tracked and files
+nothing. Ignite reports the check as `counts:champion`, with the per-deck table
+in its detail.
 
 **A deck joining the pool.** When a deck is added to `lucca::DECKS`, regenerate
 the corpus under the next fixture version (`lucca-champion-decisions/v2`),
