@@ -7,7 +7,7 @@
 
 use vellum_card::{
     Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Duration, Filter,
-    ModeIx, ModePicks, Modification, Objects, Part, Players, Prompt, Purpose, Subtype, Types,
+    ModeIx, ModePicks, Modification, Objects, Players, Prompt, Purpose, Subtype, Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -88,6 +88,9 @@ pub(super) fn instruction<L: Layout>(
             among,
             chooser,
         } => separate_permanents(run, (separator, chooser), whose, among),
+        ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
+            piles::sacrifice_random_pile(run, usize::from(piles), among)
+        }
         ChoiceEffect::SeparateObjects {
             objects,
             separator,
@@ -243,15 +246,10 @@ fn separate_permanents<L: Layout>(
     whose: Players,
     among: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    let theirs = |run: &Run<'_, '_, L>, player| {
-        let permanents = run.state().permanents().slots();
-        let passing = run.scene().passing(permanents, among);
-        passing.filter(|slot| run.state().controller(slot) == player)
-    };
     let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(whose) {
-        let all = theirs(run, player);
+        let all = piles::left(run, player, among, Bitboard::EMPTY);
         let role = |run: &Run<'_, '_, L>, who| {
             if who == whose {
                 Some(player)
@@ -265,26 +263,8 @@ fn separate_permanents<L: Layout>(
         if all.is_empty() {
             continue;
         }
-        let prompt = Prompt::new(Purpose::SeparateRevealed)
-            .part(Part::First)
-            .count(count(all));
-        let mut first = Bitboard::EMPTY;
-        // Read again after each pick, which takes one token of a stack out of it.
-        loop {
-            let left = theirs(run, player) & !first;
-            if left.is_empty() {
-                break;
-            }
-            let (game, resolution) = run.resolving();
-            let picked = resolution.described_by(among, |resolution| {
-                choices::pick_or_end(game, resolution, separator, left, prompt.most(count(left)))
-            })?;
-            let Some(slot) = picked else {
-                break;
-            };
-            first.insert(slot);
-        }
-        let second = theirs(run, player) & !first;
+        let first = piles::next_pile(run, separator, player, among, Bitboard::EMPTY)?;
+        let second = piles::left(run, player, among, first);
         let prompt = Prompt::pile_of_permanents(player, count(first | second));
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {

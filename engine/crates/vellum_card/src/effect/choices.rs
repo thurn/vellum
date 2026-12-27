@@ -134,6 +134,14 @@ pub enum ChoiceEffect {
         among: Filter,
         chooser: Players,
     },
+    /// "Starting with you, each player separates all [permanents `among` accepts] they control
+    /// into `piles` piles. Then each player chooses one of their piles at random and sacrifices
+    /// those permanents": each player, in turn order from the ability's controller, puts each of
+    /// their permanents into one of their piles, any of which may be empty (see CR 700.3a and CR
+    /// 700.3d), and one who controls none is asked nothing. Then one pile of each player, every
+    /// one as likely, is chosen, and all of those permanents are sacrificed at once. The outcome is
+    /// the permanents that left the battlefield. Whims of the Fates.
+    SeparatePermanentsRandom { piles: u8, among: Filter },
     /// "An opponent separates those cards into two piles. Put all cards from the pile of your
     /// choice [somewhere] and the rest [elsewhere]": `separator` puts each of `objects`, cards in
     /// a zone every player sees, into one of the piles, either of which may be empty (see CR
@@ -320,4 +328,9 @@ pub enum ChoiceEffect {
         players: Players,
         filters: &'static [Filter],
     },
+}
+
+impl ChoiceEffect {
+    /// The most piles a [`ChoiceEffect::SeparatePermanentsRandom`] separates permanents into.
+    pub const MOST_PILES: usize = 3;
 }

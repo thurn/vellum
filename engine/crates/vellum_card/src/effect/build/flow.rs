@@ -395,6 +395,13 @@ pub const fn separate_permanents(whose: Players, among: Filter) -> Effect {
     })
 }
 
+/// [`ChoiceEffect::SeparatePermanentsRandom`]: "starting with you, each player separates all
+/// [permanents `among` accepts] they control into `piles` piles. Then each player chooses one of
+/// their piles at random and sacrifices those permanents".
+pub const fn sacrifice_random_pile(piles: u8, among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::SeparatePermanentsRandom { piles, among })
+}
+
 /// [`ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]: "choose land or nonland. An opponent
 /// guesses whether the top card of your library is the chosen kind. Reveal that card." An
 /// [`if_else`] on [`Condition::Did`] after it reads "if they guessed right".

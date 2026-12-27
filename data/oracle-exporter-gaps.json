@@ -9365,5 +9365,11 @@
     "card": "Consulate Surveillance",
     "scenario": "Consulate Surveillance can choose the Sorcerer after it returned to hand",
     "gap": "Vellum offers the departed source by number to avoid exposing a hand slot. Forge lists the ability's source among stack sources, but VellumForgeHarness.resolvePick requires a card name and rejects a Number answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whims of the Fates",
+    "scenario": "each player sacrifices one of three piles that are alike",
+    "gap": "XMage's test player finds the permanents of the second pile by name among the target's possible targets, which `TargetSecondPilePermanent` does not narrow to those outside the first pile. It puts the same Mountain into both piles, so its three piles are not alike and chance changes the outcome. Forge plays the scenario."
   }
 ]

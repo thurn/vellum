@@ -25,7 +25,9 @@ impl Those {
             Those::after(last)
         } else if matches!(
             effect,
-            Effect::Sacrifice(_) | Effect::SacrificeChosen { .. }
+            Effect::Sacrifice(_)
+                | Effect::SacrificeChosen { .. }
+                | Effect::Choice(crate::ChoiceEffect::SeparatePermanentsRandom { .. })
         ) {
             Those::Sacrificed
         } else if matches!(effect, Effect::Choose { .. }) {

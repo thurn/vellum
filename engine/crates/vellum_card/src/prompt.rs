@@ -29,6 +29,8 @@
 //! - at a [`Part::Aim`], the objects being aimed;
 //! - for a [`Shape::YesNo`] or a [`Shape::Mode`], the objects the question is about;
 //! - for a [`Shape::Divide`], the objects still to be given a share, the first of them next;
+//! - for permanents separated into piles ([`Purpose::SeparateRevealed`]), those already put into
+//!   a pile, which are not to separate any more;
 //! - otherwise nothing.
 //!
 //! The cards a prompt shows are those of the zone its objects lie in (the set's, or else the

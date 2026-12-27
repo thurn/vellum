@@ -60,6 +60,14 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        // Permanents in one pile would all be sacrificed, with nothing to choose.
+        ChoiceEffect::SeparatePermanentsRandom { piles, .. } => {
+            if *piles >= 2 && *piles as usize <= ChoiceEffect::MOST_PILES {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
             if *keep > 0 {
