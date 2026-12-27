@@ -680,6 +680,11 @@ fn words_at(text: &str, at: usize, names: &[String]) -> Option<Words> {
                 .strip_suffix('s')
                 .and_then(noun_named)
                 .filter(|_| word != "that");
+            // "That Mountain's controller", of a Mountain the text can call "that land".
+            let one = one.or_else(|| {
+                (word == "that" && subtype_type(said) == Some(Types::LAND))
+                    .then_some(ReferenceNoun::Land)
+            });
             found(
                 word.len() + 1 + said.len(),
                 Kind::Noun(one.or(several)?),

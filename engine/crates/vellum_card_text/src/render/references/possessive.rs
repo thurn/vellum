@@ -128,7 +128,7 @@ impl Ctx {
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
             | Objects::Everywhere(_)
-            | Objects::Other(_)) => format!("{}'s", self.objects(other)),
+            | Objects::Other(_)) => super::super::words::possessive(&self.objects(other)),
         }
     }
 }

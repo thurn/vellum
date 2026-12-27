@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
 use crate::Zone;
+use crate::continuous::Modification;
 use crate::effect::{
     Amount, Attacking, Comparison, Condition, Defenders, Effect, Objects, Players, PutOnto,
 };
@@ -42,7 +43,7 @@ impl Ctx {
                 linked: false,
                 attacking,
                 counters,
-                changed: &[],
+                changed,
                 attacking_if: None,
                 counters_if: None,
             }),
@@ -50,6 +51,7 @@ impl Ctx {
         else {
             return None;
         };
+        let added = self.added_type(changed)?;
         let attacks = match attacking {
             None => false,
             // The controller chooses what it attacks, which goes unsaid.
@@ -63,12 +65,9 @@ impl Ctx {
         }
         // "Return a creature card put into a graveyard this way to the battlefield under your
         // control" (Zero Point Ballad): a card that was on the battlefield returns there.
-        if *set == Objects::DestroyedBySpell && counters.is_empty() {
+        if *set == Objects::DestroyedBySpell && counters.is_empty() && added.is_empty() {
             let tapped = if tapped { " tapped" } else { "" };
-            let control = match under {
-                Some(Players::You) => " under your control",
-                _ => "",
-            };
+            let control = under_control(under);
             self.may |= optional;
             self.discarded = None;
             self.those_named = None;
@@ -108,10 +107,7 @@ impl Ctx {
             } else {
                 c.objects(*set)
             };
-            let control = match under {
-                Some(Players::You) => " under your control",
-                _ => "",
-            };
+            let control = under_control(under);
             if linked_exile {
                 // Attacking is said after whose control it is under.
                 let attacks = if attacks { " tapped and attacking" } else { "" };
@@ -128,7 +124,22 @@ impl Ctx {
             // Sacrifice it at the beginning of the next end step."
             self.put_from_hand = Some("it".to_owned());
         }
-        Some(clause)
+        Some(clause + &added)
+    }
+
+    /// ". That creature is a Nightmare in addition to its other types", of a card that
+    /// arrives with a subtype added, or nothing. `None` for any other change.
+    fn added_type(&self, changed: &[Modification]) -> Option<String> {
+        match changed {
+            [] => Some(String::new()),
+            &[Modification::AddSubtypeWord(word)] => {
+                let subtype = with_article(word.read(&self.words).name());
+                Some(format!(
+                    ". That creature is {subtype} in addition to its other types"
+                ))
+            }
+            _ => None,
+        }
     }
 
     /// An optional pick from the look. Its mana value in the library determines
@@ -286,5 +297,13 @@ impl Ctx {
                 format!("{noun} onto the battlefield{tapped} from your hand or graveyard{counters}")
             }
         }))
+    }
+}
+
+/// " under your control", or nothing where a card goes to its owner.
+fn under_control(under: Option<Players>) -> &'static str {
+    match under {
+        Some(Players::You) => " under your control",
+        _ => "",
     }
 }

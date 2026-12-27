@@ -78,8 +78,16 @@ impl Ctx {
         }
         let kind = Kind::Card(None);
         let cards = self.noun(filter, kind).plural(kind);
-        let owner = self.possessive(*players);
         self.plural = true;
+        // "Exile all cards from all opponents' hands and graveyards": the zones of them all.
+        if *players == Players::EachOpponent {
+            return Some(format!(
+                "exile all {cards} from all opponents' {}s and {}s",
+                zone_name(first),
+                zone_name(second)
+            ));
+        }
+        let owner = self.possessive(*players);
         Some(format!(
             "exile all {cards} from {owner} {} and {}",
             zone_name(first),

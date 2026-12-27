@@ -45,6 +45,11 @@ impl Ctx {
     pub(in crate::render) fn one_of(&mut self, objects: Objects) -> String {
         match objects {
             Objects::ExiledWithThis => format!("a card exiled with {}", self.this),
+            Objects::And(&first, &second)
+                if let Some(said) = self.one_from_two_zones(first, second) =>
+            {
+                said
+            }
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Those if self.plural => "one of them".to_owned(),
             Objects::Convoked => "a creature that convoked it".to_owned(),
@@ -134,6 +139,34 @@ impl Ctx {
             | Objects::And(..)
             | Objects::Paid(_) => self.objects(objects),
         }
+    }
+
+    /// "A nonland card from that player's graveyard or hand": one pick among the cards of two
+    /// zones of the same players that pass one filter. `None` for any other two sets.
+    fn one_from_two_zones(&mut self, first: Objects, second: Objects) -> Option<String> {
+        let (
+            Objects::InZoneOf {
+                zone: first,
+                players,
+                filter,
+            },
+            Objects::InZoneOf {
+                zone: second,
+                players: others,
+                filter: other,
+            },
+        ) = (first, second)
+        else {
+            return None;
+        };
+        if players != others || filter != other || [first, second].contains(&Zone::Battlefield) {
+            return None;
+        }
+        let owner = self.possessive(*players);
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        let (first, second) = (zone_name(first), zone_name(second));
+        Some(format!("{card} from {owner} {first} or {second}"))
     }
 
     fn one_matching(&mut self, objects: Objects, filter: Filter) -> String {
