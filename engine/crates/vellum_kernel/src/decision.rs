@@ -544,9 +544,6 @@ pub enum Opt<L: Layout = Small> {
     /// Pay {3} and put the player's revealed companion from outside the game into their hand,
     /// a special action (see CR 116.2g).
     Companion,
-    /// Pay to stop the delayed triggered ability at this place in [`State::delayed`] from
-    /// triggering, a special action (see CR 116.2c).
-    CancelDelayed(L::Index),
     /// Reveal the opening hand and redraw without counting a mulligan
     /// (`Mulligan::LondonWithFreeRedraw`).
     FreeMulligan,
@@ -585,6 +582,9 @@ pub enum Opt<L: Layout = Small> {
         slot: L::Slot,
         face: FaceIx,
     },
+    /// Pay to stop the delayed triggered ability at this place in [`State::delayed`] from
+    /// triggering, a special action (see CR 116.2c).
+    CancelDelayed(L::Index),
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
