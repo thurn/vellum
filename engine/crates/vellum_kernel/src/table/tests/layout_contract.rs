@@ -258,6 +258,7 @@ fn numbers() {
         (Memo::CombatDamagedCreature, 100),
         (Memo::DelvedKeywords([1, 0]), 101),
         (Memo::DelvedHexproof([1, 0]), 102),
+        (Memo::FirstEntryLastTurn(Seat::P0, 1), 103),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

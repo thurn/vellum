@@ -57,7 +57,8 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
-/// and belongs to a shield on a target creature, about the combat damage it deals to players. A [`Prevention::AllFromSources`]
+/// and belongs to a shield on a target creature, about the combat damage it deals to players, or to
+/// one of an amount on the first target of a spell that deals as much to its second. A [`Prevention::AllFromSources`]
 /// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
@@ -124,6 +125,10 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
             combat_only,
             then: Some(then),
         } => {
+            // "If damage is prevented this way, [this] deals that much damage to any target".
+            if names_dealing(face, *then) {
+                return deals_on(scope.ability, effect);
+            }
             // "If damage is prevented this way" of a creature that would deal it to players.
             if matches!(side, PreventSide::ByToPlayers) {
                 let by_a_target = matches!(to, Recipients::Permanents(Objects::Target(_)))
@@ -190,6 +195,83 @@ const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
             })
         )
         && matches!(face.abilities[ability.index()].body(), Behavior::Data(effect) if !effect.asks())
+}
+
+/// Whether `ability` is "if damage is prevented this way, [this] deals that much damage to any
+/// target": what a shield of the face's spell does for the second target of that spell
+/// ([`crate::effect::build::deals_prevented_damage`]).
+pub(super) const fn deals_to_second_target(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::DealDamage {
+            to: Recipients::Both(Players::Target(player), Objects::Target(permanent)),
+            amount: Amount::Carried,
+        }) if player.index() == 1 && permanent.index() == 1
+    )
+}
+
+/// The targets of the face's spell ability, or none.
+pub(super) const fn spells_targets(face: &Face) -> &'static [crate::TargetSpec] {
+    let mut i = 0;
+    while i < face.abilities.len() {
+        if matches!(face.abilities[i].kind(), crate::AbilityKind::Spell) {
+            return face.abilities[i].targets();
+        }
+        i += 1;
+    }
+    &[]
+}
+
+/// Whether `ability` of `face` is one that [`deals_to_second_target`].
+const fn names_dealing(face: &Face, ability: AbilityIx) -> bool {
+    ability.index() < face.abilities.len()
+        && deals_to_second_target(&face.abilities[ability.index()])
+}
+
+/// The checks of a prevention whose `then` [`deals_to_second_target`]: the spell `ability` shields
+/// its first target from an amount of damage and has a second.
+const fn deals_on(ability: &crate::Ability, effect: &Effect) -> Checked {
+    let shields_the_first = matches!(
+        effect,
+        Effect::PreventDamage {
+            to: Recipients::Permanents(Objects::Target(first)),
+            prevention: Prevention::Next(_) | Prevention::NextAmount(_),
+            from: None,
+            side: PreventSide::To,
+            ..
+        } if first.index() == 0
+    );
+    if shields_the_first && two_targets(ability) {
+        Ok(())
+    } else {
+        Err(Malformed::PreventionRider)
+    }
+}
+
+/// Whether `ability` is a spell with two targets, one permanent and one player or permanent.
+const fn two_targets(ability: &crate::Ability) -> bool {
+    matches!(ability.kind(), crate::AbilityKind::Spell)
+        && matches!(
+            ability.targets(),
+            [
+                crate::TargetSpec {
+                    kind: crate::TargetKind::Permanent,
+                    count: 1,
+                    ..
+                },
+                crate::TargetSpec {
+                    kind: crate::TargetKind::PermanentOrPlayer,
+                    count: 1,
+                    ..
+                },
+            ]
+        )
 }
 
 /// Whether `ability` of `face` is written with [`crate::Trigger::REFLEXIVE`].

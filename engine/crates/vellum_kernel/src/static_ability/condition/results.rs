@@ -41,6 +41,7 @@ pub fn reads_results(condition: &Condition) -> bool {
             conditions.iter().any(reads_results)
         }
         Condition::Paid(_)
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana

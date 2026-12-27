@@ -7,7 +7,8 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, Words, Zone,
+    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, SpecIx,
+    Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -19,8 +20,8 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
-    ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, Shield, ShieldFilter,
-    ShieldLimit, ShieldRider, ShieldScope, StackEntry, Subject, ZoneKey,
+    ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, LinkedRider, PlayerRider, Shield,
+    ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, StackEntry, Subject, ZoneKey,
 };
 use crate::{continuous, interpret::choices};
 
@@ -40,7 +41,8 @@ use super::parts;
 /// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
-/// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]).
+/// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]),
+/// or keeps the second target for the spell to deal damage to ([`ShieldFilter::DealsTo`]).
 /// A shield for "this combat" ends as the combat phase does, and one "until your next turn" as that
 /// turn begins.
 ///
@@ -74,7 +76,11 @@ pub(crate) fn prevent_instruction<L: Layout>(
             Some(game.state().object_ref(slot))
         }
     };
-    let limit = limit_of(prevention);
+    let limit = limit_of(run, prevention)?;
+    // See CR 615.7. There is no next 0 damage to prevent.
+    if limit == ShieldLimit::Next(L::Count::default()) {
+        return Ok(Outcome::NOTHING);
+    }
     let written = {
         let (game, resolution) = run.resolving();
         FilterAt {
@@ -107,7 +113,11 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 chosen_by: written,
             }),
             None if from_all => ShieldFilter::Sources(written),
-            None => rider.map_or(ShieldFilter::Any, ShieldFilter::Then),
+            None => match (rider, then, to) {
+                (Some(rider), ..) => ShieldFilter::Then(rider),
+                (None, Some(ability), Recipients::Permanents(_)) => deals_on(run, ability),
+                (None, ..) => ShieldFilter::Any,
+            },
         },
     };
     let (players, permanents) = parts(run, to)?;
@@ -157,7 +167,8 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::NextTime
-        | Prevention::Next(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
+        | Prevention::Next(_)
+        | Prevention::NextAmount(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
     }
 }
 
@@ -201,17 +212,50 @@ fn cover_permanents<L: Layout>(
     )))
 }
 
-/// How much damage a shield of `prevention` stops before it is used up.
-const fn limit_of(prevention: Prevention) -> ShieldLimit {
-    match prevention {
+/// The filter of a shield whose spell deals what it prevents to the spell's second target:
+/// [`ShieldFilter::Any`] where that target is illegal now, since the spell then does nothing to it
+/// (see CR 608.2b). What becomes of the target later matters only as damage would be dealt to it.
+fn deals_on<L: Layout>(run: &Run<'_, '_, L>, ability: AbilityIx) -> ShieldFilter<L> {
+    let second = SpecIx::new(1);
+    let entry = &run.resolution().entry;
+    let Some(spell) = entry.spell() else {
+        return ShieldFilter::Any;
+    };
+    let scene = run.scene();
+    if let Some(slot) = scene.objects(Objects::Target(second)).sole() {
+        let target = run.state().object_ref(slot);
+        return ShieldFilter::DealsTo(LinkedRider::new(spell, target, entry.face(), ability));
+    }
+    let player = scene
+        .players(Players::Target(second))
+        .in_seat_order()
+        .next();
+    player.map_or(ShieldFilter::Any, |player| {
+        ShieldFilter::DealsToPlayer(PlayerRider {
+            spell,
+            player,
+            face: entry.face(),
+            ability,
+        })
+    })
+}
+
+/// How much damage a shield of `prevention` stops before it is used up: for
+/// [`Prevention::NextAmount`], the amount as it is now.
+fn limit_of<L: Layout>(
+    run: &Run<'_, '_, L>,
+    prevention: Prevention,
+) -> Result<ShieldLimit<L>, Stop> {
+    Ok(match prevention {
         Prevention::All
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllUntilYourNextTurn => ShieldLimit::All,
         Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
-        Prevention::Next(n) => ShieldLimit::Next(n),
-    }
+        Prevention::Next(n) => ShieldLimit::Next(n.into()),
+        Prevention::NextAmount(amount) => ShieldLimit::Next(run.scene().amount(*amount)?),
+    })
 }
 
 /// The eligible damage sources `filter` accepts, read for `you` through `words`

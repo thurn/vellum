@@ -322,6 +322,14 @@ impl Ctx {
         format!("prevent all {damage} that {sources} would deal to {to} this turn")
     }
 
+    /// ", where X is your devotion to white", or nothing of the X that was announced.
+    fn where_x_is(&mut self, amount: Amount) -> String {
+        if amount == Amount::X {
+            return String::new();
+        }
+        format!(", where X is {}", self.amount(amount))
+    }
+
     /// The clause of an [`crate::Effect::PreventDamage`].
     pub(super) fn prevention(
         &mut self,
@@ -381,7 +389,7 @@ impl Ctx {
         }
         // "Prevent all damage that would be dealt to you this turn by a source of your choice",
         // and "prevent the next 3 damage that would be dealt to any target this turn by ...".
-        if matches!(prevention, Prevention::All | Prevention::Next(_))
+        if let Prevention::All | Prevention::Next(_) = prevention
             && side == PreventSide::To
             && let Some(source) = &source
         {
@@ -416,6 +424,10 @@ impl Ctx {
                 format!("until your next turn, prevent all {damage} that {event}")
             }
             Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),
+            Prevention::NextAmount(amount) => {
+                let x = self.where_x_is(*amount);
+                format!("prevent the next X {damage} that {event} this turn{x}")
+            }
             Prevention::NextTime if side == PreventSide::To => {
                 let source = source.as_deref().unwrap_or("a source");
                 format!(

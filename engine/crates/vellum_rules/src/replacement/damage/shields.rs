@@ -36,7 +36,10 @@ pub(super) fn applies<L: Layout>(
     // A shield outlives the object that made it, so its filter is read through the color
     // words it kept.
     match shield.shield.filter {
-        ShieldFilter::Any | ShieldFilter::Then(_) => true,
+        ShieldFilter::Any
+        | ShieldFilter::Then(_)
+        | ShieldFilter::DealsTo(_)
+        | ShieldFilter::DealsToPlayer(_) => true,
         ShieldFilter::Linked(_) => {
             // See CR 611.2c. Both controllers are read anew for every damage event.
             // The card check requires the source filter "you don't control".
@@ -214,8 +217,20 @@ fn filter_at<L: Layout>(
     prevention_filter(body_of(t, card, at.face, at.ability)?, read)
 }
 
-/// A linked shield is shown by its recipient. Two copies with different recipients
-/// must be distinguishable when the affected player chooses which applies first.
+/// The spell that deals damage because of what `shield` prevents, while its card is in a public
+/// zone for the player who chooses an order to be shown.
+pub(super) fn dealing_card<L: Layout>(s: &State<L>, shield: &ShieldAt<L>) -> Option<L::Slot> {
+    let (spell, _) = shield.shield.filter.dealing()?;
+    (matches!(
+        s.object(spell.slot).zone(),
+        crate::state::Zone::Graveyard | crate::state::Zone::Exile
+    ) && s.card_behind(spell.slot) == Some(shield.source))
+    .then_some(spell.slot)
+}
+
+/// A shield whose spell deals damage is shown by the permanent dealt it, or by the spell's card
+/// where that is a player. Two copies with different recipients must be distinguishable when the
+/// affected player chooses which applies first.
 pub(super) fn candidate<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -224,14 +239,18 @@ pub(super) fn candidate<L: Layout>(
     use super::Key;
     use crate::state::ShieldLimit;
     let (change, shown) = match shield.shield.filter {
-        ShieldFilter::Linked(link) if s.permanent(link.target()).is_some() => {
+        ShieldFilter::Linked(link) | ShieldFilter::DealsTo(link)
+            if s.permanent(link.target()).is_some() =>
+        {
             (Change::PreventLinked, Some(link.target().slot))
         }
+        ShieldFilter::DealsToPlayer(_) => (Change::PreventLinked, dealing_card(s, &shield)),
         ShieldFilter::Any
         | ShieldFilter::Source(_)
         | ShieldFilter::Sources(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
+        | ShieldFilter::DealsTo(_)
         | ShieldFilter::Linked(_) => match shield.shield.limit {
             ShieldLimit::All => (Change::PreventAll, None),
             ShieldLimit::NextTime => (Change::PreventNextTime, None),

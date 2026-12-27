@@ -79,7 +79,7 @@ fn after_five_mites(prevented: u8) -> (i64, u64) {
     let stack = g.put_token_stack(a, &MITE, 5);
     if prevented > 0 {
         let shield = Shield {
-            limit: ShieldLimit::Next(prevented),
+            limit: ShieldLimit::Next(prevented.into()),
             scope: ShieldScope::To,
             filter: ShieldFilter::Any,
         };
@@ -129,7 +129,7 @@ fn after_five_with_torch(prevented: u8, to_defender: bool) -> i64 {
     let stack = g.put_token_stack(a, &SOLDIER, 5);
     if prevented > 0 {
         let shield = Shield {
-            limit: ShieldLimit::Next(prevented),
+            limit: ShieldLimit::Next(prevented.into()),
             scope: ShieldScope::To,
             filter: ShieldFilter::Any,
         };

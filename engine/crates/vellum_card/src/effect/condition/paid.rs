@@ -67,6 +67,7 @@ impl Condition {
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::EnteredLastTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::PutCounterThisTurn(players, objects, _) => {

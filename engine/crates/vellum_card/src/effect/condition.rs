@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::mana::ManaCost;
 
 mod comparison;
+mod nested;
 mod paid;
 mod settled;
 mod shorthand;
@@ -567,6 +568,14 @@ pub enum Condition {
         filter: &'static Filter,
         another: bool,
     },
+    /// [`Condition::EnteredThisTurnUnder`] of the turn before this one, whoever took it: "if you
+    /// had another creature enter the battlefield under your control last turn" (Ephara, God of
+    /// the Polis). Only a trigger's condition or a resolving ability reads it.
+    EnteredLastTurnUnder {
+        players: Players,
+        filter: &'static Filter,
+        another: bool,
+    },
     /// "If you've sacrificed a Food this turn" (Bonecache Overseer): at least one of the
     /// players sacrificed this turn a permanent that the filter accepted as it last existed on
     /// the battlefield ([CR 701.21a]): "To sacrifice a permanent, its controller moves it from
@@ -708,6 +717,7 @@ impl Condition {
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::DealtCombatDamageWith { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::EnteredLastTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
             Condition::CrewedThisTurnBy(filter) => filter.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
@@ -761,97 +771,4 @@ impl Condition {
 impl Condition {
     /// The most times that [`Condition::CycledThisNameAtLeast`] can ask for.
     pub const CYCLES_COUNTED: u8 = 15;
-
-    /// Whether `test` holds of this condition or of one it is made of.
-    pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
-        test(self)
-            || match *self {
-                Condition::Not(condition) | Condition::AsCast(condition) => condition.any(test),
-                Condition::All(conditions) | Condition::Any(conditions) => {
-                    conditions.iter().any(|condition| condition.any(test))
-                }
-                Condition::Did
-                | Condition::DidEach
-                | Condition::WasCastWith(..)
-                | Condition::PowerBecameThisWay(_)
-                | Condition::DealtDamageToPlayer
-                | Condition::Paid(_)
-                | Condition::SpentMana(_)
-                | Condition::ActivationSpentFrom(_)
-                | Condition::SpentSnowMana
-                | Condition::SpentSnowManaOfSpellsColor
-                | Condition::ActivationCostHasX
-                | Condition::ExploitedByThis
-                | Condition::AbilityNotUsedThisTurn
-                | Condition::EchoDue
-                | Condition::HasAnotherActivatedAbility
-                | Condition::TributeNotPaid
-                | Condition::ChoseOtherRingBearer
-                | Condition::IsExtraTurn
-                | Condition::ItIs(_)
-                | Condition::Compare(..)
-                | Condition::Is(..)
-                | Condition::CardIs(..)
-                | Condition::EnteredThisTurn(_)
-                | Condition::FirstCountersThisTurn(_)
-                | Condition::FirstCountersOfKindThisTurn(..)
-                | Condition::PutCounterThisTurn(..)
-                | Condition::OnBattlefield(_)
-                | Condition::Token(_)
-                | Condition::Cast(_)
-                | Condition::CastFrom(..)
-                | Condition::EnteredOrCastFromYour(_)
-                | Condition::YouDiscarded(_)
-                | Condition::Monstrous(_)
-                | Condition::AttackingBattle(_)
-                | Condition::AttackingAlone(_)
-                | Condition::AttackedOrBlockedThisCombat(_)
-                | Condition::AttackedAlongside(..)
-                | Condition::AttackedBattleThisTurn(_)
-                | Condition::DealtCombatDamageToCreatureThisTurn(_)
-                | Condition::ColoredManaSymbolsAtLeast(..)
-                | Condition::HasSingleTarget(_)
-                | Condition::Renowned(_)
-                | Condition::Paired(_)
-                | Condition::WasControlledBy(..)
-                | Condition::AnyWasControlledBy(..)
-                | Condition::ExiledMatching(_)
-                | Condition::HasChosenName(_)
-                | Condition::WonFlip
-                | Condition::WonClash
-                | Condition::MeldPair(_)
-                | Condition::DrewInDrawStep(_)
-                | Condition::BentAll(_)
-                | Condition::FaceDownPlay(_)
-                | Condition::TurnOf(_)
-                | Condition::BeenAttackedThisStep(_)
-                | Condition::AttackedPlayerThisTurn { .. }
-                | Condition::During { .. }
-                | Condition::FirstOfTurn(_)
-                | Condition::StartingPlayer(_)
-                | Condition::Holds(..)
-                | Condition::RingTempted { .. }
-                | Condition::TurnsBegun(..)
-                | Condition::CompletedDungeon(_)
-                | Condition::CompletedDungeonNamed(..)
-                | Condition::CastSpellOfColor(..)
-                | Condition::CastSpellThisTurn(..)
-                | Condition::AttackedWith(..)
-                | Condition::AttackedWithThisCombat(..)
-                | Condition::AttackedWithTotalPower(..)
-                | Condition::DealtCombatDamageBy { .. }
-                | Condition::DealtCombatDamageWith { .. }
-                | Condition::EnteredThisTurnUnder { .. }
-                | Condition::SacrificedThisTurn(..)
-                | Condition::DealtExcessDamage(_)
-                | Condition::ActivatedAtLeastThisTurn(_)
-                | Condition::CycledThisNameAtLeast(_)
-                | Condition::CastAnotherOfThisName
-                | Condition::CrewedThisTurnBy(_)
-                | Condition::ShareNameAtLeast { .. }
-                | Condition::ShareCardType(_)
-                | Condition::FirstCastThisTurn { .. }
-                | Condition::RolledAtLeast(_) => false,
-            }
-    }
 }

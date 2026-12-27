@@ -213,6 +213,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
+        | Condition::EnteredLastTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)

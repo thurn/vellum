@@ -301,6 +301,11 @@ impl Ctx {
                 filter,
                 another,
             } => self.entered_under(players, *filter, another, true),
+            Condition::EnteredLastTurnUnder {
+                players,
+                filter,
+                another,
+            } => self.had_enter_last_turn(players, *filter, another, true),
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, true)
             }
@@ -613,6 +618,11 @@ impl Ctx {
                 filter,
                 another,
             } => self.entered_under(players, *filter, another, false),
+            Condition::EnteredLastTurnUnder {
+                players,
+                filter,
+                another,
+            } => self.had_enter_last_turn(players, *filter, another, false),
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, false)
             }

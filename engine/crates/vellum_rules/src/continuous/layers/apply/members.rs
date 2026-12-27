@@ -472,12 +472,13 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
             );
             self.s.opponents_of(self.by.you)
         };
+        let span = vellum_card::Span::ThisTurn;
         (self.s.with_departed_actors(players, named).in_seat_order()).any(|player| {
-            let (once, again) = self.s.entry_kind(self.t, filter, player);
+            let (once, again) = self.s.entry_kind(self.t, span, filter, player);
             if !another {
                 return once;
             }
-            again || once && !self.s.first_to_enter(self.t, slot, player, filter)
+            again || once && !self.s.first_to_enter(self.t, slot, span, player, filter)
         })
     }
 

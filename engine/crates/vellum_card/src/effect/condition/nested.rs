@@ -1,0 +1,99 @@
+//! The conditions that a condition is made of.
+
+use super::Condition;
+
+impl Condition {
+    /// Whether `test` holds of this condition or of one it is made of.
+    pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
+        test(self)
+            || match *self {
+                Condition::Not(condition) | Condition::AsCast(condition) => condition.any(test),
+                Condition::All(conditions) | Condition::Any(conditions) => {
+                    conditions.iter().any(|condition| condition.any(test))
+                }
+                Condition::Did
+                | Condition::DidEach
+                | Condition::WasCastWith(..)
+                | Condition::PowerBecameThisWay(_)
+                | Condition::DealtDamageToPlayer
+                | Condition::Paid(_)
+                | Condition::SpentMana(_)
+                | Condition::ActivationSpentFrom(_)
+                | Condition::SpentSnowMana
+                | Condition::SpentSnowManaOfSpellsColor
+                | Condition::ActivationCostHasX
+                | Condition::ExploitedByThis
+                | Condition::AbilityNotUsedThisTurn
+                | Condition::EchoDue
+                | Condition::HasAnotherActivatedAbility
+                | Condition::TributeNotPaid
+                | Condition::ChoseOtherRingBearer
+                | Condition::IsExtraTurn
+                | Condition::ItIs(_)
+                | Condition::Compare(..)
+                | Condition::Is(..)
+                | Condition::CardIs(..)
+                | Condition::EnteredThisTurn(_)
+                | Condition::FirstCountersThisTurn(_)
+                | Condition::FirstCountersOfKindThisTurn(..)
+                | Condition::PutCounterThisTurn(..)
+                | Condition::OnBattlefield(_)
+                | Condition::Token(_)
+                | Condition::Cast(_)
+                | Condition::CastFrom(..)
+                | Condition::EnteredOrCastFromYour(_)
+                | Condition::YouDiscarded(_)
+                | Condition::Monstrous(_)
+                | Condition::AttackingBattle(_)
+                | Condition::AttackingAlone(_)
+                | Condition::AttackedOrBlockedThisCombat(_)
+                | Condition::AttackedAlongside(..)
+                | Condition::AttackedBattleThisTurn(_)
+                | Condition::DealtCombatDamageToCreatureThisTurn(_)
+                | Condition::ColoredManaSymbolsAtLeast(..)
+                | Condition::HasSingleTarget(_)
+                | Condition::Renowned(_)
+                | Condition::Paired(_)
+                | Condition::WasControlledBy(..)
+                | Condition::AnyWasControlledBy(..)
+                | Condition::ExiledMatching(_)
+                | Condition::HasChosenName(_)
+                | Condition::WonFlip
+                | Condition::WonClash
+                | Condition::MeldPair(_)
+                | Condition::DrewInDrawStep(_)
+                | Condition::BentAll(_)
+                | Condition::FaceDownPlay(_)
+                | Condition::TurnOf(_)
+                | Condition::BeenAttackedThisStep(_)
+                | Condition::AttackedPlayerThisTurn { .. }
+                | Condition::During { .. }
+                | Condition::FirstOfTurn(_)
+                | Condition::StartingPlayer(_)
+                | Condition::Holds(..)
+                | Condition::RingTempted { .. }
+                | Condition::TurnsBegun(..)
+                | Condition::CompletedDungeon(_)
+                | Condition::CompletedDungeonNamed(..)
+                | Condition::CastSpellOfColor(..)
+                | Condition::CastSpellThisTurn(..)
+                | Condition::AttackedWith(..)
+                | Condition::AttackedWithThisCombat(..)
+                | Condition::AttackedWithTotalPower(..)
+                | Condition::DealtCombatDamageBy { .. }
+                | Condition::DealtCombatDamageWith { .. }
+                | Condition::EnteredThisTurnUnder { .. }
+                | Condition::EnteredLastTurnUnder { .. }
+                | Condition::SacrificedThisTurn(..)
+                | Condition::DealtExcessDamage(_)
+                | Condition::ActivatedAtLeastThisTurn(_)
+                | Condition::CycledThisNameAtLeast(_)
+                | Condition::CastAnotherOfThisName
+                | Condition::CrewedThisTurnBy(_)
+                | Condition::ShareNameAtLeast { .. }
+                | Condition::ShareCardType(_)
+                | Condition::FirstCastThisTurn { .. }
+                | Condition::RolledAtLeast(_) => false,
+            }
+    }
+}

@@ -13,6 +13,7 @@ use crate::target::{TargetKind, TargetTone};
 
 mod attached;
 mod next_time;
+mod prevention;
 mod targeted;
 pub(crate) use attached::{attached_face_tone, attaches_this_to};
 use targeted::{is_target_obj, is_target_player, is_target_recipient};
@@ -127,9 +128,7 @@ impl Effect {
                 }
                 ToneAcc::None
             }
-            Effect::PreventDamage { to, .. } => {
-                tone_if(is_target_recipient(to, target), TargetTone::Beneficial)
-            }
+            Effect::PreventDamage { to, then, .. } => prevention::tone(to, then.is_some(), target),
             Effect::AddCounters { objects, kind, .. }
             | Effect::DistributeCounters { objects, kind, .. }
             | Effect::DistributeCountersBy { objects, kind, .. }

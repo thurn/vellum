@@ -112,6 +112,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
             | Memo::FirstEntry(..)
+            | Memo::FirstEntryLastTurn(..)
             | Memo::HeldAsCast(_)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
