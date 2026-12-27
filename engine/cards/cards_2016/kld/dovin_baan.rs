@@ -46,10 +46,8 @@ pub static CARD: CardDef = Printed::DovinBaan
                     Duration::UntilYourNextTurn,
                 ),
             ])),
-        Ability::activated(Cost::loyalty(-1)).effect(&sequence(&[
-            gain_life(you(), 2),
-            draw(you(), 1),
-        ])),
+        Ability::activated(Cost::loyalty(-1))
+            .effect(&sequence(&[gain_life(you(), 2), draw(you(), 1)])),
         Ability::activated(Cost::loyalty(-7)).effect(&get_emblem(you(), &EMBLEM)),
     ])
     .wordings(&[
