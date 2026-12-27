@@ -28,7 +28,7 @@ use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
 use crate::state::Zone;
 use crate::table::GameTable;
-use vellum_kernel::chosen::{ANOTHER, CARD_TYPES};
+use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::event::Event;
 use vellum_kernel::filter::same_name;
 use vellum_kernel::memos::LinkKind;
@@ -53,6 +53,10 @@ pub(crate) fn instruction<L: Layout>(
     kind: ChosenKind,
     among: Option<&'static Filter>,
 ) -> Result<Outcome<L>, Stop> {
+    if kind == ChosenKind::CardName && among.is_none() && run.in_turn_order(player).nth(1).is_some()
+    {
+        return each_names_a_card(run, player);
+    }
     let Some(player) = run.chooser(player) else {
         return Ok(Outcome::NOTHING);
     };
@@ -101,6 +105,32 @@ pub(crate) fn instruction<L: Layout>(
     };
     game.sink.note(Event::ValueChosen { player, value });
     run.remember_chosen(value);
+    if kind == ChosenKind::CardName {
+        run.note_named(player, value);
+    }
+    Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+}
+
+/// "Each player chooses a card name": each in turn order from the active player, knowing the names
+/// chosen before theirs ([CR 101.4]): "If multiple players would make choices and/or take actions
+/// at the same time, the active player (the player whose turn it is) makes any choices required,
+/// then the next player in turn order (usually the player seated to the active player's left)
+/// makes any choices required".
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+#[cold]
+#[inline(never)]
+fn each_names_a_card<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    for player in run.in_turn_order(players) {
+        let (game, resolution) = run.resolving();
+        let kind = ChosenKind::CardName;
+        let value = choices::catalog(game, resolution, player, kind, Bitboard::EMPTY)?;
+        game.sink.note(Event::ValueChosen { player, value });
+        run.note_named(player, value);
+    }
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }
 
@@ -146,6 +176,27 @@ impl<L: Layout> Scene<'_, L> {
             (zone.is_public() || names == Objects::Each && zone == Zone::Library)
                 && self.s.copiable(slot).has_name(self.t, name)
         })
+    }
+
+    /// [`Objects::RevealedAsNamed`]: the cards revealed in this resolution, while each is the object
+    /// it was (see CR 400.7), that have a name the player who revealed them chose in it. A card
+    /// with two names has both (see CR 201.2a).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn revealed_as_named(&self) -> Bitboard<L::Slot> {
+        let mut found = Bitboard::EMPTY;
+        for &(player, card) in &self.registers.revealed {
+            let as_named = |&(chooser, value): &(Seat, ChosenValue<L>)| {
+                chooser == player
+                    && value
+                        .card_name(self.t)
+                        .is_some_and(|name| self.s.has_name(self.t, card.slot, name))
+            };
+            if self.s.is_current(card) && self.registers.named.iter().any(as_named) {
+                found.insert(card.slot);
+            }
+        }
+        found
     }
 
     /// The members of `objects` that pass `filter`, which compares names with objects the

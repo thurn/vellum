@@ -31,7 +31,7 @@ impl Ctx {
         terms: CastTerms,
         free_below: Option<Amount>,
     ) -> Vec<String> {
-        self.may = true;
+        self.may = !terms.mandatory;
         let mut clauses = vec![self.clause(player, ("cast", "casts"), |c| {
             let mut cast = c.spell_offered(card, terms.spell.copied());
             if terms.free {
@@ -51,9 +51,11 @@ impl Ctx {
             if terms.any_mana {
                 cast.push_str(", and mana of any type can be spent to cast that spell");
             }
+            if terms.mandatory {
+                cast.push_str(" if able");
+            }
             match free_below {
-                // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
-                // the largest mana value allowed.
+                // Beseech the Mirror names the largest value allowed: "mana value is 4 or less".
                 Some(Amount::Fixed(below)) if below > 0 => {
                     format!("{cast} if that spell's mana value is {} or less", below - 1)
                 }
@@ -78,11 +80,9 @@ impl Ctx {
                 None => cast,
             }
         })];
-        if terms.costs_less > 0 {
-            clauses.push(format!(
-                "it costs {{{}}} less to cast this way",
-                terms.costs_less
-            ));
+        let less = terms.costs_less;
+        if less > 0 {
+            clauses.push(format!("it costs {{{less}}} less to cast this way"));
         }
         if terms.exiled_instead {
             let graveyard = if self.is_in_your_graveyard(card) {

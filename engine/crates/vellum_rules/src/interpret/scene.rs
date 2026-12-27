@@ -592,6 +592,7 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 revealed
             }
+            Objects::RevealedAsNamed => self.revealed_as_named(),
             // See CR 608.2k: what the cost took, while it is the object it was (see CR 400.7).
             // One that has left is read from its last-known row ([`Scene::departed_paid`]).
             // What granted the ability is kept in the same place (see CR 201.5a).

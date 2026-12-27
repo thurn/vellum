@@ -279,6 +279,7 @@ impl Ctx {
             .or_else(|| self.draw_and_reveal(effects))
             .or_else(|| super::revealed::chosen_to_hand(effects))
             .or_else(|| self.revealed_by_each(effects))
+            .or_else(|| super::revealed::named_by_each(effects))
             .or_else(|| self.revealed_to_hand(effects))
             .or_else(|| self.revealed_and_sorted(effects))
             .or_else(|| self.revealed_until_then_bottomed(effects))

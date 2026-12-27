@@ -644,7 +644,8 @@ pub(crate) fn target_trigger<L: Layout>(
         remove_unannounced(s, sink);
         return Ok(());
     }
-    let c = Casting::new(entry.controller(), CastKind::Trigger, CastStep::TargetCount);
+    let chooser = carried::target_chooser(s, entry, ability.targets());
+    let c = Casting::new(chooser, CastKind::Trigger, CastStep::TargetCount);
     advance(s, t, sink, c)
 }
 

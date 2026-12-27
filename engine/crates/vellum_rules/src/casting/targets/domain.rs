@@ -4,7 +4,7 @@
 //! Implements: none. Finds candidates under the rules declared by the parent module.
 
 use super::{
-    Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, change,
+    Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, carried, change,
     controlled_by_carried, restricted, targetable_objects, targetable_players, targeting,
 };
 use crate::PlayerSet;
@@ -165,6 +165,9 @@ fn domain_of_kind<L: Layout>(
     }
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
+    }
+    if spec.chosen_by_carried {
+        within = carried::controlled_by_opponents(s, within, itself.carried);
     }
     if spec.per == vellum_card::PerPlayer::Opponent {
         within = restricted::opponents(s, within, you);

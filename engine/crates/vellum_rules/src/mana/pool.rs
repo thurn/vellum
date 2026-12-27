@@ -18,6 +18,7 @@ use crate::table::{Capability, GameTable};
 mod payable;
 mod payers;
 mod shares;
+mod unspent;
 mod usable;
 
 pub use self::payable::payable;

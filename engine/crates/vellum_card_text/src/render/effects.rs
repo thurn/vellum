@@ -300,7 +300,7 @@ impl Ctx {
             Effect::PutOntoBattlefield(onto) => self
                 .additional_counters_if(onto)
                 .unwrap_or_else(|| vec![self.put_onto(onto)]),
-            Effect::PutOntoAttached { put, host } => vec![self.put_onto_attached(put, host)],
+            Effect::PutOntoAttached { put, host } => self.attached_to_chosen(put, host),
             Effect::PutIntoLibrary { objects, position } => {
                 self.put_into_library(objects, position)
             }

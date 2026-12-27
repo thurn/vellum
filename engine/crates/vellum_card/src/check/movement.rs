@@ -342,6 +342,7 @@ impl Moved {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
@@ -393,6 +394,7 @@ impl Moved {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -489,6 +491,7 @@ impl super::Scope<'_> {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl

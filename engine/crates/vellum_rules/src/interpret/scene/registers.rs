@@ -54,6 +54,8 @@ pub(crate) struct Registers<L: Layout> {
     /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]), as the objects
     /// they were: a card that moves to another zone becomes a new object (see CR 400.7).
     pub(crate) revealed: Vec<(Seat, ObjectRef<L>)>,
+    /// The card names each player chose here ([`vellum_card::Objects::RevealedAsNamed`]).
+    pub(crate) named: Vec<(Seat, ChosenValue<L>)>,
     /// The cards the last [`vellum_card::Effect::LookAt`] showed, until the resolution ends
     /// ([`vellum_card::Taken::ChooseLooked`]), as the objects they were: a shuffle makes them new
     /// ones (see CR 701.20d).
@@ -155,6 +157,7 @@ impl<L: Layout> Default for Registers<L> {
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             revealed: Vec::new(),
+            named: Vec::new(),
             sacrificed: None,
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,

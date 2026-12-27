@@ -85,6 +85,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
+        | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl

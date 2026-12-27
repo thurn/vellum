@@ -233,6 +233,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)

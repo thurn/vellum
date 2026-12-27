@@ -172,6 +172,24 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
     }
 }
 
+/// [`Effect::MayCast`] that can't be declined: "[player] casts [card] without paying its mana cost
+/// if able" ([`CastTerms::mandatory`]). A player with a legal way to cast it for no mana, or whose
+/// unspent mana covers what it costs, takes one. They may decline where every way needs more mana
+/// ([CR 118.3c]): "Activating mana abilities is not mandatory, even if paying a cost is." A card
+/// not cast stays where it is. Wild Evocation.
+///
+/// [CR 118.3c]: https://yawgatog.com/resources/magic-rules/#R1183c
+pub const fn cast_if_able_free(player: Players, card: Objects) -> Effect {
+    may_cast_on(
+        player,
+        card,
+        &CastTerms {
+            mandatory: true,
+            ..CastTerms::FREE
+        },
+    )
+}
+
 /// [`Effect::MayCast`] on `terms`: "[player] may cast [card]", "and mana of any type can be spent
 /// to cast that spell" ([`CastTerms::any_mana`]), "without paying its mana cost"
 /// ([`CastTerms::free`]), "If that spell would be put into your graveyard, exile it instead"

@@ -3,9 +3,10 @@
 //! Implements: none. Narrows the candidates; the parent module owns the rules.
 
 use crate::bitboard::Bitboard;
+use crate::card::TargetSpec;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, Zone};
+use crate::state::{StackEntry, State, Zone};
 
 /// The members of `within` that `carried`, the player a triggered ability carries, controls,
 /// or that are cards in their graveyard.
@@ -26,5 +27,41 @@ pub(super) fn controlled_by_carried<L: Layout>(
                     .filter(|slot| s.object(slot).on_battlefield() && s.controller(slot) == player)
         }
         None => Bitboard::EMPTY,
+    }
+}
+
+/// The members of `within` that an opponent of `carried`, the player a triggered ability carries,
+/// controls: "target creature one of their opponents controls".
+#[cold]
+#[inline(never)]
+pub(super) fn controlled_by_opponents<L: Layout>(
+    s: &State<L>,
+    within: Bitboard<L::Slot>,
+    carried: Option<Seat>,
+) -> Bitboard<L::Slot> {
+    let Some(player) = carried else {
+        return Bitboard::EMPTY;
+    };
+    let opponents = s.opponents_of(player);
+    within.filter(|slot| s.object(slot).on_battlefield() && opponents.contains(s.controller(slot)))
+}
+
+/// Who chooses the targets of the triggered ability `entry`: its controller, unless its text has
+/// the player it carries choose ([`vellum_card::TargetSpec::chosen_by_carried`]). For one who has
+/// left the game another player chooses (see CR 800.4g).
+#[inline]
+pub(super) fn target_chooser<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    specs: &[TargetSpec],
+) -> Seat {
+    let controller = entry.controller();
+    if !specs.iter().any(|spec| spec.chosen_by_carried) {
+        return controller;
+    }
+    match entry.info().map(|info| info.player()) {
+        Some(player) if s.players().contains(player) => player,
+        Some(player) => crate::game::leave::chooser(s, controller, player),
+        None => controller,
     }
 }

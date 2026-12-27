@@ -60,6 +60,7 @@ impl Scope<'_> {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedAsNamed
             | Objects::WasAttachedToThis(_) => Ok(()),
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::AttachedToOf(inner) => self.objects(inner),

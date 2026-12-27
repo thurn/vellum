@@ -475,6 +475,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Other(_)
                         | Objects::All { .. }
                         | Objects::RevealedBy(_)
+                        | Objects::RevealedAsNamed
                         | Objects::DrawnThisTurn(_)
                 )
         ) | (

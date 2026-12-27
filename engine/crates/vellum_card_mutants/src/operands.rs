@@ -688,6 +688,7 @@ fn references(which: Objects) -> Neighbours<Objects> {
             vec![named(Objects::TriggeredOnIn(other))]
         }
         Objects::Paid(_) | Objects::Sacrificed => vec![named(Objects::This)],
+        Objects::RevealedAsNamed => vec![named(Objects::RevealedBy(&Players::EachPlayer))],
         _ => Vec::new(),
     }
 }

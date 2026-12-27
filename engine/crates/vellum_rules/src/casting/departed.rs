@@ -51,6 +51,11 @@ fn goes_on<L: Layout>(
     before: Option<&Decision<L>>,
     kept: bool,
 ) -> Result<bool, Full> {
+    // A player who was choosing another player's targets has left: another one chooses anew (see
+    // CR 800.4g).
+    if !s.players().contains(c.player) {
+        return Ok(false);
+    }
     let entry = top(s);
     if !entry.targets.iter().all(|&target| remains(s, target)) {
         return Ok(false);

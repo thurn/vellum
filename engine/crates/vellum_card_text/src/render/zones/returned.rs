@@ -118,6 +118,29 @@ impl Ctx {
         ))
     }
 
+    /// [`Self::put_onto_attached`], after "its controller chooses target creature one of their
+    /// opponents controls" where the player a trigger carries chooses the host
+    /// ([`crate::TargetSpec::creature_chosen_by_that_player`]).
+    pub(in crate::render) fn attached_to_chosen(
+        &mut self,
+        put: &PutOnto,
+        host: &Filter,
+    ) -> Vec<String> {
+        let text = self.put_onto_attached(put, host);
+        if !matches!(self.targets, [spec] if spec.chosen_by_carried) {
+            return vec![text];
+        }
+        let from = "return this card from its owner's graveyard to ";
+        vec![
+            "its controller chooses target creature one of their opponents controls".to_owned(),
+            text.replacen("return this card to ", from, 1).replacen(
+                "attached to target creature",
+                "attached to that creature",
+                1,
+            ),
+        ]
+    }
+
     /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
     /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
     pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {

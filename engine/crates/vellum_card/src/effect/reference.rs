@@ -236,22 +236,20 @@ pub enum Objects {
     /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
     Convoked,
     /// "Cards in your hand drawn this turn": the cards in the named players' hands that they
-    /// drew this turn ([CR 121.1]): "A player draws a card by putting the top card of their
-    /// library into their hand." A card put into a hand any other way was not drawn, and one
-    /// that left the hand and came back is a new object (CR 400.7) that was never drawn.
-    ///
-    /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+    /// drew this turn ([CR 121.1](https://yawgatog.com/resources/magic-rules/#R1211)): "A player
+    /// draws a card by putting the top card of their library into their hand." A card put into a
+    /// hand any other way was not drawn, nor was one that left the hand and came back (CR 400.7).
     DrawnThisTurn(&'static Players),
     /// The cards these players revealed in this resolution, by [`crate::Effect::Reveal`] or by a
     /// [`crate::Effect::RevealUntil`] that leaves them in the library: "the revealed cards"
-    /// ([CR 701.20a]): "To reveal a card, show that card to all players for a brief time." Of
-    /// the top card of each of several libraries, each player revealed their own. Parker Luck's
+    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
+    /// show that card to all players for a brief time." Each player revealed their own top card.
+    /// Parker Luck's
     /// "the card revealed by the other player" is this of [`Players::EachOther`], and "the card
-    /// they revealed" is this of the players themselves. A player with no card to reveal
-    /// revealed none. Only the instructions after the reveal read it.
-    ///
-    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    /// they revealed" is this of the players themselves. Only the instructions after it read it.
     RevealedBy(&'static Players),
+    /// Each card revealed in this resolution with a name its player chose in it. Conundrum Sphinx.
+    RevealedAsNamed,
     /// The objects a delayed triggered ability carries from the effect that created it
     /// ([`crate::Effect::Delay`]): "that card" in "return that card to the battlefield at the
     /// beginning of the next end step". Each object must still be where it was when the delayed
@@ -390,6 +388,7 @@ impl Objects {
             | Objects::Target(_)
             | Objects::AttachedTo
             | Objects::Creator
+            | Objects::RevealedAsNamed
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
@@ -746,6 +745,7 @@ impl Objects {
             | Objects::CarriedYouControl
             | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DiscardedBy(_)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)

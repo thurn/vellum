@@ -127,6 +127,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
+        | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::InZoneOf { .. }
         | Objects::CardsIn { .. }

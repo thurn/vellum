@@ -334,8 +334,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         ) => Capability::MarksMana.bit(),
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
-        // Read of a spell countered in response: the kernel keeps what was spent on it as
-        // it leaves the stack (see CR 608.2h).
+        // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
         Node::Amount(Amount::ManaSpent(Objects::TriggeredOn)) => {
             Capability::ManaSpent.bit()
                 | Capability::ManaSpentOnAnySpell.bit()
@@ -453,8 +452,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
             Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
         }
-        // The matcher of a cast compares the spell's name with those of the cards exiled with the
-        // ability's source, or of the cards in its caster's graveyard.
+        // A cast's matcher compares names with cards exiled with the source or in a graveyard.
         Node::Filter(filter @ Filter::SameNameAs(_)) if filter.compares_with_cards() => {
             Capability::SameName.bit() | Capability::ManaValueAmount.bit()
         }
@@ -475,7 +473,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsEarlierBlocks.bit() | Capability::BlockDeclarationRules.bit()
         }
         Node::Objects(Objects::WasAttachedToThis(_)) => Capability::ReadsFormerAttachments.bit(),
-        Node::Objects(Objects::RevealedBy(_)) => Capability::ReadsRevealed.bit(),
+        Node::Objects(Objects::RevealedBy(_) | Objects::RevealedAsNamed) => {
+            Capability::ReadsRevealed.bit()
+        }
         Node::Objects(Objects::Paid(_) | Objects::Sacrificed)
         | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::DestroyedBySpell)

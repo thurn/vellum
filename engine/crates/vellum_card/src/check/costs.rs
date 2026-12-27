@@ -391,6 +391,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         free,
         counters_for_mana_value,
         any_mana: _,
+        mandatory: _,
         exiled_instead,
         bottomed_instead,
         colorless_any_color,

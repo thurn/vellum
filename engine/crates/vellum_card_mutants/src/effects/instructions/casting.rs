@@ -259,6 +259,10 @@ pub(super) fn permit_free_for(effect: &Effect, add: &mut impl FnMut(Kind, String
 /// by the mana cost. Mana of any type for the spell becomes mana of its own colors.
 fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     let mut out = Vec::new();
+    if terms.mandatory {
+        let mandatory = false;
+        out.push(("if they choose to", CastTerms { mandatory, ..terms }));
+    }
     if terms.during_your_turn {
         let during_your_turn = false;
         out.push((

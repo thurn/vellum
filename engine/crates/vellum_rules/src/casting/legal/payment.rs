@@ -15,6 +15,7 @@ use super::{
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
     waterbend, x_range_start,
 };
+use crate::card::CastTerms;
 use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
 use crate::continuous::rule_change::Spelled;
@@ -23,6 +24,21 @@ use crate::decision::{Opt, Refusal};
 use crate::state::{RuleKind, SpendAs};
 use vellum_card::ManaRestriction;
 use vellum_kernel::layout::PaymentCost;
+
+impl<L: Layout> Situation<L> {
+    /// [`Situation::offered`] to a player who activates no mana ability: only unspent mana pays.
+    pub(in crate::casting) fn offered_unspent(
+        s: &State<L>,
+        player: Seat,
+        terms: CastTerms,
+    ) -> Self {
+        Situation {
+            funds: std::cell::OnceCell::from(Some(Funds::unspent(s, player))),
+            restricted: std::cell::OnceCell::from(Some(Default::default())),
+            ..Self::offered(player, terms)
+        }
+    }
+}
 
 /// Whether `cost` can be paid with restricted mana, objects (see CR 702.66a, see CR 702.51a),
 /// or mana from abilities the ordinary source classes cannot express. `paid_life` is the life

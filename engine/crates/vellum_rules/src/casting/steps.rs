@@ -701,7 +701,12 @@ pub(super) fn finish<L: Layout>(
     s.settle_question();
     s.end_event();
     if !c.resolving() {
-        s.give_priority(c.player);
+        // Another player may have chosen a triggered ability's targets.
+        let player = match c.kind {
+            CastKind::Trigger => top(s).controller(),
+            CastKind::Spell(_) | CastKind::Activation => c.player,
+        };
+        s.give_priority(player);
     }
     // First, since a spell counted below as a kicked one may have multikicker.
     if c.kind != CastKind::Activation && !c.replicates.is_zero() {

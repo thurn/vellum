@@ -107,6 +107,7 @@ impl Ctx {
             Objects::Matching(objects, filter) => self.one_matching(*objects, filter),
             Objects::Other(_)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::ExceptThose(_)

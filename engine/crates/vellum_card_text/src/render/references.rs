@@ -192,6 +192,9 @@ impl Ctx {
             Objects::DiscardedBy(Players::You) => "the card you discarded".to_owned(),
             Objects::DiscardedBy(_) => "the card they discarded".to_owned(),
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
+            Objects::RevealedAsNamed => {
+                "each revealed card with the name its player chose".to_owned()
+            }
             // What an enchanted Equipment is attached to is named after the condition said so.
             Objects::PutOntoBattlefieldWithThis | Objects::AttachedToOf(_) => {
                 "that creature".to_owned()
@@ -334,6 +337,7 @@ impl Ctx {
             | Objects::Pair
             | Objects::And(..)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::LibraryTop { .. }
             | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
@@ -389,6 +393,7 @@ impl Ctx {
             | Objects::PutIntoGraveyardThisWay
             | Objects::LookedAt
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
             | Objects::And(..)

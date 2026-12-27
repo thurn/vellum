@@ -212,6 +212,7 @@ impl Objects {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
+            | Objects::RevealedAsNamed
             | Objects::Convoked => {}
             Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players)

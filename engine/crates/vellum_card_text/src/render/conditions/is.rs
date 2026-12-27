@@ -234,6 +234,7 @@ impl Ctx {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
             | Objects::RevealedBy(_)
+            | Objects::RevealedAsNamed
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl

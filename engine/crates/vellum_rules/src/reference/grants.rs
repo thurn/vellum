@@ -258,6 +258,7 @@ pub(super) fn affects<L: Layout>(
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
+        | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl

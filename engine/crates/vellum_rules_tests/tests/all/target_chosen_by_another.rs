@@ -1,0 +1,313 @@
+//! A triggered ability whose target another player chooses
+//! ([`TargetSpec::creature_chosen_by_that_player`]): "When enchanted creature dies, its controller
+//! chooses target creature one of their opponents controls. Return this card ... attached to that
+//! creature." The dying creature's last controller answers, and the controller of the Aura still
+//! controls the ability ([CR 603.3a]): "A triggered ability is controlled by the player who
+//! controlled its source at the time it triggered".
+//!
+//! [CR 603.3a]: https://yawgatog.com/resources/magic-rules/#R6033a
+
+use vellum_card::effect::build::{
+    destroy, onto_battlefield_under, put_onto_attached, target, this_card_in_graveyard, you,
+};
+use vellum_card::{
+    Ability, CardDef, Colors, Cost, Face, Filter, LayerSpec, Modification, Objects, Protection,
+    Subject, Subtype, SubtypeWords, Subtypes, TargetSpec, Trigger, TriggerEvent, Types,
+};
+use vellum_kernel::format::Format;
+
+use super::LAND;
+use crate::facade::ids::Seat;
+use crate::facade::state::{TurnStep, Zone, ZoneKey};
+use crate::facade::{
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
+    Scratch, State, Step, apply, concede, next,
+};
+
+pub(super) type Slot = <Large as crate::facade::Layout>::Slot;
+
+const CREATURE: Face = Face {
+    types: Types::CREATURE,
+    power: Some(2),
+    toughness: Some(2),
+    has_mana_cost: true,
+    ..Face::EMPTY
+};
+
+static BEAR: CardDef = vellum_card::card("Test Bear", &[CREATURE]);
+
+/// A creature with protection from black.
+static KNIGHT: CardDef = vellum_card::card(
+    "Test Knight",
+    &[Face {
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[Modification::AddProtection(Protection::Colors(
+                Colors::BLACK,
+            ))],
+        })],
+        ..CREATURE
+    }],
+);
+
+/// A black Aura that comes back attached to a creature the dying creature's controller chooses.
+static PLAGUE: CardDef = vellum_card::card(
+    "Test Plague",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Aura])),
+        colors: Colors::BLACK,
+        has_mana_cost: true,
+        abilities: &[
+            Ability::spell().target(&TargetSpec::creature()),
+            Ability::triggered(&const { Trigger::of(TriggerEvent::Dies, Subject::AttachedTo) })
+                .target(&TargetSpec::creature_chosen_by_that_player())
+                .effect(&put_onto_attached(
+                    &onto_battlefield_under(this_card_in_graveyard(), you()),
+                    &Filter::OneOf(&target()),
+                )),
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+/// "{0}: Destroy target creature."
+static KILLER: CardDef = vellum_card::card(
+    "Test Killer",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::creature())
+            .effect(&destroy(target()))],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &KNIGHT, &PLAGUE, &KILLER]);
+const DECK: &Decklist = &[
+    (20, LAND.name),
+    (8, BEAR.name),
+    (4, KNIGHT.name),
+    (4, PLAGUE.name),
+    (4, KILLER.name),
+];
+
+/// A game of two or more players, set up position by position.
+pub(super) struct Pod {
+    pub(super) t: GameTable,
+    pub(super) s: State<Large>,
+    x: Scratch<Large>,
+}
+
+impl Pod {
+    /// A game of `seats` mirrors of `deck` in P0's precombat main phase.
+    pub(super) fn of(cards: &'static CardTable, deck: &'static Decklist, seats: usize) -> Pod {
+        let decks = vec![deck; seats];
+        let sideboards: Vec<&Decklist> = vec![&[]; seats];
+        let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards).unwrap();
+        let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+        s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+        Pod {
+            t,
+            s,
+            x: Scratch::recording(),
+        }
+    }
+
+    /// Puts a card named `name` of `owner`'s onto the battlefield.
+    pub(super) fn put(&mut self, owner: Seat, name: &str) -> Slot {
+        let cards = self.s.zone(ZoneKey::Of(owner, Zone::Library))
+            | self.s.zone(ZoneKey::Of(owner, Zone::Hand));
+        let slot = (crate::fixture_slots(cards))
+            .find(|&slot| self.s.definition_name(&self.t, slot) == name)
+            .expect("a card of that name");
+        self.s.board().place(slot, Zone::Battlefield).unwrap();
+        self.refresh();
+        slot
+    }
+
+    pub(super) fn refresh(&mut self) {
+        crate::facade::rederive(&mut self.s, &self.t).unwrap();
+    }
+
+    pub(super) fn decide(&mut self) -> Decision<Large> {
+        match next(&mut self.s, &self.t, &mut self.x, &mut Replay) {
+            Step::Decide(d) => d,
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+
+    pub(super) fn answer(&mut self, choice: Choice) {
+        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, choice);
+    }
+
+    /// Answers `d` with the option `opt`.
+    pub(super) fn pick(&mut self, d: &Decision<Large>, opt: Opt<Large>) {
+        let i = (0..d.len() as u16)
+            .find(|&i| d.candidates.option(Choice(i)) == Some(opt))
+            .unwrap_or_else(|| panic!("{opt:?} not offered in {d:?}"));
+        self.answer(Choice(i));
+    }
+
+    /// Activates the first ability of `slot` for its controller, who gets priority first.
+    pub(super) fn activate(&mut self, slot: Slot) {
+        let player = self.s.controller(slot);
+        self.s.board().set_priority(player);
+        let d = self.decide();
+        let ability = vellum_card::ObjectAbility::own(0);
+        self.pick(&d, Opt::Activate { slot, ability });
+    }
+
+    /// Passes priority until another kind of decision is open or the stack is empty.
+    pub(super) fn settle(&mut self) -> Decision<Large> {
+        for _ in 0..50 {
+            let d = self.decide();
+            if d.kind != DecisionKind::Priority || self.s.stack().is_empty() {
+                return d;
+            }
+            self.pick(&d, Opt::Pass);
+        }
+        panic!("the stack never emptied");
+    }
+}
+
+/// The creatures `d` offers.
+fn offered(d: &Decision<Large>) -> Vec<Slot> {
+    let mut slots: Vec<Slot> = (0..d.len() as u16)
+        .filter_map(|i| d.candidates.object(Choice(i)))
+        .collect();
+    slots.sort();
+    slots
+}
+
+fn choose_object(g: &mut Pod, d: &Decision<Large>, slot: Slot) {
+    let i = (0..d.len() as u16)
+        .find(|&i| d.candidates.object(Choice(i)) == Some(slot))
+        .unwrap_or_else(|| panic!("{slot} not offered in {d:?}"));
+    g.answer(Choice(i));
+}
+
+/// P0's Plague on `host`, which P0's artifact destroys; the decision that is open then.
+fn plagued(g: &mut Pod, host: Slot) -> (Slot, Decision<Large>) {
+    let plague = g.put(Seat::P0, PLAGUE.name);
+    g.s.board().attach(plague, host);
+    g.refresh();
+    let killer = g.put(Seat::P0, KILLER.name);
+    g.activate(killer);
+    let d = g.decide();
+    if d.kind == DecisionKind::Target {
+        choose_object(g, &d, host);
+    }
+    let d = g.settle();
+    assert_ne!(g.s.object(host).zone(), Zone::Battlefield);
+    (plague, d)
+}
+
+fn sorted(mut slots: Vec<Slot>) -> Vec<Slot> {
+    slots.sort();
+    slots
+}
+
+#[test]
+fn the_dying_creatures_controller_chooses_among_their_opponents_creatures() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let host = g.put(Seat::P1, BEAR.name);
+    let (mine, third) = (g.put(Seat::P0, BEAR.name), g.put(Seat::P2, BEAR.name));
+    let own = g.put(Seat::P1, BEAR.name);
+    let (plague, d) = plagued(&mut g, host);
+    assert_eq!((d.kind, d.player), (DecisionKind::Target, Seat::P1));
+    // CR 603.3a: the ability is still P0's.
+    assert_eq!(g.s.stack().last().unwrap().controller(), Seat::P0);
+    assert_eq!(offered(&d), sorted(vec![mine, third]));
+    assert!(!offered(&d).contains(&own));
+    choose_object(&mut g, &d, third);
+    // Choosing the target gives P1 no priority before the active player.
+    assert_eq!(g.s.turn().priority(), Seat::P0);
+    g.settle();
+    assert_eq!(g.s.object(plague).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(plague).attached_to(), Some(third));
+    assert_eq!(g.s.controller(plague), Seat::P0);
+}
+
+#[test]
+fn on_its_controllers_own_creature_they_choose_an_opponents() {
+    let mut g = Pod::of(&CARDS, DECK, 2);
+    let host = g.put(Seat::P0, BEAR.name);
+    g.put(Seat::P0, BEAR.name);
+    let theirs = [g.put(Seat::P1, BEAR.name), g.put(Seat::P1, BEAR.name)];
+    // Their two creatures are alike, so the choice between them is made unasked.
+    let (plague, _) = plagued(&mut g, host);
+    let new_host = g.s.object(plague).attached_to().expect("a new host");
+    assert!(theirs.contains(&new_host));
+    assert_eq!(g.s.controller(plague), Seat::P0);
+}
+
+#[test]
+fn the_last_controller_chooses_and_not_the_owner() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let host = g.put(Seat::P1, BEAR.name);
+    g.s.board().set_controller(host, Seat::P2);
+    g.refresh();
+    let (mine, owners) = (g.put(Seat::P0, BEAR.name), g.put(Seat::P1, BEAR.name));
+    let (_, d) = plagued(&mut g, host);
+    assert_eq!((d.kind, d.player), (DecisionKind::Target, Seat::P2));
+    assert_eq!(offered(&d), sorted(vec![mine, owners]));
+}
+
+/// Protection is read for the ability, whose source is black (see CR 702.16b).
+#[test]
+fn a_creature_with_protection_from_black_is_not_offered() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let host = g.put(Seat::P1, BEAR.name);
+    let knight = g.put(Seat::P0, KNIGHT.name);
+    let bears = [g.put(Seat::P0, BEAR.name), g.put(Seat::P2, BEAR.name)];
+    let (_, d) = plagued(&mut g, host);
+    assert_eq!(offered(&d), sorted(bears.to_vec()));
+    assert!(!offered(&d).contains(&knight));
+}
+
+#[test]
+fn with_no_creature_to_choose_the_aura_stays_in_the_graveyard() {
+    let mut g = Pod::of(&CARDS, DECK, 2);
+    let host = g.put(Seat::P1, BEAR.name);
+    // Only the player who would choose has a creature left.
+    g.put(Seat::P1, BEAR.name);
+    let (plague, d) = plagued(&mut g, host);
+    assert_eq!(d.kind, DecisionKind::Priority);
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.object(plague).zone(), Zone::Graveyard);
+}
+
+/// CR 608.2b: the target is checked again for the player who chose it.
+#[test]
+fn a_target_that_player_took_control_of_is_illegal() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let host = g.put(Seat::P1, BEAR.name);
+    let (mine, third) = (g.put(Seat::P0, BEAR.name), g.put(Seat::P2, BEAR.name));
+    let (plague, d) = plagued(&mut g, host);
+    choose_object(&mut g, &d, mine);
+    g.s.board().set_controller(mine, Seat::P1);
+    g.refresh();
+    g.settle();
+    assert_eq!(g.s.object(plague).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(third).zone(), Zone::Battlefield);
+}
+
+/// CR 800.4g: another opponent of the ability's controller chooses for a player who left.
+#[test]
+fn another_opponent_chooses_once_the_player_who_was_choosing_leaves() {
+    let mut g = Pod::of(&CARDS, DECK, 3);
+    let host = g.put(Seat::P1, BEAR.name);
+    let (mine, third) = (g.put(Seat::P0, BEAR.name), g.put(Seat::P2, BEAR.name));
+    let (plague, d) = plagued(&mut g, host);
+    assert_eq!(d.player, Seat::P1);
+    concede(&mut g.s, &g.t, &mut g.x, Seat::P1);
+    let d = g.decide();
+    assert_eq!((d.kind, d.player), (DecisionKind::Target, Seat::P2));
+    assert_eq!(offered(&d), sorted(vec![mine, third]));
+    choose_object(&mut g, &d, mine);
+    g.settle();
+    assert_eq!(g.s.object(plague).attached_to(), Some(mine));
+}

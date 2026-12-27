@@ -189,6 +189,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::RevealedBy(_)
+        | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl

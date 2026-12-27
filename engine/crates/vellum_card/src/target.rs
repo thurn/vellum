@@ -1,5 +1,6 @@
 //! Targets: what one instance of the word "target" may choose.
 
+mod by_another;
 mod elsewhere;
 mod linked;
 mod scaled;
@@ -274,6 +275,8 @@ pub struct TargetSpec {
     /// "[Target permanent] that player controls": only one the player its triggered ability
     /// carries controls ([`TargetSpec::that_player_controls`]).
     pub whose_carried: bool,
+    /// Chosen by that player ([`TargetSpec::creature_chosen_by_that_player`]).
+    pub chosen_by_carried: bool,
     /// "That share a creature type": only targets that all have one value of this quality in
     /// common ([`TargetSpec::sharing`]).
     pub sharing: Option<Quality>,
@@ -337,6 +340,7 @@ impl TargetSpec {
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
+            chosen_by_carried: false,
             sharing: None,
             total: None,
             exactly_x: false,

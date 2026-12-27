@@ -211,8 +211,7 @@ fn departed_original<L: Layout>(
             .filter(|&source| run.state().spell(source).is_none())
             .and_then(|source| run.state().departed_spell(source))
             .cloned(),
-        // "Whenever you cast a spell, copy it" and "when you next activate an exhaust ability,
-        // copy it", of a spell or an ability that was countered in response.
+        // "Copy it", of the triggering spell or ability, which was countered in response.
         Objects::TriggeredOn => {
             let info = *entry.info()?;
             let state = run.state();
@@ -265,6 +264,7 @@ fn departed_original<L: Layout>(
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
         | Objects::RevealedBy(_)
+        | Objects::RevealedAsNamed
         | Objects::DrawnThisTurn(_)
         | Objects::CarriedYouControl
         | Objects::All { .. }

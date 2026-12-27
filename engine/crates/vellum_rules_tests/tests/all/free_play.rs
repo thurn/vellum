@@ -4,12 +4,12 @@
 //! play any number of exiled cards as it resolves, as Gix, Yawgmoth Praetor's does.
 
 use vellum_card::effect::build::{
-    choose, exile, may_play_any_number_free, permit_cast, sequence, target_player, those,
-    top_of_library, you,
+    cast_if_able_free, choose, destroy, exile, hand_of, may_play_any_number_free, permit_cast,
+    sequence, target, target_player, those, top_of_library, you,
 };
 use vellum_card::{
-    Amount, CastTerms, Cost, CostPart, CounterKind, Duration, Effect, Objects, Prompt, Purpose,
-    TargetSpec,
+    Amount, CastTerms, Cost, CostPart, CounterKind, Duration, Effect, ManaColor, Objects, Prompt,
+    Purpose, RuleChange, SpellCost, TargetSpec,
 };
 
 use super::LAND;
@@ -17,7 +17,7 @@ use super::cast::{Game, cast, index_of};
 use crate::facade::card::{Ability, CardDef, Face, ManaCost, Players, Types};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
-use crate::facade::state::{TurnStep, Zone};
+use crate::facade::state::{ManaPool, TurnStep, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// "Until end of turn, you may play those cards without paying their mana costs."
@@ -423,4 +423,143 @@ fn cards_not_played_as_the_effect_resolves_cannot_be_played_later() {
     assert!(!offers_land(&mut g, land));
     assert!(!g.offers_cast(giant));
     assert_eq!(g.s.object(land).zone(), Zone::Exile);
+}
+
+/// "{0}: You cast a card from your hand without paying its mana cost if able."
+static EVOKER: CardDef = vellum_card::card(
+    "Test Evoker",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::activated(Cost::NONE)
+            .effect(&cast_if_able_free(you(), hand_of(&Players::You)))],
+        ..Face::EMPTY
+    }],
+);
+/// "Spells cost {1} more to cast."
+static TAX: CardDef = vellum_card::card(
+    "Test Tax",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        abilities: &[Ability::rule_change(
+            &const { RuleChange::spell_costs(Players::EachPlayer, Filter::Any, SpellCost::More(1)) },
+        )],
+        ..Face::EMPTY
+    }],
+);
+/// "Destroy target creature", in tests with no creature on the battlefield.
+static AIMLESS: CardDef = vellum_card::card(
+    "Test Aimless",
+    &[Face {
+        types: Types::SORCERY,
+        has_mana_cost: true,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::creature())
+            .effect(&destroy(target()))],
+        ..Face::EMPTY
+    }],
+);
+/// "As an additional cost to cast this spell, pay {1} or sacrifice a creature."
+static TOLL: CardDef = vellum_card::card(
+    "Test Toll",
+    &[Face {
+        types: Types::SORCERY,
+        has_mana_cost: true,
+        additional_cost: &[CostPart::OneOf(&[
+            Cost::mana(ManaCost::generic(1)),
+            Cost::part(&CostPart::sacrifice(Filter::Types(Types::CREATURE))),
+        ])],
+        ..Face::EMPTY
+    }],
+);
+static FORCED: CardTable = CardTable::new(&[&LAND, &GIANT, &SURGE, &EVOKER, &TAX, &AIMLESS, &TOLL]);
+const FORCED_DECK: &Decklist = &[
+    (30, LAND.name),
+    (4, GIANT.name),
+    (4, SURGE.name),
+    (4, EVOKER.name),
+    (4, TAX.name),
+    (4, AIMLESS.name),
+    (4, TOLL.name),
+];
+
+/// A game in which `me` resolves an evoker's ability with the cards named in `hand`, and `mana`
+/// colorless mana unspent, after `with` entered under their control.
+fn evoked(hand: &[&str], with: &[&str], mana: u8) -> (Game, Vec<Slot>) {
+    let mut g = Game::with(&FORCED, FORCED_DECK, Profile::EXACT);
+    let slot = g.give(g.me, EVOKER.name, Zone::Battlefield);
+    for name in with {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    let cards = hand.iter().map(|name| g.give(g.me, name, Zone::Hand));
+    let cards: Vec<Slot> = cards.collect();
+    let mut pool = ManaPool::default();
+    pool[ManaColor::Colorless] = mana;
+    g.s.board().set_mana(g.me, pool);
+    let ability = vellum_card::ObjectAbility::own(0);
+    g.pick(Opt::Activate { slot, ability });
+    g.pass_both();
+    (g, cards)
+}
+
+#[test]
+fn a_cast_if_able_offers_no_way_to_decline() {
+    let (g, cards) = evoked(&[GIANT.name], &[], 0);
+    // The one way to cast it is taken unasked, and players get priority once it is on the stack.
+    assert_eq!(g.s.object(cards[0]).zone(), Zone::Stack);
+    assert!(!g.is_paused());
+
+    let (mut g, cards) = evoked(&[GIANT.name, SURGE.name], &[], 0);
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::CastOffer);
+    assert_eq!(index_of(&d, Opt::Pass), None);
+    g.pick(cast(cards[1]));
+    assert_eq!(g.s.stack()[0].x, 0);
+    assert_eq!(g.s.object(cards[0]).zone(), Zone::Hand);
+}
+
+#[test]
+fn a_card_that_cannot_be_cast_stays_in_the_hand_unasked() {
+    for hand in [&[AIMLESS.name][..], &[LAND.name], &[]] {
+        let (mut g, cards) = evoked(hand, &[], 0);
+        assert_eq!(g.current().kind, DecisionKind::Priority, "{hand:?}");
+        assert!(g.s.stack().is_empty());
+        assert!(cards.iter().all(|&c| g.s.object(c).zone() == Zone::Hand));
+    }
+}
+
+/// CR 118.3c: "Activating mana abilities is not mandatory, even if paying a cost is."
+#[test]
+fn a_tax_that_needs_a_mana_ability_may_be_declined() {
+    let (mut g, cards) = evoked(&[GIANT.name], &[TAX.name, LAND.name], 0);
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    assert!(index_of(&g.current(), cast(cards[0])).is_some());
+    g.pick(Opt::Pass);
+    assert_eq!(g.s.object(cards[0]).zone(), Zone::Hand);
+
+    // Unspent mana pays it, so it must be cast. How to pay is still the player's choice.
+    let (mut g, cards) = evoked(&[GIANT.name], &[TAX.name, LAND.name], 1);
+    let d = g.current();
+    assert_ne!(d.kind, DecisionKind::CastOffer, "{d:?}");
+    assert_eq!(index_of(&d, Opt::Pass), None, "{d:?}");
+    if g.is_paused() {
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.object(cards[0]).zone(), Zone::Stack);
+}
+
+#[test]
+fn a_choice_of_costs_must_be_paid_only_where_it_needs_no_mana_ability() {
+    let (mut g, cards) = evoked(&[TOLL.name], &[LAND.name], 0);
+    assert_eq!(g.current().kind, DecisionKind::CastOffer);
+    g.pick(Opt::Pass);
+    assert_eq!(g.s.object(cards[0]).zone(), Zone::Hand);
+
+    // A creature to sacrifice, or unspent mana, leaves no way to decline.
+    for (with, mana) in [(&[LAND.name, GIANT.name][..], 0), (&[LAND.name], 1)] {
+        let (mut g, cards) = evoked(&[TOLL.name], with, mana);
+        assert_eq!(index_of(&g.current(), Opt::Pass), None, "{with:?}");
+        assert_ne!(g.s.object(cards[0]).zone(), Zone::Graveyard);
+    }
 }

@@ -215,6 +215,38 @@ impl Ctx {
     }
 }
 
+/// "Each player chooses a card name. Then each player reveals the top card of their library", and
+/// what each does with that card if it has the name they chose and if it doesn't.
+pub(super) fn named_by_each(effects: &[Effect]) -> Option<Vec<String>> {
+    let [
+        Effect::ChooseValue {
+            player: Players::EachPlayer,
+            kind: crate::ChosenKind::CardName,
+            among: None,
+        },
+        Effect::Reveal(Objects::LibraryTop {
+            players: Players::EachPlayer,
+            count: Amount::Fixed(1),
+        }),
+        Effect::ReturnToHand(Objects::RevealedAsNamed),
+        Effect::PutIntoLibrary {
+            objects: Objects::RevealedBy(Players::EachPlayer),
+            position: LibraryPosition::Bottom,
+        },
+    ] = effects
+    else {
+        return None;
+    };
+    Some(vec![
+        "each player chooses a card name".to_owned(),
+        "then each player reveals the top card of their library".to_owned(),
+        "if the card a player revealed has the name they chose, that player puts it into their \
+         hand"
+            .to_owned(),
+        "if it doesn't, that player puts it on the bottom of their library".to_owned(),
+    ])
+}
+
 /// The card `players` revealed ([`crate::Objects::RevealedBy`]):
 /// "the card revealed by the other player", and "the card they revealed".
 pub(super) const fn by(players: Players) -> &'static str {

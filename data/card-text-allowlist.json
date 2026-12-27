@@ -11745,5 +11745,15 @@
     "extra": [
       "named"
     ]
+  },
+  "Wild Evocation": {
+    "reason": "wording",
+    "note": "The land card comes from that player's hand, and \"the player puts it onto the battlefield\" has it enter under that player's control (CR 110.2a), which the renderer says outright.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
   }
 }
