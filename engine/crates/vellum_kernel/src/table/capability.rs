@@ -293,7 +293,9 @@ with_first_capabilities! {
     /// An effect gives an exiled card suspend ([`vellum_card::KeywordEffect::GainSuspend`]).
     GivesSuspend = 166,
     /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
-    /// a keyword or costs less ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
+    /// a keyword, costs less or may be cast as though it had flash
+    /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
+    /// [`vellum_card::KeywordEffect::NextSpellMayFlash`],
     /// [`vellum_card::KeywordEffect::NextSpellHas`],
     /// [`vellum_card::KeywordEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`]).
     ProtectsNextSpell = 167,

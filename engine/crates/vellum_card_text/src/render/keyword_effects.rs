@@ -2,9 +2,10 @@
 //! text where cards print it.
 
 use super::Ctx;
+use super::filters::{Kind, names_noncreatures};
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
-use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
+use crate::effect::{Amount, CastTerms, KeywordEffect, NextSpellFlash, NextTime, Objects, Players};
 use crate::trigger::{Act, TriggerEvent};
 use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
 
@@ -27,13 +28,44 @@ impl Ctx {
 
     /// "The next spell you cast this turn".
     fn next_spell(&mut self, player: Players) -> String {
+        self.next_spell_of(player, "spell")
+    }
+
+    /// "The next sorcery spell you cast this turn", with `spell` for what it calls the spell.
+    fn next_spell_of(&mut self, player: Players, spell: &str) -> String {
         let who = self.player(player);
         let casts = if player == Players::You {
             "cast"
         } else {
             "casts"
         };
-        format!("the next spell {who} {casts} this turn")
+        format!("the next {spell} {who} {casts} this turn")
+    }
+
+    /// "The next creature spell you cast this turn can be cast as though it had flash. That spell
+    /// can't be countered. That creature enters with an additional +1/+1 counter on it."
+    fn next_spell_may_flash(&mut self, next: NextSpellFlash) -> Vec<String> {
+        let spells = *next.spells().unwrap_or(&Filter::Any);
+        let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
+        let mut clauses = vec![format!(
+            "{} can be cast as though it had flash",
+            self.next_spell_of(next.players, &spell)
+        )];
+        if next.cant_be_countered {
+            clauses.push("that spell can't be countered".to_owned());
+        }
+        if let Some(counter) = next.enters_with {
+            let what = if names_noncreatures(&spells) == Some(false) {
+                "that creature"
+            } else {
+                "that permanent"
+            };
+            clauses.push(format!(
+                "{what} enters with an additional {} counter on it",
+                counter.name()
+            ));
+        }
+        clauses
     }
 
     /// "[Objects] becomes [state]", as renown and saddle word it.
@@ -242,6 +274,7 @@ impl Ctx {
                     self.next_spell(player)
                 )]
             }
+            KeywordEffect::NextSpellMayFlash(next) => self.next_spell_may_flash(next),
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],

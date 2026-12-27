@@ -571,6 +571,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::NextSpellCantBeCountered(_)
         | KeywordEffect::NextSpellHas(..)
         | KeywordEffect::NextSpellCostsLess(..)
+        | KeywordEffect::NextSpellMayFlash(_)
         | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
         | KeywordEffect::WishOntoLibrary { .. }

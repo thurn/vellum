@@ -134,6 +134,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextSpellCostsLess(players, less) => {
             next_spell::costs_less(run, players, less)
         }
+        KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
         KeywordEffect::WishOntoLibrary { filter } => {
             crate::zones::outside::wish_onto_library(run, filter)

@@ -1,5 +1,5 @@
-//! "The next spell you cast this turn can't be countered", "... has improvise", and "... costs {1}
-//! less to cast".
+//! "The next spell you cast this turn can't be countered", "... has improvise", "... costs {1}
+//! less to cast", and "... can be cast as though it had flash".
 //!
 //! Each is an entry of the Effects store on the player until end of turn, which the player's next
 //! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
@@ -10,12 +10,14 @@
 //! ([`NEXT_SPELL_COSTS_LESS`]) is in force in the same way while its total cost is determined, and
 //! two of them both reduce it. One for the next spell of some kind, by an amount read as the effect
 //! began ([`SpellCost::NextLessBy`]), waits for a spell its filter accepts ([`end_reductions`]).
+//! So does a permission to cast the next spell of some kind as though it had flash
+//! ([`NextSpellFlash`]), which keeps with it what else is said of that spell ([`Riders`]).
 //!
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
 use vellum_card::{
-    CANT_BE_COUNTERED, Castings, Governed, Keywords, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
-    Players, SpellCost,
+    CANT_BE_COUNTERED, Castings, CounterKind, Filter, Governed, Keywords, NEXT_SPELL_COSTS_LESS,
+    NEXT_SPELL_HAS, NextSpellFlash, Players, SpellCost,
 };
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::reference::Spell;
@@ -45,7 +47,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let rule = protection(run.game().table)
         .expect("the card table numbers the rule change of every ability that protects a spell");
-    mark(run, players, rule)
+    mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
 /// [`KeywordEffect::NextSpellHas`](vellum_card::KeywordEffect::NextSpellHas): each player
@@ -61,7 +63,7 @@ pub(super) fn give<L: Layout>(
         })
         .and_then(|rule| run.game().table.rule_id(rule))
         .expect("the card table numbers the rule change of every keyword a next spell is given");
-    mark(run, players, rule)
+    mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
 /// [`KeywordEffect::NextSpellCostsLess`](vellum_card::KeywordEffect::NextSpellCostsLess): the next spell this turn of each player `players` names
@@ -74,20 +76,77 @@ pub(super) fn costs_less<L: Layout>(
     let rule = (NEXT_SPELL_COSTS_LESS.get(usize::from(less).wrapping_sub(1)))
         .and_then(|rule| run.game().table.rule_id(rule))
         .expect("the card table numbers the rule change of every reduction of a next spell");
-    mark(run, players, rule)
+    mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
-/// Starts `rule` on each player `players` names until end of turn.
+/// What a mark for a spell cast as though it had flash says of that spell besides, kept as the
+/// number of its rule change ([`Continuous::RuleBy`]). The number is never 0, so that a mark is
+/// told from a permission for every spell of the turn, which has none.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Riders {
+    /// "That spell can't be countered."
+    cant_be_countered: bool,
+    /// "That creature enters with an additional [kind] counter on it."
+    enters_with: Option<CounterKind>,
+}
+
+impl Riders {
+    /// Set in the number of every mark.
+    const MARK: u32 = 1;
+    const CANT_BE_COUNTERED: u32 = 1 << 1;
+    /// Where the kind of counter starts: its place in [`CounterKind::ALL`] counted from 1, or 0.
+    const COUNTER: u32 = 8;
+
+    fn to_number(self) -> u32 {
+        let protected = if self.cant_be_countered {
+            Riders::CANT_BE_COUNTERED
+        } else {
+            0
+        };
+        let counter = self.enters_with.map_or(0, |kind| kind as u32 + 1);
+        Riders::MARK | protected | counter << Riders::COUNTER
+    }
+
+    /// The riders of the mark with this number.
+    fn of_number(number: u32) -> Self {
+        let counter = usize::try_from(number >> Riders::COUNTER).expect("a counter kind is small");
+        Riders {
+            cant_be_countered: number & Riders::CANT_BE_COUNTERED != 0,
+            enters_with: (counter.checked_sub(1)).map(|index| CounterKind::ALL[index]),
+        }
+    }
+}
+
+/// [`KeywordEffect::NextSpellMayFlash`](vellum_card::KeywordEffect::NextSpellMayFlash): marks each
+/// player `next` names until end of turn. While the mark lasts, its rule change lets them cast
+/// such a spell any time they could cast an instant, as Vedalken Orrery's does.
+pub(super) fn may_flash<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    next: NextSpellFlash,
+) -> Result<Outcome<L>, Stop> {
+    let rule = (run.game().table)
+        .rule_id(next.flash)
+        .expect("the card table numbers the rule change of every spell given flash");
+    let riders = Riders {
+        cant_be_countered: next.cant_be_countered,
+        enters_with: next.enters_with,
+    };
+    mark(run, next.players, |player| {
+        Continuous::RuleBy(player, rule, riders.to_number())
+    })
+}
+
+/// Starts the change `on` makes of each player `players` names until end of turn.
 fn mark<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
-    rule: RuleId,
+    on: impl Fn(Subject<L>) -> Continuous<L>,
 ) -> Result<Outcome<L>, Stop> {
     let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
     let source = resolution.entry.card();
     for player in named.in_seat_order() {
-        let change = Continuous::Rule(Subject::Player(player), rule);
+        let change = on(Subject::Player(player));
         (game.state).start_effect(source, change, Duration::EndOfTurn)?;
     }
     Ok(run.outcome())
@@ -111,6 +170,7 @@ pub(crate) fn protect<L: Layout>(
         }
     }
     end_reductions(s, t, player, spell);
+    take_flash(s, t, player, spell)?;
     let Some(rule) = protection(t) else {
         return Ok(());
     };
@@ -125,10 +185,6 @@ pub(crate) fn protect<L: Layout>(
 /// filter accepts `spell`, as it becomes cast (see CR 601.2i). Every effect that began one was
 /// about this spell, since each began before it was cast (see CR 611.2f), so all of them end. One
 /// whose filter refuses it goes on for a later spell.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
 fn end_reductions<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spell: Spell<L>) {
     let started = s.started_rules_for(player);
     for id in started.common(t.rules_of(RuleKind::SpellCost)).iter() {
@@ -140,16 +196,66 @@ fn end_reductions<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, spel
         else {
             continue;
         };
-        let entry = s.stack().last().expect("the spell being cast");
-        let face = t.def(entry.card()).face(entry.face());
-        let x = entry.x.to_u64();
-        let slot = spell.slot();
-        // The spell is on the stack by now, so the options it was cast with say nothing more.
-        let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
-        if accepts_spelled(spells, face, spelled.as_ref(), x)
-            && cast_from_its_zone(s, t, player, slot, spells)
-        {
+        if is_one_of(s, t, player, spell, spells) {
             s.take_rule_from(player, id);
         }
     }
+}
+
+/// Whether `spell`, which `player` is casting and which is the last on the stack, is one of
+/// `spells`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+fn is_one_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    spells: Filter,
+) -> bool {
+    let entry = s.stack().last().expect("the spell being cast");
+    let face = t.def(entry.card()).face(entry.face());
+    let x = entry.x.to_u64();
+    let slot = spell.slot();
+    // The spell is on the stack by now, so the options it was cast with say nothing more.
+    let spelled = Spelled::of(s, t, player, slot, face, Castings::NONE);
+    accepts_spelled(spells, face, spelled.as_ref(), x)
+        && cast_from_its_zone(s, t, player, slot, spells)
+}
+
+/// Moves onto `spell` what each mark of `player` for a spell of its kind says of it
+/// ([`Riders`]), as it becomes cast (see CR 601.2i), and ends those marks: the spell was the next
+/// one for all of them (see CR 611.2f), even if it could have been cast without flash. Each mark
+/// gives a counter of its own. A mark for another kind of spell stays.
+fn take_flash<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    let started = s.started_rules_for(player);
+    for id in started.common(t.rules_of(RuleKind::CastAsInstant)).iter() {
+        let Governed::CastSpells(spells) = t.rule(id).what else {
+            continue;
+        };
+        if !is_one_of(s, t, player, spell, spells) {
+            continue;
+        }
+        while let Some((source, number)) = s.take_numbered_rule_from(player, id) {
+            let riders = Riders::of_number(number);
+            if riders.cant_be_countered
+                && let Some(rule) = protection(t)
+            {
+                let change = Continuous::Rule(Subject::Object(spell.into()), rule);
+                s.start_effect(source, change, Duration::Indefinite)?;
+            }
+            if let Some(kind) = riders.enters_with {
+                let change = Continuous::EntersWith(spell, kind, L::Count::from(1));
+                s.start_effect(source, change, Duration::Indefinite)?;
+            }
+        }
+    }
+    Ok(())
 }

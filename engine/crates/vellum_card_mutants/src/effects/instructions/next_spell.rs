@@ -1,0 +1,64 @@
+//! Neighbours of "the next sorcery spell you cast this turn can be cast as though it had flash".
+
+use vellum_card::{Effect, KeywordEffect, NextSpellFlash};
+
+use super::super::super::continuous::rules;
+use super::super::super::operands::{counters as object_counters, players};
+use super::super::super::{Kind, leak};
+
+/// The next spell given nothing, other players' next spells, the next spell of another kind, and
+/// that spell without each thing the card says of it, or with another kind of counter.
+pub(super) fn flash(next: NextSpellFlash, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    let with = |next| Effect::Keyword(leak(KeywordEffect::NextSpellMayFlash(next)));
+    for (name, players) in players(next.players) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            with(NextSpellFlash { players, ..next }),
+        );
+    }
+    for (kind, name, rule) in rules(next.flash) {
+        let changed = NextSpellFlash {
+            flash: leak(rule),
+            ..next
+        };
+        if changed.spells().is_some() {
+            add(kind, name, with(changed));
+        }
+    }
+    if next.cant_be_countered {
+        let changed = NextSpellFlash {
+            cant_be_countered: false,
+            ..next
+        };
+        add(
+            Kind::Keyword,
+            "next spell can be countered".to_owned(),
+            with(changed),
+        );
+    }
+    let Some(counter) = next.enters_with else {
+        return;
+    };
+    let without = NextSpellFlash {
+        enters_with: None,
+        ..next
+    };
+    add(
+        Kind::PlacedCounter,
+        "enters with no counter".to_owned(),
+        with(without),
+    );
+    for (name, counter) in object_counters(counter) {
+        let changed = NextSpellFlash {
+            enters_with: Some(counter),
+            ..next
+        };
+        add(Kind::PlacedCounter, name, with(changed));
+    }
+}

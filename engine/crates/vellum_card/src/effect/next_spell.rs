@@ -1,0 +1,46 @@
+//! [`NextSpellFlash`]: the next spell of some kind that a player casts may be cast as though it had
+//! flash.
+
+use super::Players;
+use crate::continuous::{Governed, RuleChange, When};
+use crate::counter::CounterKind;
+use crate::filter::Filter;
+
+/// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", with
+/// what the same card says of that spell ([`crate::KeywordEffect::NextSpellMayFlash`]).
+///
+/// It is a mark on the player until end of turn. The next spell they cast that the rule change
+/// accepts takes the mark as it becomes cast, whether or not it needed the flash
+/// ([CR 611.2f]): such effects "begin to apply at the time that player next puts an appropriate
+/// spell on the stack". A spell of another kind leaves it. Several marks all go to one spell, and
+/// each gives it a counter. A copy of a spell is not cast, so it takes no mark.
+///
+/// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
+#[derive(Clone, Copy, Debug)]
+pub struct NextSpellFlash {
+    /// Whose next spell it is.
+    pub players: Players,
+    /// The permission: [`Governed::CastSpells`] of the kind of spell for "you", any time an
+    /// instant could be cast.
+    pub flash: &'static RuleChange,
+    /// "That spell can't be countered."
+    pub cant_be_countered: bool,
+    /// "That creature enters with an additional [kind] counter on it."
+    pub enters_with: Option<CounterKind>,
+}
+
+impl NextSpellFlash {
+    /// Which spells it is about, if [`NextSpellFlash::flash`] is the permission it should be.
+    pub const fn spells(&self) -> Option<&'static Filter> {
+        if let RuleChange {
+            players: Players::You,
+            what: Governed::CastSpells(spells),
+            when: When::AsInstant,
+        } = self.flash
+        {
+            Some(spells)
+        } else {
+            None
+        }
+    }
+}
