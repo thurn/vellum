@@ -66,6 +66,9 @@ pub(super) fn untap_permanents<L: Layout>(
     // What "whenever you untap one or more permanents during your untap step" is asked about.
     let tapped = (t.listens_anywhere().hears(EventKind::UntappedInStep)).then(|| tapped(s));
     sink.together();
+    // Rebuilding a checkpoint can mark a permanent even if no card in the game
+    // makes one skip an untap (see CR 502.3).
+    let kept = kept | skip_marked_untaps(s);
     let untapped = if kept.is_empty()
         && t.rules_of(RuleKind::StaysTapped).is_empty()
         && !t.can(Capability::SkipsUntap)
@@ -181,7 +184,6 @@ fn untap_restricted<L: Layout>(
 ) -> Result<(), Full> {
     let mut skipped = kept;
     if t.can(Capability::SkipsUntap) {
-        skipped |= skip_marked_untaps(s);
         // An exerted permanent skips the untap step of the player who exerted it
         // (see CR 701.43a).
         skipped |= combat::attack_choices::skip_exerted_untaps(s);
@@ -318,8 +320,7 @@ fn locked_apart<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
 /// untapping." The mark is read in the untap step of whoever controls the permanent then,
 /// and this step clears it on each of them, tapped or not, so a permanent that was untapped
 /// already untaps normally the step after. The untap is not replaced, it does not happen, so
-/// a stun counter on a marked permanent stays. Called only in a game with
-/// [`Capability::SkipsUntap`].
+/// a stun counter on a marked permanent stays.
 ///
 /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 fn skip_marked_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
