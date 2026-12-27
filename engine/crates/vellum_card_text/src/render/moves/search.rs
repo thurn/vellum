@@ -20,6 +20,7 @@ impl Ctx {
                 (it, "that player".to_owned())
             }
             Found::OntoBattlefieldAttachedToPlayer(to) => (it, self.player(to)),
+            Found::OntoBattlefieldAttachedToTarget => (it, self.objects(vellum_card::Objects::Target(vellum_card::SpecIx::new(0)))),
             _ => (that, self.objects(Objects::This)),
         };
         format!("{put} {card} onto the battlefield attached to {host}")
@@ -140,6 +141,7 @@ impl Ctx {
             | Found::RevealToHand
             | Found::OntoBattlefield
             | Found::OntoBattlefieldAttachedToThis
+            | Found::OntoBattlefieldAttachedToTarget
             | Found::OntoBattlefieldAttachedToPlayer(_)
             | Found::ThatCardOntoBattlefield
             | Found::OntoBattlefieldTapped
@@ -302,6 +304,7 @@ impl Ctx {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
                 }
                 Found::OntoBattlefieldAttachedToThis
+                | Found::OntoBattlefieldAttachedToTarget
                 | Found::OntoBattlefieldAttachedToPlayer(_) => {
                     let put = c.verb("put", "puts");
                     c.attached(found, put, (it, it))

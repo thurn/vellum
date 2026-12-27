@@ -156,7 +156,8 @@ impl Ctx {
                 }
                 crate::EntryAction::ExileFromGraveyard
                 | crate::EntryAction::ExileOneFromAnyGraveyard
-                | crate::EntryAction::ExileOneFromYourGraveyard => {
+                | crate::EntryAction::ExileOneFromYourGraveyard
+                | crate::EntryAction::ExileAnyFromYourGraveyard => {
                     self.exiled_as_it_enters(&this, action, per, *filter)
                 }
                 crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),

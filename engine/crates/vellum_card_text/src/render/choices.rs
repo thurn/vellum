@@ -197,6 +197,14 @@ impl Ctx {
                 let who = self.player(whose);
                 format!("separate all {what} {who} controls into two piles")
             }
+            &ChoiceEffect::ControlAtRandom(objects) => {
+                let each = self.each_of(objects);
+                self.plural = true;
+                format!(
+                    "for {each}, choose a player at random. Then each player gains control of \
+                     each permanent for which they were chosen"
+                )
+            }
             &ChoiceEffect::SeparatePermanentsRandom { piles, among } => {
                 let kind = Kind::Permanent;
                 let what = self.noun(among, kind).plural(kind);

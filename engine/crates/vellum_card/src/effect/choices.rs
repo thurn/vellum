@@ -143,6 +143,13 @@ pub enum ChoiceEffect {
     /// one as likely, is chosen, and all of those permanents are sacrificed at once. The outcome is
     /// the permanents that left the battlefield. Whims of the Fates.
     SeparatePermanentsRandom { piles: u8, among: Filter },
+    /// "For each [of the permanents], choose a player at random. Then each player gains control
+    /// of each permanent for which they were chosen." Each permanent, and each token of a
+    /// stack, has its own player, any player in the game, its controller included. The control
+    /// changes happen together and last indefinitely. The outcome is every permanent a player
+    /// was chosen for, so that "untap those permanents" follows as [`Objects::Those`].
+    /// Scrambleverse.
+    ControlAtRandom(Objects),
     /// "An opponent separates those cards into two piles. Put all cards from the pile of your
     /// choice [somewhere] and the rest [elsewhere]": `separator` puts each of `objects`, cards in
     /// a zone every player sees, into one of the piles, either of which may be empty (see CR

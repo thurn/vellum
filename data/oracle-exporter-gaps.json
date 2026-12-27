@@ -10545,5 +10545,41 @@
     "card": "Indulgent Tormentor",
     "scenario": "The opponent pays 3 life and keeps their creature",
     "gap": "Forge lists paying life before sacrificing a creature, so the script's numbered choice of life picks the sacrifice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scrambleverse",
+    "scenario": "Scrambleverse hands out each nonland permanent and untaps it",
+    "gap": "XMage picks each permanent's new controller with its own random numbers, which the script cannot set."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scrambleverse",
+    "scenario": "Scrambleverse resolves over a crowded battlefield",
+    "gap": "XMage picks each permanent's new controller with its own random numbers, which the script cannot set."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scrambleverse",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage picks each permanent's new controller with its own random numbers, which the script cannot set."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scrambleverse",
+    "scenario": "Scrambleverse resolves over a crowded battlefield",
+    "gap": "Forge picks each permanent's new controller with its own random numbers, which the script cannot set."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scrambleverse",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge picks each permanent's new controller with its own random numbers, which the script cannot set."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sutured Ghoul",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks which cards the Ghoul exiles as it enters where the script queued no answer, since Vellum asked nothing."
   }
 ]

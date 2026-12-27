@@ -205,6 +205,10 @@ def test_exiled_cards_put_into_graveyards_are_one_target_and_no_yes_or_no() -> N
             "As this creature enters, exile an instant or sorcery card from your graveyard.",
             True,
         ),
+        (
+            "As this creature enters, exile any number of creature cards from your graveyard.",
+            True,
+        ),
         ("When this creature enters, draw a card.", False),
     ],
 )

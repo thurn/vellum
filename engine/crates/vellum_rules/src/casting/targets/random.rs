@@ -65,7 +65,7 @@ pub(crate) fn draw<L: Layout>(
 
 /// A number below `total`, from the game's randomness as die rolls, which a replay repeats and
 /// a scenario can fix. Nothing is drawn where there is one choice.
-fn below<L: Layout>(
+pub(crate) fn below<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
     roller: Seat,

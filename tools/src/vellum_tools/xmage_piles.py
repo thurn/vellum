@@ -25,6 +25,10 @@ SEARCHES_WITHOUT_MAY = "SearchLibraryGraveyardPutInHandEffect(filter, false, tru
 # only when nothing is found there asks whether to search the graveyard.
 SEARCHES_BOTH = "SearchLibraryGraveyardPutInHandEffect(filter, true)"
 
+# A search of "your graveyard and/or library" of an XMage class that asks only whether to search
+# the graveyard, and searches the library where it took nothing from there.
+SEARCHES_GRAVEYARD_FIRST = 'chooseUse(Outcome.Neutral, "Search your graveyard for '
+
 
 def answered(
     exporter: Exporter,
@@ -71,6 +75,11 @@ def answered(
             exporter.emit(f"setChoice({who}, false);")
             return True
         exporter.searching_zones = zone
+        if p.stack and xmage_classes.uses(
+            cast(str, p.stack[-1]["name"]), SEARCHES_GRAVEYARD_FIRST
+        ):
+            exporter.emit(f"setChoice({who}, {'false' if zone == 0 else 'true'});")
+            return True
         if zone == 1:
             exporter.emit(f"setChoice({who}, false);")
         exporter.emit(f"setChoice({who}, true);")
