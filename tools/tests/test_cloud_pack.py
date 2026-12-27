@@ -1922,7 +1922,9 @@ def _clippy_outputs(crate: Path) -> set[str]:
     build = crate / rust.CLIPPY_TARGET / "debug" / "build"
     outputs = {str(path.relative_to(build)) for path in build.glob("*/*/out/*")}
     assert any(name.startswith("tiny/") and name.endswith(".rmeta") for name in outputs)
-    assert any(name.startswith("shared/") and name.endswith(".rmeta") for name in outputs)
+    assert any(
+        name.startswith("shared/") and name.endswith(".rmeta") for name in outputs
+    )
     return outputs
 
 
