@@ -13114,5 +13114,40 @@
     "extra": [
       "+x/+x"
     ]
+  },
+  "Chronatog Totem": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Chronosavant": {
+    "reason": "wording",
+    "note": "The renderer says \"skip your next turn\" after another instruction without repeating \"you\", which still names the controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Durkwood Tracker": {
+    "reason": "wording",
+    "note": "The renderer says \"if this is a permanent\" for \"if this creature is on the battlefield\": an object is a permanent exactly while it is on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Glass Asp": {
+    "reason": "wording",
+    "note": "The renderer names the damaged player as the one the delayed ability is about, and words the payment as Quenchable Fire's does. The damaged player is the one who loses life and may pay.",
+    "missing": [],
+    "extra": [
+      "controller",
+      "planeswalker"
+    ]
   }
 }
