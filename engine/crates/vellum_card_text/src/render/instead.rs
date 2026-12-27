@@ -25,6 +25,12 @@ impl Ctx {
         let plural = self.is_plural(objects);
         let it = if plural { "them" } else { "it" };
         let subject = if let Objects::Target(n) = objects
+            && self.fought == Some(n)
+        {
+            let filter = self.targets[n.index()].filter;
+            let noun = self.noun(filter, Kind::Permanent);
+            format!("the {}", noun.singular(Kind::Permanent))
+        } else if let Objects::Target(n) = objects
             && self.mentioned.get(n.index()) == Some(&true)
         {
             let filter = self.targets[n.index()].filter;

@@ -2,7 +2,8 @@
 
 use super::Ctx;
 use super::words::{number, step_name, step_noun};
-use crate::effect::{Comparison, Condition, Players, TurnPoint};
+use crate::ability::Behavior;
+use crate::effect::{Comparison, Condition, Effect, Objects, Players, TurnPoint};
 use crate::{Ability, TurnPhase, TurnStep};
 
 /// The casting restriction on this face, for the oracle exporters.
@@ -276,6 +277,19 @@ fn before(step: TurnStep) -> String {
         TurnStep::DeclareAttackers => "before attackers are declared".to_owned(),
         TurnStep::DeclareBlockers => "before blockers are declared".to_owned(),
         other => format!("before the {}", step_noun(other)),
+    }
+}
+
+/// Whether `ability` takes its own object away, so that it happens once and the card says
+/// "the end step". A return that an intervening condition guards can fail to happen and
+/// try again, and the card says "each end step" of it
+/// ([CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034): "If the ability triggers, it
+/// checks the stated condition again as it resolves.").
+pub(super) fn takes_itself_away_once(ability: &Ability) -> bool {
+    match ability.body() {
+        Behavior::Data(Effect::Sacrifice(Objects::This) | Effect::Transform(Objects::This)) => true,
+        Behavior::Data(Effect::ReturnToHand(Objects::This)) => ability.condition().is_none(),
+        _ => false,
     }
 }
 

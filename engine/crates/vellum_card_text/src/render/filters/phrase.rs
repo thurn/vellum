@@ -100,6 +100,11 @@ impl Noun {
         self.phrase(kind, true)
     }
 
+    /// Whether the words after the noun ask a mana value.
+    pub(in crate::render) fn asks_mana_value(&self) -> bool {
+        (self.suffixes.iter()).any(|s| s.text(false).starts_with("with mana value"))
+    }
+
     /// The permanent named again after it was described: "that creature" when it is of one
     /// kind, else "that permanent".
     pub(in crate::render) fn that_permanent(&self) -> String {

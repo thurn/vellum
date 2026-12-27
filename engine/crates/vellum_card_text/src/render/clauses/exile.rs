@@ -15,6 +15,44 @@ enum Exiled {
 }
 
 impl Ctx {
+    /// "Target opponent exiles a card from their graveyard": another player chooses a card of
+    /// their own graveyard as they carry out the exile.
+    pub(super) fn chosen_from_own_graveyard_exiled(
+        &mut self,
+        choose: &Effect,
+        exile: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player,
+                among:
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Graveyard,
+                        players,
+                        filter,
+                    },
+                optional: false,
+                hidden: false,
+                prompt,
+            },
+            &Effect::Exile(Objects::Those),
+        ) = (choose, exile)
+        else {
+            return None;
+        };
+        if player == Players::You || player != *players || prompt.most != 1 {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        Some(self.clause(player, ("exile", "exiles"), |c| {
+            let kind = Kind::Card(None);
+            let card = c.noun(filter, kind).indefinite(kind);
+            format!("{card} from their graveyard")
+        }))
+    }
+
     /// "For each creature card exiled this way, create a token that's a copy of it", after the
     /// exile of the targets: the copies of what the instruction before moved, one of each. A
     /// delay after them names several: "sacrifice those tokens" (Foggy Swamp Visions).

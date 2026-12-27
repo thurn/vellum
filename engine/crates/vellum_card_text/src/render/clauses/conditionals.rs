@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use crate::characteristics::Supertypes;
+use crate::continuous::Modification;
 use crate::effect::{
     Amount, Choose, Comparison, Condition, Effect, Objects, Players, PutTo, Taken,
 };
@@ -94,6 +95,29 @@ pub(super) fn exact_power_of_changed(condition: Condition, then: &Effect) -> Opt
     };
     matches!(then, Effect::Modify { objects, .. } if *objects == asked)
         .then(|| format!("its power is {n}"))
+}
+
+/// "Gain control of target creature if its power is less than or equal to the number of
+/// colors of mana spent to cast this spell": the check of the target the instruction takes
+/// control of is said after it, as "its". The amount is left to the caller to word.
+pub(super) fn power_within_colors(condition: Condition, then: &Effect) -> Option<Amount> {
+    let Condition::Compare(
+        Amount::Power(asked @ Objects::Target(_)),
+        Comparison::AtMost,
+        colors @ Amount::ColorsSpent,
+    ) = condition
+    else {
+        return None;
+    };
+    matches!(
+        then,
+        Effect::Modify {
+            objects,
+            modifications: [Modification::Control],
+            ..
+        } if *objects == asked
+    )
+    .then_some(colors)
 }
 
 /// Whether Oracle text says `condition` after the payment that `then` starts with: "you may pay

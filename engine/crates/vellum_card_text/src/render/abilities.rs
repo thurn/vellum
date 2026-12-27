@@ -335,14 +335,7 @@ impl Ctx {
         }
         // "At the beginning of the end step, sacrifice this creature": an ability that takes
         // its own object away happens once, and Oracle text says "the" end step.
-        if matches!(
-            ability.body(),
-            Behavior::Data(
-                Effect::Sacrifice(Objects::This)
-                    | Effect::ReturnToHand(Objects::This)
-                    | Effect::Transform(Objects::This)
-            )
-        ) {
+        if super::turn_points::takes_itself_away_once(ability) {
             lead = lead.replacen("of each end step", "of the end step", 1);
         }
         if ability.limit() == crate::Limit::FirstTimeEachTurn {

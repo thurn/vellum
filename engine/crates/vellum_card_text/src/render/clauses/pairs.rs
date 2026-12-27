@@ -43,6 +43,7 @@ impl Ctx {
             .or_else(|| self.revealed_at_random(effect, next))
             .or_else(|| self.chosen_put_on_top(effect, next))
             .or_else(|| self.chosen_and_graveyard_exiled(effect, next))
+            .or_else(|| self.chosen_from_own_graveyard_exiled(effect, next))
             .or_else(|| self.discard_up_to_then_draw(effect, next))
             .or_else(|| self.revealed_hand_discard_all(effect, next))
             .or_else(|| self.grant_hexproof_together(effect, next))
