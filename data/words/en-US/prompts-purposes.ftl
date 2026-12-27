@@ -287,6 +287,13 @@ prompt-cast-offer =
 # card's text has a "you may cast" sentence: that sentence as a question, from the card's text.
 prompt-cast-offer-question = { $question }
 
+# Composed: no recording shows cipher. Modelled on exploit's "Sacrifice a creature?" over the
+# creatures the card may be encoded on, answered by one of them or by Decline. `$card` is the
+# name of the resolving spell.
+prompt-encode-creature =
+    .title = Encode { $card } on a creature you control?
+    .unnamed = Encode on a creature you control?
+
 # Composed: no recording shows cipher. The cast offer's subtitle for a copy of the encoded card,
 # asked as Arena asks "Cast that card without paying its mana cost?" (XYkigNjhINU 19:07.5).
 # `$card` is the card's name.

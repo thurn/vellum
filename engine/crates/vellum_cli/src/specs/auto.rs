@@ -234,6 +234,8 @@ struct Recorded {
     conditions: [Vec<String>; 2],
     /// Some decisions are made in a turn step without a source on the stack.
     step_choices: Option<usize>,
+    /// The resolving ability belongs to the host of this card.
+    encoded_offer: bool,
     /// Two looks can ask the same question and offer the same cards but require different
     /// numbers of them, so keep a live picker for each required count.
     split_pick_count: Option<u16>,
@@ -252,6 +254,20 @@ impl Recorded {
             && self.attached_sacrifices == other.attached_sacrifices
             && question_of(&self.conditions[0]) == question_of(&other.conditions[0])
     }
+}
+
+/// Cipher grants the trigger to the creature. The offer names the encoded card instead.
+fn offers_encoded_copy(view: &PlayerView, def: &'static CardDef) -> bool {
+    let Status::Deciding { decision } = &view.status else {
+        return false;
+    };
+    decision.prompt.is(Purpose::CastEncodedCopy)
+        && view.objects.iter().any(|o| {
+            decision.prompt.about.contains(&o.slot)
+                && o.name
+                    .as_deref()
+                    .is_some_and(|name| face_names(def).any(|face| face == name))
+        })
 }
 
 /// Keep the live decision for a permanent that may stay tapped or limits its
@@ -402,6 +418,8 @@ fn record(
             let theirs = theirs?;
             Ok(Recorded {
                 step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
+                encoded_offer: offers_encoded_copy(&yours, def)
+                    || offers_encoded_copy(&theirs, def),
                 split_pick_count: split_pick_count(&yours),
                 cost_zones: cost_zones(&yours),
                 attached_sacrifices: attached_sacrifices(&yours),
@@ -409,6 +427,16 @@ fn record(
             })
         })
         .collect()
+}
+
+/// Before the first turn, a question other than a mulligan belongs to the card's
+/// opening-hand action. No stack entry names the source.
+fn opening_question(seat: &[String]) -> bool {
+    seat.iter().any(|c| c == "turn 0")
+        && seat.iter().any(|c| c.starts_with("prompt "))
+        && !seat
+            .iter()
+            .any(|c| c.starts_with("prompt mulligan") || c.starts_with("prompt put-on-bottom"))
 }
 
 /// Which candidates are kept, by their kinds' rules; those that could not be played go to
@@ -422,16 +450,6 @@ fn select(
     fn label(c: &Candidate) -> Option<&str> {
         c.title.rsplit(" · ").next()
     }
-    // A question asked before the first turn that is not a mulligan's is an action from an
-    // opening hand, or a question that action asks, and in the card's own scenario it is the
-    // card's: no stack entry names it as the question's source.
-    let before_the_game = |seat: &[String]| {
-        seat.iter().any(|c| c == "turn 0")
-            && seat.iter().any(|c| c.starts_with("prompt "))
-            && !seat
-                .iter()
-                .any(|c| c.starts_with("prompt mulligan") || c.starts_with("prompt put-on-bottom"))
-    };
     let mine: Vec<String> = face_names(def)
         .flat_map(|name| {
             ["resolving", "casting", "asking about"].map(|what| format!("{what} {name}"))
@@ -439,8 +457,9 @@ fn select(
         .collect();
     let asks = |r: &Recorded| {
         r.step_choices.is_some()
+            || r.encoded_offer
             || r.conditions.iter().flatten().any(|c| mine.contains(c))
-            || r.conditions.iter().any(|seat| before_the_game(seat))
+            || r.conditions.iter().any(|seat| opening_question(seat))
     };
     let mut ways_labels: Option<(String, String, bool, Vec<String>)> = None;
     let mut kept = vec![false; candidates.len()];

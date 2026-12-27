@@ -7,6 +7,38 @@ use vellum_cli::specs::*;
 use vellum_session::Status;
 
 #[test]
+fn cipher_keeps_the_hosts_offer_and_the_encoded_card_for_both_seats() {
+    use vellum_card_names::names::HIDDEN_STRINGS;
+    use vellum_session::prompt::Purpose;
+    use vellum_session::protocol::ZoneName;
+
+    let spec = spec(&TEST, HIDDEN_STRINGS).unwrap();
+    let offer = spec
+        .moments()
+        .iter()
+        .find(|moment| {
+            let view = reach(&TEST, moment, View::Yours).unwrap();
+            matches!(view.status, Status::Deciding { decision }
+            if decision.prompt.is(Purpose::CastEncodedCopy))
+        })
+        .expect("the creature offers a copy of the encoded spell");
+    for seat in [View::Yours, View::Theirs] {
+        let view = reach(&TEST, offer, seat).unwrap();
+        let host = view
+            .objects
+            .iter()
+            .find(|o| o.zone == ZoneName::Exile && o.name.as_deref() == Some(HIDDEN_STRINGS))
+            .and_then(|card| card.exiled_with)
+            .expect("encoded card names its host");
+        assert!(
+            view.objects
+                .iter()
+                .any(|o| o.slot == host && o.zone == ZoneName::Battlefield)
+        );
+    }
+}
+
+#[test]
 fn a_forced_target_does_not_hide_the_resolution_question() {
     use vellum_card_names::names::FERTILE_IMAGINATION;
     use vellum_session::prompt::Purpose;

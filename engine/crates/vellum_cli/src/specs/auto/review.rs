@@ -188,7 +188,8 @@ fn review_example(
     let card_is_asking = decision.is_some_and(|d| {
         d.kind != Decision::Priority
             && (d.resolving.as_ref().is_some_and(card_item)
-                || d.source.and_then(name_of).is_some_and(is_card))
+                || d.source.and_then(name_of).is_some_and(is_card)
+                || super::offers_encoded_copy(view, def))
     });
     if c.kind == Kind::Ask && !card_is_asking {
         return None;
