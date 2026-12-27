@@ -546,7 +546,7 @@ impl<L: Layout> Scene<'_, L> {
                 linked::convoked(s, self.t, s0, self.you())
             }),
             Objects::BlockedEarlierBy(&blockers) => {
-                // The legal target identities were fixed before the first instruction.
+                // Target and carried identities name a blocker even after it has left.
                 // CR 608.2h: "the effect uses the object's last known information".
                 let mut attackers = Bitboard::EMPTY;
                 if let Objects::Target(spec) = blockers {
@@ -560,6 +560,8 @@ impl<L: Layout> Scene<'_, L> {
                     if let Some(source) = self.subject.of.source {
                         attackers = s.blocked_earlier_by(source);
                     }
+                } else if blockers == Objects::Carried {
+                    attackers = s.blocked_earlier_by_carried(self.subject.info);
                 } else {
                     attackers = self.objects(blockers).fold(attackers, |set, blocker| {
                         set | s.blocked_earlier_by(s.object_ref(blocker))

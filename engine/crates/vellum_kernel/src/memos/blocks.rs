@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::object::ObjectRef;
 use crate::pending::{ManaActionStart, Pending};
+use crate::stack::{CarriedObject, TriggerInfo};
 use crate::state::State;
 
 use super::{Kinds, Link, Memo};
@@ -39,6 +40,28 @@ impl<L: Layout> State<L> {
     pub fn blocked_earlier_by(&self, blocker: ObjectRef<L>) -> crate::bitboard::Bitboard<L::Slot> {
         let memo = Memo::BlockedEarlierBy(Link::to(blocker));
         self.memos.remembering(Kinds::CONVOKED, memo)
+    }
+
+    /// [`State::blocked_earlier_by`] of every object the delayed ability with `info` carries,
+    /// including one that is no longer that object (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub fn blocked_earlier_by_carried(
+        &self,
+        info: TriggerInfo<L>,
+    ) -> crate::bitboard::Bitboard<L::Slot> {
+        let grouped = info.carries_group();
+        let group = self
+            .carried_objects
+            .iter()
+            .filter(|row| grouped && row.group == info.subject)
+            .filter_map(CarriedObject::object);
+        let alone = info.object.filter(|_| !grouped);
+        group
+            .chain(alone)
+            .fold(crate::bitboard::Bitboard::EMPTY, |attackers, blocker| {
+                attackers | self.blocked_earlier_by(blocker)
+            })
     }
 
     #[cold]
