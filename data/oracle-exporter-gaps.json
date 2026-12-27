@@ -10146,5 +10146,24 @@
     "card": "Rakshasa Vizier",
     "scenario": "The Vizier still counts a delved card that has left exile",
     "gap": "The exporter puts delve picks on the cast step only for escape and for a cost that forbids mana (`record_payment_pick` in `forge_payment.py`), so Forge is not told which cards an ordinary delve exiles."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hanweir Watchkeep",
+    "scenario": "generated 143: two players each cast one spell before upkeep",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "The XMage exporter fails with a missing TARGET def at turn 1 DECLARE_ATTACKERS. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mirror-Mad Phantasm",
+    "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
+    "gap": "The ability shuffles Mirror-Mad Phantasm into its owner's library before revealing until it is found. Vellum and XMage shuffle with different PRNGs, so the number of cards revealed into the graveyard differs (5 vs 7)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mirror-Mad Phantasm",
+    "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
+    "gap": "The ability shuffles Mirror-Mad Phantasm into its owner's library before revealing until it is found. Vellum and Forge shuffle with different PRNGs, so the number of cards revealed into the graveyard and left in the library differs (5/2 vs 2/5)."
   }
 ]

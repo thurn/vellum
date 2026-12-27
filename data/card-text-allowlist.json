@@ -10632,5 +10632,33 @@
       "you"
     ],
     "extra": []
+  },
+  "Moldgraf Monstrosity": {
+    "reason": "wording",
+    "note": "Choosing two creature cards at random from your graveyard and returning them to the battlefield under their owners' control means the same as returning two creature cards at random from your graveyard to the battlefield.",
+    "missing": [],
+    "extra": [
+      "among",
+      "control",
+      "object",
+      "owner"
+    ]
+  },
+  "Mirror-Mad Phantasm": {
+    "reason": "wording",
+    "note": "The engine shuffles the permanent into its owner's library and then has its owner reveal until Mirror-Mad Phantasm is revealed, putting it onto the battlefield and the rest into the graveyard; both texts describe the same sequence.",
+    "missing": [
+      "player"
+    ],
+    "extra": [],
+    "order": "shuffle, reveal -> shuffle, reveal, reveal"
+  },
+  "Civilized Scholar // Homicidal Brute": {
+    "reason": "wording",
+    "note": "Immediately after discarding a card, checking whether that card is a creature card and then untapping and transforming this creature means the same as the Oracle wording.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": []
   }
 }
