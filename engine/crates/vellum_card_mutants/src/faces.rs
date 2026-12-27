@@ -173,18 +173,16 @@ fn alternative_conditions(
     valid: &dyn Fn(Face) -> bool,
     out: &mut Vec<(String, Kind, String, Face)>,
 ) {
-    let (
-        CastingOption::Alternative {
-            condition: Some(condition),
-            cost,
-            parts,
-        }
-        | CastingOption::AlternativeAsInstant {
-            condition: Some(condition),
-            cost,
-            parts,
-        }
-    ) = *option
+    let (CastingOption::Alternative {
+        condition: Some(condition),
+        cost,
+        parts,
+    }
+    | CastingOption::AlternativeAsInstant {
+        condition: Some(condition),
+        cost,
+        parts,
+    }) = *option
     else {
         return;
     };
