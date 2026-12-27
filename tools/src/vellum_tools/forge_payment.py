@@ -236,12 +236,12 @@ def resolved_silently(
     previous: JsonObject,
     before: JsonObject,
     after: JsonObject,
-    *,
-    before_assert: bool = False,
+    current: JsonObject | None = None,
 ) -> list[JsonObject]:
     """The `resolve` step, if any, for what Vellum resolved within the `previous` action."""
     replay = None
     if previous["action"] == "Cast":
+        before_assert = current is not None and current["action"] == "Assert"
         replay = resolve_after_cast(before, after, before_assert=before_assert)
     elif previous["action"] == "Activate":
         replay = resolve_after_activation(steps, before, after)
