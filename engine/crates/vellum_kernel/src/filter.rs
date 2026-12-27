@@ -259,7 +259,7 @@ impl Evaluate for Filter {
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
             Filter::WithCounter(None) => s.counters(slot).any(),
-            Filter::Token => o.is_token(),
+            Filter::Token => o.is_token_permanent(),
             // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
             // to a card in that zone that is a commander." The candidates are the zone's already.
             Filter::Commander => s.is_commander(slot),

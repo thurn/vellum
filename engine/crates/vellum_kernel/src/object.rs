@@ -538,7 +538,7 @@ impl<L: Layout> Object<L> {
     /// top component (see CR 731.2d). The slot keeps the original component's token flag for
     /// zone moves that separate the pile.
     #[inline]
-    pub(crate) fn is_token_permanent(&self) -> bool {
+    pub fn is_token_permanent(&self) -> bool {
         self.is_token() ^ self.flags.has(Flag::MergedTokenStatusDiffers)
     }
 

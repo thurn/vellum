@@ -589,7 +589,9 @@ would copy.
 permanent always had (**R11**). The other cards wait in `Zone::Merged`, which no
 zone set holds, each with a `Memo::PartOf` naming the permanent, and leave with
 it. The permanent's copiable values are a copy effect: the top card's face and
-every ability of each other card. A melded permanent is the card with the meld
+every ability of each other card. Whether the permanent is a token is its top
+component's answer (`Object::is_token_permanent`), while `Object::is_token` is
+that of the component in its slot. A melded permanent is the card with the meld
 ability as a copy of the combined back face (`Shape::Melded`), whose mana value
 is the sum of the two front faces.
 

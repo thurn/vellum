@@ -55,7 +55,7 @@ pub(super) fn instruction<L: Layout>(
 fn creature_tokens<L: Layout>(game: &Game<'_, L>, player: Seat) -> Bitboard<L::Slot> {
     let (s, t) = (game.state(), game.table());
     s.permanents().slots().filter(|slot| {
-        s.object(slot).is_token()
+        s.object(slot).is_token_permanent()
             && s.controller(slot) == player
             && s.types(t, slot).contains(Types::CREATURE)
     })

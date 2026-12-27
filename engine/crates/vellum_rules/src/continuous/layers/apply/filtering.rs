@@ -90,7 +90,7 @@ pub(super) fn passes<L: Layout>(
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
         Filter::WithCounter(None) => s.counters(s.battlefield()[i]).any(),
-        Filter::Token => s.object(s.battlefield()[i]).is_token(),
+        Filter::Token => s.object(s.battlefield()[i]).is_token_permanent(),
         // See CR 903.3d: "If an effect refers to controlling a commander, it refers to a
         // permanent on the battlefield that is a commander."
         Filter::Commander => s.is_commander(s.battlefield()[i]),
