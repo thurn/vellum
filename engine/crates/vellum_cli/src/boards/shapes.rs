@@ -11,7 +11,8 @@ use vellum_card_names::names::{
     MOUNTAIN, OMNISCIENCE, OUST, OVERLORD_OF_THE_MISTMOORS, PLAINS, PRISMATIC_ENDING, REMOTE_ISLE,
     REPRIEVE, REVERSE_ENGINEER, SINK_INTO_STUPOR, SNAPCASTER_MAGE, STOCK_UP, STORMCHASERS_TALENT,
     SWAMP, SWIFT_RECONFIGURATION, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
-    THUNDERTRAP_TRAINER, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA, VIRTUE_OF_LOYALTY,
+    THUNDERTRAP_TRAINER, TREASURE_CRUISE, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA,
+    VIRTUE_OF_LOYALTY,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -472,6 +473,13 @@ const fn graveyard_cast(name: &'static str, battlefield: &'static [&'static str]
 }
 
 pub(super) const SHAPES: &[Scenario] = &[
+    Scenario::new("graveyard-delve")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ISLAND; 6])
+        .hand(P0, &[TREASURE_CRUISE])
+        .graveyard(P0, &[PLAINS, COUNTERSPELL, OUST])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     graveyard_cast(
         "graveyard-delve-convoke",
         &[BLOOD_ARTIST, GRIZZLY_BEARS, SWAMP, FOREST],

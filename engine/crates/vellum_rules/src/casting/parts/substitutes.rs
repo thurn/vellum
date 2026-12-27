@@ -78,6 +78,17 @@ pub(super) fn substitute_options<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    options(s, t, c, None)
+}
+
+/// When opening the delve chooser, also give it the least number of cards that
+/// leaves a payable cost. Checking for a next step needs only the options.
+pub(super) fn options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    delve_minimum: Option<&mut u8>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let entry = top(s);
     let cost = total_cost(s, t, entry, c)?;
@@ -113,7 +124,24 @@ pub(super) fn substitute_options<L: Layout>(
         return Ok(out);
     }
     let can_end = if delving {
-        delve::after_delve_pays(s, t, entry, funds.as_ref(), by_symbol, c.free())
+        let done = delve::after_delve_pays(s, t, entry, funds.as_ref(), by_symbol, c.free());
+        if !done && let Some(minimum) = delve_minimum {
+            // Each additional card pays one more generic mana (see CR 702.66a).
+            // A legal first pick guarantees a way to pay with at most `left` cards.
+            let mut low = 1u8;
+            let mut high = left;
+            while low < high {
+                let mid = low.midpoint(high);
+                let rest = by_symbol.left(delve::after_delving::<L>(by_symbol.cost, mid));
+                if delve::after_delve_pays(s, t, entry, funds.as_ref(), rest, c.free()) {
+                    high = mid;
+                } else {
+                    low = mid + 1;
+                }
+            }
+            *minimum = low;
+        }
+        done
     } else if paying_objects.part == waterbend::PART {
         waterbent_rest_pays(
             s,

@@ -210,11 +210,15 @@ pub(in crate::casting) fn decision<L: Layout>(
     let (kind, candidates, prompt) = match chosen.measure {
         // Delve's cards, picked one at a time up to the generic mana left, with an end once
         // mana can pay the rest: Arena's chooser of graveyard cards, "Submit 2".
-        Measure::ForGeneric(_) if action == CostAction::Exile => (
-            DecisionKind::ChooseUpTo,
-            Candidates::Options(substitute_options(s, t, c)?),
-            prompt.most(u16::from(left)),
-        ),
+        Measure::ForGeneric(_) if action == CostAction::Exile => {
+            let mut least = 0;
+            let options = super::substitutes::options(s, t, c, Some(&mut least))?;
+            (
+                DecisionKind::ChooseUpTo,
+                Candidates::Options(options),
+                prompt.count(u16::from(least)).most(u16::from(left)),
+            )
+        }
         // Each object pays one generic mana, or for convoke one mana of its color, or the
         // rest is paid with mana.
         Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => (

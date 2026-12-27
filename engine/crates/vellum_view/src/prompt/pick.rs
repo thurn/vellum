@@ -648,7 +648,7 @@ impl Objects {
             (!self.picked.is_empty()).then_some(picks),
             // The engine asks for no end once it has as many as the prompt takes.
             (self.evidence.is_some()
-                || ((self.ends || self.types_need.is_some())
+                || ((self.ends || self.purpose == Purpose::Delve || self.types_need.is_some())
                     && self.picked.len() < usize::from(self.most)))
             .then_some(Step::One(Part::Pick, Want::Done)),
         ];

@@ -138,10 +138,10 @@ impl Objects {
             tabs,
             type_picks,
             types_need,
-            least: if ends || opens == Opens::Whether {
-                0
-            } else {
-                most
+            least: match purpose {
+                Purpose::Delve => table.record.count,
+                _ if ends || opens == Opens::Whether => 0,
+                _ => most,
             },
             most,
             picked: opens_picked(purpose, lone, &takes),

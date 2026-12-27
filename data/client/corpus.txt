@@ -4667,6 +4667,7 @@ grafdiggers-cage/overrides-snapcaster-mages-flashback-grant
 grafdiggers-cage/prevents-escape-until-it-leaves-the-battlefield
 grafdiggers-cage/prevents-manifesting-the-only-card-in-the-library
 grafdiggers-cage/puts-both-manifest-dread-cards-into-the-graveyard
+graveyard-delve
 graveyard-delve-convoke
 graveyard-delve-convoke-inspect
 greedy-turn-9
