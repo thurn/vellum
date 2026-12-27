@@ -62,6 +62,7 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - `Monstrous Step` stopped forcing a block when its first target became illegal
   before it resolved, though the second target still has to block that creature.
   The rule change read the attacker as a target that the effect acts on, and an
@@ -78,6 +79,7 @@ was not found and fixed in the same session. Newest first.
   defending player". Guard: the card's scenario with a protected Siege, and the
   text renderer, which says "you're the defending player" only for that
   condition. The card's old wording exception is gone.
+
 - A creature that says "If X is 5 or more, it enters with an additional X +1/+1
   counters on it" never got the additional counters, whatever X was. The
   condition of an entering replacement was read as if X were 0. It now reads the
