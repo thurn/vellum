@@ -27,8 +27,9 @@ pub enum KeywordEffect {
     /// instruction resolves, and puts `count` +1/+1 counters on it. The choice is not a
     /// target. Sandsteppe Scavenger, Abzan Skycaptain, Dromoka's Gift.
     Bolster { player: Players, count: Amount },
-    /// "Exile [cards] face down", which their owner may look at while they remain exiled
-    /// (see CR 406.3), as foretell and Beseech the Mirror exile a card.
+    /// "Exile [cards] face down" (see CR 406.3). Nobody may look at them for it, and only a player
+    /// who knew a card before it moved still knows it, as the owner of one from their hand or the
+    /// player who searched for it does.
     ExileFaceDown(Objects),
     /// "Exile [cards] face down", linked to the object whose ability it is, whose other abilities
     /// find them among "the cards exiled with this" ([`Objects::ExiledWithThis`]). No player looks

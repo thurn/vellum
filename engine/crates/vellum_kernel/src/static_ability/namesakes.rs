@@ -43,15 +43,35 @@ pub fn others_than_it(objects: &Objects) -> Option<Filter> {
     }
 }
 
+/// The part of a [`kin`] filter that compares creature types: the permanents that have a creature
+/// type in common with each permanent the static ability affects (see CR 205.3m).
+pub const SHARES_ITS_CREATURE_TYPE: Filter = Filter::SharesCreatureTypeWithObjects(&Objects::Those);
+
+/// The parts of the filter of "other [permanents] that share a creature type with it", if `objects`
+/// says that: [`SHARES_ITS_CREATURE_TYPE`] and what else the filter asks. "It" is each permanent the
+/// static ability affects, which "other" leaves out ([`others_than_it`]).
+pub fn kin(objects: &Objects) -> Option<&'static [Filter]> {
+    if let Some(Filter::All(parts)) = others_than_it(objects)
+        && parts.contains(&SHARES_ITS_CREATURE_TYPE)
+    {
+        Some(parts)
+    } else {
+        None
+    }
+}
+
 /// Whether `read` accepts each part of a count that differs for each permanent the static ability
-/// affects ([`namesakes`], [`attached_to_it`], [`others_than_it`]), or `None` of any other count.
-/// The part that names the affected permanent is always read: no layer after the third changes a
-/// name, and none changes what a permanent is attached to. Attaching one marks the results stale
+/// affects ([`namesakes`], [`kin`], [`attached_to_it`], [`others_than_it`]), or `None` of any other
+/// count. The part that names the affected permanent is always read: no layer after the third
+/// changes a name, layer 4 has settled every creature type before layer 7 reads this count (see
+/// CR 613.1d), and no layer changes what a permanent is attached to. Attaching one marks the results stale
 /// (`State::attach_to` and `State::unattach`).
 pub(super) fn counted_for_each(objects: &Objects, read: &dyn Fn(Filter) -> bool) -> Option<bool> {
     let but = |parts: &[Filter], own: Filter| parts.iter().all(|&part| part == own || read(part));
     if let Some(parts) = namesakes(objects) {
         Some(but(parts, SHARES_ITS_NAME))
+    } else if let Some(parts) = kin(objects) {
+        Some(but(parts, SHARES_ITS_CREATURE_TYPE))
     } else if let Some(parts) = attached_to_it(objects) {
         Some(but(parts, ATTACHED_TO_IT))
     } else {

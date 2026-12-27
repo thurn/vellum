@@ -11486,5 +11486,28 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hedron Alignment",
+    "scenario": "a copy exiled face down doesn't count",
+    "reason": [
+      "XMage looks for a card named Hedron Alignment among all the cards its ",
+      "controller owns in exile and compares the name of one exiled face down ",
+      "as if it were face up, so its controller wins the game with a copy ",
+      "that has no name."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/h/HedronAlignment.java#HedronAlignmentEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 406.3a (https://yawgatog.com/resources/magic-rules/#R4063a): \"A ",
+      "card exiled face down has no characteristics, but the spell or ability ",
+      "that exiled it may allow it to be played from exile. Unless that card ",
+      "is being cast face down (see rule 708.4), the card is turned face up ",
+      "just before the player announces that they are playing the card (see ",
+      "rule 601.2).\""
+    ]
   }
 ]

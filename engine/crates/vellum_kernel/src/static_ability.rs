@@ -51,7 +51,7 @@ pub use graveyards::{
     owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
-pub use namesakes::{SHARES_ITS_NAME, namesakes, others_than_it};
+pub use namesakes::{SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, namesakes, others_than_it};
 use namesakes::{counted_for_each, permanents_or_others};
 pub use results::{LayerResults, NoResults};
 
@@ -239,7 +239,7 @@ pub(crate) fn reads_player_counters(spec: &LayerSpec) -> bool {
 /// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
 /// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
 /// affects, and so does "for each other creature you control with the same name as that creature"
-/// ([`namesakes`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
+/// ([`namesakes`]) or "that shares a creature type with it" ([`kin`]), "for each Equipment attached to it" ([`attached_to_it`]), "the number of
 /// other Skeletons you control" and "for each +1/+1 counter on other creatures you control"
 /// ([`others_than_it`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {

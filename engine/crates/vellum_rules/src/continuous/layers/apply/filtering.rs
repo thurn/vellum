@@ -401,7 +401,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
-        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
@@ -463,6 +462,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // The subtypes of what is attached, and for an Aura whether its controller is the
         // permanent's or the reader.
         Filter::SubtypeWord(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::Chosen(
             ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,
         )
@@ -584,11 +584,58 @@ pub(super) fn count_namesakes<L: Layout>(
     by: Reader,
 ) -> usize {
     let names = s.names_of(t, that);
+    let same_name =
+        |i: usize| vellum_kernel::filter::same_name(names, s.names_of(t, s.battlefield()[i]));
+    let compared = (
+        static_ability::SHARES_ITS_NAME,
+        &same_name as &dyn Fn(usize) -> bool,
+    );
+    count_others_like(s, t, (parts, that), compared, by)
+}
+
+/// "Other [permanents] that share a creature type with [that permanent]": the permanents that every
+/// other of `parts` accepts and that have a creature type in common with `that` as layer 4 left
+/// both, without `that` itself, each token of a stack counted once however many types it shares. A
+/// permanent with no creature type shares none (see CR 205.3m).
+#[cold]
+#[inline(never)]
+pub(super) fn count_kin<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    parts: &[Filter],
+    that: L::Slot,
+    by: Reader,
+) -> usize {
+    let at =
+        (s.battlefield_position(that)).expect("a layer changes a permanent on the battlefield");
+    let types = s.rows()[at].subtypes;
+    let shares = |i: usize| {
+        vellum_kernel::filter::subtypes_share_creature_type(t, types, s.rows()[i].subtypes)
+    };
+    let compared = (
+        static_ability::SHARES_ITS_CREATURE_TYPE,
+        &shares as &dyn Fn(usize) -> bool,
+    );
+    count_others_like(s, t, (parts, that), compared, by)
+}
+
+/// The permanents other than `that` which `alike` accepts, by their place on the battlefield, and
+/// so does each of `parts` but `compared`, the part that `alike` reads. Each token of a stack
+/// counts, and `that` leaves out one token of its own.
+#[cold]
+#[inline(never)]
+fn count_others_like<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    (parts, that): (&[Filter], L::Slot),
+    (compared, alike): (Filter, &dyn Fn(usize) -> bool),
+    by: Reader,
+) -> usize {
     (0..s.battlefield().len())
-        .filter(|&i| vellum_kernel::filter::same_name(names, s.names_of(t, s.battlefield()[i])))
+        .filter(|&i| alike(i))
         .filter(|&i| {
             (parts.iter())
-                .filter(|&&part| part != static_ability::SHARES_ITS_NAME)
+                .filter(|&&part| part != compared)
                 .all(|&part| passes(s, t, part, i, by))
         })
         .map(|i| {

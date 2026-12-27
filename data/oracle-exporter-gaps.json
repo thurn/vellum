@@ -9558,5 +9558,19 @@
     "card": "Oblivion Sower",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks a chooseUse(\"Put lands into play?\") confirmation before the ChooseUpTo card pick, which the XMage script does not answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Witness the End",
+    "scenario": "the only card in hand is exiled",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks the target opponent for the card to exile as a target even when it is the only one in their hand. Vellum exiles it without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Witness the End",
+    "scenario": "an opponent with no cards in hand still loses 2 life",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks the target opponent for the card to exile as a target even when they hold none. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]
