@@ -250,8 +250,11 @@ impl Table {
             let id =
                 ElementId(TRAY_GRID_IDS + u32::try_from(index).expect("grid index fits in u32"));
             let clip = grid.view.cut();
-            let parent =
-                builder.resolved(&grid.name, region(id, u32::MAX, grid.view.region(), None));
+            let mut shown = region(id, u32::MAX, grid.view.region(), None);
+            // A scry's row also holds the library's back, which has no box of its own, so the
+            // interface checks read how many things the row fits from its count.
+            shown.count = self.tray.arrangement.row.len() as u64;
+            let parent = builder.resolved(&grid.name, shown);
             for (index, (&(slot, pose), label)) in
                 (self.tray.poses[grid.cards.clone()].iter().zip(&grid.labels)).enumerate()
             {

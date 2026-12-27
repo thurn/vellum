@@ -229,7 +229,7 @@ pub(super) struct TrayArrangement {
     column: Vec<f32>,
     /// For a scry, the middle of each place in its row from left to right, the back's among
     /// them, in stage pixels of the row's content.
-    row: Vec<f32>,
+    pub(super) row: Vec<f32>,
 }
 
 /// A grid's viewport and its cards in `TrayPoses::cards`, in logical points.

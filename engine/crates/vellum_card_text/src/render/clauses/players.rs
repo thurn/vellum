@@ -163,7 +163,14 @@ impl Ctx {
             });
         self.state_you |= self.opponent_attacks();
         if !additional {
-            return self.cards(player, ("draw", "draws"), count);
+            let plural = self.plural;
+            let clause = self.cards(player, ("draw", "draws"), count);
+            // "You draw cards equal to its power and you gain life equal to its toughness": the
+            // object that sets the number of cards stays what "its" means, not the cards drawn.
+            if count == Amount::Power(Objects::Those) {
+                self.plural = plural;
+            }
+            return clause;
         }
         self.discarded = None;
         self.those_named = None;

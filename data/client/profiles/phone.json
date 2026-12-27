@@ -84,7 +84,7 @@
         "drop": 0.03,
         "peek": 0.08,
         "stacked": 3,
-        "least": 1
+        "least": 0.65
       },
       "put_back": {
         "cascade": 0.165,

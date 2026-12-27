@@ -2013,22 +2013,23 @@ restore the old behavior.
   cards and a card back for the library in one overlapping row, BOTTOM under the
   box's left end and TOP under its right, and Done. On the desktop the heading
   is centered above the box and Done is centered below it, as for a surveil
-  (E5Hzcz9AWLk 9:03.0, E5Hzcz9AWLk 27:23.5). The cards left of the card back go
-  to the bottom of the library and those right of it stay on top, the rightmost
-  on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y
-  29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5,
-  HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card
-  back behind the face-up cards in the Library box. Explore asks about its one
-  card in the same two boxes, and the card starts in the Library box
-  (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards to their
-  piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”
-  (by-8qq, by-2wn7, by-kyig, by-1mrh). Surveil has the heading “Surveil” above a
-  line explaining how to drag the cards, a Graveyard box on the left, a Library
-  box in the middle, the resolving trigger on the right and Done below the
-  boxes. The Library box retains a card back when the player moves every viewed
-  card to the Graveyard box (SN9QFe2kM4Y 14:50.5, SN9QFe2kM4Y 14:52.7,
-  SN9QFe2kM4Y 13:08.5, iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ 7:04.7, 2VW6ZzmS8U4
-  12:47.5).
+  (E5Hzcz9AWLk 9:03.0, E5Hzcz9AWLk 27:23.5). A phone narrows the cards by up to
+  a third where that shows every card, as for a scry of five, and scrolls a
+  longer one. The cards left of the card back go to the bottom of the library
+  and those right of it stay on top, the rightmost on top of all; a card dragged
+  across the card back changes pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0,
+  Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows
+  Graveyard and Library boxes, with a card back behind the face-up cards in the
+  Library box. Explore asks about its one card in the same two boxes, and the
+  card starts in the Library box (dozRqzCdFbc 30:03.5). Done closes the tray and
+  returns the cards to their piles at pile size. A scry result pill can read
+  “Scry: 1 top, 1 bottom.” (by-8qq, by-2wn7, by-kyig, by-1mrh). Surveil has the
+  heading “Surveil” above a line explaining how to drag the cards, a Graveyard
+  box on the left, a Library box in the middle, the resolving trigger on the
+  right and Done below the boxes. The Library box retains a card back when the
+  player moves every viewed card to the Graveyard box (SN9QFe2kM4Y 14:50.5,
+  SN9QFe2kM4Y 14:52.7, SN9QFe2kM4Y 13:08.5, iRr-GeSF0lI 21:16.5, 3SEgIYXJgdQ
+  7:04.7, 2VW6ZzmS8U4 12:47.5).
 - **The monarch.** The monarch has a badge, a dark plate with a gold crown, in
   its holder's half of the table. On the desktop it stands at the left edge: in
   the viewer's half beside their creatures, in the opponent's half beside their
