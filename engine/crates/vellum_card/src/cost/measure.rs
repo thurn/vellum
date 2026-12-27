@@ -129,6 +129,13 @@ pub enum Measure {
     /// permanents in an activated ability's cost has it
     /// ([`CostPart::tap_sharing_creature_type`]).
     SharedCreatureType(u8),
+    /// Every one there is, none included, as Soulblast's "As an additional cost to cast this
+    /// spell, sacrifice all creatures you control." There is nothing to choose, and with none
+    /// the cost is paid ([CR 601.2h]). Only a spell's sacrifice has it
+    /// ([`CostPart::sacrifice_all`]).
+    ///
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    All,
 }
 
 impl Measure {
@@ -177,6 +184,21 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::AtLeast(0),
+            },
+        )
+    }
+
+    /// "Sacrifice all [filter]s you control" ([`Measure::All`]), as an additional cost to cast a
+    /// spell: every one of them, sacrificed together. The spell's effect reads their powers as
+    /// [`crate::Amount::TotalPowerPaid`]. Soulblast.
+    pub const fn sacrifice_all(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::All,
             },
         )
     }

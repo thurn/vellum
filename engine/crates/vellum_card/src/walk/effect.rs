@@ -96,6 +96,7 @@ impl Effect {
                 | Effect::Untap(_)
                 | Effect::SkipNextUntap(_)
                 | Effect::Unattach(_)
+                | Effect::ReattachAura { .. }
                 | Effect::ExiledInstead { .. }
                 | Effect::PhaseOut(_)
                 | Effect::PhaseOutUntilThisLeaves(_)
@@ -374,6 +375,7 @@ impl Effect {
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)
             | Effect::Unattach(_)
+            | Effect::ReattachAura { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
             | Effect::PhaseOutUntilThisLeaves(_)

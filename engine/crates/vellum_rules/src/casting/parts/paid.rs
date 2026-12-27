@@ -84,8 +84,10 @@ pub(super) fn sacrificed_power<L: Layout>(
     chosen: Bitboard<L::Slot>,
 ) -> Result<u64, Full> {
     crate::continuous::layers::refresh(s, t, sink)?;
+    // A stack of identical tokens is that many creatures, each with the power.
     let total = chosen.fold(0i64, |sum, slot| {
-        sum.saturating_add(s.power(t, slot).to_i64())
+        let tokens = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
+        sum.saturating_add(s.power(t, slot).to_i64().saturating_mul(tokens))
     });
     Ok(u64::try_from(total).unwrap_or(0))
 }

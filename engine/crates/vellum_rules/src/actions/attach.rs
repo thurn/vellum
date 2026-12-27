@@ -2,18 +2,20 @@
 //!
 //! Implements: CR 301.5c, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
 
-use vellum_card::{AbilityKind, ObjectAbility, Objects, TargetKind, TargetSpec};
+use vellum_card::{
+    AbilityKind, ObjectAbility, Objects, Prompt, Purpose, TargetKind, TargetSpec,
+};
 use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Subtype, Types};
+use crate::card::{Stop, Subtype, Types};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::protection;
 use crate::state::{Continuous, Duration, LayerChange, State};
@@ -533,6 +535,41 @@ fn attach_one<L: Layout>(
         game.state,
         crate::bitboard::Bitboard::single(attached),
     ))
+}
+
+/// [`Effect::ReattachAura`](vellum_card::Effect::ReattachAura): "Attach it to another permanent
+/// it can enchant." The controller of the spell chooses among the permanents, other than the
+/// one the Aura is on, that it could legally enchant, without targeting one
+/// ([CR 701.3a]): "To attach an Aura, Equipment, or Fortification to an object or player means
+/// to take it from where it currently is and put it onto that object or player." With none, the
+/// Aura stays where it is, as it also does when it has left the battlefield.
+///
+/// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
+#[cold]
+#[inline(never)]
+pub(crate) fn reattach<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    aura: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let Some(aura) = run.permanents(aura).slots().sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let (s, t) = (&*game.state, game.table);
+    let host = s.object(aura).attached_to();
+    let mut hosts = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        if Some(slot) != host && may_enchant(s, t, aura, slot) {
+            hosts.insert(slot);
+        }
+    }
+    if hosts.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let host = choices::pick(game, resolution, you, hosts, prompt)?;
+    Ok(attach_one(run, aura, host, Types::CREATURE)?)
 }
 
 /// [`Effect::Unattach`](vellum_card::Effect::Unattach): "Unattach [objects]", as reconfigure's

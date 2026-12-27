@@ -4,6 +4,7 @@
 //! Implements: none. Pays the parts the parent module declares.
 
 use super::decision::{choices, end_substitutes, pay_with};
+use super::eligibility::candidates;
 use super::paid::{discarded_mana_value, keeps_paid, record_paid, sacrificed_power};
 use super::{
     Bitboard, CastStep, Casting, Chosen, CostAction, Full, GameTable, Layout, Measure, Opt,
@@ -29,6 +30,7 @@ pub(super) fn pay_with_object<L: Layout>(
     }
     let mut paying = step(&c);
     match chosen.measure {
+        Measure::All => unreachable!("every one is taken without a choice"),
         Measure::CardTypes(_) | Measure::TotalManaValue(_) => {
             return totals::perform(s, t, sink, c, option);
         }
@@ -220,6 +222,24 @@ fn pay_at_least<L: Layout>(
     }
     take_all(s, t, sink, &c, paying.part, what, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
+}
+
+/// Pays the part at `index` of the spell on top of the stack with every object that can pay
+/// it, all at once, asking nothing: "sacrifice all creatures you control" (see CR 601.2h). With
+/// none, the part is paid with none.
+#[cold]
+#[inline(never)]
+pub(super) fn take_every<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    index: u8,
+    (action, chosen): (CostAction, &Chosen),
+) -> Result<(), Full> {
+    let spell = top(s).object().expect("only a spell's cost takes all");
+    let all = candidates(s, t, c.player, spell.slot, action, chosen);
+    take_all(s, t, sink, c, index, (action, chosen), all)
 }
 
 /// Pays the part at `index`, which takes any number of objects, with `taken`, all at once. "This

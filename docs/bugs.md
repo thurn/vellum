@@ -64,6 +64,13 @@ was not found and fixed in the same session. Newest first.
   was dropped. Each is now shown as the card its own player owns. Guard:
   `a_player_whom_two_others_hijack_chooses_who_draws` in
   `engine/crates/vellum_rules_tests/tests/all/each_draw_replaced.rs`.
+- `Soulblast`, as first written, would have dealt 1 damage for a whole stack of
+  identical tokens: the total power of the creatures a spell's cost sacrificed
+  counted each slot once, and a `Large` game keeps identical tokens in one slot.
+  Only costs that split one token off a stack had summed powers this way before.
+  The sum now multiplies by each slot's multiplicity. Guard: the scenario
+  "Soulblast counts every token it sacrifices". No type stops another sum over
+  slots from forgetting the multiplicity.
 
 - `Battletide Alchemist`'s controller was not asked whether to prevent the
   damage a pain land deals as it is tapped for mana, and the damage was

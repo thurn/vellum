@@ -347,6 +347,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         Measure::TargetsManaValue => {
             unreachable!("read as evidence of the X the spell keeps")
         }
+        Measure::All => unreachable!("every one is taken without a choice"),
         // The total the part asks for, and how many objects there are to pick from.
         Measure::TotalManaValueX => (
             DecisionKind::ChooseUpTo,

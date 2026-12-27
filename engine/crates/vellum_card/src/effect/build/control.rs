@@ -162,6 +162,11 @@ pub const fn attach(objects: Objects, to: Objects) -> Effect {
     Effect::Attach { objects, to }
 }
 
+/// [`Effect::ReattachAura`]: "attach [aura] to another permanent it can enchant".
+pub const fn reattach_aura(aura: Objects) -> Effect {
+    Effect::ReattachAura { aura }
+}
+
 /// [`Effect::UntapUpTo`]: "[player] untaps up to [count] [permanents]", of their choice as the
 /// instruction is reached
 /// ([CR 701.26b](https://yawgatog.com/resources/magic-rules/#R70126b)): "To untap a permanent,

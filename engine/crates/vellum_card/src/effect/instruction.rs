@@ -111,8 +111,7 @@ pub enum Effect {
     /// resolve and none of its effects occur. A countered spell is put into its owner's graveyard."
     Counter(Objects),
     /// "Counter [spell]. If that spell is countered this way, [put it into a zone] instead" (see
-    /// CR 608.2c). The engine puts it into exile or on top of its owner's library, nowhere else
-    /// ([`crate::Malformed::Countered`]).
+    /// CR 608.2c): exile or the top of its owner's library ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
     /// "Copy [spells][ [count] times][, except ...]" (`build::copy_spell_except`). `controller` puts
     /// the copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
@@ -816,6 +815,8 @@ pub enum Effect {
     Adapt(u8),
     /// "Unattach [objects]" (see CR 701.3d): each becomes attached to nothing. Lion Sash.
     Unattach(Objects),
+    /// "Attach [aura] to another permanent it can enchant" (see CR 701.3a). Aura Graft.
+    ReattachAura { aura: Objects },
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
     /// "[Player's] speed increases by [n]", or with a negative `by` is reduced (see CR 702.179).

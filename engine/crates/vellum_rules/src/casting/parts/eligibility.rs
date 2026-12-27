@@ -273,6 +273,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         Measure::ExactlyX
         | Measure::TargetsManaValue
         | Measure::UpTo(_)
+        | Measure::All
         | Measure::ForGeneric(_)
         | Measure::ForGenericX
         | Measure::ForMana => true,
@@ -402,7 +403,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::AtLeast(_)
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
-            | Measure::EachOf(_),
+            | Measure::EachOf(_)
+            | Measure::All,
         ) => Purpose::Sacrifice,
         (
             CostAction::Tap,

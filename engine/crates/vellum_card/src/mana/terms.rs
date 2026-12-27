@@ -1,10 +1,32 @@
 //! Builders for the terms of a mana ability's product ([`Term`]) that name a counted amount or
 //! different colors.
 
-use super::{Kinds, Term};
+use super::{Kinds, ManaColor, Term};
 use crate::effect::Amount;
 
 impl Term {
+    /// "Double the amount of each type of unspent mana you have", as Doubling Cube says: for
+    /// each type, as much again as is unspent once the cost is paid
+    /// ([CR 106.1b](https://yawgatog.com/resources/magic-rules/#R1061b): "There are six types of
+    /// mana: white, blue, black, red, green, and colorless."). The new mana has none of the
+    /// restrictions on the old. The product of an [`crate::Ability::mana_of`].
+    pub const DOUBLE_UNSPENT: [Term; 6] = [
+        Term::unspent_again(ManaColor::White),
+        Term::unspent_again(ManaColor::Blue),
+        Term::unspent_again(ManaColor::Black),
+        Term::unspent_again(ManaColor::Red),
+        Term::unspent_again(ManaColor::Green),
+        Term::unspent_again(ManaColor::Colorless),
+    ];
+
+    const fn unspent_again(color: ManaColor) -> Term {
+        Term {
+            kinds: Kinds::Fixed(1 << color.index()),
+            amount: Amount::UnspentManaOf(crate::Players::You, color),
+            uniform: false,
+        }
+    }
+
     /// `amount` mana of any one of the five colors, as "Add X mana of any one color, where X is
     /// the number of Gates you control." says. All of it is one color, chosen together.
     pub const fn counted_of_one_color(amount: Amount) -> Term {

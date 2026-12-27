@@ -11791,5 +11791,29 @@
     "card": "Extirpate",
     "scenario": "generated 12: cast from hand with filter partners",
     "gap": "XMage searches the graveyard, the hand and the library with separate questions, where Vellum asks once for the cards of all three, so the exporter has no answer to one of XMage's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulblast",
+    "scenario": "Soulblast can be cast with no creature to sacrifice",
+    "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulblast",
+    "scenario": "Soulblast counts every token it sacrifices",
+    "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulblast",
+    "scenario": "Soulblast sacrifices every creature and deals their total power",
+    "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Soulblast",
+    "scenario": "generated 18: cast from hand with filter partners",
+    "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
   }
 ]

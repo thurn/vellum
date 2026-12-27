@@ -621,6 +621,7 @@ impl Ctx {
             | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
+            | Measure::All
             | Measure::ExactlyX
             // Only evidence of a spell's targets has it, whose words are above.
             | Measure::TargetsManaValue => String::new(),
@@ -750,6 +751,11 @@ impl Ctx {
                     noun.plural(kind)
                 )
             }
+            Measure::All => format!(
+                "all {}{} you control",
+                if chosen.other { "other " } else { "" },
+                noun.plural(kind)
+            ),
             Measure::AtLeast(0) => format!(
                 "any number of {}{}",
                 if chosen.other { "other " } else { "" },

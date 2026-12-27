@@ -49,7 +49,8 @@ pub(super) fn reads(a: &Ability) -> bool {
 /// Whether the engine keeps what the spell ability `a` of `face` reads of what a cost took, where
 /// that is the total power of the creatures sacrificed ([`Amount::TotalPowerPaid`]): the one part
 /// of the additional cost paid with objects sacrifices any number of permanents
-/// ([`CostPart::sacrifice_any_number`]). The spell keeps the total as its X, so no cost it may be
+/// ([`CostPart::sacrifice_any_number`]) or all of a kind ([`CostPart::sacrifice_all`]). The spell
+/// keeps the total as its X, so no cost it may be
 /// cast for has an {X} or sets one.
 pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
     let mut with_objects = (face.additional_cost.iter())
@@ -60,7 +61,7 @@ pub(super) fn keeps(face: &Face, a: &Ability) -> bool {
             Some(CostPart::Chosen(
                 CostAction::Sacrifice,
                 Chosen {
-                    measure: Measure::AtLeast(_),
+                    measure: Measure::AtLeast(_) | Measure::All,
                     ..
                 },
             )),

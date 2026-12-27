@@ -44,6 +44,7 @@ pub(in crate::casting) fn substitute(
             | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
+            | Measure::All
             | Measure::ExactlyX
             | Measure::TargetsManaValue => None,
         },

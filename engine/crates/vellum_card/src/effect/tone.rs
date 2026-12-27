@@ -431,6 +431,7 @@ impl Effect {
             | Effect::MutualDamage { .. }
             | Effect::DealDamageToThemselves(_)
             | Effect::Unattach(_)
+            | Effect::ReattachAura { .. }
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
             | Effect::SetPrepared { .. }

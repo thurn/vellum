@@ -375,6 +375,10 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one pattern per amount")]
     pub(super) fn add_product(&mut self, player: Players) -> Vec<String> {
         let terms = self.ability.map_or(&[][..], |a| a.product());
+        if terms == Term::DOUBLE_UNSPENT {
+            let words = "the amount of each type of unspent mana you have";
+            return vec![self.clause(player, ("double", "doubles"), |_| words.to_owned())];
+        }
         // A product whose amounts say "instead" ([`Amount::If`]): what it makes without the
         // condition, then with it, as "Add {C}. If ..., add {C}{C} instead."
         if let Some(condition) = instead_condition(terms) {

@@ -65,6 +65,7 @@ impl Total {
             | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
+            | Measure::All
             | Measure::ExactlyX
             | Measure::TotalManaValueX
             | Measure::TargetsManaValue => None,

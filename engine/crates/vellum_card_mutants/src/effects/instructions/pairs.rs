@@ -51,8 +51,15 @@ pub(super) fn mutual_damage(
     );
 }
 
-/// The neighbours of an [`Effect::Attach`].
-pub(super) fn attach(which: Objects, to: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
+/// The neighbours of an [`Effect::Attach`] or an [`Effect::ReattachAura`].
+pub(super) fn attach(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let (which, to) = match effect {
+        Effect::ReattachAura { aura } => {
+            return objects_of(aura, |aura| Effect::ReattachAura { aura }, add);
+        }
+        Effect::Attach { objects, to } => (objects, to),
+        _ => unreachable!("an instruction that attaches"),
+    };
     objects_of(which, |objects| Effect::Attach { objects, to }, add);
     for (name, to) in objects_in(to, &|to| Effect::Attach { objects: which, to }) {
         add(

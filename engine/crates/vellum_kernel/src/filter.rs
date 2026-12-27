@@ -280,6 +280,12 @@ impl Evaluate for Filter {
             Filter::SameNameAs(vellum_card::Objects::TriggeredOn) => {
                 names::shares_with_spell(s, t, slot, x)
             }
+            // "Aura that's attached to a permanent": no other object needs naming. An Aura
+            // that enchants a player is attached to no object (see CR 303.4b).
+            Filter::AttachedTo(&vellum_card::Objects::All {
+                zone: vellum_card::Zone::Battlefield,
+                filter: Filter::Any,
+            }) => o.attached_to().is_some(),
             // Only a resolution names the other objects or chooses a name, and its interpreter
             // reads them itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
