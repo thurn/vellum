@@ -1,7 +1,6 @@
 //! The checks of the players a filter names over a set of objects.
 
 use super::*;
-use crate::index::TargetIx;
 
 const AIMED: &[TargetSpec] = &[A_PLAYER];
 

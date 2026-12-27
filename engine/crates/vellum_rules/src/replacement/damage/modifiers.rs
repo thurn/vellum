@@ -59,8 +59,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), put counters
 /// instead of it ([`Rewrite::AsCounters`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or all but N of what each of its
-/// `sources` deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
+/// [`Rewrite::PreventAll`], or N of it, [`Rewrite::Prevent`], or an amount counted now of it,
+/// [`Rewrite::PreventCounted`], or all but N of what each of its `sources` deals, [`Rewrite::PreventAllBut`], where that is less) if it is `preventable`, or prevent it and put one
 /// counter on its permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
 /// ([`Rewrite::PreventAndMill`], [`Rewrite::InsteadDamagedPlayerMills`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
@@ -87,6 +87,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::Prevent(_)
+                | Rewrite::PreventCounted(_)
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
@@ -96,7 +97,10 @@ pub(super) fn changed<L: Layout>(
             && (preventable
                 || !matches!(
                     change,
-                    Rewrite::PreventAll | Rewrite::Prevent(_) | Rewrite::PreventAllBut(_)
+                    Rewrite::PreventAll
+                        | Rewrite::Prevent(_)
+                        | Rewrite::PreventCounted(_)
+                        | Rewrite::PreventAllBut(_)
                 )) =>
         {
             Some((matching, change))
@@ -112,12 +116,12 @@ pub(super) fn changed<L: Layout>(
                 Change::Multiply(n)
             } else if let Rewrite::Plus(n) = rewrite {
                 Change::Plus(u32::from(n))
-            } else if let Rewrite::PlusAmount(amount) = rewrite {
-                let n = crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)?;
-                if n == 0 {
-                    continue;
+            } else if let Rewrite::PlusAmount(amount) | Rewrite::PreventCounted(amount) = rewrite {
+                match crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)? {
+                    0 => continue,
+                    n if matches!(rewrite, Rewrite::PlusAmount(_)) => Change::Plus(n),
+                    n => Change::PreventEach(n),
                 }
-                Change::Plus(n)
             } else if let Rewrite::AtLeast(amount) = rewrite {
                 // "Would deal an amount of damage less than" it: other damage is untouched.
                 let n = crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)?;
@@ -135,7 +139,7 @@ pub(super) fn changed<L: Layout>(
                     prevents: preventable,
                 }
             } else if let Rewrite::Prevent(n) = rewrite {
-                Change::PreventEach(n)
+                Change::PreventEach(n.into())
             } else if let Rewrite::PreventAllBut(n) = rewrite {
                 // Damage no greater than that waits for an effect that makes it more.
                 if p.amount.to_u64() <= u64::from(n).saturating_mul(sources) {
@@ -607,7 +611,8 @@ pub(super) fn choose<L: Layout>(
     });
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
     let [redirect, other_redirect] = redirections(found());
-    let all_of_it = |change| matches!(change, Change::PreventEach(n) if p.amount <= n.into());
+    let all_of_it =
+        |change| matches!(change, Change::PreventEach(n) if p.amount.to_u64() <= n.into());
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
         .or_else(|| found().find(|c| all_of_it(c.change)))

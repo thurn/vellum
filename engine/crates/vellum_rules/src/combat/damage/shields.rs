@@ -7,7 +7,8 @@
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{
-    AbilityIx, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients, SpecIx, Zone,
+    AbilityIx, ChosenKind, Filter, Objects, Players, PreventSide, Prevention, Prompt, Recipients,
+    SpecIx, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -25,6 +26,7 @@ use crate::state::{
     Shield, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, Subject, ZoneKey,
 };
 use crate::{continuous, interpret::choices};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::parts;
@@ -41,8 +43,8 @@ use super::parts;
 /// permanents it covers. "By creatures"
 /// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
 /// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
-/// would be dealt. The outcome is the
-/// permanents shielded. With `then`, that ability waits for the shield to prevent damage
+/// would be dealt, or keeps the color of its controller's choice ([`each_source`]). The outcome is
+/// the permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]),
 /// or keeps the target for the spell to deal damage to ([`ShieldFilter::DealsTo`]). A spell that deals
 /// it to the chosen source's controller keeps that source ([`ShieldFilter::DealsBack`]). An amount of
@@ -123,7 +125,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 object,
                 chosen_by: written,
             }),
-            None if from_all => ShieldFilter::Sources(written),
+            None if from_all => each_source(run, from, to, written)?,
             None => match (rider, then, to) {
                 (Some(rider), ..) => ShieldFilter::Then(rider),
                 (None, Some(ability), Recipients::Permanents(_)) => {
@@ -164,6 +166,34 @@ pub(crate) fn prevent_instruction<L: Layout>(
         continuous::start(game, resolution, effect, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), shielded.slots()))
+}
+
+/// What a shield asks of every source of damage, with no source chosen: the filter `from`, read
+/// where it is `written` as damage would be dealt, or the color that its controller chooses now for
+/// "sources of the color of your choice" (see CR 608.2d). An instruction before this one may have
+/// chosen the color. The shield keeps the color itself, as the resolution that chose it ends.
+fn each_source<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Option<&'static Filter>,
+    to: Recipients,
+    written: FilterAt,
+) -> Result<ShieldFilter<L>, Stop> {
+    if from != Some(&Filter::Chosen(ChosenKind::Color)) {
+        return Ok(ShieldFilter::Sources(written));
+    }
+    if let Some(ChosenValue::Color(color)) = run.chosen_value() {
+        return Ok(ShieldFilter::OfColor(color));
+    }
+    let (_, permanents) = parts(run, to)?;
+    let about = permanents.map_or(Bitboard::EMPTY, |objects| run.permanents(objects).slots());
+    let you = run.resolution().controller();
+    let (game, resolution) = run.resolving();
+    let value = choices::catalog(game, resolution, you, ChosenKind::Color, about)?;
+    run.remember_chosen(value);
+    let ChosenValue::Color(color) = value else {
+        unreachable!("a color is chosen as a color")
+    };
+    Ok(ShieldFilter::OfColor(color))
 }
 
 /// How long a shield of `prevention` that `controller` makes lasts, on a permanent and on a

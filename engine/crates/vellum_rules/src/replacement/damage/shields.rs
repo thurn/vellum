@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
-use vellum_card::{Filter, Governed, Objects, Players, Prevention, Recipients, Words};
+use vellum_card::{ColorWords, Filter, Governed, Objects, Players, Prevention, Recipients, Words};
 use vellum_kernel::filter::Evaluate as _;
 
 use super::{Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of};
@@ -64,6 +64,10 @@ pub(super) fn applies<L: Layout>(
         }
         ShieldFilter::FromObject(source) => p.source == source,
         ShieldFilter::DealsBack(rider) => p.source == rider.source,
+        ShieldFilter::OfColor(color) => {
+            let of_color = Filter::ColorWords(ColorWords::new(color));
+            accepts_source(s, t, of_color, p.source, affected(s, p.to), &Words::NONE)
+        }
         ShieldFilter::Permanents(at) => {
             let (Some(you), Some(filter)) = (
                 shield.player,
@@ -293,6 +297,7 @@ pub(super) fn candidate<L: Layout>(
         | ShieldFilter::Source(_)
         | ShieldFilter::FromObject(_)
         | ShieldFilter::Sources(_)
+        | ShieldFilter::OfColor(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Permanents(_)
         | ShieldFilter::DealsTo(_)

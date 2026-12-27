@@ -381,7 +381,8 @@ impl<L: Layout> Prevented<L> {
             | ShieldFilter::Source(_)
             | ShieldFilter::FromObject(_)
             | ShieldFilter::Permanents(_)
-            | ShieldFilter::Sources(_) => return Ok(()),
+            | ShieldFilter::Sources(_)
+            | ShieldFilter::OfColor(_) => return Ok(()),
         };
         let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
         if let Some(row) = self

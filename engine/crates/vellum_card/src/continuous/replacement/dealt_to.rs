@@ -3,7 +3,7 @@
 
 use super::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Objects, Players};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 
@@ -146,6 +146,21 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::Prevent(n),
+        }
+    }
+
+    /// "If [a source] would deal damage to [a recipient], prevent X of that damage, where X is
+    /// [amount]" ([`Rewrite::PreventCounted`]), of the damage `matching` accepts. The amount is
+    /// counted as each source would deal damage, with the controller of the permanent with the
+    /// ability as "you", before any damage of that time is dealt. For 0 it does nothing. Shield of
+    /// the Avatar counts the creatures you control.
+    pub const fn prevents_counted_damage(
+        matching: &'static DamageMatch,
+        amount: &'static Amount,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventCounted(amount),
         }
     }
 

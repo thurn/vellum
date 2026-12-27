@@ -329,15 +329,14 @@ impl Ctx {
         } else {
             subject
         };
-        let sources = from.map_or_else(
-            || "sources".to_owned(),
-            |from| self.noun(*from, Kind::Source).plural(Kind::Source),
-        );
+        let sources = from.map_or_else(|| "sources".to_owned(), |from| self.shielded_from(*from));
         if to_everything {
             return format!("prevent all {damage} that would be dealt this turn by {sources}");
         }
         // "Dealt to that creature this turn by colorless sources" of one target.
-        if let Recipients::Permanents(Objects::Target(n)) = recipients {
+        if let Recipients::Permanents(Objects::Target(n))
+        | Recipients::Both(Players::Target(_), Objects::Target(n)) = recipients
+        {
             let to = match self.targets.get(n.index()) {
                 Some(spec) if to == "it" => self.noun(spec.filter, Kind::Permanent).that_one_of(),
                 _ => to,
@@ -714,6 +713,8 @@ pub(super) enum Dealt {
     Times(u8),
     /// "Prevent N of that damage."
     Prevented(u8),
+    /// "Prevent X of that damage, where X is" the amount.
+    PreventedX(Amount),
     /// "Prevent all but N of that damage."
     AllButPrevented(u8),
 }
@@ -763,6 +764,12 @@ impl Ctx {
             Dealt::Prevented(n) => {
                 return format!(
                     "if {source} would deal {damage} to {to}, prevent {n} of that damage"
+                );
+            }
+            Dealt::PreventedX(amount) => {
+                let x = self.where_x_is(amount);
+                return format!(
+                    "if {source} would deal {damage} to {to}, prevent X of that damage{x}"
                 );
             }
             Dealt::AllButPrevented(n) => {

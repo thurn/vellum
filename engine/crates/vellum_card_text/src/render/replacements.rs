@@ -434,6 +434,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::Prevent(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::Prevented(n))]
             }
+            (Replaced::Damage(matching), Rewrite::PreventCounted(amount)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::PreventedX(*amount))]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAllBut(n)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::AllButPrevented(n))]
             }
@@ -619,6 +622,7 @@ impl Ctx {
                 | Rewrite::Multiply(_)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
+                | Rewrite::PreventCounted(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)

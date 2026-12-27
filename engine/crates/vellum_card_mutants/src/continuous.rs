@@ -363,20 +363,19 @@ fn replacement_events(
     }
 }
 
-/// The amount that a replacement adds to damage or raises it to, changed.
-fn amount_rewrites(
-    replacement: &Replacement,
-    amount: vellum_card::Amount,
-) -> impl Iterator<Item = (&'static str, Kind, String, Replacement)> {
-    let least = matches!(replacement.rewrite, Rewrite::AtLeast(_));
-    operands::amounts(amount).into_iter().map(move |(name, n)| {
-        let rewrite = if least {
-            Rewrite::AtLeast(leak(n))
-        } else {
-            Rewrite::PlusAmount(leak(n))
+/// The amount that a replacement adds to damage, raises it to or prevents of it, changed. None for
+/// a replacement with no such amount.
+fn amount_rewrites(replacement: &Replacement) -> Vec<(&'static str, Kind, String, Replacement)> {
+    let (amount, build): (_, fn(&'static vellum_card::Amount) -> Rewrite) =
+        match replacement.rewrite {
+            Rewrite::PlusAmount(amount) => (amount, Rewrite::PlusAmount),
+            Rewrite::AtLeast(amount) => (amount, Rewrite::AtLeast),
+            Rewrite::PreventCounted(amount) => (amount, Rewrite::PreventCounted),
+            _ => return Vec::new(),
         };
+    let changed = operands::amounts(*amount).into_iter().map(|(name, n)| {
         let changed = Replacement {
-            rewrite,
+            rewrite: build(leak(n)),
             ..*replacement
         };
         (
@@ -385,7 +384,8 @@ fn amount_rewrites(
             name,
             changed,
         )
-    })
+    });
+    changed.collect()
 }
 
 /// Every neighbour of a replacement: another event, or another thing that happens instead.
@@ -430,9 +430,6 @@ pub(super) fn replacements(
         Rewrite::SearchTop(n) => numbers(n, Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, Rewrite::DamageLifeFloor),
         Rewrite::OneThenChangeRule => numbers(1, Rewrite::Plus),
-        Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {
-            out.extend(amount_rewrites(replacement, *amount));
-        }
         Rewrite::Choose(..) | Rewrite::ChooseRandomNumber { .. } => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
@@ -443,7 +440,7 @@ pub(super) fn replacements(
                 ));
             }
         }
-        _ => {}
+        _ => out.extend(amount_rewrites(replacement)),
     }
     if let Rewrite::EntersTappedUnlessYouControl(n, filter) = replacement.rewrite {
         out.extend(you_control(n, filter).map(|(name, r)| {

@@ -37,6 +37,12 @@ was not found and fixed in the same session. Newest first.
   refers to. `State::replacement_references` listed only the shield's chosen
   source or target. It now lists the spell too. Guard: the scenario "Deflecting
   Palm can be chosen as a source by another Deflecting Palm".
+- A shield on "permanents you control" against "sources of the color of your
+  choice" passed the card check, and would have prevented nothing. Such a shield
+  reads its filter again as damage would be dealt, and keeps no chosen color.
+  The check now refuses it. Guard:
+  `a_shield_against_a_chosen_color_is_on_a_target` in
+  `engine/crates/vellum_card/src/check/tests/counters.rs`.
 
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine

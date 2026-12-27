@@ -376,6 +376,11 @@ pub const fn prevent_all_damage_by(permanents: Objects, sources: &'static Filter
 /// [`prevent_all_damage_by`], nothing is chosen and `sources` is read each time a source would deal
 /// damage, but any source counts, such as a red instant, and not permanents alone (see CR 609.7).
 /// A permanent that has left is read as it last existed on the battlefield.
+///
+/// With [`Filter::Chosen`] of a color it is "by sources of the color of your choice", to a target:
+/// the controller chooses the color as this resolves, unless an instruction before it chose one,
+/// and the shield keeps that color. A source's colors are read as it would deal damage. Avacyn,
+/// Guardian Angel.
 pub const fn prevent_all_damage_from(sources: &'static Filter, to: Recipients) -> Effect {
     Effect::PreventDamage {
         to,

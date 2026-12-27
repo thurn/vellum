@@ -1,7 +1,9 @@
 //! The words for who or what a prevention shield is on.
 
 use super::{Ctx, Kind};
+use crate::continuous::ChosenKind;
 use crate::effect::{Objects, Players, Prevention, Recipients};
+use crate::filter::Filter;
 
 impl Ctx {
     /// Who or what a prevention shield is on: "that creature", "players" or "you".
@@ -20,5 +22,14 @@ impl Ctx {
             (Prevention::All, Recipients::Players(Players::EachPlayer)) => "players".to_owned(),
             _ => self.recipients(to),
         }
+    }
+
+    /// The sources a shield is against: "red sources", or "sources of the color of your choice"
+    /// where no instruction before chose the color.
+    pub(super) fn shielded_from(&mut self, from: Filter) -> String {
+        if from == Filter::Chosen(ChosenKind::Color) && self.chose != Some(ChosenKind::Color) {
+            return "sources of the color of your choice".to_owned();
+        }
+        self.noun(from, Kind::Source).plural(Kind::Source)
     }
 }
