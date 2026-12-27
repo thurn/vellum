@@ -248,6 +248,17 @@ fn whole_game(relay: TestRelay) {
     }
     pair.guest.wait_for("the guest's defeat or victory", over);
     pair.host.wait_for("the host's defeat or victory", over);
+
+    drop(pair.guest);
+    drop(pair.host);
+    for dir in [&pair.host_dir, &pair.guest_dir] {
+        let journal = std::fs::read_to_string(dir.path().join("logs/vellum.jsonl"))
+            .expect("the installed app writes a journal");
+        for line in journal.lines() {
+            let record: serde_json::Value = serde_json::from_str(line).expect("a journal record");
+            assert_ne!(record["source"], "update", "{line}");
+        }
+    }
 }
 
 fn over(app: &TestApp) -> bool {

@@ -37,6 +37,8 @@ winit-host = ["vellum_host/winit"]
 developer-filing = []
 # Lets the packaged-host check point the updater and telemetry at local stubs.
 test-service-endpoints = ["vellum_update/test-hooks"]
+# Integration tests launch the installed app through its normal host entry points.
+test-no-updater = []
 # What only a debug build has: `--fixture`, which replays a recording from the recordings pack
 # instead of playing a game, `--pause-at`, `--drive`, `--load`, `--slow-gpu`, and `--agent`
 # with its `--opponent`, `--seed` and `--search-class`, and the testing screen's card playground,
@@ -177,8 +179,8 @@ cc = "1.11.2"
 [dev-dependencies]
 # Opens repository files and records each read, so Ignite reruns the tests when one changes.
 vellum_test_files = { path = "../../../engine/crates/vellum_test_files" }
-# The crate itself with `tools`, so that its tests and the binary they run can replay fixtures.
-vellum_client = { path = ".", features = ["tools"] }
+# Tests and their binary replay fixtures and start installed apps without polling for releases.
+vellum_client = { path = ".", features = ["tools", "test-no-updater"] }
 # The relay on loopback that the join records are tested over, and that `tests/all/host_relay.rs`
 # stops and starts under an open room. It replaces nothing: `vellum_link_iroh` already tests
 # with it.
