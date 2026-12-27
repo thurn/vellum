@@ -352,6 +352,16 @@ elif sys.argv[1] == 'script-check':
 """
 
 
+def store_cards(root: Path, *names: str) -> None:
+    card_store.write(
+        root / "data/card-store.tsv",
+        [
+            card_store.line("card", name, {"name": name, "first_set": "set"})
+            for name in names
+        ],
+    )
+
+
 def repository(root: Path) -> None:
     cards = root / "engine" / "cards" / "cards_1" / "set"
     cards.mkdir(parents=True)
@@ -368,6 +378,7 @@ def repository(root: Path) -> None:
             }
         )
     )
+    store_cards(root, "Alpha", "Beta")
     binary = adapter.binary(root)
     binary.parent.mkdir(parents=True)
     binary.write_text(CHECKER)
@@ -465,13 +476,7 @@ def test_only_live_edited_modules_play_in_a_scoped_gate(
         "engine/cards/cards_1/set/fire_ice.rs",
     ]
     (repo / paths[1]).write_text(card("Fire", "{1}{R}"))
-    card_store.write(
-        repo / "data/card-store.tsv",
-        [
-            card_store.line("card", name, {"name": name, "first_set": "set"})
-            for name in ("Alpha", "Fire // Ice", "Beta")
-        ],
-    )
+    store_cards(repo, "Alpha", "Fire // Ice", "Beta")
     monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(paths))
     assert adapter.main(["list", "script"]) == 0
     actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]

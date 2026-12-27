@@ -4755,5 +4755,10 @@
     "label": "The rules integration tests depend on no set crate. Eight of them played printed cards, so each edit to `vellum_card` compiled 11 set crates again before any rules test ran. Those eight are now in `vellum_cards`' integration tests, which link every set anyway. After a one-line edit to `vellum_card` in a tree with a warm incremental cache, the `rust-tests` build of `vellum_rules_tests` took 21 user CPU-seconds and 21 s on the clock instead of 69 and 29 (means of three builds each, 4-core cloud container).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A listing of every card's script checks plays the cards in batches of 200 and keeps each finished batch, so a listing that was stopped goes on where it ended. Before, one silent command played all 24,198 cards, about 20,600 CPU-seconds, and reached the 40-minute hang limit with nothing kept.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

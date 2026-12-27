@@ -68,6 +68,10 @@ CATALOG_DEPENDENCY: re.Pattern[str] = re.compile(
 SEATS = ("yours", "theirs")
 # The longest message a result carries.
 MESSAGE_LIMIT = 300
+# How many cards one `specs-check` command of a listing plays. Playing all 24,198 takes over an
+# hour, and Ignite ends a command that prints nothing for 40 minutes. A batch takes about a
+# minute, loses little time waiting for its slowest card, and is kept once it finishes.
+LISTING_BATCH = 200
 # The files a play can read beyond the built CLI. Each fixture also reads its own row.
 RUNTIME_DATA = (
     "data/card-store.tsv",
@@ -352,8 +356,11 @@ def generate(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
 
 
 def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
-    """Only the unrestricted CLI invocation can establish a full listing. Its index preserves
-    the CLI's order, including panics of dropped candidates after all ordinary moments.
+    """The digest of each check of `cards`, or of every card with a file if none is named. The
+    panics of dropped candidates come after all ordinary moments, as the CLI prints them.
+
+    Each batch of cards is kept as soon as it has played, so a listing that was stopped goes on
+    from its last finished batch when it is tried again.
     """
     cache = Plays(root)
     wanted = list(dict.fromkeys(cards))
@@ -361,26 +368,35 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
         full = cache.read([":all"])
         if ":all" in full:
             return full[":all"]
+        wanted = every_card(root)
     groups = cache.read(wanted)
     missing = [card for card in wanted if card not in groups]
-    if not wanted or missing:
-        plays = generate(root, missing)
-        fresh: dict[str, Any] = {card: {} for card in missing}
-        for check, play in plays.items():
+    for start in range(0, len(missing), LISTING_BATCH):
+        batch = missing[start : start + LISTING_BATCH]
+        # Printed before the batch plays, so the log of a hung listing names the cards to look
+        # at. Ignite reads the checks from standard output and restarts its hang limit at any
+        # output.
+        print(
+            f"playing cards {start + 1} to {start + len(batch)} of {len(missing)}:"
+            f" {batch[0]} to {batch[-1]}",
+            file=sys.stderr,
+            flush=True,
+        )
+        fresh: dict[str, Any] = {card: {} for card in batch}
+        for check, play in generate(root, batch).items():
             fresh.setdefault(check.split("/", 1)[0], {})[check] = play
-        if not wanted:
-            listing = {check: play["digest"] for check, play in plays.items()}
-            cache.save({**fresh, ":all": listing})
-            return listing
         cache.save(fresh)
         groups.update(fresh)
-    return {
+    listing = {
         check: play["digest"]
         for failed in (False, True)
         for card in wanted
         for check, play in groups[card].items()
         if (play["panic"] is not None) == failed
     }
+    if not cards:
+        cache.save({":all": listing})
+    return listing
 
 
 def fixed_deck(source: str, key: str) -> set[str] | None:
@@ -625,6 +641,14 @@ def replay(
         return lines, done.returncode == int(failed)
 
 
+def every_card(root: Path) -> list[str]:
+    """Every card with a file, in the order of the registry the build generates from them."""
+    files = sorted((root / CARDS).glob("*/*/*.rs"))
+    return edited_cards(
+        root, json.dumps([f.relative_to(root).as_posix() for f in files])
+    )
+
+
 def edited_cards(root: Path, encoded: str) -> list[str]:
     """Resolve the gate's edited modules just as the build does, including split cards."""
     from .. import card_files as registry, card_store
@@ -665,7 +689,7 @@ def main(argv: Sequence[str]) -> int:
         if (selected := os.environ.get("IGNITE_GATE_PATHS")) is not None:
             # The gate names the cards of the checks it must run beside those the change edits.
             cards = [*edited_cards(root, selected), *map(slug, rest)]
-            # An empty argument list asks specs-check to play every moment.
+            # An empty argument list asks for the moments of every card.
             if cards:
                 for line in script_checks(root, list(dict.fromkeys(cards))):
                     print(json.dumps(line))
