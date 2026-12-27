@@ -133,7 +133,7 @@ pub(crate) struct Move<L: Layout> {
     /// moved.
     pub shuffle: bool,
     /// A replacement effect put it on the bottom of its owner's library
-    /// ([`MoveReplacement::BottomInsteadOfGraveyard`]).
+    /// ([`MoveReplacement::BottomInsteadOfGraveyard`], [`vellum_card::Rewrite::ToLibraryBottom`]).
     pub bottom: bool,
 }
 

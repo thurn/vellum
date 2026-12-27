@@ -86,6 +86,15 @@ pub(super) fn static_destinations<'a, L: Layout>(
         {
             Some((&Filter::Any, instead.into()))
         }
+        // CR 614.6: "If an event is replaced, it never happens." The creature does not die.
+        (Replaced::ThisDies, Rewrite::ToLibraryBottom)
+            if p == slot
+                && a.kind() == AbilityKind::Replacement
+                && from == Zone::Battlefield
+                && to == Zone::Graveyard =>
+        {
+            Some((&Filter::Any, Destination::BOTTOM_OF_LIBRARY))
+        }
         (Replaced::ThisDies, Rewrite::ExileAndTakeTurn)
             if p == slot
                 && a.kind() == AbilityKind::Replacement

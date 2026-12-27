@@ -269,6 +269,9 @@ pub enum Rewrite {
     RemoveCounterToUntap(CounterKind),
     /// The ability's [`body`](crate::Ability::body) happens instead.
     Instead,
+    /// [`Rewrite::Instead`] of a draw that the player who would draw may decline: "you may
+    /// instead search your library for a card" ([`Replacement::may_replace_draws`]).
+    MayInstead,
     /// Dredge N ([`Replacement::dredge`]): its owner may mill N cards instead of drawing, if
     /// their library has at least N, and the card returns from their graveyard to their
     /// hand. It works only from its owner's graveyard and is optional, so it is a choice even
@@ -537,6 +540,9 @@ pub enum Rewrite {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     RevealAndShuffleIntoLibrary,
+    /// "Put it on the bottom of its owner's library instead"
+    /// ([`Replacement::THIS_DIES_TO_LIBRARY_BOTTOM`]).
+    ToLibraryBottom,
     /// That player may reveal the discarded card and put it on top of their library instead of
     /// the proposed destination ([`Replacement::DISCARDED_TO_LIBRARY_TOP`]).
     MayRevealToLibraryTop,

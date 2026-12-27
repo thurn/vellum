@@ -41,6 +41,15 @@ pub enum Draws {
 }
 
 impl Replacement {
+    /// "If [players] would draw a card, they may instead [the ability's body]"
+    /// ([`Rewrite::MayInstead`]).
+    pub const fn may_replace_draws(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::Draw(players, Draws::Each),
+            rewrite: Rewrite::MayInstead,
+        }
+    }
+
     /// Dredge N ([CR 702.52a]): "Dredge is a static ability that functions only while the
     /// card with dredge is in a player's graveyard. 'Dredge N' means 'As long as you have at
     /// least N cards in your library, if you would draw a card, you may instead mill N cards

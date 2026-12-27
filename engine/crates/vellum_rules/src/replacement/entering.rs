@@ -280,6 +280,8 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Sum(..)
                 | Amount::DividedBy { .. }
                 | Amount::Distinct(..)
+                // A life total below zero counts as none (see CR 107.1b).
+                | Amount::Life(_)
                 | Amount::Counters(Objects::All { .. }, _)
                 | Amount::Count(
                     Objects::All {
@@ -394,6 +396,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ToZoneWithCounters(..)
             | Rewrite::ExileLinked
             | Rewrite::Instead
+            | Rewrite::MayInstead
+            | Rewrite::ToLibraryBottom
             | Rewrite::Dredge(_)
             | Rewrite::ReturnToBattlefield
             | Rewrite::MaySkipTurnToUntap

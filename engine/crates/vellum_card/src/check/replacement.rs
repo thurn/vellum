@@ -117,6 +117,8 @@ impl Scope<'_> {
                         }),
                     )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
+                    // "X is your life total".
+                    | Amount::Life(crate::Players::You)
                     | Amount::Tally(
                         crate::Players::You,
                         crate::Tally::LandsEntered
@@ -166,6 +168,8 @@ impl Scope<'_> {
                     ),
                 )
                 | Rewrite::Instead
+                | Rewrite::MayInstead
+                | Rewrite::ToLibraryBottom
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::ReturnToBattlefield

@@ -10904,5 +10904,17 @@
     "card": "Quenchable Fire",
     "scenario": "Paying {U} before that upkeep stops the additional damage",
     "gap": "The script that drives Forge cannot take the special action that pays to stop a delayed triggered ability before it triggers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage Ascension",
+    "scenario": "Archmage Ascension offers a search for each draw",
+    "gap": "The exporter has no answer XMage accepts for the search Archmage Ascension makes in place of a draw: XMage stops on a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage Ascension",
+    "scenario": "Declining one Archmage Ascension offers the other",
+    "gap": "The exporter has no answer XMage accepts for the search Archmage Ascension makes in place of a draw: XMage stops on a missing target."
   }
 ]

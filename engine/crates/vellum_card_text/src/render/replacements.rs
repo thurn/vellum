@@ -391,6 +391,9 @@ impl Ctx {
                     replacement_destination(instead)
                 )]
             }
+            (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
+                "if {this} would die, put it on the bottom of its owner's library instead"
+            )],
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
@@ -401,7 +404,7 @@ impl Ctx {
             (Replaced::Enters { objects, not_cast }, Rewrite::ToZone(instead)) => {
                 vec![self.replaced_enter(*objects, not_cast, instead)]
             }
-            (Replaced::Draw(players, draws), Rewrite::Instead) => {
+            (Replaced::Draw(players, draws), Rewrite::Instead | Rewrite::MayInstead) => {
                 return self.replaced_draw(ability, players, draws);
             }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) => {
@@ -632,6 +635,8 @@ impl Ctx {
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
+                | Rewrite::MayInstead
+                | Rewrite::ToLibraryBottom
                 | Rewrite::Also
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)

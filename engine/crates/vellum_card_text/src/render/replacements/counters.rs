@@ -205,7 +205,7 @@ impl Ctx {
                  opponents this turn"
             );
         }
-        if let Amount::Greatest(..) = n {
+        if let Amount::Greatest(..) | Amount::Life(_) = n {
             return format!(
                 "{this} enters with X {singular}s on it, where X is {}",
                 self.amount(n)

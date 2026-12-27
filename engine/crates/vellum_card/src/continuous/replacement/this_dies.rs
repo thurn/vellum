@@ -13,6 +13,14 @@ impl Replacement {
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     pub const THIS_DIES_EXILED: Replacement = Replacement::this_dies_to(Zone::Exile);
 
+    /// "If this creature would die, put it on the bottom of its owner's library instead"
+    /// ([CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146)): "If an event is
+    /// replaced, it never happens." So it does not die.
+    pub const THIS_DIES_TO_LIBRARY_BOTTOM: Replacement = Replacement {
+        replaces: Replaced::ThisDies,
+        rewrite: Rewrite::ToLibraryBottom,
+    };
+
     /// "If this permanent would die, put it into [instead] instead" ([CR 614.1a], [CR 700.4]):
     /// replaces only being put into a graveyard from the battlefield, not being milled or
     /// discarded.
