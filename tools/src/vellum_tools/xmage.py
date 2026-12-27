@@ -169,6 +169,10 @@ class Exporter:
         # Who passed for the last object to resolve, and its spell name if it was a spell.
         self.resolver: str | None = None
         self.resolved_spell: str | None = None
+        # The (player, stack) last waited on before an assertion in the current Assert run.
+        self.assert_stack: tuple[str, tuple[tuple[str, bool], ...]] | None = None
+        # Text of the last activated ability, for resolution-time skip checks.
+        self.activated_text: str = ""
         # The resolving object and kind of the last answer, for XMage's untap shortcut.
         self.last_answer: tuple[str | None, str] = (None, "")
         self.hidden_picks = 0
@@ -255,6 +259,9 @@ class Exporter:
             self.step = step
             self.waiting.clear()
             self.passes.forget()
+            self.resolver = None
+            self.resolved_spell = None
+            self.assert_stack = None
         for _ in range(self.passes.before(who, self.waiting, bool(p.stack))):
             self.emit(f"passPriority({self.at(p)}, {who});")
         if not p.stack:
@@ -323,9 +330,14 @@ class Exporter:
                     and p.kind != "Priority"
                     and self.resolver is None
                 ):
-                    self.resolve_cast_after_choice(p, trace[i + 1])
-                elif action["action"] == "Cast":
-                    self.resolve_cast_without_choice(action, p, trace[i + 1])
+                    xmage_stack.resolve_cast_after_choice(self, p, trace[i + 1])
+                elif action["action"] == "Cast" and not (
+                    i + 1 < len(self.actions)
+                    and self.actions[i + 1]["action"] == "Resolve"
+                ):
+                    xmage_stack.resolve_cast_without_choice(
+                        self, action, p, trace[i + 1]
+                    )
             kept = action["action"] == "Answer" and p.kept is not None
             if not p.stack or not (kept or action["action"] in ("Assert", "Resolve")):
                 self.retargeted = None
@@ -354,45 +366,6 @@ class Exporter:
             self.emit(f"setModeChoice({who}, TestPlayer.MODE_SKIP);")
         self.modes.clear()
         self.mode_max = 0
-
-    def resolve_cast_after_choice(self, before: Position, after: Position) -> None:
-        """Pass to let the response resolve if Vellum is already back at the
-        underlying stack. XMage must see the response on top before passing.
-        """
-        if (
-            before.kept is None
-            and (before.turn, before.step) == (after.turn, after.step)
-            and after.kind == "Priority"
-            and after.decider is not None
-            and after.stack
-            and before.stack[:-1] == after.stack
-            and before.spell_on_top() is not None
-        ):
-            who = self.player(after.decider)
-            name = java_string(cast(str, before.spell_on_top()))
-            self.emit(f"resolveSpell({self.at(after)}, {who}, {name});")
-
-    def resolve_cast_without_choice(
-        self, action: Json, before: Position, after: Position
-    ) -> None:
-        """Pass to let a response cast with no choices resolve if Vellum is
-        already back at the underlying stack."""
-        if (
-            (before.turn, before.step) == (after.turn, after.step)
-            and after.kind == "Priority"
-            and after.decider is not None
-            and before.stack
-            and before.stack == after.stack
-        ):
-            who = self.player(after.decider)
-            card = cast(str, action["card"])
-            face = cast(int, action["face"])
-            chosen = spell_cast(
-                self.cards, card, face, before.supported_castings(action)
-            )
-            self.emit(
-                f"resolveSpell({self.at(after)}, {who}, {java_string(chosen.name)});"
-            )
 
     def unasked(self, p: Position) -> None:
         """The no XMage asks for each payment Vellum did not ask (`xmage_answer.unasked`)."""
@@ -509,6 +482,9 @@ class Exporter:
 
     def act(self, action: Json, p: Position) -> None:
         kind = cast(str, action["action"])
+        prev_resolver = self.resolver
+        if kind != "Assert":
+            self.assert_stack = None
         if kind not in ("Assert", "Answer", "Resolve"):
             self.resolver = None
             self.resolved_spell = None
@@ -519,10 +495,12 @@ class Exporter:
         elif kind == "Resolve":
             if p.decider is None:
                 raise Unsupported("resolves after the game is over")
+            if p.kind != "Priority":
+                return
             deciding = self.player(p.decider)
             who = self.retargeted or deciding
             self.prepare(who, p)
-            if who != deciding or (p.stack and self.resolver not in (None, who)):
+            if who != deciding or (p.stack and prev_resolver not in (None, who)):
                 # This player's queue may run before the other player's resolve has finished
                 # or made its copies. Wait until the stack holds the objects this action expects.
                 self.emit(p.stack_wait(self.at(p), who))
@@ -807,7 +785,18 @@ class Exporter:
         # A face-down permanent has no name there (CR 708.2a).
         source = self.source_alias(p.source_ref) if p.source_ref else card
         named = text if card in p.face_down else f"{source}\t{text}"
+        self.activated_text = text
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
+        if text.startswith("Cycling") and not p.taps:
+            # Under New Perspectives with 7+ cards, XMage asks "Pay {0} to cycle?" even when
+            # Vellum forced {0} without a cost-choice prompt (such as Cycling {X}{1}{U} with no mana).
+            next_purpose = (
+                self.trace[self.index + 1].purpose
+                if self.index + 1 < len(self.trace)
+                else None
+            )
+            if next_purpose != "cost-choice":
+                self.emit(f'setOptionalChoice({who}, {self.at(p)}, "Yes");')
         if "waterbend {" in text.partition(":")[0].lower():
             if not xmage_waterbend.picks_next(self):
                 xmage_waterbend.stop(self, who, p)

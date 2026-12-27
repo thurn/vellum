@@ -80,6 +80,9 @@ def add_position_details(step: JsonObject, position: JsonObject) -> None:
             step["held"] = len(stack)
             if not stack[-1].get("spell", True):
                 step["held_ability"] = True
+    if step["op"] == "resolve":
+        if stack := cast(list[JsonObject], position.get("stack", [])):
+            step["stack"] = len(stack)
     if step["op"] == "cast" and position.get("cast_from") == "Graveyard":
         step["from_graveyard"] = True
     if step.get("kind") == "Mode":

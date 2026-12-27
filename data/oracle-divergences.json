@@ -13508,5 +13508,51 @@
       "it. If it's an attacking or blocking creature, remove it from ",
       "combat.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Siren's Ruse",
+    "scenario": [
+      "generated 5: return a creature controlled by a nonowner from hand"
+    ],
+    "reason": [
+      "XMage returns the exiled card under the control of the player casting ",
+      "Siren's Ruse, not its owner"
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SirensRuse.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "God-Eternal Kefnet",
+    "scenario": "The revealed sorcery can be copied after it is discarded",
+    "reason": [
+      "XMage offers to copy and cast the revealed card inside the draw ",
+      "replacement effect ",
+      "(GodEternalKefnetDrawCardReplacementEffect.replaceEvent) instead of ",
+      "putting a triggered ability on the stack after the drawing spell ",
+      "finishes resolving."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GodEternalKefnet.java",
+      "#GodEternalKefnetDrawCardReplacementEffect.replaceEvent"
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
   }
 ]

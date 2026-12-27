@@ -352,6 +352,15 @@ def skip_absent_pick(exporter: Exporter, p: Position) -> None:
     ):
         who = exporter.player(top["controller"])
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+    elif (
+        "you may exile" in exporter.activated_text.lower()
+        and not (
+            following and following[0].kind in ("ChooseObject", "ChooseUpTo", "YesNo")
+        )
+        and xmage_classes.uses(name, "MayExileCardFromHandPlottedEffect")
+    ):
+        who = exporter.player(top["controller"])
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
 CHOOSE_AS_TARGETS = ("Bolster", "Populate")
@@ -548,6 +557,10 @@ def choice_command(
     if purpose in TAPPED_AS_COST:
         # A cost of the ability, whatever `source` searches for or chooses as it resolves.
         return "setChoice"
+    if purpose == "choose" and xmage_classes.uses(
+        source or "", "MayExileCardFromHandPlottedEffect"
+    ):
+        return "addTarget"
     if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
         return "setChoice"
     if purpose == "put-back" and chooses_put_back(source or ""):
