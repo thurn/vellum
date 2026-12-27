@@ -57,7 +57,7 @@ pub fn without_engine_checks<R>(body: impl FnOnce() -> R) -> R {
 
 mod checks;
 
-pub use checks::{check_references, checking_positions_once};
+pub use checks::{CheckedPositions, check_references, checking_positions_once};
 
 /// Runs a scenario over the cards of `cards`, under the exact profile. The questions with one
 /// answer that profile answers silently stop here (`Stops::Forced`), and the runner answers

@@ -60,7 +60,7 @@ fn written(def: &'static CardDef) -> Vec<&'static Scenario> {
 ///   so that the card still has an oracle check.
 ///
 /// The plays skip the engine's checks of itself: the card's own check ([`crate::card_check`])
-/// plays these scenarios and mutants with them.
+/// plays these scenarios with them, and each mutant that they leave alive.
 pub fn witnesses_among(def: &'static CardDef, generated: &[Scenario]) -> Vec<&'static str> {
     vellum_scenario::without_engine_checks(|| chosen_among(def, generated))
 }
@@ -161,9 +161,8 @@ fn passing<'a>(all: &'a [Played<'a>]) -> Vec<(usize, (&'a Scenario, &'a Scenario
 
 #[cfg(test)]
 mod tests {
-    use super::super::{expected, report_with};
+    use super::super::{expected, killed_as};
     use super::*;
-    use crate::crew::Crew;
 
     /// Cards with generated scenarios, with hand-written ones and without.
     const CARDS_TESTED: &[&str] = &[crate::names::DAMN, crate::names::COUNTERSPELL];
@@ -185,7 +184,12 @@ mod tests {
             assert!(!chosen.is_empty(), "{name} exports no generated scenario");
             let survivors = |generated: Vec<&'static Scenario>| {
                 let scenarios = written(def).into_iter().chain(generated).collect();
-                report_with(def, &expected(scenarios), Seen::ByOracles, &Crew::new(1)).survivors
+                let expected = expected(scenarios);
+                mutants(def)
+                    .into_iter()
+                    .filter(|m| !killed_as(m.def, &expected, Seen::ByOracles))
+                    .map(|m| format!("{}: {}", m.node, m.neighbour))
+                    .collect::<Vec<_>>()
             };
             let exported = generated.iter().filter(|s| chosen.contains(&s.name));
             assert_eq!(

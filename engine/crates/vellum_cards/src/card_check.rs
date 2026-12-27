@@ -38,7 +38,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::card::CardDef;
 use vellum_engine::{Format, GameTable, TableError, coverage};
-use vellum_scenario::{Scenario, Slots};
+use vellum_scenario::{CheckedPositions, Scenario, Slots};
 
 use crate::crew::Crew;
 use crate::{CARDS, derive, library, mutation, scenario_names};
@@ -102,11 +102,13 @@ pub fn check_with(
     crew: &Crew,
 ) -> Findings {
     let mut failures = Vec::new();
+    // Making the scenarios plays them, and checking them plays them again.
+    let positions = CheckedPositions::default();
     let generated = if derive::has_custom_body(def) {
         failures.extend(derive::malformed(def));
         Vec::new()
     } else {
-        let made = derive::for_card(def);
+        let made = positions.sharing(|| derive::for_card(def));
         failures.extend(
             made.failures
                 .iter()
@@ -116,19 +118,29 @@ pub fn check_with(
         made.scenarios
     };
     let written = crate::written_scenarios_for(def.name);
-    let mut found = check_scenarios(def, written, &generated, equivalent, oracle_blind, crew);
+    let mut found = check_scenarios(
+        def,
+        written,
+        &generated,
+        equivalent,
+        oracle_blind,
+        &positions,
+        crew,
+    );
     failures.append(&mut found.failures);
     Findings { failures, ..found }
 }
 
 /// [`check_with`] on the given hand-written and generated scenarios of `def`, with those the
-/// rules library lists for it.
+/// rules library lists for it. The positions of `positions` have been checked against the
+/// engine's references already.
 fn check_scenarios(
     def: &'static CardDef,
     written: &[Scenario],
     generated: &[Scenario],
     equivalent: &[(&str, &str, &str, &str)],
     oracle_blind: &[(&str, &str, &str)],
+    positions: &CheckedPositions,
     crew: &Crew,
 ) -> Findings {
     let card = def.name;
@@ -167,10 +179,12 @@ fn check_scenarios(
     // The engine records what a scenario exercises on the thread that plays it.
     let played = crew.map(&plays, |&(scenario, every_slot_order)| {
         coverage::start();
-        let slots = every_slot_order
-            .then(|| plays_alike_in_every_slot_order(card, scenario))
-            .flatten();
-        let layouts = layout_failure(card, scenario);
+        let (slots, layouts) = positions.sharing(|| {
+            let slots = every_slot_order
+                .then(|| plays_alike_in_every_slot_order(card, scenario))
+                .flatten();
+            (slots, layout_failure(card, scenario))
+        });
         (slots.into_iter().chain(layouts), coverage::take())
     });
     let mut hits = BTreeSet::new();
@@ -184,11 +198,22 @@ fn check_scenarios(
         }
     }
 
-    let of_generated = generated_findings(def, written, &shared, generated, oracle_blind, crew);
+    // Only a card with no hand-written or rules-library scenario depends on its generated ones
+    // alone, and only an entry of `oracle_blind` asks more of them.
+    let by_oracles = written.is_empty()
+        && !generated.is_empty()
+        && (shared.is_empty() || oracle_blind.iter().any(|&(of, ..)| of == card));
+    let mutation::Checked {
+        report,
+        generated: of_generated,
+    } = mutation::check(def, generated, by_oracles, crew);
+    if written.is_empty() && generated.is_empty() && shared.is_empty() {
+        failures.push(format!("{card} has no scenario"));
+    }
+    let of_generated = generated_findings(card, !shared.is_empty(), of_generated, oracle_blind);
     failures.extend(of_generated.failures);
     unproven.extend(of_generated.unproven);
 
-    let report = mutation::check(def, generated, crew);
     let mut listed: Vec<String> = equivalent
         .iter()
         .filter(|&&(of, ..)| of == card)
@@ -267,39 +292,29 @@ pub(crate) fn parts(def: &'static CardDef) -> Vec<(String, usize)> {
         .collect()
 }
 
-/// What a card with no hand-written scenario needs of its generated ones: that it has some
-/// scenario, and, with none from the rules library either, that its generated scenarios tell
-/// each mutant from the card where the oracles see it, but those `oracle_blind` lists, each
-/// still needed.
+/// What a card with no hand-written scenario needs of its generated ones, whose mutants
+/// `report` has: with no scenario from the rules library either (`shared`), that they tell each
+/// mutant from the card where the oracles see it, but those `oracle_blind` lists, each still
+/// needed. Any other card has no `report`, and needs no entry in `oracle_blind`.
 fn generated_findings(
-    def: &'static CardDef,
-    written: &[Scenario],
-    shared: &[&Scenario],
-    generated: &[Scenario],
+    card: &str,
+    shared: bool,
+    report: Option<mutation::Report>,
     oracle_blind: &[(&str, &str, &str)],
-    crew: &Crew,
 ) -> Findings {
-    let card = def.name;
     let mut failures = Vec::new();
     let mut unproven = Vec::new();
     let mut blind = Vec::new();
-    if written.is_empty() {
-        if generated.is_empty() {
-            if shared.is_empty() {
-                failures.push(format!("{card} has no scenario"));
-            }
-        } else {
-            let report = mutation::generated(def, generated, crew);
-            if shared.is_empty() {
-                unproven.extend(
-                    report
-                        .survivors
-                        .iter()
-                        .map(|survivor| format!("{card}: generated scenarios miss {survivor}")),
-                );
-            }
-            blind = report.blind;
+    if let Some(report) = report {
+        if !shared {
+            unproven.extend(
+                report
+                    .survivors
+                    .iter()
+                    .map(|survivor| format!("{card}: generated scenarios miss {survivor}")),
+            );
         }
+        blind = report.blind;
     }
     for &(of, mutant, _) in oracle_blind {
         if of == card && !blind.iter().any(|m| m == mutant) {
@@ -360,7 +375,7 @@ mod tests {
     use vellum_card::effect::build::{create_tokens, get_emblem, you};
     use vellum_card::{Ability, CardDef, Effect, Face, Players, Trigger, Types};
     use vellum_engine::TurnStep;
-    use vellum_scenario::{P0, Scenario};
+    use vellum_scenario::{CheckedPositions, P0, Scenario};
 
     use super::{Findings, check_scenarios, check_with};
     use crate::crew::Crew;
@@ -383,7 +398,15 @@ mod tests {
             .get(names::JAYEMDAE_TOME)
             .expect("the card has a file");
         let crew = Crew::new(1);
-        let found = check_scenarios(def, LIBRARY_CHECK, &[], &[], &[], &crew);
+        let found = check_scenarios(
+            def,
+            LIBRARY_CHECK,
+            &[],
+            &[],
+            &[],
+            &CheckedPositions::default(),
+            &crew,
+        );
         assert!(found.failures.is_empty(), "{found:?}");
     }
 
@@ -405,7 +428,15 @@ mod tests {
             (PROP, "a basic land or a prop"),
         ] {
             for (written, generated) in [(scenarios, &[][..]), (&[][..], scenarios)] {
-                let found = check_scenarios(def, written, generated, &[], &[], &crew);
+                let found = check_scenarios(
+                    def,
+                    written,
+                    generated,
+                    &[],
+                    &[],
+                    &CheckedPositions::default(),
+                    &crew,
+                );
                 assert!(
                     found.failures.iter().any(|failure| failure.contains(why)),
                     "{found:?}"
@@ -441,7 +472,8 @@ mod tests {
 
         let crew = Crew::new(1);
         let unlisted = |def| {
-            let found = check_scenarios(def, &[], &[], &[], &[], &crew);
+            let found =
+                check_scenarios(def, &[], &[], &[], &[], &CheckedPositions::default(), &crew);
             (found.failures.into_iter())
                 .filter(|failure| failure.contains(".creating("))
                 .collect::<Vec<_>>()

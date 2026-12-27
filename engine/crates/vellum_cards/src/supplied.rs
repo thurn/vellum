@@ -99,12 +99,6 @@ pub mod mutation {
         mutation::generated(def, scenarios, crew)
     }
 
-    /// [`mutation::check`].
-    pub fn check(def: &'static CardDef, generated: &[Scenario], crew: &Crew) -> Report {
-        super::supplied();
-        mutation::check(def, generated, crew)
-    }
-
     /// [`mutation::witnesses`].
     pub fn witnesses(def: &'static CardDef) -> Vec<&'static str> {
         super::supplied();

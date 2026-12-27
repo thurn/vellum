@@ -4765,5 +4765,10 @@
     "label": "A new cloud container whose disk cannot hold the build pack keeps its ticket and builds from cold when it has room for that, and a pack whose manifest lists parts is unpacked without the ones that do not fit. In the two hours to 12:30 PM Pacific on December 27, 2026, 21 Codex launches with 14 to 19 GB free released their tickets over a 50 GB pack.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A card's check plays its mutants without the engine's checks of itself, and again with them only the mutants left alive. It plays each generated scenario of the real card once for both mutant reports, and checks a position that several of the card's plays reach once. A batch of 303 cards, every 80th card file, took 92 CPU-seconds and 24 s on the clock instead of 294 and 74, with identical verdicts (4-core cloud container).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

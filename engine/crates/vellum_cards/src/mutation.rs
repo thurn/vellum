@@ -24,7 +24,7 @@ use vellum_engine::layout::Table;
 use vellum_engine::{
     Bitboard, CardTable, Large, LargeSlot, Layout, Relayout, Seat, SlotId, State, Step,
 };
-use vellum_scenario::{Failure, Scenario, outcome_with};
+use vellum_scenario::{CheckedPositions, Failure, Scenario, outcome_with, without_engine_checks};
 
 use crate::CARDS;
 use crate::crew::Crew;
@@ -48,7 +48,7 @@ mod witnesses;
 pub use equivalent::EQUIVALENT;
 pub use exported::{witnesses, witnesses_among};
 
-use neighbours::mutants;
+use neighbours::{Mutant, mutants};
 pub(crate) use vellum_card_mutants::battlefield_filters;
 
 /// Mutants of cards with no hand-written scenarios that their generated scenarios kill only at
@@ -180,7 +180,14 @@ pub struct Report {
 /// Survivors listed in [`ORACLE_BLIND`] move to [`Report::blind`].
 pub fn generated(def: &'static CardDef, scenarios: &[Scenario], crew: &Crew) -> Report {
     let expected = expected_with(scenarios.iter().collect(), crew);
-    let mut report = report_with(def, &expected, Seen::ByOracles, crew);
+    let all = mutants(def);
+    let killed = crew.map(&all, |m| killed_as(m.def, &expected, Seen::ByOracles));
+    generated_report(def, &all, &killed)
+}
+
+/// The report of [`generated`], given which of `def`'s mutants its generated scenarios kill.
+fn generated_report(def: &'static CardDef, all: &[Mutant], killed: &[bool]) -> Report {
+    let mut report = report_of(def, all, killed);
     let listed = |survivor: &String| {
         ORACLE_BLIND
             .iter()
@@ -196,14 +203,18 @@ fn expected(scenarios: Vec<&Scenario>) -> Vec<(&Scenario, ScenarioResult)> {
     expected_with(scenarios, &Crew::new(1))
 }
 
-/// Each scenario that passes with the real card, with its result.
+/// Each scenario that passes with the real card, with its result. The plays skip the engine's
+/// checks of itself: a card's check plays each of these scenarios with them too, in the same
+/// layout and with the same choices, when it compares the layouts, and reports what they find.
 fn expected_with<'a>(
     scenarios: Vec<&'a Scenario>,
     crew: &Crew,
 ) -> Vec<(&'a Scenario, ScenarioResult)> {
     // A scenario that fails with the real card is reported by the card's check
     // (`crate::card_check`); it tells no mutant apart.
-    let results = crew.map(&scenarios, |s| result(&CARDS, s).ok());
+    let results = crew.map(&scenarios, |s| {
+        without_engine_checks(|| result(&CARDS, s).ok())
+    });
     (scenarios.into_iter().zip(results))
         .filter_map(|(s, result)| result.map(|result| (s, result)))
         .collect()
@@ -239,13 +250,77 @@ fn killed(mutant: &'static CardDef, expected: &[(&Scenario, ScenarioResult)]) ->
     killed_as(mutant, expected, Seen::ByVellum)
 }
 
+/// Whether some scenario kills `mutant`, as `seen` counts it. A play that breaks one of the
+/// engine's checks of itself kills the mutant too, but those checks cost several times what the
+/// play does, and most mutants die without them. So only a mutant that every scenario leaves
+/// alive is played again with the checks. They change nothing a scenario does, so the answer is
+/// the same as if every play had them.
 fn killed_as(
     mutant: &'static CardDef,
     expected: &[(&Scenario, ScenarioResult)],
     seen: Seen,
 ) -> bool {
     let table = cards_with_mutant(mutant);
-    expected.iter().any(|(s, r)| differs(table, s, r, seen))
+    any_differs(table, expected, seen) || breaks_the_engine(table, expected)
+}
+
+/// Whether some scenario plays differently with the cards of `table`, in plays without the
+/// engine's checks of itself.
+fn any_differs(
+    table: &'static CardTable,
+    expected: &[(&Scenario, ScenarioResult)],
+    seen: Seen,
+) -> bool {
+    without_engine_checks(|| expected.iter().any(|(s, r)| differs(table, s, r, seen)))
+}
+
+/// Whether some scenario fails with the cards of `table` in plays with the engine's checks of
+/// itself. Scenarios that share an opening have its positions checked once.
+fn breaks_the_engine(table: &'static CardTable, expected: &[(&Scenario, ScenarioResult)]) -> bool {
+    CheckedPositions::default().sharing(|| {
+        expected.iter().any(|(scenario, _)| {
+            std::panic::catch_unwind(|| oracle_result(table, scenario).is_err()).unwrap_or(true)
+        })
+    })
+}
+
+/// Which of a mutant's plays kill it.
+struct Fate {
+    /// Some scenario kills it, as Vellum sees it.
+    killed: bool,
+    /// A generated scenario kills it, as the oracles see it. Only when the caller asked.
+    by_oracles: bool,
+}
+
+/// The fate of `mutant` against the `generated` scenarios and the `others`. A difference that
+/// the oracles see is one that Vellum sees, and a play that breaks the engine's checks counts
+/// for both, so no scenario is played with those checks more than once.
+fn fate_of(
+    mutant: &'static CardDef,
+    generated: &[(&Scenario, ScenarioResult)],
+    others: &[(&Scenario, ScenarioResult)],
+    by_oracles: bool,
+) -> Fate {
+    let table = cards_with_mutant(mutant);
+    if by_oracles && any_differs(table, generated, Seen::ByOracles) {
+        return Fate {
+            killed: true,
+            by_oracles: true,
+        };
+    }
+    let differs =
+        any_differs(table, others, Seen::ByVellum) || any_differs(table, generated, Seen::ByVellum);
+    if differs && !by_oracles {
+        return Fate {
+            killed: true,
+            by_oracles: false,
+        };
+    }
+    let breaks = breaks_the_engine(table, generated);
+    Fate {
+        killed: differs || breaks || breaks_the_engine(table, others),
+        by_oracles: by_oracles && breaks,
+    }
 }
 
 /// A dungeon usually reaches the game through the card that brings it in.
@@ -270,42 +345,59 @@ fn cards_with_mutant(mutant: &'static CardDef) -> &'static CardTable {
     )))
 }
 
+/// What [`check`] found of one card's mutants.
+pub struct Checked {
+    /// The mutants against all of the card's scenarios, counting any difference Vellum sees.
+    pub report: Report,
+    /// The mutants against the generated scenarios alone, as [`generated`] reports them, when
+    /// the caller asked for it.
+    pub generated: Option<Report>,
+}
+
 /// Plays every mutant of `def` against its scenarios: those of its file, its `generated`
-/// ones and the rules library's for it.
-pub fn check(def: &'static CardDef, generated: &[Scenario], crew: &Crew) -> Report {
+/// ones and the rules library's for it. With `by_oracles`, it also reports the mutants that
+/// the generated scenarios alone kill as the oracles see it ([`generated`]).
+pub fn check(
+    def: &'static CardDef,
+    generated: &[Scenario],
+    by_oracles: bool,
+    crew: &Crew,
+) -> Checked {
+    let all = mutants(def);
+    let generated = expected_with(generated.iter().collect(), crew);
     let witnesses = witnesses::for_card(def);
     let written = crate::written_scenarios_for(def.name);
     // A shared scenario for a created card can exercise its creator's copy of the
     // definition. The scenario must name the creator as part of the interaction.
-    let scenarios = crate::library::by_card()
+    let shared = crate::library::by_card()
         .filter(|&(card, _)| card == def.name || def.tokens.iter().any(|token| token.name == card))
         .flat_map(|(card, cases)| {
             cases
                 .iter()
                 .filter(move |case| card == def.name || case.interaction.contains(&def.name))
         });
-    let scenarios = written.iter().chain(generated).chain(scenarios).collect();
-    let mut expected = expected_with(scenarios, crew);
-    expected.extend(witnesses.iter().map(|scenario| {
+    let mut others = expected_with(written.iter().chain(shared).collect(), crew);
+    others.extend(witnesses.iter().map(|scenario| {
         let result = result(&CARDS, scenario)
             .unwrap_or_else(|error| panic!("{}: invalid witness: {error}", def.name));
         (scenario, result)
     }));
-    report_with(def, &expected, Seen::ByVellum, crew)
+
+    let fates = crew.map(&all, |m| fate_of(m.def, &generated, &others, by_oracles));
+    let killed: Vec<bool> = fates.iter().map(|fate| fate.killed).collect();
+    let by_generated: Vec<bool> = fates.iter().map(|fate| fate.by_oracles).collect();
+    Checked {
+        report: report_of(def, &all, &killed),
+        generated: by_oracles.then(|| generated_report(def, &all, &by_generated)),
+    }
 }
 
-fn report_with(
-    def: &'static CardDef,
-    expected: &[(&Scenario, ScenarioResult)],
-    seen: Seen,
-    crew: &Crew,
-) -> Report {
-    let all = mutants(def);
-    let killed = crew.map(&all, |m| killed_as(m.def, expected, seen));
+/// The report of which of `def`'s mutants, `all`, were killed.
+fn report_of(def: &'static CardDef, all: &[Mutant], killed: &[bool]) -> Report {
     let survived: Vec<(String, String)> = all
         .iter()
         .zip(killed)
-        .filter(|&(_, killed)| !killed)
+        .filter(|&(_, &killed)| !killed)
         .map(|(m, _)| {
             (
                 format!("{}: {}", m.node, m.neighbour),
@@ -436,4 +528,55 @@ fn a_mana_ability_asks_only_for_the_colors_it_names() {
         .filter(|scenario| result(table, scenario).is_err())
         .count();
     assert!(failed > 0);
+}
+
+/// A card's check plays its mutants without the engine's checks of itself first, and only the
+/// ones left alive with them. It reports the same mutants as playing every one with those checks
+/// does, for cards whose scenarios kill every mutant and for cards that leave some alive.
+#[test]
+fn the_fates_of_mutants_are_those_of_plays_with_every_engine_check() {
+    let alive = EQUIVALENT[0].0;
+    let mut survivors = 0;
+    for name in [
+        crate::names::DAMN,
+        crate::names::LEONIN_SCIMITAR,
+        crate::names::ARCHAEOLOGICAL_DIG,
+        alive,
+    ] {
+        let def = CARDS.get(name).expect("the card has a file");
+        let generated = crate::derive::of_card(def);
+        let checked = |scenarios: &[(&Scenario, ScenarioResult)], seen| -> Vec<String> {
+            mutants(def)
+                .into_iter()
+                .filter(|m| {
+                    let table = cards_with_mutant(m.def);
+                    !scenarios.iter().any(|(s, r)| differs(table, s, r, seen))
+                })
+                .map(|m| format!("{}: {}", m.node, m.neighbour))
+                .collect()
+        };
+        let generated_results = expected(generated.iter().collect());
+        let crew = Crew::new(1);
+        let witnesses = witnesses::for_card(def);
+        let shared = crate::library::by_card()
+            .filter(|&(card, _)| card == name)
+            .flat_map(|(_, cases)| cases);
+        let written = crate::written_scenarios_for(name).iter();
+        let everything = expected(
+            (written.chain(shared).chain(generated))
+                .chain(&witnesses)
+                .collect(),
+        );
+        let found = check(def, generated, true, &crew);
+        let by_oracles = found.generated.expect("the check was asked for it");
+        assert_eq!(
+            [by_oracles.survivors, by_oracles.blind].concat(),
+            checked(&generated_results, Seen::ByOracles),
+            "{name}"
+        );
+        let left = checked(&everything, Seen::ByVellum);
+        assert_eq!(found.report.survivors, left, "{name}");
+        survivors += left.len();
+    }
+    assert!(survivors > 0, "no card leaves a mutant alive");
 }
