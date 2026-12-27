@@ -31,7 +31,6 @@ pub(super) const fn misplaced_take(take: &Taken) -> bool {
 
 const fn reveals_on_top_outside_choose(take: &Taken) -> bool {
     match take {
-        Taken::Choose(_) => false,
         Taken::ChooseAmount(choose, _)
         | Taken::ChooseLooked(choose)
         | Taken::ChooseRevealed(choose) => matches!(choose.to, PutTo::RevealOnTop),
@@ -44,7 +43,8 @@ const fn reveals_on_top_outside_choose(take: &Taken) -> bool {
         Taken::OneOfEach(_, to) | Taken::RevealAllMatching { to, .. } => {
             matches!(to, PutTo::RevealOnTop)
         }
-        Taken::OneOfEachLooked(_)
+        Taken::Choose(_)
+        | Taken::OneOfEachLooked(_)
         | Taken::None
         | Taken::PutIf { .. }
         | Taken::IntoHand(_)

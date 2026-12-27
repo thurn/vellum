@@ -930,7 +930,7 @@ fn reveal_on_top_single_optional_basic_land_can_be_declined() {
 fn reveal_on_top_shared_library_reveals_only_selected() {
     use super::decide;
     use crate::Other as _;
-    use crate::facade::{GameTable, State, apply};
+    use crate::facade::{GameTable, Replay, State, apply};
     use vellum_kernel::format::Format;
 
     const SHARED_DECK: &Decklist = &[
@@ -942,71 +942,53 @@ fn reveal_on_top_shared_library_reveals_only_selected() {
     let t = GameTable::new(Format::SHARED_DECK, &REVEAL_TOP_CARDS, [SHARED_DECK, &[]]).unwrap();
     let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
     let mut sink = Scratch::recording();
-    // Pick starting seat and keep both hands.
     let _ = decide(&t, &mut s);
-    apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
+    apply(&mut s, &t, &mut sink, &mut Replay, Choice(0));
     for _ in 0..2 {
         let d = decide(&t, &mut s);
         let keep = (0..d.len())
             .map(|i| Choice(i as u16))
             .find(|&c| d.candidates.option(c) == Some(Opt::Keep))
             .unwrap();
-        apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, keep);
+        apply(&mut s, &t, &mut sink, &mut Replay, keep);
     }
     let me = s.turn().starting_player();
     let them = me.other();
-    let find_in_lib = |s: &State, name: &str| {
+    let find = |s: &State, name: &str| {
         s.library_cards_from_top(me)
             .find(|&slot| s.definition_name(&t, slot) == name)
             .unwrap()
     };
-    let device = find_in_lib(&s, REVEAL_TOP_DEVICE.name);
+    let to_top = |s: &mut State, slot| {
+        let card = s
+            .card_in(s.object_ref(slot), vellum_kernel::reference::Library)
+            .unwrap();
+        s.reorder_library(card, Place::Top).unwrap();
+    };
+    let device = find(&s, REVEAL_TOP_DEVICE.name);
     // Draw from the shared library first so the card acquires an owner before entering play.
-    s.reorder_library(
-        s.card_in(s.object_ref(device), vellum_kernel::reference::Library)
-            .unwrap(),
-        Place::Top,
-    )
-    .unwrap();
+    to_top(&mut s, device);
     let device = s.draw(&mut Sink::off(), me).unwrap().unwrap();
     s.move_object(&mut Sink::off(), device, Zone::Battlefield, Place::Top)
         .unwrap();
-    let non_ally = find_in_lib(&s, NON_ALLY_A.name);
-    let ally = find_in_lib(&s, ALLY_ALPHA.name);
-    s.reorder_library(
-        s.card_in(s.object_ref(non_ally), vellum_kernel::reference::Library)
-            .unwrap(),
-        Place::Top,
-    )
-    .unwrap();
-    s.reorder_library(
-        s.card_in(s.object_ref(ally), vellum_kernel::reference::Library)
-            .unwrap(),
-        Place::Top,
-    )
-    .unwrap();
-    // Activate device's ability.
+    let (non_ally, ally) = (find(&s, NON_ALLY_A.name), find(&s, ALLY_ALPHA.name));
+    to_top(&mut s, non_ally);
+    to_top(&mut s, ally);
     let d = decide(&t, &mut s);
     let act = (0..d.len())
         .map(|i| Choice(i as u16))
         .find(|&c| matches!(d.candidates.option(c), Some(Opt::Activate { .. })))
         .unwrap();
-    apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, act);
-    // Pass priority to resolve, accept may, choose Ally only.
+    apply(&mut s, &t, &mut sink, &mut Replay, act);
     let mut picked_ally = false;
     loop {
         let d = decide(&t, &mut s);
-        match d.kind {
-            DecisionKind::Priority => {
-                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
-            }
-            DecisionKind::YesNo => {
-                let yes = (0..d.len())
-                    .map(|i| Choice(i as u16))
-                    .find(|&c| d.candidates.option(c) == Some(Opt::Yes))
-                    .unwrap();
-                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, yes);
-            }
+        let choice = match d.kind {
+            DecisionKind::Priority | DecisionKind::ChooseObject => Choice(0),
+            DecisionKind::YesNo => (0..d.len())
+                .map(|i| Choice(i as u16))
+                .find(|&c| d.candidates.option(c) == Some(Opt::Yes))
+                .unwrap(),
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Look => {
                 let want = if picked_ally {
                     Opt::Done
@@ -1014,17 +996,14 @@ fn reveal_on_top_shared_library_reveals_only_selected() {
                     picked_ally = true;
                     Opt::Object(ally)
                 };
-                let pick = (0..d.len())
+                (0..d.len())
                     .map(|i| Choice(i as u16))
                     .find(|&c| d.candidates.option(c) == Some(want))
-                    .unwrap();
-                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, pick);
-            }
-            DecisionKind::ChooseObject => {
-                apply(&mut s, &t, &mut sink, &mut crate::facade::Replay, Choice(0));
+                    .unwrap()
             }
             _ => break,
-        }
+        };
+        apply(&mut s, &t, &mut sink, &mut Replay, choice);
         if s.stack().is_empty()
             && s.library_cards_from_top(me).next() == Some(ally)
             && s.knows(them, ally)
@@ -1085,8 +1064,6 @@ fn malformed_reveal_on_top_is_rejected() {
         faces: &MANDATORY_FACES,
         tokens: &[],
     };
-    assert!(MANDATORY_DEF.check().is_err());
-
     static WRONG_REST_ABILITIES: [Ability; 1] =
         [Ability::activated(Cost::NONE).effect(&WRONG_REST)];
     static WRONG_REST_FACES: [Face; 1] = [Face {
@@ -1101,8 +1078,6 @@ fn malformed_reveal_on_top_is_rejected() {
         faces: &WRONG_REST_FACES,
         tokens: &[],
     };
-    assert!(WRONG_REST_DEF.check().is_err());
-
     static CHOSEN_REV_ABILITIES: [Ability; 1] =
         [Ability::activated(Cost::NONE).effect(&INSIDE_CHOOSE_REVEALED)];
     static CHOSEN_REV_FACES: [Face; 1] = [Face {
@@ -1117,5 +1092,7 @@ fn malformed_reveal_on_top_is_rejected() {
         faces: &CHOSEN_REV_FACES,
         tokens: &[],
     };
+    assert!(MANDATORY_DEF.check().is_err());
+    assert!(WRONG_REST_DEF.check().is_err());
     assert!(CHOSEN_REV_DEF.check().is_err());
 }
