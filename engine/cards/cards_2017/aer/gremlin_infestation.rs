@@ -34,20 +34,31 @@ pub static CARD: CardDef = Printed::GremlinInfestation
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("A noncreature artifact put into a graveyard leaves a Gremlin")
-            .interaction(&[Card::Naturalize])
-            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Forest, Card::Forest])
-            .hand(P0, &[Card::GremlinInfestation, Card::Naturalize])
-            .battlefield(P1, &[Prop::Artifact])
-            .actions(&[
-                ME.casts(Card::GremlinInfestation),
-                Resolve,
-                ME.casts(Card::Naturalize),
-                ME.targets(Prop::Artifact),
-                Resolve,
-                Resolve,
-                ME.controls("Gremlin Token", 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A noncreature artifact put into a graveyard leaves a Gremlin")
+                .interaction(&[Card::Naturalize])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::GremlinInfestation, Card::Naturalize])
+                .battlefield(P1, &[Prop::Artifact])
+                .actions(&[
+                    ME.casts(Card::GremlinInfestation),
+                    Resolve,
+                    ME.casts(Card::Naturalize),
+                    ME.targets(Prop::Artifact),
+                    Resolve,
+                    Resolve,
+                    ME.controls("Gremlin Token", 1),
+                ]),
+        ];
 }

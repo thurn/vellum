@@ -4,9 +4,9 @@
 
 use super::Ctx;
 use super::words::{counted, list};
+use crate::characteristics::Supertypes;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
-use crate::characteristics::Supertypes;
 use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
 
 /// The objects an optional creation prompt names, such as "a Treasure token".

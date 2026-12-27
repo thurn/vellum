@@ -42,25 +42,30 @@ pub static CARD: CardDef = Printed::SiegeModification
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Siege Modification makes an uncrewed Vehicle an 8/4 creature")
-            .interaction(&[Card::RenegadeFreighter])
-            .battlefield(
-                P0,
-                &[
-                    Card::RenegadeFreighter,
-                    Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain,
-                ],
-            )
-            .hand(P0, &[Card::SiegeModification])
-            .actions(&[
-                ME.casts(Card::SiegeModification),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Card::RenegadeFreighter),
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.life(12),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Siege Modification makes an uncrewed Vehicle an 8/4 creature")
+                .interaction(&[Card::RenegadeFreighter])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::RenegadeFreighter,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::SiegeModification])
+                .actions(&[
+                    ME.casts(Card::SiegeModification),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::RenegadeFreighter),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(12),
+                ]),
+        ];
 }

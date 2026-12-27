@@ -44,7 +44,16 @@ pub mod scenarios {
         Scenario::new("Two Winding Constrictors each add an energy counter")
             .battlefield(
                 P0,
-                &[Card::WindingConstrictor, Card::WindingConstrictor, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    Card::WindingConstrictor,
+                    Card::WindingConstrictor,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
             )
             .hand(P0, &[Card::AethertideWhale])
             .interaction(&[Card::AethertideWhale])
@@ -55,7 +64,16 @@ pub mod scenarios {
                 ME.player_counters(CounterKind::Energy, 8),
             ]),
         Scenario::new("A permanent entering with a counter gets one more from Winding Constrictor")
-            .battlefield(P0, &[Card::WindingConstrictor, Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .battlefield(
+                P0,
+                &[
+                    Card::WindingConstrictor,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
             .hand(P0, &[Prop::Shielded])
             .actions(&[
                 ME.casts(Prop::Shielded),

@@ -42,25 +42,30 @@ pub static CARD: CardDef = Printed::AerialModification
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Aerial Modification makes an uncrewed Vehicle a 7/6 creature")
-            .interaction(&[Card::RenegadeFreighter])
-            .battlefield(
-                P0,
-                &[
-                    Card::RenegadeFreighter,
-                    Card::Plains, Card::Plains, Card::Plains, Card::Plains, Card::Plains,
-                ],
-            )
-            .hand(P0, &[Card::AerialModification])
-            .actions(&[
-                ME.casts(Card::AerialModification),
-                Resolve,
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(Card::RenegadeFreighter),
-                advance_to(1, TurnStep::PostcombatMain),
-                THEM.life(13),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Aerial Modification makes an uncrewed Vehicle a 7/6 creature")
+                .interaction(&[Card::RenegadeFreighter])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::RenegadeFreighter,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::AerialModification])
+                .actions(&[
+                    ME.casts(Card::AerialModification),
+                    Resolve,
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::RenegadeFreighter),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(13),
+                ]),
+        ];
 }

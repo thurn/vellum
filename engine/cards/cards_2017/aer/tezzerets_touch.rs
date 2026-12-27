@@ -45,20 +45,30 @@ pub static CARD: CardDef = Printed::TezzeretsTouch
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Tezzeret's Touch returns a destroyed artifact to its owner")
-            .interaction(&[Card::Naturalize])
-            .battlefield(P0, &[Card::Island, Card::Swamp, Card::Island, Card::Forest, Card::Forest])
-            .hand(P0, &[Card::TezzeretsTouch, Card::Naturalize])
-            .battlefield(P1, &[Prop::Artifact])
-            .actions(&[
-                ME.casts(Card::TezzeretsTouch),
-                Resolve,
-                ME.casts(Card::Naturalize),
-                ME.targets(Prop::Artifact),
-                Resolve,
-                Resolve,
-                THEM.has(Zone::Hand, Prop::Artifact, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tezzeret's Touch returns a destroyed artifact to its owner")
+                .interaction(&[Card::Naturalize])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Swamp,
+                        Card::Island,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .hand(P0, &[Card::TezzeretsTouch, Card::Naturalize])
+                .battlefield(P1, &[Prop::Artifact])
+                .actions(&[
+                    ME.casts(Card::TezzeretsTouch),
+                    Resolve,
+                    ME.casts(Card::Naturalize),
+                    ME.targets(Prop::Artifact),
+                    Resolve,
+                    Resolve,
+                    THEM.has(Zone::Hand, Prop::Artifact, 1),
+                ]),
+        ];
 }

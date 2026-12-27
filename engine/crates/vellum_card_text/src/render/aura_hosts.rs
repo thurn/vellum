@@ -39,7 +39,8 @@ impl Ctx {
     /// "Enchanted artifact is a Golem creature with base power and toughness 5/4 in addition to
     /// its other types".
     pub(super) fn host_becomes_creature(&mut self, layer: &LayerSpec) -> Option<String> {
-        if !matches!(self.attached, Attached::Aura { .. }) || layer.affected != Objects::AttachedTo {
+        if !matches!(self.attached, Attached::Aura { .. }) || layer.affected != Objects::AttachedTo
+        {
             return None;
         }
         let [
