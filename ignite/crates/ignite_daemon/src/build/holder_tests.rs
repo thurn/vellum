@@ -670,7 +670,10 @@ fn a_retest_frees_shared_crates_for_other_products_while_keeping_its_own() {
     f.launcher.wait_for(|s| s.active == 1);
     let same = ensure(&f, &test, "tests");
     f.launcher.release_one();
-    assert!(matches!(unrelated.join().unwrap(), BuildResult::Built { .. }));
+    assert!(matches!(
+        unrelated.join().unwrap(),
+        BuildResult::Built { .. }
+    ));
     until_said(&test, "published products in use");
     let (units, own) = (names(&["units"]), names(&["app/out"]));
     let free = |dirs, how: Use| {

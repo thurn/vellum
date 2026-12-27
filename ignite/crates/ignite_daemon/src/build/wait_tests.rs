@@ -831,7 +831,10 @@ fn a_retest_build_waiting_on_shared_outputs_lets_another_product_build() {
     f.launcher.wait_for(|s| s.active == 1);
     clock.advance(15.0);
     f.launcher.release_one();
-    assert!(matches!(unrelated.join().unwrap(), BuildResult::Built { .. }));
+    assert!(matches!(
+        unrelated.join().unwrap(),
+        BuildResult::Built { .. }
+    ));
     drop(rust);
     f.launcher.wait_for(|s| s.builds == 2);
     f.launcher.release_one();

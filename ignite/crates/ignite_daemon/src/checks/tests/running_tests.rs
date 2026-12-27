@@ -83,7 +83,11 @@ fn a_landing_or_retest_lets_other_products_build_once_its_tests_run() {
         let activity = steps.begin(Kind::Verb(verb.to_owned()), Work::default());
         let _entered = activity.enter();
         let run = run(&world, &["rs:core::a"]);
-        assert_eq!(outcome(&run, "rs:core::a"), Outcome::Flaky, "{verb}: {run:?}");
+        assert_eq!(
+            outcome(&run, "rs:core::a"),
+            Outcome::Flaky,
+            "{verb}: {run:?}"
+        );
         let (compiling, testing) = ([false; 3], [true, false, false]);
         assert_eq!(
             *probe.seen.lock().unwrap(),
