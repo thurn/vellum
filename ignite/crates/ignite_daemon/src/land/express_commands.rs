@@ -120,7 +120,7 @@ impl MachineExpress {
             .stderr(err)
             // The tree's own target directory is the one kept warm, whatever the daemon's
             // environment says, and no jobserver of the daemon's is inherited.
-            .env("CARGO_LOG", "cargo::core::compiler::fingerprint=debug")
+            .env("CARGO_LOG", crate::cargo_layout::FINGERPRINT_LOG)
             .env_remove("CARGO_TARGET_DIR")
             .env_remove("CARGO_MAKEFLAGS")
             .env_remove("MAKEFLAGS")

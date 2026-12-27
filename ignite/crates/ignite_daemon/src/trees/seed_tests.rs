@@ -447,3 +447,22 @@ fn a_deletion_the_filesystem_refuses_as_damaged_is_not_swept_again() {
     assert!(!swap::damaged_deletions().contains(&denied));
     swap::spawn_delete(denied).unwrap().join().unwrap();
 }
+
+#[test]
+fn a_windows_seed_rewrites_both_separators_after_the_donor_root() {
+    let dir = scratch("separators");
+    let unit = dir.join("debug/build/pkg/0123456789abcdef");
+    write(&dir.join("debug/.cargo-build-lock"), "");
+    write(
+        &unit.join("fingerprint/run-build-script-build-script-build"),
+        "0",
+    );
+    let stdout = unit.join("run/stdout");
+    write(&stdout, r"C:\donor\src C:\donor/src C:\donor2\src");
+    rewrite_target(&dir, &[(br"C:\donor\".to_vec(), br"C:\tree\".to_vec())]).unwrap();
+    assert_eq!(
+        fs::read_to_string(stdout).unwrap(),
+        r"C:\tree\src C:\tree/src C:\donor2\src"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

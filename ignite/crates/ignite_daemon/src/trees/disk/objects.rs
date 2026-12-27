@@ -1,4 +1,4 @@
-//! Deleting the object files that earlier compiles of a unit left in a profile's `deps` folder.
+//! Deleting old objects from each unit’s `out` folder or a legacy profile’s `deps` folder.
 //!
 //! On 2026-11-20 jarvis's disk filled with the trees' build directories at 150 to 200 GB each.
 //! Half of a 113 GB tree was object files in `deps`: rustc names each codegen unit's object
@@ -20,7 +20,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{UNIT_FOLDERS, profile_dirs};
+use super::profile_dirs;
+use crate::cargo_layout::build_units;
 
 /// What [`sweep_objects`] deleted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -50,7 +51,12 @@ struct Object {
 pub(super) fn sweep_objects(target: &Path) -> Swept {
     let mut swept = Swept::default();
     for profile in profile_dirs(target) {
-        for folder in UNIT_FOLDERS {
+        for unit in build_units(&profile) {
+            if let Some(dir) = unit.directory {
+                swept += sweep_folder(&dir.join("out"));
+            }
+        }
+        for folder in ["deps", "build"] {
             swept += sweep_folder(&profile.join(folder));
         }
     }

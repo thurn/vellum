@@ -354,7 +354,17 @@ impl BuildManager {
     pub(super) fn clear_unfinished(plan: &Plan, outputs: Option<&OutputLocks>) {
         if outputs.is_none_or(|locks| locks.alone) {
             for output in &plan.product.outputs {
-                repair::clear_if_suspect(&plan.path.join(output));
+                let target = plan.path.join(output);
+                // A tool can still find an old program in deps before the next disk
+                // sweep. Only walk Cargo outputs while we hold them exclusively.
+                if target.join("CACHEDIR.TAG").is_file()
+                    || crate::cargo_layout::is_build_profile(&target)
+                {
+                    for profile in crate::cargo_layout::profile_dirs(&target) {
+                        let _ = crate::cargo_layout::remove_legacy(&profile);
+                    }
+                }
+                repair::clear_if_suspect(&target);
             }
         }
     }

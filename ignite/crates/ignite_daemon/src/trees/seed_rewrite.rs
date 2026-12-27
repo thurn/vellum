@@ -4,13 +4,15 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::super::disk::profile_dirs;
 use super::copy::set_modified;
 use super::swap::remove;
+use crate::cargo_layout::{self, profile_dirs};
 
-/// The two roots as path prefixes, each ending in `/`.
+/// The two roots as path prefixes, each ending in a path separator.
 pub(in crate::trees) fn path_pair(from: &Path, to: &Path) -> (Vec<u8>, Vec<u8>) {
-    let prefix = |path: &Path| format!("{}/", path.to_string_lossy()).into_bytes();
+    let prefix = |path: &Path| {
+        format!("{}{}", path.to_string_lossy(), std::path::MAIN_SEPARATOR).into_bytes()
+    };
     (prefix(from), prefix(to))
 }
 
@@ -21,8 +23,22 @@ pub(in crate::trees) fn rewrite_target(
     target: &Path,
     pairs: &[(Vec<u8>, Vec<u8>)],
 ) -> io::Result<()> {
+    // Windows Cargo writes native paths. A pack or build script can also append
+    // a forward slash to the same root, which older seeds already rewrote.
+    let mut prefixes = pairs.to_vec();
+    for (old, new) in pairs {
+        if let (Some(from), Some(to)) = (old.strip_suffix(b"\\"), new.strip_suffix(b"\\")) {
+            prefixes.push(([from, b"/"].concat(), [to, b"/"].concat()));
+        }
+    }
+    let pairs = prefixes.as_slice();
     for profile in profile_dirs(target) {
-        for unit in read_dir_paths(&profile.join(".fingerprint")) {
+        cargo_layout::remove_legacy(&profile)?;
+        for paths in cargo_layout::units(&profile) {
+            if let Some(dir) = paths.directory {
+                rewrite_script(&dir.join("run"), "stdout", pairs)?;
+            }
+            let unit = paths.fingerprint;
             for file in read_dir_paths(&unit) {
                 let named = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
                 if !named.starts_with("dep-") {
@@ -41,27 +57,43 @@ pub(in crate::trees) fn rewrite_target(
                 }
             }
         }
-        for script in read_dir_paths(&profile.join("build")) {
-            for name in ["output", "root-output"] {
-                let file = script.join(name);
-                let Ok(data) = fs::read(&file) else {
-                    continue;
-                };
-                let new = pairs
-                    .iter()
-                    .fold(data.clone(), |data, (old, new)| replace(&data, old, new));
-                if new != data {
-                    rewrite_file(&file, &new)?;
-                }
-            }
+        for script in cargo_layout::children(&profile.join("build")) {
+            rewrite_script(&script, "output", pairs)?;
+        }
+    }
+    Ok(())
+}
+
+fn rewrite_script(dir: &Path, output: &str, pairs: &[(Vec<u8>, Vec<u8>)]) -> io::Result<()> {
+    if !cargo_layout::is_dir(dir) {
+        return Ok(());
+    }
+    for name in [output, "root-output"] {
+        let file = dir.join(name);
+        if !fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
+            continue;
+        }
+        let Ok(data) = fs::read(&file) else {
+            continue;
+        };
+        let new = pairs
+            .iter()
+            .fold(data.clone(), |data, (old, new)| replace(&data, old, new));
+        if new != data {
+            rewrite_file(&file, &new)?;
         }
     }
     Ok(())
 }
 
 fn read_dir_paths(dir: &Path) -> Vec<PathBuf> {
-    fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
+    fs::read_dir(dir).map_or_default(|entries| {
+        entries
+            .flatten()
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+            .map(|e| e.path())
+            .collect()
+    })
 }
 
 /// Writes `data` to `file`, keeping its modification time: Cargo compares a dependency file's

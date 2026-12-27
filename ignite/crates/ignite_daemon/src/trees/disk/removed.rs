@@ -11,7 +11,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{FINGERPRINTS, delete_unit, profile_dirs, remove_output, skipped};
+use super::{profile_dirs, remove_output, skipped};
+use crate::cargo_layout;
 
 const LOCK: &str = "Cargo.lock";
 /// Cargo writes this file into every target directory it creates.
@@ -29,16 +30,20 @@ const BUILD_FOLDER: &str = "build";
 /// The packages come from every lock file in the checkout that holds a directory, outside
 /// hidden and target directories, since one workspace can build into another's target
 /// directory. A lock file lists every package of its workspace, dependencies included. When a
-/// lock file cannot be read, or the checkout has none, nothing is deleted: without the full
+/// lock file cannot be read, or the checkout has none, only obsolete layout files are deleted. Without the full
 /// list, a live crate would look removed. Nothing a build can still use is deleted, so this
 /// never invalidates a recorded build.
 pub(super) fn sweep_removed(dirs: &[PathBuf]) -> io::Result<bool> {
+    let mut deleted = false;
     let mut targets = Vec::new();
     let mut roots = BTreeSet::new();
     for dir in dirs {
         let profiles = profile_dirs(dir);
         if profiles.is_empty() {
             continue;
+        }
+        for profile in &profiles {
+            deleted |= cargo_layout::remove_legacy(profile)?;
         }
         let Some(root) = checkout(dir) else {
             continue;
@@ -51,16 +56,15 @@ pub(super) fn sweep_removed(dirs: &[PathBuf]) -> io::Result<bool> {
         let mut locks = Vec::new();
         find_locks(root, dirs, &mut locks);
         if locks.is_empty() {
-            return Ok(false);
+            return Ok(deleted);
         }
         for lock in locks {
             let Some(names) = read_packages(&lock) else {
-                return Ok(false);
+                return Ok(deleted);
             };
             packages.extend(names);
         }
     }
-    let mut deleted = false;
     for profile in targets {
         deleted |= sweep_profile(&profile, &packages)?;
     }
@@ -127,39 +131,29 @@ fn normalize(name: &str) -> String {
 /// a dead file with that name stays.
 fn sweep_profile(profile: &Path, packages: &BTreeSet<String>) -> io::Result<bool> {
     let mut live = packages.clone();
-    let mut dead = Vec::new();
-    for unit in entries(&profile.join(FINGERPRINTS)) {
-        let name = unit.file_name().unwrap_or_default().to_string_lossy();
-        let Some(package) = crate_of(&name) else {
+    let mut deleted = false;
+    let mut dead_packages = BTreeSet::new();
+    for unit in cargo_layout::units(profile) {
+        let Some(package) = crate_of(&unit.name) else {
             continue;
         };
-        if !packages.contains(&normalize(package)) {
-            dead.push(name.into_owned());
-            continue;
+        if packages.contains(&normalize(package)) {
+            collect_targets(&unit.fingerprint, &mut live);
+        } else {
+            if unit.directory.is_some() {
+                dead_packages.insert(package.to_owned());
+            }
+            unit.delete(profile, &mut Vec::new())?;
+            deleted = true;
         }
-        collect_targets(&unit, &mut live);
     }
     let build_dir = profile.join(BUILD_FOLDER);
-    for entry in entries(&build_dir) {
-        let name = entry.file_name().unwrap_or_default().to_string_lossy();
-        if name.starts_with('.') || !packages.contains(&normalize(&name)) {
-            continue;
-        }
-        for hash_dir in entries(&entry) {
-            collect_targets(&hash_dir.join("fingerprint"), &mut live);
-        }
-    }
-    let mut deleted = false;
-    for name in dead {
-        delete_unit(profile, &name)?;
-        deleted = true;
-    }
     for path in entries(&build_dir) {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         if name.starts_with('.') || packages.contains(&normalize(&name)) {
             continue;
         }
-        if is_package_build_dir(&path) || removed(&name, &live) {
+        if dead_packages.contains(name.as_ref()) || removed(&name, &live) {
             remove_output(&path)?;
             deleted = true;
         }
@@ -187,14 +181,6 @@ fn collect_targets(fingerprint_dir: &Path, live: &mut BTreeSet<String>) {
                 .map(|(i, _)| normalize(&file[i + 1..])),
         );
     }
-}
-
-/// Whether `dir` is a Cargo `build-dir` package directory (`build/<package>/<hash>/...`),
-/// identified by having at least one child directory that holds a `fingerprint` or `out` folder.
-fn is_package_build_dir(dir: &Path) -> bool {
-    entries(dir)
-        .into_iter()
-        .any(|child| child.join("fingerprint").is_dir() || child.join("out").is_dir())
 }
 
 /// The crate of `<crate>-<hash>`, or `None` for a name without a hash.

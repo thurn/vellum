@@ -1,7 +1,7 @@
 //! Repairing a Cargo target directory whose incremental build of one crate is damaged.
 //!
 //! rustc keeps each crate's incremental work in `<profile>/incremental/<crate>-<hash>/`, with a
-//! copy or hard link of each codegen unit's object file in `<profile>/deps`. When a compile
+//! copy or hard link of each object file in the unit’s `out` directory. When a compile
 //! is ended partway, for example by a daemon restart, or when objects from two compiles get
 //! mixed, the next compile can reuse a damaged unit: on 2026-11-18 the test target `session`
 //! failed to link in one landing tree with "Undefined symbols for architecture arm64" for its
@@ -37,6 +37,7 @@ use super::queued::Queued;
 use super::rejoin::BuildKey;
 use super::room::PreparedBuild;
 use super::{BUILD_KEY_ENV, BuildManager, Plan, lock, read_units};
+use crate::cargo_layout::{UnitPaths, build_units, children, repair_profiles};
 use crate::supervise::{ResultFile, SpecFile};
 
 /// The file in a target directory that says a build there was ended partway.
@@ -168,7 +169,7 @@ fn corrupt_metadata_paths(output: &str) -> Vec<String> {
     paths
 }
 
-/// The crate name of a `deps` artifact such as `…/libserde_json-d7247ce5a83b8dab.rmeta`.
+/// The crate name of an artifact such as `…/libserde_json-d7247ce5a83b8dab.rmeta`.
 fn hashed_artifact_crate(path: &str) -> Option<String> {
     let file = path.rsplit(['/', '\\']).next()?;
     let stem = file
@@ -188,7 +189,7 @@ pub fn damaged_target_dirs(output: &str, tree: &Path) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     for path in corrupt_metadata_paths(output) {
         let norm = normalize_sep(&path);
-        let Some((profile, _)) = norm.rsplit_once("/deps/") else {
+        let Some(profile) = crate::cargo_layout::artifact_profile(&norm) else {
             continue;
         };
         let Some((target, _)) = profile.rsplit_once('/') else {
@@ -317,33 +318,6 @@ fn crate_of(package: &str, rest: &str) -> Option<String> {
     Some(named.unwrap_or(package).replace('-', "_"))
 }
 
-/// The profile directories of a target directory: those that hold `deps` or `incremental`,
-/// one level down (`<target>/debug`) or two for a cross build (`<target>/<triple>/debug`).
-fn profile_dirs(target: &Path) -> Vec<PathBuf> {
-    let is_profile = |dir: &Path| dir.join("deps").is_dir() || dir.join("incremental").is_dir();
-    let mut found = Vec::new();
-    for child in subdirectories(target) {
-        if is_profile(&child) {
-            found.push(child);
-        } else {
-            found.extend(subdirectories(&child).into_iter().filter(|d| is_profile(d)));
-        }
-    }
-    found
-}
-
-fn subdirectories(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    let mut dirs: Vec<PathBuf> = entries
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.is_dir())
-        .collect();
-    dirs.sort();
-    dirs
-}
-
 /// The names of the entries in `dir`.
 fn names(dir: &Path) -> Vec<String> {
     fs::read_dir(dir).map_or_default(|entries| {
@@ -364,44 +338,36 @@ fn is_loose_object(name: &str, krate: &str) -> bool {
     name.strip_prefix(krate).is_some_and(|r| r.starts_with('.')) && name.ends_with(".rcgu.o")
 }
 
-/// The folder of per-unit fingerprints in a profile directory. Cargo names each unit's folder
-/// there `<crate>-<hash>`, as it names the unit's files in `deps`.
-const FINGERPRINTS: &str = ".fingerprint";
-
-/// Deletes `path`, a file or a folder, and adds it to `deleted` when it was there.
-fn remove(path: &Path, deleted: &mut Vec<PathBuf>) {
-    let removed = if fs::symlink_metadata(path).is_ok_and(|m| m.is_dir()) {
-        fs::remove_dir_all(path)
-    } else {
-        fs::remove_file(path)
+/// Cargo names the unit directory after the package. Named binaries, integration
+/// tests and renamed libraries can have a different crate name in their outputs.
+fn matches_crate(unit: &UnitPaths, crates: &[String]) -> bool {
+    let Some((package, hash)) = unit.name.rsplit_once('-') else {
+        return false;
     };
-    if removed.is_ok() {
-        deleted.push(path.to_owned());
-    }
-}
-
-/// Deletes one unit, `<crate>-<hash>`, of a profile directory: its fingerprint folder first, and
-/// its `deps` files only once that is gone. Returns what it deleted.
-///
-/// The order is the one `sweep_superseded` in `trees/disk.rs` keeps. Stopped partway, or with a
-/// fingerprint folder that cannot be deleted, it leaves either the whole unit or files that no
-/// fingerprint names, which Cargo never reads. The other order could leave a fingerprint whose
-/// outputs are gone, which Cargo reports as `FailedToReadMetadata`.
-fn clear_unit(profile: &Path, unit: &str) -> Vec<PathBuf> {
-    let mut deleted = Vec::new();
-    let fingerprint = profile.join(FINGERPRINTS).join(unit);
-    remove(&fingerprint, &mut deleted);
-    if fs::symlink_metadata(&fingerprint).is_ok() {
-        return deleted;
-    }
-    let deps = profile.join("deps");
-    for name in names(&deps) {
-        let stem = name.split('.').next().unwrap_or(&name);
-        if stem == unit || stem.strip_prefix("lib") == Some(unit) {
-            remove(&deps.join(&name), &mut deleted);
+    // Cargo reports a library failure by package name even for a renamed
+    // library. Other targets of that package, including build scripts, can stay.
+    if crates.contains(&package.replace('-', "_")) {
+        let files = names(&unit.fingerprint);
+        if files.is_empty()
+            || files
+                .iter()
+                .any(|name| name.starts_with("lib-") || name.starts_with("test-lib-"))
+        {
+            return true;
         }
     }
-    deleted
+    let Some(dir) = &unit.directory else {
+        return false;
+    };
+    names(&dir.join("out")).iter().any(|name| {
+        let stem = name.split('.').next().unwrap_or(name);
+        stem.rsplit_once('-').is_some_and(|(target, suffix)| {
+            suffix == hash
+                && crates
+                    .iter()
+                    .any(|c| c == target || target.strip_prefix("lib") == Some(c))
+        })
+    })
 }
 
 /// The units of crate `krate` in a profile's `deps` folder, as `<crate>-<hash>`.
@@ -425,7 +391,7 @@ fn units_of(profile: &Path, krate: &str) -> Vec<String> {
     units
 }
 
-/// Deletes the units, incremental folders and other `deps` files of each of `crates` in every
+/// Deletes the units, incremental folders and loose objects of each of `crates` in every
 /// profile of the target directory `target`, and returns what it deleted. Cargo then compiles
 /// each from scratch: a unit without a fingerprint is out of date.
 ///
@@ -433,10 +399,15 @@ fn units_of(profile: &Path, krate: &str) -> Vec<String> {
 /// units ([`compile_failure`]).
 pub fn clear_crates(target: &Path, crates: &[String]) -> Vec<PathBuf> {
     let mut deleted = Vec::new();
-    for profile in profile_dirs(target) {
+    for profile in repair_profiles(target) {
+        for unit in build_units(&profile) {
+            if matches_crate(&unit, crates) {
+                let _ = unit.delete(&profile, &mut deleted);
+            }
+        }
         for krate in crates {
             for unit in units_of(&profile, krate) {
-                deleted.extend(clear_unit(&profile, &unit));
+                let _ = UnitPaths::legacy(&profile, unit).delete(&profile, &mut deleted);
             }
         }
         // What is left is no unit's: codegen unit objects named without a hash, and the
@@ -444,7 +415,7 @@ pub fn clear_crates(target: &Path, crates: &[String]) -> Vec<PathBuf> {
         let deps = profile.join("deps");
         for name in names(&deps) {
             if crates.iter().any(|c| is_loose_object(&name, c)) {
-                remove(&deps.join(&name), &mut deleted);
+                let _ = crate::cargo_layout::remove(&deps.join(&name), &mut deleted);
             }
         }
         let incremental = profile.join("incremental");
@@ -452,7 +423,7 @@ pub fn clear_crates(target: &Path, crates: &[String]) -> Vec<PathBuf> {
             if let Some((krate, _)) = name.rsplit_once('-')
                 && crates.iter().any(|c| c == krate)
             {
-                remove(&incremental.join(&name), &mut deleted);
+                let _ = crate::cargo_layout::remove(&incremental.join(&name), &mut deleted);
             }
         }
     }
@@ -468,30 +439,44 @@ fn unfinished(folder: &Path) -> bool {
 }
 
 /// The unit, `<crate>-<hash>`, whose incremental work is in `folder`, an incremental folder of
-/// `profile`, or `None` when no `deps` object shares a codegen unit with it.
+/// `profile`, or `None` when no output object shares a codegen unit with it.
 ///
 /// The incremental folder's hash is not the unit's: rustc derives it from the crate's stable ID.
-/// But each session keeps its codegen units as `<cgu>.o`, and the unit's objects in `deps` are
+/// But each session keeps its codegen units as `<cgu>.o`, and the unit's objects in `out` are
 /// `<crate>-<hash>.<cgu>.<suffix>.rcgu.o`, and the codegen unit names of different units of one
 /// crate differ. rustc starts a session by linking in the files of the one before, so a session
 /// left unfinished still holds the units of the last compile that finished.
-fn unit_of_incremental(profile: &Path, folder: &Path) -> Option<String> {
+fn unit_of_incremental(profile: &Path, folder: &Path) -> Option<UnitPaths> {
     let crate_name = folder.file_name()?.to_str()?.rsplit_once('-')?.0.to_owned();
     let mut codegen_units: Vec<String> = Vec::new();
-    for session in subdirectories(folder) {
+    for session in children(folder) {
         for name in names(&session) {
             if let Some(cgu) = name.strip_suffix(".o") {
                 codegen_units.push(cgu.to_owned());
             }
         }
     }
-    names(&profile.join("deps")).into_iter().find_map(|name| {
+    let matching_object = |name: String| {
         let object = name.strip_suffix(".rcgu.o")?;
         let (unit, rest) = object.split_once('.')?;
         let cgu = rest.split('.').next()?;
         let hash = unit.strip_prefix(&crate_name)?.strip_prefix('-')?;
         (hashed(hash) && codegen_units.iter().any(|c| c == cgu)).then(|| unit.to_owned())
-    })
+    };
+    for unit in build_units(profile) {
+        if let Some(dir) = &unit.directory
+            && names(&dir.join("out"))
+                .into_iter()
+                .find_map(matching_object)
+                .is_some()
+        {
+            return Some(unit);
+        }
+    }
+    names(&profile.join("deps"))
+        .into_iter()
+        .find_map(matching_object)
+        .map(|name| UnitPaths::legacy(profile, name))
 }
 
 /// Marks `target` as holding a build that was ended partway, when it is a directory.
@@ -516,7 +501,7 @@ pub fn is_suspect(target: &Path) -> bool {
 ///
 /// Only the unit whose compile was cut off can be damaged; the other builds of its crate, such
 /// as its test build or a build with other features, are left alone. A unit is cleared
-/// fingerprint first ([`clear_unit`]), and its incremental folder last. When no `deps` object
+/// fingerprint first ([`UnitPaths::delete`]), and its incremental folder last. When no output object
 /// names the unit, its compile was the first and wrote no codegen unit, so only the incremental
 /// folder goes. Should anything damaged survive this, the build fails with a link error and
 /// [`BuildManager::run`] clears that crate whole and builds once more.
@@ -526,7 +511,7 @@ pub fn clear_if_suspect(target: &Path) -> Vec<String> {
     }
     let mark = target.join(SUSPECT_FILE);
     let mut cleared: Vec<String> = Vec::new();
-    for profile in profile_dirs(target) {
+    for profile in repair_profiles(target) {
         let incremental = profile.join("incremental");
         for name in names(&incremental) {
             let folder = incremental.join(&name);
@@ -535,8 +520,8 @@ pub fn clear_if_suspect(target: &Path) -> Vec<String> {
             }
             match unit_of_incremental(&profile, &folder) {
                 Some(unit) => {
-                    clear_unit(&profile, &unit);
-                    cleared.push(unit);
+                    let _ = unit.delete(&profile, &mut Vec::new());
+                    cleared.push(unit.name);
                 }
                 None => cleared.push(name),
             }

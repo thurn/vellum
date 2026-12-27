@@ -542,7 +542,7 @@ impl BuildManager {
         if trees.is_some() {
             env.push((
                 "CARGO_LOG".to_owned(),
-                "cargo::core::compiler::fingerprint=debug".to_owned(),
+                crate::cargo_layout::FINGERPRINT_LOG.to_owned(),
             ));
         }
         let spec = self.spec(plan, plan.args.clone(), self.settings.cores, env);

@@ -27,6 +27,7 @@ pub mod actions;
 pub mod adopt;
 pub mod build;
 pub mod cache;
+mod cargo_layout;
 pub mod checks;
 pub mod claim;
 pub mod clid;
