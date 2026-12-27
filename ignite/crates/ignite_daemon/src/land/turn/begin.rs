@@ -7,14 +7,15 @@ use ignite_core::traits::Result;
 use super::super::lease::{HeldLease, Want};
 use super::super::timeline::Timeline;
 use super::super::turn_cores;
-use super::{Asks, LONG_RECHECK_S, LOST_PASSES, Landing, Limit, Turn, Turns};
+use super::{Asks, LONG_FIRST_S, LONG_RECHECK_S, LOST_PASSES, Landing, Limit, Turn, Turns};
 use crate::server::Context;
 
 impl Turns {
     /// How the landing asks for a turn it is due now. With fewer than [`LOST_PASSES`] lost
-    /// passes it does not wait for the lease.
+    /// passes it does not wait for the lease, unless its first pass was a long one that settled
+    /// what it could ([`LONG_FIRST_S`]).
     fn asks(&self) -> Asks {
-        if self.since_turn < LOST_PASSES && !self.fits() {
+        if self.since_turn < LOST_PASSES && !self.fits() && self.first_pass_s <= LONG_FIRST_S {
             Asks::IfFree
         } else {
             Asks::Queues
@@ -47,6 +48,11 @@ impl Landing {
         let kept = turns.kept_lease.take();
         if turns.began.is_some() {
             self.remember_lost_passes(ctx, ticket, turns);
+        }
+        if turns.passes == 1
+            && let Some(began) = turns.landing_began
+        {
+            turns.first_pass_s = ctx.clock.now().seconds_since(began);
         }
         turns.passes += 1;
         turns.began = Some(ctx.clock.now());

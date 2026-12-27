@@ -22,6 +22,7 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
         output: reason,
         build_failed: false,
         seen_at: None,
+        took_ms: 0,
     }
 }
 

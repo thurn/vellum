@@ -533,8 +533,7 @@ impl Landing {
         let mut passes = 0;
         let mut last_cause = String::new();
         // A landing that keeps losing the tip holds the lease through a whole pass (see `turn`).
-        let mut turns = turn::Turns::default();
-        turns.doubted = doubted;
+        let mut turns = turn::Turns::by_verdict(doubted, timeline.began());
         loop {
             timeline.next_pass(ctx, &last_cause);
             if let Some(gave_up) = turns.gives_up(passes, &staging, &last_cause) {

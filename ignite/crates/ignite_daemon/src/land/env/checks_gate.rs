@@ -101,7 +101,7 @@ impl ChecksGate {
     }
 
     /// [`LandGate::run_checks_and_families`], adding what the listed checks read to `reads`.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
     fn run_noting_reads(
         &self,
         ctx: &Context,
@@ -113,6 +113,7 @@ impl ChecksGate {
         options: &RunOptions,
         reads: Option<&ReadPaths>,
     ) -> Vec<CheckVerdict> {
+        let started = Stopwatch::start(ctx);
         let (runner, open) = match self.checks.open(ctx, &tree.tree) {
             Ok(opened) => opened,
             Err(error) => {
@@ -158,15 +159,18 @@ impl ChecksGate {
                 .as_ref()
                 .is_some_and(|scope| obsolete(ctx, scope, &prepared))
             {
-                return Vec::new();
+                return (Vec::new(), 0);
             }
             let keyed_checks = keyed_inputs(&prepared);
             runner.run_prepared(ctx, &open, prepared, options, run);
-            keyed_checks
+            // The parts run at once, so each check is timed from their common start.
+            (keyed_checks, (started.seconds(ctx) * 1000.0) as u64)
         });
         let mut run = CheckRun::default();
         let mut keyed_checks = BTreeMap::new();
-        for (keyed, own) in ran {
+        let mut took = BTreeMap::new();
+        for ((keyed, took_ms), own) in ran {
+            took.extend(own.outcomes.iter().map(|(c, _)| (c.clone(), took_ms)));
             keyed_checks.extend(keyed);
             run.absorb(own);
         }
@@ -197,6 +201,7 @@ impl ChecksGate {
                     },
                     build_failed,
                     seen_at: None,
+                    took_ms: took.get(check).copied().unwrap_or(0),
                 }
             })
             .collect();

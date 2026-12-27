@@ -328,6 +328,7 @@ impl Landing {
             }
             Some(CheckVerdict {
                 seen_at: Some(seen.clone()),
+                took_ms: 0,
                 ..answered(run, verdict.clone())
             })
         })
@@ -377,6 +378,7 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         output: String::new(),
         build_failed: false,
         seen_at: None,
+        took_ms: 0,
     }
 }
 
@@ -432,6 +434,7 @@ fn answered(run: &ComparisonRun, verdict: ComparedCheck) -> CheckVerdict {
         output: verdict.output,
         build_failed: false,
         seen_at: None,
+        took_ms: 0,
     }
 }
 

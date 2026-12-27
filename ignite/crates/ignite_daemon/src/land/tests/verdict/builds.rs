@@ -546,7 +546,7 @@ fn a_recheck_does_not_begin_on_a_tip_that_moved_while_it_waited_for_a_tree() {
 
 /// A verdict-mode world with two independent set checks (`unit:set_a` and `unit:set_b`) that share
 /// a core crate edited by the ticket.
-fn two_set_world() -> World {
+pub(super) fn two_set_world() -> World {
     let mut world = in_verdict_mode(super::super::world_with_checks(vec![
         ("unit:set_a", vec!["cards/set_a/a.rs", "crates/core/lib.rs"]),
         ("unit:set_b", vec!["cards/set_b/b.rs", "crates/core/lib.rs"]),

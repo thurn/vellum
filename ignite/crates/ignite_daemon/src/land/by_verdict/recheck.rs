@@ -67,11 +67,12 @@ impl Landing {
         let skip: HashSet<CheckName> = reused.keys().cloned().collect();
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, &skip, options, turns)?;
         Ok(ran.map(|mut ran| {
+            let before_s = *replay_s;
             *replay_s += ran.seconds;
             if !more {
                 turns.note_recheck(*replay_s);
             }
-            turns.remember_verdicts(&candidate.onto, &ran.verdicts);
+            turns.remember_verdicts(&candidate.onto, &ran.verdicts, before_s);
             super::turn::read::merge_reused(
                 reused,
                 orig_checks,
@@ -269,6 +270,7 @@ impl Landing {
             open.iter()
                 .map(|(check, ticket)| already_fails(check, ticket)),
         );
+        turns.forget_times(open.keys().chain(&known));
         let mut left = recheck.checks.to_vec();
         left.retain(|check| !known.contains(check));
         let reused = turns.valid_verdicts(ctx, &candidate.onto);

@@ -76,7 +76,14 @@ impl CacheGate {
                 hook();
             }
         }
+        let started = ctx.clock.now();
         let checks = self.starting(checks, options);
+        let whole_s = ctx.clock.now().seconds_since(started);
+        let times = self.took.lock().unwrap().clone();
+        let took_ms = |name: &str| {
+            let own = times.iter().find(|(check, _)| *check == name);
+            (own.map_or(whole_s, |(_, seconds)| *seconds) * 1000.0) as u64
+        };
         let mut verdicts = Vec::new();
         let mut ran = Vec::new();
         for (name, paths) in &self.checks {
@@ -95,6 +102,7 @@ impl CacheGate {
                     output: format!("{name} does not compile at {}", tree.path.display()),
                     build_failed: true,
                     seen_at: None,
+                    took_ms: took_ms(name),
                 });
                 continue;
             }
@@ -123,6 +131,7 @@ impl CacheGate {
                 output: format!("{name} at {}", tree.path.display()),
                 build_failed: false,
                 seen_at: None,
+                took_ms: took_ms(name),
             });
         }
         self.checks_runs

@@ -130,6 +130,11 @@ impl Timeline {
         }
     }
 
+    /// When the landing began, in its first run if a later one goes on from it.
+    pub(super) fn began(&self) -> Timestamp {
+        self.began
+    }
+
     /// The gate that an earlier run of this landing passed for exactly the commit `at`, with the
     /// held checks `off`, for this run to use instead of running it again. It is offered once:
     /// a later pass of this run has its own gates to go on from.
@@ -178,7 +183,7 @@ impl Timeline {
     pub(super) fn forgoes_turn(&mut self, seconds: Option<f64>, limit_s: f64) {
         let last = match self.mode {
             Mode::ExactTip => "the last pass over the same families",
-            Mode::ByVerdict => "the checks of the last recheck",
+            Mode::ByVerdict => "the checks it still has to run last",
         };
         let why = seconds.map_or_else(
             || "its last one was cut off".to_owned(),

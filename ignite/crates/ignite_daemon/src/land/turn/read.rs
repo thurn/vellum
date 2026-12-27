@@ -4,8 +4,10 @@ use std::collections::{HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
+use ignite_core::time::Timestamp;
 
 use super::super::env::CheckVerdict;
+use super::super::possibly_fixed::Doubted;
 use super::super::stale::touches;
 use super::Turns;
 use crate::server::Context;
@@ -16,6 +18,33 @@ pub(super) struct SavedVerdict {
     onto: Commit,
     inputs: HashSet<String>,
     verdict: CheckVerdict,
+}
+
+/// When the checks of a landing's rechecks were done, and what the next recheck still owes.
+#[derive(Default)]
+pub(super) struct Owes {
+    /// For each check, how many seconds after its last recheck began it was done.
+    took: HashMap<CheckName, f64>,
+    /// Whether some checks have never been timed, because no recheck has run to its end.
+    untimed: bool,
+    /// Whether only the landing's first recheck has been timed, and its checks had begun. Its time
+    /// includes builds that the next one finds done.
+    pub(super) only_first: bool,
+    /// The longest of those times among the checks without a verdict at the newest tip, once
+    /// [`Turns::weigh`] has looked. Checks of families that share no build run at once, so the
+    /// recheck takes as long as its slowest check.
+    seconds: Option<f64>,
+}
+
+impl Owes {
+    pub(super) fn seconds(&self) -> Option<f64> {
+        self.seconds
+    }
+
+    /// Notes that a recheck ran to its end, so that each of its checks is timed.
+    pub(super) fn complete(&mut self) {
+        self.untimed = false;
+    }
 }
 
 /// What the checks of a complete recheck read, all of which passed.
@@ -48,22 +77,67 @@ impl Turns {
         self.read.as_ref().is_some_and(|read| read.holds)
     }
 
-    pub(in crate::land) fn forget_reads(&mut self) {
-        self.read = None;
+    /// The turns of a landing by verdict that began at `began`, whose gate has just passed.
+    pub(in crate::land) fn by_verdict(doubted: Doubted, began: Timestamp) -> Turns {
+        Turns {
+            doubted,
+            landing_began: Some(began),
+            ..Turns::default()
+        }
     }
 
-    /// Decides again whether the last complete recheck answers the next one, because `staging` has
-    /// changed nothing that it read. The next pass may then be a turn however long that recheck
+    pub(in crate::land) fn forget_reads(&mut self) {
+        self.read = None;
+        self.owes.seconds = None;
+    }
+
+    /// Notes that a recheck was ended after `seconds`. The checks that it did not finish take at
+    /// least that long.
+    pub(super) fn unfinished(&mut self, seconds: f64) {
+        self.owes.untimed |= self.recheck_s.is_none();
+        for (check, took) in &mut self.owes.took {
+            if !self.verdicts.contains_key(check) {
+                *took = took.max(seconds);
+            }
+        }
+    }
+
+    /// Forgets how long `checks` took, because a ticket for their failure on `staging` answers for
+    /// them and they do not run on the replay.
+    pub(in crate::land) fn forget_times<'a>(
+        &mut self,
+        checks: impl Iterator<Item = &'a CheckName>,
+    ) {
+        for check in checks {
+            self.owes.took.remove(check);
+        }
+    }
+
+    /// Finds what the next recheck has to run. The checks whose inputs `staging` has changed since
+    /// they passed take as long as the last time. The others are answered by the verdicts kept.
+    /// Without a kept tree the builds are gone too, so then nothing is known.
+    ///
+    /// Also decides again whether the last complete recheck answers the next one, because `staging`
+    /// has changed nothing that it read. The next pass may then be a turn however long that recheck
     /// took. If it has more to run after all, the turn still ends at its limit.
     ///
     /// At 6:09 PM Pacific on December 26, 2026, a landing lost the tip after a recheck of 611
     /// seconds. It was denied a turn because of that time, and lost the next two passes as well.
     pub(in crate::land) fn weigh(&mut self, ctx: &Context) {
         let kept = self.kept.is_some();
+        let tip = ctx.git.known_tip(&ctx.config.repository.staging);
+        self.owes.seconds = None;
+        if kept
+            && !self.owes.untimed
+            && let Ok(tip) = &tip
+        {
+            self.drop_changed(ctx, tip);
+            let (verdicts, took) = (&self.verdicts, &self.owes.took);
+            let owed = took.iter().filter(|(c, _)| !verdicts.contains_key(*c));
+            self.owes.seconds = owed.map(|(_, seconds)| *seconds).reduce(f64::max);
+        }
         let Some(read) = &mut self.read else { return };
-        let staging = &ctx.config.repository.staging;
-        let landed = ctx.git.known_tip(staging);
-        let landed = landed.and_then(|tip| ctx.git.changed(&read.onto, &tip));
+        let landed = tip.and_then(|tip| ctx.git.changed(&read.onto, &tip));
         // Without a known input nothing says what the next recheck runs.
         read.holds = kept
             && !read.paths.is_empty()
@@ -72,15 +146,26 @@ impl Turns {
 
     /// Notes that a complete recheck has just ended, which [`Turns::weigh`] has not weighed yet.
     pub(super) fn read_again(&mut self) {
+        self.owes.seconds = None;
         if let Some(read) = &mut self.read {
             read.holds = false;
         }
     }
 
     /// Preserves every passing verdict in `verdicts` whose inputs are known so consecutive passes
-    /// can reuse compiled check results when `staging` does not touch those inputs.
-    pub(in crate::land) fn remember_verdicts(&mut self, onto: &Commit, verdicts: &[CheckVerdict]) {
+    /// can reuse compiled check results when `staging` does not touch those inputs. Also keeps how
+    /// long each check took, in a part of the recheck that began `before_s` seconds into it.
+    pub(in crate::land) fn remember_verdicts(
+        &mut self,
+        onto: &Commit,
+        verdicts: &[CheckVerdict],
+        before_s: f64,
+    ) {
         for verdict in verdicts {
+            if verdict.outcome != Outcome::Incomplete {
+                let seconds = before_s + verdict.took_ms as f64 / 1000.0;
+                self.owes.took.insert(verdict.check.clone(), seconds);
+            }
             if verdict.outcome != Outcome::Pass || verdict.inputs.is_empty() {
                 continue;
             }
@@ -103,9 +188,15 @@ impl Turns {
         ctx: &Context,
         onto: &Commit,
     ) -> HashMap<CheckName, CheckVerdict> {
-        if self.verdicts.is_empty() {
-            return HashMap::new();
-        }
+        self.drop_changed(ctx, onto);
+        self.verdicts
+            .iter()
+            .map(|(check, saved)| (check.clone(), saved.verdict.clone()))
+            .collect()
+    }
+
+    /// Drops the preserved verdicts whose inputs `staging` has changed by `onto`.
+    fn drop_changed(&mut self, ctx: &Context, onto: &Commit) {
         let mut diffs: HashMap<Commit, Option<Vec<String>>> = HashMap::new();
         self.verdicts.retain(|_, saved| {
             if saved.onto == *onto {
@@ -118,10 +209,6 @@ impl Turns {
                 .as_ref()
                 .is_some_and(|paths| !touches(paths, &saved.inputs))
         });
-        self.verdicts
-            .iter()
-            .map(|(check, saved)| (check.clone(), saved.verdict.clone()))
-            .collect()
     }
 }
 

@@ -80,7 +80,7 @@ fn an_exact_tip_landing_whose_turn_was_cut_off_takes_none_until_a_short_pass_is_
 }
 
 #[test]
-fn a_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() {
+fn a_second_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() {
     let commit = |digit: &str| digit.repeat(40).parse::<Commit>().unwrap();
     let (old, new) = (commit("a"), commit("b"));
     let mut turns = Turns::default();
@@ -91,8 +91,12 @@ fn a_recheck_ended_for_a_moved_tip_rules_a_turn_out_and_the_next_one_is_timed() 
         verdicts: Vec::new(),
     };
     assert_eq!(turns.heeds(), Heeds::Always);
+    // What the first recheck had built is there for the next one, so its time rules nothing out.
     turns.went_stale("staging", &old, &stale(Some(300.0)));
     assert_eq!(turns.heeds(), Heeds::BeforeItBegins);
+    assert_eq!(turns.recheck_limit(), Limit::Turn);
+    assert_eq!(turns.lost_passes(), 2);
+    turns.went_stale("staging", &old, &stale(Some(300.0)));
     assert_eq!(turns.recheck_limit(), Limit::TooLong(300.0));
     turns.note_recheck(200.0);
     assert_eq!(turns.heeds(), Heeds::Always);

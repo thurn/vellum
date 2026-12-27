@@ -400,6 +400,8 @@ pub struct CacheGate {
     pub on_replay_listing: Mutex<VecDeque<Hook>>,
     /// Run during each run of checks on a replay or its base (see [`CacheGate::during_recheck`]).
     pub on_recheck: Mutex<Option<During>>,
+    /// How many seconds each check takes. One not named takes as long as its whole run.
+    pub took: Mutex<Vec<(&'static str, f64)>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
     pub fixes: Mutex<Vec<CheckFix>>,
     /// Checks whose own file the change edits, which run unless they are left to the replay.

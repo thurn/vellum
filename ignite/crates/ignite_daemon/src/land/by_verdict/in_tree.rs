@@ -133,7 +133,7 @@ impl Landing {
         })?;
         match ran {
             None => {
-                turns.remember_verdicts(&candidate.onto, &partial_verdicts);
+                turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
                 Ok(Err(turns.over_limit("recheck")))
             }
             Some(None) if turns.has_turn() => {
@@ -155,7 +155,7 @@ impl Landing {
                 tree,
             })),
             Some(Some((Err(stale), tree))) => {
-                turns.remember_verdicts(&candidate.onto, &stale.verdicts);
+                turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
                 turns.kept.set(tree);
                 let staging = &ctx.config.repository.staging;
                 Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
@@ -192,7 +192,8 @@ impl Landing {
         let run = |reads: &ReadPaths| {
             let held = self.run_held(ctx, tree, recheck.held, options, reads);
             let refused = !held::unproven(recheck.held, &held).is_empty();
-            let verdicts = if refused || recheck.judges_nothing() {
+            let held_ms = (ctx.clock.now().seconds_since(started).max(0.0) * 1000.0) as u64;
+            let mut verdicts = if refused || recheck.judges_nothing() {
                 Vec::new()
             } else {
                 self.gate.run_replay(
@@ -206,6 +207,9 @@ impl Landing {
                     reads,
                 )
             };
+            for verdict in &mut verdicts {
+                verdict.took_ms += held_ms;
+            }
             (verdicts, held, reads.take())
         };
         let ran = if heeds == Heeds::Nothing {

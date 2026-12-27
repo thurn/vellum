@@ -245,8 +245,8 @@ fn a_landing_whose_recheck_takes_over_fifteen_minutes_takes_no_turn_and_gives_up
     let comments = comments(&world);
     assert!(
         comments.last().unwrap().contains(
-            "without a turn, because the checks of the last recheck took 960 s and a turn lasts \
-             at most 240 s"
+            "without a turn, because the checks it still has to run last took 960 s and a turn \
+             lasts at most 240 s"
         ),
         "{comments:?}"
     );

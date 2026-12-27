@@ -244,6 +244,9 @@ pub struct CheckVerdict {
     /// The older `staging` commit where another landing saw this failure, when it was not run at
     /// the commit compared. `failed_key` is then the check's key at that older commit.
     pub seen_at: Option<Commit>,
+    /// How many milliseconds after its recheck began the check was done, with the listing and the
+    /// builds it shares with other families. 0 when this was not measured.
+    pub took_ms: u64,
 }
 
 /// The landing gate.

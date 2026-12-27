@@ -47,6 +47,17 @@
 //! 13, 8 and 15 minutes and none of them landed. 16 landings were waiting for the lease by
 //! 4:06 PM.
 //!
+//! What the next recheck needs is the time of the checks that `staging` has sent back since they
+//! passed, not that of the whole last recheck ([`Turns::weigh`]). The time of a landing's first
+//! recheck rules no turn out, because it includes builds that the landing tree now has. On
+//! December 27, 2026 a landing's first recheck was ended after 243 seconds and its second at its
+//! listing. Its third pass was refused a turn for those 243 seconds, and it lost five more.
+//!
+//! A first pass that has run for over [`LONG_FIRST_S`], nearly all of it the gate, settles what
+//! it can on the tip it has: each check that passes keeps its result, and the tree its builds. If
+//! the tip moves, only the checks that the newer commits touch are left. When those fit in a turn,
+//! the next pass queues for the lease although it has lost only one.
+//!
 //! So a landing whose next recheck is known to need longer takes no turn. It goes on without
 //! one, and lands in a pass that `staging` stands still for. A landing on the exact tip times its
 //! passes to know this ([`Turns::measure`]). A landing by verdict times its checks, both on the
@@ -128,6 +139,10 @@ const MAX_FORGONE: u32 = 3;
 /// The recheck, in seconds, above which a lost pass counts towards [`MAX_FORGONE`]. A landing
 /// whose recheck is shorter goes on until [`MAX_PASSES`], with a turn or without.
 const LONG_RECHECK_S: f64 = 15.0 * 60.0;
+
+/// The first pass, in seconds from the start of the landing, after which one lost pass is enough
+/// to queue for a turn that is known to be short enough.
+const LONG_FIRST_S: f64 = 10.0 * 60.0;
 
 /// How long a ticket's lost passes count for its next `ignite land`: long enough to resolve a
 /// conflict in.
@@ -216,6 +231,12 @@ pub(super) struct Turns {
     /// How many seconds the checks of the last recheck of a landing by verdict ran on its
     /// replay.
     recheck_s: Option<f64>,
+    /// The checks timed in this landing's rechecks, and what the next one still owes.
+    owes: read::Owes,
+    /// When the landing began, for one by verdict.
+    landing_began: Option<Timestamp>,
+    /// How many seconds the landing's first pass by verdict took, from its start.
+    first_pass_s: f64,
     /// How many seconds the checks of [`Turns::fails_on_staging`] last ran on a `staging`
     /// commit.
     staging_s: f64,
@@ -336,20 +357,29 @@ impl Turns {
         self.began.is_none() && self.passes > 0
     }
 
-    /// How many seconds the checks of the next recheck take if they take as long as the last
-    /// time, with those it first runs on the `staging` commit.
-    fn recheck_needs(&self) -> Option<f64> {
-        let on_staging = if self.fails_on_staging.is_empty() {
+    /// How many seconds the checks that the next recheck runs on its replay take if they take as
+    /// long as the last time.
+    fn replay_needs(&self) -> Option<f64> {
+        if self.answered() {
+            Some(0.0)
+        } else {
+            self.owes.seconds().or(self.recheck_s)
+        }
+    }
+
+    /// How many seconds the checks take that the next recheck first runs on the `staging` commit.
+    fn staging_needs(&self) -> f64 {
+        if self.fails_on_staging.is_empty() {
             0.0
         } else {
             self.staging_s
-        };
-        let on_replay = if self.answered() {
-            Some(0.0)
-        } else {
-            self.recheck_s
-        };
-        on_replay.map(|seconds| seconds + on_staging)
+        }
+    }
+
+    /// [`Turns::replay_needs`] and [`Turns::staging_needs`] together.
+    fn recheck_needs(&self) -> Option<f64> {
+        self.replay_needs()
+            .map(|seconds| seconds + self.staging_needs())
     }
 
     /// Whether the next recheck is known to fit in a turn.
@@ -373,7 +403,9 @@ impl Turns {
     pub(super) fn note_recheck(&mut self, seconds: f64) {
         self.next_heeds = None;
         self.skipped = 0;
+        self.owes.only_first = self.recheck_s.is_none();
         self.read_again();
+        self.owes.complete();
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
             self.outlasted = false;
@@ -398,12 +430,13 @@ impl Turns {
         self.skipped < MAX_SKIPPED
     }
 
-    /// Notes that this pass gave its recheck up because `staging` moved from `onto`, and says so
-    /// as the reason the pass ended. The time its checks had run is the least a complete recheck
-    /// takes. When they had not begun, the pass has built nothing, so it brings the landing no nearer to its turn: the turn
+    /// Notes that this pass gave its recheck up because `staging` moved from `onto`, and says so as
+    /// the reason the pass ended. The time its checks had run is the least that the ones it did not
+    /// finish take, except in the first recheck (see [`Turns::recheck_limit`]). When they had not
+    /// begun, the pass has built nothing, so it brings the landing no nearer to its turn: the turn
     /// would hold the lease for a cold build. When only the listing had run, the pass counts,
-    /// because the listing may have built what the turn needs, but its time says nothing about
-    /// the checks.
+    /// because the listing may have built what the turn needs, but its time says nothing about the
+    /// checks.
     pub(super) fn went_stale(&mut self, staging: &str, onto: &Commit, stale: &Stale) -> String {
         let (onto, tip) = (super::short(onto), super::short(&stale.tip));
         let Some(seconds) = stale.ran_s else {
@@ -424,6 +457,8 @@ impl Turns {
             }
         }
         self.next_heeds = Some(Heeds::BeforeItBegins);
+        self.unfinished(seconds);
+        self.owes.only_first = self.recheck_s.is_none() && !stale.only_listed;
         self.recheck_s = Some(self.recheck_s.unwrap_or(0.0).max(seconds));
         format!(
             "{staging} moved from {onto} to {tip} and changed what the recheck reads, so it was \
@@ -480,9 +515,14 @@ impl Turns {
         Some(stop(Exit::Conflict, &lines))
     }
 
-    /// Whether the next pass of a landing by verdict may be a turn, by what its recheck needs.
+    /// Whether the next pass of a landing by verdict may be a turn, by what its recheck needs. The
+    /// first recheck of a landing also builds what no later one builds again, so when only that
+    /// one has been timed, a long time says nothing about the next. It still counts when a check
+    /// has to run on `staging` as well, which builds that commit too.
     pub(super) fn recheck_limit(&self) -> Limit {
-        self.limit_for(self.recheck_needs())
+        let first = self.owes.only_first && self.fails_on_staging.is_empty();
+        let needs = self.recheck_needs();
+        self.limit_for(needs.filter(|seconds| !first || *seconds <= TURN_LIMIT_S))
     }
 
     /// Whether a pass may be a turn when its checks are known to need `needed` seconds, if that

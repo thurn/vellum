@@ -3986,6 +3986,30 @@ This needs a landing tree kept from that recheck, which a cloud container always
 has. On December 26, 2026 a landing that had rechecked for 611 seconds was
 refused a turn for that time and lost the next two passes as well.
 
+When the new commits do change something that it read, only the checks they
+touch are left to run, because the others keep their verdicts. The landing times
+each check in every recheck, and the slowest of those left says how long the
+next recheck takes. If that is at most 4 minutes, the landing takes its turn as
+after a short recheck, also when the whole last recheck took longer. If a check
+that needs over 4 minutes is left, there is no turn, also when the last recheck
+was short.
+
+The first recheck of a landing also builds what the later ones find built, so
+its time alone rules no turn out once its checks have begun, unless a check has
+to run on `staging` as well. On December 27, 2026 a landing's first recheck
+was ended after 243 seconds and none of the checks of its second one began. Its
+third pass was refused a turn for those 243 seconds, and the landing took eight
+passes and 226 minutes. It would now have its turn in the third pass, which
+still ends after 4 minutes.
+
+The first pass of a landing by verdict begins with the gate and often runs for
+over 10 minutes. It settles what it can on the tip it then finds: every check of
+its recheck that passes keeps its verdict, and the landing tree its builds. When
+that pass loses the tip and the checks that are left fit in a turn, the next
+pass waits for the lease, although it has lost only one pass and another landing
+may hold the lease. Any other landing asks for a turn after one lost pass only
+when the lease is free.
+
 No landing by verdict takes a turn for its first pass, although most lost passes
 are first passes: 23 of the 35 that cloud landings lost from 11:30 AM to 2:40 PM
 Pacific on 2026-12-23 were lost before a turn was allowed, against 10 while
@@ -4016,8 +4040,8 @@ ticket to wait for. A turn also ends as soon as the hub's answer leaves only the
 fleet to judge the check.
 
 A landing by verdict takes no turn when its next recheck needs more than 4
-minutes. That is the time its checks last took on the replay, plus the time of
-those it first runs on `staging`. It then rechecks without the lease, takes the
+minutes. That is the time that the checks it still has to run last took on the
+replay, plus the time of those it first runs on `staging`. It then rechecks without the lease, takes the
 lease only for its push, and lands in a pass that `staging` stands still for,
 within the usual 20 passes. When the recheck needs more than a quarter of an
 hour, it gives up after losing three such passes. Turns were once longer. From
