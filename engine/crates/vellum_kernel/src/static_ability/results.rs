@@ -77,9 +77,9 @@ pub trait LayerResults {
         unreachable!("opponents' graveyard cards are counted as the layer applies")
     }
 
-    /// The number of cards in exile that this permanent's controller owns and that have `quality`
-    /// ([`owned_quality`](super::owned_quality)).
-    fn own_exiled_cards(&self, quality: Filter) -> usize;
+    /// The number of cards in exile that `owners` own, the controller of this permanent or that
+    /// player's opponents, and that have `quality` ([`exiled_owned`](super::exiled_owned)).
+    fn exiled_cards(&self, owners: vellum_card::Players, quality: Filter) -> usize;
 
     /// The number of distinct card types in the named graveyards.
     fn graveyard_types(&self, scope: GraveyardScope) -> usize;
@@ -186,7 +186,7 @@ impl LayerResults for NoResults {
         unreachable!("graveyard cards are counted as the layer applies")
     }
 
-    fn own_exiled_cards(&self, _: Filter) -> usize {
+    fn exiled_cards(&self, _: vellum_card::Players, _: Filter) -> usize {
         unreachable!("exiled cards are counted as the layer applies")
     }
 

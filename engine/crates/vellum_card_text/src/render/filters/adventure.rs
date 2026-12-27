@@ -42,12 +42,12 @@ impl Ctx {
         })
     }
 
-    /// "You own a card in exile that has an Adventure".
+    /// "You own a card in exile that has an Adventure", or "an opponent owns a card in exile".
     pub(in crate::render) fn owns_in_exile(condition: Condition) -> Option<String> {
         let Condition::Compare(
             Amount::Count(Objects::All {
                 zone: Zone::Exile,
-                filter: Filter::All([YOU_OWN, Filter::HasAdventure]),
+                filter,
             }),
             Comparison::AtLeast,
             Amount::Fixed(1),
@@ -55,7 +55,13 @@ impl Ctx {
         else {
             return None;
         };
-        Some("you own a card in exile that has an Adventure".to_owned())
+        if matches!(filter, Filter::All([YOU_OWN, Filter::HasAdventure])) {
+            Some("you own a card in exile that has an Adventure".to_owned())
+        } else if matches!(filter, Filter::Owned(Players::EachOpponent)) {
+            Some("an opponent owns a card in exile".to_owned())
+        } else {
+            None
+        }
     }
 
     /// "Cards in your graveyard that are instant cards, sorcery cards, and/or have an Adventure":

@@ -231,6 +231,23 @@ pub fn exiled_you_own(objects: &Objects) -> Option<Filter> {
     }
 }
 
+/// Whose cards in exile `objects` names, if a static ability's condition can count them, and their
+/// quality: yours as [`exiled_you_own`] reads them, or every card your opponents own together,
+/// face-down ones included: "as long as an opponent owns a card in exile".
+pub fn exiled_owned(objects: &Objects) -> Option<(Players, Filter)> {
+    if matches!(
+        objects,
+        Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::Owned(Players::EachOpponent),
+        }
+    ) {
+        Some((Players::EachOpponent, Filter::Any))
+    } else {
+        exiled_you_own(objects).map(|quality| (Players::You, quality))
+    }
+}
+
 /// The quality of "cards you own in exile" that a static ability counts, such as "a card in exile
 /// that has an Adventure": what `filter`, read over exile, asks beside "you own", if the card alone
 /// answers it ([`reads_printed`]). Flashback is one in exile only, because an effect can give it to

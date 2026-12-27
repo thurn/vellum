@@ -549,8 +549,8 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
             .unwrap_or(0)
     }
 
-    fn own_exiled_cards(&self, quality: Filter) -> usize {
-        (self.s).owned_exiled_cards_passing(self.t, self.by.you, quality, &self.by.words)
+    fn exiled_cards(&self, owners: vellum_card::Players, quality: Filter) -> usize {
+        (self.s).exiled_cards_of(self.t, self.by.you, owners, quality, &self.by.words)
     }
 
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {

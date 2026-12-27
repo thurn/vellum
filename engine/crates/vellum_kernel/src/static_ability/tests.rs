@@ -710,7 +710,7 @@ fn large_life_and_counters_compare_in_i64() {
             0
         }
 
-        fn own_exiled_cards(&self, _: Filter) -> usize {
+        fn exiled_cards(&self, _: Players, _: Filter) -> usize {
             0
         }
         fn graveyard_types(&self, _: GraveyardScope) -> usize {

@@ -47,8 +47,8 @@ pub use condition::{
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
 use graveyards::reads_own_power;
 pub use graveyards::{
-    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, greatest_graveyard_power,
-    owned_quality, reads_printed,
+    GraveyardScope, HandScope, exiled_owned, exiled_you_own, graveyard_cards,
+    greatest_graveyard_power, owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
 pub use namesakes::{SHARES_ITS_CREATURE_TYPE, SHARES_ITS_NAME, kin, namesakes, others_than_it};

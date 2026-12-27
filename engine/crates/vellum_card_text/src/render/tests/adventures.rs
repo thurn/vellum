@@ -108,3 +108,29 @@ fn a_dead_creature_is_cast_as_an_adventure() {
          end of your next turn."
     );
 }
+
+#[test]
+fn an_opponent_owns_a_card_in_exile() {
+    static WARDEN: CardDef = one_face(
+        "Test Warden",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(2, 2)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: this(),
+                condition: Some(Condition::Compare(
+                    Amount::Count(&Objects::All {
+                        zone: Zone::Exile,
+                        filter: Filter::Owned(&Players::EachOpponent),
+                    }),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                )),
+                modifications: &[Modification::ModifyPt(2, 2)],
+            })])],
+    );
+    assert_eq!(
+        render(&WARDEN),
+        "As long as an opponent owns a card in exile, this creature gets +2/+2."
+    );
+}

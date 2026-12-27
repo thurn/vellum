@@ -8,9 +8,10 @@
 
 use vellum_card::{CounterKind, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{P0, P1, P2, Scenario};
+use vellum_scenario_types::{ME, Permanent, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
 
 const CADETS: &str = names::FIRE_NATION_CADETS;
@@ -24,7 +25,9 @@ const DOC_OCK: &str = names::DOC_OCK_SINISTER_SCIENTIST;
 const KRAVEN: &str = names::KRAVEN_PROUD_PREDATOR;
 const COSMOGOYF: &str = names::COSMOGOYF;
 const ESCORT: &str = names::EMISSARY_ESCORT;
+const SCAVENGER: &str = names::UNDERGROWTH_SCAVENGER;
 const SHIELDMATE: &str = names::MECHAN_SHIELDMATE;
+const WARDEN: &str = names::WARDEN_OF_THE_BEYOND;
 const BEARS: &str = props::GREEN_CREATURE.card;
 /// An artifact creature with mana value 0.
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
@@ -290,6 +293,93 @@ const OWNED_IN_EXILE: &[Scenario] = &[
         .actions(&[ME.pt_in(Zone::Exile, COSMOGOYF, 2, 3)]),
 ];
 
+/// "As long as an opponent owns a card in exile" ([CR 611.3a]): who owns the card decides, not who
+/// controlled it or who exiled it ([CR 108.3]), and a card exiled face down has an owner too.
+///
+/// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
+/// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
+const OPPONENTS_IN_EXILE: &[Scenario] = &[
+    Scenario::new("Warden of the Beyond grows as an opponent's creature is exiled")
+        .interaction(&[names::SWORDS_TO_PLOWSHARES])
+        .battlefield(P0, &[WARDEN, names::PLAINS])
+        .hand(P0, &[names::SWORDS_TO_PLOWSHARES])
+        .exile(P0, &[names::FOREST])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.pt(WARDEN, 2, 2),
+            ME.casts(names::SWORDS_TO_PLOWSHARES),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            ME.pt(WARDEN, 4, 4),
+        ]),
+    Scenario::new("Warden of the Beyond shrinks as the last opposing card leaves exile")
+        .interaction(&[names::RIFTSWEEPER])
+        .battlefield(P0, &[WARDEN, names::FOREST, names::FOREST])
+        .hand(P0, &[names::RIFTSWEEPER])
+        .exile(P1, &[BEARS])
+        .actions(&[
+            ME.pt(WARDEN, 4, 4),
+            ME.casts(names::RIFTSWEEPER),
+            // Its ability has one legal target, which is chosen without asking.
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 0),
+            ME.pt(WARDEN, 2, 2),
+        ]),
+    Scenario::new("Warden of the Beyond counts a stolen creature its owner exiled")
+        .interaction(&[names::ACT_OF_TREASON, names::SWORDS_TO_PLOWSHARES])
+        .battlefield(
+            P0,
+            &[WARDEN, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P0, &[names::ACT_OF_TREASON])
+        .battlefield(P1, &[BEARS, names::PLAINS])
+        .hand(P1, &[names::SWORDS_TO_PLOWSHARES])
+        .actions(&[
+            ME.casts(names::ACT_OF_TREASON),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.pt(WARDEN, 2, 2),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.casts(names::SWORDS_TO_PLOWSHARES),
+            THEM.targets(BEARS),
+            THEM.has(Zone::Exile, BEARS, 1),
+            ME.pt(WARDEN, 4, 4),
+        ]),
+    Scenario::new("Warden of the Beyond reads the opponents of its new controller")
+        .interaction(&[names::ACT_OF_TREASON])
+        .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P0, &[names::ACT_OF_TREASON])
+        .exile(P0, &[names::FOREST])
+        .battlefield(P1, &[WARDEN])
+        .actions(&[
+            THEM.pt(WARDEN, 4, 4),
+            // The Warden is the one legal target, which is chosen without asking.
+            ME.casts(names::ACT_OF_TREASON),
+            Resolve,
+            ME.pt(WARDEN, 2, 2),
+        ]),
+    Scenario::new("Warden of the Beyond counts an opponent's card exiled face down")
+        .interaction(&[names::DEPART_THE_REALM])
+        .battlefield(P0, &[names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::DEPART_THE_REALM])
+        .battlefield(P1, &[WARDEN])
+        .actions(&[
+            THEM.pt(WARDEN, 2, 2),
+            ME.activates(names::DEPART_THE_REALM, 1),
+            THEM.pt(WARDEN, 4, 4),
+        ]),
+    POD.titled("One opponent of three players owning a card is enough for the Warden")
+        .interaction(&[ADELINE, URZA, REKI])
+        .battlefield(P0, &[WARDEN])
+        .battlefield(P2, &[WARDEN])
+        .exile(P2, &[BEARS])
+        .actions(&[ME.pt(WARDEN, 4, 4), Player(P2).pt(WARDEN, 2, 2)]),
+];
+
 /// "The greatest mana value among other artifacts you control" as a bonus ([CR 613.4c]): the
 /// permanent itself and an opponent's artifacts do not count, and with no other artifact it is 0.
 ///
@@ -307,6 +397,107 @@ const GREATEST_OTHER: &[Scenario] = &[
     Scenario::new("Two Emissary Escorts count each other")
         .battlefield(P0, &[ESCORT, ESCORT])
         .actions(&[ME.pt(ESCORT, 2, 4)]),
+];
+
+/// "Equal to the number of creature cards in all graveyards", counted as the permanent enters
+/// ([CR 614.12]): cards still in a graveyard then count, the permanent itself and those entering
+/// with it included, and a graveyard two players share counts once.
+///
+/// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+const ALL_GRAVEYARDS_ENTERING: &[Scenario] = &[
+    Scenario::new("Undergrowth Scavenger counts the creature cards in both graveyards")
+        .interaction(&[names::SHOCK])
+        .battlefield(
+            P0,
+            &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+        )
+        .hand(P0, &[SCAVENGER])
+        .graveyard(P0, &[BEARS, names::FOREST])
+        .graveyard(P1, &[HUMAN, BEARS, names::SHOCK])
+        .actions(&[
+            ME.casts(SCAVENGER),
+            Resolve,
+            ME.counters(SCAVENGER, CounterKind::PlusOne, 3),
+            ME.pt(SCAVENGER, 3, 3),
+        ]),
+    Scenario::new("Undergrowth Scavenger dies when no graveyard has a creature card")
+        .battlefield(
+            P0,
+            &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+        )
+        .hand(P0, &[SCAVENGER])
+        .graveyard(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(SCAVENGER),
+            Resolve,
+            ME.controls(SCAVENGER, 0),
+            ME.has(Zone::Graveyard, SCAVENGER, 1),
+        ]),
+    Scenario::new("Undergrowth Scavenger entering from a graveyard counts itself")
+        .interaction(&[names::REANIMATE])
+        .battlefield(P0, &[names::SWAMP])
+        .hand(P0, &[names::REANIMATE])
+        .graveyard(P1, &[SCAVENGER, BEARS])
+        .actions(&[
+            ME.casts(names::REANIMATE),
+            ME.targets(SCAVENGER),
+            Resolve,
+            ME.counters(SCAVENGER, CounterKind::PlusOne, 2),
+        ]),
+    Scenario::new("Undergrowth Scavenger counts the creature cards entering with it")
+        .interaction(&[names::RISE_OF_THE_DARK_REALMS])
+        .battlefield(
+            P0,
+            &[
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .hand(P0, &[names::RISE_OF_THE_DARK_REALMS])
+        .graveyard(P0, &[BEARS, SCAVENGER])
+        .graveyard(P1, &[HUMAN])
+        .actions(&[
+            ME.casts(names::RISE_OF_THE_DARK_REALMS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.controls(HUMAN, 1),
+            ME.counters(SCAVENGER, CounterKind::PlusOne, 3),
+        ]),
+    POD.titled("Undergrowth Scavenger counts the graveyards of all three players")
+        .interaction(&[ADELINE, URZA, REKI])
+        .battlefield(
+            P0,
+            &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+        )
+        .hand(P0, &[SCAVENGER])
+        .graveyard(P0, &[BEARS])
+        .graveyard(P1, &[BEARS])
+        .graveyard(P2, &[HUMAN])
+        .actions(&[
+            ME.casts(SCAVENGER),
+            Resolve,
+            ME.counters(SCAVENGER, CounterKind::PlusOne, 3),
+        ]),
+    Scenario::new("Undergrowth Scavenger counts a shared graveyard once")
+        .shared()
+        .battlefield(
+            P0,
+            &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
+        )
+        .hand(P0, &[SCAVENGER])
+        .shared_graveyard(&[BEARS, HUMAN])
+        .actions(&[
+            ME.casts(SCAVENGER),
+            Resolve,
+            ME.counters(SCAVENGER, CounterKind::PlusOne, 2),
+        ]),
 ];
 
 /// "As long as an artifact entered the battlefield under your control this turn": an artifact that
@@ -375,6 +566,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DOC_OCK, ANOTHER),
     (KRAVEN, GREATEST_MANA_VALUE),
     (COSMOGOYF, OWNED_IN_EXILE),
+    (WARDEN, OPPONENTS_IN_EXILE),
+    (SCAVENGER, ALL_GRAVEYARDS_ENTERING),
     (ESCORT, GREATEST_OTHER),
     (SHIELDMATE, ARTIFACT_ENTERED),
 ];

@@ -3,14 +3,42 @@
 //!
 //! Implements: none. Counts the cards for static abilities (see CR 611.3a and CR 604.3).
 
-use vellum_card::{Filter, Words, Zone};
+use vellum_card::{Filter, Players, Words, Zone};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::player_set::PlayerSet;
 use crate::state::{Flag, State, ZoneKey};
 use crate::table::GameTable;
 
 impl<L: Layout> State<L> {
+    /// The number of cards in exile with the `quality`
+    /// [`exiled_owned`](crate::static_ability::exiled_owned) found that `you` own, or that your
+    /// opponents own together where `owners` is [`Players::EachOpponent`]. Who exiled a card says
+    /// nothing of who owns it (see [CR 108.3]): "The owner of a card in the game is the player who
+    /// started the game with it in their deck."
+    ///
+    /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_cards_of(
+        &self,
+        t: &GameTable,
+        you: Seat,
+        owners: Players,
+        quality: Filter,
+        words: &Words,
+    ) -> usize {
+        let owners = if matches!(owners, Players::EachOpponent) {
+            self.opponents_of(you)
+        } else {
+            PlayerSet::only(you)
+        };
+        (owners.in_seat_order())
+            .map(|owner| self.owned_exiled_cards(t, Some(owner), quality, words))
+            .sum()
+    }
+
     /// The number of cards `you` own in exile that have the `quality`
     /// [`exiled_you_own`](crate::static_ability::exiled_you_own) found, where [`Filter::Any`]
     /// counts every one of them. A card in a shared zone has no owner, so it counts none.

@@ -88,6 +88,18 @@ impl Ctx {
                 counted.name()
             );
         }
+        // Undergrowth Scavenger's "equal to the number of creature cards in all graveyards".
+        if let Amount::Count(Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::EachPlayer,
+            ..
+        }) = n
+        {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to {}",
+                self.amount(n)
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(
