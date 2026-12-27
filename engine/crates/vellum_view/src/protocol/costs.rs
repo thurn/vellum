@@ -343,6 +343,25 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
         {
             what
         }
+        CastingOption::Additional {
+            cost: ManaCost::NONE,
+            parts:
+                &[
+                    CostPart::Choose(
+                        objects @ vellum_card::Objects::All {
+                            zone: vellum_card::Zone::Hand,
+                            ..
+                        },
+                    ),
+                ],
+        } => {
+            // The view distinguishes a reveal. Saved casts still call it an additional cost.
+            return CastingCost {
+                kind: CastingName::Reveal,
+                mana: vellum_card_text::render_choosable(*objects, &vellum_card::Words::NONE)
+                    .unwrap_or_default(),
+            };
+        }
         _ if option.cost() == ManaCost::NONE => String::new(),
         _ => mana_text(option.cost()),
     };

@@ -167,8 +167,13 @@ impl Objects {
             } else {
                 prompt.words.decline.clone()
             },
-            cancel: (decision.cancellable && (purpose == Purpose::Discard || exile_cost))
-                .then(|| prompt.words.cancel.clone()),
+            cancel: (decision.cancellable
+                && (purpose == Purpose::Discard
+                    || exile_cost
+                    || purpose == Purpose::Choose
+                        && own_hand
+                        && vellum_engine::objects_being_chosen(table.shown, table.t).is_some()))
+            .then(|| prompt.words.cancel.clone()),
             may_target: false,
             evidence,
         })

@@ -111,7 +111,9 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                         && (d.prompt.count > 1 || modal.escalates() || part.is_some())
                 })
         || d.prompt.purpose == Purpose::Multikicker && profile.asks_targets.contains(d.player)
-        || d.prompt.purpose == Purpose::Behold
+        || (d.prompt.purpose == Purpose::Behold
+            || d.prompt.purpose == Purpose::Choose
+                && crate::casting::objects_being_chosen(s, t).is_some())
             && profile.asks_targets.contains(d.player)
             && matches!(d.candidates, Candidates::Objects(able)
                 if able.sole().is_some_and(|slot| s.object(slot).zone() == Zone::Hand))

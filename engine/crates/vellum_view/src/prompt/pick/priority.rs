@@ -289,7 +289,7 @@ impl Priority {
                         (prompt.title, prompt.subtitle) = (Msg::default(), Msg::default());
                     }
                     let mode = if let Some((asks, mode)) =
-                        Mode::whether_to_behold(&self.offered, slot, &card.ways)
+                        Mode::whether_to_behold_or_reveal(&self.offered, slot, &card.ways)
                     {
                         (prompt.title, prompt.subtitle) = (asks, Msg::default());
                         mode

@@ -38,6 +38,17 @@ impl Ctx {
         let Objects::All { zone, filter } = objects else {
             return None;
         };
+        let noun = self.choice_noun(zone, filter);
+        Some(if zone == Zone::Exile {
+            format!("{noun} in exile")
+        } else if zone == Zone::Hand {
+            format!("{REVEAL}{noun} from your hand")
+        } else {
+            noun
+        })
+    }
+
+    fn choice_noun(&mut self, zone: Zone, filter: Filter) -> String {
         let kind = if zone == Zone::Battlefield {
             Kind::Permanent
         } else {
@@ -51,14 +62,7 @@ impl Ctx {
         } else {
             filter
         };
-        let noun = self.noun(filter, kind).indefinite(kind);
-        Some(if zone == Zone::Exile {
-            format!("{noun} in exile")
-        } else if zone == Zone::Hand {
-            format!("{REVEAL}{noun} from your hand")
-        } else {
-            noun
-        })
+        self.noun(filter, kind).indefinite(kind)
     }
 }
 
@@ -70,6 +74,14 @@ pub fn render_choosable(objects: Objects, words: &Words) -> Option<String> {
         words: *words,
         ..Ctx::bare(AbilityKind::Spell)
     };
+    // A hand-only pick supplies the noun for "Reveal a Dragon card."
+    if let Objects::All {
+        zone: Zone::Hand,
+        filter,
+    } = objects
+    {
+        return Some(ctx.choice_noun(Zone::Hand, filter));
+    }
     if let Objects::And(
         &hand @ Objects::All {
             zone: Zone::Hand, ..

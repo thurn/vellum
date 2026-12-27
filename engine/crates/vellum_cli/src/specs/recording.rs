@@ -4,6 +4,7 @@
 use vellum_engine::card::Purpose;
 use vellum_session::ipc::FixtureMessage;
 use vellum_session::prompt::{ButtonId, PromptView, ShapeBody};
+use vellum_session::protocol::{Candidate, CastingName};
 use vellum_session::script::{Mark, Subject};
 use vellum_session::{GameUpdate, Status};
 
@@ -36,10 +37,38 @@ pub fn recording(
         let attached = super::auto::sacrifices(&reached.update.view)
             .into_iter()
             .find(|object| object.attached_to.is_some());
-        let picks = attached.map_or_else(
-            || presses(&decision.prompt),
-            |object| vec![Written::On(Subject::Object { slot: object.slot })],
-        );
+        // Record opening the offer and choosing Reveal. This lets the client replay
+        // both the question and the next decision without committing a hand card.
+        let reveal = decision
+            .candidates
+            .iter()
+            .enumerate()
+            .find_map(|(i, candidate)| {
+                if moment.title == "Ways to play"
+                    && let Candidate::Cast {
+                        slot,
+                        casting_costs,
+                        ..
+                    } = &candidate.option
+                    && casting_costs
+                        .iter()
+                        .any(|cost| cost.kind == CastingName::Reveal)
+                {
+                    Some((*slot, u16::try_from(i).ok()?))
+                } else {
+                    None
+                }
+            });
+        let picks = if let Some((slot, index)) = reveal {
+            vec![
+                Written::On(Subject::Object { slot }),
+                Written::Press(ButtonId::Option { index }),
+            ]
+        } else if let Some(object) = attached {
+            vec![Written::On(Subject::Object { slot: object.slot })]
+        } else {
+            presses(&decision.prompt)
+        };
         if !picks.is_empty() {
             clicks::play(
                 &picks,

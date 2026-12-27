@@ -499,6 +499,19 @@ const REVEALED_OR_CONTROLLED: &[Scenario] = &[
             ME.life(24),
         ]),
     INVOKES
+        .titled("Foul-Tongue Invocation reveals one of two Dragon cards")
+        .interaction(&[DRAGON, CHANGELING])
+        .hand(P0, &[INVOCATION, DRAGON, SWAMP, CHANGELING])
+        .actions(&[
+            REVEALS,
+            ME.targets_player(THEM),
+            ME.picks(CHANGELING),
+            Resolve,
+            ME.has(Zone::Hand, DRAGON, 1),
+            ME.has(Zone::Hand, CHANGELING, 1),
+            ME.life(24),
+        ]),
+    INVOKES
         .titled("Foul-Tongue Invocation gains no life where the Dragon card is not revealed")
         .interaction(&[DRAGON])
         .hand(P0, &[INVOCATION, DRAGON])

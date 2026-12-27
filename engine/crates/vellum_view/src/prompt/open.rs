@@ -256,7 +256,17 @@ fn word_selection<L: Layout>(
             if let Some((objects, words)) = vellum_engine::objects_being_chosen(obs.shown(), t)
                 && let Some(what) = vellum_card_text::render_choosable(*objects, &words) =>
         {
-            view.title = Msg::prompt_choose_from_exile(what);
+            view.title = if matches!(
+                objects,
+                vellum_card::Objects::All {
+                    zone: Zone::Hand,
+                    ..
+                }
+            ) {
+                Msg::prompt_reveal_cost_pick(what)
+            } else {
+                Msg::prompt_choose_from_exile(what)
+            };
         }
         // The cards and permanents lie in several zones, so the prompt is of none of them: what
         // lies out of sight is laid out in one tray with the rest.
