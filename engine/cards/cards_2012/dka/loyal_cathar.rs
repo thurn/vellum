@@ -22,7 +22,8 @@ pub static CARD: CardDef = card_with_shape(
         Printed::LoyalCathar
             .keywords(Keywords::VIGILANCE)
             .abilities(&[
-                Ability::triggered(&Trigger::DIES).effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
+                Ability::triggered(&Trigger::DIES)
+                    .effect(&delay_with(1, Objects::TriggeredOnIn(Zone::Graveyard))),
                 Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
                     .effect(&return_transformed_under(carried_object(), you())),
             ])

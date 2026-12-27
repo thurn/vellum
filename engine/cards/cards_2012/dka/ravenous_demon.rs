@@ -27,16 +27,16 @@ pub static CARD: CardDef = card_with_shape(
         .effect(&transform(this()))]),
         Printed::ArchdemonOfGreed
             .keywords(Keywords::FLYING.union(Keywords::TRAMPLE))
-            .abilities(&[Ability::triggered(&Trigger::step(
-                TurnStep::Upkeep,
-                Players::You,
-            ))
-            .effect(&sequence(&[
-                sacrifice_chosen(you(), Filter::Subtype(Subtype::Human), 1),
-                if_then(
-                    Condition::Not(&Condition::Did),
-                    &sequence(&[Effect::Tap(this()), deal_damage_to(you(), 9)]),
+            .abilities(&[
+                Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
+                    &sequence(&[
+                        sacrifice_chosen(you(), Filter::Subtype(Subtype::Human), 1),
+                        if_then(
+                            Condition::Not(&Condition::Did),
+                            &sequence(&[Effect::Tap(this()), deal_damage_to(you(), 9)]),
+                        ),
+                    ]),
                 ),
-            ]))]),
+            ]),
     ],
 );

@@ -25,7 +25,15 @@ pub static CARD: CardDef = Printed::AlphaBrawl
             Filter::Whose(&Players::EachOpponent),
         ])))
         .effect(&sequence(&[
-            damage_from(target(), &Recipients::Permanents(OTHERS), Amount::Power(target())),
-            damage_from(OTHERS, &Recipients::Permanents(target()), Amount::Power(OTHERS)),
+            damage_from(
+                target(),
+                &Recipients::Permanents(OTHERS),
+                Amount::Power(target()),
+            ),
+            damage_from(
+                OTHERS,
+                &Recipients::Permanents(target()),
+                Amount::Power(OTHERS),
+            ),
         ]))])
     .card();

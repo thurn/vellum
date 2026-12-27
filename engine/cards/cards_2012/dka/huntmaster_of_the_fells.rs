@@ -19,8 +19,8 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-use vellum_card::Subject;
 use vellum_card::SpecIx;
+use vellum_card::Subject;
 
 static WOLF: CardDef = Token::WolfToken.card();
 
