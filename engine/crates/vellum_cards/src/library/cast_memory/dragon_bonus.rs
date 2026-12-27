@@ -284,13 +284,13 @@ pub(super) const SENTINELS_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-/// Cases where both XMage and Forge have bugs, tested in Vellum directly:
+/// Cases where both `XMage` and Forge have bugs, tested in Vellum directly:
 /// - A copy of a revealed Dragonlord's Prerogative still can't be countered ([CR 707.10]):
-///   XMage checks `DragonOnTheBattlefieldWhileSpellWasCastWatcher` (which only watches
+///   `XMage` checks `DragonOnTheBattlefieldWhileSpellWasCastWatcher` (which only watches
 ///   `SPELL_CAST`, never copies) for static abilities, and Forge requires `castFrom`/`castSA`
 ///   which copies lack.
 /// - Orator of Ojutai's enters trigger still draws if Orator dies before it resolves ([CR 603.4]):
-///   XMage's watcher only records zone-change counters +0/+1, and Forge clears `castFrom`/`castSA`
+///   `XMage`'s watcher only records zone-change counters +0/+1, and Forge clears `castFrom`/`castSA`
 ///   when the creature moves to the graveyard.
 #[cfg(test)]
 mod both_oracles_bugged {
