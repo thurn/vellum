@@ -40,7 +40,7 @@ mod view;
 prompt_feature!(Pay, view::view, own);
 
 /// For crew, Submit counts the picked power while the instruction stays fixed
-/// (4KQXE9AfCUs 27:44). Waterbend updates the title itself (Z7v8MeRXmR0 6:40).
+/// (`4KQXE9AfCUs` 27:44). Waterbend updates the title itself (`Z7v8MeRXmR0` 6:40).
 /// A mana payment needs a remainder only once a pick changes the amount.
 pub(super) fn shows_remaining(
     prompt: &vellum_protocol::prompt::PromptView,
