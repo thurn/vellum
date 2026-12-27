@@ -6001,7 +6001,7 @@ oracle scenario sources and data are product paths.
 A release train replaces the continuous and candidate promotion of `staging` to
 `master` with scheduled releases. It is off unless `[train] enabled = true`. The
 live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, a
-four-hour interval, a 30-minute repair window, full validation before promotion
+four-hour interval, a 30-minute repair window, a 150-minute promotion target
 and `freeze_after_hours = 24`. The `[candidate]` table stays, because the train
 reuses its obligations and canonical hosts. Where a later section describes
 candidate rounds, continuous verification or the six-hour freeze, a train
@@ -6020,11 +6020,11 @@ share a writer.
 | `[train] enabled`                 | `false`                    | `true` makes the hub the only promotion authority                  |
 | `[train] interval_hours`          | `6` default, `4` live      | The interval must divide a 24-hour day evenly.                     |
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
-| `[train] switch_off_unattributed` | `false`                    | settle a failure no landing was attributed to when the window ends |
+| `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
 | `[train] repair_silent_minutes`   | `30`; `15` live            | silence after which a machine loses the train's repair it holds    |
-| `[train] verify_minutes`          | `0`                        | wall time for the checks a generation selects by value; 0 is all   |
-| `[train] deadline_minutes`        | `150`; `0` live            | minutes from the cut by which the train should promote; 0 is none  |
+| `[train] verify_minutes`          | `0`; `30` live             | wall time for the checks a generation selects by value; 0 is all   |
+| `[train] deadline_minutes`        | `150`                      | minutes from the cut by which the train should promote; 0 is none  |
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
@@ -6079,7 +6079,7 @@ Release train 7 began generation 2 on an unchanged head at 2:56 PM on December
 
 ### The deadline
 
-This repository sets no deadline. A positive `[train] deadline_minutes` sets a
+This repository sets `[train] deadline_minutes` to 150. This sets a
 target measured from the cut and enables the reductions below. Earlier trains
 illustrate the cost of waiting for every check. Release train 4 took more than
 eight hours, and train 5 was cut at 11:54 PM Pacific on December 16 and was
@@ -6131,13 +6131,9 @@ deadline and the train's elapsed time against it.
 
 ### What can ship
 
-With both `verify_minutes` and `deadline_minutes` at zero, the train lists every
-enabled deterministic gate and candidate obligation on its pinned snapshot,
-including the candidate's sampled cases and displaced witnesses. Even expensive
-families include unedited files. A matching input hash can still supply a
-passing result. The hub invalidates earlier sampled evidence when this policy
-takes effect and rejects reports that defer checks. An unattributed failure
-holds the train for repair or escalation.
+The train checks the combined builds even when a clean replay on `staging`
+reuses the ticket's build verdict. The 30-minute budget selects additional
+regression checks. The sweep runs deferred checks after promotion.
 
 With a positive verification budget, a generation's obligations are its forced
 checks, the checks kept from its earlier rounds and generations, and the

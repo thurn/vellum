@@ -512,17 +512,34 @@ enabled = true
 # six-hour cuts. A busy train still finishes before the next cut.
 interval_hours = 4
 defer_after_minutes = 30
-# A failure with no known culprit holds the train for repair or escalation.
-switch_off_unattributed = false
-# Tickets can land on staging without rebuilding over intervening commits. List every
-# active check on the integrated snapshot and require its verdict before promotion.
-# Neither a time budget nor a deadline may move checks past promotion.
-verify_minutes = 0
-deadline_minutes = 0
-# A pending repair changes shared client layout. Running the remaining interface
-# checks on the old layout would mean running them twice. Accept the repair early
-# and restore grouped repairs once it lands. Full validation still gates promotion.
-repair_after_verdicts = false
+switch_off_unattributed = true
+# A generation must pass its forced checks (builds, checks `[rules] protected` names by their own
+# name rather than by family, checks whose own file the train edits, earlier failures, displaced
+# gate catches and witnesses, and checks whose regression a landing in the train fixes) and the
+# best-valued other checks that fit in this many minutes of the roster's wall time. The rest are deferred and run after `master` moves, where the sweep runs
+# every family in full at least once a day. Trains 3 to 6 took 4.5 to 10 hours from cut to
+# promotion, and train 7's first generation needed 2 h 35 min with 60. With 30, ranked by value
+# with each family's `severity`, a generation verifies the correctness checks first and then the
+# interface windows that catch the most, so a train with one repair stays under 4 hours.
+# 0 requires every listed check.
+verify_minutes = 30
+# The train should promote within this many minutes of its cut: 30 of verification, plus builds
+# and one repair generation. Train 4 took more than eight hours and train 5 more than nine, each
+# through rules that chose completeness over time. Each generation's selection spends no more than
+# the minutes left before the deadline. Past it, the train ships what it has proved: it forces only
+# builds, protected checks, checks whose own file it edits and checks failing at its head, repairs
+# start at the first failure, upkeep switches off an unattributed failure without a product catch
+# at once and files an incident for one with a catch, and the hub refuses a repair that would
+# invalidate more than a quarter of the generation's cached verdicts. 0 sets no deadline.
+deadline_minutes = 150
+# A generation reports a verdict for every obligation before the train enters repairing, so one
+# repair fixes every failure of the generation. Its repair ticket is still filed at the first
+# failure, and later failures join it, so its worker starts while verification continues; only the
+# repair's landing waits. Train 3's first generation went to
+# repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and
+# two more Rust failures then cost a repair and a full re-verification each. A failed build check
+# is still repaired at once. Off, the first failure starts the repair.
+repair_after_verdicts = true
 # A machine that stops reporting cannot give back the repair it holds, and the train waits for that
 # repair. After this many minutes without a heartbeat the hub offers the repair to another machine
 # or the cloud, if one can take it; a machine's other tickets wait two hours. At 8:05 AM Pacific on
