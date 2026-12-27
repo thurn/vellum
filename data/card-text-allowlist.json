@@ -12630,5 +12630,54 @@
       "faerie",
       "owner"
     ]
+  },
+  "Lord of the Pit": {
+    "reason": "wording",
+    "note": "\"A creature other than this creature\" is \"another creature\", and the damage happens exactly when no creature was sacrificed, which the renderer says as \"if you don't\".",
+    "missing": [
+      "can't",
+      "other"
+    ],
+    "extra": [
+      "another",
+      "not"
+    ]
+  },
+  "Hurkyl's Recall": {
+    "reason": "wording",
+    "note": "The renderer says \"they own\" for the targeted player's artifacts and names each owner's hand, which is that player's hand.",
+    "missing": [
+      "player",
+      "target"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Thrull Surgeon": {
+    "reason": "wording",
+    "note": "The renderer starts a new sentence, \"You choose a card from it\", where the card joins the two instructions with \"and\".",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Time Stretch": {
+    "reason": "wording",
+    "note": "The renderer prints the instruction to take one extra turn twice, which is the same as two extra turns.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Head Games": {
+    "reason": "wording",
+    "note": "The renderer says whose hand, library and owner the card names as \"their\" and \"the player\"; the same player moves the same cards in the same order.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }
