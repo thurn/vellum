@@ -1,8 +1,7 @@
 //! Two-player top-library creature dig followed by a fight between the two creatures that entered
 //! ([`vellum_card::KeywordEffect::DigBothAndFight`]).
 //!
-//! Implements: none. Uses the library reveal, zone-change, and fight rules (see CR 401.4,
-//! CR 701.14a, CR 701.14b).
+//! Implements: none. Uses the library reveal, zone-change, and fight rules (see CR 401.4, CR 701.14a, CR 701.14b).
 
 use vellum_card::{Filter, Players};
 
