@@ -166,7 +166,7 @@ fn a_target_among_anted_cards_says_whose_each_one_is() {
         .ante(P1, &[FOREST])
         .library(P0, &[SWAMP; 6])
         .library(P1, &[SWAMP; 6]);
-    let mut play = Play::scenario(&BOTH_ANTES);
+    let mut play = Play::large(&BOTH_ANTES);
     let darkpact = play.named(DARKPACT, ZoneName::Hand, Side::YOU)[0];
     let yours = play.named(MOUNTAIN, ZoneName::Ante, Side::YOU)[0];
     let theirs = play.named(FOREST, ZoneName::Ante, Side::OPPONENT)[0];

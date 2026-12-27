@@ -12,7 +12,8 @@
 use vellum_cards::CARDS;
 use vellum_engine::layout::Queue as _;
 use vellum_engine::{
-    Choice, Decision, GameTable, Layout, Observation, Opt, Replay, Scratch, Seat, State, Step, next,
+    Choice, Decision, GameTable, Large, Layout, Observation, Opt, Replay, Scratch, Seat, State,
+    Step, next,
 };
 use vellum_scenario::Scenario;
 use vellum_search::{Agent, AgentDecision, Budget, GameAgent};
@@ -23,7 +24,7 @@ use vellum_session::protocol::{
 };
 use vellum_session::script::Subject;
 use vellum_session::{
-    CandidateIndex, DecisionId, Game, PlayerView, Prepared, SessionId, StartGame, Status,
+    CandidateIndex, Deal, DecisionId, Game, PlayerView, Prepared, SessionId, StartGame, Status,
     StopsSetting,
 };
 
@@ -95,6 +96,21 @@ impl Play {
         stops: StopsSetting,
     ) -> Play {
         let (table, state) = vellum_scenario::position(&CARDS, scenario).unwrap();
+        Play::positioned(table, state, opponent, stops)
+    }
+
+    /// [`Play::scenario`] in the Large layout, which a game for ante needs.
+    pub fn large(scenario: &Scenario) -> Play {
+        let (table, state) = vellum_scenario::position_in::<Large>(&CARDS, scenario).unwrap();
+        Play::positioned(table, state, None, StopsSetting::SMART)
+    }
+
+    fn positioned<L: Deal>(
+        table: GameTable,
+        state: State<L>,
+        opponent: Option<Box<dyn GameAgent + Send>>,
+        stops: StopsSetting,
+    ) -> Play {
         let random = vellum_search::agent("random").unwrap();
         let game = Game::prepared(
             Prepared {
