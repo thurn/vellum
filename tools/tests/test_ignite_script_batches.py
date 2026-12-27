@@ -6,7 +6,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -40,10 +40,10 @@ def test_partial_listings_and_a_full_sweep(
     both = script.script_checks(tmp_path, ["alpha", "beta"])
     assert both == [*alpha[:-1], *script.script_checks(tmp_path, ["beta"]), alpha[-1]]
     assert calls == [["specs-check", "alpha"], ["specs-check", "beta"]]
-    # Partial discoveries cannot certify that the CLI has no further candidates.
+    # Every card with a file has played, so a full sweep plays none of them again.
     assert script.script_checks(tmp_path, []) == both
     assert script.script_checks(tmp_path, []) == both
-    assert calls[2:] == [["specs-check"]]
+    assert len(calls) == 2
 
     other = tmp_path / "other"
     repository(other)
@@ -64,7 +64,36 @@ def test_partial_listings_and_a_full_sweep(
             "message": "thread panicked: bad view",
         }
     ]
-    assert len(calls) == 3
+    assert len(calls) == 2
+
+
+def test_a_stopped_full_sweep_goes_on_from_its_last_finished_batch(
+    tmp_path: Path,
+    calls: list[list[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(script, "LISTING_BATCH", 1)
+    generate = script.generate
+
+    def stopped(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
+        if cards == ["beta"]:
+            raise KeyboardInterrupt
+        return generate(root, cards)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(script, "generate", stopped)
+        with pytest.raises(KeyboardInterrupt):
+            script.script_checks(tmp_path, [])
+    # Each batch is announced before it plays, so a hung one is named and output never stops
+    # for longer than one batch takes.
+    assert capsys.readouterr().err.splitlines() == [
+        "playing cards 1 to 1 of 2: alpha to alpha",
+        "playing cards 2 to 2 of 2: beta to beta",
+    ]
+    listed = script.script_checks(tmp_path, [])
+    assert calls == [["specs-check", "alpha"], ["specs-check", "beta"]]
+    assert listed == script.script_checks(tmp_path, ["alpha", "beta"])
 
 
 def test_a_verifier_without_the_listing_plays_a_card_once(

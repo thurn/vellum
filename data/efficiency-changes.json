@@ -4855,5 +4855,10 @@
     "label": "A cloud landing whose failing replay check is confirmed to fail on staging asks the fleet for superseded verification on the first pass even when staging moved with edits touching the check's inputs, instead of losing a pass to rebuild staging and the replay again; build-family checks in `fails_on_staging` are now checked against open regressions, judged on staging first, and skipped on the replay when excused; and excusing slow checks recomputes the remaining recheck time. In the 64 minutes after 3:31 PM Pacific on December 27, 2026, five cloud landings spent ~25.8 minutes on redundant second-pass staging and replay builds before waiting for fleet verification. In daemon tests, cloud verification on moving staging drops from 5 check runs and 2 passes to 3 check runs and 1 pass, and build-family staging failures file and land in 2 passes instead of looping.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A listing of every card's script checks plays the cards in batches of 200 and keeps each finished batch, so a listing that was stopped goes on where it ended. Before, one silent command played all 24,198 cards, about 20,600 CPU-seconds, and reached the 40-minute hang limit with nothing kept.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
