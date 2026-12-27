@@ -59,7 +59,10 @@ fn a_compiler_update_in_main_preserves_the_train_keys() {
     };
     let mut newer = world.checks.settings.clone();
     newer.toolchain = "2.0".to_owned();
-    assert_eq!(keys(&world.checks), keys(&world.checks.with_settings(newer)));
+    assert_eq!(
+        keys(&world.checks),
+        keys(&world.checks.with_settings(newer))
+    );
 }
 
 #[test]
