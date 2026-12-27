@@ -428,10 +428,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # A cost that falls with the life the opponents lost this turn (the total of all of them).
     # Oracle's "for each" form arrives here with its nouns already singular.
     (
-        r"\bcosts \{x\} less to cast, where\s+is the amount of life each opponent lost this "
+        r"\bcost(s?) \{x\} less to cast, where\s+is the amount of life each opponent lost this "
         r"turn\b",
-        "costs {1} less to cast for each 1 life your opponent have lost thi turn",
+        r"cost\1 {1} less to cast for each 1 life your opponent have lost thi turn",
     ),
+    # A spell that can't be cast unless something holds is cast only if it does.
+    (r"\byou can't cast ~ unless\b", "cast ~ only if"),
     # "Add {R} for each 1 life your opponents have lost this turn" arrives here as an amount
     # equal to "the number of 1 life" they lost, and is rendered as the amount of life they
     # lost: both are the total of all of them.

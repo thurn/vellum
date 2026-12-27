@@ -9954,5 +9954,17 @@
     "card": "Deflecting Palm",
     "scenario": "Deflecting Palm can be chosen as a source by another Deflecting Palm",
     "gap": "The replay names Deflecting Palm. The Forge harness resolves the first matching name, which is the one that is resolving, and ChooseSourceEffect does not list the one that the waiting prevention effect refers to (CR 609.7a)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   }
 ]
