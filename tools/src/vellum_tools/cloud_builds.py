@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import re
-import shlex
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -140,7 +139,9 @@ def builds(
             continue
         packages = side_scope(root, product.get("dir", "."), product.get("exclude", []))
         command = []
-        for word in shlex.split(product["build"]):
+        # Match Ignite's `cargo::command`, which splits on whitespace so TOML quotes in `--config`
+        # arguments (such as `build.build-dir='target/boundary'`) reach Cargo unchanged.
+        for word in product["build"].split():
             command += packages if word == "{packages}" else [word]
         out.append(
             Build(name, product.get("dir", "."), command, tuple(product["outputs"]))

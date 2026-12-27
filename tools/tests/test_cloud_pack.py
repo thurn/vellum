@@ -174,6 +174,7 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert "profile.dev.debug=0" in rust.clippy_command()
     # A container runs the client families, so the pack holds their builds.
     assert "client" in builds and "client-tests" in builds
+    assert "build.build-dir='target/boundary'" in builds["client-boundary"].command
     clippy = builds["client-clippy"]
     assert clippy.dir == "client"
     assert clippy.outputs == ("engine/target/clippy",)
