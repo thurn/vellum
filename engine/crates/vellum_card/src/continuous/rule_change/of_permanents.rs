@@ -1,6 +1,7 @@
 //! The rules that [`super::Governed::OfPermanents`] changes about some permanents.
 
 use crate::counter::CounterKind;
+use crate::filter::Filter;
 
 /// A change to a rule about the permanents that [`super::Governed::OfPermanents`] names, for the
 /// player who controls the ability that makes it.
@@ -72,6 +73,17 @@ pub enum PermanentRule {
     ///
     /// [CR 702.142a]: https://yawgatog.com/resources/magic-rules/#R702142a
     BoastTwice,
+    /// "This Equipment can be attached only to [a creature the filter accepts].": an attachment to
+    /// anything else is illegal, so an effect that would make one does nothing ([CR 701.3b]), and
+    /// one that becomes illegal is undone by a state-based action ([CR 704.5n]): "If an Equipment
+    /// or Fortification is attached to an illegal permanent or to a player, it becomes unattached
+    /// from that permanent or player." It limits no target, so equip may still target any creature
+    /// its player controls. The filter is read for the Equipment's controller. Only a static
+    /// ability of the Equipment says it, of itself. Gate Smasher.
+    ///
+    /// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
+    /// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
+    AttachedOnlyTo(&'static Filter),
 }
 
 impl PermanentRule {
@@ -84,7 +96,8 @@ impl PermanentRule {
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
-            | PermanentRule::BoastTwice => false,
+            | PermanentRule::BoastTwice
+            | PermanentRule::AttachedOnlyTo(_) => false,
         }
     }
 
@@ -113,6 +126,9 @@ impl PermanentRule {
             }
             PermanentRule::BoastTwice => {
                 "with creatures that can boast twice during each of their turns".to_owned()
+            }
+            PermanentRule::AttachedOnlyTo(_) => {
+                "with Equipment that can be attached only to some creatures".to_owned()
             }
         }
     }

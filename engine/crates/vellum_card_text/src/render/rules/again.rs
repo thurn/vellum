@@ -156,6 +156,14 @@ impl Ctx {
                      only once"
                 )
             }
+            PermanentRule::AttachedOnlyTo(hosts) => {
+                let host = self.noun(*hosts, Kind::Permanent).singular(Kind::Permanent);
+                format!(
+                    "{} can be attached only to {}",
+                    self.objects(permanents),
+                    super::super::words::with_article(&host)
+                )
+            }
             PermanentRule::CantGetCounters(kind) => format!(
                 "{} can't have {} counters put on them",
                 self.group(permanents),

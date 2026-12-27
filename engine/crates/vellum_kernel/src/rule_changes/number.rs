@@ -144,6 +144,14 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     )
 }
 
+/// Whether `rule` keeps some spells from targeting the permanents a filter accepts
+/// ([`Governed::CantBeTargetedByOpponentsSpells`]). A static ability says it, read for the permanent
+/// that has it, and a resolved effect may start it, read for the player who controlled the effect.
+const fn shields_a_group(rule: &RuleChange) -> bool {
+    matches!(rule.what, Governed::CantBeTargetedByOpponentsSpells { .. })
+        && rule.what.started_group().is_some()
+}
+
 #[allow(clippy::too_many_lines)] // One arm per shape of rule change.
 fn number_for(
     ability: &Ability,
@@ -237,7 +245,9 @@ fn number_for(
         // A resolved effect has no permanent whose chosen value it could read, or whose enchanted
         // player, and starts its rule for the players it finds then, not for those who attack later.
         (false, _)
-            if (kind.reads_its_maker() && !of_a_resolved_effect(rule))
+            if (kind.reads_its_maker()
+                && !of_a_resolved_effect(rule)
+                && !shields_a_group(rule))
                 || matches!(
                     rule.players,
                     vellum_card::Players::Enchanted

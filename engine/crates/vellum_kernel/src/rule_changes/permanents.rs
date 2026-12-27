@@ -68,6 +68,14 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
+        // Asked of the Equipment itself, as it is attached and while it is.
+        (PermanentRule::AttachedOnlyTo(hosts), Objects::This) => {
+            if of_a_permanent(*hosts) {
+                Ok(RuleKind::AttachesOnlyTo)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
@@ -121,6 +129,7 @@ pub(super) fn of_permanents(
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
             | PermanentRule::BoastTwice
+            | PermanentRule::AttachedOnlyTo(_)
             | PermanentRule::CantGetCounters(_)
             | PermanentRule::CantGetAnyCounters,
             _,

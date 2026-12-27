@@ -325,6 +325,7 @@ impl Ctx {
             Governed::PreventDamage { .. }
                 | Governed::BeAttackedWithPlaneswalkers
                 | Governed::Block(Objects::Target(_))
+                | Governed::CantBeTargetedByOpponentsSpells { .. }
                 | Governed::Counter(Objects::All {
                     zone: Zone::Stack,
                     ..

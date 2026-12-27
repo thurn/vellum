@@ -1,12 +1,17 @@
 //! A ban on attacking and blocking that an Aura makes of the creature it enchants
-//! ([CR 508.1c], [CR 509.1b]), with what else the Aura does to that creature.
+//! ([CR 508.1c], [CR 509.1b]), with what else the Aura does to that creature. And what an Equipment
+//! can be attached to ([CR 301.5]), and a ban that a spell makes on targeting a player's permanents
+//! with some spells ([CR 115.1]).
 //!
+//! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+//! [CR 301.5]: https://yawgatog.com/resources/magic-rules/#R3015
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::prelude::Zone;
+use vellum_scenario::{P0, P1, P2, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
 use crate::{names, props};
 
@@ -162,10 +167,345 @@ const DETECTIVE_OR_OTHERWISE: &[Scenario] = &[
         ]),
 ];
 
+const GATE: &str = names::GATE_SMASHER;
+const SCIMITAR: &str = props::EQUIPMENT.card;
+const BALOTH: &str = names::RUMBLING_BALOTH;
+const COURSER: &str = names::CENTAUR_COURSER;
+const DISFIGURE: &str = names::DISFIGURE;
+const SWAMP: &str = names::SWAMP;
+const FOREST: &str = names::FOREST;
+/// The equip ability of Gate Smasher, after its two static abilities.
+const EQUIP: u8 = 2;
+
+/// "This Equipment can be attached only to a creature with toughness 4 or greater.": equip targets
+/// any creature its player controls and does nothing to a smaller one ([CR 701.3b]), and the
+/// Equipment comes off a creature that becomes smaller ([CR 704.5n]). The creatures are a 4/4 and a
+/// 3/3.
+///
+/// [CR 701.3b]: https://yawgatog.com/resources/magic-rules/#R7013b
+/// [CR 704.5n]: https://yawgatog.com/resources/magic-rules/#R7045n
+const ATTACHED_ONLY_TO: &[Scenario] = &[
+    Scenario::new("Gate Smasher stays on a large creature as its equip targets a small one")
+        .interaction(&[BALOTH, COURSER])
+        .battlefield(
+            P0,
+            &[
+                GATE, BALOTH, COURSER, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .actions(&[
+            ME.activates(GATE, EQUIP),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(BALOTH),
+            Resolve,
+            ME.pt(BALOTH, 7, 4),
+            ME.activates(GATE, EQUIP),
+            ME.targets(COURSER),
+            Resolve,
+            ME.pt(COURSER, 3, 3),
+            ME.pt(BALOTH, 7, 4),
+        ]),
+    Scenario::new("Gate Smasher is not attached to a creature that shrank in response to equip")
+        .interaction(&[BALOTH, DISFIGURE])
+        .battlefield(P0, &[GATE, BALOTH, FOREST, FOREST, FOREST])
+        .battlefield(P1, &[SWAMP])
+        .hand(P1, &[DISFIGURE])
+        .actions(&[
+            ME.activates(GATE, EQUIP),
+            THEM.casts(DISFIGURE),
+            // Nobody can respond once Disfigure has resolved, so equip resolves too.
+            Resolve,
+            ME.pt(BALOTH, 2, 2),
+            ME.controls(GATE, 1),
+        ]),
+    Scenario::new("Gate Smasher comes off a creature that shrinks and another Equipment stays")
+        .interaction(&[BALOTH, DISFIGURE])
+        .battlefield(
+            P0,
+            &[GATE, SCIMITAR, BALOTH, FOREST, FOREST, FOREST, FOREST],
+        )
+        .battlefield(P1, &[SWAMP, SWAMP])
+        .hand(P1, &[DISFIGURE, DISFIGURE])
+        .actions(&[
+            ME.activates(SCIMITAR, 1),
+            Resolve,
+            ME.activates(GATE, EQUIP),
+            Resolve,
+            ME.pt(BALOTH, 8, 5),
+            ME.passes(),
+            THEM.casts(DISFIGURE),
+            Resolve,
+            // With Leonin Scimitar's +1/+1 and Disfigure's -2/-2 alone.
+            ME.pt(BALOTH, 3, 3),
+            ME.controls(GATE, 1),
+        ]),
+    Scenario::new("Gate Smasher comes off a creature as the Equipment that raised it moves away")
+        .interaction(&[COURSER])
+        .battlefield(
+            P0,
+            &[
+                GATE, SCIMITAR, COURSER, GROUND, FOREST, FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .actions(&[
+            ME.activates(SCIMITAR, 1),
+            ME.targets(COURSER),
+            Resolve,
+            ME.activates(GATE, EQUIP),
+            ME.targets(COURSER),
+            Resolve,
+            ME.pt(COURSER, 7, 4),
+            ME.activates(SCIMITAR, 1),
+            ME.targets(GROUND),
+            Resolve,
+            ME.pt(COURSER, 3, 3),
+            ME.pt(GROUND, 3, 2),
+        ]),
+    Scenario::new("Gate Smasher comes off a creature as an effect that raised it ends")
+        .interaction(&[COURSER, names::GIANT_GROWTH])
+        .hand(P0, &[names::GIANT_GROWTH])
+        .battlefield(P0, &[GATE, COURSER, FOREST, FOREST, FOREST, FOREST])
+        .actions(&[
+            ME.casts(names::GIANT_GROWTH),
+            Resolve,
+            ME.activates(GATE, EQUIP),
+            Resolve,
+            ME.pt(COURSER, 9, 6),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::Upkeep),
+            ME.pt(COURSER, 3, 3),
+        ]),
+    Scenario::new("another card's effect does not attach Gate Smasher to a small creature")
+        .interaction(&[BALOTH, COURSER, names::BRASS_SQUIRE])
+        .battlefield(
+            P0,
+            &[
+                GATE,
+                BALOTH,
+                COURSER,
+                names::BRASS_SQUIRE,
+                FOREST,
+                FOREST,
+                FOREST,
+            ],
+        )
+        .actions(&[
+            ME.activates(GATE, EQUIP),
+            ME.targets(BALOTH),
+            Resolve,
+            ME.activates(names::BRASS_SQUIRE, 0),
+            ME.targets(COURSER),
+            Resolve,
+            ME.tapped(names::BRASS_SQUIRE, 1),
+            ME.pt(COURSER, 3, 3),
+            ME.pt(BALOTH, 7, 4),
+        ]),
+];
+
+const DISPLAY: &str = names::DISPLAY_OF_DOMINANCE;
+const BLADE: &str = names::DOOM_BLADE;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const TERMINATE: &str = names::TERMINATE;
+const ARENA: &str = names::PHYREXIAN_ARENA;
+const PROPAGANDA: &str = names::PROPAGANDA;
+const PINGER: &str = names::PRODIGAL_SORCERER;
+const UNSUMMON: &str = names::UNSUMMON;
+const BEARS: &str = props::GREEN_CREATURE.card;
+const FLASH: &str = props::FLASH_CREATURE.card;
+
+/// The opponent's main phase, in which player 0 can cast Display of Dominance for its second mode.
+const THEIR_TURN: Scenario = Scenario::setup()
+    .at(2, P1, TurnStep::PrecombatMain)
+    .hand(P0, &[DISPLAY]);
+
+/// "Permanents you control can't be the targets of blue or black spells your opponents control this
+/// turn.": a spell of another color, an ability and a spell that targets nothing are not stopped, a
+/// permanent that arrives later is covered ([CR 611.2c]), and a spell on the stack finds its target
+/// illegal as it resolves ([CR 608.2b]). Where nothing blue or black that is no creature is on the
+/// battlefield, the first mode can't be chosen and the second is not asked about.
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+const SHIELDED_FROM_SPELLS: &[Scenario] = &[
+    Scenario::new("Display of Dominance destroys a blue permanent that is no creature")
+        .interaction(&[ARENA, PROPAGANDA])
+        .hand(P0, &[DISPLAY])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[PROPAGANDA, ARENA, GROUND, props::ARTIFACT.card])
+        .actions(&[
+            ME.casts(DISPLAY),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(PROPAGANDA),
+            Resolve,
+            THEM.has(Zone::Graveyard, PROPAGANDA, 1),
+            THEM.controls(ARENA, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance stops an opponent's black spell as it resolves")
+        .interaction(&[BLADE])
+        .battlefield(P0, &[FOREST, FOREST, BEARS])
+        .battlefield(P1, &[SWAMP, SWAMP, SWAMP, SWAMP, GROUND])
+        .hand(P1, &[BLADE, BLADE])
+        .actions(&[
+            THEM.casts(BLADE),
+            THEM.targets(BEARS),
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Graveyard, BLADE, 1),
+            ME.controls(BEARS, 1),
+            // The next one is not asked for its target: their own creature is the only one.
+            THEM.casts(BLADE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GROUND, 1),
+            ME.controls(BEARS, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance stops a black and red spell and no red one")
+        .interaction(&[BOLT, TERMINATE])
+        .battlefield(P0, &[FOREST, FOREST, BEARS])
+        .battlefield(P1, &[SWAMP, MOUNTAIN, MOUNTAIN, GROUND])
+        .hand(P1, &[BOLT, TERMINATE])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            Resolve,
+            // Their own creature is its only target.
+            THEM.casts(TERMINATE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GROUND, 1),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance covers a creature that arrives later until the turn ends")
+        .interaction(&[DISFIGURE])
+        .battlefield(P0, &[FOREST, FOREST, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[DISPLAY, FLASH])
+        .battlefield(P1, &[SWAMP, SWAMP, SWAMP, GROUND])
+        .hand(P1, &[DISFIGURE, DISFIGURE, DISFIGURE])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            ME.casts(FLASH),
+            Resolve,
+            ME.controls(FLASH, 1),
+            THEM.passes(),
+            THEM.done_attacking(),
+            advance_to(2, TurnStep::PostcombatMain),
+            // Their own creature is its only target.
+            THEM.casts(DISFIGURE),
+            Resolve,
+            THEM.has(Zone::Graveyard, GROUND, 1),
+            ME.controls(FLASH, 1),
+            advance_to(3, TurnStep::Upkeep),
+            ME.passes(),
+            THEM.casts(DISFIGURE),
+            Resolve,
+            ME.has(Zone::Graveyard, FLASH, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance does not stop the ability of a blue creature")
+        .interaction(&[PINGER])
+        .battlefield(P0, &[FOREST, FOREST, GROUND])
+        .battlefield(P1, &[PINGER])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            Resolve,
+            THEM.activates(PINGER, 0),
+            THEM.targets(GROUND),
+            Resolve,
+            ME.has(Zone::Graveyard, GROUND, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance does not stop a black spell that targets nothing")
+        .interaction(&[names::DAMNATION])
+        .battlefield(P0, &[FOREST, FOREST, BEARS])
+        .battlefield(P1, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .hand(P1, &[names::DAMNATION])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            THEM.casts(names::DAMNATION),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    THEIR_TURN
+        .titled("Display of Dominance stops an opponent's black Aura spell")
+        .interaction(&[names::DEAD_WEIGHT, names::GIANT_GROWTH])
+        .hand(P0, &[DISPLAY, names::GIANT_GROWTH])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, BEARS])
+        .battlefield(P1, &[SWAMP, GROUND])
+        .hand(P1, &[names::DEAD_WEIGHT])
+        .actions(&[
+            THEM.passes(),
+            ME.casts(DISPLAY),
+            Resolve,
+            // Their own creature is all it can enchant.
+            THEM.casts(names::DEAD_WEIGHT),
+            Resolve,
+            THEM.has(Zone::Graveyard, GROUND, 1),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Display of Dominance does not stop its own player's blue spell")
+        .interaction(&[UNSUMMON])
+        .hand(P0, &[DISPLAY, UNSUMMON])
+        .battlefield(P0, &[FOREST, FOREST, ISLAND, BEARS])
+        .actions(&[
+            ME.casts(DISPLAY),
+            Resolve,
+            ME.casts(UNSUMMON),
+            Resolve,
+            ME.has(Zone::Hand, BEARS, 1),
+        ]),
+];
+
+/// The second mode with two opponents: neither can target its player's creature with a black spell,
+/// and each can still target the other's.
+const SHIELDED_FROM_TWO: &[Scenario] = &[Scenario::new(
+    "Display of Dominance stops the black spells of both opponents at its player's creature alone",
+)
+.seats(3)
+.interaction(&[DISFIGURE])
+.hand(P0, &[DISPLAY])
+.battlefield(P0, &[FOREST, FOREST, BEARS])
+.hand(P1, &[DISFIGURE])
+.battlefield(P1, &[SWAMP, GROUND])
+.hand(P2, &[DISFIGURE])
+.battlefield(P2, &[SWAMP, FLIER])
+.actions(&[
+    ME.casts(DISPLAY),
+    Resolve,
+    ME.passes(),
+    THEM.casts(DISFIGURE),
+    THEM.deciding(DecisionKind::Target, 2),
+    THEM.targets(GROUND),
+    Player(P2).casts(DISFIGURE),
+    Player(P2).deciding(DecisionKind::Target, 2),
+    Player(P2).targets(FLIER),
+    Resolve,
+    Player(P2).has(Zone::Graveyard, FLIER, 1),
+    THEM.has(Zone::Graveyard, GROUND, 1),
+    ME.controls(BEARS, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::PACIFISM, CANT_ATTACK_OR_BLOCK),
     (SANCTUM, CANT_ACTIVATE),
     (BURDEN, DETECTIVE_OR_OTHERWISE),
+    (GATE, ATTACHED_ONLY_TO),
+    (DISPLAY, SHIELDED_FROM_SPELLS),
+    (DISPLAY, SHIELDED_FROM_TWO),
 ];

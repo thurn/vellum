@@ -601,6 +601,10 @@ pub enum RuleKind {
     /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
     /// are declared, and of the attackers once they are chosen.
     AttackCostPart,
+    /// The Equipment with this ability can be attached only to the creatures a filter accepts (see
+    /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
+    /// something, and by the state-based actions while it is (see CR 704.5n).
+    AttachesOnlyTo,
 }
 
 impl RuleKind {
@@ -608,5 +612,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttackCostPart as usize + 1;
+    pub(super) const COUNT: usize = Self::AttachesOnlyTo as usize + 1;
 }

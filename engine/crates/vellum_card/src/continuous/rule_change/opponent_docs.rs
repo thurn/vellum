@@ -55,6 +55,12 @@
 //! black spell. Abilities are not stopped, whatever the color of their source. It is not hexproof,
 //! so effects that ignore hexproof do not bypass it. Fiendslayer Paladin says it.
 //!
+//! A resolving spell or ability may start it for a duration too, of permanents on the battlefield
+//! that a filter accepts, read for the player who controlled the spell: "Permanents you control
+//! can't be the targets of blue or black spells your opponents control this turn." It covers those
+//! that player comes to control later in the turn, and none that they lose ([CR 611.2c]). Display of
+//! Dominance says it.
+//!
 //! # `TargetedBySource`
 //!
 //! "This creature can't be the target of nongreen spells or abilities from nongreen sources."
@@ -107,6 +113,7 @@
 //! [CR 115.7a]: https://yawgatog.com/resources/magic-rules/#R1157a
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+//! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //! [CR 701.9]: https://yawgatog.com/resources/magic-rules/#R7019
 //! [CR 701.21]: https://yawgatog.com/resources/magic-rules/#R70121
 //! [CR 701.23]: https://yawgatog.com/resources/magic-rules/#R70123

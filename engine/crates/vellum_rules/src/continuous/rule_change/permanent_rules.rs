@@ -1,6 +1,7 @@
 //! The rules changed about some permanents ([`PermanentRule`]) and about the counters a player gets:
 //! abilities activated as though a creature had haste, a second loyalty ability or a second boast in
-//! a turn, and "you can't get additional poison counters this turn".
+//! a turn, the creatures an Equipment can be attached to, and "you can't get additional poison
+//! counters this turn".
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
@@ -144,6 +145,35 @@ fn least_allowed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
             }
         })
         .min()
+}
+
+/// Whether the abilities of the Equipment in `equipment` let it be attached to the permanent in
+/// `host` ([`PermanentRule::AttachedOnlyTo`], see CR 701.3b): each that says what it can be attached
+/// to accepts that permanent. An Equipment that has lost the ability may be attached to any
+/// creature. One test in a game with no such card.
+#[inline]
+pub(crate) fn may_be_attached_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    equipment: L::Slot,
+    host: L::Slot,
+) -> bool {
+    t.rules_of(RuleKind::AttachesOnlyTo).is_empty() || accepts_host(s, t, equipment, host)
+}
+
+#[cold]
+#[inline(never)]
+fn accepts_host<L: Layout>(s: &State<L>, t: &GameTable, equipment: L::Slot, host: L::Slot) -> bool {
+    let own = super::object_rules(s, t, equipment).common(t.rules_of(RuleKind::AttachesOnlyTo));
+    let you = s.controller(equipment);
+    (own.iter())
+        .filter(|&id| super::says_of_itself(s, t, equipment, crate::state::Rules::NONE.with(id)))
+        .all(|id| {
+            matches!(t.rule(id).what, Governed::OfPermanents {
+                rule: PermanentRule::AttachedOnlyTo(hosts),
+                ..
+            } if hosts.matches(s, t, host, you, &s.words_of(equipment)))
+        })
 }
 
 /// Whether a rule change in force keeps `player` from getting counters of `kind`
