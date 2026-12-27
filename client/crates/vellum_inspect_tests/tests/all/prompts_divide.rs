@@ -106,7 +106,7 @@ fn combat_damage_explains_the_tap_and_previews_what_done_will_assign() {
     use kit_frame::frame::StateBits;
     use vellum_inspect::scene::Scene;
 
-    let phone = Size {
+    let size = Size {
         width: 393.0,
         height: 852.0,
     };
@@ -126,7 +126,7 @@ fn combat_damage_explains_the_tap_and_previews_what_done_will_assign() {
             &format!("story/game_table/combat-damage-{name}"),
             Side::YOU,
             None,
-            phone,
+            size,
             3.0,
         )
         .expect("the phone capture opens") else {
