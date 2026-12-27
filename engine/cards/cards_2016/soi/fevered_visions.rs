@@ -11,20 +11,22 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FeveredVisions
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(&[
-            draw(that_player(), 1),
-            if_then(
-                Condition::All(&[
-                    Condition::Not(&Condition::TurnOf(Players::You)),
-                    Condition::Compare(
-                        Amount::Count(&hand_of(&Players::ThatPlayer)),
-                        Comparison::AtLeast,
-                        Amount::Fixed(4),
-                    ),
-                ]),
-                &deal_damage_to(that_player(), 2),
-            ),
-        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(
+            &[
+                draw(that_player(), 1),
+                if_then(
+                    Condition::All(&[
+                        Condition::Not(&Condition::TurnOf(Players::You)),
+                        Condition::Compare(
+                            Amount::Count(&hand_of(&Players::ThatPlayer)),
+                            Comparison::AtLeast,
+                            Amount::Fixed(4),
+                        ),
+                    ]),
+                    &deal_damage_to(that_player(), 2),
+                ),
+            ],
+        )),
     ])
     .card();
 
