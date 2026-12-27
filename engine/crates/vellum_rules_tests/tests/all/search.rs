@@ -6,7 +6,7 @@ use vellum_card::effect::build::{
     typecycling_search, you,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, Cost, CostPart, Face, Filter, Found,
+    Ability, Amount, CardDef, Comparison, Condition, Cost, CostPart, Effect, Face, Filter, Found,
     LibraryOrder, ManaCost, ObjectAbility, Players, Purpose, Subtype, Taken, TextWord, Types,
     Words,
 };
@@ -16,7 +16,7 @@ use super::cast::{Game, ISLAND, index_of};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Event, Reason};
 use crate::facade::state::{Continuous, Duration, Zone, ZoneKey};
-use crate::facade::{CardTable, Decklist, Opt, Profile, Scratch};
+use crate::facade::{CardTable, Choice, Decklist, Opt, Profile, Scratch};
 
 static DEVICE: CardDef = CardDef {
     name: "Test Library Device",
@@ -124,7 +124,25 @@ static INSTANT: CardDef = CardDef {
         .types(Types::INSTANT)],
     ..DEVICE
 };
+/// "Search your library for up to four cards with different names. An opponent chooses two of
+/// them. Put the chosen cards into your graveyard and the rest into your hand."
+static SPLITTER: CardDef = CardDef {
+    name: "Test Splitter",
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&Effect::Search {
+            player: you(),
+            filter: Filter::Any,
+            count: Amount::Fixed(4),
+            found: Found::DifferentNamesOpponentSplitRestToHand { to_graveyard: 2 },
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    ..DEVICE
+};
 static CARDS: CardTable = CardTable::new(&[
+    &SPLITTER,
     &LAND,
     &ISLAND,
     &DEVICE,
@@ -145,6 +163,12 @@ const VOCABULARY_DECK: &Decklist = &[
     (1, "Test Life Cycler"),
     (1, "Test Land Cycler"),
     (1, "Test Instant"),
+];
+const SPLIT_DECK: &Decklist = &[
+    (37, "Test Land"),
+    (1, "Test Island"),
+    (2, "Test Library Device"),
+    (2, "Test Splitter"),
 ];
 
 fn game() -> (Game, Slot) {
@@ -771,4 +795,42 @@ fn search_256_across_full_256_card_library_finds_all_without_dropping_or_stallin
     assert!(state.library(player).is_empty());
     assert_eq!(state.graveyard(player).len(), 256);
     assert_eq!(state.player(player).life(), 20 + 256);
+}
+
+/// Three cards with different names: the opponent puts two in the graveyard and the third goes
+/// to the searcher's hand, and the library is shuffled.
+#[test]
+fn an_opponent_splits_the_cards_between_the_graveyard_and_the_hand() {
+    let mut game = Game::with(&CARDS, SPLIT_DECK, Profile::EXACT);
+    let splitter = game.give(game.me, SPLITTER.name, Zone::Battlefield);
+    game.x = Scratch::recording();
+    activate(&mut game, splitter, 0);
+    // A search offers one card of each name, so the cards are picked by name.
+    let pick = |game: &mut Game, name: &str| {
+        let decision = game.current();
+        let slot = (0..decision.len())
+            .find_map(|i| {
+                let choice = Choice::at(i);
+                let slot = match decision.candidates.option(choice) {
+                    Some(Opt::Object(slot)) => Some(slot),
+                    _ => decision.candidates.object(choice),
+                }?;
+                (game.s.definition_name(&game.t, slot) == name).then_some((choice, slot))
+            })
+            .unwrap_or_else(|| panic!("no {name} offered in {decision:?}"));
+        game.choose(slot.0);
+        slot.1
+    };
+    let found = [LAND.name, ISLAND.name, DEVICE.name].map(|name| pick(&mut game, name));
+    game.pick(Opt::Done);
+    assert_eq!(game.current().player, game.them);
+    let chosen = [LAND.name, ISLAND.name].map(|name| pick(&mut game, name));
+
+    assert_eq!(game.s.object(found[2]).zone(), Zone::Hand);
+    let mut buried = game.s.graveyard(game.me).to_vec();
+    buried.sort();
+    let mut chosen = chosen;
+    chosen.sort();
+    assert_eq!(buried, chosen);
+    assert!((game.x.events.drain()).any(|event| matches!(event, Event::LibraryShuffled { .. })));
 }

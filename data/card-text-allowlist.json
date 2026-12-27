@@ -12271,5 +12271,14 @@
     "extra": [
       "owner"
     ]
+  },
+  "Suffer the Past": {
+    "reason": "wording",
+    "note": "The target player loses 1 life and you gain 1 life for each card exiled this way; the renderer words the two counts apart and calls the graveyard \"their\".",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "exile, lose 1 -> exile, lose"
   }
 }

@@ -24,6 +24,23 @@ was not found and fixed in the same session. Newest first.
   kicks" in `engine/cards/cards_2010/wwk/deathforge_shaman.rs`. No type covers a
   new amount that is read from a source which may have left.
 
+- The engine panicked with "a decision with no candidates" for "X target cards
+  from target player's graveyard" when a player's graveyard held fewer than X
+  cards: X and the player were checked without the later spec. X is now limited
+  to what one legal player's graveyard holds, and only such players are offered.
+  Guard: `x_cards_come_from_a_graveyard_that_holds_x` in
+  `engine/crates/vellum_rules_tests/tests/all/graveyard_targets.rs`.
+- The engine panicked with "a body asked a question without declaring that it
+  pauses" when a reveal put the rest on the bottom "in any order": `Effect::asks`
+  did not name it. Guard:
+  `the_rest_is_put_on_the_bottom_in_an_order_its_player_chooses` in
+  `engine/crates/vellum_rules_tests/tests/all/reveal_until.rs`.
+- The reference check of granted abilities failed for a grant to permanents
+  "attached to" a set of permanents, which it read as attached to nothing while
+  the layers read the host. It now reads the host. Guard:
+  `an_aura_on_your_permanent_is_granted_umbra_armor` in
+  `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
+  reference.
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The
   check now prices the minimum payment and preserves mana restrictions. Guard:

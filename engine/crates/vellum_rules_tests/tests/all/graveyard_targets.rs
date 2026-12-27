@@ -1,9 +1,10 @@
 //! "Cards in graveyards can't be the targets of spells or abilities." ([CR 115.1]), with test-only
-//! cards. And a fixed number of targets "from a single graveyard" (see CR 601.2c).
+//! cards. And a fixed number of targets "from a single graveyard", or X of one target player's
+//! graveyard (see CR 601.2c).
 //!
 //! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
 
-use vellum_card::effect::build::{exile, return_to_hand, target};
+use vellum_card::effect::build::{exile, nth_target, return_to_hand, target};
 use vellum_card::prelude::{
     Ability, CardDef, Face, Filter, Governed, Players, RuleChange, TargetKind, TargetSpec, Types,
     When, card, mana,
@@ -12,7 +13,7 @@ use vellum_card::prelude::{
 use super::LAND;
 use super::cast::{Game, cast, object_index};
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 const fn ban(players: Players) -> RuleChange {
     RuleChange {
@@ -71,13 +72,30 @@ static BEAR: CardDef = card(
         .power_toughness(2, 2)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&BAN, &ONE_SIDED, &RETURN, &EXILE_TWO, &BEAR, &LAND]);
+/// {X} instant: "Exile X target cards from target player's graveyard."
+static EXILE_X: CardDef = card(
+    "Test Exile X",
+    &[Face::EMPTY
+        .cost(mana("{X}"))
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .targeting(&[
+                TargetSpec::player(),
+                TargetSpec::exactly_x(TargetKind::GraveyardCard, Filter::Any).owned_by_target(0),
+            ])
+            .effect(&exile(nth_target(1)))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &BAN, &ONE_SIDED, &RETURN, &EXILE_TWO, &EXILE_X, &BEAR, &LAND,
+]);
 
 const DECK: &Decklist = &[
     (2, BAN.name),
     (2, ONE_SIDED.name),
     (4, RETURN.name),
     (4, EXILE_TWO.name),
+    (4, EXILE_X.name),
     (4, BEAR.name),
     (20, LAND.name),
 ];
@@ -151,4 +169,47 @@ fn a_fixed_number_of_targets_comes_from_one_graveyard() {
     assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
     assert_eq!(g.s.object(theirs).zone(), Zone::Exile);
     assert_eq!(g.s.object(other).zone(), Zone::Exile);
+}
+
+/// X is at most what one graveyard holds, not all of them together, and only a player whose
+/// graveyard holds X cards may be chosen.
+#[test]
+fn x_cards_come_from_a_graveyard_that_holds_x() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let spell = g.give(g.me, EXILE_X.name, Zone::Hand);
+    for _ in 0..3 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let mine = g.give(g.me, BEAR.name, Zone::Graveyard);
+    let theirs = [
+        g.give(g.them, BEAR.name, Zone::Graveyard),
+        g.give(g.them, LAND.name, Zone::Graveyard),
+    ];
+    g.pick(cast(spell));
+    let x = g.current();
+    assert_eq!(x.kind, DecisionKind::X);
+    assert_eq!(x.len(), 3, "0, 1 or 2: {x:?}");
+    g.pick(Opt::Number(2));
+    while g.current().kind == DecisionKind::Target {
+        g.choose(crate::facade::Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(mine).zone(), Zone::Graveyard);
+    for card in theirs {
+        assert_eq!(g.s.object(card).zone(), Zone::Exile);
+    }
+}
+
+/// With every graveyard empty the spell is still cast, with an X of 0.
+#[test]
+fn x_is_zero_with_every_graveyard_empty() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let spell = g.give(g.me, EXILE_X.name, Zone::Hand);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.pick(cast(spell));
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(crate::facade::Choice(0));
+    }
+    g.pass_both();
+    assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
 }
