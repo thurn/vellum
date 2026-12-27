@@ -287,7 +287,7 @@ fn some_tokens_of_a_stack_are_devoured_and_the_rest_stay() {
     let top = vellum_kernel::zone::Place::Top;
     s.move_object(&mut Sink::off(), eater, Zone::Hand, top)
         .unwrap();
-    let before = i64::from(s.player(me).life());
+    let before = s.player(me).life();
     let mut x = Scratch::new();
     let (mut cast, mut devoured) = (false, 0);
     loop {
@@ -315,6 +315,6 @@ fn some_tokens_of_a_stack_are_devoured_and_the_rest_stay() {
     assert_eq!(devoured, 3);
     assert_eq!(s.multiplicity(stack), 2);
     let counters = s.counters_of(eater, CounterKind::PlusOne);
-    assert_eq!(u64::from(counters), 3);
-    assert_eq!(i64::from(s.player(me).life()) - before, 6);
+    assert_eq!(counters, 3);
+    assert_eq!(s.player(me).life() - before, 6);
 }

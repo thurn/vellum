@@ -235,12 +235,12 @@ fn devoured_read<L: Layout>(
     object: ObjectRef<L>,
 ) -> Option<L::Count> {
     let mut read = None;
-    super::ability(t, of).walk(&mut |node| match node {
-        Node::Amount(Amount::Devoured(_)) => read = Some(s.devoured_of(object.slot)),
-        Node::Amount(Amount::DevouredMatching(..)) => {
+    super::ability(t, of).walk(&mut |node| {
+        if let Node::Amount(Amount::Devoured(_)) = node {
+            read = Some(s.devoured_of(object.slot));
+        } else if let Node::Amount(Amount::DevouredMatching(..)) = node {
             read = Some(s.devoured_matching_of(object.slot));
         }
-        _ => {}
     });
     read
 }

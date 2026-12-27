@@ -799,12 +799,12 @@ pub(super) fn could_produce<L: Layout>(
                         continue;
                     }
                     for term in a.product() {
-                        let (sub_filter, kept) = match term.kinds {
-                            Kinds::CouldProduce(filter) => (filter, u8::MAX),
-                            Kinds::ColorsCouldProduce(filter) => {
-                                (filter, vellum_card::Colors::ALL.0)
-                            }
-                            _ => continue,
+                        let (sub_filter, kept) = if let Kinds::CouldProduce(filter) = term.kinds {
+                            (filter, u8::MAX)
+                        } else if let Kinds::ColorsCouldProduce(filter) = term.kinds {
+                            (filter, vellum_card::Colors::ALL.0)
+                        } else {
+                            continue;
                         };
                         let slot_words = s.ability_words(t, slot, ability);
                         let amount = if let Amount::Fixed(n) = term.amount {

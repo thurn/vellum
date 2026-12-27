@@ -121,10 +121,12 @@ pub(super) fn reference_could_produce<L: Layout>(
                 }
                 for term in a.product() {
                     // A term that asks for colors drops {C}, the sixth bit (see CR 105.1).
-                    let (sub, colors_only) = match term.kinds {
-                        Kinds::CouldProduce(sub) => (sub, false),
-                        Kinds::ColorsCouldProduce(sub) => (sub, true),
-                        _ => continue,
+                    let (sub, colors_only) = if let Kinds::CouldProduce(sub) = term.kinds {
+                        (sub, false)
+                    } else if let Kinds::ColorsCouldProduce(sub) = term.kinds {
+                        (sub, true)
+                    } else {
+                        continue;
                     };
                     let w = s.ability_words(t, slot, ability);
                     let n = if let Amount::Fixed(n) = term.amount {

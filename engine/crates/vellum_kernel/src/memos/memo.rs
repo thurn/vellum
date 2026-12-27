@@ -599,6 +599,7 @@ pub enum Memo<L: Layout = Small> {
 impl<L: Layout> Memo<L> {
     /// The bits of its kinds in a store's [`Kinds`].
     #[inline]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn kinds(self) -> u32 {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),

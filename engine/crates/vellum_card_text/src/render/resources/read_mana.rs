@@ -6,7 +6,7 @@ use crate::filter::Filter;
 use crate::mana::Term;
 
 impl Ctx {
-    /// "One mana of any {kind_of} that a land you control could produce", or "of any color".
+    /// "One mana of any type that a land you control could produce", or "of any color".
     pub(super) fn mana_others_could_produce(
         &mut self,
         count: &str,

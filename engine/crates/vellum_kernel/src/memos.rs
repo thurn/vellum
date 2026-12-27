@@ -587,9 +587,12 @@ impl<L: Layout> State<L> {
     /// ([`Memo::DevouredMatching`], see CR 702.82b), 0 if none.
     #[inline]
     pub fn devoured_matching_of(&self, slot: L::Slot) -> L::Count {
-        let matching = |memo| match memo {
-            Memo::DevouredMatching(n) => Some(n),
-            _ => None,
+        let matching = |memo| {
+            if let Memo::DevouredMatching(n) = memo {
+                Some(n)
+            } else {
+                None
+            }
         };
         (self.memos.find(Kinds::X, slot, matching)).unwrap_or(L::Count::ZERO)
     }
