@@ -6,6 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The client panicked when Flameblast Dragon attacked. Smart stops checked
+  whether its controller could pay for the trigger before they chose X.
+  The check now prices the minimum payment and preserves mana restrictions.
+  Guard: `smart_stops_check_the_minimum_payment_before_x_is_chosen` in
+  `engine/crates/vellum_session_tests/tests/pointless_targets.rs`.
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
