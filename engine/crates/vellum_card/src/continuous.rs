@@ -205,6 +205,8 @@ pub enum Modification {
     ///
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     LoseAllAbilities,
+    /// In layer 6 remove every ability except a mana ability (see CR 605.1a).
+    LoseNonManaAbilities,
     /// Layer 4: "loses all land types", as Ultima, Origin of Oblivion says ([CR 613.1d]):
     /// "Layer 4: Type-changing effects are applied. These include effects that change an
     /// object's card type, subtype, and/or supertype." The land stays a land and keeps its
@@ -570,6 +572,7 @@ impl Modification {
             | Modification::MultiplyPt { .. }
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
@@ -629,6 +632,7 @@ impl Modification {
             | Modification::Grant(_)
             | Modification::DefinePt { .. }
             | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
@@ -689,6 +693,7 @@ impl Modification {
             | Modification::ModifyPtLarge(..)
             | Modification::MultiplyPt { .. }
             | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

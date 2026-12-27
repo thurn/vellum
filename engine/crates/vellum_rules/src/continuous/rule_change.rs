@@ -751,6 +751,10 @@ fn granted_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules
 #[cold]
 #[inline(never)]
 pub(super) fn merged_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {
+    // No change of a rule is a mana ability.
+    if s.lost_beyond_mana(slot) {
+        return Rules::NONE;
+    }
     s.merged_faces_now(t, slot)
         .map(|(card, face)| crate::definition::Definition::<L>::of_face(card, face).rules(t))
         .fold(Rules::NONE, Rules::union)

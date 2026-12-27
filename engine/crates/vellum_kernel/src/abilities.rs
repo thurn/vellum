@@ -133,7 +133,7 @@ impl<L: Layout> State<L> {
         match ability {
             ObjectAbility::Own(index) => self.has_ability(slot, index),
             ObjectAbility::Granted(k) => self.granted_row(slot, k).is_some(),
-            ObjectAbility::Merged(place, _) => self.has_merged(slot, place),
+            ObjectAbility::Merged(place, _) => self.has_merged(t, slot, place, ability),
             ObjectAbility::Lent(row, _) => self.has_lent_row(slot, row),
             ObjectAbility::CardGrant(k) => self.card_grant(t, slot, k).is_some(),
         }
@@ -173,12 +173,13 @@ impl<L: Layout> State<L> {
     /// asks.
     #[cold]
     #[inline(never)]
-    fn has_merged(&self, slot: L::Slot, place: u8) -> bool {
+    fn has_merged(&self, t: &GameTable, slot: L::Slot, place: u8, ability: ObjectAbility) -> bool {
         let o = self.object(slot);
         o.on_battlefield()
             && o.flags().has(Flag::Copy)
             && self.copiable(slot).merged_face(place).is_some()
             && self.keeps_merged(slot)
+            && (!self.lost_beyond_mana(slot) || self.merged_ability(t, slot, ability).is_some())
     }
 
     /// The values of the merged permanent in `slot` whose merged faces it has the abilities
@@ -212,15 +213,36 @@ impl<L: Layout> State<L> {
             .merged_faces_with_pt_omission(t)
             .nth(usize::from(place))?;
         let a = t.def(card).face(face).abilities.get(index.index())?;
-        if omits_pt && defines_pt(a) {
+        if (omits_pt && defines_pt(a)) || !self.keeps_merged_ability(slot, a) {
             return None;
         }
         Some((card, face, index, a))
     }
 
+    /// Whether the permanent in `slot` has lost every ability but mana abilities, or every one,
+    /// those among them that are on no face ([`AbilityMask::beyond_mana`]).
+    #[cold]
+    #[inline(never)]
+    pub fn lost_beyond_mana(&self, slot: L::Slot) -> bool {
+        self.flags.abilities_lost
+            && (self.battlefield_position(slot)).is_some_and(|i| {
+                debug_assert!(!self.flags.derived_dirty, "derived read while dirty");
+                { self.derived[i].lost }.beyond_mana()
+            })
+    }
+
+    /// Whether the merged permanent in `slot`, which has not lost every ability, still has `a`, an
+    /// ability of a card under it.
+    #[cold]
+    #[inline(never)]
+    fn keeps_merged_ability(&self, slot: L::Slot, a: &Ability) -> bool {
+        !self.lost_beyond_mana(slot) || crate::filter::is_mana_ability(a)
+    }
+
     /// The cards and faces under the merged permanent in `slot` whose abilities it has now
     /// ([`Copiable::merged_faces`]), from the top of the pile down: none for an object that is
-    /// not a merged permanent, or one that lost all its abilities. In a game with no card that
+    /// not a merged permanent, or one that lost all its abilities. One that kept only mana
+    /// abilities ([`State::lost_beyond_mana`]) has only those of these faces. In a game with no card that
     /// merges, one test of the game's capability.
     #[inline]
     pub fn merged_faces_now<'s>(
@@ -434,6 +456,9 @@ impl<L: Layout> Abilities<'_, L> {
             {
                 let index = AbilityIx::new(self.index);
                 self.index += 1;
+                if !self.state.keeps_merged_ability(self.slot, ability) {
+                    continue;
+                }
                 if defines_pt(ability)
                     && self
                         .state

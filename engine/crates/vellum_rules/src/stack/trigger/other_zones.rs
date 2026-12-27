@@ -47,10 +47,9 @@ pub(super) type Visit<'a, L> = &'a mut dyn FnMut(
 /// mutated permanent has all abilities of each card and token that represents it." Only a game
 /// with mutate has them ([`Capability::Merges`]).
 ///
-/// What a permanent lost is kept by the index of its face's own abilities
-/// ([`State::has_ability`]), which has no place for these, so an effect that removes abilities
-/// does not remove them yet: no card of the pool removes abilities from a copy or a merged
-/// permanent.
+/// A permanent that lost all its abilities, or all but mana abilities, has none of these
+/// ([`State::lost_beyond_mana`]): a triggered mana ability adds its mana as another changes what
+/// a tap makes, and is not matched here.
 ///
 /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
@@ -68,7 +67,7 @@ pub(super) fn match_given<L: Layout>(
 ) -> Result<(), Full> {
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if !s.object(slot).flags().has(Flag::Copy) {
+        if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
             continue;
         }
         let values = s.copiable(slot);
@@ -338,7 +337,7 @@ pub(super) fn look_back_given<L: Layout>(
         let waiting = s.triggers().len();
         for i in 0..s.battlefield().len() {
             let slot = s.battlefield()[i];
-            if !s.object(slot).flags().has(Flag::Copy) {
+            if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
                 continue;
             }
             for (card, face, grant) in s.copiable(slot).given_abilities(t) {
@@ -381,7 +380,7 @@ pub(super) fn look_back_merged<L: Layout>(
     let object = s.object_ref(left);
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
-        if !s.object(slot).flags().has(Flag::Copy) {
+        if !s.object(slot).flags().has(Flag::Copy) || s.lost_beyond_mana(slot) {
             continue;
         }
         let values = s.copiable(slot);

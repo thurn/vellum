@@ -93,11 +93,11 @@ pub(super) fn ability<L: Layout>(
 }
 
 /// Whether the merged permanent at battlefield position `at` still has the abilities of the
-/// cards under it as an effect comes up: unless an effect so far removed all its abilities
-/// ([`crate::state::State::keeps_merged`]).
+/// cards under it as an effect comes up: unless an effect so far removed all its abilities, or all
+/// but mana abilities, which no static ability is ([`crate::state::State::lost_beyond_mana`]).
 pub(super) fn has_so_far<L: Layout>(s: &Rederive<'_, L>, at: usize) -> bool {
     let lost = s.rows()[at].lost;
-    lost != L::AbilityMask::ALL
+    !lost.beyond_mana()
 }
 
 /// The faces of the cards under the merged permanent in `slot`, as definitions, if it is one:

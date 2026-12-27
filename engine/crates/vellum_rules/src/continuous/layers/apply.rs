@@ -9,6 +9,7 @@ mod borrowed;
 mod filtering;
 mod land_types;
 mod members;
+mod nonmana;
 mod positions;
 mod reads;
 
@@ -219,6 +220,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
+        | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
@@ -353,6 +355,7 @@ fn read<L: Layout>(
         | Modification::ModifyPtLarge(..)
         | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
+        | Modification::LoseNonManaAbilities
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
@@ -408,6 +411,7 @@ pub(super) fn apply<L: Layout>(
             d.lost = d.lost.with(ability).ok_or(Full::here())?;
             return Ok(());
         }
+        LayerChange::LoseNonManaAbilities => return nonmana::lose(s, t, i),
         LayerChange::LoseProtection => return lose_protection(s, t, i),
         LayerChange::LoseWard => return lose_ward(s, t, i),
         LayerChange::Control(_)
@@ -673,6 +677,7 @@ fn modify<L: Layout>(
             d.granted = L::AbilityMask::default();
         }
         LayerChange::LoseAbility(_)
+        | LayerChange::LoseNonManaAbilities
         | LayerChange::LoseProtection
         | LayerChange::LoseWard => unreachable!("applied by `apply`"),
         // CR 613.1f: "Layer 6: ... ability-removing effects, and effects that say an object

@@ -51,7 +51,7 @@ fn chapters<'a, L: Layout>(
         };
         Some((card, face, TriggeredAbility::of(index), numbers))
     });
-    let exceptions = (t.can(Capability::GivesTriggers) && s.keeps_merged(slot))
+    let exceptions = (t.can(Capability::GivesTriggers) && !s.lost_beyond_mana(slot))
         .then(|| s.copiable(slot))
         .into_iter()
         .flat_map(|values| values.given_abilities(t))
@@ -421,7 +421,7 @@ fn would_be_saga<L: Layout>(
         let last = reads_ahead.then(|| final_chapter(copy, t, slot).unwrap_or(0));
         (permanent, last)
     })?;
-    let enters_with_lore = saga.of(permanent.subtypes) && { permanent.lost } != L::AbilityMask::ALL;
+    let enters_with_lore = saga.of(permanent.subtypes) && !{ permanent.lost }.beyond_mana();
     Ok(enters_with_lore.then(|| last.map_or(EntryLore::One, EntryLore::ReadAhead)))
 }
 

@@ -54,6 +54,8 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 6: "loses all abilities": its face's, and those effects applied before it
     /// granted.
     LoseAllAbilities,
+    /// Layer 6: "loses all abilities except mana abilities".
+    LoseNonManaAbilities,
     /// Layer 6: "loses [ability]", the ability at this index of the affected permanent's
     /// face.
     LoseAbility(AbilityIx),
@@ -250,6 +252,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::SetColorWords(colors) => LayerChange::SetColors(colors.read(words)),
             Modification::AddColorWords(colors) => LayerChange::AddColors(colors.read(words)),
             Modification::LoseAllAbilities => LayerChange::LoseAllAbilities,
+            Modification::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
             Modification::LoseLandTypes => LayerChange::LoseLandTypes,
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
             Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
@@ -425,6 +428,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantToCards
             | LayerChange::Lend { .. }
             | LayerChange::LoseAllAbilities
+            | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
             | LayerChange::LoseProtection
@@ -475,6 +479,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetColors(_)
             | LayerChange::AddColors(_)
             | LayerChange::LoseAllAbilities
+            | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseLandTypes
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseKeywords(_)
@@ -518,6 +523,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetColors(c) => LayerChange::SetColors(c),
             LayerChange::AddColors(c) => LayerChange::AddColors(c),
             LayerChange::LoseAllAbilities => LayerChange::LoseAllAbilities,
+            LayerChange::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
             LayerChange::LoseLandTypes => LayerChange::LoseLandTypes,
             LayerChange::LoseAbility(a) => LayerChange::LoseAbility(a),
             LayerChange::LoseKeywords(k) => LayerChange::LoseKeywords(k),
@@ -570,13 +576,14 @@ impl<L: Layout> LayerChange<L> {
     }
 
     /// Whether it removes abilities of the face ([`LayerChange::LoseAllAbilities`],
-    /// [`LayerChange::LoseAbility`], and [`LayerChange::SetLandTypes`], which removes those
+    /// [`LayerChange::LoseNonManaAbilities`], [`LayerChange::LoseAbility`], and [`LayerChange::SetLandTypes`], which removes those
     /// of the rules text).
     #[inline]
     pub fn removes_abilities(self) -> bool {
         matches!(
             self,
             LayerChange::LoseAllAbilities
+                | LayerChange::LoseNonManaAbilities
                 | LayerChange::LoseAbility(_)
                 | LayerChange::SetLandTypes(_)
                 | LayerChange::LoseProtection
@@ -681,6 +688,7 @@ impl<L: Layout> LayerChange<L> {
                 Characteristics::ADDS_ABILITIES.union(Characteristics::LENDS_ABILITIES)
             }
             LayerChange::LoseAllAbilities
+            | LayerChange::LoseNonManaAbilities
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseProtection
             | LayerChange::LoseWard => Characteristics::REMOVES_ABILITIES,
@@ -728,6 +736,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::ModifyPtLarge(..)
         | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
+        | Modification::LoseNonManaAbilities
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)

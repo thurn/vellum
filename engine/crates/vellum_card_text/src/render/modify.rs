@@ -363,6 +363,7 @@ impl Ctx {
                 | Modification::MultiplyPt { .. }
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
+                | Modification::LoseNonManaAbilities
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)
@@ -568,6 +569,12 @@ impl Ctx {
                 )
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
+            Modification::LoseNonManaAbilities => {
+                format!(
+                    "{} all abilities except mana abilities",
+                    verb("loses", "lose")
+                )
+            }
             Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))

@@ -30,6 +30,7 @@ use vellum_card::{
     StatValue, Types, Words, Zone,
 };
 
+pub use self::activated::is_mana as is_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
@@ -45,6 +46,7 @@ pub use self::foretell::{foretold_you_own, prints_foretell};
 pub use self::kicked::prints_kicker;
 pub use self::mana_cost::{mana_cost_has_x, mana_cost_is};
 pub use self::names::{Names, same_name};
+pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};

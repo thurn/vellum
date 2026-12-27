@@ -187,11 +187,14 @@ impl<L: Layout> Relayout for LastKnown<L> {
 }
 
 /// A mask of lost abilities in layout `M`: "all of them" stays all of them, whatever the
-/// width, and any other mask keeps its bits.
+/// width, "all but mana abilities" stays that, and any other mask keeps its bits.
 fn widen_mask<L: Layout, M: Layout>(lost: L::AbilityMask) -> M::AbilityMask {
     use crate::object::AbilityMask;
     if lost == L::AbilityMask::ALL {
         M::AbilityMask::ALL
+    } else if lost.beyond_mana() {
+        M::AbilityMask::from_bits(lost.without_row(L::AbilityMask::BEYOND_MANA).bits())
+            .with_beyond_mana()
     } else {
         M::AbilityMask::from_bits(lost.bits())
     }

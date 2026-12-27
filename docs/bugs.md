@@ -110,6 +110,13 @@ was not found and fixed in the same session. Newest first.
   filter that names an object in the resolution. Guard: the scenario "the target
   can't be the permanent that its controller sacrifices" in Torment of Venom's
   card file.
+- A merged permanent that had lost all its abilities still triggered for the
+  cards under its top card, and a copy still triggered for an ability that the
+  copy effect gave it. What a permanent lost is kept by the place of each ability
+  on its face, and these abilities have no place there, so the matching of
+  triggers never asked. It now asks `State::lost_beyond_mana`. Guard: "a merged
+  creature that is a land has no triggers under Blood Sun" in
+  `engine/crates/vellum_cards/src/library/nonmana_abilities.rs`.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing

@@ -98,6 +98,9 @@ impl Ctx {
             }
             Governed::ActivateLoyaltyAbilities(objects) => {
                 let whose = self.whose_loyalty(objects);
+                if rule.players == Players::EachPlayer && rule.when == When::Never {
+                    return format!("players can't activate {whose} loyalty abilities");
+                }
                 format!("activate {whose} loyalty abilities")
             }
             // "This creature can't block": of the creatures, not of who declares blocks.

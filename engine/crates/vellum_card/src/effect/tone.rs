@@ -617,6 +617,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::MultiplyPt { .. } => ToneAcc::One(TargetTone::Beneficial),
             Modification::Control
             | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

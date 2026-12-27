@@ -272,6 +272,10 @@ const LENT_BIT: u8 = 0x80;
 /// lending part with so high a place, so it finds nothing to lend.
 const PROTECTION_BIT: u8 = 0x40;
 
+/// Bit beside [`LENT_BIT`], with no [`PROTECTION_BIT`], that marks a row that lends only the mana
+/// abilities of those its lending part gives: the permanent lost the others after it was lent them.
+const MANA_BIT: u8 = 0x20;
+
 impl<L: Layout> GrantRow<L> {
     /// A row for an effect of `source`, printed on `card`, that gives the protection at `place`
     /// among those that static abilities of the card give ([`crate::protection::row`]).
@@ -298,10 +302,7 @@ impl<L: Layout> GrantRow<L> {
     /// parts across all faces.
     #[inline]
     pub fn lent(card: L::Card, lender: L::Slot, lent_ix: u8) -> Self {
-        debug_assert!(
-            lent_ix < PROTECTION_BIT,
-            "at most 64 lending parts per card"
-        );
+        debug_assert!(lent_ix < MANA_BIT, "at most 32 lending parts per card");
         GrantRow {
             card,
             grant: GrantIx::new(LENT_BIT | lent_ix),
@@ -322,7 +323,21 @@ impl<L: Layout> GrantRow<L> {
     #[inline]
     pub fn lent_index(self) -> Option<usize> {
         self.is_lent()
-            .then(|| usize::from(self.grant.get() & !LENT_BIT))
+            .then(|| usize::from(self.grant.get() & !(LENT_BIT | MANA_BIT)))
+    }
+
+    /// Whether this row lends only mana abilities ([`GrantRow::without_other_loans`]).
+    #[inline]
+    pub(crate) fn lends_only_mana(self) -> bool {
+        self.grant.get() & (LENT_BIT | PROTECTION_BIT | MANA_BIT) == LENT_BIT | MANA_BIT
+    }
+
+    /// For a lent row whose effect lends mana abilities, the row that lends only those.
+    pub fn without_other_loans(self, t: &crate::table::GameTable) -> Option<Self> {
+        (crate::abilities::lent_spec(t, self)?.which.mana()).then(|| GrantRow {
+            grant: GrantIx::new(self.grant.get() | MANA_BIT),
+            ..self
+        })
     }
 
     /// For a lent row, the permanent whose static ability lends the abilities.

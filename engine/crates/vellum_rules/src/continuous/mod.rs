@@ -326,6 +326,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::ModifyPt(..)
             | Modification::ModifyPtLarge(..)
             | Modification::LoseAllAbilities
+            | Modification::LoseNonManaAbilities
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

@@ -132,7 +132,8 @@ fn reduced_generic<L: Layout>(
 
 /// A face-down creature may be a noncreature face up. Apply the layers to that face
 /// (CR 702.37e) before deciding whether an effect removes its morph or disguise ability.
-/// These keywords are casting options, so only losing all abilities removes them.
+/// These keywords are casting options, so only losing all abilities, or all but mana abilities,
+/// removes them.
 fn keeps_face_up_abilities<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -148,7 +149,7 @@ fn keeps_face_up_abilities<L: Layout>(
     let mut copy = s.clone();
     copy.turn_face_up(t, permanent);
     layers::refresh(&mut copy, t, &mut Sink::off())?;
-    Ok({ copy.derived(permanent.slot()).lost } != L::AbilityMask::ALL)
+    Ok(!{ copy.derived(permanent.slot()).lost }.beyond_mana())
 }
 
 /// Paying an equal manifest cost counts as paying megamorph only when the permanent

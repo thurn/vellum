@@ -18,9 +18,25 @@ pub trait AbilityMask: Copy + Debug + Default + Eq + Hash + Send + Sync + 'stati
     const WIDTH: usize;
     /// Every ability the mask can name: "loses all abilities".
     const ALL: Self;
+    /// The place of the bit that says every ability but mana abilities is lost, those among them
+    /// that have no place in the mask: a way to cast the card, and what the cards under a merged
+    /// permanent or a copy exception give. The mask names no ability of a face there.
+    const BEYOND_MANA: usize = Self::WIDTH - 1;
+    /// Whether every ability but mana abilities is lost, or every one.
+    #[inline]
+    fn beyond_mana(self) -> bool {
+        self.has_row(Self::BEYOND_MANA)
+    }
+    /// The mask with every ability that has no place in it lost too, but mana abilities.
+    #[inline]
+    #[must_use]
+    fn with_beyond_mana(self) -> Self {
+        Self::from_bits(self.bits() | 1 << Self::BEYOND_MANA)
+    }
     /// Whether the ability at `ability` is lost.
     fn contains(self, ability: AbilityIx) -> bool;
-    /// The mask with the ability at `ability` lost too, or `None` past the mask's width.
+    /// The mask with the ability at `ability` lost too, or `None` past the places it has for
+    /// abilities ([`AbilityMask::BEYOND_MANA`]).
     fn with(self, ability: AbilityIx) -> Option<Self>;
     /// Whether no ability is lost.
     fn is_empty(self) -> bool;
@@ -76,7 +92,7 @@ macro_rules! ability_mask {
 
             #[inline]
             fn with(self, ability: AbilityIx) -> Option<Self> {
-                (ability.index() < Self::WIDTH).then(|| self | (1 << ability.index()))
+                (ability.index() < Self::BEYOND_MANA).then(|| self | (1 << ability.index()))
             }
 
             #[inline]

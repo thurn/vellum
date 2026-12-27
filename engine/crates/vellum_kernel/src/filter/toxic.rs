@@ -24,7 +24,7 @@ pub fn prints_toxic(face: &Face) -> bool {
 ///
 /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
 fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::AbilityMask) -> bool {
-    if lost == L::AbilityMask::ALL {
+    if lost.beyond_mana() {
         return false;
     }
     (0u8..)

@@ -617,6 +617,12 @@ impl Ctx {
                 format!("{} {change}", verb("gets", "get"))
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
+            Modification::LoseNonManaAbilities => {
+                format!(
+                    "{} all abilities except mana abilities",
+                    verb("loses", "lose")
+                )
+            }
             Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))

@@ -184,6 +184,7 @@ impl Settled {
                     | Modification::AddProtection(_)
                     | Modification::Grant(_)
                     | Modification::LoseAllAbilities
+                    | Modification::LoseNonManaAbilities
                     | Modification::LoseKeywords(_)
                     | Modification::LoseProtection
                     | Modification::LoseWard

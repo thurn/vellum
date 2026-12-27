@@ -211,6 +211,7 @@ pub mod mutations_and_cycles;
 mod named_groups;
 pub mod names_and_origins;
 mod no_abilities;
+mod nonmana_abilities;
 mod observed_transforms;
 pub mod odd_costs;
 mod once_names_and_searches;
@@ -576,6 +577,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
+    nonmana_abilities::BY_CARD,
     throws::BY_CARD,
     toxic::BY_CARD,
     keywords_that_give_keywords::BY_CARD,

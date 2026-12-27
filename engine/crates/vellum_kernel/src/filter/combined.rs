@@ -818,7 +818,7 @@ pub(super) fn has_casting_ability<L: Layout>(
 ) -> bool {
     let object = s.object(slot);
     if object.face().is_face_down()
-        || (object.on_battlefield() && { s.derived(slot).lost } == L::AbilityMask::ALL)
+        || (object.on_battlefield() && { s.derived(slot).lost }.beyond_mana())
     {
         return false;
     }

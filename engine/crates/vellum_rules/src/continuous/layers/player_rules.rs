@@ -159,6 +159,10 @@ fn merged_player_rules<L: Layout>(
     i: usize,
     rules: &mut PerPlayer<L, Rules>,
 ) {
+    // No change of a rule is a mana ability.
+    if { s.rows()[i].lost }.beyond_mana() {
+        return;
+    }
     let slot = s.battlefield()[i];
     for (card, face) in s.copiable(slot).merged_faces(t) {
         let what = Definition::of_face(card, face);

@@ -43,8 +43,12 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
     None
 }
 
-/// Whether a lending effect gives `ability`, one of a donor's.
-fn gives(which: Lends, ability: &Ability) -> bool {
+/// Whether a lending effect gives `ability`, one of a donor's: only a mana ability where the row
+/// lends no other (`only_mana`, [`GrantRow::lends_only_mana`]).
+fn gives(which: Lends, only_mana: bool, ability: &Ability) -> bool {
+    if only_mana && ability.kind() != AbilityKind::Mana {
+        return false;
+    }
     match ability.kind() {
         AbilityKind::Activated => {
             which.activated()
@@ -285,9 +289,10 @@ impl<L: Layout> State<L> {
         let Some((lender, &Lent { from, which })) = row.lender().zip(lent_spec(t, row)) else {
             return Ok(ControlFlow::Continue(()));
         };
+        let only_mana = row.lends_only_mana();
         let donors = self.donors(t, lender, from);
         if !from.takes_from_permanents() {
-            let stopped = self.walk_lent(t, donors, which, |donor, lent| {
+            let stopped = self.walk_lent(t, donors, (which, only_mana), |donor, lent| {
                 visit(Loan {
                     donor,
                     has: None,
@@ -303,7 +308,7 @@ impl<L: Layout> State<L> {
                 continue;
             }
             for (ability, a) in self.unlent_abilities(t, donor) {
-                if gives(which, a)
+                if gives(which, only_mana, a)
                     && let Some(lent) = self.printed_identity(t, donor, ability, a)
                     && visit(Loan {
                         donor,
@@ -327,7 +332,7 @@ impl<L: Layout> State<L> {
                 let mut lends_any = false;
                 let walked = self.walk_row(t, lending, k, Some(&step), barren, &mut |loan| {
                     lends_any = true;
-                    if gives(which, loan.lent.3) {
+                    if gives(which, only_mana, loan.lent.3) {
                         visit(loan)
                     } else {
                         ControlFlow::Continue(())
@@ -470,7 +475,7 @@ impl<L: Layout> State<L> {
                     .walk_lent(
                         t,
                         matching,
-                        spec.which,
+                        (spec.which, row.lends_only_mana()),
                         |_, (card, face, index, ability)| {
                             let FaceAbility::Own(index) = index else {
                                 return ControlFlow::Break(());
@@ -514,7 +519,7 @@ impl<L: Layout> State<L> {
         let Some((lender, spec)) = row.lender().zip(lent_spec(t, row)) else {
             return Bitboard::EMPTY;
         };
-        if !spec.which.triggered() {
+        if !spec.which.triggered() || row.lends_only_mana() {
             return Bitboard::EMPTY;
         }
         self.donors(t, lender, spec.from)
@@ -655,7 +660,7 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         matching: Bitboard<L::Slot>,
-        which: Lends,
+        (which, only_mana): (Lends, bool),
         mut visit: impl FnMut(L::Slot, LentIdentity<L>) -> ControlFlow<B>,
     ) -> Result<Option<B>, Full> {
         if matching.is_empty() {
@@ -665,7 +670,7 @@ impl<L: Layout> State<L> {
         for &slot in ordered.as_slice() {
             let (card, face) = self.definition(slot).record(t);
             for (i, ability) in t.def(card).face(face).abilities.iter().enumerate() {
-                if !gives(which, ability) {
+                if !gives(which, only_mana, ability) {
                     continue;
                 }
                 let index = FaceAbility::own(u8::try_from(i).expect("abilities under 256"));

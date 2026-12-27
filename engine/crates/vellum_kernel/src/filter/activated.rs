@@ -36,7 +36,7 @@ fn is_activated_beyond_mana(a: &Ability) -> bool {
 /// Whether `a` is a mana ability: an activated one (see CR 605.1a) or a triggered one (see
 /// CR 605.1b). A replacement effect that changes the mana a permanent produces is neither (see
 /// CR 106.12b).
-fn is_mana(a: &Ability) -> bool {
+pub fn is_mana(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana || matches!(a.changes_mana(), Some(ManaChange::Adds { .. }))
 }
 

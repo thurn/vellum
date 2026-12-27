@@ -142,8 +142,10 @@ struct Removal<S> {
 
 impl<L: Layout> Trace<L> for Removal<L::Slot> {
     fn selected(&mut self, change: LayerChange<L>, members: Bitboard<L::Slot>) {
-        self.selected =
-            matches!(change, LayerChange::LoseAllAbilities) && members.contains(self.slot);
+        self.selected = matches!(
+            change,
+            LayerChange::LoseAllAbilities | LayerChange::LoseNonManaAbilities
+        ) && members.contains(self.slot);
     }
 
     fn record(&mut self, _: &Rederive<'_, L>, stage: Stage<'_, L>) {
@@ -155,9 +157,9 @@ impl<L: Layout> Trace<L> for Removal<L::Slot> {
     }
 }
 
-/// A permanent can gain an ability after losing all abilities (see [CR 613.7]):
+/// A permanent can gain an ability after losing all abilities, or all but mana abilities (see [CR 613.7]):
 /// "An effect with an earlier timestamp is applied before an effect with a later
-/// timestamp." Only trace the layers when an ability was actually removed.
+/// timestamp." Only trace the layers when some permanent has lost an ability.
 ///
 /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
 #[cold]
@@ -169,7 +171,7 @@ pub(crate) fn lost_grant<L: Layout>(
     since: u16,
 ) -> Result<bool, Full> {
     super::refresh(s, t, sink)?;
-    if s.keeps_merged(slot) {
+    if !s.any_abilities_lost() {
         return Ok(false);
     }
     let mut removal = Removal {

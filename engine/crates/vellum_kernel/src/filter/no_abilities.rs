@@ -21,7 +21,7 @@ use crate::table::GameTable;
 
 /// Whether `face` prints an ability that is neither a keyword of [`Keywords`] nor in
 /// [`Face::abilities`]: a way to cast it, an additional cost, or when it may be cast.
-fn prints_casting_ability(face: &Face) -> bool {
+pub fn prints_casting_ability(face: &Face) -> bool {
     !face.casting.is_empty()
         || !face.additional_cost.is_empty()
         || face.cast_condition.is_some()
@@ -59,9 +59,10 @@ impl<L: Layout> State<L> {
         let face = self.definition(slot).face(t);
         let lost = d.lost;
         let every_lost = lost == L::AbilityMask::ALL;
+        let beyond_mana_lost = lost.beyond_mana();
         // "This creature can't block" is an ability where the card prints it, and only a
         // quality where an effect states it (see CR 113.12).
-        let stated = if face.keywords.contains(Keywords::CANT_BLOCK) && !every_lost {
+        let stated = if face.keywords.contains(Keywords::CANT_BLOCK) && !beyond_mana_lost {
             Keywords::NONE
         } else {
             Keywords::CANT_BLOCK
@@ -81,9 +82,12 @@ impl<L: Layout> State<L> {
             .zip(face.abilities)
             .any(|(n, _)| !lost.contains(vellum_card::AbilityIx::new(n)));
         !kept
-            && !prints_casting_ability(face)
+            && (beyond_mana_lost || !prints_casting_ability(face))
             && self.definition(slot).facts(t).land_mana == 0
-            && self.copiable(slot).merged_faces(t).next().is_none()
+            && !self.copiable(slot).merged_faces(t).any(|(card, face)| {
+                !beyond_mana_lost
+                    || (t.def(card).face(face).abilities.iter()).any(super::is_mana_ability)
+            })
     }
 
     /// Whether the card in `slot`, outside the battlefield, has no ability besides the keywords
