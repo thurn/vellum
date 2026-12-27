@@ -1,5 +1,6 @@
 """The phone clippy family: how Cargo's JSON stream for one target becomes the target's result,
-and that a machine without the Android NDK reports the Android check as `cannot-run`."""
+and that a machine without the Android NDK or a phone's Rust target reports the check as
+`cannot-run`."""
 
 from __future__ import annotations
 
@@ -19,6 +20,15 @@ from vellum_tools.ignite import client_phone
 IOS: client_phone.Phone = client_phone.PHONES[0]
 ANDROID: client_phone.Phone = client_phone.PHONES[1]
 FINISHED: str = json.dumps({"reason": "build-finished", "success": True})
+
+
+_REAL_HAS_STD: Callable[[str], bool] = client_phone.has_std
+
+
+@pytest.fixture(autouse=True)
+def installed_targets(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Gives every test both phone targets, whatever this machine has installed."""
+    monkeypatch.setattr(client_phone, "has_std", lambda _target: True)
 
 
 def warning(file: str, line: int, text: str) -> str:
@@ -74,6 +84,24 @@ def test_without_the_ndk_the_android_check_cannot_run(
         "incomplete",
         "cannot-run",
     )
+
+
+def test_without_its_rust_target_a_phone_check_cannot_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(client_phone, "has_std", _REAL_HAS_STD)
+    monkeypatch.setattr(client_paths, "WORKSPACE", tmp_path)
+    monkeypatch.setenv(RESULTS_ENV, str(tmp_path / "results.jsonl"))
+
+    def rustc(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        assert cmd[0] == "rustc", "clippy must not start without the target"
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"{tmp_path}/missing\n")
+
+    monkeypatch.setattr(client_phone.subprocess, "run", rustc)
+    assert client_phone.main([client_phone.FAMILY, "run", IOS.check]) == 0
+    line = json.loads((tmp_path / "results.jsonl").read_text())
+    assert (line["outcome"], line["reason"]) == ("incomplete", "cannot-run")
+    assert IOS.target in line["message"]
 
 
 def test_phone_clippy_inputs_leave_out_files_the_library_never_reads() -> None:

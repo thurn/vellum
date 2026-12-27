@@ -82,10 +82,27 @@ def command(phone: Phone) -> list[str]:
     ]
 
 
+def has_std(target: str) -> bool:
+    """Whether the toolchain that rust-toolchain.toml pins has the standard library for
+    `target`. A new pin installs only the targets that file lists, so a machine can move to
+    it without the phone targets. A `rustc` that gives no answer is left for Cargo to report."""
+    done = subprocess.run(
+        ["rustc", "--print", "target-libdir", "--target", target],
+        cwd=client_paths.WORKSPACE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=False,
+    )
+    return done.returncode != 0 or Path(done.stdout.strip()).is_dir()
+
+
 def environment(target: str) -> Mapping[str, str] | str:
     """The environment for the build, or why this machine cannot run it. Build scripts
     (`ring`, and the C++ texture encoders of `ctt`) compile C and C++ for the target, so
     Android needs the NDK's compilers, which `just mobile-setup` installs."""
+    if not has_std(target):
+        return f"no Rust standard library for {target} (run `just mobile-setup`)"
     if target != android_sdk.TARGET:
         return {}
     if not android_sdk.ndk_tools().is_dir():
