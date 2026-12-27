@@ -16,6 +16,5 @@ pub static CARD: CardDef = Printed::RingsOfBrighthearth
             if_then(if_you_do(), &copy_spell(Objects::TriggeredOn)),
         ])),
     ])
-    .wordings(&[Wording::of(0)
-        .joined(&[Join::Stop, Join::Stop])])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::Stop])])
     .card();
