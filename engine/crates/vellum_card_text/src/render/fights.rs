@@ -11,11 +11,13 @@ use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
 
 impl Ctx {
-    /// Records the second of two target creatures that fight ([`Ctx::fought`]).
-    pub(super) fn note_fought(&mut self, first: Objects, second: Objects) {
+    /// Records the second of two target creatures that fight ([`Ctx::fought`]), and returns
+    /// whether an earlier "choose" named it.
+    pub(super) fn note_fought(&mut self, first: Objects, second: Objects) -> bool {
         if let (Objects::Target(_), Objects::Target(n)) = (first, second) {
             self.fought = Some(n);
         }
+        matches!(second, Objects::Target(n) if self.mentioned.get(n.index()) == Some(&true))
     }
 
     /// "The player or planeswalker it's attacking", of the creature `attacker` names.
