@@ -12,10 +12,11 @@ use vellum_card::CostPart;
 use vellum_card::mana::SymbolCount;
 use vellum_kernel::UnsignedNumber;
 
-use super::{numbers, pay_life, pays_none, prompt, unanswerable};
+use super::{numbers, pay_life, pays_none, phyrexian_of, prompt, unanswerable};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaColor, ManaCost};
 use crate::combat::attack_cost;
+use crate::continuous::combat_rules::phyrexian::phyrexian_attack_possible;
 use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -46,8 +47,8 @@ impl Paid {
     }
 }
 
-/// Asks how many symbols of what `paying` costs its player pays with life, or, where only mana can
-/// pay, returns that none are, so that the caller goes on to pay the cost. `None` once it is asked:
+/// Asks how many symbols of what `paying` costs its player pays with life, under a rule or as
+/// Phyrexian symbols of a cost to attack, or, where only mana can pay, returns that none are, so that the caller goes on to pay the cost. `None` once it is asked:
 /// [`perform`] goes on then.
 #[inline]
 pub(crate) fn before<L: Layout>(
@@ -55,7 +56,9 @@ pub(crate) fn before<L: Layout>(
     t: &GameTable,
     paying: ColorForLife<L>,
 ) -> Result<Option<Paid>, Full> {
-    if super::possible(t) {
+    if super::possible(t)
+        || (matches!(paying, ColorForLife::Attacking { .. }) && phyrexian_attack_possible(t))
+    {
         ask(s, t, paying)
     } else {
         Ok(Some(Paid(None)))
@@ -70,7 +73,7 @@ fn ask<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<Option<Paid>, Full> {
     let player = payer(s, &paying);
-    let Some(color) = color(s, t, player, &paying) else {
+    let Some(color) = color(s, t, player, &paying)? else {
         return Ok(Some(Paid(None)));
     };
     let (numbers, _) = choices(s, t, player, color, paying)?;
@@ -93,17 +96,42 @@ pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
     }
 }
 
-/// The color whose symbols a rule in force lets `player` pay with life in `paying`. A rule that keeps
-/// life from being paid for a mana ability ([`life::pays_for_mana`]) keeps it from its price too.
+/// The color whose symbols `player` may pay with life in `paying`: that of a rule in force, or of
+/// the Phyrexian symbols of a cost to attack, where no rule's color is among what it owes. A rule
+/// that keeps life from being paid for a mana ability ([`life::pays_for_mana`]) keeps it from its
+/// price too.
 fn color<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     paying: &ColorForLife<L>,
-) -> Option<ManaColor> {
-    super::color(s, t, player).filter(|_| {
+) -> Result<Option<ManaColor>, Full> {
+    let rule = super::color(s, t, player).filter(|_| {
         !matches!(paying, ColorForLife::Price { .. }) || life::pays_for_mana(s, t, player)
-    })
+    });
+    if let ColorForLife::Attacking { cost } = paying
+        && phyrexian_attack_possible(t)
+        && rule.is_none_or(|color| cost.symbols_of(color) == 0)
+        && let Some((color, _)) = phyrexian_of(&attack_cost::phyrexian_owed(s, t)?)
+    {
+        return Ok(Some(color));
+    }
+    Ok(rule)
+}
+
+/// The most symbols of `color` that `player` may pay with life to attack: any number under a
+/// rule, else those that are Phyrexian.
+fn most_attacking<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    color: ManaColor,
+) -> Result<u64, Full> {
+    if super::color(s, t, player) == Some(color) {
+        return Ok(u64::MAX);
+    }
+    let phyrexian = attack_cost::phyrexian_owed(s, t)?;
+    Ok(phyrexian_of(&phyrexian).map_or(0, |(_, n)| n))
 }
 
 /// The numbers of symbols that `player` may pay with life, and the cost as a prompt shows it.
@@ -154,7 +182,15 @@ fn choices<L: Layout>(
             (found, cost)
         }
         ColorForLife::Attacking { cost } | ColorForLife::Blocking { cost, .. } => {
-            let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
+            let most = if matches!(paying, ColorForLife::Attacking { .. }) {
+                most_attacking(s, t, player, color)?
+            } else {
+                u64::MAX
+            };
+            let found = numbers(s, t, player, (color, cost), 0, &mut |n, left, life| {
+                if u64::from(n) > most {
+                    return Ok(false);
+                }
                 let paying = Paying::NOTHING.owing(life);
                 mana::payable_without_outlets(
                     s,
@@ -214,7 +250,7 @@ pub(crate) fn least_life<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<u8, Full> {
     use crate::layout::Queue as _;
-    let Some(color) = color(s, t, player, &paying) else {
+    let Some(color) = color(s, t, player, &paying)? else {
         return Ok(0);
     };
     let (numbers, _) = choices(s, t, player, color, paying)?;
@@ -234,7 +270,7 @@ pub(crate) fn decision<L: Layout>(
     paying: ColorForLife<L>,
 ) -> Result<Decision<L>, Full> {
     let player = payer(s, &paying);
-    let Some(color) = color(s, t, player, &paying) else {
+    let Some(color) = color(s, t, player, &paying)? else {
         return Ok(unanswerable(player));
     };
     let (numbers, cost) = choices(s, t, player, color, paying)?;
@@ -263,7 +299,7 @@ pub(crate) fn perform<L: Layout>(
     };
     let n = n.to_u8_saturating();
     let player = payer(s, &paying);
-    let color = color(s, t, player, &paying).expect("the rule that asked");
+    let color = color(s, t, player, &paying)?.expect("what asked");
     let paid = Paid(Some((color, n)));
     s.settle_question();
     pay_life(&mut Game::new(s, t, sink), player, n)?;

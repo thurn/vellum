@@ -25,7 +25,9 @@ use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
 
 mod added;
-pub(in crate::mana) use added::{ANY_COLOR_KINDS, add_extra, append_extra_mana, ask_any_color};
+pub(in crate::mana) use added::{
+    ANY_COLOR_KINDS, add_extra, append_extra_mana, ask_any_color, of_cost,
+};
 
 use super::KINDS;
 use super::resolved::Addition;
@@ -395,6 +397,7 @@ impl<L: Layout> ActiveChange<L> {
         let yours = matches!(
             self.change,
             ManaChange::Multiplies { .. }
+                | ManaChange::AddsChosenColor { .. }
                 | ManaChange::Adds {
                     tapped: Tapped::Your(_),
                     ..
@@ -427,7 +430,8 @@ fn active<'a, L: Layout>(
                 ..
             }
             | ManaChange::Multiplies { tapped: filter, .. }
-            | ManaChange::ReplaceIfAtLeast { tapped: filter, .. } => filter,
+            | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+            | ManaChange::AddsChosenColor { source: filter } => filter,
             ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
@@ -460,7 +464,8 @@ fn active<'a, L: Layout>(
                     ..
                 }
                 | ManaChange::Multiplies { tapped: filter, .. }
-                | ManaChange::ReplaceIfAtLeast { tapped: filter, .. } => {
+                | ManaChange::ReplaceIfAtLeast { tapped: filter, .. }
+                | ManaChange::AddsChosenColor { source: filter } => {
                     TapMatcher::Filter(filter, s.words_of(slot))
                 }
                 ManaChange::Adds {
@@ -530,6 +535,11 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                 };
                 added::record_added(&mut out, added, produced)?;
             }
+            ManaChange::AddsChosenColor { .. } => {
+                if let Some(color) = change.source.and_then(|src| super::chosen_color(s, src)) {
+                    added::record_added(&mut out, Added::Of(ManaSet::one(color)), Some(color))?;
+                }
+            }
             ManaChange::ReplaceIfAtLeast {
                 min_amount,
                 replacement,
@@ -561,24 +571,37 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
 
 /// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana
 /// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
-/// with no permanent as its source, as High Tide's does, is not among them.
+/// with no permanent as its source, as High Tide's does, is not among them. With `tapped` false
+/// the ability that resolves has no {T} in its cost, so only the changes that ask for no tap
+/// trigger ([`ManaChange::AddsChosenColor`]).
 #[cold]
 #[inline(never)]
-pub(super) fn additions<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<Addition<L>> {
+pub(super) fn additions<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    tapped: bool,
+) -> Vec<Addition<L>> {
     if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
         return Vec::new();
     }
     let controller = s.controller(slot);
     active(s, t)
-        .filter(|change| change.matches_source(s, t, slot, controller))
+        .filter(|change| {
+            (tapped || matches!(change.change, ManaChange::AddsChosenColor { .. }))
+                && change.matches_source(s, t, slot, controller)
+        })
         .filter_map(|change| {
-            let ManaChange::Adds {
-                added, produced, ..
-            } = *change.change
-            else {
-                return None;
-            };
             let source = change.source?;
+            let (added, produced) = match *change.change {
+                ManaChange::Adds {
+                    added, produced, ..
+                } => (added, produced),
+                ManaChange::AddsChosenColor { .. } => {
+                    (Added::ChosenColor, Some(super::chosen_color(s, source)?))
+                }
+                ManaChange::Multiplies { .. } | ManaChange::ReplaceIfAtLeast { .. } => return None,
+            };
             let amount = match added {
                 Added::Of(mana) => u64::from(mana.amount),
                 Added::TypeProduced => 1,

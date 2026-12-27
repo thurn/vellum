@@ -61,6 +61,14 @@ impl Ctx {
                     }
                 }
             },
+            ManaChange::AddsChosenColor { source } => {
+                let what = self
+                    .noun(source, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!(
+                    "whenever {what}'s ability causes you to add one or more mana of the chosen color, add an additional one mana of that color"
+                )
+            }
             ManaChange::ReplaceIfAtLeast {
                 tapped,
                 min_amount,

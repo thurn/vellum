@@ -65,6 +65,10 @@ const PARITY_COUNT: u8 = 2;
 /// the five colors.
 const COLORLESS: u8 = 5;
 
+/// The number of artifacts among the values of [`ChosenKind::ArtifactOrColor`], after those of
+/// the five colors.
+const ARTIFACTS: u8 = 5;
+
 /// Added to a set's bits to number a [`ChosenValue::Color`] of more than one color, which is no
 /// candidate of a question ([`ChosenKind::TwoColors`] asks one color at a time).
 const SEVERAL: u8 = 64;
@@ -93,6 +97,9 @@ pub enum ChosenValue<L: Layout = Small> {
     /// One color, one bit of the set, or colorless, the empty set, where the choice offers it
     /// ([`ChosenKind::ColorOrColorless`]).
     Color(Colors),
+    /// Artifacts, chosen instead of a color where the choice offers them
+    /// ([`ChosenKind::ArtifactOrColor`]).
+    Artifacts,
     /// A creature type, by the game's number for it, or `None` for a type no card of the game
     /// names.
     CreatureType(Option<u8>),
@@ -148,6 +155,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
     let colors = match kind {
         ChosenKind::Color | ChosenKind::TwoColors => Some(0..COLORLESS),
         ChosenKind::ColorOrColorless => Some(0..COLORLESS + 1),
+        ChosenKind::ArtifactOrColor => Some(0..ARTIFACTS + 1),
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
@@ -169,6 +177,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::Color
         | ChosenKind::TwoColors
         | ChosenKind::ColorOrColorless
+        | ChosenKind::ArtifactOrColor
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
         | ChosenKind::CardName
@@ -227,6 +236,7 @@ impl<L: Layout> ChosenValue<L> {
     pub fn kind(self) -> ChosenKind {
         match self {
             ChosenValue::Color(_) => ChosenKind::Color,
+            ChosenValue::Artifacts => ChosenKind::ArtifactOrColor,
             ChosenValue::CreatureType(_) => ChosenKind::CreatureType,
             ChosenValue::PlaneswalkerType(_) => ChosenKind::PlaneswalkerType,
             ChosenValue::Name(_) => ChosenKind::CardName,
@@ -262,6 +272,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Color
             | ChosenKind::TwoColors
             | ChosenKind::ColorOrColorless
+            | ChosenKind::ArtifactOrColor
             | ChosenKind::CreatureType
             | ChosenKind::PlaneswalkerType
             | ChosenKind::CardName
@@ -281,12 +292,16 @@ impl<L: Layout> ChosenValue<L> {
         let named = (n != ANOTHER).then_some(n);
         Some(match kind {
             ChosenKind::ColorOrColorless if n == COLORLESS => ChosenValue::Color(Colors::NONE),
-            ChosenKind::Color | ChosenKind::ColorOrColorless if n >= SEVERAL => {
+            ChosenKind::ArtifactOrColor if n == ARTIFACTS => ChosenValue::Artifacts,
+            ChosenKind::Color | ChosenKind::ColorOrColorless | ChosenKind::ArtifactOrColor
+                if n >= SEVERAL =>
+            {
                 ChosenValue::Color(Colors(n - SEVERAL))
             }
-            ChosenKind::Color | ChosenKind::ColorOrColorless | ChosenKind::TwoColors => {
-                ChosenValue::Color(*Colors::EACH.get(usize::from(n))?)
-            }
+            ChosenKind::Color
+            | ChosenKind::ColorOrColorless
+            | ChosenKind::ArtifactOrColor
+            | ChosenKind::TwoColors => ChosenValue::Color(*Colors::EACH.get(usize::from(n))?),
             ChosenKind::Word => {
                 TextWord::of_number(n)?;
                 ChosenValue::Word(n)
@@ -326,6 +341,7 @@ impl<L: Layout> ChosenValue<L> {
         let byte = |i: usize| u8::try_from(i).expect("a chosen value's number fits a byte");
         match self {
             ChosenValue::Color(Colors::NONE) => COLORLESS,
+            ChosenValue::Artifacts => ARTIFACTS,
             ChosenValue::Color(color) => {
                 (Colors::EACH.iter().position(|&c| c == color)).map_or(SEVERAL + color.0, byte)
             }
@@ -356,6 +372,7 @@ impl<L: Layout> ChosenValue<L> {
                     names.join(" and ")
                 }
             }
+            ChosenValue::Artifacts => "Artifacts".to_owned(),
             ChosenValue::CreatureType(Some(n)) => t.subtypes().subtype(n).map_or_else(
                 || "Another creature type".to_owned(),
                 |s| s.name().to_owned(),
@@ -412,6 +429,7 @@ impl<L: Layout> ChosenValue<L> {
     ) -> bool {
         match self {
             ChosenValue::Color(color) => colors.intersects(color),
+            ChosenValue::Artifacts => types.intersects(Types::ARTIFACT),
             ChosenValue::CreatureType(n) => subtypes.has_creature_type(n.unwrap_or(ANOTHER)),
             ChosenValue::PlaneswalkerType(n) => n.is_some_and(|n| subtypes.has_numbered(n)),
             ChosenValue::BasicLandType(n) => {
@@ -444,6 +462,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Word(n) => TextWord::of_number(n),
             ChosenValue::Color(_)
+            | ChosenValue::Artifacts
             | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
@@ -462,6 +481,7 @@ impl<L: Layout> ChosenValue<L> {
         match self {
             ChosenValue::Player(seat) => Some(seat),
             ChosenValue::Color(_)
+            | ChosenValue::Artifacts
             | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
@@ -479,7 +499,8 @@ impl<L: Layout> ChosenValue<L> {
     pub(crate) fn holds(self) -> bool {
         match self {
             ChosenValue::Color(color) => matches!(color.0.count_ones(), 1 | 2),
-            ChosenValue::CreatureType(_)
+            ChosenValue::Artifacts
+            | ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
@@ -497,6 +518,7 @@ impl<L: Layout> ChosenValue<L> {
     pub fn relayout<M: Layout>(self) -> ChosenValue<M> {
         match self {
             ChosenValue::Color(color) => ChosenValue::Color(color),
+            ChosenValue::Artifacts => ChosenValue::Artifacts,
             ChosenValue::CreatureType(n) => ChosenValue::CreatureType(n),
             ChosenValue::PlaneswalkerType(n) => ChosenValue::PlaneswalkerType(n),
             ChosenValue::Name(c) => ChosenValue::Name(c.map(card)),

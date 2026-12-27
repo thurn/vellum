@@ -346,6 +346,11 @@ prompt-color =
 prompt-color-or-colorless =
     .title = Choose colorless or a color
 
+# Composed: on "Choose colorless or a color"; no recording shows artifacts offered beside the
+# colors.
+prompt-artifact-or-color =
+    .title = Choose artifacts or a color
+
 # Composed: the wheel has no words or submit button (tovCPHl-gOM 44:03.17, IHPV6yRaFlk 23:04.40);
 # The creature type heading follows "Choose Color".
 prompt-creature-type =

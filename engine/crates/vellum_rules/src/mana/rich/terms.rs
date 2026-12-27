@@ -668,11 +668,16 @@ fn eval_activation<L: Layout>(
                 .any(|term| !matches!(term.amount, Amount::Fixed(_) | Amount::X)),
         toll: Toll::of(s, t, slot, a),
     };
-    let no_changes = MatchingChanges::default();
+    let untapped;
     let changes = if a.cost().does(CostAction::Tap) {
         changes
     } else {
-        &no_changes
+        untapped = if s.has_mana_changes() {
+            changes::of_cost(s, t, slot, false)?
+        } else {
+            MatchingChanges::default()
+        };
+        &untapped
     };
     for way in 0..devotion.len().max(different.len()).max(1) {
         let terms = match different.get(way) {

@@ -45,6 +45,7 @@ impl Catalog {
                 self.purpose,
                 Purpose::Color
                     | Purpose::ColorOrColorless
+                    | Purpose::ArtifactOrColor
                     | Purpose::BasicLandType
                     | Purpose::CardType
             )

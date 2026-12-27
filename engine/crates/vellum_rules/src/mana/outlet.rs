@@ -712,9 +712,9 @@ fn activate_outlet_whole<L: Layout>(
     // Read before a sacrifice moves the source (see CR 106.6).
     let restricted = super::remembered::made_by(s, t, slot, printed);
     let tapped = printed.cost().does(CostAction::Tap);
-    let has_changes = tapped && t.can(Capability::ManaChanges) && s.has_mana_changes();
+    let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let changed = if has_changes {
-        let changes = super::changes::matching(s, t, slot)?;
+        let changes = super::changes::of_cost(s, t, slot, tapped)?;
         let product = match product {
             Some(product) => product,
             None => changes.choose(s, sink, controller, amount)?,

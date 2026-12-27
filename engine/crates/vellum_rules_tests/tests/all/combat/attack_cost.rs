@@ -17,6 +17,7 @@ use vellum_kernel::format::Format;
 mod cards;
 mod own;
 mod parts;
+mod phyrexian;
 
 use cards::CARDS;
 

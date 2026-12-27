@@ -106,6 +106,20 @@ pub(super) fn tap_has_changes<L: Layout>(
                 && s.derived(slot).types.intersects(crate::card::Types::LAND)))
 }
 
+/// [`tap_has_changes`] for an ability whose cost has {T} only if `tapped`.
+pub(super) fn cost_has_changes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+    tapped: bool,
+) -> bool {
+    if tapped {
+        return tap_has_changes(s, t, slot, ability);
+    }
+    t.can(Capability::ManaChanges) && s.has_mana_changes()
+}
+
 /// Resolves the product of an ability whose original kind was already chosen.
 #[cold]
 #[inline(never)]

@@ -18,6 +18,7 @@ use super::rule_change::{
 
 mod blocked_by;
 mod named_player;
+pub(crate) mod phyrexian;
 mod reach;
 use crate::filter::Evaluate;
 use crate::fixed::Full;

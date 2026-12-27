@@ -56,6 +56,9 @@ impl Ctx {
             Protection::ColorlessOrChosenColor => {
                 "colorless or from the color of your choice".to_owned()
             }
+            Protection::ArtifactOrChosenColor => {
+                "artifacts or from the color of your choice".to_owned()
+            }
             Protection::From(Filter::Chosen(ChosenKind::CardType)) if by == SaidBy::Resolving => {
                 "the card type of your choice".to_owned()
             }

@@ -37,7 +37,11 @@ fn is_activated_beyond_mana(a: &Ability) -> bool {
 /// CR 605.1b). A replacement effect that changes the mana a permanent produces is neither (see
 /// CR 106.12b).
 pub fn is_mana(a: &Ability) -> bool {
-    a.kind() == AbilityKind::Mana || matches!(a.changes_mana(), Some(ManaChange::Adds { .. }))
+    a.kind() == AbilityKind::Mana
+        || matches!(
+            a.changes_mana(),
+            Some(ManaChange::Adds { .. } | ManaChange::AddsChosenColor { .. })
+        )
 }
 
 /// Whether `face` prints a mana ability, or has that of a basic land type (see CR 305.6).

@@ -112,6 +112,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                 replacements.push(ReferenceReplacement::Replace(min_amount, replacement));
             }
             ManaChange::Adds { .. }
+            | ManaChange::AddsChosenColor { .. }
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => {}
         }
@@ -143,6 +144,19 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     };
                     if matches {
                         record(added, produced, Some(source_slot))?;
+                    }
+                }
+                ManaChange::AddsChosenColor { source } => {
+                    let words = s.words_of(source_slot);
+                    if tapped_controller == source_controller
+                        && source.matches(s, t, slot, source_controller, &words)
+                        && let Some(color) = crate::mana::chosen_color(s, source_slot)
+                    {
+                        record(
+                            Added::Of(vellum_card::ManaSet::one(color)),
+                            Some(color),
+                            None,
+                        )?;
                     }
                 }
                 ManaChange::ReplaceIfAtLeast {

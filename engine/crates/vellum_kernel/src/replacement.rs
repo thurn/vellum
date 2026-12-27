@@ -75,6 +75,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::Word
         | ChosenKind::Parity
         | ChosenKind::ColorOrColorless
+        | ChosenKind::ArtifactOrColor
         | ChosenKind::Anchor
         | ChosenKind::Player
         | ChosenKind::Opponent

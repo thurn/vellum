@@ -9,7 +9,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{ManaType, ObjectRef, Pending, State};
-use vellum_card::{Added, ManaColor};
+use crate::table::GameTable;
+use vellum_card::{Added, ManaChange, ManaColor};
 use vellum_kernel::Number as _;
 
 use super::{MAX_CHANGE_AMOUNT, MatchingChanges};
@@ -63,6 +64,25 @@ pub(super) fn record_added<S>(
         }
     }
     Ok(())
+}
+
+/// [`super::matching`] for an ability whose cost has {T} only if `tapped`. Without it, only the
+/// changes that ask for no tap apply ([`ManaChange::AddsChosenColor`]).
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn of_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    tapped: bool,
+) -> Result<MatchingChanges<L::Slot>, Full> {
+    if tapped {
+        return super::matching(s, t, slot);
+    }
+    super::apply(s, t, slot, || {
+        super::active(s, t)
+            .filter(|active| matches!(active.change, ManaChange::AddsChosenColor { .. }))
+    })
 }
 
 /// Appends non-zero entries of `extra` and any `any_color` units onto `terms` starting at

@@ -35,6 +35,14 @@ pub enum ManaChange {
     /// Replaces the tapped ability's own product; does not multiply mana an [`Adds`](Self::Adds)
     /// change contributes.
     Multiplies { tapped: Filter, by: u8 },
+    /// "Whenever [source]'s ability causes you to add one or more mana of the chosen color, add an
+    /// additional one mana of that color", as Caged Sun says of a land: the color is the one the
+    /// change's source chose as it entered. It triggers once for each resolution of a mana
+    /// ability of a permanent the filter accepts, whether or not that ability has {T} in its
+    /// cost, and only the source's controller adds mana from it ([CR 106.12a]).
+    ///
+    /// [CR 106.12a]: https://yawgatog.com/resources/magic-rules/#R10612a
+    AddsChosenColor { source: Filter },
     /// A matching land tapped for at least `min_amount` mana produces `replacement` instead.
     ReplaceIfAtLeast {
         tapped: Filter,
@@ -85,6 +93,7 @@ impl ManaChange {
                 ..
             } => matches!(added, Added::Of(mana) if mana.colors == 1 << color.index()),
             ManaChange::Adds { produced: None, .. }
+            | ManaChange::AddsChosenColor { .. }
             | ManaChange::Multiplies { .. }
             | ManaChange::ReplaceIfAtLeast { .. } => true,
         }

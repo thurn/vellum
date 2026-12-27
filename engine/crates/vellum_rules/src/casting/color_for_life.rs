@@ -136,6 +136,46 @@ where
     payable_with_life(s, t, player, cost, beside, &mut pays)
 }
 
+/// The color and number of the Phyrexian symbols in `phyrexian`, a cost of those alone. A cost
+/// to attack has them of one color.
+pub(crate) fn phyrexian_of<N: Copy, S: SymbolCount>(
+    phyrexian: &ManaCost<N, S>,
+) -> Option<(ManaColor, u64)> {
+    (ManaColor::ALL.into_iter())
+        .map(|color| (color, phyrexian.symbols_of(color)))
+        .find(|&(_, n)| n > 0)
+}
+
+/// [`payable_so`] for a cost some of whose symbols are Phyrexian, those in `phyrexian`, which
+/// life may pay whether or not a rule says so
+/// (see [CR 107.4f](https://yawgatog.com/resources/magic-rules/#R1074f)).
+pub(crate) fn payable_phyrexian<L: Layout, N, S>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<N, S>,
+    phyrexian: ManaCost<N, S>,
+    mut pays: impl FnMut(ManaCost<N, S>, u16) -> Result<bool, Full>,
+) -> Result<bool, Full>
+where
+    N: Copy + From<u8> + AddAssign,
+    S: SymbolCount,
+{
+    let Some((color, symbols)) = phyrexian_of(&phyrexian) else {
+        return payable_so(s, t, player, cost, 0, pays);
+    };
+    for n in 0..=most(s, t, player, symbols, 0) {
+        let paid = 2 * u16::from(n);
+        let left = cost.paying_life_of(color, n);
+        if payable_so(s, t, player, left, paid.into(), |left, more| {
+            pays(left, paid.saturating_add(more))
+        })? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// [`payable_so`] for the cost of a spell or of an activated ability that isn't a mana ability
 /// ([`color_to_cast`]).
 #[inline]

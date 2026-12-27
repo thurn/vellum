@@ -75,11 +75,7 @@ fn begin_cold<L: Layout>(
 ) -> Box<Resolving<L>> {
     Box::new(Resolving {
         player,
-        additions: if tapped {
-            changes::additions(s, t, slot)
-        } else {
-            Vec::new()
-        },
+        additions: changes::additions(s, t, slot, tapped),
         before: unspent(s, player),
         made: None,
     })
@@ -197,7 +193,7 @@ pub(super) fn additions_of_kinds<L: Layout>(
     if !s.is_current(source) {
         return Ok(());
     }
-    for one in changes::additions(s, t, source.slot) {
+    for one in changes::additions(s, t, source.slot, true) {
         if (one.produced).is_some_and(|color| kinds & (1 << color.index()) != 0) {
             crate::stack::trigger::mana_ability_resolved(s, t, one.source, one.amount)?;
         }
