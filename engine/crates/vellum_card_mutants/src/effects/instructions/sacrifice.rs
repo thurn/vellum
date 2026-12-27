@@ -91,6 +91,11 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
         }
     }
     keep_up_to(effect, add);
+    keep_by_type(effect, add);
+}
+
+/// The chooser of a keep of one per card type changed.
+fn keep_by_type(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Effect::KeepByTypeSacrificeRest {
         players,
         among,
@@ -103,6 +108,26 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 Kind::EffectPlayers,
                 name,
                 Effect::KeepByTypeSacrificeRest {
+                    players,
+                    among,
+                    types,
+                    chosen_by_you,
+                },
+            );
+        }
+    }
+    if let Effect::KeepByTypeDestroyRest {
+        players,
+        among,
+        types,
+        chosen_by_you,
+    } = effect
+    {
+        for (name, players) in chooser(players) {
+            add(
+                Kind::EffectPlayers,
+                name,
+                Effect::KeepByTypeDestroyRest {
                     players,
                     among,
                     types,

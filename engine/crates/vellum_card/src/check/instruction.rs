@@ -547,6 +547,7 @@ impl Scope<'_> {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
@@ -672,6 +673,7 @@ impl Scope<'_> {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
             | Effect::MutualDamage { .. }

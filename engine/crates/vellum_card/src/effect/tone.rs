@@ -121,6 +121,10 @@ impl Effect {
             | Effect::DealDamageUnpreventable { to, .. } => {
                 tone_if(is_target_recipient(to, target), TargetTone::Harmful)
             }
+            Effect::DealDamageToPlayerOrPlaneswalker { player, .. } => tone_if(
+                is_target_recipient(Recipients::Players(player), target),
+                TargetTone::Harmful,
+            ),
             Effect::DealDamageSplit { parts, .. } => {
                 let mut i = 0;
                 while i < parts.len() {
@@ -471,6 +475,7 @@ impl Effect {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseRandomUpTo { .. }
             | Effect::ChooseFor(_)

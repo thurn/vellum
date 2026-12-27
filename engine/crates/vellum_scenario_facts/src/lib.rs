@@ -782,7 +782,6 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
             }
         }
         Effect::OnStack(StackEffect::ChangeTargets { how, .. }) => out.change = Some(variant(&how)),
-        Effect::KeepByTypeSacrificeRest { types, .. } => out.keep_categories = Some(types.len()),
         Effect::MayCast { face, .. } if face != vellum_card::CastFace::Up => {
             out.cast_face = Some(variant(&face));
         }

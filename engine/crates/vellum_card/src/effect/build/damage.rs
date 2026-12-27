@@ -75,6 +75,15 @@ pub const fn damage_to_themselves(objects: Objects) -> Effect {
     Effect::DealDamageToThemselves(objects)
 }
 
+/// [`Effect::DealDamageToPlayerOrPlaneswalker`]: "this deals [amount] damage to [player] or a
+/// planeswalker that player controls". Curse of the Pierced Heart.
+pub const fn deal_damage_to_player_or_planeswalker(player: Players, amount: u8) -> Effect {
+    Effect::DealDamageToPlayerOrPlaneswalker {
+        player,
+        amount: Amount::Fixed(amount),
+    }
+}
+
 /// [`Effect::DamageTargetAndCreatures`]: deal `primary` damage to target player or planeswalker
 /// and `others` damage to each creature that player or that planeswalker's controller controls,
 /// simultaneously.

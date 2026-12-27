@@ -511,6 +511,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepUpToSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
+        | Effect::KeepByTypeDestroyRest { .. }
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseRandomUpTo { .. }
         | Effect::ChooseFor(_)
@@ -569,6 +570,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Throw(_)
         | Effect::DealDamageSplit { .. }
         | Effect::DamageTargetAndCreatures { .. }
+        | Effect::DealDamageToPlayerOrPlaneswalker { .. }
         | Effect::DealDamageFromExcess { .. }
         | Effect::DealDamageFrom { .. }
         | Effect::DealDamageToThemselves(_)

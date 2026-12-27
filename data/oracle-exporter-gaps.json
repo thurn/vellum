@@ -10843,5 +10843,17 @@
     "scenario": "generated 22: cast from hand with one creature among the top six cards",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divine Reckoning",
+    "scenario": "generated 7: cast with options 1 from the graveyard with several permanents of the same type",
+    "gap": "casting a spell for its own flashback cost: XMage reports a missing target definition"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of the Pierced Heart",
+    "scenario": "the Curse's controller may damage the enchanted player's planeswalker",
+    "gap": "XMage first asks whether to redirect the damage to a planeswalker, a yes or no question the script never answers"
   }
 ]

@@ -17,7 +17,7 @@ use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Queue};
+use crate::layout::Layout;
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
 use crate::state::{AttackTarget, CounterKind, ObjectRef, State};
@@ -27,6 +27,7 @@ use crate::{continuous::rule_change, replacement};
 mod as_counters;
 mod by_color;
 mod dealer;
+mod divided;
 pub(crate) mod excess;
 pub(crate) mod excess_in_combat;
 pub(crate) mod excess_this_turn;
@@ -37,6 +38,7 @@ mod life_floor;
 pub(crate) mod loyalty_lost;
 mod one_gain;
 mod one_loyalty;
+pub(crate) mod or_planeswalker;
 mod records;
 mod shared_shield;
 pub(crate) mod shields;
@@ -46,6 +48,7 @@ use as_counters::deals_counters;
 pub(crate) use as_counters::{
     keep as keep_counters, put_kept as put_kept_counters, source_controller,
 };
+use divided::divided;
 pub(crate) use gathered::{Gathered, deal_replaced};
 pub(crate) use in_combat::dealt_in_combat;
 use life_floor::LifeLoss;
@@ -693,6 +696,18 @@ pub(crate) fn instruction<L: Layout>(
         (players, among) = (Some(targeted), Some(dealt_to));
     }
     let amount = run.scene().amount(amount)?;
+    deal_to(run, players, among, permanents, amount)
+}
+
+/// [`instruction`] once what is dealt `amount` damage is settled: `players`, and the permanents
+/// found `among` or else those `permanents` names.
+fn deal_to<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Option<PlayerSet>,
+    among: Option<Bitboard<L::Slot>>,
+    permanents: Option<Objects>,
+    amount: L::Count,
+) -> Result<Outcome<L>, Full> {
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
@@ -777,79 +792,4 @@ fn parts<L: Layout>(
             (Some(run.scene().players_who(players, condition)?), None)
         }
     })
-}
-
-/// Deals the announced shares. The share at an illegal target's place is lost (see [CR 608.2b]):
-/// "Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which
-/// they're illegal." See [CR 601.2d]: "Each of these targets must receive at least one of whatever
-/// is being divided." A forced share is one point if several recipients remain, else the remainder.
-///
-/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-/// [CR 601.2d]: https://yawgatog.com/resources/magic-rules/#R6012d
-#[cold]
-#[inline(never)]
-fn divided<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    spec: vellum_card::SpecIx,
-    total: vellum_card::DividedTotal,
-) -> Result<Outcome<L>, Full> {
-    let Some(source) = run.resolution().needed_source() else {
-        return Ok(Outcome::NOTHING);
-    };
-    let mut remaining = match total {
-        vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
-        vellum_card::DividedTotal::X => run.resolution().entry.x,
-        vellum_card::DividedTotal::Of(_) => {
-            let resolution = run.resolution();
-            crate::casting::announced_total(&resolution.entry, &resolution.damage_shares, spec)
-        }
-    };
-    let allocated = {
-        let resolution = run.resolution();
-        let legal = &run.scene().registers.legal;
-        let mut allocated: L::Queue<_, { crate::state::TARGETS }> = Default::default();
-        let mut targets = crate::state::placed(resolution.entry.targets.as_slice())
-            .filter(|&(_, target)| target.spec() == spec)
-            .peekable();
-        while let Some((place, target)) = targets.next() {
-            let announced = resolution.damage_shares.get(place);
-            let share = if targets.peek().is_none() {
-                remaining
-            } else {
-                announced.max(L::Count::ONE)
-            };
-            remaining -= share;
-            if legal.contains(place) {
-                allocated.push_bounded((target, share));
-            }
-        }
-        allocated
-    };
-    let mut damaged = Bitboard::EMPTY;
-    let mut dealt = 0_u32;
-    let mut gain = OneGain::new(run.game());
-    let mut excess = excess::Excess::new(run.game().table);
-    let mut to_players = PlayerSet::NOBODY;
-    for &(target, share) in allocated.as_slice() {
-        let to = if let Some(player) = target.as_player() {
-            Recipient::Player(player)
-        } else {
-            let object = target.as_object().expect("a permanent target");
-            Recipient::Permanent(object)
-        };
-        let game = run.game();
-        let lethal = gain.lethal(&excess, game, source, to);
-        let (damage, to) = gain.deal(game, source, to, share)?;
-        note_player::<L>(&mut to_players, damage, to);
-        excess.note(lethal, damage, to)?;
-        note_hit::<L>(&mut damaged, damage, to);
-        dealt = dealt
-            .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
-            .ok_or(Full::here())?;
-    }
-    gain.note_parted(&mut damaged, &mut to_players);
-    gain.gain(run.game(), &mut excess)?;
-    excess.keep(run);
-    run.dealt_to_players(to_players);
-    Outcome::of(damaged, dealt)
 }

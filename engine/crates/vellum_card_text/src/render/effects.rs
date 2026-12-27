@@ -268,10 +268,29 @@ impl Ctx {
                 types,
                 chosen_by_you,
             } => {
+                let choose = self.keep_by_type(players, among, types);
+                let sacrifice = if players == Players::You {
+                    "sacrifice"
+                } else {
+                    "sacrifices"
+                };
+                let mut clauses = vec![format!("{choose}, then {sacrifice} the rest")];
+                if chosen_by_you {
+                    clauses.push(YOU_CHOOSE.to_string());
+                }
+                clauses
+            }
+            Effect::KeepByTypeDestroyRest {
+                players,
+                among,
+                types,
+                chosen_by_you,
+            } => {
                 let mut clauses = vec![self.keep_by_type(players, among, types)];
                 if chosen_by_you {
                     clauses.push(YOU_CHOOSE.to_string());
                 }
+                clauses.push("destroy the rest".to_owned());
                 clauses
             }
             Effect::ReturnToHand(objects) => self.return_to_hand(objects),
@@ -686,6 +705,14 @@ impl Ctx {
             } => self.untap_up_to(player, count, permanents),
             Effect::DealDamage { to, amount } => self.damage_this_way(to, amount),
             Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
+            Effect::DealDamageToPlayerOrPlaneswalker { player, amount } => {
+                let mut clauses =
+                    self.deal_damage(crate::effect::Recipients::Players(player), amount);
+                if let Some(last) = clauses.last_mut() {
+                    last.push_str(" or a planeswalker that player controls");
+                }
+                clauses
+            }
             Effect::DealDamageUnpreventable { to, amount } => {
                 self.deal_unpreventable_damage(to, amount)
             }

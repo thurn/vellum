@@ -232,7 +232,10 @@ pub(super) fn mode_targets(ability: &Ability) -> Vec<Vec<TargetFacts>> {
 
 /// How many permanents each player keeps under a [`ChoiceEffect::ChooseByTypeSacrificeRest`].
 pub(crate) fn kept(effect: &Effect, out: &mut Instruction) {
-    if let Effect::Choice(ChoiceEffect::ChooseByTypeSacrificeRest { types, .. }) = effect {
+    if let Effect::Choice(ChoiceEffect::ChooseByTypeSacrificeRest { types, .. })
+    | Effect::KeepByTypeSacrificeRest { types, .. }
+    | Effect::KeepByTypeDestroyRest { types, .. } = effect
+    {
         out.keep_categories = Some(types.len());
     }
 }

@@ -201,6 +201,7 @@ impl Effect {
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepUpToSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
+            | Effect::KeepByTypeDestroyRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
             | Effect::Choice(_)
@@ -334,6 +335,7 @@ impl Effect {
             | Effect::ExchangeControl(..)
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. }
+            | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageFromExcess { .. } | Effect::DealDamageFrom { .. } | Effect::Fight(..) | Effect::MutualDamage { .. } | Effect::DealDamageToThemselves(_)
             | Effect::Attach { .. }
             | Effect::EquipPlaneswalker(_)

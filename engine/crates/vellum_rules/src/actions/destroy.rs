@@ -131,6 +131,15 @@ pub(crate) fn instruction<L: Layout>(
     regeneration: Regeneration,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects);
+    destroy_these(run, permanents, regeneration)
+}
+
+/// [`instruction`] of permanents an instruction has already settled on.
+pub(crate) fn destroy_these<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Permanents<L>,
+    regeneration: Regeneration,
+) -> Result<Outcome<L>, Full> {
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
