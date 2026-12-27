@@ -148,14 +148,15 @@ def sources() -> list[dict[str, object]]:
     return [json.loads(line) for line in done.stdout.splitlines() if line.strip()]
 
 
-def card_names() -> dict[str, str | None]:
-    """Each card file's path from the repository's root, with its card's store name."""
+def card_names(files: Iterable[Path] | None = None) -> dict[str, str | None]:
+    """The given card files' store names by path, or every card file when listing."""
     from .. import card_files, card_store
 
+    files = card_files.files() if files is None else files
     with card_store.Store(card_store.STORE) as store:
         return {
             path.relative_to(paths.REPO).as_posix(): card_files.name_of(path, store)
-            for path in card_files.files()
+            for path in files
         }
 
 
@@ -251,13 +252,23 @@ def card_scenarios_run(
     """Runs `vellum_scenario check` for `checks`, streaming each completed card's result through
     `emit` (defaulting to `report`) as soon as it prints so a hung or preempted batch keeps the
     verdicts of every card that already finished."""
-    from .. import provisional
+    from .. import card_files, provisional
 
-    wanted = [c for c in checks if c.startswith(f"{FAMILY}:")]
+    prefix = f"{FAMILY}:"
+    wanted = [c for c in checks if c.startswith(prefix)]
     if not wanted:
         return []
-    names = card_names()
-    files = {check_name(paths.REPO / rel): paths.REPO / rel for rel in names}
+    # A tip batch may contain only a few cards. Resolve those files using the same
+    # store lookup as the listing so each batch avoids walking the whole registry.
+    files: dict[str, Path] = {}
+    for check in wanted:
+        rel = f"engine/cards/{check.removeprefix(prefix)}.rs"
+        if card_files.FILE.fullmatch(rel):
+            path = paths.REPO / rel
+            if path.is_file():
+                files[check] = path
+
+    names = card_names(files.values()) if files else {}
     named = {check_name(paths.REPO / rel): name for rel, name in names.items()}
     unproven = {
         c

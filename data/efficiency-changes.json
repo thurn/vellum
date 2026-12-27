@@ -1,5 +1,10 @@
 [
   {
+    "label": "Card-scenario batches resolve only requested card files in the store, so each release train batch avoids reading the full card registry.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Queued instruction counts keep the cloud pack's engine build across checkouts and build all benchmark binaries in one Cargo invocation.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

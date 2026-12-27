@@ -5,7 +5,7 @@ import json
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path, PurePosixPath
 
 import pytest
@@ -718,7 +718,7 @@ def test_card_scenarios_streams_results_before_subprocess_exits(
     fake_bin.write_text(
         f"#!{sys.executable}\n"
         "import json, sys\n"
-        "sys.stdin.read()\n"
+        'assert sys.stdin.read().splitlines() == ["Lightning Bolt", "Bolt Bend"]\n'
         'print(json.dumps({"card": "Lightning Bolt", "outcome": "pass", "failures": [], "unproven": []}), flush=True)\n'
         "sys.exit(137)\n",
         encoding="utf-8",
@@ -727,11 +727,12 @@ def test_card_scenarios_streams_results_before_subprocess_exits(
     results_file = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results_file))
     monkeypatch.setattr(card_scenarios, "binary", lambda: fake_bin)
-    monkeypatch.setattr(
-        card_scenarios,
-        "card_names",
-        lambda: {BOLT: "Lightning Bolt", BEND: "Bolt Bend"},
-    )
+
+    def named(files: Iterable[Path]) -> dict[str, str]:
+        assert list(files) == [paths.REPO / BOLT, paths.REPO / BEND]
+        return {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
+
+    monkeypatch.setattr(card_scenarios, "card_names", named)
     checks = [
         "card-scenarios:cards_1993/lea/lightning_bolt",
         "card-scenarios:cards_2019_h1/war/bolt_bend",
@@ -764,11 +765,28 @@ def test_card_scenarios_reads_results_that_follow_many_errors(
     fake_bin.chmod(0o755)
     monkeypatch.setenv("IGNITE_RESULTS", str(tmp_path / "results.jsonl"))
     monkeypatch.setattr(card_scenarios, "binary", lambda: fake_bin)
-    monkeypatch.setattr(card_scenarios, "card_names", lambda: {BOLT: "Lightning Bolt"})
+    monkeypatch.setattr(
+        card_scenarios, "card_names", lambda _: {BOLT: "Lightning Bolt"}
+    )
     check = "card-scenarios:cards_1993/lea/lightning_bolt"
     out = card_scenarios.card_scenarios_run([check])
     assert [(r.check, r.outcome) for r in out] == [(check, "pass")]
     assert "thread panicked" in capfd.readouterr().err
+
+
+def test_card_scenarios_reports_missing_files_without_opening_the_store(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected() -> Path:
+        pytest.fail("no card was requested")
+
+    monkeypatch.setattr(card_scenarios, "binary", unexpected)
+    monkeypatch.setattr(card_scenarios, "card_names", unexpected)
+    checks = ["card-scenarios:cards_1993/lea/absent", "card-scenarios:../a/b"]
+    got = card_scenarios.card_scenarios_run(checks, emit=lambda _: None)
+    assert [(result.check, result.outcome) for result in got] == [
+        (check, "fail") for check in checks
+    ]
 
 
 def test_both_sides_clippy_share_their_units() -> None:
