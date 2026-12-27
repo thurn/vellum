@@ -17,6 +17,25 @@ pub(super) fn opponents_own(noun: &mut Noun) {
 }
 
 impl Ctx {
+    /// Adds what `players` did this turn to `noun`, if they are named by that, as "target player
+    /// who lost life this turn" is. False for players named another way.
+    pub(super) fn add_this_turn(&mut self, noun: &mut Noun, players: Players, kind: Kind) -> bool {
+        match players {
+            Players::DealtCombatDamageByThisThisTurn => {
+                let who = if kind == Kind::Player {
+                    "who"
+                } else {
+                    "whose controller"
+                };
+                let this = self.this_word();
+                noun.suffix(format!("{who} was dealt combat damage by {this} this turn"));
+            }
+            Players::LostLifeThisTurn => noun.suffix("who lost life this turn".to_owned()),
+            _ => return false,
+        }
+        true
+    }
+
     /// The creatures matching a filter, including when it names no card type.
     pub(in crate::render) fn creatures_matching(&mut self, filter: Filter) -> String {
         let kind = Kind::Permanent;

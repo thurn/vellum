@@ -628,19 +628,7 @@ impl Ctx {
     /// Adds whose `filter` is to `noun`: the zone's owner for a card, the controller for a
     /// permanent, a spell or an ability, and "opponent" for a player.
     fn add_whose(&mut self, noun: &mut Noun, players: Players, kind: Kind) {
-        if players == Players::DealtCombatDamageByThisThisTurn {
-            let this = self.this_word();
-            if kind == Kind::Player {
-                noun.suffix(format!("who was dealt combat damage by {this} this turn"));
-            } else {
-                noun.suffix(format!(
-                    "whose controller was dealt combat damage by {this} this turn"
-                ));
-            }
-            return;
-        }
-        if players == Players::LostLifeThisTurn {
-            noun.suffix("who lost life this turn".to_owned());
+        if self.add_this_turn(noun, players, kind) {
             return;
         }
         match kind {
