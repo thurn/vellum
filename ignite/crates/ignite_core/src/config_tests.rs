@@ -203,7 +203,7 @@ fn the_repository_runs_four_hour_release_trains_beside_the_candidate_settings() 
     assert!(!train.switch_off_unattributed);
     assert!(!config.land.recheck_builds);
     assert!(crate::tipround::shared::Policy::from_config(&config).full_train);
-    assert!(train.repair_after_verdicts);
+    assert!(!train.repair_after_verdicts);
     assert_eq!(train.repair_silent_minutes, 15);
     assert!(config.rules.auto_freeze);
     assert!((config.rules.freeze_after_hours - 24.0).abs() < f64::EPSILON);

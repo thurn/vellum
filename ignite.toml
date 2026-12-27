@@ -519,14 +519,10 @@ switch_off_unattributed = false
 # Neither a time budget nor a deadline may move checks past promotion.
 verify_minutes = 0
 deadline_minutes = 0
-# A generation reports a verdict for every obligation before the train enters repairing, so one
-# repair fixes every failure of the generation. Its repair ticket is still filed at the first
-# failure, and later failures join it, so its worker starts while verification continues; only the
-# repair's landing waits. Train 3's first generation went to
-# repairing 35 minutes after its first Rust failure, with 4,183 of 4,191 Rust checks never run, and
-# two more Rust failures then cost a repair and a full re-verification each. A failed build check
-# is still repaired at once. Off, the first failure starts the repair.
-repair_after_verdicts = true
+# A pending repair changes shared client layout. Running the remaining interface
+# checks on the old layout would mean running them twice. Accept the repair early
+# and restore grouped repairs once it lands. Full validation still gates promotion.
+repair_after_verdicts = false
 # A machine that stops reporting cannot give back the repair it holds, and the train waits for that
 # repair. After this many minutes without a heartbeat the hub offers the repair to another machine
 # or the cloud, if one can take it; a machine's other tickets wait two hours. At 8:05 AM Pacific on
