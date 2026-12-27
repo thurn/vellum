@@ -961,10 +961,24 @@ cpu_minutes = 0.35
 # Listing the two check names does not open the inspector or recorder.
 list_needs = ["python-env"]
 list_inputs = [
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
   "tools/src/vellum_tools/ignite/client.py",
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/ignite/client_validation.py",
   "tools/src/vellum_tools/client/pack.py",
+]
+# In the landing gate, card-only additions that touch neither the corpus nor
+# conventions, fixtures, client crates or engine crates skip the full corpus run.
+# Candidate and tip verification omit IGNITE_GATE_PATHS and keep both checks.
+gate_list_paths = [
+  "client/**",
+  "data/card-store.tsv",
+  "data/client/**",
+  "data/set-groups.json",
+  "docs/sample-decks/**",
+  "engine/cards/**",
+  "engine/crates/**",
 ]
 # The source adapter checks card and fixture references without compiling, and the corpus check
 # leaves that to it.

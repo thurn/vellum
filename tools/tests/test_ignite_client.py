@@ -798,6 +798,74 @@ def test_tuning_inputs_cover_the_inspector_readers() -> None:
     assert {"data/client/profiles/**", "data/client/effects/**"} <= set(tuning.inputs)
 
 
+def test_card_only_additions_skip_corpus_validation_in_gate(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """In the landing gate, card-only additions that do not touch corpus, fixtures,
+    conventions, or client crates skip `client-validation:corpus`, while candidate
+    and tip verification (with `IGNITE_GATE_PATHS` unset) keep both checks."""
+    data = tmp_path / "data/client"
+    conventions = data / "conventions"
+    conventions.mkdir(parents=True)
+    (data / "corpus.txt").write_text("damping-sphere/cast\n", encoding="utf-8")
+    (conventions / "settled.json").write_text(
+        json.dumps({"entries": {"Rule": {"recording": "conv-card/shown"}}}),
+        encoding="utf-8",
+    )
+    card_dir = tmp_path / "engine/cards/cards_2025/tdm"
+    card_dir.mkdir(parents=True)
+    (card_dir / "new_card.rs").write_text("//! New Card\n", encoding="utf-8")
+    (card_dir / "dandan.rs").write_text("//! Dandân\n", encoding="utf-8")
+
+    monkeypatch.setattr(client_validation.repo_paths, "REPO", tmp_path)
+    monkeypatch.setattr(client_validation.paths, "DATA", data)
+    monkeypatch.delenv("IGNITE_GATE_PATHS", raising=False)
+
+    # Candidate and tip verification list both checks with full inputs.
+    full = [c.check for c in client_validation.checks()]
+    assert full == ["client-validation:tuning", "client-validation:corpus"]
+
+    def gate_names(edited: list[str]) -> list[str]:
+        monkeypatch.setenv("IGNITE_GATE_PATHS", json.dumps(edited))
+        return [c.check for c in client_validation.checks()]
+
+    assert gate_names([]) == []
+    assert gate_names(["data/card-store.tsv"]) == []
+    assert (
+        gate_names(["data/card-store.tsv", "engine/cards/cards_2025/tdm/new_card.rs"])
+        == []
+    )
+    assert gate_names(["data/client/card.json"]) == ["client-validation:tuning"]
+    assert gate_names(
+        ["data/card-store.tsv", "engine/cards/cards_2018/dom/damping_sphere.rs"]
+    ) == ["client-validation:corpus"]
+    assert gate_names(
+        ["data/card-store.tsv", "engine/cards/cards_2025/tdm/conv_card.rs"]
+    ) == ["client-validation:corpus"]
+    assert gate_names(
+        ["data/card-store.tsv", "engine/cards/cards_2025/tdm/dandan.rs"]
+    ) == ["client-validation:corpus"]
+    assert gate_names(["data/client/corpus.txt"]) == ["client-validation:corpus"]
+    assert gate_names(["data/client/fixtures.json"]) == ["client-validation:corpus"]
+    assert gate_names(["data/client/conventions/settled.json"]) == [
+        "client-validation:corpus"
+    ]
+    assert gate_names(["client/crates/vellum_record/src/recorder.rs"]) == [
+        "client-validation:corpus"
+    ]
+    assert gate_names(["engine/crates/vellum_rules/src/lib.rs"]) == [
+        "client-validation:corpus"
+    ]
+    assert gate_names(["client/crates/kit_base/src/data/tuning.rs"]) == [
+        "client-validation:tuning",
+        "client-validation:corpus",
+    ]
+    monkeypatch.setenv("IGNITE_GATE_PATHS", "{}")
+    with pytest.raises(ValueError, match="JSON array of strings"):
+        client_validation.checks()
+
+
 def test_validation_and_landing_replay_reuse_unchanged_results(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 from .. import paths as repo_paths
@@ -52,13 +54,121 @@ CORPUS_INPUTS: list[str] = [
         if path not in ("engine/crates/**", "client/crates/vellum_record/**")
     ),
 ]
+# Code paths that can affect `client data` even when no tuning JSON changed.
+TUNING_CODE_INPUTS: tuple[str, ...] = (
+    "client/crates/kit_base/**",
+    "client/crates/vellum_inspect/**",
+    "tools/src/vellum_tools/ignite/client_validation.py",
+    "tools/src/vellum_tools/ignite/client.py",
+)
+# Card-store edits alone do not change the manifest of cards already in the corpus.
+CARD_STORE_PATH = "data/card-store.tsv"
+CARD_FILE_PATTERN = "engine/cards/*/*/*.rs"
+NON_CARD_FILES: frozenset[str] = frozenset({"lib.rs", "build.rs"})
 
 
-def checks() -> list[Listed]:
-    return [
+def _matches(path: str, patterns: Sequence[str]) -> bool:
+    return any(Path(path).full_match(pattern) for pattern in patterns)
+
+
+def corpus_slugs(data_dir: Path) -> set[str]:
+    """Card slugs named in `corpus.txt` or `conventions/*.json`."""
+    slugs: set[str] = set()
+    corpus_file = data_dir / "corpus.txt"
+    if corpus_file.exists():
+        for line in corpus_file.read_text(encoding="utf-8").splitlines():
+            slug, slash, _ = line.partition("/")
+            if slash and slug:
+                slugs.add(slug)
+    conventions = data_dir / "conventions"
+    if conventions.is_dir():
+        for file in conventions.glob("*.json"):
+            data = json.loads(file.read_text(encoding="utf-8"))
+            for entry in data.get("entries", {}).values():
+                recording = entry.get("recording", "")
+                slug, slash, _ = recording.partition("/")
+                if slash and slug:
+                    slugs.add(slug)
+    return slugs
+
+
+def _card_affects_corpus(repo: Path, path: str, slugs: set[str]) -> bool:
+    if not Path(path).full_match(CARD_FILE_PATTERN):
+        return False
+    file_path = Path(path)
+    if file_path.name in NON_CARD_FILES:
+        return True
+    if file_path.stem.replace("_", "-") in slugs:
+        return True
+    # A few accented cards drop non-ASCII vowels in corpus slugs (e.g. `dandan.rs` -> `dandn`).
+    full_path = repo / file_path
+    if full_path.exists():
+        with full_path.open(encoding="utf-8", errors="replace") as handle:
+            if not handle.readline().isascii():
+                return True
+    return False
+
+
+def _is_non_corpus_card_file(repo: Path, path: str, slugs: set[str]) -> bool:
+    file_path = Path(path)
+    return (
+        file_path.full_match(CARD_FILE_PATTERN)
+        and file_path.name not in NON_CARD_FILES
+        and not _card_affects_corpus(repo, path, slugs)
+    )
+
+
+def _gate_paths() -> list[str] | None:
+    raw = os.environ.get("IGNITE_GATE_PATHS")
+    if raw is None:
+        return None
+    parsed = json.loads(raw)
+    if not isinstance(parsed, list) or not all(isinstance(p, str) for p in parsed):
+        raise ValueError("IGNITE_GATE_PATHS must be a JSON array of strings")
+    return parsed
+
+
+def checks(
+    edited: Sequence[str] | None = None,
+    *,
+    repo: Path | None = None,
+    data_dir: Path | None = None,
+) -> list[Listed]:
+    """List validation checks.
+
+    When `IGNITE_GATE_PATHS` is unset (candidate and tip verification), return both
+    checks with their full inputs. In the landing gate, skip `corpus` for card-only
+    additions that edit only `data/card-store.tsv` and cards not named by the corpus
+    or conventions, and skip `tuning` when no tuning input changed.
+    """
+    all_checks = [
         Listed(f"{FAMILY}:tuning", TUNING_INPUTS, digest="tuning-inputs"),
         Listed(f"{FAMILY}:corpus", CORPUS_INPUTS, digest="corpus-inputs"),
     ]
+    paths_edited = _gate_paths() if edited is None else list(edited)
+    if paths_edited is None:
+        return all_checks
+    if not paths_edited:
+        return []
+    root = repo_paths.REPO if repo is None else repo
+    data = paths.DATA if data_dir is None else data_dir
+    slugs = corpus_slugs(data)
+    include_tuning = any(
+        _matches(p, TUNING_INPUTS) or _matches(p, TUNING_CODE_INPUTS)
+        for p in paths_edited
+    )
+    include_corpus = any(
+        p != CARD_STORE_PATH
+        and not _matches(p, TUNING_INPUTS)
+        and not _is_non_corpus_card_file(root, p, slugs)
+        for p in paths_edited
+    )
+    selected: list[Listed] = []
+    if include_tuning:
+        selected.append(all_checks[0])
+    if include_corpus:
+        selected.append(all_checks[1])
+    return selected
 
 
 def tuning_problems(debug: Path) -> list[str]:

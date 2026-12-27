@@ -430,7 +430,9 @@ def test_narrow_changes_leave_client_validation_out_of_the_gate() -> None:
     ):
         assert read_by(path, corpus.inputs), path
     assert read_by("data/client/card.json", tuning.inputs)
-    assert "gate_list_paths" not in family  # every listing names both checks
+    assert "gate_list_paths" in family
+    assert "data/card-store.tsv" in family["gate_list_paths"]
+    assert "engine/cards/**" in family["gate_list_paths"]
 
 
 def test_every_crate_input_names_a_workspace_package() -> None:

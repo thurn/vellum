@@ -4505,5 +4505,10 @@
     "label": "Ignite's Clippy check keeps its incremental caches on macOS and Linux. In a 4-core cloud container, Clippy after a one-line edit to `ignite_core` took 65 CPU-seconds with them and 171 without.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `client-validation` family now sets `gate_list_paths` and filters `IGNITE_GATE_PATHS` in the landing gate so card-only additions editing `data/card-store.tsv` and cards not named by `data/client/corpus.txt` or `data/client/conventions/` skip full corpus validation runs. Candidate and tip verification omit `IGNITE_GATE_PATHS` and keep full coverage.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
