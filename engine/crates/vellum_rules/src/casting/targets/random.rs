@@ -1,8 +1,7 @@
 //! Targets drawn at random, uniformly from those that may be chosen: "chosen at random", and
 //! "reselect the targets at random".
 //!
-//! Implements: none. The parent module owns the rules on choosing targets, and the stack's
-//! retargeting module the rule on changing them (see CR 115.7).
+//! Implements: none. The parent module owns the rules on choosing targets (see CR 115.1).
 
 use super::{TargetSet, target_options};
 use crate::decision::Opt;
