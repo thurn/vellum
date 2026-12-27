@@ -248,6 +248,8 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::ChooseElse`]: the first pick, and the second only if the first took nothing
 ///   ([`put::choose_else`]).
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
+/// - [`Taken::RevealAllMatching`]: reveal all the cards, and every card the filter accepts
+///   moves where it names, with nothing asked.
 /// - [`Taken::OneOfEach`]: reveal all the cards, then an optional pick for each kind named, and
 ///   the cards picked move together ([`put::choose_each`]).
 /// - [`Taken::OneOfEachLooked`]: the same picks, revealing only each card picked.
@@ -347,6 +349,13 @@ pub fn dig<L: Layout>(
             let picks = (first, otherwise);
             taken = put::choose_else(run, player, looked, rest_place, picks, may_enter)?;
         }
+        // See CR 701.20a: "To reveal a card, show that card to all players for a brief time."
+        // Every match moves, so there is nothing to ask.
+        Taken::RevealAllMatching { filter, to } => {
+            revealed::reveal_dig(run.resolving().0, owner, looked)?;
+            taken = run.scene().passing(looked, filter);
+            put::put_to(run.resolving().0, owner, taken, to)?;
+        }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
@@ -404,7 +413,10 @@ pub fn dig<L: Layout>(
     let mut left = looked & game.state.in_zone(Zone::Library);
     // "All cards revealed this way that weren't put onto the battlefield" has a card picked
     // that couldn't enter; every other look leaves what was picked out of "the rest".
-    if !matches!(take, Taken::ChooseRevealed(_) | Taken::OneOfEach(..)) {
+    if !matches!(
+        take,
+        Taken::ChooseRevealed(_) | Taken::RevealAllMatching { .. } | Taken::OneOfEach(..)
+    ) {
         left &= !taken;
     }
     if top_count > 0 && !left.is_empty() {

@@ -448,6 +448,10 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         // One of the two picks takes a card; only the second names the hand.
         // A revealed card is cast or goes to the hand.
         Taken::MayTakeRevealed(_)
+        | Taken::RevealAllMatching {
+            to: PutTo::Hand { .. },
+            ..
+        }
         | Taken::ChooseElse(..)
         | Taken::OneOfEachLooked(_)
         | Taken::RevealMayCastBelowOrHand(_) => 1,
@@ -472,6 +476,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::MayCastFree
         | Taken::ExileThenShare { .. }
         | Taken::RevealMayCastFreeAtMost(_)
+        | Taken::RevealAllMatching { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseAmount(..)

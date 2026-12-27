@@ -9607,5 +9607,13 @@
       "player",
       "you"
     ]
+  },
+  "Depala, Pilot Exemplar": {
+    "reason": "wording",
+    "note": "The renderer says \"creature Vehicles you control get +1/+1\", which is the same as each Vehicle you control getting +1/+1 as long as it is a creature.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
   }
 }

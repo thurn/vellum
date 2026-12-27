@@ -3,6 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
+use crate::effect::Recipients;
 use crate::effect::{Amount, Effect, LibraryPosition, Objects, Players};
 use crate::filter::Filter;
 
@@ -128,6 +129,35 @@ impl Ctx {
         clauses.push(
             "put the revealed cards on the bottom of your library in a random order".to_owned(),
         );
+        Some(clauses)
+    }
+
+    /// "Reveal cards from the top of your library until you reveal an artifact card. ... Madcap
+    /// Experiment deals damage to you equal to the number of cards revealed this way": the
+    /// damage after a reveal-until that moves the cards counts every card revealed.
+    pub(super) fn revealed_until_then_damage(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::RevealUntil {
+                player: Players::You,
+                then: Some(_),
+                ..
+            },
+            Effect::DealDamage {
+                to: Recipients::Players(Players::You),
+                amount: Amount::ThatMany,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(reveal);
+        clauses.push(format!(
+            "{} deals damage to you equal to the number of cards revealed this way",
+            self.this_word()
+        ));
         Some(clauses)
     }
 

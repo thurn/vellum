@@ -146,6 +146,7 @@ impl Ctx {
                 | Taken::OneOfEachCastNoncreatureType
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
+                | Taken::RevealAllMatching { .. }
                 | Taken::ChooseRevealed(_)
                 | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::ChooseThenRevealed(..)
@@ -234,6 +235,19 @@ impl Ctx {
                     )
                 });
                 format!("for each card type, {pick}")
+            }
+            // "Put all Dwarf and Vehicle cards from among them into your hand, then put the
+            // rest on the bottom of your library in a random order."
+            Taken::RevealAllMatching { filter, to } => {
+                let kind = Kind::Card(None);
+                let cards = self.noun(filter, kind).every(kind, true);
+                let puts = self.clause(player, ("put", "puts"), |c| {
+                    let place = c.put_to(player, to);
+                    format!("all {cards} from among them {place}")
+                });
+                let whose = self.possessive(player);
+                let rest = dig_rest_place(rest, &whose);
+                return vec![format!("{looks}, {puts}, then put the rest {rest}")];
             }
             Taken::MayTakeRevealed(filter) => {
                 self.may = true;

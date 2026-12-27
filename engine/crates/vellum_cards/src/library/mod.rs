@@ -274,6 +274,7 @@ mod returned_names;
 mod returned_transformed;
 mod reveal_or_pay;
 mod revealed_copies;
+mod reveal_all_matching;
 pub mod ring_triggers;
 pub mod roles;
 pub mod rooms;
@@ -405,6 +406,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     barred_hands::BY_CARD,
     base_power::BY_CARD,
     revealed_copies::BY_CARD,
+    reveal_all_matching::BY_CARD,
     battlefield_or_hand::BY_CARD,
     zones_colors_and_counters::BY_CARD,
     chosen_counters_and_x_sacrifices::BY_CARD,

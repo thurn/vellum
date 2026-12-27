@@ -41,6 +41,14 @@ const fn puts_on_bottom(take: &Taken) -> bool {
             matches!(first.to, PutTo::LibraryBottom)
                 || matches!(then.to, PutTo::LibraryBottom) && (then.count != 1 || then.up_to)
         }
+        // Every match moves at once with nothing asked, so no place that offers or asks.
+        Taken::RevealAllMatching { to, .. } => matches!(
+            to,
+            PutTo::LibraryBottom
+                | PutTo::CastFreeOrBottom
+                | PutTo::BattlefieldOrHand { .. }
+                | PutTo::BattlefieldOrHandIf { .. }
+        ),
         // [`misplaced_total`] and the check of one card of each kind name the places they allow.
         Taken::ChooseTotal(_)
         | Taken::OneOfEach(..)

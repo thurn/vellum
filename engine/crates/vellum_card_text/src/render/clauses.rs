@@ -268,6 +268,7 @@ impl Ctx {
             .or_else(|| self.revealed_to_hand(effects))
             .or_else(|| self.revealed_and_sorted(effects))
             .or_else(|| self.revealed_until_then_bottomed(effects))
+            .or_else(|| self.revealed_until_then_damage(effects))
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.look_and_take(effects))
