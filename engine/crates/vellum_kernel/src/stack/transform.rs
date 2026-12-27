@@ -18,7 +18,8 @@ use crate::table::GameTable;
 /// `TRANSFORMED_CODE` when a permanent's ability saw its source transform, `ENTERING_CODE` for an
 /// ability that waits after a permanent entering made it trigger, or the packed
 /// casting kinds plus one for a cast trigger (whose source is a spell on the stack and never
-/// transforms). Without either record, the value is the seat discriminant.
+/// transforms), or `DEFENDING_CODE` plus how far round the table its defending player sits, for
+/// an activated ability that keeps one, or a copy of it. Without any record, the value is the seat discriminant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AbilityController<L: Layout = Small>(L::Index);
 
@@ -26,7 +27,7 @@ pub struct AbilityController<L: Layout = Small>(L::Index);
 // codes of the two other records.
 const _: () = assert!(
     (CastingKinds::MOST_PACKED_WITHOUT_REPLICATE as usize) + 1
-        < AbilityController::<Small>::ENTERING_CODE
+        < AbilityController::<Small>::DEFENDING_CODE
 );
 
 impl<L: Layout> AbilityController<L> {
@@ -35,6 +36,8 @@ impl<L: Layout> AbilityController<L> {
     const SEAT_MASK: usize = (1 << Self::SEAT_BITS) - 1;
     const TRANSFORMED_CODE: usize = 0x7f;
     const ENTERING_CODE: usize = 0x7e;
+    /// The first of one code for each seat but the controller's, up to the codes above.
+    const DEFENDING_CODE: usize = Self::ENTERING_CODE - (Seat::ALL.len() - 1);
 
     #[inline]
     fn bits(self) -> usize {
@@ -72,11 +75,49 @@ impl<L: Layout> AbilityController<L> {
     /// The costs of the cast that created this trigger, still available if the spell leaves.
     pub fn cast_costs(self) -> Option<CastingKinds> {
         let code = self.code();
-        if code == 0 || code >= Self::ENTERING_CODE {
+        if code == 0 || code >= Self::DEFENDING_CODE {
             None
         } else {
             u8::try_from(code - 1).ok().map(CastingKinds::from_packed)
         }
+    }
+
+    /// Remembers the defending player of an attacking permanent as its ability is activated,
+    /// whose permanents the ability targets (see CR 508.5): it still names that player once the
+    /// permanent has left combat. A controller who defends, as only an ability any player may
+    /// activate, or a copy of another player's ability, could be, is not recorded. A source that
+    /// transforms afterward overwrites the record,
+    /// and is still attacking whom it did.
+    #[must_use]
+    pub fn with_defender(self, defender: Seat) -> Self {
+        debug_assert_eq!(self.code(), 0, "an ability with another record");
+        let seats = Seat::ALL.len();
+        let after = (defender.index() + seats - self.seat().index()) % seats;
+        match after {
+            0 => self,
+            after => self.with_code(Self::DEFENDING_CODE + after - 1),
+        }
+    }
+
+    /// Makes this the controller of a copy of its activated ability that `copier` controls,
+    /// which keeps the defending player its targets are read of (see CR 707.10).
+    pub fn hand_to_copier(&mut self, copier: Seat) {
+        let defender = self.defender();
+        *self = Self::from(copier);
+        if let Some(defender) = defender {
+            *self = self.with_defender(defender);
+        }
+    }
+
+    /// The defending player the ability keeps ([`AbilityController::with_defender`]).
+    pub fn defender(self) -> Option<Seat> {
+        let code = self.code();
+        (Self::DEFENDING_CODE..Self::ENTERING_CODE)
+            .contains(&code)
+            .then(|| {
+                let after = code - Self::DEFENDING_CODE + 1;
+                Seat::ALL[(self.seat().index() + after) % Seat::ALL.len()]
+            })
     }
 
     /// Remembers that a permanent entering the battlefield made this ability trigger, until

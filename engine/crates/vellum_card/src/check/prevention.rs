@@ -334,12 +334,26 @@ const fn deals_to_target(ability: &crate::Ability, spec: usize) -> bool {
     )
 }
 
-/// The targets of the face's spell ability, or none.
+/// The targets of the face's ability whose shield deals the damage: its spell ability, or an
+/// activated ability whose prevention has a `then`. None without either.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "only a prevention has a rider"
+)]
 pub(super) const fn spells_targets(face: &Face) -> &'static [crate::TargetSpec] {
     let mut i = 0;
     while i < face.abilities.len() {
-        if matches!(face.abilities[i].kind(), crate::AbilityKind::Spell) {
-            return face.abilities[i].targets();
+        let ability = &face.abilities[i];
+        let shields = match ability.kind() {
+            crate::AbilityKind::Spell => true,
+            crate::AbilityKind::Activated => matches!(
+                ability.body(),
+                Behavior::Data(Effect::PreventDamage { then: Some(_), .. })
+            ),
+            _ => false,
+        };
+        if shields {
+            return ability.targets();
         }
         i += 1;
     }
@@ -353,8 +367,9 @@ const fn names_dealing(face: &Face, ability: AbilityIx) -> bool {
 }
 
 /// The checks of a prevention whose `then`, `rider`, [`deals_to_spells_target`]: the spell `ability`
-/// shields its first target from an amount of damage and deals it to its second, or shields its
-/// controller and their permanents and deals it to its only target.
+/// shields its first target from an amount of damage and deals it to its second; or the spell or
+/// activated `ability` shields its controller, with or without their permanents, and deals it to
+/// its only target.
 const fn deals_on(ability: &crate::Ability, rider: &crate::Ability, effect: &Effect) -> Checked {
     let shields_yours = matches!(
         effect,
@@ -365,7 +380,7 @@ const fn deals_on(ability: &crate::Ability, rider: &crate::Ability, effect: &Eff
             side: PreventSide::To,
             combat_only: false,
             ..
-        } if to.is_you_and_yours()
+        } if to.is_you_and_yours() || matches!(to, Recipients::Players(Players::You))
     );
     if shields_yours && deals_to_target(rider, 0) && one_target(ability) {
         return Ok(());
@@ -387,17 +402,20 @@ const fn deals_on(ability: &crate::Ability, rider: &crate::Ability, effect: &Eff
     }
 }
 
-/// Whether `ability` is a spell with one target, "any target".
+/// Whether `ability` is a spell or activated ability with one target, "any target" or "target
+/// player or planeswalker".
 const fn one_target(ability: &crate::Ability) -> bool {
-    matches!(ability.kind(), crate::AbilityKind::Spell)
-        && matches!(
-            ability.targets(),
-            [crate::TargetSpec {
-                kind: crate::TargetKind::PermanentOrPlayer,
-                count: 1,
-                ..
-            }]
-        )
+    matches!(
+        ability.kind(),
+        crate::AbilityKind::Spell | crate::AbilityKind::Activated
+    ) && matches!(
+        ability.targets(),
+        [crate::TargetSpec {
+            kind: crate::TargetKind::PermanentOrPlayer,
+            count: 1,
+            ..
+        }]
+    )
 }
 
 /// Whether `ability` is a spell with two targets, one permanent and one player or permanent.

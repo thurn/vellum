@@ -132,13 +132,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 chosen_by: written,
             }),
             None if from_all => each_source(run, from, to, written)?,
-            None => match (rider, then, to) {
-                (Some(rider), ..) => ShieldFilter::Then(rider),
-                (None, Some(ability), Recipients::Permanents(_)) => {
-                    deals_on(run, SpecIx::new(1), ability)
-                }
-                (None, ..) => ShieldFilter::Any,
-            },
+            None => kept(run, rider, then, to, limit),
         },
     };
     let (players, permanents) = parts(run, to)?;
@@ -148,7 +142,11 @@ pub(crate) fn prevent_instruction<L: Layout>(
             let effect = Continuous::Prevent(Subject::Player(player), shield);
             continuous::start(game, resolution, effect, players_duration)?;
         }
-        if let Some(then) = then {
+        // A shield for an amount keeps what it deals itself (see CR 615.7); only one for the
+        // next time has a reflexive ability wait for it.
+        if let Some(then) = then
+            && !matches!(limit, ShieldLimit::Next(_))
+        {
             wait_for_prevention(run, then)?;
         }
     }
@@ -171,6 +169,29 @@ pub(crate) fn prevent_instruction<L: Layout>(
         duration,
         side == PreventSide::By && chosen.is_none(),
     )
+}
+
+/// What a shield with no source chosen keeps: the `rider` it carries out itself, what its spell or
+/// its ability's source deals with what it prevents ([`deals_on`]), or nothing.
+fn kept<L: Layout>(
+    run: &Run<'_, '_, L>,
+    rider: Option<ShieldRider<L>>,
+    then: Option<AbilityIx>,
+    to: Recipients,
+    limit: ShieldLimit<L>,
+) -> ShieldFilter<L> {
+    match (rider, then, to) {
+        (Some(rider), ..) => ShieldFilter::Then(rider),
+        (None, Some(ability), Recipients::Permanents(_)) => deals_on(run, SpecIx::new(1), ability),
+        // "The next X damage that would be dealt to you", dealt back to a target. A reflexive
+        // ability follows only a shield for the next time (see [`prevent_instruction`]).
+        (None, Some(ability), Recipients::Players(Players::You))
+            if matches!(limit, ShieldLimit::Next(_)) =>
+        {
+            deals_on(run, SpecIx::new(0), ability)
+        }
+        (None, ..) => ShieldFilter::Any,
+    }
 }
 
 /// Starts `shield` on `objects`. A shield on damage a targeted object would deal can name a spell
@@ -374,16 +395,17 @@ fn shared_shield<L: Layout>(
     Ok(Outcome::NOTHING)
 }
 
-/// The filter of a shield whose spell deals what it prevents to the spell's target at `to_deal`:
-/// [`ShieldFilter::Any`] where that target is illegal now, since the spell then does nothing to it
-/// (see CR 608.2b). What becomes of the target later matters only as damage would be dealt to it.
+/// The filter of a shield whose spell, or whose ability's source, deals what it prevents to the
+/// target at `to_deal`: [`ShieldFilter::Any`] where that target is illegal now, since nothing is
+/// then done to it (see CR 608.2b). What becomes of the target later matters only as damage would be
+/// dealt to it. The source of an ability that has left deals it as it last was (see CR 113.7a).
 fn deals_on<L: Layout>(
     run: &Run<'_, '_, L>,
     to_deal: SpecIx,
     ability: AbilityIx,
 ) -> ShieldFilter<L> {
     let entry = &run.resolution().entry;
-    let Some(spell) = entry.spell() else {
+    let Some(spell) = entry.spell().or(entry.object()) else {
         return ShieldFilter::Any;
     };
     let scene = run.scene();

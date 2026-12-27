@@ -33,6 +33,7 @@ use super::start::{self, Offered};
 use super::targets::{Itself, chosen_type, paid, target_options};
 
 mod activate;
+pub(in crate::casting) use activate::defender_of;
 mod counts;
 mod coverage;
 mod question;

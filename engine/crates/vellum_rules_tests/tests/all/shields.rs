@@ -5,14 +5,15 @@
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
 use vellum_card::effect::build::{
-    damage_from, deals_prevented_damage, destroy, exchange_control, exile, prevent_from_to,
-    prevent_next_amount_then, return_to_battlefield, sequence, target, this,
+    damage_from, deal_damage_to_any_target, deals_prevented_damage, destroy, exchange_control,
+    exile, prevent_from_to, prevent_next_amount_then, return_to_battlefield, sequence, target,
+    this,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, ManaCost, Objects,
-    Players, Purpose, Recipients, Replacement, RuleChange, SpecIx, Subtype, SubtypeWords, Subtypes,
-    TargetSpec, Types, When,
+    Ability, AbilityIx, Amount, CardDef, Cost, Effect, Face, Filter, Governed, Keywords, ManaCost,
+    Objects, Players, PreventSide, Prevention, Purpose, Recipients, Replacement, RuleChange,
+    SpecIx, Subtype, SubtypeWords, Subtypes, TargetKind, TargetSpec, Types, When,
 };
 use vellum_kernel::format::Format;
 
@@ -20,10 +21,10 @@ use super::LAND;
 use super::cast::{Game, cast};
 use super::shield_counters::settle;
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::state::{CounterKind, Zone};
+use crate::facade::state::{CounterKind, TurnStep, Zone, ZoneKey};
 use crate::facade::{
-    CardTable, Choice, DecisionKind, GameTable, Large, Opt, Profile, Replay, Scratch, State, Step,
-    apply, next,
+    CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay, Scratch,
+    State, Step, apply, next,
 };
 
 const FREE: Face = Face {
@@ -481,4 +482,244 @@ fn prevent_from_to_does_not_survive_zone_change() {
         g.pass_both();
         assert_eq!(g.s.object(fortifier).damage(), 2);
     }
+}
+
+/// "{X}: Prevent the next X damage that would be dealt to you this turn. If damage is prevented
+/// this way, this creature deals that much damage to target player or planeswalker."
+static AVENGER: CardDef = card(
+    "Test Avenger",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(3, 3)
+        .abilities(&[
+            Ability::activated(Cost::mana(vellum_card::prelude::mana("{X}")))
+                .target(&TargetSpec::one(
+                    TargetKind::PermanentOrPlayer,
+                    Filter::Types(Types::PLANESWALKER),
+                ))
+                .effect(&Effect::PreventDamage {
+                    to: Recipients::Players(Players::You),
+                    prevention: Prevention::NextAmount(&Amount::X),
+                    from: None,
+                    side: PreventSide::To,
+                    combat_only: false,
+                    then: Some(AbilityIx::new(1)),
+                }),
+            Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::DealDamage {
+                to: Recipients::target(SpecIx::new(0)),
+                amount: Amount::Carried,
+            }),
+        ])],
+);
+static JOLT: CardDef = card(
+    "Test Jolt",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&deal_damage_to_any_target(2))])],
+);
+static SEAR: CardDef = card(
+    "Test Sear",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&Effect::DealDamageUnpreventable {
+            to: Recipients::target(SpecIx::new(0)),
+            amount: Amount::Fixed(2),
+        })])],
+);
+static EMISSARY: CardDef = card(
+    "Test Emissary",
+    &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(5),
+        ..FREE
+    }],
+);
+static AVENGERS: CardTable = CardTable::new(&[&LAND, &AVENGER, &JOLT, &SEAR, &EMISSARY, &REMOVAL]);
+const AVENGER_DECK: &Decklist = &[
+    (30, LAND.name),
+    (1, AVENGER.name),
+    (6, JOLT.name),
+    (1, SEAR.name),
+    (1, EMISSARY.name),
+    (1, REMOVAL.name),
+];
+
+/// A game with an Avenger and four lands, and it.
+fn avenger() -> (Game, Slot) {
+    let mut g = Game::with(&AVENGERS, AVENGER_DECK, Profile::EXACT);
+    for _ in 0..4 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let avenger = g.give(g.me, AVENGER.name, Zone::Battlefield);
+    (g, avenger)
+}
+
+/// Activates the Avenger for `x` at `at`, and leaves the ability on the stack.
+fn avenge(g: &mut Game, avenger: Slot, x: u8, at: Opt) {
+    g.pick(Opt::Activate {
+        slot: avenger,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Number(x));
+    g.pick(at);
+}
+
+/// Casts the spell of that name at `at` and resolves it.
+fn hit(g: &mut Game, name: &str, at: Opt) {
+    let spell = g.give(g.me, name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pick(at);
+    g.pass_both();
+    settle(g);
+}
+
+fn lives(g: &mut Game) -> (i64, i64) {
+    g.current();
+    let life = |p| i64::from(g.s.player(p).life());
+    (life(g.me), life(g.them))
+}
+
+#[test]
+fn a_shield_for_x_deals_what_it_prevents_until_x_is_used_up() {
+    let (mut g, avenger) = avenger();
+    let (me, them) = (Opt::Player(g.me), Opt::Player(g.them));
+    avenge(&mut g, avenger, 3, them);
+    g.pass_both();
+    hit(&mut g, SEAR.name, me);
+    assert_eq!(lives(&mut g), (18, 20), "none of it was prevented");
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (18, 18));
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (17, 17), "1 of the 3 was left");
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (15, 17), "none is left");
+}
+
+#[test]
+fn a_shield_for_no_damage_is_none() {
+    let (mut g, avenger) = avenger();
+    let (me, them) = (Opt::Player(g.me), Opt::Player(g.them));
+    avenge(&mut g, avenger, 0, them);
+    g.pass_both();
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (18, 20));
+}
+
+#[test]
+fn a_source_that_has_left_still_deals_the_damage_even_to_its_controller() {
+    let (mut g, avenger) = avenger();
+    let me = Opt::Player(g.me);
+    avenge(&mut g, avenger, 2, me);
+    // The Avenger is the only creature, so the removal asks for no target.
+    let removal = g.give(g.me, REMOVAL.name, Zone::Hand);
+    g.pick(cast(removal));
+    g.pass_both();
+    settle(&mut g);
+    assert_eq!(g.s.object(avenger).zone(), Zone::Graveyard);
+    g.pass_both();
+    hit(&mut g, JOLT.name, me);
+    // All 2 are prevented, and the shield is used up as the Avenger deals them back.
+    assert_eq!(lives(&mut g), (18, 20));
+}
+
+#[test]
+fn a_planeswalker_target_is_dealt_it_and_one_that_has_left_is_not() {
+    let (mut g, avenger) = avenger();
+    let me = Opt::Player(g.me);
+    let walker = g.give(g.them, EMISSARY.name, Zone::Battlefield);
+    avenge(&mut g, avenger, 4, Opt::Object(walker));
+    g.pass_both();
+    hit(&mut g, JOLT.name, me);
+    let loyalty = i64::from(g.s.counters_of(walker, CounterKind::Loyalty));
+    assert_eq!((lives(&mut g), loyalty), ((20, 20), 3));
+    g.s.board().place(walker, Zone::Graveyard).unwrap();
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (20, 20));
+}
+
+#[test]
+fn a_target_gone_as_the_ability_resolves_leaves_no_shield() {
+    let (mut g, avenger) = avenger();
+    let me = Opt::Player(g.me);
+    let walker = g.give(g.them, EMISSARY.name, Zone::Battlefield);
+    avenge(&mut g, avenger, 4, Opt::Object(walker));
+    g.s.board().place(walker, Zone::Graveyard).unwrap();
+    g.pass_both();
+    hit(&mut g, JOLT.name, me);
+    assert_eq!(lives(&mut g), (18, 20));
+}
+
+#[test]
+fn two_shields_deal_to_their_own_targets() {
+    let (mut g, avenger) = avenger();
+    let (me, them) = (Opt::Player(g.me), Opt::Player(g.them));
+    avenge(&mut g, avenger, 1, them);
+    g.pass_both();
+    avenge(&mut g, avenger, 1, me);
+    g.pass_both();
+    hit(&mut g, JOLT.name, me);
+    // Each prevented 1: one dealt to them, and one back to me.
+    assert_eq!(lives(&mut g), (19, 19));
+}
+
+#[test]
+fn of_three_players_only_the_targeted_one_is_dealt_it() {
+    let decks = [AVENGER_DECK; 3];
+    let sideboards: [&Decklist; 3] = [&[]; 3];
+    let t = GameTable::for_seats(Format::CONSTRUCTED, &AVENGERS, &decks, &sideboards).unwrap();
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    let mut put = |name: &str, zone: Zone| {
+        let cards = s.zone(ZoneKey::Of(Seat::P0, Zone::Library));
+        let slot = (crate::fixture_slots(cards))
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .expect("a card of that name");
+        s.board().place(slot, zone).unwrap();
+        if zone == Zone::Battlefield {
+            s.board().set_sick(slot, false);
+        }
+        crate::facade::rederive(&mut s, &t).unwrap();
+        slot
+    };
+    let avenger = put(AVENGER.name, Zone::Battlefield);
+    put(LAND.name, Zone::Battlefield);
+    let jolt = put(JOLT.name, Zone::Hand);
+    let mut x = Scratch::recording();
+    let mut picks = std::collections::VecDeque::from([
+        Opt::<Large>::Activate {
+            slot: avenger,
+            ability: crate::facade::card::ObjectAbility::own(0),
+        },
+        Opt::Number(1),
+        Opt::Player(Seat::P2),
+        Opt::Cast {
+            slot: jolt,
+            face: vellum_card::FaceIx::FRONT,
+            costs: vellum_card::Castings::NONE,
+        },
+        Opt::Player(Seat::P0),
+    ]);
+    let life = |s: &State<Large>| [Seat::P0, Seat::P1, Seat::P2].map(|p| s.player(p).life());
+    let start = life(&s);
+    while !picks.is_empty() || !s.stack().is_empty() {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        // The next pick waits for the stack to empty before a new spell is cast.
+        let wait = d.kind == DecisionKind::Priority && !s.stack().is_empty();
+        let wanted = match picks.front() {
+            Some(&option) if !wait => option,
+            _ => Opt::Pass,
+        };
+        let choice = (0..d.len())
+            .map(Choice::at)
+            .find(|&c| d.candidates.option(c) == Some(wanted))
+            .unwrap_or_else(|| panic!("{wanted:?} not offered in {d:?}"));
+        if wanted != Opt::Pass {
+            picks.pop_front();
+        }
+        apply(&mut s, &t, &mut x, &mut Replay, choice);
+    }
+    let lost = [0, 1, 2].map(|seat| start[seat] - life(&s)[seat]);
+    assert_eq!(lost, [1, 0, 1]);
 }

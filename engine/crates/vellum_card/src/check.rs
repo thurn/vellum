@@ -382,6 +382,9 @@ enum Part {
     /// Its condition ([`crate::Ability::condition`]), which a static ability alone reads for the
     /// player its creature attacks.
     Condition,
+    /// The filters of its targets ([`crate::Ability::targets`]), which alone an activated
+    /// ability reads for the player its creature attacks.
+    Targets,
     /// Any part of it.
     Whole,
 }

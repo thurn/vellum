@@ -304,7 +304,7 @@ impl<L: Layout> Copies<L> {
             let mut copy = original.clone();
             match &mut copy.item {
                 StackItem::Triggered { of, .. } => of.controller = self.controller.into(),
-                StackItem::Activated { of, .. } => of.controller = self.controller.into(),
+                StackItem::Activated { of, .. } => of.controller.hand_to_copier(self.controller),
                 StackItem::Spell { .. } => return Ok(()),
             }
             // A copy of an ability is put on the stack, not activated, so no mana was spent on it.

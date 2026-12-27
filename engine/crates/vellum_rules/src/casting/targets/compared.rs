@@ -11,6 +11,7 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 
 use super::{Itself, amounts};
+use crate::casting::steps::defender_of;
 
 /// The number a target filter compares mana values with: X, or for a filter that compares
 /// with its source's power ([`vellum_card::StatValue::SourcePower`]), that power, read as the
@@ -33,6 +34,14 @@ pub(super) fn compared_with<L: Layout>(
         && spec.filter.reads_carried_player()
     {
         return Some(u64::from(player.get()) + 1);
+    }
+    // An ability being offered for activation is not on the stack to keep the player, so read
+    // whom its source attacks now (see CR 508.5).
+    if t.can(Capability::SameName) && spec.filter.reads_defending_player() {
+        let player = source
+            .filter(|&r| s.is_current(r))
+            .and_then(|r| defender_of(s, r.slot));
+        return Some(player.map_or(0, |player| u64::from(player.get()) + 1));
     }
     if t.can(Capability::ReadsDepartedTriggeringSpell) && names_triggering(&spec.filter) {
         // "With the same name as that spell" reads the spell the ability triggered on, on the

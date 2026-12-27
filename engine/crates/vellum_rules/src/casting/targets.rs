@@ -93,7 +93,8 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// which, as an ability, can't be its own new target. A place past `u8::MAX` saturates,
     /// which is past every place an ability target can name.
     changing: Option<u8>,
-    /// The player a triggered ability carries, whose permanents alone a spec for "that player
+    /// The player a triggered ability carries, or the defending player an activated ability
+    /// keeps, whose permanents alone a spec for "that player
     /// controls" may choose ([`TargetSpec::that_player_controls`]).
     carried: Option<Seat>,
     /// The object a triggered ability triggered on, which a spec for "other than that creature"
@@ -181,7 +182,7 @@ impl<L: Layout> Itself<L> {
                 ..
             } => (Some(object.slot), Some((*face, *costs)), None, None),
             StackItem::Triggered { info, .. } => (None, None, Some(info.player()), info.object),
-            StackItem::Activated { .. } => (None, None, None, None),
+            StackItem::Activated { of, .. } => (None, None, of.controller.defender(), None),
         };
         Itself {
             spell,
