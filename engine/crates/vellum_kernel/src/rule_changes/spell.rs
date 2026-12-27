@@ -123,6 +123,8 @@ pub(super) fn of_casting(
         true
     } else if when == When::Never && filter.is_of_chosen_mana_value() {
         of_chosen_mana_value(filter)
+    } else if when == When::Never && filter.has_mana_value_parity() {
+        of_mana_value_parity(filter)
     } else if when == When::Never && filter.has_cast_mana_value_limit() {
         of_cast_prohibition(filter)
     } else {
@@ -150,6 +152,17 @@ fn of_chosen_mana_value(filter: Filter) -> bool {
         filters.iter().copied().all(of_chosen_mana_value)
     } else {
         filter.is_of_chosen_mana_value() || of_spell_characteristics(filter, ManaValues::None)
+    }
+}
+
+/// "Spells with even mana values": an odd or even mana value, and otherwise only what a spell is by
+/// its own characteristics. It recurs at every second X or at all of them, so nothing else in the
+/// filter may compare the mana value, and a negated comparison is refused too.
+fn of_mana_value_parity(filter: Filter) -> bool {
+    if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters.iter().copied().all(of_mana_value_parity)
+    } else {
+        filter.is_mana_value_parity() || of_spell_characteristics(filter, ManaValues::None)
     }
 }
 

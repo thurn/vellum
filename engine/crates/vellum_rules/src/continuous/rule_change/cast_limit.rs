@@ -4,6 +4,7 @@
 
 use std::cell::Cell;
 use vellum_card::{Comparison, Stat, StatValue};
+use vellum_kernel::filter::parity_holds;
 
 use vellum_card::{Amount, Governed, RuleChange, Types};
 
@@ -145,7 +146,7 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
                 && numbers_chosen(s, t, player, Rules::NONE.with(id))
                     .any(|(_, number)| u64::from(number) == value)
         } else {
-            prohibits_face(spells_of(rule), face, x, &lands)
+            prohibits_face(spells_of(rule), face, valued, x, &lands)
         }
     })
 }
@@ -222,7 +223,31 @@ fn barred_xs<'a, L: Layout>(
         .filter_map(barred)
 }
 
-/// The least X from `least` whose mana value no effect's number stops.
+/// Whether a rule stops `player` casting `face`, which has {X}, with every even X, and with every
+/// odd X. "Spells with even mana values" are those with every second X where the cost has one {X}
+/// or three, and those with every X or with none where it has two, since {X}{X} adds twice the
+/// number chosen (see CR 202.3e).
+fn barred_parities<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> [bool; 2] {
+    let mut barred = [false; 2];
+    for id in s
+        .rules_for(player)
+        .common(t.rules_of(RuleKind::CantCast))
+        .iter()
+    {
+        if let Governed::CastSpells(filter) = t.rule(id).what
+            && filter.has_mana_value_parity()
+        {
+            // The filter compares nothing else with a number, so any two values of X in a row
+            // answer for all of them.
+            barred[0] |= prohibits_face(filter, face, face, 0, &|| 0);
+            barred[1] |= prohibits_face(filter, face, face, 1, &|| 0);
+        }
+    }
+    barred
+}
+
+/// The least X from `least` whose mana value no effect's number and no odd or even rule stops, or
+/// `least` itself, which is still one to refuse, where every X is stopped.
 #[cold]
 #[inline(never)]
 pub(crate) fn least_allowed_x<L: Layout>(
@@ -232,15 +257,21 @@ pub(crate) fn least_allowed_x<L: Layout>(
     face: &Face,
     least: u64,
 ) -> u64 {
+    let parities = barred_parities(s, t, player, face);
+    if parities == [true; 2] {
+        return least;
+    }
     let mut x = least;
-    while barred_xs(s, t, player, face).any(|barred| barred == x) {
+    while parities[usize::from(x % 2 == 1)]
+        || barred_xs(s, t, player, face).any(|barred| barred == x)
+    {
         x += 1;
     }
     x
 }
 
 /// [`least_allowed_x`] of the least X a cast announces, in a game where an effect can rule out
-/// one value of it. Past the values a byte holds, the X given is still one to refuse.
+/// values of it. Past the values a byte holds, the X given is still one to refuse.
 #[inline]
 pub(crate) fn raised_least_x<L: Layout>(
     s: &State<L>,
@@ -255,7 +286,58 @@ pub(crate) fn raised_least_x<L: Layout>(
     u8::try_from(least_allowed_x(s, t, player, face, least.into())).unwrap_or(u8::MAX)
 }
 
-/// Every X that an effect's number stops.
+/// The values of X that rules stop beside the upper limits: single ones, which an effect's number
+/// names, and every even or every odd one.
+pub(crate) struct BarredXs {
+    single: Vec<u64>,
+    /// Whether every even X is stopped, and every odd X.
+    parities: [bool; 2],
+}
+
+impl BarredXs {
+    pub(crate) const NONE: BarredXs = BarredXs {
+        single: Vec::new(),
+        parities: [false; 2],
+    };
+
+    pub(crate) const fn is_empty(&self) -> bool {
+        self.single.is_empty() && !self.parities[0] && !self.parities[1]
+    }
+
+    pub(crate) fn contains(&self, x: u64) -> bool {
+        self.stops_parity_of(x) || self.single.contains(&x)
+    }
+
+    /// Whether every X that is odd, or even, as `x` is, is stopped.
+    pub(crate) const fn stops_parity_of(&self, x: u64) -> bool {
+        self.parities[(x % 2) as usize]
+    }
+
+    /// The single values stopped.
+    pub(crate) fn single(&self) -> &[u64] {
+        &self.single
+    }
+
+    /// How far apart the values of X are that a search goes through: 2 where every second one is
+    /// stopped.
+    pub(crate) const fn stride(&self) -> u8 {
+        if self.parities[0] == self.parities[1] {
+            1
+        } else {
+            2
+        }
+    }
+
+    /// The greatest X from `least` to `x` that is not stopped.
+    pub(crate) fn allowed_up_to(&self, x: u64, least: u64) -> Option<u64> {
+        if self.parities == [true; 2] {
+            return None;
+        }
+        (least..=x).rev().find(|&x| !self.contains(x))
+    }
+}
+
+/// The X values that rules stop `player` choosing for `face`, beside the upper limits.
 #[cold]
 #[inline(never)]
 pub(crate) fn prohibited_x_values<L: Layout>(
@@ -263,16 +345,26 @@ pub(crate) fn prohibited_x_values<L: Layout>(
     t: &GameTable,
     player: Seat,
     face: &Face,
-) -> Vec<u64> {
+) -> BarredXs {
     if face.cost.x == 0 {
-        return Vec::new();
+        return BarredXs::NONE;
     }
-    barred_xs(s, t, player, face).collect()
+    BarredXs {
+        single: barred_xs(s, t, player, face).collect(),
+        parities: barred_parities(s, t, player, face),
+    }
 }
 
-/// A cast restriction combines printed characteristics with the proposed mana value.
-/// Of these limits only the upper one reads the proposed X, so crossing it can only add one.
-fn prohibits_face(filter: Filter, face: &Face, x: u64, lands: &impl Fn() -> u64) -> bool {
+/// A cast restriction combines printed characteristics with the proposed mana value, that of the
+/// mana cost of `valued`. Of these limits the upper one and an odd or even mana value read the
+/// proposed X: crossing an upper limit can only add one, and [`barred_parities`] finds the others.
+fn prohibits_face(
+    filter: Filter,
+    face: &Face,
+    valued: &Face,
+    x: u64,
+    lands: &dyn Fn() -> u64,
+) -> bool {
     if let Filter::Stat {
         stat: Stat::ManaValue,
         cmp: Comparison::MoreThan,
@@ -285,15 +377,23 @@ fn prohibits_face(filter: Filter, face: &Face, x: u64, lands: &impl Fn() -> u64)
             debug_assert!(amount.counts_casters_lands());
             lands()
         };
-        face.cost.mana_value_with_x(x) > limit
+        valued.cost.mana_value_with_x(x) > limit
+    } else if let Filter::Stat {
+        stat: Stat::ManaValue,
+        cmp,
+        value: value @ (StatValue::Odd | StatValue::Even),
+    } = filter
+    {
+        // 0 is even. The cast to a signed number keeps whether a number is odd.
+        parity_holds(valued.cost.mana_value_with_x(x).cast_signed(), cmp, value)
     } else if let Filter::All(filters) = filter {
         filters
             .iter()
-            .all(|&filter| prohibits_face(filter, face, x, lands))
+            .all(|&filter| prohibits_face(filter, face, valued, x, lands))
     } else if let Filter::AnyOf(filters) = filter {
         filters
             .iter()
-            .any(|&filter| prohibits_face(filter, face, x, lands))
+            .any(|&filter| prohibits_face(filter, face, valued, x, lands))
     } else {
         accepts(filter, face, 0)
     }

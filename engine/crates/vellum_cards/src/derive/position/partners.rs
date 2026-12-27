@@ -593,7 +593,7 @@ pub(in crate::derive) fn printed(
         Filter::Stat {
             stat,
             cmp,
-            value: StatValue::Number(n),
+            value: value @ (StatValue::Number(_) | StatValue::Odd | StatValue::Even),
         } => match stat {
             Stat::ManaValue => Some(i64::from(face.cost.mana_value())),
             Stat::Power => face.power.map(i64::from),
@@ -601,7 +601,10 @@ pub(in crate::derive) fn printed(
             Stat::PowerPlusToughness => (face.power.zip(face.toughness))
                 .map(|(power, toughness)| i64::from(power) + i64::from(toughness)),
         }
-        .is_some_and(|have| cmp.holds_wide(have, i64::from(n))),
+        .is_some_and(|have| match value {
+            StatValue::Number(n) => cmp.holds_wide(have, i64::from(n)),
+            _ => vellum_kernel::filter::parity_holds(have, cmp, value),
+        }),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::InZone(expected) => zone == expected,

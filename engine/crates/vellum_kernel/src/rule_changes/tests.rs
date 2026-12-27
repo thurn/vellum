@@ -127,6 +127,56 @@ fn an_additional_block_is_checked_of_the_creatures_a_reader_can_find() {
     );
 }
 
+/// "Your opponents can't cast spells with even mana values" is checked of the mana value a spell
+/// would have. Its negation, a second comparison, a change of timing, another stat, and a permission or a cost for spells
+/// with an even mana value are refused, because their readers look for the X that each allows in
+/// another way.
+#[test]
+fn a_ban_on_casting_reads_whether_a_mana_value_is_even() {
+    const EVEN: Filter = vellum_card::prelude::mana_value_even();
+    const MORE_THAN_THREE: Filter = Filter::stat(
+        vellum_card::Stat::ManaValue,
+        vellum_card::Comparison::MoreThan,
+        vellum_card::StatValue::Amount(&vellum_card::Amount::Fixed(3)),
+    );
+    const EVEN_CREATURES: [Filter; 2] = [EVEN, Filter::Types(vellum_card::Types::CREATURE)];
+
+    let cast = |filter, when| {
+        RuleKind::of(&RuleChange {
+            players: Players::EachOpponent,
+            what: Governed::CastSpells(filter),
+            when,
+        })
+    };
+    for mixed in [
+        Filter::All(&[EVEN, MORE_THAN_THREE]),
+        Filter::AnyOf(&[EVEN, MORE_THAN_THREE]),
+    ] {
+        assert_eq!(cast(mixed, When::Never), Err(Unchecked::Filter));
+    }
+    assert_eq!(cast(EVEN, When::Never), Ok(RuleKind::CantCast));
+    assert_eq!(
+        cast(vellum_card::prelude::mana_value_odd(), When::Never),
+        Ok(RuleKind::CantCast)
+    );
+    assert_eq!(
+        cast(Filter::All(&EVEN_CREATURES), When::Never),
+        Ok(RuleKind::CantCast)
+    );
+    assert_eq!(
+        cast(Filter::Not(&EVEN), When::Never),
+        Err(Unchecked::Filter)
+    );
+    assert_eq!(cast(EVEN, When::AsInstant), Err(Unchecked::Filter));
+    assert_eq!(cast(EVEN, When::OnlyAsSorcery), Err(Unchecked::Filter));
+    let power = Filter::stat(
+        vellum_card::Stat::Power,
+        vellum_card::Comparison::Equal,
+        vellum_card::StatValue::Even,
+    );
+    assert_eq!(cast(power, When::Never), Err(Unchecked::Filter));
+}
+
 /// "This creature can't attack" is checked of
 /// the creature with the ability; attacking with other creatures, or a change to when one
 /// attacks, is refused.

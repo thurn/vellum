@@ -1678,8 +1678,36 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         UUID source = ability.getSourceId();
                         Card card = game.getCard(source);
                         return card != null && game.getState().getZone(source) == zone
-                                && card.getName().equals(name);
+                                && card.getName().equals(name)
+                                && !refusedOnceProposed((SpellAbility) ability, card, zone, game);
                     });
+        }
+
+        /**
+         * Whether an effect refuses the spell that `ability` would put on the stack. XMage asks
+         * those that read the proposed spell, such as its mana value, only once it is there
+         * (CR 601.2e), so its list of playable spells still has it. A spell with {X} is refused
+         * if it is with X as 0 and as 1, which show both an odd and an even mana value.
+         */
+        private boolean refusedOnceProposed(SpellAbility ability, Card card, Zone zone, Game game) {
+            int most = card.getManaCost().containsX() ? 1 : 0;
+            for (int x = 0; x <= most; x++) {
+                Game probe = game.createSimulationForPlayableCalc();
+                SpellAbility proposed = ability.copy();
+                proposed.setCostsTag("X", x);
+                Spell spell = new Spell(card, proposed, getId(), zone, probe);
+                if (proposed.getSpellAbilityCastMode().isFaceDown()) {
+                    spell.setFaceDown(true, probe);
+                }
+                probe.getStack().push(probe, spell);
+                GameEvent event = GameEvent.getEvent(GameEvent.EventType.CAST_SPELL_LATE,
+                        proposed.getId(), proposed, getId());
+                event.setZone(zone);
+                if (!probe.getContinuousEffects().preventedByRuleModification(event, proposed, probe, true)) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         boolean canActivateOn(String name, Game game) {

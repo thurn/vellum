@@ -505,6 +505,7 @@ fn targeted_x_options<L: Layout>(
     let probe = rule_change::CastProbe::new();
     let legal = |x| targets.allows(x, &probe, &mut |raise| pay_at(x, raise));
     let starts = targets.boundaries(least);
+    let stride = targets.stride();
     let mut values = Vec::new();
     let mut highest = None;
     for (i, &start) in starts.iter().enumerate() {
@@ -516,14 +517,16 @@ fn targeted_x_options<L: Layout>(
             break;
         }
         let end = starts.get(i + 1).map_or(MAX_X_CAP, |next| next - 1);
-        let max = if start == end {
+        let every = u64::from(stride);
+        let steps = (end - start) / every;
+        let max = if steps == 0 {
             start
         } else {
-            find_max_x(start, |x| Ok(x <= end && legal(x)?))?
+            start + every * find_max_x(0, |n| Ok(n <= steps && legal(start + n * every)?))?
         };
         highest = Some(max);
         let room = OPTIONS + 1 - values.len();
-        values.extend((start..=max).take(room));
+        values.extend((start..=max).step_by(stride.into()).take(room));
     }
     if values.len() > OPTIONS {
         if std::mem::size_of::<L::Count>() == 1 {
@@ -566,13 +569,14 @@ fn x_options_under_rules<L: Layout>(
     let barred = if dynamic_limit {
         rule_change::prohibited_x_values(s, t, c.player, face)
     } else {
-        Vec::new()
+        rule_change::BarredXs::NONE
     };
     let legal_and_payable = |x| {
-        // The single values an effect stops are taken out below: the searches need the values
-        // from the last drop on to be legal up to some point.
+        // The values between legal ones that a rule stops are taken out below: the searches need
+        // the values from the last drop on to be legal up to some point. Until then, each stands
+        // for the one below it.
         if dynamic_limit
-            && !barred.contains(&x)
+            && let Some(x) = barred.allowed_up_to(x, least)
             && rule_change::prohibits_cast_at_x(s, t, c.player, face, x, &cast_probe)
         {
             return Ok(false);
@@ -590,14 +594,14 @@ fn x_options_under_rules<L: Layout>(
     without_barred::<L>(&found, &barred, least, legal_and_payable)
 }
 
-/// The X values `found` without those of `barred`, which an effect stops (see CR 601.3). Where
+/// The X values `found` without those of `barred`, which a rule stops (see CR 601.3). Where
 /// `found` leaves out some values and its greatest is barred, the greatest one below that is
 /// offered in its place.
 #[cold]
 #[inline(never)]
 fn without_barred<L: Layout>(
     found: &L::Queue<Opt<L>, OPTIONS>,
-    barred: &[u64],
+    barred: &rule_change::BarredXs,
     least: u64,
     legal: impl Fn(u64) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
@@ -611,12 +615,11 @@ fn without_barred<L: Layout>(
         })
         .collect();
     if let Some(&greatest) = values.last() {
-        values.retain(|x| !barred.contains(x));
-        let mut below = greatest;
-        while below > least && barred.contains(&below) {
-            below -= 1;
-        }
-        if !barred.contains(&below) && values.last().is_none_or(|&x| x < below) && legal(below)? {
+        values.retain(|&x| !barred.contains(x));
+        if let Some(below) = barred.allowed_up_to(greatest, least)
+            && values.last().is_none_or(|&x| x < below)
+            && legal(below)?
+        {
             values.push(below);
         }
     }

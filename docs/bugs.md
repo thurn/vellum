@@ -121,6 +121,16 @@ was not found and fixed in the same session. Newest first.
   The blight test in `vellum_rules_tests` checks that two Sanctums let the spell
   resolve and one leaves it a mana short.
 
+- Twinblade Geist could be cast from a graveyard for its disturb cost by a
+  player with one land, although Lavinia, Azorius Renegade stops noncreature
+  spells with mana value greater than the number of lands. The upper limit read
+  the mana cost of the back face, which has none, instead of the front face's
+  (CR 712.6b). `prohibits_face` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/cast_limit.rs` now
+  takes the face that gives the mana value as an argument of its own. Guard: "A
+  spell cast transformed has its front face's mana value under a casting limit"
+  in `engine/crates/vellum_cards/src/library/casting/cast_limit.rs`.
+
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
   `record_paid` until after the card moved to exile, so `entry.paid()` pointed
@@ -10385,6 +10395,8 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen. draw. draw.
+  chosen. checks the draw. color is chosen. draw.
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

@@ -430,6 +430,21 @@ pub(in crate::derive) fn open_recipe(
             out.cast(def, P1, names::CHALICE_OF_THE_VOID);
             out
         }
+        Recipe::CastBesideParityBan(player, card) => {
+            let caster = if player == P0 {
+                ""
+            } else {
+                "have the opponent "
+            };
+            let label = format!("{caster}cast {card} beside a ban on odd or even mana values");
+            let mut out = Opening::new(def, place, label);
+            out.own_turn(player);
+            for land in [names::ISLAND, names::SWAMP, names::SWAMP] {
+                out.permanent(player, land);
+            }
+            out.cast(def, player, card);
+            out
+        }
         Recipe::CastAfterNaming {
             player,
             extra,

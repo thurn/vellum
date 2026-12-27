@@ -211,6 +211,7 @@ mod mana_priced_riders;
 mod mana_riders;
 mod mana_sources;
 pub mod mana_triggers;
+mod mana_value_parity;
 pub mod memory;
 pub mod met_this_turn;
 mod modal_rules;
@@ -565,6 +566,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,
     mana_colors::BY_CARD,
+    mana_value_parity::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,
