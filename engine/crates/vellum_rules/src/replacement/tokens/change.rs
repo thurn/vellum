@@ -131,6 +131,8 @@ impl Change {
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead
+            | Rewrite::MayInstead
+            | Rewrite::ToLibraryBottom
             | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)

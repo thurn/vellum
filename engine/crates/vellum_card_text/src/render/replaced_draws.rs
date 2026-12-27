@@ -1,6 +1,7 @@
 //! The words of a replacement of draws: "if you would draw a card while your library has no
 //! cards in it, you win the game instead", and of how many cards are drawn.
 
+use vellum_card::Rewrite;
 use super::Ctx;
 use super::words::{number, ordinal};
 use crate::ability::Ability;
@@ -86,6 +87,20 @@ impl Ctx {
         };
         let who = self.would_draw(players);
         let mut instead = self.body(ability.body());
+        // "As long as ..., if you would draw a card, you may instead search your library".
+        if (ability.replacement()).is_some_and(|r| r.rewrite == Rewrite::MayInstead)
+            && let Some(first) = instead.first_mut()
+        {
+            let condition = (ability.condition())
+                .map_or_default(|&c| format!("as long as {}, ", self.condition(c)));
+            let may = if players == Players::You {
+                "you may"
+            } else {
+                "that player may"
+            };
+            *first = format!("{condition}if {who} would draw {card}, {may} instead {first}");
+            return instead;
+        }
         if let Some(first) = instead.first_mut() {
             // "If you would draw a card, draw two cards instead": Oracle text leaves the
             // subject out of another draw.

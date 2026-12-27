@@ -58,6 +58,35 @@ impl<L: Layout> DrawReplacement<L> {
         (self.permanent.into(), self.index)
     }
 
+    /// Whether the player who would draw may decline it.
+    fn is_optional(&self) -> bool {
+        matches!(
+            self.ability.replacement(),
+            Some(Replacement {
+                rewrite: Rewrite::MayInstead,
+                ..
+            })
+        )
+    }
+
+    /// Asks `player` whether this optional replacement replaces their draw (see CR 614.1a).
+    #[cold]
+    #[inline(never)]
+    fn accepted(&self, game: &mut Game<'_, L>, player: Seat) -> Result<bool, Full> {
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        options.push(Opt::Yes)?;
+        options.push(Opt::No)?;
+        let d = Decision::options(
+            player,
+            DecisionKind::YesNo,
+            options,
+            Prompt::new(Purpose::May),
+        )
+        .about(Bitboard::single(self.permanent.slot()));
+        let answered = answer(game.state, game.sink, &d)?;
+        Ok(d.candidates.option(answered) == Some(Opt::Yes))
+    }
+
     /// The card whose ability it is, that card's face and the ability's index on it
     /// ([`ability_card`]).
     pub fn card(&self, s: &State<L>, t: &GameTable) -> (L::Card, FaceIx, AbilityIx) {
@@ -279,12 +308,54 @@ pub(crate) fn draw_count<L: Layout>(
 /// others may then apply to whatever replaced the draw (CR 616.1f). With every candidate the
 /// same, the first in the order of the battlefield applies.
 ///
-/// [`Full`] if a layer refresh or a scratch list runs out of room, or where the choice stops
+/// An optional one ([`Rewrite::MayInstead`]) that the player chooses is then offered to them.
+/// If they decline it, it has had its one opportunity (CR 614.5): it is recorded as applied,
+/// which `declined` counts, and the rest are collected again. The caller takes those records
+/// back off [`Sink::applied`] once what replaced the draw is done; with no replacement left,
+/// this does so itself.
+///
+/// [`Full`] if a layer refresh or a scratch list runs out of room, or where a choice stops
 /// the run ([`answer`]).
 ///
 /// [CR 614.11]: https://yawgatog.com/resources/magic-rules/#R61411
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 pub(crate) fn draw<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cycled: Option<CycledDraw<L>>,
+    declined: &mut u8,
+) -> Result<Option<DrawnInstead<L>>, Full> {
+    let chosen = loop {
+        match next_replacement(game, player, cycled) {
+            Ok(Some(DrawnInstead::Static(r))) if r.is_optional() => match r.accepted(game, player) {
+                Ok(true) => break Ok(Some(DrawnInstead::Static(r))),
+                Ok(false) => {
+                    if let Err(full) = game.sink.applied.push(r.applied()) {
+                        break Err(full);
+                    }
+                    *declined += 1;
+                }
+                Err(full) => break Err(full),
+            },
+            other => break other,
+        }
+    };
+    if !matches!(chosen, Ok(Some(_))) {
+        for _ in 0..std::mem::take(declined) {
+            game.sink.applied.pop();
+        }
+    }
+    match &chosen {
+        Ok(Some(DrawnInstead::Static(r))) => crate::coverage::hit(r.ability),
+        Ok(Some(DrawnInstead::Next(r))) => game.state.use_up_next_draw(player, r),
+        Ok(None) | Err(_) => {}
+    }
+    chosen
+}
+
+/// The replacement that applies to `player`'s draw now ([`draw`]), after their choice of which
+/// applies first (CR 616.1). It does not use it up.
+fn next_replacement<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cycled: Option<CycledDraw<L>>,
@@ -332,10 +403,6 @@ pub(crate) fn draw<L: Layout>(
     } else {
         choose_draw_replacement(game, player, &found)?
     };
-    match &chosen {
-        DrawnInstead::Static(r) => crate::coverage::hit(r.ability),
-        DrawnInstead::Next(r) => game.state.use_up_next_draw(player, r),
-    }
     Ok(Some(chosen))
 }
 
@@ -485,9 +552,8 @@ pub fn dredges<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard
 /// replaced. One draw is replaced by at most one dredge (CR 616.1f: once one has applied there
 /// is no draw left to replace).
 ///
-/// The choice is among the dredge cards and the draw itself ([`Purpose::Replace`]). A
-/// replacement of draws by a permanent is not optional, so declining every dredge leaves it to
-/// apply ([`draw`]), which is what applying it first would do.
+/// The choice is among the dredge cards and the draw itself ([`Purpose::Replace`]). Declining
+/// every dredge leaves the replacements of draws by permanents to apply ([`draw`]).
 ///
 /// [CR 702.52a]: https://yawgatog.com/resources/magic-rules/#R70252a
 pub(crate) fn dredge<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Full> {

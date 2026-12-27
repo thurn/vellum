@@ -328,6 +328,17 @@ fn kinds(
                     mask = mask | ReplacementKind::DrawInstructions;
                 }
             }
+            // Its player is asked as they draw, so a run of a game with one must be able to wait
+            // for the answer, whatever the instructions are.
+            (Replaced::Draw(players, _), Rewrite::MayInstead) => {
+                if !reads(&players) {
+                    return Err(Unreplaced::Players);
+                }
+                if !matches!(instead_of_drawing(ability)?, Instead::Instructions) {
+                    return Err(Unreplaced::Instead);
+                }
+                mask = mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions;
+            }
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) if n > 0 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
@@ -340,6 +351,9 @@ fn kinds(
             (Replaced::ThisDies | Replaced::Dies(_), Rewrite::ToZone(instead))
                 if instead != Zone::Graveyard =>
             {
+                mask = mask | ReplacementKind::Move;
+            }
+            (Replaced::ThisDies, Rewrite::ToLibraryBottom) => {
                 mask = mask | ReplacementKind::Move;
             }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
@@ -755,6 +769,8 @@ fn kinds(
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
+                | Rewrite::MayInstead
+                | Rewrite::ToLibraryBottom
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)

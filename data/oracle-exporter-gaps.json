@@ -11313,5 +11313,17 @@
     "card": "Psychic Surgery",
     "scenario": "generated 11: shuffle their library on the battlefield",
     "gap": "Forge's shuffle puts different cards on top of the opponent's library than Vellum's deterministic shuffle, so the script's Counterspell pick is not among the top two cards shown by Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage Ascension",
+    "scenario": "Archmage Ascension offers a search for each draw",
+    "gap": "The exporter has no answer XMage accepts for the search Archmage Ascension makes in place of a draw: XMage stops on a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage Ascension",
+    "scenario": "Declining one Archmage Ascension offers the other",
+    "gap": "The exporter has no answer XMage accepts for the search Archmage Ascension makes in place of a draw: XMage stops on a missing target."
   }
 ]

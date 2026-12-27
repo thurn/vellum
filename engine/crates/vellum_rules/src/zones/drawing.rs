@@ -148,6 +148,8 @@ fn draw_cards<L: Layout>(
     loop {
         let mut drawn: u64 = 0;
         let mut replaced = None;
+        // The optional replacements this draw declined, recorded as applied until it is done.
+        let mut declined = 0;
         let mut dredged = false;
         while left > 0 {
             left -= 1;
@@ -176,7 +178,7 @@ fn draw_cards<L: Layout>(
                 || (table_replacements.replaces(ReplacementKind::Draw)
                     && game.state.has_next_draws())
             {
-                replaced = replacement::draw(game, player, cycled)?;
+                replaced = replacement::draw(game, player, cycled, &mut declined)?;
                 if replaced.is_some() {
                     break;
                 }
@@ -214,7 +216,11 @@ fn draw_cards<L: Layout>(
         let Some(replacement) = replaced else {
             return Ok(());
         };
-        instead(game, player, replacement, cycled)?;
+        let done = instead(game, player, replacement, cycled);
+        for _ in 0..declined {
+            game.sink.applied.pop();
+        }
+        done?;
         if game.state.outcome().is_some() {
             return Ok(());
         }
