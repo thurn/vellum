@@ -29,7 +29,11 @@ static TRIGGER_2: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::WasteNot
     .abilities(&[
         Ability::triggered(&TRIGGER_0).effect(&create_tokens(you(), &ZOMBIE, 1)),
-        Ability::triggered(&TRIGGER_1).effect(&add_mana_of_kind(you(), ManaColor::Black, Amount::Fixed(2))),
+        Ability::triggered(&TRIGGER_1).effect(&add_mana_of_kind(
+            you(),
+            ManaColor::Black,
+            Amount::Fixed(2),
+        )),
         Ability::triggered(&TRIGGER_2).effect(&draw(you(), 1)),
     ])
     .card()
