@@ -186,8 +186,6 @@ impl Ctx {
                 format!("at {}", c.top_cards(player, look))
             })
         };
-        // "Look at the top three cards of target player's library. Put one back and the rest
-        // into that player's graveyard."
         if let (Taken::None, Some(&owner)) = (take, library)
             && top > 0
             && rest == LibraryRest::Graveyard
