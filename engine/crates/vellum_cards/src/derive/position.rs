@@ -336,17 +336,12 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         opponent_hand.extend(witness.opponent_hand());
         opponent_added = witness.theirs;
     }
-    let exile = leak(
-        (place == Place::Exile)
-            .then_some(card)
-            .into_iter()
-            .collect(),
-    );
+    let mut exile: &[&str] = &[];
     match place {
         Place::Hand => hand.insert(0, card),
         Place::Battlefield(f) | Place::Mana(f, _) => battlefield.push(permanent(def, f)),
         Place::Graveyard => graveyard.insert(0, card),
-        Place::Exile => {}
+        Place::Exile => exile = std::slice::from_ref(&def.name),
     }
     if !matches!(place, Place::Mana(..)) {
         battlefield.extend(std::iter::repeat_n(
