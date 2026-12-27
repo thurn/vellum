@@ -333,46 +333,12 @@ impl Ctx {
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
             Effect::ExchangeZones(exchange) => vec![self.exchange_zones(exchange)],
             Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
-            // "Choose target artifact or enchantment. Its owner shuffles it into their
-            // library."
-            Effect::ShuffleInto {
-                player: Players::OwnerOf(owned),
-                cards: cards @ Objects::Target(spec),
-            } if owned == cards
-                && (self.wording).is_some_and(|wording| wording.names_owner_shuffling())
-                && (self.targets.get(spec.index()))
-                    .is_some_and(|target| target.kind == crate::TargetKind::Permanent) =>
-            {
-                let what = self.objects(cards);
-                self.other_subject = true;
-                let shuffles = "its owner shuffles it into their library".to_owned();
-                if what == "it" {
-                    vec![shuffles]
-                } else {
-                    vec![format!("choose {what}"), shuffles]
-                }
-            }
             // "Shuffle Green Sun's Zenith into its owner's library": the card is the one the
             // player is the owner of, so the clause names the owner after the card.
             Effect::ShuffleInto {
                 player: Players::OwnerOf(owned),
                 cards,
-            } if owned == cards => {
-                // A card's own triggered ability that works from the graveyard has already
-                // named the card in its trigger, so the effect says "it" (Dread: "When Dread
-                // is put into a graveyard from anywhere, shuffle it into its owner's library").
-                let card = if cards == Objects::This && self.in_graveyard {
-                    self.naming(cards, "it".to_owned())
-                } else {
-                    self.objects(cards)
-                };
-                let into = if matches!(cards, Objects::And(..)) {
-                    "their owners' libraries"
-                } else {
-                    "its owner's library"
-                };
-                vec![format!("shuffle {card} into {into}")]
-            }
+            } if owned == cards => self.shuffle_into_owners(cards),
             // "Shuffle all nonland cards from your graveyard into your library."
             Effect::ShuffleInto {
                 player,

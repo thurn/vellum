@@ -9,6 +9,39 @@ use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Shuffle this card into its owner's library", or "choose target artifact or
+    /// enchantment. Its owner shuffles it into their library" of a card that says so.
+    pub(super) fn shuffle_into_owners(&mut self, cards: Objects) -> Vec<String> {
+        if let Objects::Target(spec) = cards
+            && (self.wording).is_some_and(|wording| wording.names_owner_shuffling())
+            && (self.targets.get(spec.index()))
+                .is_some_and(|target| target.kind == crate::TargetKind::Permanent)
+        {
+            let what = self.objects(cards);
+            self.other_subject = true;
+            let shuffles = "its owner shuffles it into their library".to_owned();
+            return if what == "it" {
+                vec![shuffles]
+            } else {
+                vec![format!("choose {what}"), shuffles]
+            };
+        }
+        // A card's own triggered ability that works from the graveyard has already named the
+        // card in its trigger, so the effect says "it" (Dread: "When Dread is put into a
+        // graveyard from anywhere, shuffle it into its owner's library").
+        let card = if cards == Objects::This && self.in_graveyard {
+            self.naming(cards, "it".to_owned())
+        } else {
+            self.objects(cards)
+        };
+        let into = if matches!(cards, Objects::And(..)) {
+            "their owners' libraries"
+        } else {
+            "its owner's library"
+        };
+        vec![format!("shuffle {card} into {into}")]
+    }
+
     /// "You may search your library for an artifact card, reveal it, then shuffle. Put that
     /// card into your hand if you control an Assassin. Otherwise, put that card on top of your
     /// library.": an offer of one of two searches that differ only in where the card goes.

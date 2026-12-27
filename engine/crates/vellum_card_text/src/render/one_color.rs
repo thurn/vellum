@@ -12,6 +12,22 @@ use crate::filter::Filter;
 use crate::mana::{AlsoPays, ManaColor, ManaRestriction, ManaSet};
 
 impl Ctx {
+    /// "One mana of that color for each charge counter on this artifact", after "Choose a
+    /// color", of a card that says so. `any_color` is whether all of it is one color of the
+    /// five.
+    pub(super) fn chosen_color_term(&mut self, amount: Amount, any_color: bool) -> Option<String> {
+        let Amount::Counters(on, counter) = amount else {
+            return None;
+        };
+        let chooses = (self.wording).is_some_and(|wording| wording.asks_to_choose_the_color());
+        (any_color && chooses).then(|| {
+            format!(
+                "one mana of that color {}",
+                self.for_each_counter(on, counter)
+            )
+        })
+    }
+
     /// "Add four mana of any one color. Spend this mana only to activate abilities." or
     /// "Choose a color. Target player adds three mana of the chosen color for each artifact
     /// sacrificed this way."
