@@ -30,7 +30,7 @@ const WINDOW: Size = Size {
     width: 667.0,
     height: 375.0,
 };
-const PORTRAIT_PHONE: Size = Size {
+const PORTRAIT_WINDOW: Size = Size {
     width: 393.0,
     height: 852.0,
 };
@@ -233,14 +233,14 @@ fn a_crowded_land_row_opens_in_the_viewer_whose_lands_tap_as_on_the_table() {
 }
 
 #[test]
-fn a_visible_land_takes_a_touch_on_the_phone_and_tablet() {
+fn a_visible_land_takes_a_touch_at_both_window_sizes() {
     let mut builder = ViewBuilder::new();
     let land = builder.card(ZoneName::Battlefield, Side::YOU, "Strip Mine");
     land.types = vec![CardType::Land];
     let slot = land.slot;
     let update = paying(&builder);
 
-    for size in [PORTRAIT_PHONE, TABLET] {
+    for size in [PORTRAIT_WINDOW, TABLET] {
         let mut client = client_at(update.clone(), size);
         let frame = client.frame(16 * MS);
         assert!(
@@ -274,14 +274,14 @@ fn a_visible_land_takes_a_touch_on_the_phone_and_tablet() {
 }
 
 #[test]
-fn a_stack_of_identical_lands_opens_the_phone_row_viewer() {
+fn a_stack_of_identical_lands_opens_the_row_viewer() {
     let mut builder = ViewBuilder::new();
     for _ in 0..7 {
         builder
             .card(ZoneName::Battlefield, Side::YOU, "Island")
             .types = vec![CardType::Land];
     }
-    let mut client = client_at(paying(&builder), PORTRAIT_PHONE);
+    let mut client = client_at(paying(&builder), PORTRAIT_WINDOW);
     let frame = client.frame(16 * MS);
     let top = frame
         .resolved
