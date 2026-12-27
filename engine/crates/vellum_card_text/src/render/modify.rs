@@ -174,16 +174,21 @@ impl Ctx {
         }
         // "Gain control of target artifact" names its objects once, after the player: naming
         // them first as a subject would make the clause say "it".
+        // The next instruction says "untap it" of one permanent and "untap them" of several.
         if let [Modification::Control] = modifications {
-            return self.clause(Players::You, ("gain", "gains"), |c| {
+            let said = self.clause(Players::You, ("gain", "gains"), |c| {
                 format!("control of {}", c.objects(objects))
             });
+            self.plural = self.is_plural(objects);
+            return said;
         }
         // "Target opponent gains control of target permanent you control", for the same reason.
         if let [Modification::ControlBy(player)] = modifications {
-            return self.clause(**player, ("gain", "gains"), |c| {
+            let said = self.clause(**player, ("gain", "gains"), |c| {
                 format!("control of {}", c.objects(objects))
             });
+            self.plural = self.is_plural(objects);
+            return said;
         }
         // "Each land you control becomes that type", the type an earlier sentence chose.
         if let (&[Modification::Chosen { kind, set }], Objects::All { .. }) =

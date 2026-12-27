@@ -22,6 +22,26 @@ was not found and fixed in the same session. Newest first.
   carries out the effect. It now also asks the controller of the spell where
   each card is offered to opponents to pay for. Guard: the card's scenario "its
   controller orders the cards". The fault came in with the card, in e5cbdd8.
+- A target "with power less than this creature's power" was compared with the
+  wrong power when the creature left the battlefield and came back before its
+  ability resolved. The power was looked up by the creature's place in the game
+  state, which the card that returns takes again, although it is a new object
+  (CR 400.7). `source_power` in
+  `engine/crates/vellum_rules/src/casting/targets/compared.rs` now takes the
+  reference that names one object. Guard: "Yasova Dragonclaw blinked in response
+  still counts her earlier power" in
+  `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+
+- Riverwheel Sweep put no stun counters on a creature that was tapped already,
+  and Axgard Braggart got no +1/+1 counter from its boast if it was untapped, as
+  after it attacks with vigilance. Kiora Bests the Sea God, Wicked Slumber and
+  Aerith Rescue Mission also passed over permanents that were tapped already.
+  "It" and "them" after an instruction to tap or untap named only the permanents
+  that turned, not every permanent the instruction named (CR 608.2c). The
+  outcome of both instructions now keeps the two apart (`turned` in
+  `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of
+  those two cards and Mob Rule in
+  `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
@@ -10123,6 +10143,10 @@ was not found and fixed in the same session. Newest first.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
   color is chosen. checks the draw. color is chosen.
   checks the draw. draw. draw.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

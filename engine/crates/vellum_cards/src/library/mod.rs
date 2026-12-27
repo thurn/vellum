@@ -293,6 +293,7 @@ pub mod statics_reads;
 pub mod station;
 pub mod summons;
 mod survival_instructions;
+mod taken_and_handed_over;
 pub mod tallies;
 mod target_amounts;
 mod target_and_creatures;
@@ -643,6 +644,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     moved_and_noted::BY_CARD,
     summons::BY_CARD,
     tallies::BY_CARD,
+    taken_and_handed_over::BY_CARD,
     target_amounts::BY_CARD,
     target_and_creatures::BY_CARD,
     destroyed_power::BY_CARD,

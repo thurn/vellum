@@ -33,7 +33,7 @@ pub(super) fn compared_with<L: Layout>(
         return Some(u64::from(player.get()) + 1);
     }
     if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
-        source_power(s, t, source.map(|r| r.slot)).map(u64::from)
+        source_power(s, t, source).map(u64::from)
     } else if t.can(Capability::BoundsTargets)
         && let Some(amount) = spec.filter.reads_amount()
     {
@@ -71,18 +71,21 @@ pub(super) fn compared_with<L: Layout>(
 
 /// The power of an ability's source, its last known power once it has left the battlefield
 /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
-/// that zone ... the effect uses the object's last known information." None for a negative
-/// power or no source.
+/// that zone ... the effect uses the object's last known information." A source that left and
+/// came back is a new object (see CR 400.7), so the power of the one that left is still what
+/// counts. None for a negative power or no source.
 #[cold]
 #[inline(never)]
-fn source_power<L: Layout>(s: &State<L>, t: &GameTable, source: Option<L::Slot>) -> Option<u32> {
-    let slot = source?;
-    let power = if s.object(slot).on_battlefield() {
-        s.power(t, slot)
+fn source_power<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: Option<ObjectRef<L>>,
+) -> Option<u32> {
+    let source = source?;
+    let power = if s.is_current(source) && s.object(source.slot).on_battlefield() {
+        s.power(t, source.slot)
     } else {
-        (s.last_known_rows().iter().rev())
-            .find(|row| row.object().slot == slot)
-            .map(|row| row.derived.power)?
+        s.last_known(source)?.derived.power
     };
     u32::try_from(vellum_kernel::Number::to_i64(power)).ok()
 }
