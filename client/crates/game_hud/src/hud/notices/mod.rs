@@ -13,6 +13,9 @@
 //!   of its run its kind gives (`notice::Fade`).
 //! - The turn banner stands down while screen text or a card in a viewer or prompt tray
 //!   crosses its band (`NoticeFloats::turn_hidden`).
+//! - A notice pill stands down while screen text, such as a phone prompt's question, crosses
+//!   its box, because what the prompt asks matters more than the notice and the phone has no
+//!   free row to move either into.
 
 use glam::Vec2;
 use std::convert::Infallible;
@@ -323,13 +326,23 @@ impl NoticeFloats {
                 (Place::Pill(player), None) => orb_pill(layer, table, id, player, slide),
             };
             if let Place::Pill(player) = place {
+                let target = builder.anchor_bounds(&anchor.to);
                 anchor.offset += clear_inspector(
                     layer,
                     (id, scale, player),
                     &anchor,
-                    builder.anchor_bounds(&anchor.to),
+                    target,
                     table.camera().window.safe_rect(),
                 );
+                // A prompt's question on a phone can move into the opponent's back strip when the
+                // middle band is crowded; the notice pill stands down rather than draw over it.
+                if let Some((target, size)) = target.zip(layer.float_size(id))
+                    && layer.screen_text_meets(pill_rect(&anchor, target, size, scale))
+                {
+                    layer.show_prepared(id, None);
+                    self.shown[at] = None;
+                    continue;
+                }
             }
             layer.anchor_float(
                 id,
@@ -343,6 +356,20 @@ impl NoticeFloats {
             );
         }
     }
+}
+
+/// The placed box of a scaled notice pill anchored to `target`.
+fn pill_rect(anchor: &Anchor, target: Rect, size: Vec2, scale: f32) -> Rect {
+    let corner = anchor.corner(target, size);
+    zoom_rect(
+        Rect {
+            x: corner.x,
+            y: corner.y,
+            width: size.x,
+            height: size.y,
+        },
+        (corner + size / 2.0, scale),
+    )
 }
 
 /// Keeps the notice readable when the inspector crosses its usual position above the life
@@ -361,16 +388,7 @@ fn clear_inspector(
     ) else {
         return Vec2::ZERO;
     };
-    let corner = anchor.corner(target, size);
-    let pill = zoom_rect(
-        Rect {
-            x: corner.x,
-            y: corner.y,
-            width: size.x,
-            height: size.y,
-        },
-        (corner + size / 2.0, scale),
-    );
+    let pill = pill_rect(anchor, target, size, scale);
     if intersection(pill, inspector).is_none() {
         return Vec2::ZERO;
     }
