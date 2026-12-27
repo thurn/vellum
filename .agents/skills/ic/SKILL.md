@@ -40,7 +40,7 @@ procedure. If the CLI is down, read
   new one. The emergency keeps its scope, its allowances and its end: a
   freeze still ends by itself once `master` catches up, and upkeep keeps
   renewing it.
-- When `master` stalls while `staging` advances, run
+- When `master` stalls and new landings threaten recovery, run
   `ignite emergency declare <incident ID> --landings-only` to pause new
   landings to `staging`. Workers can still claim tickets, build and run checks.
   Use `ignite emergency allow <repair-ticket> land` to let a repair land during
@@ -66,7 +66,15 @@ procedure. If the CLI is down, read
   against the ticket. `--discard` drops the work instead, and `--park` sets
   the ticket's allocation to zero so the pool does not hand it straight back
   out. Prefer it to `ignite tell`, which relies on the worker to comply.
-- Renew the pause with the same scope before it expires in two hours. If
+- A release train verifies a pinned head. After each mitigation, check
+  `ignite train show` and `ignite status`. End the pause with
+  `ignite emergency end` as soon as landings are safe for that train, even
+  while it verifies. Later commits on `staging` leave its head unchanged.
+  If you paused hand-offs, run `ignite pool resume --all` as soon as they
+  are safe. Verify both with `ignite emergency` and `ignite pool list`.
+- Renew a pause before it expires in two hours only if the risk remains.
+  Record what still requires that scope, such as a repair that keeps losing
+  to intervening landings or a verifier that cannot get a build slot. If
   Ignite is down, keep the timeline locally, proceed with recovery and record
   it on the ticket when the hub answers.
 - You can direct any session until the incident ends. Send orders only when
@@ -98,10 +106,8 @@ procedure. If the CLI is down, read
 - Record each mitigation on the incident ticket with exactly one outcome.
   Link a filed root-cause ticket with evidence of why the normal handler
   failed, or write one sentence explaining why nothing needs fixing.
-- Follow the guide to confirm recovery, restore fleet settings, resume
-  hand-offs with `ignite pool resume --all` if you paused them, and end the
-  emergency with `ignite emergency end` (a freeze also ends by itself once
-  `master` catches up). Withdraw outstanding orders, end your
+- Continue monitoring after the fleet reopens. Follow the guide to confirm
+  recovery and restore remaining fleet settings. Withdraw outstanding orders, end your
   rush with `ignite rush end`, and verify every mitigation has its recorded
   outcome. Once recovery is confirmed, record it and file follow-ups for skipped checks and remaining fixes. If
   `master` stalled, close the incident ticket once it advances. Title a
