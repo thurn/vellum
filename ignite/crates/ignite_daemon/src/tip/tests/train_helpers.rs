@@ -113,6 +113,64 @@ fn a_train_with_a_helper_finishes_its_portable_batches_on_both_hosts() {
     assert_eq!(machines, ["m-1", "m-3"].into(), "{runs:?}");
 }
 
+/// With one CPU minute per slice, either family first in its entirety leaves the helper
+/// idle. Each slice fits one fast and one slow check. The helper joins the first slice.
+#[test]
+fn full_validation_shares_the_first_slice_across_families() {
+    let (mut fleet, mut helper) = fleet(true);
+    for ctx in [&mut fleet.linux, &mut helper] {
+        ctx.config.train.deadline_minutes = 0;
+        ctx.config.tip.claim_seconds = 20.0;
+    }
+    let mut policy = Policy::from_config(&fleet.linux.config);
+    policy.train_platforms = [Os::Linux].into();
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+
+    let slow = portable("alpha", 'a');
+    let mut next = portable("alpha", 'b');
+    next.check = name("alpha:next");
+    next.key.check = next.check.clone();
+    let fast = portable("beta", 'c');
+    let mut last = portable("beta", 'd');
+    last.check = name("beta:last");
+    last.key.check = last.check.clone();
+    let checks = vec![slow, next, fast, last];
+    *fleet.world.work.scoring.lock().unwrap() = Some(crate::checks::Scoring {
+        areas: Vec::new(),
+        checks: checks
+            .iter()
+            .zip([40., 40., 20., 20.])
+            .map(|(c, cost)| super::selection::scored(c, 1., cost))
+            .collect(),
+    });
+    fleet.world.work.set_checks(&commit(CUT), checks.clone());
+    when_the_owner_starts(&fleet, &helper, |verifier, ctx| {
+        let (_, outcome) = verifier
+            .round(ctx, 0)
+            .unwrap()
+            .expect("a batch for the helper");
+        assert_eq!(outcome, TipOutcome::TrainChecked);
+    });
+    assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
+    assert_eq!(
+        runners(&fleet),
+        [
+            ("alpha".into(), "m-1".into()),
+            ("alpha".into(), "m-3".into()),
+            ("beta".into(), "m-1".into()),
+            ("beta".into(), "m-1".into()),
+        ]
+    );
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Promoting);
+    let evidence = journal::evidence_with_deferred(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    assert!(evidence[0].deferred.is_empty());
+    assert_eq!(evidence[0].passed.len(), checks.len());
+    for check in checks {
+        assert!(evidence[0].passed.contains(&check.key));
+    }
+}
+
 #[test]
 fn the_canonical_host_finishes_the_batch_of_a_helper_that_disappeared() {
     let (fleet, helper) = fleet(true);

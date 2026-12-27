@@ -427,13 +427,23 @@ impl TipVerifier {
                 report.within_billions += cost;
             }
         }
+        if self.train.is_some() && ctx.config.train.full_validation() {
+            self.spread_train_slice(
+                ctx,
+                &mut plan.queued,
+                &mut costs[plan.recheck.len()..],
+                budget.rate,
+            );
+        }
         let reply = self.request(
             ctx,
             Command::Reserve {
                 commit: tip.clone(),
                 platform,
-                checks: asked
+                checks: plan
+                    .recheck
                     .iter()
+                    .chain(&plan.queued)
                     .zip(&costs)
                     .map(|(check, cost)| (check.check.clone(), cost / budget.rate))
                     .collect(),

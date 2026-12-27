@@ -14,7 +14,20 @@ use ignite_core::tipround::shared::train::Evidence;
 /// the time the round starts the repaired check's batches.
 #[test]
 fn a_round_reports_its_cached_passes_before_it_runs_checks() {
-    let (fleet, [cheap, _, edited]) = fleet(600);
+    for full in [false, true] {
+        cached_pass_after_repair(full);
+    }
+}
+
+fn cached_pass_after_repair(full: bool) {
+    let (mut fleet, [cheap, _, edited]) = fleet(600);
+    if full {
+        fleet.linux.config.train.verify_minutes = 0;
+        fleet.linux.config.train.deadline_minutes = 0;
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux].into();
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    }
     *fleet.world.work.scoring.lock().unwrap() = Some(Scoring {
         areas: vec!["src".to_owned()],
         checks: vec![scored(&cheap, 5.0, 1.0), scored(&edited, 1.0, 1.0)],
