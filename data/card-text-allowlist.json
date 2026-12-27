@@ -12068,5 +12068,37 @@
       "1",
       "least"
     ]
+  },
+  "Cradle of Vitality": {
+    "reason": "wording",
+    "note": "Putting that many +1/+1 counters on target creature is the same as putting a +1/+1 counter on it for each 1 life you gained.",
+    "missing": [
+      "1",
+      "gained"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Scourglass": {
+    "reason": "wording",
+    "note": "Nonartifact, nonland permanents are all permanents except for artifacts and lands.",
+    "missing": [
+      "artifact",
+      "except",
+      "land"
+    ],
+    "extra": [
+      "nonartifact",
+      "nonland"
+    ]
+  },
+  "Tidehollow Sculler": {
+    "reason": "wording",
+    "note": "That player is the targeted opponent whose hand was revealed, and the renderer splits the exile instruction into its own sentence.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

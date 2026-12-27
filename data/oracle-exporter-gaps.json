@@ -11018,5 +11018,54 @@
     "card": "Spawnsire of Ulamog",
     "scenario": "a whole sideboard of Eldrazi is offered",
     "gap": "XMage asks which card outside the game to cast through a card target, and its test player supports no target in that zone ('Unsupported TargetCard zone: OUTSIDE')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Vengeant",
+    "scenario": "generated 129: activate ability 1 on the battlefield with filter partners",
+    "failure": "Can't find ability to activate command: Ajani Vengeant\t-2: Ajani deals 3",
+    "gap": "The XMage exporter looks up Ajani Vengeant's -2 loyalty ability by a command prefix that does not match XMage's ability string."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Vengeant",
+    "scenario": "generated 148: pay exactly for ability 1 on the battlefield",
+    "failure": "Can't find ability to activate command: Ajani Vengeant\t-2: Ajani deals 3",
+    "gap": "The XMage exporter looks up Ajani Vengeant's -2 loyalty ability by a command prefix that does not match XMage's ability string."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mayael the Anima",
+    "scenario": "generated 100: dig with an exclusive power-filtered match on top on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not supply a target choice for the creature card chosen while resolving Mayael the Anima's top-five look effect."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Relic of Progenitus",
+    "scenario": "generated 2: activate ability 0 on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not supply the targeted player's graveyard-card choice when resolving Relic of Progenitus's {T} ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigil of Distinction",
+    "scenario": "generated 38: attach with two counters on the source on the battlefield",
+    "failure": "Can't find ability to activate command: Sigil of Distinction\tEquip&mdash;RemoveCounter",
+    "gap": "The XMage exporter looks up Sigil of Distinction's equip ability with `Equip&mdash;RemoveCounter`, which does not match XMage's command string."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tidehollow Sculler",
+    "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not supply a choice definition for selecting a nonland card from the opponent's revealed hand when Tidehollow Sculler's enters ability resolves."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tidehollow Sculler",
+    "scenario": "generated 5: target the source with removal from hand",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The XMage exporter does not supply a choice definition for selecting a nonland card from the opponent's revealed hand when Tidehollow Sculler's enters ability resolves."
   }
 ]
