@@ -9437,5 +9437,72 @@
     "card": "Harness the Storm",
     "scenario": "an additional cost of the namesake is paid",
     "gap": "The XMage script finds no command to cast Lightning Axe, whose additional cost is a choice between discarding a card and paying {5}. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angelic Skirmisher",
+    "scenario": "generated 14: wait for a step on the battlefield",
+    "gap": "The exporter names the chosen keyword in lower case, and XMage's choice keys are capitalized (\"Lifelink\", \"Vigilance\"), so XMage cannot find the answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Skirmisher",
+    "scenario": "generated 14: wait for a step on the battlefield",
+    "gap": "The Forge harness finds an empty stack where the script resolves the beginning-of-combat trigger in this run that chooses vigilance or lifelink. The harness step at fault has not been traced."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angelic Skirmisher",
+    "scenario": "generated 16: wait for a step on the battlefield",
+    "gap": "The exporter names the chosen keyword in lower case, and XMage's choice keys are capitalized (\"Lifelink\", \"Vigilance\"), so XMage cannot find the answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Angelic Skirmisher",
+    "scenario": "generated 16: wait for a step on the battlefield",
+    "gap": "The Forge harness finds an empty stack where the script resolves the beginning-of-combat trigger in this run that chooses vigilance or lifelink. The harness step at fault has not been traced."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crypt Ghast",
+    "scenario": "generated 15: cast a sorcery on the battlefield with filter partners",
+    "gap": "After the scripted payment Forge's mana pool lacks the one black mana Vellum has left over from the Swamp. The harness's choice of which mana to spend has not been traced."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Molten Primordial",
+    "scenario": "generated 37: cast from hand with no targets",
+    "gap": "The exporter writes no skip for the enters trigger's optional targets when none are chosen, so XMage reports a missing TARGET def."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Treasury Thrull",
+    "scenario": "generated 42: attack on the battlefield with exclusive partners",
+    "gap": "XMage's hand ends with one card fewer than Vellum's: the optional attack trigger returns nothing there, apparently because the exporter's answer to its \"may\" question does not reach XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Treasury Thrull",
+    "scenario": "generated 44: attack on the battlefield with exclusive partners",
+    "gap": "XMage's hand ends with one card fewer than Vellum's: the optional attack trigger returns nothing there, apparently because the exporter's answer to its \"may\" question does not reach XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Treasury Thrull",
+    "scenario": "generated 67: attack with a legal trigger target on the battlefield",
+    "gap": "XMage's hand ends with one card fewer than Vellum's: the optional attack trigger returns nothing there, apparently because the exporter's answer to its \"may\" question does not reach XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Angelic Skirmisher",
+    "scenario": "Angelic Skirmisher gives an attacking Balduvian Bears lifelink",
+    "gap": "The exporter names the chosen keyword in lower case, and XMage's choice keys are capitalized (\"Lifelink\"), so XMage cannot find the answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crypt Ghast",
+    "scenario": "generated 22: count the life gained from extort on the battlefield",
+    "failure": "expected:<0> but was:<1>",
+    "gap": "Run alone, XMage ends with one more of something than Vellum; run after the card's other scenarios in one JVM it passes. The likely cause is that the script leaves extort's {W/B} payment to XMage's automatic choice of land, and a Swamp leaves Crypt Ghast's extra black mana floating."
   }
 ]

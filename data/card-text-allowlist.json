@@ -9913,5 +9913,39 @@
     "extra": [
       "source"
     ]
+  },
+  "Angelic Skirmisher": {
+    "reason": "wording",
+    "note": "The renderer writes \"creatures you control gain your choice of\" for \"choose one, creatures you control gain that ability\": one choice at resolution, then the grant.",
+    "diff": [
+      "Angelic Skirmisher: at the beginning of each combat , [-choose-] {+all creatures you control gain your choice of+} first strike , vigilance , or lifelink [-. creatures you control gain that ability-] until end of turn ."
+    ]
+  },
+  "Gideon, Champion of Justice": {
+    "reason": "wording",
+    "note": "The renderer lists the base power and toughness, added types and subtypes separately, counts the opponent's creatures as cards on their battlefield, and leaves out that he stays a planeswalker, which adding types never removes.",
+    "missing": [
+      "control",
+      "planeswalker",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "battlefield",
+      "card",
+      "other",
+      "type"
+    ]
+  },
+  "Guardian of the Gateless": {
+    "reason": "wording",
+    "note": "A creature blocked by it is a creature it's blocking.",
+    "missing": [
+      "blocking"
+    ],
+    "extra": [
+      "blocked"
+    ]
   }
 }
