@@ -7630,13 +7630,15 @@
   },
   "Nissa's Zendikon": {
     "reason": "wording",
-    "note": "\"In addition to its other types\" is how the renderer says the land is still a land.",
+    "note": "\"In addition to its other types\" is how the renderer says the land is still a land, and it says \"is put into a graveyard\" for an Aura enchanting a land rather than \"dies\".",
     "missing": [
+      "die",
       "still"
     ],
     "extra": [
       "addition",
       "base",
+      "graveyard",
       "other",
       "power",
       "toughness",
@@ -9629,5 +9631,13 @@
       "2"
     ],
     "order": "deal -> deal, deal"
+  },
+  "Scurry of Gremlins": {
+    "reason": "wording",
+    "note": "The renderer writes \"{E} for each creature you control\" instead of \"an amount of {E} equal to the number of creatures you control\"; both give the same energy counters.",
+    "missing": [
+      "amount"
+    ],
+    "extra": []
   }
 }

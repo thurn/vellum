@@ -34,9 +34,22 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         if let Some(ban) = blocking_ban_mode(ability) {
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
+                let enters = place == Place::Hand
+                    && ability.kind() == AbilityKind::Triggered
+                    && ability.trigger().is_some_and(|t| {
+                        t.event == TriggerEvent::Enters && matches!(t.subject, Subject::This)
+                    });
+                if enters {
+                    opening.stimuli.push(Stimulus::Respond(Action::Resolve));
+                }
                 if let BlockingBan::Mode(mode_idx) = ban {
                     opening.stimuli.push(Stimulus::Aim(
                         ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
+                    ));
+                }
+                if ability.targets().iter().any(|t| t.optional && t.count > 1) {
+                    opening.stimuli.push(Stimulus::Aim(
+                        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
                     ));
                 }
                 // Only the opponent's untapped creature could block the coming attack.
