@@ -88,13 +88,14 @@ static REQUIRED: [Ability; 1] = [Ability::spell()
     .targeting(&[PLANESWALKER, C.controlled_with_target(0)])
     .effect(&TAP_SECOND)];
 
-/// The earlier target must name one player, and only an optional later one may be the same object.
+/// The earlier target must name one player, and a later spec referencing it (optional or
+/// required outside a mode) may be the same object.
 #[test]
 fn an_optional_spec_may_follow_a_player_or_planeswalker() {
     assert_eq!(checked(&BESIDE_EITHER), Ok(()));
     assert_eq!(checked(&BESIDE_ITSELF), Err(Malformed::TargetsTogether));
     assert_eq!(checked(&BESIDE_NONE), Err(Malformed::TargetsTogether));
-    assert_eq!(checked(&REQUIRED), Err(Malformed::TargetsTogether));
+    assert_eq!(checked(&REQUIRED), Ok(()));
 }
 
 static SHARES_WITH: [Ability; 1] = [Ability::spell()
