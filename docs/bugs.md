@@ -10668,9 +10668,9 @@ was not found and fixed in the same session. Newest first.
   being written, a player with {2} and a stack of tokens that each owe it was
   offered a block of an attacker with menace, and then had no attacker to choose
   and no way back. The stack was priced as one creature and counted as two
-  blockers. Each token is now a payer of its own (`requirements/blocks/paying.rs`
-  in `vellum_rules`). A creature that can't attack alone was also left out while
-  its only company was a creature that owes the cost. Guard: `stacks/owing.rs`
-  and the seeded boards of `attack_cost/own.rs` in
-  `engine/crates/vellum_rules_tests/tests/all/combat/`, the second against the
-  enumerating reference, which has no stacks.
+  blockers. Each token is now a payer of its own
+  (`requirements/blocks/paying.rs` in `vellum_rules`). A creature that can't
+  attack alone was also left out while its only company was a creature that owes
+  the cost. Guard: `stacks/owing.rs` and the seeded boards of
+  `attack_cost/own.rs` in `engine/crates/vellum_rules_tests/tests/all/combat/`,
+  the second against the enumerating reference, which has no stacks.
