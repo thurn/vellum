@@ -5,9 +5,9 @@ use std::error::Error;
 use std::io::{self, Read};
 
 use codex_cloud_client::{
-    AddUserMessageRequest, Client, Credentials, EnvironmentSelection, HistoryQuery, ItemSummary,
-    ListItemsRequest, ListTurnsRequest, MutationError, SubmissionMode, TurnStatus, TurnSummary,
-    UserMessageInput,
+    AddUserMessageRequest, AdmissionOutcome, Client, Credentials, EnvironmentSelection,
+    HistoryQuery, ItemSummary, ListItemsRequest, ListTurnsRequest, MutationError, SubmissionMode,
+    TurnStatus, TurnSummary, UserMessageInput,
 };
 use codex_http_client::{HttpClientFactory, OutboundProxyPolicy};
 use codex_login::{AuthCredentialsStoreMode, AuthManager, AuthRouteConfig};
@@ -37,6 +37,20 @@ struct Submit {
     thread: String,
     message: String,
     text: String,
+    /// Add the message to the running turn, if there is one. Without it, the service refuses a
+    /// message to a thread whose turn is running.
+    #[serde(default)]
+    steer: bool,
+}
+
+impl Submit {
+    fn mode(&self) -> SubmissionMode {
+        if self.steer {
+            SubmissionMode::Steer
+        } else {
+            SubmissionMode::StartIfIdle
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -287,6 +301,7 @@ fn excerpt(text: &str, limit: usize) -> String {
 }
 
 async fn submit(client: &Client, request: Submit) -> Value {
+    let mode = request.mode();
     let result = client
         .add_user_message(&AddUserMessageRequest {
             thread_id: request.thread,
@@ -299,12 +314,17 @@ async fn submit(client: &Client, request: Submit) -> Value {
             model: None,
             effort: None,
             service_tier: None,
-            mode: SubmissionMode::StartIfIdle,
+            mode,
             shared_access: false,
         })
         .await;
     match result {
-        Ok(_) => json!({}),
+        Ok(admission) => json!({"admission": match admission.outcome {
+            AdmissionOutcome::Started(_) => "started",
+            AdmissionOutcome::Steered(_) => "steered",
+            AdmissionOutcome::Duplicate { .. } => "duplicate",
+            AdmissionOutcome::Queued { .. } => "queued",
+        }}),
         Err(MutationError::InvalidRequest) => {
             json!({"error": "invalid submission", "outcome": "rejected"})
         }
@@ -390,7 +410,19 @@ mod tests {
         CommandExecutionSource, CommandSummary, ItemStatus, ItemSummary, TurnFailure,
     };
 
-    use super::{TurnStatus, TurnSummary, completed_summary, excerpt, turn_status};
+    use super::{
+        SubmissionMode, Submit, TurnStatus, TurnSummary, completed_summary, excerpt, parse,
+        turn_status,
+    };
+
+    #[test]
+    fn only_a_request_that_asks_for_it_steers_a_running_turn() {
+        let prompt: Submit = parse(br#"{"thread":"t","message":"m","text":"x"}"#).unwrap();
+        assert!(matches!(prompt.mode(), SubmissionMode::StartIfIdle));
+        let tell: Submit =
+            parse(br#"{"thread":"t","message":"m","text":"x","steer":true}"#).unwrap();
+        assert!(matches!(tell.mode(), SubmissionMode::Steer));
+    }
 
     fn command_item(command: &str, output: Option<&str>, exit_code: Option<i64>) -> ItemSummary {
         ItemSummary::CommandExecution(CommandSummary {
