@@ -6,6 +6,7 @@
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, SpecIx, TargetSpec};
+use crate::continuous::rule_change;
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -174,7 +175,7 @@ pub(crate) fn begin_cast<L: Layout>(
         && resolving.is_none()
         && permission.is_none()
         && !own_cost
-        && !(s.holds(player, slot)
+        && !(rule_change::plays_as_held(s, t, player, slot)
             && super::legal::use_self_graveyard_permission(s, t, player, slot, face))
         && t.can(Capability::CastsFromGraveyard);
     // The rule change that lets the player cast it from there, if one does, says what more it

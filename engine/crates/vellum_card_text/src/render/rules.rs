@@ -76,6 +76,14 @@ impl Ctx {
                 }
                 format!("cast {spells} from {zones}")
             }
+            // "Other players can't play lands or cast spells from their graveyards."
+            Governed::PlayFromZone { zones }
+                if zones == ZoneSet::GRAVEYARD
+                    && (rule.players, rule.when) == (Players::EachOpponent, When::Never) =>
+            {
+                return "other players can't play lands or cast spells from their graveyards"
+                    .to_owned();
+            }
             Governed::PlayFromZone { zones } => {
                 let whose = if rule.players == Players::You {
                     "your"
@@ -281,6 +289,7 @@ impl Ctx {
                 let whose = self.possessive(opponent);
                 return format!("{who} may play lands and cast spells from {whose} hand");
             }
+            Governed::PlayOtherGraveyardsAsYours => return self.other_graveyards(rule, false),
             Governed::LookAtExiledWithThis => {
                 return format!("{who} may look at cards exiled with {}", self.this);
             }

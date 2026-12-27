@@ -118,6 +118,7 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
             | RuleKind::PlayFromExile
             | RuleKind::PlayOpponentLibraryTop
             | RuleKind::PlayFromHandOf
+            | RuleKind::PlaysOtherGraveyards
     ) || matches!(
         rule.what,
         Governed::CastExiledWithThis { lands: true, .. }

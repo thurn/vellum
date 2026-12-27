@@ -46,6 +46,7 @@ impl Scope<'_> {
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
@@ -208,6 +209,7 @@ impl Scope<'_> {
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)

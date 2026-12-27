@@ -192,6 +192,7 @@ impl Settled {
                     | Modification::LoseAllAbilities
                     | Modification::LoseNonManaAbilities
                     | Modification::LoseKeywords(_)
+                    | Modification::LoseProtectionFrom(_)
                     | Modification::LoseProtection
                     | Modification::LoseWard
             )

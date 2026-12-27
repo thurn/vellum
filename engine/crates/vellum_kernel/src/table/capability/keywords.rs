@@ -118,6 +118,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::ForbidKeywords.bit()
             } else if let Modification::AddProtection(from) = modification {
                 found | protection_capabilities(*from)
+            } else if let Modification::LoseProtectionFrom(_) = modification {
+                found | Capability::LosesProtectionFromColors.bit()
             } else if let Modification::Lend(lent) = modification {
                 found | loan_capabilities(lent)
             } else if let Modification::GrantMayhem = modification {

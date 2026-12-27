@@ -69,11 +69,11 @@ pub(super) fn start<L: Layout>(
 }
 
 /// Whether what `player` does to pay a cost may ask them something: a discard, which of two madness
-/// abilities applies ([`madness::discard_may_ask`]), or damage that a mana ability deals to them,
-/// which cards are exiled for its prevention ([`run_asks::exile_for_damage_may_ask`]).
+/// abilities applies ([`madness::discard_may_ask`]), or damage that a mana ability deals to them
+/// or life it has them gain, what its replacement asks ([`run_asks::replaced_payment_may_ask`]).
 #[inline]
 pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    madness::discard_may_ask(s, t, player) || run_asks::exile_for_damage_may_ask(s, t, player)
+    madness::discard_may_ask(s, t, player) || run_asks::replaced_payment_may_ask(s, t, player)
 }
 
 pub(super) fn perform<L: Layout>(

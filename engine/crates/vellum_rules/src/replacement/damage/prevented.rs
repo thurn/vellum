@@ -50,8 +50,8 @@ use crate::zones::counters;
 
 mod follow_ups;
 use follow_ups::{
-    create_tokens, deal_prevented, exile_from_graveyard, exile_top, gain_life, offer_damage,
-    sources_draw, spread_counters,
+    create_tokens, deal_prevented, exile_from_graveyard, exile_from_graveyard_or_lose, exile_top,
+    gain_life, offer_damage, sources_draw, spread_counters,
 };
 
 use super::Follows;
@@ -120,6 +120,9 @@ enum Then<L: Layout> {
     ExileTop(PlayerSet),
     /// These players each exile that many cards of their choice from their graveyard.
     ExileFromGraveyard(PlayerSet),
+    /// These players each exile that many cards of their choice from their graveyard, and lose the
+    /// game by this ability where it holds fewer.
+    ExileFromGraveyardOrLose(PlayerSet, On<L>),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
     /// This player, who controls the source of the damage, draws that many.
@@ -383,13 +386,12 @@ impl<L: Layout> Prevented<L> {
         self.rows.push(Some(new))
     }
 
-    /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
-    /// to, for `players` to mill `times` that many cards, or to exile them as `cards` says. Damage that can't be prevented counts too (see
+    /// Adds `amount` damage that `ability` of the permanent in `by` applied to, for `players` to mill `times` that many cards, or to exile them as `cards` says. Damage that can't be prevented counts too (see
     /// CR 615.12).
     pub(super) fn mill(
         &mut self,
-        (by, you): (ObjectRef<L>, Seat),
-        ability: ObjectAbility,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
         ((players, times), cards): ((PlayerSet, u8), super::Taken),
         amount: L::Count,
     ) -> Result<(), Full> {
@@ -398,8 +400,19 @@ impl<L: Layout> Prevented<L> {
             super::Taken::Mill => Then::Mill(players),
             super::Taken::ExileTop => Then::ExileTop(players),
             super::Taken::ExileFromGraveyard => Then::ExileFromGraveyard(players),
+            super::Taken::ExileFromGraveyardOrLose => {
+                let (card, face, ability) =
+                    crate::replacement::ability_card(game.state(), game.table(), by, ability);
+                let on = On {
+                    card,
+                    face,
+                    ability,
+                };
+                Then::ExileFromGraveyardOrLose(players, on)
+            }
         };
-        self.then((by, you), ability, then, amount)
+        let s = game.state();
+        self.then((s.object_ref(by), s.controller(by)), ability, then, amount)
     }
 
     /// Adds `amount` damage that the permanent `by.0`, which `by.1` controls, would deal to
@@ -704,9 +717,10 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
     }
     for player in game.state.players_in_turn_order(game.state.players()) {
         let times = match cards.then {
-            Then::Mill(players) | Then::ExileTop(players) | Then::ExileFromGraveyard(players) => {
-                u8::from(players.contains(player))
-            }
+            Then::Mill(players)
+            | Then::ExileTop(players)
+            | Then::ExileFromGraveyard(players)
+            | Then::ExileFromGraveyardOrLose(players, _) => u8::from(players.contains(player)),
             Then::BothDraw(that) => u8::from(player == cards.you) + u8::from(player == that),
             Then::Trigger(..)
             | Then::CarryOut(_)
@@ -725,6 +739,9 @@ fn follow_up<L: Layout>(game: &mut Game<'_, L>, cards: &Cards<L>) -> Result<(), 
                 Then::ExileTop(_) => exile_top(game, player, cards.amount),
                 Then::ExileFromGraveyard(_) => {
                     exile_from_graveyard(game, cards.by, player, cards.amount)
+                }
+                Then::ExileFromGraveyardOrLose(_, on) => {
+                    exile_from_graveyard_or_lose(game, (cards.by, on), player, cards.amount)
                 }
                 Then::BothDraw(_)
                 | Then::Draw(_)

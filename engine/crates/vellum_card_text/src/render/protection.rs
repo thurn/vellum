@@ -13,6 +13,7 @@ use crate::continuous::{
 use crate::effect::{Comparison, Effect, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
+use crate::words::ColorWords;
 
 /// What a spell with at least one color is in Oracle text: "spells that are one or more
 /// colors", "a spell that's one or more colors".
@@ -67,6 +68,7 @@ impl Ctx {
             Protection::ColorsOf(&objects @ Objects::All { .. }) => {
                 format!("each color among {}", self.counted_objects(objects))
             }
+            Protection::ColorsOf(Objects::Those) => "each of its colors".to_owned(),
             Protection::ColorsOf(Objects::Target(_)) => {
                 "each of that permanent's colors".to_owned()
             }
@@ -77,6 +79,13 @@ impl Ctx {
             Protection::Sparing(protection, _) => return self.protection(*protection, by),
         };
         format!("protection from {from}")
+    }
+
+    /// "Loses protection from black" ([`crate::Modification::LoseProtectionFrom`]).
+    pub(super) fn loses_protection_from(&mut self, colors: ColorWords, plural: bool) -> String {
+        let lose = if plural { "lose" } else { "loses" };
+        let protection = self.protection(Protection::ColorWords(colors), SaidBy::Resolving);
+        format!("{lose} {protection}")
     }
 
     /// "You have protection from the chosen card type" ([`Governed::PlayerProtection`]), of

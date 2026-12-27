@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Narrows when its parent module's replacement choices can come up.
 
-use crate::card::{Ability, Drawers};
+use crate::card::{Ability, Drawers, Rewrite};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{ReplacementKind, Sink};
@@ -138,35 +138,45 @@ pub(super) fn dredge_may_ask(ability: Option<&Ability>) -> bool {
     ability.is_some_and(|a| a.drawers() != Drawers::Nobody)
 }
 
-/// Whether damage dealt to `player` now may ask which cards to exile from their graveyard for its
-/// prevention ([`vellum_card::Rewrite::PreventAndExileFromGraveyard`]). An action that pays with a
-/// mana ability that damages its controller then runs where it can stop for the answer
-/// (`engine::mana_action`), as every step and resolution of such a game does. A graveyard of one
-/// card leaves nothing to choose.
+/// Whether damage dealt to `player` now may ask which cards to exile from their graveyard for it
+/// ([`Rewrite::PreventAndExileFromGraveyard`], [`Rewrite::ExileGraveyardOrLose`]), or life they gain
+/// may have them draw cards instead ([`Rewrite::DrawInstead`]), which may ask what any draw does. An
+/// action that pays with a mana ability that damages its controller or has them gain life then runs
+/// where it can stop for the answer (`engine::mana_action`), as every step and resolution of such a
+/// game does. A graveyard of one card leaves nothing to choose.
 #[inline]
-pub(crate) fn exile_for_damage_may_ask<L: Layout>(
+pub(crate) fn replaced_payment_may_ask<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
 ) -> bool {
     s.replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::Damage))
-        && exiles_for_damage(s, t, player)
+        .is_some_and(|r| r.replaces_any([ReplacementKind::Damage, ReplacementKind::LifeGainPlus]))
+        && replaces_payment(s, t, player)
 }
 
-/// [`exile_for_damage_may_ask`] while some permanent replaces damage, out of line.
+/// [`replaced_payment_may_ask`] while some permanent replaces damage or life gains, out of line.
 #[cold]
 #[inline(never)]
-fn exiles_for_damage<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
-    cards.count() > 1
-        && super::replacements(s, t, ReplacementKind::Damage, |slot, _, r| {
-            (r.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard
-                && s.controller(slot) == player)
-                .then_some(())
+fn replaces_payment<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let says = |kind, wanted: fn(Rewrite) -> bool| {
+        super::replacements(s, t, kind, |slot, _, r| {
+            (wanted(r.rewrite) && s.controller(slot) == player).then_some(())
         })
         .next()
         .is_some()
+    };
+    let cards = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+    cards.count() > 1
+        && says(ReplacementKind::Damage, |rewrite| {
+            matches!(
+                rewrite,
+                Rewrite::PreventAndExileFromGraveyard | Rewrite::ExileGraveyardOrLose
+            )
+        })
+        || says(ReplacementKind::LifeGain, |rewrite| {
+            matches!(rewrite, Rewrite::DrawInstead)
+        })
 }
 
 /// [`super::resolution_may_ask`] for a spell that an effect plots, returns later or puts into a hand as it resolves:

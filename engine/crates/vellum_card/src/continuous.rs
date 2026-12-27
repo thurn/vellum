@@ -8,6 +8,7 @@ use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
 
 mod ability_cost;
 mod affected;
+mod amounts;
 mod duration;
 mod lent;
 mod mana_change;
@@ -240,6 +241,12 @@ pub enum Modification {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
     LoseProtection,
+    /// Layer 6: "[objects] lose protection from [colors]", keeping protection from everything else
+    /// ([CR 702.16g]). Only a resolving effect says it. Written with
+    /// [`Modification::lose_protection_from`].
+    ///
+    /// [CR 702.16g]: https://yawgatog.com/resources/magic-rules/#R70216g
+    LoseProtectionFrom(ColorWords),
     /// Layer 6: "[objects] lose ward" ([CR 613.1f]), removing every ward ability the permanent
     /// has then (printed or granted) in timestamp order ([CR 613.7]); ward gained with a later
     /// timestamp stays. A spell that targeted the permanent before does not start to trigger
@@ -577,6 +584,7 @@ impl Modification {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
@@ -638,6 +646,7 @@ impl Modification {
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
+            | Modification::LoseProtectionFrom(_)
             | Modification::LoseProtection
             | Modification::LoseWard
             | Modification::CantHaveKeywords(_)
@@ -665,66 +674,6 @@ impl Modification {
             | Modification::GrantOthers
             | Modification::CopyEntryChoice
             | Modification::Lend(_) => false,
-        }
-    }
-
-    /// The power and toughness amounts of a modification that reads amounts: a definition
-    /// gives one or both, a base power and toughness or a change by amounts both.
-    pub const fn pt_amounts(self) -> Option<(Option<&'static Amount>, Option<&'static Amount>)> {
-        match self {
-            Modification::DefinePt { power, toughness } => Some((power, toughness)),
-            Modification::SetBasePt(power, toughness)
-            | Modification::ModifyPtBy {
-                power, toughness, ..
-            } => Some((Some(power), Some(toughness))),
-            Modification::SetBasePower(power) => Some((Some(power), None)),
-            Modification::SetBaseToughness(toughness) => Some((None, Some(toughness))),
-            Modification::Control
-            | Modification::AddTypes(_)
-            | Modification::AddSupertypes(_)
-            | Modification::RemoveSupertypes(_)
-            | Modification::RemoveSubtype(_)
-            | Modification::RemoveTypes(_)
-            | Modification::SetTypes(_)
-            | Modification::AddSubtypeWord(_)
-            | Modification::SetSubtypeWord(_)
-            | Modification::SetLandTypeWords(_)
-            | Modification::AddKeywords(_)
-            | Modification::Grant(_)
-            | Modification::ModifyPt(..)
-            | Modification::ModifyPtLarge(..)
-            | Modification::MultiplyPt { .. }
-            | Modification::LoseAllAbilities
-            | Modification::LoseNonManaAbilities
-            | Modification::LoseCreatureTypes
-            | Modification::LoseLandTypes
-            | Modification::LoseAbility(_)
-            | Modification::LoseKeywords(_)
-            | Modification::LoseProtection
-            | Modification::LoseWard
-            | Modification::CantHaveKeywords(_)
-            | Modification::SetColorWords(_)
-            | Modification::AddColorWords(_)
-            | Modification::Chosen { .. }
-            | Modification::SwitchPt
-            | Modification::AddProtection(_)
-            | Modification::GrantEscape
-            | Modification::HexproofFromChosenColor
-            | Modification::GrantRetrace
-            | Modification::GrantJumpStart
-            | Modification::BorrowKeywords { .. }
-            | Modification::BorrowProtection(_)
-            | Modification::GrantDredge(_)
-            | Modification::GrantMayhem
-            | Modification::AddEveryBasicLandType
-            | Modification::GrantFlashback { .. }
-            | Modification::GrantToCards(_)
-            | Modification::SetName(_)
-            | Modification::ControlBy(_)
-            | Modification::AddEveryCreatureType
-            | Modification::GrantOthers
-            | Modification::CopyEntryChoice
-            | Modification::Lend(_) => None,
         }
     }
 

@@ -97,23 +97,12 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)
                 | Rewrite::PreventAndCreateTokens(_)),
-        } if a.kind() == AbilityKind::Replacement
-            && (preventable
-                || !(followed::change(change).is_some()
-                    || matches!(
-                        change,
-                        Rewrite::PreventAll
-                            | Rewrite::Prevent(_)
-                            | Rewrite::PreventCounted(_)
-                            | Rewrite::PreventAllBut(_)
-                            | Rewrite::PreventHalfRoundedUp
-                            | Rewrite::PreventAndExileFromGraveyard
-                    ))) =>
-        {
+        } if a.kind() == AbilityKind::Replacement && (preventable || !only_prevents(change)) => {
             Some((matching, change))
         }
         _ => None,
@@ -846,4 +835,20 @@ fn distinguish_redirects<L: Layout>(kinds: &mut [Option<Candidate<L::Slot>>], to
             c.shown = Some(slot);
         }
     }
+}
+
+/// Whether `rewrite` prevents damage and does nothing for damage that can't be prevented. One that
+/// has an additional effect whatever is prevented still applies to that (see CR 615.12), and so does
+/// a replacement that is no prevention.
+fn only_prevents(rewrite: Rewrite) -> bool {
+    followed::change(rewrite).is_some()
+        || matches!(
+            rewrite,
+            Rewrite::PreventAll
+                | Rewrite::Prevent(_)
+                | Rewrite::PreventCounted(_)
+                | Rewrite::PreventAllBut(_)
+                | Rewrite::PreventHalfRoundedUp
+                | Rewrite::PreventAndExileFromGraveyard
+        )
 }

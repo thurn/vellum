@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- While `Cephalid Snitch` was being written, the game crashed when it targeted a
+  creature that had protection from its own colors. A creature that loses
+  protection from one color keeps a record of the effect that took it, but the
+  layers name the source of a resolved effect only for a list of changes
+  (`list_resolved` in `vellum_rules/src/continuous/layers/stored.rs`), and the
+  new change was not on it. Guard: `protection_from_own_colors` in
+  `vellum_rules_tests`. No type ties a change that writes such a record to that
+  list, so another new change can miss it.
+
+- While `Nefarious Lich` was being written, damage that can't be prevented was
+  dealt instead of exiling cards. Its replacement was listed among the effects
+  that only prevent damage, which that damage skips. `only_prevents` in
+  `vellum_rules/src/replacement/damage/modifiers.rs` now names that list. Guard:
+  the card's scenario with `Leyline of Punishment`, which the oracles also play.
+
 - Each rollout that resolved Cabal Therapy allocated on the heap. Every choice
   of a card name was added to a list of the names chosen in the resolution,
   which only Conundrum Sphinx's "has the name they chose" reads. The list is now
@@ -48,6 +63,7 @@ was not found and fixed in the same session. Newest first.
   whose condition reads a choice that its source never made now doesn't trigger
   (`reads_an_unmade_choice` in `vellum_rules/src/stack/trigger/state.rs`), for
   every kind of choice. Guard: the card's scenario with `Mirrorweave`.
+
 - A land that `Ultima, Origin of Oblivion` had blighted still made only {C}
   after it phased out and in, because its counter stayed. An effect "for as long
   as" that tracks a permanent ends when the permanent phases out (CR 702.26f),

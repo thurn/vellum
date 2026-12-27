@@ -321,6 +321,8 @@ enum Taken {
     ExileTop,
     /// Exiled from the graveyard, of the player's choice.
     ExileFromGraveyard,
+    /// The same, and a player whose graveyard holds fewer loses the game.
+    ExileFromGraveyardOrLose,
 }
 
 /// What an ability does for each 1 damage that it prevented.
@@ -485,9 +487,7 @@ fn rewritten<L: Layout>(
                 cards,
             } => {
                 if let Key::Ability(by, ability) = c.key {
-                    let s = game.state();
-                    let by = (s.object_ref(by), s.controller(by));
-                    counters.mill(by, ability, (mills, cards), p.amount)?;
+                    counters.mill(game, (by, ability), (mills, cards), p.amount)?;
                 }
                 left(prevents)
             }

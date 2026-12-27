@@ -21,12 +21,12 @@ use vellum_kernel::static_ability;
 use vellum_card::{AbilityIx, Modification, Words};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Keywords, Types};
+use crate::card::{Colors, Keywords, Types};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use amounts::defined;
 use borrowed::borrow_keywords;
 pub(super) use borrowed::borrows_protection;
@@ -89,6 +89,9 @@ pub(super) fn apply_to_members<L: Layout>(
             members,
             vellum_kernel::protection::row(t, source, number, giver),
         );
+    }
+    if let LayerChange::LoseProtectionFrom(colors) = change {
+        return lose_protection_from(s, t, members, colors, (source, granter));
     }
     if let Some(row) = super::granted::lent_row(t, source, change, granter) {
         return grant(s, members, row);
@@ -225,6 +228,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::LoseLandTypes
         | LayerChange::LoseAbility(_)
         | LayerChange::LoseKeywords(_)
+        | LayerChange::LoseProtectionFrom(_)
         | LayerChange::LoseProtection
         | LayerChange::LoseWard
         | LayerChange::ForbidKeywords(_)
@@ -362,6 +366,7 @@ fn read<L: Layout>(
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
+        | Modification::LoseProtectionFrom(_)
         | Modification::LoseProtection
         | Modification::LoseWard
         | Modification::CantHaveKeywords(_)
@@ -433,6 +438,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::LoseAllAbilities
         | LayerChange::LoseLandTypes
         | LayerChange::LoseKeywords(_)
+        | LayerChange::LoseProtectionFrom(_)
         | LayerChange::ForbidKeywords(_)
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
@@ -515,6 +521,42 @@ fn lose_protection<L: Layout>(
     d.granted = granted;
     d.lost = lost;
     Ok(())
+}
+
+/// Removes protection from `colors` from each permanent in `members`, for an effect of the card and
+/// source `by`, and leaves them every other protection (see [CR 702.16g]): "it behaves as two separate
+/// protection abilities." Where a permanent has protection from colors that the bits of
+/// [`Protections`] can't say, a row of the table of grants says which it lost, for the protections
+/// that applied before it (see [CR 613.7]).
+///
+/// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
+/// [CR 702.16g]: https://yawgatog.com/resources/magic-rules/#R70216g
+#[cold]
+#[inline(never)]
+fn lose_protection_from<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    members: Bitboard<L::Slot>,
+    colors: Colors,
+    (card, by): (L::Card, Option<GrantSource<L>>),
+) -> Result<(), Full> {
+    let mut by_row = Bitboard::EMPTY;
+    for_each_member(s, members, |s, i| {
+        let slot = s.battlefield()[i];
+        if t.can(Capability::ClassProtection)
+            && s.protects_from_colors_by_row(t, slot, s.rows()[i].granted)
+        {
+            by_row.insert(slot);
+        }
+        let d = &mut s.results()[i];
+        d.protection = d.protection.without_colors(colors);
+        Ok(())
+    })?;
+    if by_row.is_empty() {
+        return Ok(());
+    }
+    let by = by.expect("a loss of protection has an effect that says it");
+    grant(s, by_row, vellum_kernel::protection::loss_row(card, by))
 }
 
 /// Removes every ward ability the permanent at `i` has now (see [CR 613.1f]): printed ward
@@ -668,6 +710,7 @@ fn modify<L: Layout>(
         // A name is read of the effect as it is asked for (see CR 612.8).
         | LayerChange::SetName(_) => {}
         LayerChange::Grant(..)
+        | LayerChange::LoseProtectionFrom(_)
         | LayerChange::Lend { .. }
         | LayerChange::LendCard { .. }
         | LayerChange::Protect { .. } => {

@@ -8,6 +8,9 @@ use super::{Kind, Neighbours, filters, leak, leak_slice};
 /// The permission for other spells , for another amount of life or none, and with no
 /// counter on the permanent or one of another kind.
 pub(super) fn neighbours(what: Governed) -> Neighbours<Governed> {
+    if let Governed::PlayOtherGraveyardsAsYours = what {
+        return of_others();
+    }
     let Governed::CastFromGraveyard {
         spells,
         parts,
@@ -122,6 +125,18 @@ pub(super) fn own_exiling(spells: Filter) -> Neighbours<Governed> {
         },
     ));
     out
+}
+
+/// Playing the cards of other players' graveyards as one's own: their spells alone, for their own
+/// costs and with no other permission.
+fn of_others() -> Neighbours<Governed> {
+    vec![(
+        "casting spells from any graveyard instead".to_owned(),
+        Governed::CastFromAnyGraveyard {
+            spells: Filter::Any,
+            exiled_instead: false,
+        },
+    )]
 }
 
 /// The permission to cast from any graveyard: for other spells, from only your own graveyard, and

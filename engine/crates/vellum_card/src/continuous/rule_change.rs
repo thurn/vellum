@@ -557,6 +557,9 @@ pub enum Governed {
     PlayOpponentLibraryTop { opponent: Players, any_color: bool },
     /// "You may play lands and cast spells from [opponent]'s hand". [Rules](opponent_docs#playfromhandof).
     PlayFromHandOf { opponent: Players },
+    /// "You may play lands and cast spells from other players' graveyards as though those cards were
+    /// in your graveyard." [Rules](land_docs#playothergraveyardsasyours).
+    PlayOtherGraveyardsAsYours,
     /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
     /// cards in their graveyard whose face the filter accepts, with their normal timing and
     /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if

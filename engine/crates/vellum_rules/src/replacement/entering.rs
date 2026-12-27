@@ -430,6 +430,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::ExileGraveyardOrLose
             | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)
@@ -452,6 +453,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Plus(_)
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::OneThenChangeRule
             // What other permanents enter with: [`others`] reads it.

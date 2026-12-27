@@ -19,6 +19,8 @@ pub(in crate::replacement) enum Change {
     /// Replaces a life gain event with losing that much life instead
     /// ([`Rewrite::LoseThatMuchLife`]).
     LoseThatMuchLife,
+    /// Replaces a life gain event with drawing that many cards instead ([`Rewrite::DrawInstead`]).
+    DrawInstead,
     /// Multiplies by N the counts of the tokens with one of these types
     /// ([`vellum_card::Replacement::multiplies_tokens_of`]).
     MultiplyOf(u8, Types),
@@ -60,6 +62,7 @@ impl Change {
             Change::Halve => N::try_from_u64(n.to_u64() / 2).ok_or(Full::here()),
             Change::One => Ok(N::ONE),
             Change::TransformAndSetLife(_)
+            | Change::DrawInstead
             | Change::LoseThatMuchLife
             | Change::PlusToken(_)
             | Change::PlusEach(_)
@@ -79,6 +82,7 @@ impl Change {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
             Rewrite::LoseThatMuchLife => Some(Change::LoseThatMuchLife),
+            Rewrite::DrawInstead => Some(Change::DrawInstead),
             Rewrite::HalveRoundedDown => Some(Change::Halve),
             Rewrite::Minus(n) => Some(Change::Minus(n)),
             Rewrite::OneThenChangeRule => Some(Change::One),
@@ -163,6 +167,7 @@ impl Change {
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::ExileGraveyardOrLose
             | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)

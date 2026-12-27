@@ -1,8 +1,8 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
 use vellum_card::{
-    Amount, ChosenKind, CounterKind, Duration, EntryAction, Filter, FlashbackCost, Lends, Lent,
-    LentFrom, Modification, Replacement, Rewrite, Zone,
+    Amount, ChosenKind, Colors, CounterKind, Duration, EntryAction, Filter, FlashbackCost, Lends,
+    Lent, LentFrom, Modification, Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -29,6 +29,14 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         M::CantHaveKeywords(keywords) => add(M::LoseKeywords(keywords)),
         M::LoseProtection => add(M::LoseWard),
         M::LoseWard => add(M::LoseProtection),
+        M::LoseProtectionFrom(words) => {
+            let colors = words.read(&vellum_card::Words::NONE);
+            add(M::lose_protection_from(if colors == Colors::WHITE {
+                Colors::BLACK
+            } else {
+                Colors::WHITE
+            }));
+        }
         M::ModifyPt(p, t) => {
             for p in costs::signed(p) {
                 add(M::ModifyPt(p, t));
@@ -549,6 +557,9 @@ pub(super) fn other_rewrites(
         Rewrite::PreventAndExileTop | Rewrite::PreventAndExileFromGraveyard => {
             ("exiling nothing", Rewrite::PreventAll)
         }
+        // The game goes on where the graveyard holds too few.
+        Rewrite::ExileGraveyardOrLose => ("losing nothing", Rewrite::PreventAndExileFromGraveyard),
+        Rewrite::DrawInstead => ("losing that much life", Rewrite::LoseThatMuchLife),
         Rewrite::PreventAndGainLife => ("gaining nothing", Rewrite::PreventAll),
         Rewrite::PreventAndCreateTokens(_) => ("creating nothing", Rewrite::PreventAll),
         Rewrite::ExileAndTakeTurn => ("no extra turn", Rewrite::ToZone(Zone::Exile)),

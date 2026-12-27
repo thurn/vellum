@@ -280,6 +280,7 @@ impl Governed {
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::PlayOtherGraveyardsAsYours
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }

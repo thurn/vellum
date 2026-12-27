@@ -53,6 +53,7 @@ impl Count {
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
             | Rewrite::TransformAndSetLifeOrLose(_)
+            | Rewrite::DrawInstead
             | Rewrite::LoseThatMuchLife
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
@@ -99,6 +100,7 @@ impl Count {
             | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::ExileGraveyardOrLose
             | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::PreventAndGainLife
             | Rewrite::PreventAndAddCountersToDamaged(_)

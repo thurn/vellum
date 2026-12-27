@@ -702,4 +702,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SameNameAs`] of [`vellum_card::Objects::ExiledWithThis`]), so the
     /// matcher of an entering permanent looks for one that does.
     NamesExiledCards = 299,
+    /// An effect takes protection from some colors from a permanent and leaves it the rest
+    /// ([`Modification::LoseProtectionFrom`](vellum_card::Modification::LoseProtectionFrom)), so a
+    /// protection from colors that a row or a face gives asks which of them were lost since.
+    LosesProtectionFromColors = 300,
 }

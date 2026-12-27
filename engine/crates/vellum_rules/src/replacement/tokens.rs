@@ -421,6 +421,7 @@ fn replaced<L: Layout>(
             | Change::Halve
             | Change::One
             | Change::TransformAndSetLife(_)
+            | Change::DrawInstead
             | Change::LoseThatMuchLife => {}
         }
     }
@@ -670,6 +671,7 @@ pub(super) fn choose_ordered<L: Layout>(
         && alike(all(Change::One))
         && alike(all(Change::Halve))
         && alike(all(Change::LoseThatMuchLife))
+        && alike(all(Change::DrawInstead))
     {
         return Ok(found().next());
     }

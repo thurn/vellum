@@ -89,7 +89,7 @@ pub(in crate::casting::legal) fn open<L: Layout>(
 #[inline(never)]
 fn open_in<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> Open {
     let from = s.object(slot).zone();
-    if from == Zone::Graveyard && !s.holds(player, slot)
+    if from == Zone::Graveyard && !rule_change::plays_as_held(s, t, player, slot)
         || from == Zone::Library && s.library_cards_from_top(player).next() != Some(slot)
     {
         return Open::NONE;

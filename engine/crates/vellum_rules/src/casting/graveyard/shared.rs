@@ -24,7 +24,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EntryChange;
-use crate::state::{Duration, GrantRef, LayerChange, Memo, StackItem, State, Zone, ZoneKey};
+use crate::state::{Duration, GrantRef, LayerChange, Memo, StackItem, State, Zone};
 use crate::table::GameTable;
 
 /// The permission of the permanent in `slot`, with the card and the face that print it.
@@ -72,7 +72,7 @@ pub(in crate::casting) fn lands<L: Layout>(
         return each_type::lands(s, t, player);
     }
     let zone = Zone::Graveyard;
-    s.zone(ZoneKey::Of(player, zone)).filter(|slot| {
+    rule_change::graveyard_to_play(s, t, player).filter(|slot| {
         land_face(s, t, slot).is_some()
             && !rule_change::prohibits_land_from_zone(s, t, slot, zone, player)
     })

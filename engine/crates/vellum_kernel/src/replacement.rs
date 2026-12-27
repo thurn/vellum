@@ -430,11 +430,15 @@ fn kinds(
             }
             (
                 Replaced::GainLife(players),
-                rewrite @ (Rewrite::Multiply(2..) | Rewrite::Plus(1..) | Rewrite::LoseThatMuchLife),
+                rewrite @ (Rewrite::Multiply(2..)
+                | Rewrite::Plus(1..)
+                | Rewrite::LoseThatMuchLife
+                | Rewrite::DrawInstead),
             ) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::LifeGain;
-                if matches!(rewrite, Rewrite::Plus(_) | Rewrite::LoseThatMuchLife) {
+                // A draw may ask as the gain is replaced, as a gain with an order to choose does.
+                if !matches!(rewrite, Rewrite::Multiply(_)) {
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
@@ -505,6 +509,7 @@ fn kinds(
                 | Rewrite::PreventAll
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndCreateTokens(_)
@@ -731,6 +736,7 @@ fn kinds(
                 | Rewrite::NoteLifeTotal
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
@@ -801,6 +807,7 @@ fn kinds(
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::PreventAndGainLife
                 | Rewrite::PreventAndAddCountersToDamaged(_)

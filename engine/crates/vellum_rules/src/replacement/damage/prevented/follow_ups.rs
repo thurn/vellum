@@ -7,8 +7,8 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Reason;
 use crate::replacement::event::Recipient;
+use crate::replacement::event::{LossCause, Reason};
 use crate::state::{CounterKind, ObjectRef, Zone, ZoneKey};
 use crate::zones::counters::{self, Putter};
 use crate::zones::tokens::stack::split_one;
@@ -69,6 +69,31 @@ pub(super) fn exile_from_graveyard<L: Layout>(
         picked.insert((choice.candidates.object(answer)).expect("a card offered to exile"));
     }
     crate::zones::move_all_by(game, player, picked, Zone::Exile, Reason::Effect)
+}
+
+/// [`exile_from_graveyard`] for "exile that many cards from your graveyard instead. If you can't, you
+/// lose the game": a player whose graveyard holds fewer than `amount` cards exiles them all (see CR
+/// 609.3) and then loses the game by the ability `on` of the permanent `by`.
+pub(super) fn exile_from_graveyard_or_lose<L: Layout>(
+    game: &mut Game<'_, L>,
+    (by, on): (Option<ObjectRef<L>>, On<L>),
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let s = &*game.state;
+    let held = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
+    let short = u64::from(held.count()) < amount.to_u64();
+    exile_from_graveyard(game, by, player, amount)?;
+    if short {
+        let cause = LossCause::Effect {
+            source: by,
+            card: on.card,
+            face: on.face,
+            ability: Some(vellum_card::FaceAbility::Own(on.ability)),
+        };
+        crate::game::ending::lose_for(game, crate::PlayerSet::only(player), cause)?;
+    }
+    Ok(())
 }
 
 /// Has the controllers of the sources whose damage was prevented draw their cards

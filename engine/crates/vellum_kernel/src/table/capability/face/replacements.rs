@@ -108,8 +108,7 @@ pub(super) fn replacement_capabilities(
     ) {
         found |= Capability::FirstFlipsEachTurn.bit();
     }
-    // Which cards to exile for the damage of a mana ability is asked as its activation runs.
-    if replacement.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard {
+    if asks_while_paying(replacement.rewrite) {
         found |= Capability::ManaReplacementOrder.bit();
     }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {
@@ -124,4 +123,15 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found
+}
+
+/// Whether `rewrite` may ask something as a mana ability is activated, whose damage or life gain it
+/// replaces: which cards to exile for the damage, or what the cards drawn instead of the life ask.
+fn asks_while_paying(rewrite: Rewrite) -> bool {
+    matches!(
+        rewrite,
+        Rewrite::PreventAndExileFromGraveyard
+            | Rewrite::ExileGraveyardOrLose
+            | Rewrite::DrawInstead
+    )
 }

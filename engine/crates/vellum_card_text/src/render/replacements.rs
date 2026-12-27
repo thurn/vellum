@@ -53,6 +53,7 @@ impl Ctx {
                 | Replaced::RollDie(_),
                 Rewrite::Plus(_)
                 | Rewrite::Multiply(_)
+                | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest,
@@ -410,6 +411,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndExileFromGraveyard) => {
                 self.prevented_to_exile_from_graveyard(*matching)
             }
+            (Replaced::Damage(matching), Rewrite::ExileGraveyardOrLose) => {
+                self.exiled_from_graveyard_or_lost(*matching)
+            }
             (Replaced::Damage(matching), _)
                 if let Some(clauses) = self.prevented_and_then(*matching, rewrite) =>
             {
@@ -598,6 +602,7 @@ impl Ctx {
                 | Rewrite::Also
                 | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
+                | Rewrite::DrawInstead
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::OneThenChangeRule
                 | Rewrite::Dredge(_)
@@ -637,6 +642,7 @@ impl Ctx {
                 | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::ExileGraveyardOrLose
                 | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::EntersUnder(_)
                 | Rewrite::PreventAndGainLife

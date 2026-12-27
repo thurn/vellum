@@ -685,6 +685,9 @@ impl RuleKind {
             (Governed::PlayFromHandOf { .. }, When::AsUsual) => {
                 for_controller(RuleKind::PlayFromHandOf)
             }
+            (Governed::PlayOtherGraveyardsAsYours, When::AsUsual) => {
+                for_players(RuleKind::PlaysOtherGraveyards)
+            }
             // Life is paid as the spell becomes cast, and forage with the spell's other parts.
             (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -791,6 +794,7 @@ impl RuleKind {
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::PlayOpponentLibraryTop { .. }
+                | Governed::PlayOtherGraveyardsAsYours
                 | Governed::PlayFromHandOf { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }

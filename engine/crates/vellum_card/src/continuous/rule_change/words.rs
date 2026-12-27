@@ -190,6 +190,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
         | Governed::PlayFromHandOf { .. }
+        | Governed::PlayOtherGraveyardsAsYours
         | Governed::PlayOpponentLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
@@ -624,6 +625,9 @@ impl RuleChange {
                     "able to cast {} from your graveyard and exile them instead",
                     spells(filter)
                 )
+            }
+            (Governed::PlayOtherGraveyardsAsYours, _) => {
+                "able to play cards from other players' graveyards as from their own".to_owned()
             }
             (Governed::CastFromAnyGraveyard { spells: filter, .. }, _) => {
                 format!("able to cast {} from any graveyard", spells(filter))

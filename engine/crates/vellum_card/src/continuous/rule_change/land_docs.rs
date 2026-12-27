@@ -27,6 +27,22 @@
 //! the library: "You may play lands from the top of your library", as Augur of Autumn and Courser
 //! of Kruphix say it.
 //!
+//! # `PlayOtherGraveyardsAsYours`
+//!
+//! "You may play lands and cast spells from other players' graveyards this turn as though those
+//! cards were in your graveyard" ([CR 609.4]): "Some effects state that a player may do something
+//! “as though” some condition were true or a creature can do something “as though” some condition
+//! were true. This applies only to the stated action." So it lets no card be played by itself: a card
+//! there may be played where something lets its player play it from their own graveyard, such as its
+//! flashback, or "you may play lands from your graveyard". An effect that gives an ability to "cards in
+//! your graveyard", such as escape, does not give it to a card there, which is in another graveyard. It gives no use of the abilities those cards
+//! have in a graveyard, and no payment takes a card of another player's graveyard. Made with
+//! [`When::AsUsual`] for "you". The ban that Shaman's Trance says beside it, "other players can't play
+//! lands or cast spells from their graveyards", is [`Governed::PlayFromZone`](super::Governed) of the
+//! graveyard for each opponent.
+//!
+//! [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+//!
 //! [`When::AsUsual`]: super::When::AsUsual
 //! [`When::Never`]: super::When::Never
 //! [`Zone::Graveyard`]: crate::Zone::Graveyard

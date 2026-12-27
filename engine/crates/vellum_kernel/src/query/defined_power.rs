@@ -152,6 +152,7 @@ impl<L: Layout> State<L> {
                     | Modification::LoseLandTypes
                     | Modification::LoseAbility(_)
                     | Modification::LoseKeywords(_)
+                    | Modification::LoseProtectionFrom(_)
                     | Modification::LoseProtection
                     | Modification::LoseWard
                     | Modification::CantHaveKeywords(_)

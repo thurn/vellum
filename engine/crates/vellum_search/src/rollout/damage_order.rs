@@ -73,6 +73,7 @@ impl<L: Layout> Policy<'_, L> {
                     // multiply, or exiles cards as one that mills does.
                     | Rewrite::PreventHalfRoundedUp
                     | Rewrite::PreventAndExileTop
+                    | Rewrite::ExileGraveyardOrLose
                     | Rewrite::PreventAndExileFromGraveyard
                     // Or it has the source's controller, most often an opponent, draw what a shield
                     // did not prevent, before a multiplier would make it more.
@@ -131,6 +132,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndBothDrawHalf
                     | Rewrite::PreventHalfRoundedUp
                     | Rewrite::PreventAndExileTop
+                    | Rewrite::ExileGraveyardOrLose
                     | Rewrite::PreventAndExileFromGraveyard
                     | Rewrite::PreventAndGainLife
                     | Rewrite::PreventAndAddCountersToDamaged(_)

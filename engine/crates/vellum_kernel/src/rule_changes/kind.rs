@@ -671,6 +671,9 @@ pub enum RuleKind {
     /// resolved effect starts it, with that opponent's seat as its number
     /// ([`crate::state::Continuous::RuleBy`]).
     PlayFromHandOf,
+    /// The players this applies to may play the cards in other players' graveyards as though those
+    /// were in their own (see CR 609.4). Asked of each permission to play a card from a graveyard.
+    PlaysOtherGraveyards,
 }
 
 impl RuleKind {
@@ -678,5 +681,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::PlayFromHandOf as usize + 1;
+    pub(super) const COUNT: usize = Self::PlaysOtherGraveyards as usize + 1;
 }

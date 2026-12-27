@@ -351,6 +351,8 @@ fn any_quality<L: Layout>(
                     you: s.controller(slot),
                     words: s.words_of(slot),
                     chosen: s.chosen(slot),
+                    on: Some(slot),
+                    except: s.lost_protection(t, slot, None),
                 },
             })
         })
@@ -365,6 +367,8 @@ fn any_quality<L: Layout>(
                     you: row.you,
                     words: row.words,
                     chosen: row.giver.and_then(|giver| s.chosen(giver)),
+                    on: Some(slot),
+                    except: row.except,
                 },
             })
         })
@@ -479,6 +483,8 @@ pub(crate) fn player_protection_giver<L: Layout>(
             you,
             words: s.words_of(giver),
             chosen: s.chosen(giver),
+            on: None,
+            except: Colors::NONE,
         };
         is_from(from, &reader)
     });
@@ -490,6 +496,8 @@ pub(crate) fn player_protection_giver<L: Layout>(
             you: player,
             words: Words::default(),
             chosen: Some(ChosenValue::Color(colors)),
+            on: None,
+            except: Colors::NONE,
         };
         is_from(Protection::ChosenColor, &reader)
     })?;
