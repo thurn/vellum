@@ -339,6 +339,7 @@ fn refresh_before_triggers<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     layers::refresh_stale(s, t, sink)?;
+    crate::continuous::bound::settle_unmatched(s, t, sink)?;
     crate::game::designations::check_permanents(s, t, sink)
 }
 

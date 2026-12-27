@@ -27,11 +27,10 @@ pub(super) fn used_up<L: Layout>(
             s.used_once(t, slot, ability) && !rule_change::exhausts_again(s, t, s.controller(slot))
         }
         Limit::PowerUp | Limit::Once => s.used_once(t, slot, ability),
-        Limit::OnceEachTurn
-        | Limit::Boast
-        | Limit::FirstTimeEachTurn
-        | Limit::DoOnceEachTurn
-        | Limit::TwiceEachTurn => s.used_this_turn(t, slot, ability),
+        Limit::OnceEachTurn | Limit::Boast | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn => {
+            s.used_this_turn(t, slot, ability)
+        }
+        Limit::TwiceEachTurn => s.uses_this_turn(t, slot, ability) >= 2,
     }
 }
 

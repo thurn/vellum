@@ -1,5 +1,6 @@
 //! Neighbouring values of [`Effect::ExiledInstead`]: other objects, and the other departure. And
-//! of [`Effect::ReplaceUntil`]: of other objects, another number, or for another time.
+//! of [`Effect::ReplaceUntil`]: of other objects, another number, or for another time. And of
+//! [`Effect::ReplaceNextDraw`]: of another player's draws, or for another time.
 
 use vellum_card::{
     Departure, Duration, Effect, Filter, Objects, Players, Replaced, Replacement, Zone,
@@ -8,7 +9,41 @@ use vellum_card::{
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::super::{continuous, leak};
 use super::super::accepted;
-use super::{Kind, objects_of};
+use super::{Kind, objects_of, players};
+
+/// The neighbours of an [`Effect::ReplaceNextDraw`]: of each draw, also the next draw alone and
+/// each draw for good.
+pub(super) fn replaced_draws(
+    player: Players,
+    instead: &'static Effect,
+    lasting: Option<Duration>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let of = |player, lasting| Effect::ReplaceNextDraw {
+        player,
+        instead,
+        lasting,
+    };
+    for (name, player) in players(player) {
+        add(Kind::EffectPlayers, name, of(player, lasting));
+    }
+    if lasting.is_some() {
+        add(
+            Kind::ModifyDuration,
+            "the next draw alone".to_owned(),
+            of(player, None),
+        );
+        for other in [Duration::EndOfTurn, Duration::Indefinite] {
+            if Some(other) != lasting {
+                add(
+                    Kind::ModifyDuration,
+                    format!("lasting {other:?}"),
+                    of(player, Some(other)),
+                );
+            }
+        }
+    }
+}
 
 /// The neighbours of an [`Effect::ReplaceUntil`] that the definition check accepts.
 pub(super) fn replaced_until(

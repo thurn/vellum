@@ -699,18 +699,18 @@ pub(super) fn who_may_activate(ability: &crate::Ability) -> &'static str {
     }
 }
 
-/// " and only once each turn" or " and only once", after when an ability may be activated.
+/// " and only once each turn", " and no more than twice each turn" or " and only once", after when an ability may be activated.
 pub(super) const fn and_only_once(limit: crate::ability::Limit) -> &'static str {
     use crate::ability::Limit;
     match limit {
         Limit::OnceEachTurn => " and only once each turn",
         Limit::Once => " and only once",
+        Limit::TwiceEachTurn => " and no more than twice each turn",
         Limit::None
         | Limit::Boast
         | Limit::Exhaust
         | Limit::PowerUp
         | Limit::FirstTimeEachTurn
-        | Limit::TwiceEachTurn
         | Limit::DoOnceEachTurn => "",
     }
 }

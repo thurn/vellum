@@ -120,7 +120,7 @@ impl Ctx {
                 let sorcery = if one_sentence {
                     " and only as a sorcery"
                 } else {
-                    ""
+                    super::paid::and_only_once(ability.limit())
                 };
                 let _ = write!(text, " Activate only if {condition}{sorcery}.");
             }
@@ -128,6 +128,9 @@ impl Ctx {
                 text.push_str(" Activate only once each turn.");
             }
             (None, Limit::Once) => text.push_str(" Activate only once."),
+            (None, Limit::TwiceEachTurn) => {
+                text.push_str(" Activate no more than twice each turn.");
+            }
             (None, _) => {}
         }
         if !reduced_first {

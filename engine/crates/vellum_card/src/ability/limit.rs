@@ -43,7 +43,8 @@ pub enum Limit {
     ///
     /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
     Once,
-    /// Of a triggered ability, "This ability triggers only twice each turn."
+    /// "Activate no more than twice each turn." ([`Ability::up_to_twice_each_turn`]), as Vampire
+    /// Bats says, or of a triggered ability "This ability triggers only twice each turn."
     /// ([`Ability::triggers_twice_each_turn`]), as the one Nadu, Winged Wisdom gives.
     TwiceEachTurn,
 }
@@ -101,6 +102,22 @@ impl Ability {
             "only an activated or mana ability is activated once each turn"
         );
         self.limited(Limit::OnceEachTurn)
+    }
+
+    /// "Activate no more than twice each turn." ([`Limit::TwiceEachTurn`]): each activation counts
+    /// as it begins, whoever makes it, even if the ability is countered. The restriction belongs to
+    /// this ability of this permanent, as that of [`Ability::once_each_turn`] does. Vampire Bats.
+    ///
+    /// # Panics
+    ///
+    /// If this is not an activated ability.
+    #[must_use]
+    pub const fn up_to_twice_each_turn(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability is activated twice each turn"
+        );
+        self.limited(Limit::TwiceEachTurn)
     }
 
     /// "Activate only once." ([`Limit::Once`]); with [`Ability::only_if`], "Activate only if
@@ -260,7 +277,7 @@ impl Ability {
         self.limited(Limit::PowerUp)
     }
 
-    /// This ability with "triggers only once each turn" in place of "only twice each turn": the
+    /// This ability with a limit of once each turn in place of twice each turn: the
     /// neighbouring value that a mutation test tells from it.
     #[must_use]
     pub const fn once_instead_of_twice(self) -> Ability {

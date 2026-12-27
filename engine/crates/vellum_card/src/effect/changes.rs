@@ -190,7 +190,7 @@ impl Ability {
     }
 
     /// What the [`Effect::ReplaceNextDraw`] at `part` ([`Ability::next_draw_part`]) has happen
-    /// instead of the draw.
+    /// instead of the draw, whether it replaces one draw or each.
     pub fn next_draw_at(&self, part: u8) -> Option<&'static Effect> {
         let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
         self.any_instruction(&|instruction| {

@@ -303,12 +303,18 @@ impl Effect {
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. }
             | Effect::DealDamageToThemselves(objects) => Operands::of_objects(objects),
-            // "For as long as that Aura is attached to it" names the attachment too.
+            // "For as long as that Aura is attached to it" names the attachment too, and "for as
+            // long as that creature is enchanted" a filter.
             Effect::Modify {
                 objects, duration, ..
             } => Operands {
                 to: if let crate::Duration::WhileAttachedToIt(attachment) = duration {
                     Some(attachment)
+                } else {
+                    None
+                },
+                filter: if let crate::Duration::WhileAffectedMatches(filter) = duration {
+                    Some(filter)
                 } else {
                     None
                 },

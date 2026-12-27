@@ -381,12 +381,11 @@ fn limit_allows<L: Layout>(
     // The use is kept by the ability's kind as well as its index, so a granted, merged or lent
     // ability at the index of an own ability has a limit of its own.
     let allowed = match s.activation_limit(t, ability, a) {
-        // Only a triggered ability says "for the first time each turn", "do this only once each
-        // turn" or "triggers only twice each turn".
-        Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn | Limit::TwiceEachTurn => {
-            true
-        }
+        // Only a triggered ability says "for the first time each turn" or "do this only once each
+        // turn".
+        Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn => true,
         Limit::OnceEachTurn => !s.used_this_turn(t, slot, ability),
+        Limit::TwiceEachTurn => s.uses_this_turn(t, slot, ability) < 2,
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which
         // the tracker notes. Or an effect lets the creature boast twice this turn.

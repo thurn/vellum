@@ -195,7 +195,7 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object has dealt this much damage this turn, to all
     /// recipients ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
-    /// Replaces the player's next draw ([`next_draw`]).
+    /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).

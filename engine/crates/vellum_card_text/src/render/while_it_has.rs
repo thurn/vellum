@@ -1,5 +1,6 @@
-//! The template of an effect that the counters of what it affects keep going
-//! ([`Duration::WhileAffectedHas`](crate::Duration::WhileAffectedHas)).
+//! The templates of an effect that the counters of what it affects keep going
+//! ([`Duration::WhileAffectedHas`](crate::Duration::WhileAffectedHas)), or another quality of it
+//! ([`Duration::WhileAffectedMatches`](crate::Duration::WhileAffectedMatches)).
 
 use super::Ctx;
 use super::abilities::Part;
@@ -7,8 +8,33 @@ use super::filters::Kind;
 use super::words::list;
 use crate::continuous::Modification;
 use crate::effect::Objects;
+use crate::filter::Filter;
+
+/// How long an effect lasts that a quality of what it affects, `who`, keeps going: "for as long as
+/// that creature is enchanted".
+pub(super) fn while_it_is(filter: &Filter, who: &str) -> String {
+    let quality = if matches!(filter, Filter::Equipped) {
+        "equipped"
+    } else {
+        "enchanted"
+    };
+    format!("for as long as {who} is {quality}")
+}
 
 impl Ctx {
+    /// "That creature": what an instruction affects, named again after it named its target, which
+    /// "it" would leave unclear.
+    pub(super) fn affected_again(&mut self, objects: Objects) -> String {
+        if let Objects::Target(spec) = objects
+            && let Some(target) = self.targets.get(spec.index())
+        {
+            let noun = self.noun(target.filter, Kind::Permanent);
+            format!("that {}", noun.singular(Kind::Permanent))
+        } else {
+            self.objects(objects)
+        }
+    }
+
     /// "For as long as that land has a blight counter on it, it loses all land types and
     /// abilities and has "{T}: Add {C}."": the duration names what is affected, and what it does
     /// is said as a static ability says it ([`crate::Duration::WhileAffectedHas`]).
@@ -18,15 +44,7 @@ impl Ctx {
         modifications: &[Modification],
         kind: crate::CounterKind,
     ) -> String {
-        // "That land": the instruction before named the target, which "it" would leave unclear.
-        let who = if let Objects::Target(spec) = objects
-            && let Some(target) = self.targets.get(spec.index())
-        {
-            let noun = self.noun(target.filter, Kind::Permanent);
-            format!("that {}", noun.singular(Kind::Permanent))
-        } else {
-            self.objects(objects)
-        };
+        let who = self.affected_again(objects);
         let mut predicates = Vec::new();
         let mut parts = modifications;
         while let Some((&first, rest)) = parts.split_first() {

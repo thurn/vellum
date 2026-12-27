@@ -462,6 +462,7 @@ fn attach_one<L: Layout>(
     }
     // An instruction after this one may read the layer results of either permanent.
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(
         game.state,
         crate::bitboard::Bitboard::single(attached),
@@ -492,5 +493,6 @@ pub(crate) fn unattach_instruction<L: Layout>(
     // An instruction after this one may read the layer results of either permanent.
     let game = run.game();
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    crate::continuous::bound::settle_unmatched(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(run.state(), moved))
 }

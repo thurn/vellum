@@ -35,8 +35,8 @@ impl<L: Layout> State<L> {
     }
 
     /// How many times this turn the object in `slot` used `ability`, one it has now: 0 or 1, or 2
-    /// for a boast ability that an effect let its creature activate again
-    /// ([`vellum_card::PermanentRule::BoastTwice`]).
+    /// for one with [`Limit::TwiceEachTurn`], or for a boast ability that an effect let its creature
+    /// activate again ([`vellum_card::PermanentRule::BoastTwice`]).
     #[cold]
     #[inline(never)]
     pub fn uses_this_turn(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> u64 {
@@ -79,8 +79,13 @@ impl<L: Layout> State<L> {
         if once && self.used_once(t, slot, ability) {
             return Ok(());
         }
-        // A second boast, as an effect may allow, has memos of its own ([`State::uses_this_turn`]).
-        debug_assert!(once || limit == Limit::Boast || !self.used_this_turn(t, slot, ability));
+        // A second boast, as an effect may allow, and the second use of an ability that may be
+        // activated twice each turn have memos of its own ([`State::uses_this_turn`]).
+        debug_assert!(
+            once || limit == Limit::Boast
+                || (limit == Limit::TwiceEachTurn && self.uses_this_turn(t, slot, ability) < 2)
+                || !self.used_this_turn(t, slot, ability)
+        );
         for &key in self.name_of(t, ability).as_slice() {
             let memo = if once {
                 Memo::AbilityUsedOnce(key)

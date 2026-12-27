@@ -153,7 +153,7 @@ fn before_state_actions<L: Layout>(
     // CR 702.62a) ends here, before any player gets priority, once the object's controller has
     // changed, and so does a Ring-bearer's designation (see CR 701.54a). Then an effect "for as
     // long as" its source stays tapped or under one player's control, or what it affects has a
-    // counter or stays tapped, ends once it no longer does (see CR 611.2b), read of the controllers those
+    // counter, stays tapped or is enchanted, ends once it no longer does (see CR 611.2b), read of the controllers those
     // endings left. The layers read again
     // without them.
     if t.can(Capability::BoundDurations) {
@@ -163,6 +163,8 @@ fn before_state_actions<L: Layout>(
         if s.end_unbound() | s.end_without_counters(t) | s.end_untapped() {
             layers::refresh(s, t, sink)?;
         }
+        // Read of the characteristics that those endings left.
+        crate::continuous::bound::settle_unmatched(s, t, sink)?;
     }
     // See CR 702.95e: a pair broken since the last check ends, so it does not form again.
     if t.can(Capability::Soulbond) && s.end_broken_pairs() {

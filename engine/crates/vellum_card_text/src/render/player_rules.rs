@@ -371,6 +371,12 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::WhileAffectedHas(kind)) => {
             format!("{}, {clause}", super::words::while_it_has(kind, "it"))
         }
+        Some(Duration::WhileAffectedMatches(filter)) => {
+            format!(
+                "{}, {clause}",
+                super::while_it_has::while_it_is(filter, "it")
+            )
+        }
         Some(Duration::WhileAffectedTapped) => {
             format!("{clause} for as long as it remains tapped")
         }

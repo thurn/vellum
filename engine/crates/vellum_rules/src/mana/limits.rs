@@ -69,8 +69,8 @@ fn restrictions_met<L: Layout>(
 
 /// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit it has
 /// reached: only once, and it was activated (see [CR 702.177a]): "'Exhaust — [Cost]: [Effect]'
-/// means '[Cost]: [Effect]. Activate only once.'", or only once each turn, and it was activated
-/// this turn (see [CR 602.5b]): "If an activated ability has a restriction on its use (for
+/// means '[Cost]: [Effect]. Activate only once.'", or only once or twice each turn, and it was
+/// activated so often this turn (see [CR 602.5b]): "If an activated ability has a restriction on its use (for
 /// example, 'Activate only once each turn'), the restriction continues to apply to that object
 /// even if its controller changes." A mana ability with a limit is planned in sequence
 /// (`crate::table::is_planned`), never a plain source. The use is kept under the
@@ -95,6 +95,8 @@ pub(super) fn used_up<L: Layout>(
     }
     if limit == Limit::Exhaust {
         s.used_once(t, slot, ability) && !again(s, t, slot)
+    } else if limit == Limit::TwiceEachTurn {
+        s.uses_this_turn(t, slot, ability) >= 2
     } else if limit.is_once() {
         s.used_once(t, slot, ability)
     } else {

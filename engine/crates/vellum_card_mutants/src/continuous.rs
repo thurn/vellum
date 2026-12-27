@@ -225,6 +225,7 @@ pub(super) fn modify_neighbours(
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile => &[Duration::Indefinite],

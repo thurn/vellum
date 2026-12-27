@@ -2,12 +2,14 @@
 //! ([`Duration::WhileSource`]) or to one object's controller or attachment, and those that follow
 //! a permanent other than the source: the counters on what an effect is on
 //! ([`Duration::WhileAffectedHas`]), whether it stays tapped ([`Duration::WhileAffectedTapped`])
-//! and the Aura or Equipment attached to it ([`Duration::WhileAttachedToIt`]). One follows the
+//! and the Aura or Equipment attached to it, one in particular ([`Duration::WhileAttachedToIt`]) or
+//! any ([`Duration::WhileAffectedMatches`]). One follows the
 //! ability's own card in exile ([`Duration::UntilThisCardCastFromExile`]).
 
 use crate::ability::AbilityKind;
 use crate::continuous::{Duration, Governed, Modification, When};
 use crate::effect::{Effect, Objects, Players};
+use crate::filter::Filter;
 
 use super::{Checked, Malformed, Scope};
 
@@ -29,6 +31,7 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
         | Effect::PermitCastFreeFor { duration, .. }
         | Effect::ReplaceDamage { duration, .. }
         | Effect::ReplaceUntil { duration, .. } => Some(*duration),
+        Effect::ReplaceNextDraw { lasting, .. } => *lasting,
         _ => None,
     }
 }
@@ -118,12 +121,15 @@ impl Scope<'_> {
     /// Whether the duration of `effect` follows something its instruction can follow.
     /// [`Duration::WhileAffectedHas`] is only for [`Effect::Modify`], whose permanent has the
     /// counters. [`Duration::WhileAffectedTapped`] is only for a change of a rule about
-    /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
+    /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAffectedMatches`] is only for
+    /// [`Effect::Modify`], and only of what is attached to the permanent, whoever reads it: the
+    /// rules ask again as attachments move and leave. [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
     /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player,
     /// [`Duration::DuringTheirNextTurn`] for "can't cast [spells]" and "attacks if able", and
-    /// [`Duration::ControllersNextCombat`] for "attacks if able".
+    /// [`Duration::ControllersNextCombat`] for "attacks if able". A replacement of each draw of a
+    /// player ([`Effect::ReplaceNextDraw`]) lasts for a time that turns alone end.
     #[allow(
         clippy::wildcard_enum_match_arm,
         reason = "no other instruction permits a player to cast"
@@ -132,6 +138,24 @@ impl Scope<'_> {
         match lasting(effect) {
             Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
                 Err(Malformed::WhileAffectedHas)
+            }
+            Some(Duration::WhileAffectedMatches(filter)) => {
+                let attached =
+                    matches!(filter, Filter::Enchanted { ours: false } | Filter::Equipped);
+                if attached && matches!(effect, Effect::Modify { .. }) {
+                    Ok(())
+                } else {
+                    Err(Malformed::WhileAffectedMatches)
+                }
+            }
+            Some(
+                Duration::EndOfTurn
+                | Duration::EndOfYourNextTurn
+                | Duration::UntilYourNextTurn
+                | Duration::Indefinite,
+            ) if matches!(effect, Effect::ReplaceNextDraw { .. }) => Ok(()),
+            Some(_) if matches!(effect, Effect::ReplaceNextDraw { .. }) => {
+                Err(Malformed::LastingDraws)
             }
             Some(Duration::WhileAffectedTapped) if !matches!(effect, Effect::ChangeRule { rule, .. } if rule.what.about().is_some()) => {
                 Err(Malformed::WhileAffectedTapped)

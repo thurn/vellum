@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A land that `Ultima, Origin of Oblivion` had blighted still made only {C}
+  after it phased out and in, because its counter stayed. An effect "for as long
+  as" that tracks a permanent ends when the permanent phases out (CR 702.26f),
+  but phasing ended only the effects bound to a tapped permanent or to a source.
+  It now ends every effect whose duration follows the permanent it is on. Guard:
+  `phasing_out_ends_the_effect_though_the_counters_stay` in
+  `engine/crates/vellum_rules_tests/tests/all/counter_durations.rs`. No type
+  makes a new duration of this sort name itself in `State::end_held_by_phasing`.
+
+- A player whose next draw two other players had each replaced with the same
+  card was never asked which effect applies first (CR 616.1), and the first
+  always did. The choice showed both effects as the same object, so the second
+  was dropped. Each is now shown as the card its own player owns. Guard:
+  `a_player_whom_two_others_hijack_chooses_who_draws` in
+  `engine/crates/vellum_rules_tests/tests/all/each_draw_replaced.rs`.
+
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The
   delayed ability asked what its carried creatures had blocked through the
@@ -53,6 +69,7 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - `Monstrous Step` stopped forcing a block when its first target became illegal
   before it resolved, though the second target still has to block that creature.
   The rule change read the attacker as a target that the effect acts on, and an
@@ -69,6 +86,7 @@ was not found and fixed in the same session. Newest first.
   defending player". Guard: the card's scenario with a protected Siege, and the
   text renderer, which says "you're the defending player" only for that
   condition. The card's old wording exception is gone.
+
 - A creature that says "If X is 5 or more, it enters with an additional X +1/+1
   counters on it" never got the additional counters, whatever X was. The
   condition of an entering replacement was read as if X were 0. It now reads the

@@ -31,7 +31,7 @@ pub(crate) use shields::but_one;
 
 pub(crate) use modifiers::{accepts_source, redirects};
 pub(crate) use prevented::{Prevented, Removal, puts_counters};
-pub(super) use shields::shown;
+pub(super) use shields::{shown, shown_of};
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).

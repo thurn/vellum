@@ -47,7 +47,11 @@ pub const fn replace_until(replacement: &'static Replacement, duration: Duration
 /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 /// [CR 121.2]: https://yawgatog.com/resources/magic-rules/#R1212
 pub const fn replace_next_draw(player: Players, instead: &'static Effect) -> Effect {
-    Effect::ReplaceNextDraw { player, instead }
+    Effect::ReplaceNextDraw {
+        player,
+        instead,
+        lasting: None,
+    }
 }
 
 /// [`Effect::Counter`]: "counter [spell]".

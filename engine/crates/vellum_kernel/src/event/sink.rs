@@ -192,6 +192,11 @@ pub struct Sink<L: Layout = Small> {
     ///
     /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
     pub applied: L::Queue<(ObjectRef<L>, ObjectAbility), 8>,
+    /// The effects of resolved spells and abilities that replace each draw of a player
+    /// ([`crate::state::NextDraw::each_draw`]) and have applied to the draw being made, or to a
+    /// draw that replaced it, each by its timestamp: beside `applied`, for the same rule. Empty
+    /// between draws, without allocating.
+    pub applied_draws: Vec<u16>,
     /// The player who takes the cards of the batch of moves under way out of a shared library
     /// or graveyard and owns them from then on, where the move is to somewhere other than the
     /// battlefield: the player an instruction names as doing it, or else the controller of the
@@ -341,6 +346,7 @@ impl<L: Layout> Sink<L> {
             chosen_permanents: Vec::new(),
             emblems: Vec::new(),
             applied: Default::default(),
+            applied_draws: Vec::new(),
             taker: None,
             discard_by: None,
             revealed_discards: None,

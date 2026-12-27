@@ -12,8 +12,10 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::Run;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration};
+use crate::state::{Continuous, Duration, State};
+use crate::table::{Capability, GameTable};
 
 use super::layers;
 
@@ -66,6 +68,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::WhileCounter
         | Duration::WhileTapped
         | Duration::WhileSuspected
+        | Duration::WhileMatches
         | Duration::UntilNextEndStep
         // The attachment holds it, not the source ([`attachment`]).
         | Duration::WhileHolderAttached => false,
@@ -109,7 +112,8 @@ pub(super) fn start_held<L: Layout>(
 /// Those of `permanents` for which `duration` begins now (see CR 611.2b at [`bound_source`]),
 /// asked before the instruction does anything, out of line: all or none for a duration bound to
 /// the source, for one that a counter keeps going ([`Duration::WhileCounter`]) each that has such
-/// a counter, and for one that an attachment, `holder`, keeps going
+/// a counter, for one that a quality keeps going ([`Duration::WhileMatches`]) each that has it, and
+/// for one that an attachment, `holder`, keeps going
 /// ([`Duration::WhileHolderAttached`]) the permanent it is attached to.
 #[cold]
 #[inline(never)]
@@ -122,6 +126,11 @@ pub(super) fn beginning_for<L: Layout>(
     if duration == Duration::WhileHolderAttached {
         return hosts_of(run, holder, permanents);
     }
+    if duration == Duration::WhileMatches {
+        let (game, resolution) = run.resolving();
+        let (state, table, card) = (&*game.state, game.table, resolution.entry.card());
+        return permanents.filter(|slot| state.keeps_matching(table, card, slot));
+    }
     if duration != Duration::WhileCounter {
         return if bound_source_begins(run, duration) {
             permanents
@@ -133,6 +142,23 @@ pub(super) fn beginning_for<L: Layout>(
     let kind = game.table.kept_by_counter(resolution.entry.card());
     let state = &*game.state;
     permanents.filter(|slot| kind.is_some_and(|kind| !state.counters_of(slot, kind).is_zero()))
+}
+
+/// Ends the effects that last "for as long as that creature is enchanted" on permanents that no
+/// longer are (see CR 611.2b at [`bound_source`]), and brings the layer results up to date. Called
+/// with fresh layer results as permanents leave the battlefield and as attachments move, so that an
+/// effect ends even if the same resolution enchants the creature again. The state-based checks end
+/// the others. One test of the table in a game with no such duration.
+#[inline]
+pub(crate) fn settle_unmatched<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::BoundDurations) && s.end_unmatched(t) {
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
 }
 
 /// Whether a duration bound to the source of what `run` resolves begins now

@@ -170,7 +170,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         }
         Effect::EquipPlaneswalker(o) => objects_of(o, Effect::EquipPlaneswalker, &mut add),
         Effect::ExiledInstead { objects, of } => exiled_instead::exiled_instead(objects, of, &mut add),
-        Effect::ReplaceNextDraw { player: who, instead } => for (name, player) in players(who) { add(Kind::EffectPlayers, name, Effect::ReplaceNextDraw { player, instead }); },
+        Effect::ReplaceNextDraw { player, instead, lasting } => exiled_instead::replaced_draws(player, instead, lasting, &mut add),
         Effect::ReplaceUntil { replacement, duration } => exiled_instead::replaced_until(replacement, duration, &mut add),
         Effect::PhaseOut(o) => objects_of(o, Effect::PhaseOut, &mut add),
         Effect::PhaseOutUntilThisLeaves(o) => { objects_of(o, Effect::PhaseOutUntilThisLeaves, &mut add); add(Kind::EffectObjects, "for one turn".to_owned(), Effect::PhaseOut(o)); }

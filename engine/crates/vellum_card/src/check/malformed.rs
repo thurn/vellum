@@ -436,6 +436,12 @@ pub enum Malformed {
     /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`],
     /// which affects no permanent whose counters it could follow.
     WhileAffectedHas,
+    /// [`crate::Duration::WhileAffectedMatches`] on an instruction other than [`Effect::Modify`],
+    /// or with a filter that asks anything but whether something is attached to the permanent.
+    WhileAffectedMatches,
+    /// An [`Effect::ReplaceNextDraw`] of each draw for a duration that follows an object or a
+    /// phase, which a replacement of a player's draws does not.
+    LastingDraws,
     /// [`crate::Duration::WhileAffectedTapped`] on an instruction other than an
     /// [`Effect::ChangeRule`] about permanents, which it could follow.
     WhileAffectedTapped,

@@ -4,6 +4,7 @@
 //! duration never starts does nothing.
 
 use super::cast::{Game, cast};
+use crate::facade::bitboard::Bitboard;
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
@@ -83,4 +84,28 @@ fn each_permanents_own_counters_keep_the_effect_on_it_going() {
     // It ended for good.
     put(&mut g, a, 1);
     assert_eq!(powers(&g), [1, 3, 1]);
+}
+
+/// See CR 702.26f: "effects with “for as long as” durations that track that permanent (see rule
+/// 611.2b) end when that permanent phases out because they can no longer see it."
+#[test]
+fn phasing_out_ends_the_effect_though_the_counters_stay() {
+    let mut g = Game::with(
+        &CARDS,
+        &[(10, CHARM.name), (10, PLAIN.name)],
+        Profile::EXACT,
+    );
+    let me = g.me;
+    let charm = g.give(me, CHARM.name, Zone::Hand);
+    let creature = g.give(me, PLAIN.name, Zone::Battlefield);
+    put(&mut g, creature, 1);
+    g.pick(cast(charm));
+    g.pass_both();
+    assert_eq!(g.s.power(&g.t, creature), 3);
+    g.s.phase_out(&g.t, g.s.permanents_in(Bitboard::single(creature)))
+        .unwrap();
+    g.s.phase_in(g.s.phasing_in_for(me)).unwrap();
+    check(&mut g);
+    g.current();
+    assert_eq!(g.s.power(&g.t, creature), 1);
 }

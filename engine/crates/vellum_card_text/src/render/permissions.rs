@@ -136,6 +136,9 @@ impl Ctx {
             Duration::WhileAffectedHas(kind) => {
                 format!("{}, ", super::words::while_it_has(kind, "it"))
             }
+            Duration::WhileAffectedMatches(filter) => {
+                format!("{}, ", super::while_it_has::while_it_is(filter, "it"))
+            }
             Duration::WhileAffectedTapped => "for as long as it remains tapped, ".to_owned(),
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
@@ -624,6 +627,7 @@ impl Ctx {
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped
+            | Duration::WhileAffectedMatches(_)
             | Duration::WhileAttachedToIt(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }

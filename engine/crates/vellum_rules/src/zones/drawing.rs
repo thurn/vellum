@@ -260,8 +260,17 @@ fn instead<L: Layout>(
 ) -> Result<(), Full> {
     let replacement = match replacement {
         DrawnInstead::Static(replacement) => replacement,
-        // Its one use is already spent, so a draw in its instructions never meets it again.
-        DrawnInstead::Next(next) => return next_instead(game, player, &next),
+        // Its one use is already spent, so a draw in its instructions never meets it again. One
+        // that replaces each draw is recorded as applied while they run, as a permanent's is.
+        DrawnInstead::Next(next) => {
+            let before = game.sink.applied_draws.len();
+            if next.instead.each_draw {
+                game.sink.applied_draws.push(next.timestamp);
+            }
+            let done = next_instead(game, player, &next);
+            game.sink.applied_draws.truncate(before);
+            return done;
+        }
     };
     let s = &*game.state;
     let named = |players| {
@@ -289,7 +298,7 @@ fn instead<L: Layout>(
     Ok(())
 }
 
-/// Does what `next`, an effect that replaced `player`'s next draw, has happen instead
+/// Does what `next`, an effect that replaced `player`'s next draw or replaces each, has happen instead
 /// ([`Effect::ReplaceNextDraw`]). "You" in it is the player who controlled the spell or ability
 /// that made it (see CR 109.5).
 #[cold]

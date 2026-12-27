@@ -262,16 +262,16 @@ fn copyable_neighbour(
     }
 }
 
-/// "This ability triggers only once each turn" for an ability that triggers twice.
+/// A limit of once each turn for an ability that triggers or can be activated twice.
 fn limit_neighbour(ability: &Ability, add: &mut impl FnMut(&'static str, Kind, String, Ability)) {
     if ability.limit() == vellum_card::Limit::TwiceEachTurn {
+        let kind = if ability.kind() == AbilityKind::Triggered {
+            Kind::TriggerCondition
+        } else {
+            Kind::AbilityCondition
+        };
         let once = ability.once_instead_of_twice();
-        add(
-            "limit",
-            Kind::TriggerCondition,
-            "once each turn".to_owned(),
-            once,
-        );
+        add("limit", kind, "once each turn".to_owned(), once);
     }
 }
 
@@ -667,6 +667,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::UntilThisCardCastFromExile
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::WhileSource(_) => return None,
     };

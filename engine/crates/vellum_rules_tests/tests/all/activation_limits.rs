@@ -149,6 +149,18 @@ static ONCE_A: CardDef = card(
             .once_each_turn()])],
 );
 
+/// "{0}: You gain 1 life. Activate no more than twice each turn.", on a creature.
+static TWICE: CardDef = card(
+    "Test Up To Twice",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(2, 2)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .effect(&gain_life(you(), 1))
+            .up_to_twice_each_turn()])],
+);
+
 /// "{0}: You gain 2 life. Activate only once each turn.", on a creature with "Mutate {1}", so
 /// the game has merged permanents.
 static ONCE_B: CardDef = card(
@@ -180,6 +192,7 @@ static CARDS: CardTable = CardTable::new(&[
     &EXHAUST_DONOR,
     &BORROWER,
     &ONCE_A,
+    &TWICE,
     &ONCE_B,
 ]);
 const DECK: &[(u8, &str)] = &[
@@ -194,6 +207,7 @@ const DECK: &[(u8, &str)] = &[
     (1, EXHAUST_DONOR.name),
     (1, BORROWER.name),
     (1, ONCE_A.name),
+    (2, TWICE.name),
     (1, ONCE_B.name),
 ];
 
@@ -615,4 +629,37 @@ fn an_ability_activated_only_once_is_used_up_as_it_is_activated() {
     move_to(&mut g, first, Zone::Hand);
     move_to(&mut g, first, Zone::Battlefield);
     assert!(offers(&mut g, first), "a new object may use it");
+}
+
+/// Each activation counts as it begins, those of one permanent apart from another's, and the count
+/// stays with the permanent as its controller changes (see CR 602.5b).
+#[test]
+fn an_ability_used_no_more_than_twice_is_used_twice_each_turn() {
+    let mut g = game();
+    let [first, second] = [(); 2].map(|()| g.give(g.me, TWICE.name, Zone::Battlefield));
+    g.pick(activate(first));
+    g.pick(activate(first));
+    assert!(!offers(&mut g, first), "both are on the stack");
+    assert!(offers(&mut g, second));
+    g.pass_both();
+    g.pass_both();
+    assert_eq!(life(&g), 22);
+    use_it(&mut g, second);
+
+    let thief = g.give(g.them, BOASTER.name, Zone::Battlefield);
+    refresh(&mut g);
+    for slot in [first, second] {
+        let stolen = g.s.object_ref(slot);
+        with_game(&g.t, &mut g.s, &mut g.x, thief, |game, resolution| {
+            let stolen = game.state().permanent(stolen).unwrap();
+            continuous::gain_control(game, resolution, stolen, Duration::Indefinite).unwrap();
+        });
+        refresh(&mut g);
+    }
+    g.s.board().set_priority(g.them);
+    assert!(!offers(&mut g, first), "used twice by another player");
+    assert!(offers(&mut g, second), "one use is left");
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(g.them);
+    assert!(offers(&mut g, first));
 }
