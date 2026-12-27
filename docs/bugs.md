@@ -10074,6 +10074,9 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. checks the draw. draw. color is chosen. checks the
   draw. color is chosen. draw. color is chosen. checks the draw. checks the
   draw. draw.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
