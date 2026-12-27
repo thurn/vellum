@@ -21,6 +21,38 @@ impl Ctx {
             .replacen(" from anywhere,", " from anywhere and it wasn't cycled,", 1)
     }
 
+    /// "If a card would be put into enchanted player's graveyard from anywhere, instead that card
+    /// is revealed and put on the bottom of that player's library" (Wheel of Sun and Moon).
+    pub(in crate::render) fn put_on_bottom_instead(
+        &mut self,
+        objects: Filter,
+        zone: Zone,
+    ) -> String {
+        let (whose, library) = match objects {
+            Filter::All(&[Filter::Owned(&owner), Filter::Not(&Filter::Token)]) => {
+                let whose = self.possessive(owner);
+                let library = if owner == Players::You {
+                    "your"
+                } else {
+                    "that player's"
+                };
+                (Some(whose), library)
+            }
+            _ => (None, "its owner's"),
+        };
+        let (what, place) = if let Some(whose) = whose {
+            ("a card".to_owned(), format!("{whose} {}", zone_name(zone)))
+        } else {
+            let kind = Kind::Card(None);
+            let what = with_article(&self.noun(objects, kind).singular(kind));
+            (what, with_article(zone_name(zone)))
+        };
+        format!(
+            "if {what} would be put into {place} from anywhere, instead that card is revealed and \
+             put on the bottom of {library} library"
+        )
+    }
+
     /// "If [objects] would be put into [zone] from anywhere, [instead]."
     pub(in crate::render) fn replaced_put_into(
         &mut self,

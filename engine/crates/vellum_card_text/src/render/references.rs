@@ -614,6 +614,10 @@ impl Ctx {
                 let who = self.player(players);
                 format!("the number of cards {who} discarded this way")
             }
+            Amount::LifePaidThisWayBy(players) => {
+                let who = self.player(players);
+                format!("the amount of life {who} paid this way")
+            }
             Amount::ShuffledFor(players) => {
                 let who = self.player(players);
                 format!(

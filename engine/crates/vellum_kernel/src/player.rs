@@ -478,6 +478,20 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// `player` loses all their unspent mana to an effect that says so, as they do when their pool
+    /// "empties at the end of each step and phase" (see [CR 106.4]). No step or phase ends here,
+    /// so mana kept as those end is lost too.
+    ///
+    /// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+    #[cold]
+    #[inline(never)]
+    pub fn lose_unspent_mana(&mut self, player: Seat) {
+        self.unspent_mana_changed();
+        let p = self.player_mut(player);
+        p.mana = ManaPool::default();
+        p.remembered.clear();
+    }
+
     /// Marks the layer results stale while a static ability on the battlefield compares how
     /// much unspent mana a player has ([`Inputs::UNSPENT_MANA`]).
     #[inline]

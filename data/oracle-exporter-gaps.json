@@ -11611,5 +11611,29 @@
     "card": "Knollspine Invocation",
     "scenario": "generated 11: activate ability 0 on the battlefield with a shield counter",
     "gap": "The script discards the card that settles X and never announces X itself, which Forge asks for first, so Forge takes X as 0 and offers only cards with mana value 0."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague of Vermin",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage first asks \"Pay life?\" as a yes or no and only then for the amount, where Vellum asks for the amount alone, so the exporter has no answer to the first question and nothing is paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague of Vermin",
+    "scenario": "generated 10: cast from hand",
+    "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plague of Vermin",
+    "scenario": "Each player gets a Rat for each life they paid over every round",
+    "gap": "XMage first asks \"Pay life?\" as a yes or no and only then for the amount, where Vellum asks for the amount alone, so the exporter has no answer to the first question and nothing is paid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Plague of Vermin",
+    "scenario": "Each player gets a Rat for each life they paid over every round",
+    "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
   }
 ]

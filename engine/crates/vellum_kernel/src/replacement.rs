@@ -354,13 +354,18 @@ fn kinds(
             {
                 mask = mask | ReplacementKind::Move;
             }
-            (Replaced::ThisDies, Rewrite::ToLibraryBottom) => {
-                mask = mask | ReplacementKind::Move;
-            }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it
             // into its owner's library instead": a move of the card's own, read from its face
             // wherever it is, which the card's face says may replace a move.
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary)
+                if zone != Zone::Library =>
+            {
+                mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
+            }
+            // "Instead that card is revealed and put on the bottom of that player's library": its
+            // owner arranges several that move together (see CR 401.4), and chooses between this
+            // and an exile.
+            (Replaced::PutInto(_, zone), Rewrite::RevealAndPutOnBottom)
                 if zone != Zone::Library =>
             {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
@@ -384,7 +389,9 @@ fn kinds(
             // from ordinary exile.
             (
                 Replaced::ThisDies,
-                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..) | Rewrite::ExileAndTakeTurn,
+                Rewrite::ToZoneWithCounters(Zone::Exile, _, 1..)
+                | Rewrite::ExileAndTakeTurn
+                | Rewrite::ToLibraryBottom,
             ) => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
@@ -835,6 +842,7 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EnterAsCopyWithCounters { .. }
+                | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::AttachToChosenPlayer

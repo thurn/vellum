@@ -640,6 +640,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.shuffled_for = counts;
     }
 
+    /// Keeps what each player paid to a [`vellum_card::PlayersEffect::PayLifeInTurns`] for
+    /// [`vellum_card::Amount::LifePaidThisWayBy`].
+    pub(crate) fn keep_life_paid(&mut self, paid: crate::layout::PerPlayer<L, L::Count>) {
+        self.registers.life_paid = Some(Box::new(paid));
+    }
+
     /// The players `players` names, in the order they act (CR 101.4).
     pub(crate) fn in_turn_order(
         &self,

@@ -1,5 +1,7 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
+mod players;
+
 use vellum_card::prelude::{may, onto_battlefield_under, put_onto_battlefield};
 use vellum_card::{
     Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, NextTime, Objects, Players, Zone,
@@ -117,6 +119,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
         KeywordEffect::NextSpellMayFlash(next) => super::next_spell::flash(next, add),
+        KeywordEffect::Players(effect) => players::neighbours(effect, add),
         KeywordEffect::PairedWith(_) => {
             add(Kind::Keyword, "no partner".to_owned(), Effect::NOTHING);
         }

@@ -412,6 +412,7 @@ impl Ability {
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)
+                | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
             }
         }

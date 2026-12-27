@@ -4,7 +4,7 @@
 
 use super::{Destination, Move, effect_destination, lasting, may_replace, own_move, replacements};
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
-use crate::filter::{Evaluate, source_as_x};
+use crate::filter::{Evaluate, enchanted_as_x, source_as_x};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
@@ -34,6 +34,11 @@ pub(super) fn static_destinations<'a, L: Layout>(
             if a.kind() == AbilityKind::Replacement && zone == to =>
         {
             Some((objects, instead.into()))
+        }
+        (Replaced::PutInto(objects, zone), Rewrite::RevealAndPutOnBottom)
+            if a.kind() == AbilityKind::Replacement && zone == to =>
+        {
+            Some((objects, Destination::BOTTOM_OF_LIBRARY))
         }
         (Replaced::PutIntoNotCycled(objects, zone), Rewrite::ToZone(instead))
             if a.kind() == AbilityKind::Replacement
@@ -109,12 +114,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
     };
     replacements(s, t, ReplacementKind::Move, put_into).filter_map(
         move |(p, ability, a, (objects, instead))| {
-            // "Dealt damage by this creature this turn" reads the permanent with the ability as X.
-            let x = if t.can(Capability::ReadsDamagedBy) && objects.reads_damaged_by() {
-                source_as_x(p)
-            } else {
-                0
-            };
+            let x = subject_as_x(s, t, p, objects);
             if !objects.matches_x(s, t, slot, s.controller(p), &s.words_of(p), x) {
                 return None;
             }
@@ -132,6 +132,19 @@ pub(super) fn static_destinations<'a, L: Layout>(
             Some((p, ability, Destination { then, ..instead }))
         },
     )
+}
+
+/// The value of X with which the permanent in `p` reads `objects`: itself, for "dealt damage by
+/// this creature this turn", or the player it enchants, for "enchanted player's graveyard".
+#[inline]
+fn subject_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
+    if t.can(Capability::ReadsDamagedBy) && objects.reads_damaged_by() {
+        source_as_x(p)
+    } else if t.can(Capability::PlayerAttachments) {
+        enchanted_as_x(s, p)
+    } else {
+        0
+    }
 }
 
 /// Whether a permanent would replace a resolving spell's move to the graveyard.

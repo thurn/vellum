@@ -143,6 +143,7 @@ impl Change {
             | Rewrite::Choose(..)
             | Rewrite::ChooseRandomNumber { .. }
             | Rewrite::Madness
+            | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::DealtTo(_)
             | Rewrite::RedirectNext { .. }

@@ -359,6 +359,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::DiscardedThisWayBy(players) => {
                 self.registers.discard_count(self.players(players))
             }
+            Amount::LifePaidThisWayBy(players) => self.registers.life_paid(self.players(players)),
             // An ability keeps how many permanents its cost took as its X (`casting::parts`).
             Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
             Amount::Count(Objects::Convoked) => self.convokers(),

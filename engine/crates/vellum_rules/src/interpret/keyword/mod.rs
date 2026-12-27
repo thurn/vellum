@@ -24,14 +24,18 @@ mod harness;
 mod ignore;
 mod incubate;
 mod investigate;
+mod keep_in_hand;
 mod learn;
 mod link_exiled;
+mod lose_mana;
 mod next_spell;
 mod next_time;
 mod pair;
+mod pay_life_in_turns;
 mod populate;
 mod random_number;
 mod renown;
+mod reorder_graveyard;
 mod saddle;
 mod suspect;
 
@@ -40,7 +44,7 @@ pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
-use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players};
+use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players, PlayersEffect};
 use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
@@ -173,6 +177,18 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::NextTime(next) => Ok(next_time::instruction(run, next)?),
         KeywordEffect::Ante(ante) => Ok(ante::instruction(run, ante)?),
+        KeywordEffect::Players(PlayersEffect::ReorderGraveyard(players)) => {
+            reorder_graveyard::instruction(run, players)
+        }
+        KeywordEffect::Players(PlayersEffect::PayLifeInTurns(players)) => {
+            pay_life_in_turns::instruction(run, players)
+        }
+        KeywordEffect::Players(PlayersEffect::KeepInHandShuffleRest { players, most }) => {
+            keep_in_hand::instruction(run, players, most)
+        }
+        KeywordEffect::Players(PlayersEffect::LoseUnspentMana(players)) => {
+            Ok(lose_mana::instruction(run, players))
+        }
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::Cipher => cipher::instruction(run),
         KeywordEffect::CollectEvidenceX(player) => {

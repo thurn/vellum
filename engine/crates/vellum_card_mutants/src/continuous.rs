@@ -476,6 +476,7 @@ pub(super) fn replacements(
     modifications::form_rewrites(replacement, &mut out);
     modifications::chosen_permanents(replacement, &mut out);
     modifications::other_rewrites(replacement, &mut out);
+    modifications::bottomed(replacement, &mut out);
     if let Rewrite::ToZone(zone) = replacement.rewrite {
         out.extend(operands::zones(zone).into_iter().map(|(name, zone)| {
             (

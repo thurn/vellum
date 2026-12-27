@@ -690,7 +690,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         {
             bound_casting_player = amount.counts_casters_lands();
         } else if let Filter::AttackingPlayer(Players::Enchanted)
-        | Filter::Whose(Players::Enchanted) = filter
+        | Filter::Whose(Players::Enchanted)
+        | Filter::Owned(Players::Enchanted) = filter
         {
             enchanted += 1;
         } else if let Filter::AttackingPlayer(players) = filter {

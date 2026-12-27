@@ -635,16 +635,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // A card that enters a shared graveyard has no owner after the move, so the player who
     // put it there is read now.
     let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice(), topped));
-    if (shuffled.is_some() || topped.is_some())
+    if (shuffled.is_some() || topped.is_some() || bottomed.is_some())
         && matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
         && let Some(kept) = &mut sink.revealed_discards
     {
-        left::revealed_discards(s, moves.as_slice(), shuffled, topped, kept);
+        left::revealed_discards(s, moves.as_slice(), [shuffled, topped, bottomed], kept);
     }
-    let on_top = match topped {
-        None => None,
-        Some(topped) => Some(topped::reveal(s, sink, topped, moves.as_slice())?),
-    };
+    let arranged = topped::reveal_each(s, sink, [topped, bottomed], moves.as_slice())?;
     let place_of = |slot| bottomed::place_of(bottomed.as_ref(), slot, place);
     let changed = |slot, object, from, to, mult| {
         zone_change(reasons, place_of(slot), slot, object, from, to, mult)
@@ -734,10 +731,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         }
     }
     if let Some(parts) = &parts {
+        let place = bottomed.map_or(place, |_| Place::Bottom);
         crate::zones::command::parted(s, sink, parts.as_slice(), place)?;
     }
-    if let Some(on_top) = on_top {
-        topped::settle(s, sink, on_top)?;
+    for arranged in arranged.into_iter().flatten() {
+        topped::settle(s, sink, arranged)?;
     }
     if !shufflers.is_empty() {
         shuffled::shuffle(s, t, sink, shufflers)?;

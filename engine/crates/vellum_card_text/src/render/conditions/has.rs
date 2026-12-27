@@ -89,6 +89,7 @@ impl Ctx {
             | Amount::ThoseOf(_)
             | Amount::ShuffledFor(_)
             | Amount::DiscardedThisWayBy(_)
+            | Amount::LifePaidThisWayBy(_)
             | Amount::Count(_)
             | Amount::Times(..)
             | Amount::DividedBy { .. }
