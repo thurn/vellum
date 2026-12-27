@@ -40,9 +40,41 @@ fn cast_zone_rank(zone: Zone) -> u8 {
     }
 }
 
-/// The option of `d` that casts a matching card, preferring zones in [`cast_zone_rank`] order
-/// instead of the slot-ordered position in `d.candidates`.
-fn cast_option<L: Layout>(
+/// Slot-independent order for breaking ties when a scripted pick or action names a card
+/// without distinguishing between two non-interchangeable copies (for example, a tapped and
+/// an untapped permanent of the same name).
+fn object_order<L: Layout>(s: &State<L>, slot: L::Slot) -> (u8, usize, usize) {
+    let object = s.object(slot);
+    let zone = object.zone();
+    let owner = object.owner().map_or(usize::MAX, Seat::index);
+    let place = match zone {
+        Zone::Battlefield => s
+            .battlefield()
+            .iter()
+            .position(|&other| other == slot)
+            .unwrap_or(usize::MAX),
+        Zone::Graveyard => object
+            .owner()
+            .and_then(|p| s.graveyard(p).iter().position(|&other| other == slot))
+            .unwrap_or(usize::MAX),
+        Zone::Library => object
+            .owner()
+            .and_then(|p| s.library_from_top(p).position(|other| other == slot))
+            .unwrap_or(usize::MAX),
+        Zone::Stack => s
+            .stack()
+            .iter()
+            .position(|entry| entry.spell().is_some_and(|r| r.slot == slot))
+            .unwrap_or(usize::MAX),
+        _ => usize::MAX,
+    };
+    let owner_key = if zone == Zone::Battlefield { 0 } else { owner };
+    (cast_zone_rank(zone), owner_key, place)
+}
+
+/// The option of `d` that `accepts` accepts, breaking ties between object-bearing options in
+/// [`object_order`] instead of the slot-ordered position in `d.candidates`.
+fn object_option<L: Layout>(
     s: &State<L>,
     d: &Decision<L>,
     mut accepts: impl FnMut(Opt<L>) -> bool,
@@ -50,13 +82,29 @@ fn cast_option<L: Layout>(
     (0..d.len() as u16)
         .map(Choice)
         .filter_map(|c| {
-            let option @ Opt::Cast { slot, .. } = d.candidates.option(c)? else {
+            let option = d.candidates.option(c)?;
+            if !accepts(option) {
                 return None;
-            };
-            accepts(option).then_some((cast_zone_rank(s.object(slot).zone()), c))
+            }
+            let key = option
+                .object_named(s)
+                .map_or((u8::MAX, usize::MAX, usize::MAX), |slot| {
+                    object_order(s, slot)
+                });
+            Some((key, c))
         })
-        .min_by_key(|&(rank, _)| rank)
+        .min_by_key(|&(key, _)| key)
         .map(|(_, c)| c)
+}
+
+/// The option of `d` that casts a matching card, preferring zones in [`cast_zone_rank`] order
+/// and breaking intra-zone ties in [`object_order`] instead of slot order.
+fn cast_option<L: Layout>(
+    s: &State<L>,
+    d: &Decision<L>,
+    mut accepts: impl FnMut(Opt<L>) -> bool,
+) -> Option<Choice> {
+    object_option(s, d, |o| matches!(o, Opt::Cast { .. }) && accepts(o))
 }
 
 /// The choice that answers `d` as `action` would in a scenario, if `d` offers it, for an
@@ -73,7 +121,7 @@ pub fn answer<L: Layout>(
     match *action {
         Action::Answer { pick, .. } => pick_in(t, s, d, pick),
         Action::Cast { .. } => cast_option(s, d, |o| takes(t, s, action, o)),
-        _ => option_index(d, |o| takes(t, s, action, o)),
+        _ => object_option(s, d, |o| takes(t, s, action, o)),
     }
 }
 
@@ -278,19 +326,24 @@ fn pick_among<L: Layout>(
             });
         }
         Pick::Card { card } => {
-            return (0..d.len() as u16).map(Choice).find(|&c| {
-                d.candidates
-                    .object(c)
-                    .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))
-                    .is_some_and(|slot| s.name(t, slot) == card)
-            });
+            return (0..d.len() as u16)
+                .map(Choice)
+                .filter_map(|c| {
+                    let slot = d
+                        .candidates
+                        .object(c)
+                        .or_else(|| d.candidates.option(c).and_then(|o| o.object_named(s)))?;
+                    (s.name(t, slot) == card).then_some((object_order(s, slot), c))
+                })
+                .min_by_key(|&(key, _)| key)
+                .map(|(_, c)| c);
         }
         Pick::Trigger { card, ability } if d.kind == DecisionKind::TriggerOrder => {
             return option_index(d, |o| trigger_identity(t, s, o) == Some((card, ability)));
         }
         Pick::Trigger { .. } => return None,
         Pick::Band { card, first } => {
-            return option_index(d, |o| {
+            return object_option(s, d, |o| {
                 matches!(o, Opt::Attack { slot, band: Some(leader) }
                 if s.name(t, slot) == card
                     && first.map_or(slot == leader, |name| {
@@ -299,12 +352,15 @@ fn pick_among<L: Layout>(
             });
         }
         Pick::AttackAll { card } => {
-            return option_index(
+            return object_option(
+                s,
                 d,
                 |o| matches!(o, Opt::AttackAll(slot) if s.name(t, slot) == card),
             );
         }
-        Pick::Door { card, door } => return option_index(d, |o| is_door(t, s, o, card, door)),
+        Pick::Door { card, door } => {
+            return object_option(s, d, |o| is_door(t, s, o, card, door));
+        }
         Pick::Cast { card, face, costs } => {
             return cast_option(s, d, |o| {
                 matches!(o, Opt::Cast { slot, face: f, costs: m }

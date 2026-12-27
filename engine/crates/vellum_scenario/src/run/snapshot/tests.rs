@@ -118,14 +118,17 @@ fn a_permanent_or_player_target_identifies_the_chosen_copy() {
         Action::Resolve,
     ]);
 
+    let dealt = trace_with(&CARDS, &CAST, Slots::Dealt).unwrap();
     for slots in Slots::ALL {
         let trace = trace_with(&CARDS, &CAST, slots).unwrap();
+        assert_eq!(trace, dealt, "trace differed under {slots:?} slots");
         let chosen = trace[1].target_ref.unwrap();
         assert_eq!(chosen.player, P1);
         assert_eq!(chosen.name, Some("Test Relic"));
+        assert_eq!(chosen.index, 0);
 
-        // The first legal candidate can change with slot numbering. Only the
-        // second copy started tapped, so the survivor identifies the target.
+        // Only the second copy started tapped, so bouncing the first copy in
+        // battlefield order leaves the tapped copy behind under every slot order.
         let mut survivor = None;
         watch_with(&CARDS, &CAST, slots, |state, _| {
             if let [slot] = state.battlefield() {
@@ -133,7 +136,7 @@ fn a_permanent_or_player_target_identifies_the_chosen_copy() {
             }
         })
         .unwrap();
-        assert_eq!(chosen.index, u16::from(!survivor.unwrap()));
+        assert_eq!(survivor, Some(true));
     }
 }
 
