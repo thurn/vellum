@@ -15,10 +15,12 @@ pub static CARD: CardDef = Printed::MogisGodOfSlaughter
     .keywords(Keywords::INDESTRUCTIBLE)
     .abilities(&[
         not_creature_below_devotion(Colors::BLACK.union(Colors::RED), 7),
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent)).effect(&unless(
-            &deal_damage_to(that_player(), 2),
-            that_player(),
-            Cost::of_parts(&[CostPart::sacrifice(creature())]),
-        )),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent)).effect(
+            &unless(
+                &deal_damage_to(that_player(), 2),
+                that_player(),
+                Cost::of_parts(&[CostPart::sacrifice(creature())]),
+            ),
+        ),
     ])
     .card();

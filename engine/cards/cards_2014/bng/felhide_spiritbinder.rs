@@ -11,7 +11,9 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FelhideSpiritbinder
-    .excepts(&[CopyException(&[CopyChange::AddCardTypes(Types::ENCHANTMENT)])])
+    .excepts(&[CopyException(&[CopyChange::AddCardTypes(
+        Types::ENCHANTMENT,
+    )])])
     .abilities(&[
         Ability::triggered(&Trigger::BECOMES_UNTAPPED)
             .inspired()

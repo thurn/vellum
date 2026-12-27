@@ -10,20 +10,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HeroOfLeinaTower
-    .abilities(&[Ability::triggered(&Trigger::casts(
-        Players::You,
-        targets_this(),
-    ))
-    .heroic()
-    .effect(&sequence(&[
-        may_pay(you(), mana("{X}")),
-        if_then(
-            if_you_do(),
-            &Effect::AddCounters {
-                objects: this(),
-                kind: CounterKind::PlusOne,
-                count: Amount::ThatMany,
-            },
-        ),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::casts(Players::You, targets_this()))
+            .heroic()
+            .effect(&sequence(&[
+                may_pay(you(), mana("{X}")),
+                if_then(
+                    if_you_do(),
+                    &Effect::AddCounters {
+                        objects: this(),
+                        kind: CounterKind::PlusOne,
+                        count: Amount::ThatMany,
+                    },
+                ),
+            ])),
+    ])
     .card();

@@ -27,7 +27,9 @@ pub static EMBLEM: CardDef =
 pub static CARD: CardDef = Printed::KioraTheCrashingWave
     .abilities(&[
         Ability::activated(Cost::loyalty(1))
-            .target(&TargetSpec::permanent(Filter::Whose(&Players::EachOpponent)))
+            .target(&TargetSpec::permanent(Filter::Whose(
+                &Players::EachOpponent,
+            )))
             .effect(&prevent_all_damage_until_your_next_turn(
                 Recipients::Permanents(target()),
                 PreventSide::ToAndBy,

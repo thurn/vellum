@@ -13,12 +13,10 @@ use crate::prelude::*;
 
 const FACE: Face = Printed::SpitefulReturned
     .abilities(&[
-        Ability::triggered(
-            &Trigger::ATTACKS.also(&Trigger::of(
-                TriggerEvent::Attacks,
-                vellum_card::Subject::AttachedTo,
-            )),
-        )
+        Ability::triggered(&Trigger::ATTACKS.also(&Trigger::of(
+            TriggerEvent::Attacks,
+            vellum_card::Subject::AttachedTo,
+        )))
         .effect(&lose_life(Players::DefendingPlayer, 2)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
