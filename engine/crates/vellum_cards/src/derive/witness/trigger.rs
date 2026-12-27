@@ -517,6 +517,9 @@ pub(in crate::derive) fn trigger_contrasts(def: &'static CardDef) -> Vec<Opening
                 ) => {
                     blocked_openings(def, place, &mut out);
                 }
+                (TriggerEvent::BlocksOrBecomesBlockedOnce, Subject::AttachedTo) => {
+                    out.extend(double_blocked_opening(def, place, face));
+                }
                 (TriggerEvent::Enters | TriggerEvent::EntersUntapped, Subject::This)
                     if has_subtype(face, Subtype::Aura) =>
                 {
@@ -651,6 +654,19 @@ fn attack_lower_life(opening: &mut Opening) {
         Stimulus::PassUntil(TURN, TurnStep::DeclareAttackers),
         Stimulus::Keep,
     ]);
+}
+
+/// Two creatures can block the attached one, so that the ability is about both.
+fn double_blocked_opening(def: &'static CardDef, place: Place, face: &Face) -> Option<Opening> {
+    let label = "attack with the attached creature into two blockers";
+    let mut opening = attached(def, place, face, label)?;
+    opening.permanent(P1, props::VANILLA.card);
+    opening.permanent(P1, props::GREEN_WHITE_CREATURE.card);
+    opening.stimuli.extend([
+        Stimulus::PassUntil(TURN, TurnStep::DeclareBlockers),
+        Stimulus::Keep,
+    ]);
+    Some(opening)
 }
 
 /// A lone attacker keeps the block unambiguous. Stop before combat damage so a

@@ -1,17 +1,23 @@
-//! Matches the events of blocking pairs ("becomes blocked", "blocks or becomes blocked"), of
+//! Matches the events of blocking pairs ("becomes blocked", "blocks or becomes blocked", which
+//! may be "by one or more creatures" that the ability then carries together), of
 //! attackers no blocker was declared for ("attacks and isn't blocked"), and of counters removed
 //! ("when the last time counter is removed", "whenever one or more loyalty counters are removed").
 //!
 //! Implements: CR 509.3b, CR 509.3c, CR 509.3d, CR 509.3g
 
-use vellum_card::{CounterKind, Filter, Words};
+use vellum_card::{CounterKind, Filter, Trigger, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{BlockedTrigger, ClassifiedTrigger};
 
+use super::attack::names_carried;
 use super::subject::MatchSubject;
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, State, TriggerInfo};
+use crate::replacement::event::MatchedEvent;
+use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
+use crate::table::GameTable;
 
 /// One blocking pair, as an event a trigger may match.
 #[derive(Clone, Copy)]
@@ -74,12 +80,72 @@ pub(super) fn blocked<L: Layout>(
                 return None;
             }
         }
+        // The creatures on the other side are carried together ([`carry_opposing`]).
+        BlockedTrigger::BlocksOrBecomesBlockedOnce => {
+            let blocks = pair.first_for_blocker && subject.matches(pair.blocker, &words);
+            let blocked = pair.first_for_attacker && subject.matches(pair.attacker, &words);
+            return (blocks || blocked)
+                .then(|| TriggerInfo::new(None, subject.controller, L::Count::ZERO));
+        }
     };
     let passes = match by {
         None => first,
         Some(filter) => opposing_passes(subject, filter, other, &words),
     };
     passes.then(|| TriggerInfo::new(Some(other), s.controller(other.slot), L::Count::ZERO))
+}
+
+/// Has `pending`, a "whenever [subject] blocks or becomes blocked by one or more creatures" ability
+/// that triggered on the pair `e`, carry every creature on the other side of that block if its
+/// effect names them: "you may exile one of those creatures" ([`Objects::Carried`]). The whole
+/// declaration is made before the first pair is matched, so all of them are there. They stay those
+/// creatures if they leave combat, and one that has left the battlefield is not found (see
+/// CR 400.7).
+///
+/// [`Objects::Carried`]: vellum_card::Objects::Carried
+#[cold]
+#[inline(never)]
+pub(super) fn carry_opposing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    let &MatchedEvent::Blocked {
+        attacker, blocker, ..
+    } = e
+    else {
+        return Ok(());
+    };
+    let of = &pending.of;
+    if !names_carried(super::ability(t, of)) {
+        return Ok(());
+    }
+    let source = of.source.map(|source| source.slot);
+    let words = words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+    let subject = MatchSubject {
+        state: s,
+        table: t,
+        subject: &trigger.subject,
+        source,
+        controller: of.controller.seat(),
+    };
+    let blocking = subject.matches(blocker, || words);
+    let mut opposing = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        let opposes = if blocking {
+            s.object(blocker.slot).blocks(slot)
+        } else {
+            s.object(slot).blocks(attacker.slot)
+        };
+        if opposes {
+            opposing.insert(slot);
+        }
+    }
+    pending.info = s.carry(pending.info, opposing)?;
+    Ok(())
 }
 
 /// What "whenever [subject] attacks and isn't blocked" triggers with on an attacking creature

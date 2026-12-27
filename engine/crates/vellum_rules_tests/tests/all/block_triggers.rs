@@ -2,12 +2,14 @@
 //! 509.3c), "becomes blocked by a creature" once for each blocker (CR 509.3d), and "blocks or
 //! becomes blocked" on either side of a pair, each shown with test cards.
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{destroy, gain_life, you};
+use vellum_card::{Subject, Subtype, Subtypes, TriggerEvent};
 
 use super::LAND;
 use super::begin;
 use super::events::{put, resolve_all};
 use crate::Other as _;
+use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{
     Ability, Amount, CardDef, Effect, Face, Keywords, Objects, Recipients, Trigger, Types,
 };
@@ -80,6 +82,34 @@ static HOUND: CardDef = creature!(
         ),
     ],
 );
+/// "Whenever this creature blocks or becomes blocked by one or more creatures, destroy those
+/// creatures."
+static SWEEPER: CardDef = creature!(
+    "Test Sweeper",
+    2,
+    4,
+    Keywords::NONE,
+    &[Ability::triggered(
+        &const { Trigger::blocks_or_becomes_blocked_by_one_or_more(Subject::This) }
+    )
+    .effect(&destroy(Objects::Carried))],
+);
+/// "Whenever equipped creature blocks or becomes blocked by one or more creatures, destroy those
+/// creatures."
+static BLADE: CardDef = vellum_card::definition::card(
+    "Test Blade",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(&Trigger::of(
+            TriggerEvent::BlocksOrBecomesBlockedOnce,
+            Subject::AttachedTo,
+        ))
+        .effect(&destroy(Objects::Carried))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+    .subtypes(Subtypes::of(&[Subtype::Equipment]))],
+);
 static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static SQUIRE: CardDef = creature!("Test Squire", 1, 1, Keywords::NONE, &[]);
 static BANDER: CardDef = creature!("Test Bander", 1, 1, Keywords::BANDING, &[]);
@@ -88,7 +118,7 @@ static BANDER: CardDef = creature!("Test Bander", 1, 1, Keywords::BANDING, &[]);
 static MENACER: CardDef = creature!("Test Menacer", 1, 1, Keywords::MENACE, &[]);
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &WARRIOR, &SOWER, &FENCER, &HOUND, &BEAR, &SQUIRE, &BANDER, &MENACER,
+    &LAND, &WARRIOR, &SOWER, &FENCER, &HOUND, &SWEEPER, &BLADE, &BEAR, &SQUIRE, &BANDER, &MENACER,
 ]);
 
 const DECK: &Decklist = &[
@@ -97,6 +127,8 @@ const DECK: &Decklist = &[
     (2, SOWER.name),
     (2, FENCER.name),
     (2, HOUND.name),
+    (2, SWEEPER.name),
+    (2, BLADE.name),
     (4, BEAR.name),
     (4, SQUIRE.name),
 ];
@@ -239,6 +271,110 @@ fn blocks_or_becomes_blocked_on_an_attacker_of_two_blockers() {
         attack_into(&t, &mut s, &mut x, me, name, &[BEAR.name, BEAR.name]);
         assert_eq!(s.triggers().len(), triggers, "{name}");
     }
+}
+
+/// How many of the permanents named `name` are on the battlefield.
+fn count(t: &GameTable, s: &State, name: &str) -> usize {
+    (s.battlefield().iter())
+        .filter(|&&slot| s.has_name(t, slot, name))
+        .count()
+}
+
+#[test]
+fn one_trigger_carries_every_blocker_that_is_still_there() {
+    let (t, mut s, me, mut x) = game();
+    let attacker = attack_into(
+        &t,
+        &mut s,
+        &mut x,
+        me,
+        SWEEPER.name,
+        &[BEAR.name, BEAR.name, SQUIRE.name],
+    );
+    assert_eq!(s.triggers().len(), 1, "once however many block it");
+    let info = s.triggers()[0].info;
+    assert_eq!(s.carried_group(info).count(), 3);
+    // One that has left combat is still one of those creatures.
+    let blocker = s.carried_group(info).min(|slot| slot).unwrap();
+    s.remove_from_combat(s.permanent_at(blocker).unwrap());
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(count(&t, &s, BEAR.name) + count(&t, &s, SQUIRE.name), 0);
+    assert!(s.permanent_at(attacker).is_some());
+}
+
+#[test]
+fn a_blocker_that_phased_out_is_not_one_of_those_creatures() {
+    // Alone, or beside another blocker.
+    for blockers in [&[BEAR.name][..], &[BEAR.name, SQUIRE.name]] {
+        let (t, mut s, me, mut x) = game();
+        attack_into(&t, &mut s, &mut x, me, SWEEPER.name, blockers);
+        let bear = (s.battlefield().iter().copied())
+            .find(|&slot| s.has_name(&t, slot, BEAR.name))
+            .unwrap();
+        s.phase_out(&t, s.permanents_in(Bitboard::single(bear)))
+            .unwrap();
+        resolve_all(&t, &mut s, &mut x);
+        assert!(s.object(bear).is_phased_out());
+        assert_eq!(s.object(bear).zone(), Zone::Battlefield);
+        assert_eq!(count(&t, &s, SQUIRE.name), 0);
+    }
+}
+
+#[test]
+fn one_trigger_carries_every_attacker_that_one_creature_blocks() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    let blocker = put(&t, &mut s, &mut x, them, SWEEPER.name);
+    let blocker = s.permanent_at(blocker).unwrap();
+    s.declare_blocker(blocker);
+    // The third attacker is not blocked, so the ability is not about it.
+    for (name, blocked) in [(BEAR.name, true), (BEAR.name, true), (SQUIRE.name, false)] {
+        let attacker = put(&t, &mut s, &mut x, me, name);
+        let attacker = s.permanent_at(attacker).unwrap();
+        s.declare_attacker(attacker, them);
+        if blocked {
+            s.block(blocker, attacker).unwrap();
+        }
+    }
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+    assert_eq!(s.triggers().len(), 1);
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(count(&t, &s, BEAR.name), 0);
+    assert_eq!(count(&t, &s, SQUIRE.name), 1);
+}
+
+#[test]
+fn each_equipment_triggers_for_its_controller_with_its_own_group() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    let host = put(&t, &mut s, &mut x, me, BEAR.name);
+    // The other player controls one of the two Equipment attached to the attacker.
+    let blades = [me, them].map(|player| {
+        let blade = put(&t, &mut s, &mut x, player, BLADE.name);
+        let blade = s.permanent_at(blade).unwrap();
+        let host = s.permanent_at(host).unwrap();
+        s.attach(blade, host);
+        blade
+    });
+    s.declare_attacker(s.permanent_at(host).unwrap(), them);
+    for _ in 0..2 {
+        let blocker = put(&t, &mut s, &mut x, them, SQUIRE.name);
+        let blocker = s.permanent_at(blocker).unwrap();
+        s.declare_blocker(blocker);
+        s.block(blocker, s.permanent_at(host).unwrap()).unwrap();
+    }
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+    assert_eq!(s.triggers().len(), 2);
+    for (blade, player) in blades.into_iter().zip([me, them]) {
+        let trigger = (s.triggers().iter())
+            .find(|tr| tr.of.source == Some(blade.into()))
+            .unwrap();
+        assert_eq!(trigger.of.controller.seat(), player);
+        assert_eq!(s.carried_group(trigger.info).count(), 2);
+    }
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(count(&t, &s, SQUIRE.name), 0);
+    assert!(s.permanent_at(host).is_some());
 }
 
 #[test]

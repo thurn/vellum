@@ -20,7 +20,8 @@ impl<L: Layout> Scene<'_, L> {
     /// See CR 603.7c: "if that object is no longer in the zone it's expected to be in at
     /// the time the delayed triggered ability resolves, the ability won't affect it."
     /// The cards a merged or melded permanent became in exile are found together
-    /// (see CR 713.8c).
+    /// (see CR 713.8c). A permanent that has phased out keeps its incarnation, but the ability
+    /// can't affect it (see CR 702.26b).
     #[cold]
     #[inline(never)]
     pub(super) fn carried_objects(&self, only_yours: bool) -> Bitboard<L::Slot> {
@@ -43,6 +44,7 @@ impl<L: Layout> Scene<'_, L> {
             self.triggered_on()
                 .map_or(Bitboard::EMPTY, |object| s.exiled_together(object.slot))
         };
+        let carried = carried & !s.phased_out();
         if only_yours {
             carried.filter(|slot| {
                 matches!(s.object(slot).zone(), Zone::Battlefield | Zone::Stack)

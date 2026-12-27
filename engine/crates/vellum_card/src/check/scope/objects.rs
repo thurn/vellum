@@ -91,7 +91,12 @@ impl Scope<'_> {
                         // It is about every permanent dealt the damage.
                         || trigger.event.damages_one_or_more()
                         // It is about all the players who lost life.
-                        || matches!(trigger.event, crate::TriggerEvent::LosesExactLife(_)) =>
+                        || matches!(trigger.event, crate::TriggerEvent::LosesExactLife(_))
+                        // It is about every creature on the other side of the block.
+                        || matches!(
+                            trigger.event,
+                            crate::TriggerEvent::BlocksOrBecomesBlockedOnce
+                        ) =>
                 {
                     Err(Malformed::TriggeredOn)
                 }

@@ -64,7 +64,7 @@ impl Ctx {
                 "that creature"
             }
             None if self.carries_attackers() => "those creatures",
-            None if self.carries_dealers() => "those creatures",
+            None if self.carries_dealers() || self.carries_opposing() => "those creatures",
             None if self.carried_exiled => "the exiled cards",
             None if self.carried_milled => "those creatures",
             // "Exile this creature. Return it", "Target creature gets +2/+2. Sacrifice it".
@@ -126,6 +126,44 @@ impl Ctx {
         self.may |= optional;
         Some(self.clause(player, ("return", "returns"), |_| {
             format!("one of {those} to its owner's hand")
+        }))
+    }
+
+    /// Whether the trigger is about all the creatures on the other side of a block, so that what
+    /// it carries is those creatures: "blocks or becomes blocked by one or more creatures".
+    fn carries_opposing(&self) -> bool {
+        self.trigger
+            .is_some_and(|trigger| trigger.event == TriggerEvent::BlocksOrBecomesBlockedOnce)
+    }
+
+    /// "You may exile one of those creatures", of the creatures on the other side of a block.
+    pub(in super::super) fn opposing_exile(
+        &mut self,
+        choose: &Effect,
+        exile: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player,
+                among: Objects::Carried,
+                optional,
+                hidden: false,
+                ..
+            },
+            Effect::Exile(Objects::Those) | Effect::ExileLinked(Objects::Those),
+        ) = (choose, exile)
+        else {
+            return None;
+        };
+        if !self.carries_opposing() {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        self.may |= optional;
+        Some(self.clause(player, ("exile", "exiles"), |_| {
+            "one of those creatures".to_owned()
         }))
     }
 

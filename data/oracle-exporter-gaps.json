@@ -8944,5 +8944,23 @@
     "card": "Temple Altisaur",
     "scenario": "two blockers each deal 1 damage to a Dinosaur beside Temple Altisaur",
     "gap": "Vellum's player ends the division of the attacker's damage between its two blockers with \"Done\". The harness scripts only a division that names numbers, so Forge's AI divides the damage and the harness waits for the answer until the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Godsend",
+    "scenario": "Godsend exiles no blocker if its controller declines",
+    "gap": "XMage's `GodsendTriggeredAbility` asks a yes or no when there is one creature to exile. The exporter answers an optional choice of an object with a pick or a skip, so the yes or no is never given."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Godsend",
+    "scenario": "Godsend exiles the creature that the equipped creature blocks",
+    "gap": "XMage's `GodsendTriggeredAbility` asks a yes or no when there is one creature to exile. The exporter answers an optional choice of an object with a pick or a skip, so the yes or no is never given."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Godsend",
+    "scenario": "Godsend exiles one of two blockers and stops opponents casting its name",
+    "gap": "XMage's `GodsendTriggeredAbility` asks for a target as it goes on the stack when there are two creatures or more. The exporter answers the choice only as the ability resolves, so XMage stops with \"Missing TARGET def\"."
   }
 ]

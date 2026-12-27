@@ -42,6 +42,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of
   those two cards and Mob Rule in
   `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+- An ability that carries the objects its trigger was about still moved or
+  changed one that had phased out before it resolved: "exile those creatures"
+  exiled a phased-out blocker. A permanent that phases out keeps its
+  incarnation, and `carried_objects` compared only that. It now leaves out every
+  phased-out permanent (CR 702.26b). Guard: the test
+  `a_blocker_that_phased_out_is_not_one_of_those_creatures`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could

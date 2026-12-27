@@ -298,7 +298,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // Two possible blockers, so a branch blocks with both and shows once-per-creature
         // apart from once-per-blocker.
         TriggerEvent::BecomesBlocked { .. } => vec![Recipe::AttackIntoBlockers],
-        TriggerEvent::BlocksOrBecomesBlocked { .. } => {
+        TriggerEvent::BlocksOrBecomesBlocked { .. } | TriggerEvent::BlocksOrBecomesBlockedOnce => {
             vec![Recipe::AttackIntoBlockers, Recipe::Attack(P1)]
         }
         // Damage to a battle removes its defense counters, and its controller may attack it.

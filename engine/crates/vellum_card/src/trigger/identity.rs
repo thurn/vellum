@@ -152,6 +152,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksAndIsntBlocked
+            | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::PlayerLoses
@@ -294,6 +295,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksAndIsntBlocked
+            | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::PlayerLoses

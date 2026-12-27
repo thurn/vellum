@@ -558,6 +558,8 @@ fn holds_carrying<L: Layout>(
             }
         } else if trigger.reads_targets_of_a_cast() {
             spell_targets::carry(s, a, pending)?;
+        } else if trigger.event == TriggerEvent::BlocksOrBecomesBlockedOnce {
+            blocked::carry_opposing(s, t, trigger, pending, e, words)?;
         }
     }
     Ok(holds)

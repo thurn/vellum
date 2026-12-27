@@ -478,6 +478,12 @@ impl Trigger {
         )
     }
 
+    /// "Whenever [subject] blocks or becomes blocked by one or more creatures", once for them all
+    /// ([`TriggerEvent::BlocksOrBecomesBlockedOnce`]), as on Godsend.
+    pub const fn blocks_or_becomes_blocked_by_one_or_more(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BlocksOrBecomesBlockedOnce, subject)
+    }
+
     /// "When the last [kind] counter is removed from this" ([`TriggerEvent::LastCounterRemoved`]),
     /// as in Living End's suspend and Keldon Marauders's vanishing.
     pub const fn last_counter_removed(kind: CounterKind) -> Trigger {

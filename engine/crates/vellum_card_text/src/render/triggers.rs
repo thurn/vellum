@@ -180,6 +180,7 @@ impl Ctx {
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
+            | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
@@ -626,9 +627,9 @@ impl Ctx {
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn => "it",
-            TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle => {
-                "those creatures"
-            }
+            TriggerEvent::CombatDamageBatch
+            | TriggerEvent::CombatDamageBatchOrBattle
+            | TriggerEvent::BlocksOrBecomesBlockedOnce => "those creatures",
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
                 ..
@@ -741,6 +742,9 @@ impl Ctx {
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 self.blocked_by("blocks or becomes blocked", by)
+            }
+            TriggerEvent::BlocksOrBecomesBlockedOnce => {
+                "blocks or becomes blocked by one or more creatures".to_owned()
             }
             TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell

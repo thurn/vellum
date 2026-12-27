@@ -1,11 +1,13 @@
 //! Clauses that more than one rule change's template uses: whose activated abilities, how many
 //! creatures can attack or block, which can't attack, and a list of zones.
 
+use crate::ability::Behavior;
 use crate::continuous::{Duration, Governed, Named, RuleChange, When};
-use crate::effect::{Objects, Players};
+use crate::effect::{Effect, Objects, Players};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "Your opponents can't cast spells with the same mana value as that spell until your next
@@ -26,6 +28,24 @@ impl Ctx {
             .replacen("each opponent", "your opponents", 1);
         Some(format!("{clause} until your next turn"))
     }
+
+    /// The cards exiled with this object, whose names it stops being cast: "the exiled card" of one
+    /// that exiles a card as it enters, and "a card exiled with this" of one whose ability can
+    /// trigger again and exile more.
+    pub(super) fn exiled_namesake(&self) -> String {
+        let again = (self.face.into_iter().flat_map(|face| face.abilities)).any(|ability| {
+            ability
+                .trigger()
+                .is_some_and(|trigger| trigger.event != TriggerEvent::Enters)
+                && matches!(ability.body(), Behavior::Data(effect)
+                    if effect.any(&|part| matches!(part, Effect::ExileLinked(_))))
+        });
+        if again {
+            format!("a card exiled with {}", self.this)
+        } else {
+            "the exiled card".to_owned()
+        }
+    }
 }
 
 /// "You can cast only one more spell this turn" ([`Governed::MoreSpellsThisTurn`]), of `who`.
@@ -40,8 +60,8 @@ pub(super) fn only_more_spells(who: &str, more: u8) -> String {
 /// "Spells with the chosen name can't be cast": of the spells, not of who would cast them. Of a name
 /// chosen as an effect resolves, "opponents can't cast spells with the chosen name", of `who` for a
 /// while. Of an exiled card's name, "your opponents can't cast spells with the same name as the
-/// exiled card".
-pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
+/// exiled card", which is `exiled`.
+pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str, exiled: &str) -> String {
     let spells = "spells with the chosen name";
     match (named, rule.when) {
         (Named::SpellChosen, _) => {
@@ -58,7 +78,7 @@ pub(super) fn cast_named(named: Named, rule: &RuleChange, who: &str) -> String {
             } else {
                 who
             };
-            format!("{who} can't cast spells with the same name as the exiled card")
+            format!("{who} can't cast spells with the same name as {exiled}")
         }
         // "Your opponents can't cast spells with the chosen name" says who.
         (Named::Chosen, When::Never) if rule.players == Players::EachOpponent => {

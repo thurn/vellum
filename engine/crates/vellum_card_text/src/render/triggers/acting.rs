@@ -277,6 +277,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::Mutates
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
+            | TriggerEvent::BlocksOrBecomesBlockedOnce
             | TriggerEvent::IsDealtDamage { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::BecomesTapped

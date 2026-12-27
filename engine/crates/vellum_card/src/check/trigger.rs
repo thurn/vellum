@@ -79,6 +79,14 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::AttacksWithFilter);
     }
+    // One pair of a block may match a filter on both sides, and the ability carries only one side.
+    if matches!(trigger.event, TriggerEvent::BlocksOrBecomesBlockedOnce)
+        && (trigger.delayed || !matches!(trigger.subject, Subject::This | Subject::AttachedTo))
+    {
+        return Err(Malformed::NotYet(
+            "\"[a kind of creature] blocks or becomes blocked by one or more creatures\"",
+        ));
+    }
     if let Err(malformed) = named_by_the_event(trigger) {
         return Err(malformed);
     }
@@ -247,7 +255,8 @@ pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
-/// you attack", the creatures of "whenever one or more ... deal combat damage", the Aura or
+/// you attack", the creatures of "whenever one or more ... deal combat damage" or of "whenever ...
+/// blocks or becomes blocked by one or more creatures", the Aura or
 /// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
@@ -266,8 +275,10 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
         )
         || trigger.reads_targets_of_a_cast()
         // The creatures that dealt the damage, not only those still yours.
-        || ((matches!(trigger.event, TriggerEvent::CombatDamageBatchOrBattle)
-            || trigger.is_batched_entry() || trigger.is_batched_exile())
+        || ((matches!(
+            trigger.event,
+            TriggerEvent::CombatDamageBatchOrBattle | TriggerEvent::BlocksOrBecomesBlockedOnce
+        ) || trigger.is_batched_entry() || trigger.is_batched_exile())
             && matches!(objects, Objects::Carried))
     {
         Ok(())

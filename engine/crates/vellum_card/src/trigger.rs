@@ -427,6 +427,15 @@ pub enum TriggerEvent {
     /// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
     /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
     BlocksOrBecomesBlocked { by: Option<&'static Filter> },
+    /// "Whenever [subject] blocks or becomes blocked by one or more creatures", once for each
+    /// declaration of blockers it takes part in, however many creatures are on the other side
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." The
+    /// ability carries every attacker the subject blocked, or every creature that blocked it, which
+    /// its effect names as [`crate::Objects::Carried`] ("those creatures"). It names no one
+    /// creature and no player. The subject is this creature or the one this is attached to. Godsend.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    BlocksOrBecomesBlockedOnce,
     /// "Whenever [subject] attacks and isn't blocked", as blockers are declared, for an
     /// attacking creature no blocker was declared for ([CR 509.3g]): such an ability
     /// "triggers if no creatures are declared as blockers for that creature. It will trigger

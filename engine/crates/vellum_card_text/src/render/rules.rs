@@ -326,7 +326,9 @@ impl Ctx {
                 let sources = self.activated_abilities_of(sources, &who);
                 return abilities_of(&sources, rule.when, mana_abilities);
             }
-            Governed::CastNamed(named) => return cast_named(named, rule, &who),
+            Governed::CastNamed(named) => {
+                return cast_named(named, rule, &who, &self.exiled_namesake());
+            }
             // "This spell can't be countered": of the spells, not of who would counter them.
             Governed::Counter(objects) => {
                 let spells = if let Objects::All {
