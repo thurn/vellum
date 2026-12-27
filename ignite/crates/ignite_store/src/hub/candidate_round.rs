@@ -115,6 +115,10 @@ pub fn policy(conn: &Connection) -> Result<Option<Policy>> {
     meta::get(conn, POLICY)
 }
 
+pub(crate) fn put_policy(conn: &Connection, policy: &Policy) -> Result<()> {
+    meta::put(conn, POLICY, policy)
+}
+
 pub fn enabled(conn: &Connection) -> Result<bool> {
     Ok(policy(conn)?.is_some_and(|policy| policy.candidate.enabled))
 }
@@ -146,6 +150,7 @@ pub fn publish_dispatch(
     now: Timestamp,
 ) -> Result<bool> {
     let tx = rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    let policy = &super::train::held_budget::admit(&tx, policy)?;
     if !trains::publish(&tx, policy, now)? {
         tx.commit()?;
         return Ok(false);
@@ -159,7 +164,7 @@ pub fn publish_dispatch(
             meta::put(&tx, CANDIDATE_KEY, &selected)?;
         }
     }
-    meta::put(&tx, POLICY, policy)?;
+    put_policy(&tx, policy)?;
     tx.commit()?;
     Ok(true)
 }
@@ -527,6 +532,7 @@ fn execute(
     if matches!(command, Command::Recovery) {
         if let Some(policy) = policy(conn)?.filter(|p| p.train.is_some()) {
             return Ok(Reply {
+                budget: super::train::held_budget::in_force(conn, &policy)?,
                 draining: super::train::status(conn)?
                     .rollback
                     .filter(|r| !matches!(r, ignite_core::tipround::shared::train::Rollback::Safe))

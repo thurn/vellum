@@ -10,11 +10,13 @@ use crate::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+mod budget;
 mod owed;
 pub mod partial;
 pub mod portable;
 mod report;
 pub mod upload;
+pub use budget::Budget;
 pub use owed::{ADAPTATION_WAIT_SECONDS, OwedAdaptation, OwedState};
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
@@ -818,6 +820,7 @@ impl super::Policy {
             candidate: _,
             train_version: _,
             full_train: _,
+            verify_minutes,
             train: _,
             builds: _,
             native: _,
@@ -831,6 +834,8 @@ impl super::Policy {
             auto_freeze: _,
             protected: _,
         } = &mut policy;
+        // `full_train` says whether the budget changes which evidence proves a train.
+        *verify_minutes = None;
         rotation.clear();
         behavior_paths.clear();
         preserve_prefixes.clear();

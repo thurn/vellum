@@ -806,3 +806,57 @@ fn claimed_provisional_repair_splits_second_family_through_overflow_attribution_
             .is_empty()
     );
 }
+
+/// Release train 52's repair ticket was open all night while the hub held the repair for the
+/// generation's verdicts, and it kept the six-hour escalation from being filed.
+#[test]
+fn a_held_repair_does_not_hide_the_six_hour_escalation() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, true);
+    let required = ["rust:a", "rust:b"];
+    report_verdicts(&mut conn, &record.pin, &required, &[], &["rust:a"], &clock);
+    let mut upkeep = Upkeep::new(None).unwrap();
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1, "{filed:?}");
+    let escalate = |conn: &mut Connection, clock: &FakeClock| {
+        crate::upkeep::master_lag::trains::escalate_train(conn, clock.now()).unwrap()
+    };
+
+    clock.advance(6.0 * 3600.0 - 1.0);
+    assert!(escalate(&mut conn, &clock).is_none());
+    clock.advance(1.0);
+    let ticket = escalate(&mut conn, &clock).unwrap().ticket;
+    let escalation = tickets::load(&conn, &ticket).unwrap().unwrap();
+    assert_eq!(
+        escalation.title,
+        "Release train 1 has been active for six hours"
+    );
+    assert!(
+        !crate::upkeep::justiciar::parked_master_lag(&conn, &escalation, clock.now()).unwrap(),
+        "a worker must be offered the escalation"
+    );
+}
+
+/// Once the hub accepts the repair, its ticket owns the train's delay.
+#[test]
+fn a_repair_the_hub_accepts_owns_the_six_hour_escalation() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, true);
+    let required = ["rust:a", "rust:b"];
+    report_verdicts(
+        &mut conn,
+        &record.pin,
+        &required,
+        &["rust:b"],
+        &["rust:a"],
+        &clock,
+    );
+    let mut upkeep = Upkeep::new(None).unwrap();
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    clock.advance(6.0 * 3600.0);
+    assert!(
+        crate::upkeep::master_lag::trains::escalate_train(&mut conn, clock.now())
+            .unwrap()
+            .is_none()
+    );
+}

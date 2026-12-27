@@ -335,3 +335,45 @@ fn full_validation_blocks_promotion_when_an_unedited_card_fails() {
     assert!(ran_at(&fleet, "cccc011", 0).contains(&broken));
     assert_eq!(fleet.world.master(), master);
 }
+
+/// The reviewed configuration asks for full validation while a train is running. The hub keeps
+/// that train's budget, so its verifier must too, and the next train is the first under the
+/// new one.
+#[test]
+fn full_validation_published_during_a_train_starts_with_the_next_cut() {
+    let (mut fleet, mut verifier) = swept();
+    let publish = |fleet: &Fleet| {
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux].into();
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    };
+    fleet.linux.config.train.verify_minutes = 30;
+    fleet.linux.config.train.deadline_minutes = 150;
+    publish(&fleet);
+    fleet.world.clock.advance(6.0 * HOUR);
+    cut(&fleet, "cccc011", "new", vec![card("new", '2')]);
+    verifier.next_candidate(&fleet.linux).unwrap();
+    let pin = fleet.active().pin;
+
+    fleet.linux.config.train.verify_minutes = 0;
+    fleet.linux.config.train.deadline_minutes = 0;
+    publish(&fleet);
+    assert_eq!(fleet.active().pin, pin);
+    let budget = |fleet: &Fleet| {
+        let mut ctx = fleet.linux.clone();
+        crate::manifests::keep_train_budget(&fleet.linux, &mut ctx.config);
+        let train = ctx.config.train;
+        (train.verify_minutes, train.deadline_minutes)
+    };
+    assert_eq!(budget(&fleet), (30, 150));
+
+    assert_eq!(round(&fleet, &mut verifier), TipOutcome::TrainChecked);
+    ship_at(&fleet, &mut verifier, "cccc011");
+    fleet.world.clock.advance(6.0 * HOUR);
+    cut(&fleet, "cccc012", "new", vec![card("new", '3')]);
+    verifier.next_candidate(&fleet.linux).unwrap();
+    assert_ne!(fleet.active().pin.train, pin.train);
+    assert_eq!(budget(&fleet), (0, 0));
+    let stored = candidate_round::policy(&fleet.db.lock().unwrap()).unwrap();
+    assert!(stored.unwrap().full_train);
+}

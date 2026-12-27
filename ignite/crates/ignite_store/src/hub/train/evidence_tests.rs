@@ -3,6 +3,7 @@
 //! parts.
 
 use super::*;
+use ignite_core::tipround::shared::train::Budget;
 use ignite_core::tipround::shared::train::upload::Upload;
 
 fn key(check: &str, platform: Os) -> ResultKey {
@@ -270,4 +271,46 @@ fn full_validation_replaces_sampled_evidence_and_refuses_deferred_checks() {
         train::status(&conn).unwrap().active.unwrap().phase,
         Phase::Verifying
     );
+}
+
+/// Release train 52 restarted with every check required when full validation was published 41
+/// minutes after its cut. A longer verification now waits, and a shorter one still applies.
+#[test]
+fn a_longer_verification_leaves_the_active_train_alone_and_a_shorter_one_applies() {
+    let mut conn = hub::open_in_memory().unwrap();
+    setup(&conn);
+    let with = |verify_minutes, deadline_minutes| {
+        policy(&conn).unwrap().unwrap().with_budget(Budget {
+            verify_minutes,
+            deadline_minutes,
+        })
+    };
+    let (sampled, full, shorter) = (with(30, 150), with(0, 0), with(10, 150));
+    assert!(full.full_train);
+    publish(&conn, &sampled).unwrap();
+    let pin = start_ready(&mut conn);
+    let budget = |conn: &Connection| policy(conn).unwrap().unwrap().budget().unwrap();
+    let told = |conn: &mut Connection| {
+        apply_by(conn, &linux(), &Command::Recovery, NOW)
+            .unwrap()
+            .budget
+    };
+    assert_eq!(told(&mut conn), None);
+
+    // A hub restart publishes the same policy again.
+    for _ in 0..2 {
+        publish(&conn, &full).unwrap();
+        assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
+        assert_eq!(budget(&conn), sampled.budget().unwrap());
+        assert_eq!(told(&mut conn), sampled.budget());
+    }
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let mut partial = passing(&conn, &lease, Os::Linux, vec![key("unit:cheap", Os::Linux)]);
+    partial.deferred.push(key("unit:expensive", Os::Linux));
+    send(&mut conn, &linux(), evidence(&lease, partial), NOW).unwrap();
+
+    publish(&conn, &shorter).unwrap();
+    assert_eq!(budget(&conn), shorter.budget().unwrap());
+    assert_eq!(told(&mut conn), None);
+    assert_eq!(train::status(&conn).unwrap().active.unwrap().pin, pin);
 }

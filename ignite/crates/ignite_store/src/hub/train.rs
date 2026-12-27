@@ -24,6 +24,7 @@ pub(super) mod deferral;
 mod deferred;
 pub mod gate;
 pub mod generations;
+pub(crate) mod held_budget;
 pub(super) mod history;
 pub mod holds;
 mod journal;

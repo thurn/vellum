@@ -309,8 +309,9 @@ pub fn schedule_policy_changed(ctx: &crate::server::Context) -> bool {
     reviewed_policy(ctx).is_some_and(|config| policy_changed(&ctx.config, &config))
 }
 
-/// How often a gate asks for the audit health before it takes no answer for a bad one.
-const HEALTH_TRIES: u32 = 3;
+/// How often a gate asks for the audit health, or a round for the train's budget, before it
+/// goes on without an answer.
+const HUB_TRIES: u32 = 3;
 
 /// Whether the hub confirms that the audits are on and paid up. A request that fails is sent
 /// again: on 2026-12-23 one cloud landing got no healthy answer while the landings beside it
@@ -325,7 +326,7 @@ fn audits_healthy(ctx: &crate::server::Context) -> bool {
 fn confirmed(
     ask: impl Fn() -> ignite_core::traits::Result<ignite_core::explore::AuditReply>,
 ) -> bool {
-    (0..HEALTH_TRIES)
+    (0..HUB_TRIES)
         .find_map(|_| ask().ok())
         .is_some_and(|health| health.healthy && health.enabled && !health.overdue)
 }
@@ -357,6 +358,7 @@ pub fn refresh_verifier_policy(ctx: &mut crate::server::Context) {
     if let Some(mut config) = candidate_policy(ctx) {
         effective_gate(ctx, &config);
         restore_draining_train(ctx, &mut config);
+        keep_train_budget(ctx, &mut config);
         apply_policy(ctx, config);
     }
 }
@@ -391,6 +393,21 @@ fn restore_draining_train(ctx: &crate::server::Context, config: &mut Config) {
         helpers: settings.helpers,
         ..std::mem::take(&mut config.train)
     };
+}
+
+/// Gives the round the active train's budget while a longer one, already in the reviewed
+/// configuration, waits for the next cut. Under the longer one the round would require checks
+/// the train was not cut to verify, and the hub never lets a train's obligations shrink.
+pub(crate) fn keep_train_budget(ctx: &crate::server::Context, config: &mut Config) {
+    use ignite_core::tipround::shared::Command;
+    if config.effective_train().is_none() {
+        return;
+    }
+    let held = (0..HUB_TRIES).find_map(|_| ctx.hub.candidate_round(&Command::Recovery).ok());
+    if let Some(budget) = held.and_then(|reply| reply.budget) {
+        config.train.verify_minutes = budget.verify_minutes;
+        config.train.deadline_minutes = budget.deadline_minutes;
+    }
 }
 
 /// The hub can retain the train roster and ref for recovery. A change to

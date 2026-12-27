@@ -156,6 +156,7 @@ pub(super) fn poll(
                 .expect("eligible receipt")
                 + 1;
             let members = groups(tx, &history[..=end], &pending[..count], merge)?;
+            train::held_budget::release(tx, &mut state.status.policy)?;
             train::start(tx, master, cutoff, cut, &members, now)?;
             state.status.waiting -= count;
             state.status.oldest_pending = pending[count..].iter().map(|r| r.accepted_at).min();

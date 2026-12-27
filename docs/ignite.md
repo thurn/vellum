@@ -6077,6 +6077,18 @@ that changed, or the landing whose displaced catches the train must now pass.
 Release train 7 began generation 2 on an unchanged head at 2:56 PM on December
 17, 2026, and nothing recorded why.
 
+A published budget that makes a train verify more waits for the next cut: a
+higher `verify_minutes`, zero for no limit, or full validation. Until then the
+hub keeps the active train's `verify_minutes` and `deadline_minutes` in the
+policy it serves, its log names the budget it holds back, and the verifier asks
+the hub which budget to use. Any other change in the same landing applies at
+once. So does a budget that asks for less, because that is how an operator frees
+a train that verifies for too long. On December 26, 2026, a landing published
+full validation 41 minutes after release train 52 was cut. It then
+required 622,553 checks, and later 1,762,847. Under the budget it was cut with,
+which was restored at 11:14 AM the next day, it required 1,218, and it shipped
+at 12:26 PM.
+
 ### The deadline
 
 This repository sets `[train] deadline_minutes` to 150. This sets a target
@@ -10649,8 +10661,12 @@ justiciar ticket. The receipt and schedule survive a hub restart.
 
 When the train starts late, upkeep stops offering that ticket to workers. If the
 train is still active six hours after it starts, upkeep escalates on the same
-ticket. If a repair ticket or an automatic freeze already owns recovery, upkeep
-does not dispatch another worker for the stall. Promotion alone leaves the
+ticket. If an automatic freeze or a repair ticket already owns recovery, upkeep
+does not dispatch another worker for the stall. A repair ticket owns it only
+once the hub accepts the repair. While `repair_after_verdicts` holds the repair
+for the generation's verdicts, the ticket's worker cannot move the train, so the
+escalation is filed. Release train 52's held repair hid the escalation due at
+2:00 AM on December 27, 2026, and an operator found the stall at 6:00 AM. Promotion alone leaves the
 ticket open. Once the train reconciles, upkeep closes its unclaimed alert even
 if newer receipts are waiting.
 

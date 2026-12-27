@@ -124,6 +124,10 @@ pub struct Policy {
     /// Changing from a sampled train to full validation invalidates its earlier evidence.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub full_train: bool,
+    /// `[train] verify_minutes`, so the hub can tell a longer verification from a shorter one
+    /// (see [`train::Budget`]). Absent from an older daemon's policy.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verify_minutes: Option<u32>,
     /// Build obligations apply to both policies, including after a rollback.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub builds: BTreeSet<String>,
@@ -179,6 +183,7 @@ impl Policy {
             full_train: config
                 .effective_train()
                 .is_some_and(crate::config::Train::full_validation),
+            verify_minutes: config.effective_train().map(|train| train.verify_minutes),
             train: config.effective_train().map(|settings| train::Settings {
                 reference: config
                     .repository
@@ -345,6 +350,10 @@ pub struct Reply {
     /// and private ref to recover journaled writes after a restart.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub draining: Option<Box<Policy>>,
+    /// The active train's budget while a longer one waits for the next cut, in a reply to
+    /// [`Command::Recovery`].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub budget: Option<train::Budget>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub train: Option<Box<train::Response>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]

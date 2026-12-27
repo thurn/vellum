@@ -90,11 +90,19 @@ pub(super) fn missed_cut(conn: &mut Connection, now: Timestamp) -> Result<Vec<Fi
     .collect())
 }
 
+/// Whether an open ticket or a freeze can end the train's delay. A repair counts only once the
+/// hub accepts it. Release train 52's repair was open from 8:40 PM on December 26, 2026, while
+/// `repair_after_verdicts` held it until the generation had every verdict. It hid the escalation
+/// due at 2:00 AM Pacific, and nobody looked at why verification was not ending until an operator
+/// did at 6:00 AM.
 fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
     if freeze::covers_master_lag(conn, now)? {
         return Ok(true);
     }
     for (id, _) in train::repairs::owners(conn, train)? {
+        if train::settled::awaiting(conn, &id, now)?.is_some_and(|train| !train.repairable) {
+            continue;
+        }
         if tickets::load(conn, id.as_str())?.is_some_and(|ticket| ticket.status != Status::Closed) {
             return Ok(true);
         }
@@ -118,8 +126,8 @@ fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
     Ok(false)
 }
 
-/// File the six-hour escalation of the active train, unless an open repair or staging adaptation
-/// ticket or a freeze owns it.
+/// File the six-hour escalation of the active train, unless a freeze, an open staging adaptation
+/// or an open repair that the hub accepts owns it.
 ///
 /// This alert was right when it fired on release train 3 (December 16). Train 3's repair
 /// ticket had been closed, and every macOS round left 12,527 `XMage` oracle checks without a
@@ -157,7 +165,9 @@ pub(in crate::upkeep) fn escalate_train(
             "Release train {id} has been active for six hours without finishing. The head \
                  was {} when upkeep filed this ticket. Inspect the current phase and its \
                  verifier and repair owners. Resolve an unowned blocker, or restore an abandoned \
-                 operation using its saved intent and remote observation.{blocker}",
+                 operation using its saved intent and remote observation. If it is still \
+                 verifying, compare its required and deferred counts in `ignite train show` \
+                 with `[train] verify_minutes`.{blocker}",
             record.pin.head,
         ),
     );

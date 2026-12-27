@@ -152,6 +152,11 @@ fn observe(m: &Mutation) -> Action {
 
 fn start(conn: &mut Connection) -> Pin {
     setup(conn);
+    start_ready(conn)
+}
+
+/// Cuts a train on a hub that [`setup`] prepared.
+fn start_ready(conn: &mut Connection) -> Pin {
     let train = send(conn, &linux(), poll(Os::Linux, "aaaa", &["bbbb"]), NOW).unwrap();
     let pin = train.status.active.unwrap().pin;
     let cut = intent(conn, &pin, Operation::Cut, None, "bbbb", NOW);
