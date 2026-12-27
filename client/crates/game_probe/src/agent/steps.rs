@@ -11,6 +11,7 @@ use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 
 use glam::Vec2;
+use vellum_protocol::protocol::ZoneName;
 use vellum_protocol::script::Verb;
 
 use game_play::play::record::{Cause, ScriptRecord, SegmentRecord, StepRecord};
@@ -540,14 +541,23 @@ fn hidden_by_table(
 /// back to the same place: its subject's first segment for the step's verb starts, and its last
 /// ends, within `audit.step_points` of each other on the window `camera` shows. "Every step
 /// shown" does not judge such a step, as it does not judge a card that moves within its zone
-/// between two places out of view: the viewer has no change of place to follow. On the phone a
-/// card flown from a graveyard into exile does this, since exile lies unseen under the
-/// graveyard (docs/ui-conventions.md, "The phone").
+/// between two places out of view. A flight from a graveyard to exile must still show the
+/// card leaving the graveyard, even on a phone where the two piles share a position.
 #[must_use]
 pub fn rests_in_place(script: &ScriptRecord, number: usize, camera: &Camera, audit: Audit) -> bool {
-    let Some(subject) = script.steps.get(number).and_then(|step| step.subject) else {
+    let Some(step) = script.steps.get(number) else {
         return false;
     };
+    let Some(subject) = step.subject else {
+        return false;
+    };
+    if step.verb == Verb::Fly
+        && step.key.is_some_and(|key| {
+            key.from == Some(ZoneName::Graveyard) && key.to == Some(ZoneName::Exile)
+        })
+    {
+        return false;
+    }
     let mut own = script
         .segments
         .iter()

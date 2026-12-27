@@ -554,6 +554,46 @@ fn a_spell_taken_back_as_it_discards_for_escalate_discards_nothing() {
     assert_eq!(restored.objects, before.objects);
 }
 
+/// A replay can show the selected cards, but only the session can check that cancelling
+/// after a payable selection forgets both the targets and the proposed payment.
+#[test]
+fn cancelling_delve_restores_the_unpaid_targeted_spell() {
+    use crate::play::Play;
+    use vellum_cards::names::{
+        FOREST, GRIZZLY_BEARS, ISLAND, MOUNTAIN, PLAINS, SWAMP, WILL_OF_THE_NAGA,
+    };
+    use vellum_session::protocol::{Side, ZoneName};
+
+    let board = Scenario::new("delve after choosing a target")
+        .hand(P0, &[WILL_OF_THE_NAGA])
+        .battlefield(P0, &[ISLAND; 2])
+        .graveyard(P0, &[PLAINS, SWAMP, MOUNTAIN, FOREST, names::STOCK_UP])
+        .battlefield(P1, &[GRIZZLY_BEARS, names::HILL_GIANT])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&board);
+    let before = *play.game.state();
+    let log = play.game.replay().log.clone();
+    let spell = play.named(WILL_OF_THE_NAGA, ZoneName::Hand, Side::YOU)[0];
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::OPPONENT)[0];
+    play.on(spell);
+    play.on(bears);
+    play.press(ButtonId::Confirm);
+    assert!(play.decision().prompt.is(Purpose::Delve));
+    let cards = play.view.players.you().graveyard.clone();
+    for &slot in &cards[..3] {
+        play.on(slot);
+    }
+    assert!(play.prompt().contains("confirm(Submit 3)"));
+    assert!(play.on(cards[3]).unwrap().contains("confirm[Submit 4]"));
+    assert!(play.decision().cancellable);
+    play.view = play.game.cancel().unwrap();
+    assert_eq!(play.decision().kind, Kind::Priority);
+    assert_eq!(*play.game.state(), before);
+    assert_eq!(play.game.replay().log, log);
+    assert_eq!(play.view.players.you().graveyard, cards);
+}
+
 /// A scenario can choose a payment, but only the session can cancel a pending
 /// activation and restore its replay as well as the permanents that could pay.
 #[test]

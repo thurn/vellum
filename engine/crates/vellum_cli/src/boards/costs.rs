@@ -17,7 +17,7 @@ use vellum_card_names::names::{
     ROLLING_THUNDER, SKEWER_THE_CRITICS, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
     SPIDER_MAN_WEB_SLINGER, STOCK_UP, STOKE_THE_FLAMES, STRIP_MINE, SWAMP, THORNVAULT_FORAGER,
     THROUGH_THE_BREACH, TRIPLICATE_SPIRITS, ULAMOGS_DESPOILER, UNDERWORLD_BREACH,
-    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE, WATCHWOLF,
+    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE, WATCHWOLF, WILL_OF_THE_NAGA,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -305,6 +305,25 @@ const fn spell_mastery(name: &'static str) -> Scenario {
 }
 
 pub(super) const COSTS: &[Scenario] = &[
+    // Respond to Ornithopter by targeting the stolen Bears and a token. Both Islands
+    // must pay for blue, so Submit stays disabled until four of the five cards are picked.
+    Scenario::new("graveyard-delve-targets")
+        .at(3, P1, TurnStep::PrecombatMain)
+        .hand(P0, &[WILL_OF_THE_NAGA])
+        .battlefield(P0, &[GRIZZLY_BEARS, ISLAND, ISLAND])
+        .graveyard(P0, &[PLAINS, SWAMP, MOUNTAIN, FOREST, STOCK_UP])
+        .hand(P1, &[CONTROL_MAGIC, ORNITHOPTER, TRIPLICATE_SPIRITS])
+        .battlefield(P1, &[ISLAND; 4])
+        .permanents(P1, &[Permanent::token(SPIRIT_TOKEN)])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P1, CONTROL_MAGIC),
+            choose(P1, DecisionKind::Target, GRIZZLY_BEARS),
+            Action::Resolve,
+            Action::cast(P1, ORNITHOPTER),
+            Action::cast(P0, WILL_OF_THE_NAGA),
+        ]),
     // The token and Watchwolf pay both white symbols. The borrowed Bears, transformed
     // Delver and newly animated Forest leave one Island for Auto Pay. No source pays red.
     Scenario::new("pay-convoke")

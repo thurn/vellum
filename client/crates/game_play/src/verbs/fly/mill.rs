@@ -8,7 +8,7 @@ use vellum_protocol::script::Act;
 
 use super::{StepIn, clamped_to_safe_area};
 
-/// How far beside its pile a card of [`from_beneath`] comes, in card widths: clear of the pile.
+/// How far the card moves to clear the pile, in card widths.
 const ASIDE: f32 = 1.1;
 
 pub(super) fn path(step: &StepIn<'_>, from: Pose, to: Pose) -> Shape {
@@ -26,20 +26,23 @@ pub(super) fn path(step: &StepIn<'_>, from: Pose, to: Pose) -> Shape {
     )
 }
 
-/// The path of a card that leaves exile for the graveyard its exile pile lies under, as on the
-/// phone: out beside the pile, toward the middle of the window, and back on top of it. The straight
-/// way has no length, and showed only the graveyard's top card changing. None where the piles lie
-/// apart.
-pub(super) fn from_beneath(step: &StepIn<'_>, from: Pose, to: Pose) -> Option<Shape> {
+/// On a phone, exile lies under the graveyard. A straight flight between the two can
+/// disappear into the pile, so take the card out beside it first. Leave separate piles alone.
+pub(super) fn between_stacked_piles(step: &StepIn<'_>, from: Pose, to: Pose) -> Option<Shape> {
+    use ZoneName::{Exile, Graveyard};
+
     let Act::Fly {
-        from: ZoneName::Exile,
+        from: origin,
         object,
         ..
     } = step.act
     else {
         return None;
     };
-    if object.zone != ZoneName::Graveyard {
+    if !matches!(
+        (*origin, object.zone),
+        (Graveyard, Exile) | (Exile, Graveyard)
+    ) {
         return None;
     }
     let camera = step.places.camera();

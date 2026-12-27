@@ -928,6 +928,22 @@
       "clicks": ["Treasure Cruise", "Oust", "Plains", "Plains", "Counterspell", "press confirm"]
     },
     {
+      "name": "graveyard-delve-targets",
+      "board": "graveyard-delve-targets",
+      "until": "first targetCount decision for seat 0",
+      "where": ["prompt target"],
+      "clicks": [
+        "Grizzly Bears",
+        "Spirit Token",
+        "press confirm",
+        "Forest",
+        "Swamp",
+        "Plains",
+        "Mountain",
+        "press confirm"
+      ]
+    },
+    {
       "name": "graveyard-delve-convoke",
       "board": "graveyard-delve-convoke",
       "until": "first priority decision for seat 0",
