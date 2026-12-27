@@ -683,8 +683,8 @@ const DELVE: Scenario = Scenario::new("exile from a graveyard")
     .library(P1, &[PLAINS; 6]);
 
 /// Cards exiled from a graveyard for a cost are laid out, any of them to pick. The engine
-/// takes them from the bottom up, the lowest of cards alike, so the picks the button sends
-/// name the lower Plains and the lower Island for the upper ones picked.
+/// takes them from the bottom up. The adjacent Islands are interchangeable, but a
+/// Counterspell separates the two Plains when the player chooses which to exile.
 #[test]
 fn cards_are_exiled_from_a_graveyard_for_a_cost_from_the_bottom_up() {
     let mut play = Play::scenario(&DELVE);
@@ -761,16 +761,17 @@ fn cards_are_exiled_from_a_graveyard_for_a_cost_from_the_bottom_up() {
     );
     assert_eq!(play.on(island).unwrap(), six);
     assert_eq!(play.on(low_island).unwrap(), six, "a seventh is refused");
-    // The engine offers the lowest of cards alike: its picks are these six.
+    // Submit exiles the upper Plains. With only the adjacent Islands left to choose
+    // from, the engine takes the lower one automatically.
     let mut picked = Play::scenario(&DELVE);
     picked.choose(|c| matches!(c, Candidate::Cast { .. }));
-    for slot in [oust, tithe, reprieve, low_plains, counterspell, low_island] {
+    for slot in [oust, tithe, reprieve, counterspell, plains] {
         pick(&mut picked, slot);
     }
     assert_eq!(play.press(ButtonId::Confirm), None);
     assert_eq!(play.game.state(), picked.game.state());
     assert_eq!(play.game.replay().log.len(), picked.game.replay().log.len());
-    assert_eq!(play.view.players.you().graveyard[..2], [plains, island]);
+    assert_eq!(play.view.players.you().graveyard[..2], [low_plains, island]);
 }
 
 /// The human's Abhorrent Oculus as the opponent's turn begins, over a Snapcaster Mage and a
