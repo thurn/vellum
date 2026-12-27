@@ -705,6 +705,7 @@ impl crate::RuleChange {
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
+            | Governed::PlayersCreaturesAttackPermanentIfAble(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::OnlyAttacksAlone(objects)
             | Governed::AssignsCombatDamage {
@@ -789,6 +790,11 @@ impl crate::RuleChange {
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
             Governed::CantBeTargetedByOpponentsSpells { objects, spells }
+            | Governed::CantBeTargetedBySpells { objects, spells }
+            | Governed::CounterBy {
+                objects,
+                by: spells,
+            }
             | Governed::TargetedBySource(objects, spells) => {
                 objects.walk(visit);
                 spells.walk(visit);

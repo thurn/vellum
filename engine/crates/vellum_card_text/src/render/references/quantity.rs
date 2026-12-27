@@ -116,6 +116,7 @@ impl Ctx {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
+            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
@@ -173,5 +174,13 @@ impl Ctx {
             | Amount::TimesKickedOf(_)
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
+    }
+}
+
+/// Both divisions among targets name their total in the same words.
+pub(super) fn one_division(amount: Amount) -> Amount {
+    match amount {
+        Amount::DividedEvenly { spec, total } => Amount::Divided { spec, total },
+        other => other,
     }
 }

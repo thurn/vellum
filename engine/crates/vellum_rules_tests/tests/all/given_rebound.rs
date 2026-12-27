@@ -187,7 +187,9 @@ fn a_countered_spell_does_not_rebound() {
     g.pick(cast(slot));
     let spell = g.s.spell(g.s.object_ref(slot)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
     assert_eq!(zone(&g, slot), Zone::Graveyard);
     assert!(g.s.delayed().is_empty());
 }

@@ -46,10 +46,18 @@ pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::Block(Objects::Target(_))
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedBySpells { .. }
             | Governed::Counter(Objects::All {
                 zone: Zone::Stack,
                 ..
             })
+            | Governed::CounterBy {
+                objects: Objects::All {
+                    zone: Zone::Stack,
+                    ..
+                },
+                ..
+            }
     )
 }
 

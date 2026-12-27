@@ -57,6 +57,14 @@ impl Ctx {
         if let Amount::Divided { spec, total } = amount {
             return vec![self.divided_damage(spec, total)];
         }
+        if let Amount::DividedEvenly { spec, total } = amount {
+            let damage = self.amount(amount);
+            let recipients = self.divided_recipients(spec, total);
+            return vec![format!(
+                "{} deals {damage} damage divided evenly, rounded down, among {recipients}",
+                self.this_word()
+            )];
+        }
         if let Amount::Times(n, &Amount::Count(&Objects::Carried)) = amount
             && self.carries_exiled()
         {

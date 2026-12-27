@@ -239,6 +239,15 @@ pub(super) fn recipient_side<L: Layout>(
         (DamageTaker::Player, Recipient::Player(player)) => {
             whose(player).then(|| TriggerInfo::new(None, player, dealt.amount))
         }
+        (DamageTaker::PlayerOrPlaneswalker, to) => {
+            let harmed = match to {
+                Recipient::Player(player) => Some(player),
+                Recipient::Permanent(object) => planeswalker_controller(s, object),
+            };
+            harmed
+                .filter(|&player| whose(player))
+                .map(|player| TriggerInfo::new(None, player, dealt.amount))
+        }
         (DamageTaker::PlayerBySource, Recipient::Player(player)) => (whose(player)
             && subject.matches_source(dealt.source, &words))
         .then(|| TriggerInfo::new(Some(dealt.source), player, dealt.amount)),

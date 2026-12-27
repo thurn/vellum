@@ -292,6 +292,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
+        | Governed::CounterBy { .. }
         | Governed::SpellCap { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -322,6 +323,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
@@ -353,6 +355,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
+        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::Goaded

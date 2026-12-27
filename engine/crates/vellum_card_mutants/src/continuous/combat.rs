@@ -443,7 +443,9 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         }
         // Only the ability's controller can be the one who chooses. The players whose creatures
         // block are the rule's, whose neighbours are found with it.
-        G::ChooseBlocks(_) => Vec::new(),
+        // A player's creatures attacking a permanent has no neighbour either: the permanent is
+        // `Objects::This`, and no other requirement is said of players.
+        G::ChooseBlocks(_) | G::PlayersCreaturesAttackPermanentIfAble(_) => Vec::new(),
         // The other half of "attacks or blocks", and another creature.
         G::BlocksAnyIfAble(o) => {
             let mut out = vec![("must attack".to_owned(), G::MustAttack(o))];

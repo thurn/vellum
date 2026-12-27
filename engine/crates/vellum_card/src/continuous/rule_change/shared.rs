@@ -104,3 +104,12 @@ pub(crate) const fn next_spell_has_rule(keyword: Keywords) -> Option<&'static Ru
         _ => None,
     }
 }
+
+/// The name of a keyword that [`Governed::GrantPayment`] gives.
+pub fn payment_keyword(keyword: Keywords) -> &'static str {
+    match () {
+        () if keyword.contains(Keywords::DELVE) => "delve",
+        () if keyword.contains(Keywords::CONVOKE) => "convoke",
+        () => "improvise",
+    }
+}

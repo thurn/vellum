@@ -92,6 +92,10 @@ pub enum DamageTaker {
     /// source the subject accepts and each of them it damages
     /// ([`Trigger::deals_damage_to_or_permanent`]).
     PlayerOrPermanentBySource,
+    /// A player the trigger's `whose` accepts, or a planeswalker such a player controls, once for
+    /// each of them dealt damage in one dealing ("combat damage is dealt to you or a planeswalker
+    /// you control", [`Trigger::player_or_planeswalker_dealt_damage`]).
+    PlayerOrPlaneswalker,
 }
 
 impl DamageTaker {
@@ -291,6 +295,23 @@ impl Trigger {
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Player,
                 dealing,
+            },
+            Subject::A(crate::Filter::Any),
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever damage is dealt to [whose] or a planeswalker they control", or "combat damage"
+    /// when `combat`:
+    /// [`DamageTaker::PlayerOrPlaneswalker`]. It triggers once for each player and each
+    /// planeswalker dealt damage in the same event, so simultaneous damage to you and to your
+    /// planeswalker triggers it twice. The trigger's player is that player or the planeswalker's
+    /// controller. Vengeful Pharaoh.
+    pub const fn player_or_planeswalker_dealt_damage(whose: Players, combat: bool) -> Trigger {
+        Trigger::of(
+            TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayerOrPlaneswalker,
+                dealing: Dealing::from_combat_only(combat),
             },
             Subject::A(crate::Filter::Any),
         )

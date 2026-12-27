@@ -20,6 +20,7 @@ use super::{Known, Scene};
 
 mod aggregate;
 mod departed;
+mod divided;
 mod symbols;
 mod tally;
 
@@ -329,6 +330,7 @@ impl<L: Layout> Scene<'_, L> {
             },
             // Divided amounts are read directly by the damage and counter interpreters.
             Amount::Divided { .. } => 0,
+            Amount::DividedEvenly { spec, total } => self.divided_evenly(spec, total)?,
             // The total amount of mana spent to cast each spell (or the spell that became
             // each permanent); 0 for copies or spells cast without spending mana.
             Amount::Devoured(_) => self.devoured(State::devoured_of),

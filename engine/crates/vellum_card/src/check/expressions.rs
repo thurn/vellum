@@ -650,7 +650,8 @@ impl Scope<'_> {
                 "Amount::OfEach outside the count of Effect::AddCounters",
             )),
             // `Amount::Divided` is checked by `instruction.rs` in the two places it is legal.
-            Amount::Divided { .. } => Err(Malformed::Target),
+            // `Amount::DividedEvenly` is checked there too.
+            Amount::Divided { .. } | Amount::DividedEvenly { .. } => Err(Malformed::Target),
         }
     }
 

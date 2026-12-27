@@ -29,6 +29,7 @@ impl Amount {
             | Amount::WereAttached(_)
             | Amount::SnowManaSpent
             | Amount::Divided { .. }
+            | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)

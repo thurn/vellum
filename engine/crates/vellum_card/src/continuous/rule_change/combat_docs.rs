@@ -363,6 +363,19 @@
 //! [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
 //! [CR 702.39a]: https://yawgatog.com/resources/magic-rules/#R70239a
 //! [CR 702.3b]: https://yawgatog.com/resources/magic-rules/#R7023b
+//!
+//! # `PlayersCreaturesAttackPermanentIfAble`
+//!
+//! "Creatures that player controls attack this planeswalker if able." ([CR 508.1d]): "If the
+//! number of requirements that are being obeyed is fewer than the maximum possible number of
+//! requirements that could be obeyed without disobeying any restrictions, the declaration of
+//! attackers is illegal." A requirement of every creature the players control as attackers are
+//! declared, those that arrive after the effect began among them ([CR 611.2c]). The permanent
+//! is the one there as the effect begins. Only a resolving effect starts it, for the players
+//! the rule names. Gideon Jura.
+//!
+//! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+//! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 
 // The names that the sections link to.
 #[cfg(doc)]

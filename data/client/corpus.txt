@@ -958,6 +958,16 @@ augur-of-autumn/with-powers-1-1-and-2-augur-of-autumn-casts-no-creature-from-the
 augur-of-autumn/with-powers-1-2-and-3-augur-of-autumn-casts-a-creature-from-the-library
 aura-finesse/moves-holy-strength-and-draws-a-card
 aura-finesse/moves-holy-strength-and-draws-a-card-2
+autumns-veil/a-blue-sources-ability-still-targets-your-creature-after-autumns-veil
+autumns-veil/a-blue-sources-ability-still-targets-your-creature-after-autumns-veil-0
+autumns-veil/a-blue-spell-already-aimed-at-your-creature-finds-it-illegal
+autumns-veil/a-red-spell-still-targets-your-creature-after-autumns-veil
+autumns-veil/ends-with-the-turn
+autumns-veil/lets-a-white-spell-counter-your-spell
+autumns-veil/lets-an-ability-from-a-blue-source-counter-your-spell
+autumns-veil/stops-a-blue-spell-countering-your-spell
+autumns-veil/stops-a-blue-spell-countering-your-spell-0
+autumns-veil/your-own-black-spell-cant-target-your-creature-after-autumns-veil
 avatar-destiny/an-aura-returns-its-own-card-when-the-enchanted-creature-dies
 avatar-destiny/an-aura-returns-its-own-card-when-the-enchanted-creature-dies-0
 avatar-destiny/an-aura-returns-its-own-card-when-the-enchanted-creature-dies-ask-3

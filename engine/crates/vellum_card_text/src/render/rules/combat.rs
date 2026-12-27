@@ -4,7 +4,7 @@ use super::super::Ctx;
 use super::super::words::{mana_text, plural};
 use super::clauses::combat_limit;
 use super::requirements;
-use crate::continuous::Governed;
+use crate::continuous::{Duration, Governed, RuleChange};
 use crate::effect::Objects;
 use crate::filter::Filter;
 
@@ -83,6 +83,10 @@ impl Ctx {
             Governed::AttacksPermanentIfAble(objects, attacked) => {
                 let attacked = self.objects(attacked);
                 self.attacks_if_able(objects, &attacked)
+            }
+            Governed::PlayersCreaturesAttackPermanentIfAble(attacked) => {
+                let attacked = self.objects(attacked);
+                format!("creatures {who} controls attack {attacked} if able")
             }
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
@@ -172,6 +176,7 @@ impl Ctx {
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
             | Governed::ActivateAbilitiesOf(_)
             | Governed::Counter(_)
+            | Governed::CounterBy { .. }
             | Governed::CounterAny
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
@@ -182,6 +187,7 @@ impl Ctx {
             | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
             | Governed::CantTargetWithAbilities(_)
             | Governed::IgnoreOpponentHexproof
@@ -272,5 +278,24 @@ impl Ctx {
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }
+    }
+
+    /// "During target opponent's next turn, creatures that player controls attack this
+    /// planeswalker if able."
+    pub(in crate::render) fn attack_next_turn(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        let Governed::PlayersCreaturesAttackPermanentIfAble(permanent) = rule.what else {
+            return None;
+        };
+        (duration == Duration::DuringTheirNextTurn).then(|| {
+            let whose = self.possessive(rule.players);
+            let attacked = self.objects(permanent);
+            format!(
+                "during {whose} next turn, creatures that player controls attack {attacked} if able"
+            )
+        })
     }
 }

@@ -25,12 +25,17 @@ use super::{
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 #[inline]
-pub(crate) fn cant_be_countered<L: Layout>(s: &State<L>, t: &GameTable, spell: Spell<L>) -> bool {
+pub(crate) fn cant_be_countered<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: Spell<L>,
+    by: Option<Spell<L>>,
+) -> bool {
     let of_kind = t.rules_of(RuleKind::CantBeCountered);
     if of_kind.is_empty() {
         return false;
     }
-    countered_never(s, t, spell, of_kind)
+    countered_never(s, t, spell, by, of_kind)
 }
 
 /// [`cant_be_countered`] in a game whose cards can say it: whether the spell is on the stack
@@ -41,6 +46,7 @@ fn countered_never<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     spell: Spell<L>,
+    by: Option<Spell<L>>,
     of_kind: Rules,
 ) -> bool {
     let Some(entry) = s.spell_entry(spell) else {
@@ -55,7 +61,7 @@ fn countered_never<L: Layout>(
     let own = s.definition(slot).rules(t).common(of_spell);
     own.iter().any(|id| own_condition_holds(s, t, slot, id))
         || (!by_controller.is_empty()
-            && protects_spell(s, t, spell, entry.controller(), by_controller))
+            && protects_spell(s, t, spell, by, entry.controller(), by_controller))
 }
 
 /// Whether a rule protects the spell as it exists on the stack (see CR 701.6a).
@@ -63,6 +69,7 @@ fn protects_spell<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     spell: Spell<L>,
+    by: Option<Spell<L>>,
     controller: Seat,
     of_kind: Rules,
 ) -> bool {
@@ -92,6 +99,16 @@ fn protects_spell<L: Layout>(
             true
         } else if let Governed::Counter(Objects::All { filter, .. }) = rule.what {
             matches_spell(filter, s, t, spell, you, words)
+        } else if let Governed::CounterBy {
+            objects: Objects::All { filter, .. },
+            by: countering,
+        } = rule.what
+        {
+            // An ability countering it is no spell, so this rule does not stop it.
+            by.is_some_and(|by| {
+                matches_spell(filter, s, t, spell, you, words)
+                    && matches_spell(countering, s, t, by, you, words)
+            })
         } else {
             unreachable!("a rule that protects a player's spells")
         }

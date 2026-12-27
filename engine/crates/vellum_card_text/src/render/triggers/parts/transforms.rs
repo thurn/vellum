@@ -28,3 +28,16 @@ pub(in super::super) fn named_before_the_verb(event: TriggerEvent, filter: Filte
         filter
     }
 }
+
+impl super::Ctx {
+    /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
+    /// ability.
+    pub(in crate::render) fn transforms_into(&self, event: TriggerEvent) -> String {
+        let enters = if matches!(event, TriggerEvent::EntersOrTransformsInto) {
+            "enters or "
+        } else {
+            ""
+        };
+        format!("{enters}transforms into {}", self.name)
+    }
+}

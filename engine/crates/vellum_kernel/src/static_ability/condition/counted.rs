@@ -243,6 +243,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
+        | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)

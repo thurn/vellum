@@ -686,6 +686,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
         | Governed::Counter(_)
+        | Governed::CounterBy { .. }
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
@@ -696,6 +697,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
+        | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
@@ -765,6 +767,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::EnterFromZone { .. }
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
+        | Governed::PlayersCreaturesAttackPermanentIfAble(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)

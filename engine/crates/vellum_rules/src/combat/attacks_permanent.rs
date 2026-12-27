@@ -22,7 +22,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{AttackTarget, RuleKind, State};
+use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::GameTable;
 
 /// How many requirements of the creature in `slot` attacking the permanent in `attacked` obeys:
@@ -37,11 +37,31 @@ pub(crate) fn obeyed_by<L: Layout>(
 ) -> u32 {
     let (creature, defender) = (s.object_ref(slot), s.object_ref(defender));
     let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::AttacksPermanent));
-    let mut obeyed = 0;
+    let mut obeyed = of_its_controller(s, t, slot, defender);
     for id in rules.iter() {
         for partner in s.rule_partners(creature, id) {
             obeyed += u32::from(partner == defender);
         }
+    }
+    obeyed
+}
+
+/// The requirements of the controller of the creature in `slot`, made of each of their creatures
+/// ([`vellum_card::Governed::PlayersCreaturesAttackPermanentIfAble`]), that attacking `defender`
+/// obeys.
+pub(crate) fn of_its_controller<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    defender: ObjectRef<L>,
+) -> u32 {
+    let rules = t.rules_of(RuleKind::AttacksPermanent);
+    let mut obeyed = 0;
+    if rules.is_empty() {
+        return obeyed;
+    }
+    for (_, _, partner) in s.started_group_rules(s.controller(slot), rules) {
+        obeyed += u32::from(partner == Some(defender));
     }
     obeyed
 }
@@ -55,7 +75,10 @@ pub(crate) fn obeyed_by<L: Layout>(
 #[inline(never)]
 pub(crate) fn best<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<u32, Full> {
     let rules = t.rules_of(RuleKind::AttacksPermanent);
-    if combat_rules_on(s, t, slot).common(rules).is_empty() {
+    let controller = s.controller(slot);
+    if combat_rules_on(s, t, slot).common(rules).is_empty()
+        && s.started_rules_for(controller).common(rules).is_empty()
+    {
         return Ok(0);
     }
     let mut targets = attackable::targets(s, t, slot)?;

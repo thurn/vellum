@@ -50,13 +50,13 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use of_permanents::PermanentRule;
 pub use record::RuleChange;
+pub use shared::payment_keyword;
 pub use shared::{
     CANT_BE_COUNTERED, DETAINED, GOADED, IGNORED, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS,
 };
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
-pub use words::payment_keyword;
 
 /// What a [`RuleChange`] governs the timing of.
 #[derive(Clone, Copy, Debug)]
@@ -152,6 +152,8 @@ pub enum Governed {
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     Counter(Objects),
+    /// Spells matching `by` can't counter these objects ([rules](opponent_docs#counterby)).
+    CounterBy { objects: Objects, by: Filter },
     /// Countering any spell or ability, as "Spells and abilities can't be countered." says
     /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
     /// stack." Made with [`When::Never`], and the players control the protected spells and
@@ -501,6 +503,8 @@ pub enum Governed {
     AttacksPlayerIfAble(Objects),
     /// The first objects must attack the second if able. [Rules](combat_docs#attackspermanentifable).
     AttacksPermanentIfAble(Objects, Objects),
+    /// The players' creatures attack this permanent if able ([rules](combat_docs#playerscreaturesattackpermanentifable)).
+    PlayersCreaturesAttackPermanentIfAble(Objects),
     /// "Each creature attacks each combat if able and attacks a player other than you if
     /// able": two requirements of each creature a filter accepts, whoever controls it.
     /// [Rules](combat_docs#attacksothersifable).
@@ -841,6 +845,8 @@ pub enum Governed {
     CantBeTargetedByOpponents(Objects),
     /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).
     CantBeTargetedByOpponentsSpells { objects: Objects, spells: Filter },
+    /// Objects can't be the targets of matching spells, whoever controls them ([rules](opponent_docs#cantbetargetedbyspells)).
+    CantBeTargetedBySpells { objects: Objects, spells: Filter },
     /// A source matching the filter cannot target these objects ([rules](opponent_docs#targetedbysource)).
     TargetedBySource(Objects, Filter),
     /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).

@@ -454,6 +454,7 @@ impl Ctx {
     /// you control", "that spell's mana value".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
+        let amount = quantity::one_division(amount);
         if let Some(said) = Self::other_spells(amount) {
             return said;
         }
@@ -466,6 +467,7 @@ impl Ctx {
                 total: crate::DividedTotal::Fixed(n),
                 ..
             } => n.to_string(),
+            Amount::DividedEvenly { .. } => unreachable!("read as `Divided` above"),
             Amount::X
             | Amount::Divided {
                 total: crate::DividedTotal::X,

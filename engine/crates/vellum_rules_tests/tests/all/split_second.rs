@@ -247,7 +247,9 @@ fn a_countered_split_second_spell_stops_locking() {
     assert!(!g.offers_cast(slow));
     let spell = g.s.spell(g.s.object_ref(split)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
     assert!(g.s.stack().is_empty());
     assert!(g.offers_cast(slow));
 }
@@ -266,7 +268,9 @@ fn a_copy_of_a_split_second_spell_locks() {
     assert_eq!(g.s.stack().len(), 2, "the original and its copy");
     let spell = g.s.spell(g.s.object_ref(source)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
     assert_eq!(g.s.stack().len(), 1, "the copy is left");
     let d = g.current();
     assert!(!offers_action(&d), "{d:?}");

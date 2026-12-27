@@ -129,7 +129,9 @@ fn cascade_uses_the_chosen_x_of_a_countered_spell() {
     assert_eq!(g.s.mana_value(&g.t, source), 4);
     let spell = g.s.spell(g.s.object_ref(source)).unwrap();
     let mut game = game::Game::new(&mut g.s, &g.t, &mut g.x.events);
-    assert!(crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard).unwrap());
+    assert!(
+        crate::facade::actions::counter::counter(&mut game, spell, Zone::Graveyard, None).unwrap()
+    );
 
     g.pass_both();
     assert_eq!(g.current().kind, DecisionKind::CastOffer);

@@ -326,7 +326,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // source that damages a permanent is about that permanent.
         ClassifiedTrigger::DealtDamage { to, .. } => match to {
             DamageTaker::Permanent | DamageTaker::PermanentBySource => (About::Either, false),
-            DamageTaker::Player => (About::Nothing, true),
+            DamageTaker::Player | DamageTaker::PlayerOrPlaneswalker => (About::Nothing, true),
             DamageTaker::PlayerBySource | DamageTaker::PlayerOrPermanentBySource => {
                 (About::Filtered, true)
             }

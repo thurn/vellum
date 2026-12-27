@@ -149,6 +149,8 @@ fn filter_untargetable<L: Layout>(
         } else if let Governed::CantBeTargetedByOpponentsSpells { objects, spells } = rule.what {
             let stopped = !ability && s.opponents_of(controller).contains(you) && accepts(spells);
             (objects, stopped)
+        } else if let Governed::CantBeTargetedBySpells { objects, spells } = rule.what {
+            (objects, !ability && accepts(spells))
         } else if let Governed::TargetedBySource(objects, sources) = rule.what {
             (objects, accepts(sources))
         } else {
@@ -206,15 +208,22 @@ fn without_shielded<L: Layout>(
     types: Types,
 ) -> Bitboard<L::Slot> {
     let of_kind = t.group_rules_of(RuleKind::CantBeTargeted);
-    for controller in s.opponents_of(you).in_seat_order() {
+    let opponents = s.opponents_of(you);
+    for controller in s.players().in_seat_order() {
         for id in s.started_rules_for(controller).common(of_kind).iter() {
             let what = t.rule(id).what;
-            let (Governed::CantBeTargetedByOpponentsSpells { spells, .. }, Some(shielded)) =
-                (what, what.started_group())
-            else {
-                unreachable!("a ban on targeting that an effect starts");
-            };
-            if accepts_source(spells, colors, types, &Words::NONE) {
+            let (spells, everyones) =
+                if let Governed::CantBeTargetedByOpponentsSpells { spells, .. } = what {
+                    (spells, false)
+                } else if let Governed::CantBeTargetedBySpells { spells, .. } = what {
+                    (spells, true)
+                } else {
+                    unreachable!("a ban on targeting that an effect starts");
+                };
+            let shielded = (what.started_group()).expect("a ban on a set of permanents");
+            if (everyones || opponents.contains(controller))
+                && accepts_source(spells, colors, types, &Words::NONE)
+            {
                 objects = objects.filter(|slot| {
                     !(s.object(slot).on_battlefield()
                         && shielded.matches(s, t, slot, controller, &Words::NONE))

@@ -571,6 +571,13 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CantBeTargetedByOpponents(o) => objects_of(o, G::CantBeTargetedByOpponents),
         G::CantBeTargetedByOpponentsSpells { objects: o, spells } => small::untargetable(o, spells),
         G::TargetedBySource(o, sources) => small::untargetable_by_source(o, sources),
+        // Anyone's spells and abilities, not only those `by` accepts.
+        G::CounterBy { objects, .. } => vec![("any countering".to_owned(), G::Counter(objects))],
+        // Only the opponents' spells.
+        G::CantBeTargetedBySpells { objects, spells } => vec![(
+            "opponents' spells".to_owned(),
+            G::CantBeTargetedByOpponentsSpells { objects, spells },
+        )],
         G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
@@ -820,6 +827,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksAnyIfAble(_)
         | G::AttacksOthersIfAble(_)
         | G::AttacksPermanentIfAble(..)
+        | G::PlayersCreaturesAttackPermanentIfAble(_)
         | G::Alone { .. }
         | G::OnlyAttacksAlone(_)
         | G::CombatLimit { .. }
