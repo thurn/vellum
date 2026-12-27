@@ -619,11 +619,14 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             }
-            // The permanent was chosen as X was announced ([`super::x_from_cost`]).
-            CostPart::Chosen(CostAction::Sacrifice, ref chosen)
-                if t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, top(s)) =>
+            // The object was chosen as X was announced ([`super::x_from_cost`]).
+            CostPart::Chosen(action, ref chosen)
+                if t.can(Capability::XTargets)
+                    && super::x_from_cost::of_entry(t, top(s))
+                    && super::x_from_cost::part_of(t, top(s))
+                        .is_some_and(|(own, _)| own == action) =>
             {
-                super::x_from_cost::pay(s, t, sink, chosen)?;
+                super::x_from_cost::pay(s, t, sink, action, chosen)?;
             }
             // "Sacrifice any number of creatures" where there is none to sacrifice.
             CostPart::Chosen(

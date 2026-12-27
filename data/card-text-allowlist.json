@@ -237,6 +237,14 @@
       "1"
     ]
   },
+  "Remorseless Punishment": {
+    "reason": "wording",
+    "note": "The renderer says \"they\" for the card's \"that player\"; both are the targeted opponent, who makes the choice.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",

@@ -3,7 +3,7 @@
 use std::cell::Cell;
 
 use vellum_card::CounterKind;
-use vellum_engine::card::{Behavior, Effect, Purpose};
+use vellum_engine::card::{Ability, Behavior, CostAction, CostPart, Effect, Measure, Purpose};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{
     Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone, stations_with_toughness,
@@ -100,9 +100,35 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
         Does::AnyNumber
     } else if ability.may_transform() {
         Does::Transform
+    } else if let Some(cards) = discards_several(ability) {
+        Does::DiscardSeveral(cards)
     } else {
         Does::Nothing
     }
+}
+
+/// How many cards the discard of an "unless" of `ability` takes, where it is an alternative to
+/// another cost and takes several.
+fn discards_several(ability: &Ability) -> Option<u8> {
+    let Behavior::Data(effect) = ability.body() else {
+        return None;
+    };
+    let cards = Cell::new(None);
+    effect.any(&|instruction| {
+        if let Effect::Unless { cost, .. } = instruction
+            && let [CostPart::OneOf(alternatives)] = cost.parts()
+        {
+            for alternative in *alternatives {
+                if let [CostPart::Chosen(CostAction::Discard, chosen)] = alternative.parts()
+                    && let Measure::Count(n @ 2..) = chosen.measure
+                {
+                    cards.set(Some(n));
+                }
+            }
+        }
+        cards.get().is_some()
+    });
+    cards.get()
 }
 
 /// What "any number of" the resolving ability asks for, in the plural: "other creatures",

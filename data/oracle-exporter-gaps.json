@@ -9232,5 +9232,11 @@
     "card": "Dovin Baan",
     "scenario": "the emblem and a nonbasic land limit still untap two permanents",
     "gap": "XMage's RestrictionUntapNotMoreThanEffect asks for each pick, the forced ones among them. Vellum takes a permanent that is in every choice unasked, so XMage's pick of it has no answer to take."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kozilek, the Great Distortion",
+    "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
+    "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
   }
 ]

@@ -1,14 +1,14 @@
-//! An activated ability or spell whose X is settled by what its cost sacrifices
+//! An activated ability or spell whose X is settled by what its cost sacrifices or discards
 //! ([`Ability::x_from_cost`]): "Sacrifice a creature you control with mana value X other than
 //! Sidisi: Return target creature card with mana value X plus 1 from your graveyard to the
-//! battlefield."
+//! battlefield." Or "Discard a card with mana value X: Counter target spell with mana value X."
 //!
 //! Implements: none. Chooses and pays a cost part of the rules `casting` declares.
 //!
 //! The player announces X before the targets (see [CR 601.2b] and see [CR 602.2b]), and only a
-//! permanent that can be sacrificed gives it a value. So the machine asks for that permanent
+//! object that can pay the cost gives it a value (see CR 107.3a). So the machine asks for that object
 //! first ([`CastStep::Reduced`]): its characteristic is the X announced, the stack entry keeps
-//! it, and it is sacrificed as the cost is paid, once the targets are chosen. A permanent is
+//! it, and it is sacrificed or discarded as the cost is paid, once the targets are chosen. An object is
 //! offered only if the ability has a legal target with that X, so that the activation can be
 //! completed.
 //!
@@ -30,7 +30,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
-use crate::state::{Casting, StackEntry, StackItem, State};
+use crate::state::{Casting, StackEntry, StackItem, State, Zone, ZoneKey};
 use crate::table::GameTable;
 
 use super::costs::{Payability, total_cost};
@@ -82,7 +82,7 @@ pub(super) fn part_of<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> Option<(CostAction, &'static Chosen)> {
-    of_stack(t, entry).map(|(_, chosen)| (CostAction::Sacrifice, chosen))
+    of_stack(t, entry).map(|(_, action, chosen)| (action, chosen))
 }
 
 /// Whether the additional cost of casting `face` has a part that settles the spell's X.
@@ -95,12 +95,14 @@ pub(super) fn settles(face: &Face) -> bool {
 fn of_stack<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
-) -> Option<(&'static Ability, &'static Chosen)> {
+) -> Option<(&'static Ability, CostAction, &'static Chosen)> {
     if let StackItem::Spell { card, face, .. } = entry.item {
-        return of_face(t.def(card).face(face));
+        // A spell's part is a sacrifice.
+        return of_face(t.def(card).face(face))
+            .map(|(ability, chosen)| (ability, CostAction::Sacrifice, chosen));
     }
     let ability = entry.ability_in(t)?;
-    part(ability).map(|(_, chosen)| (ability, chosen))
+    part(ability).map(|(action, chosen)| (ability, action, chosen))
 }
 
 /// The permanent chosen for the spell of the card in `slot` on top of the stack, whose
@@ -141,7 +143,8 @@ pub(super) fn spell_part_payable<L: Layout>(
         return s.current(paid).is_some();
     }
     let words = s.words_of(slot);
-    !choices(s, t, player, slot, (ability, chosen), words, false).is_empty()
+    let part = (ability, CostAction::Sacrifice, chosen);
+    !choices(s, t, player, slot, part, words, false).is_empty()
 }
 
 /// The X that the object in `slot` gives the part `chosen`: its characteristic that the part
@@ -151,7 +154,7 @@ fn x_of<L: Layout>(s: &State<L>, t: &GameTable, chosen: &Chosen, slot: L::Slot) 
     u64::try_from(s.filter_stat(t, slot, stat)).ok()
 }
 
-/// The permanents `player` may sacrifice for the cost of `ability` of the object in `itself`:
+/// The permanents `player` may sacrifice, or the cards in their hand they may discard, for the cost of `ability` of the object in `itself`:
 /// those the part accepts with the X each gives it, and, if `aimed`, with which the ability has a
 /// legal target. One that can't be sacrificed for a cost is not among them (see CR 118.3).
 fn choices<L: Layout>(
@@ -159,17 +162,20 @@ fn choices<L: Layout>(
     t: &GameTable,
     player: Seat,
     itself: L::Slot,
-    (ability, chosen): (&Ability, &Chosen),
+    (ability, action, chosen): (&Ability, CostAction, &Chosen),
     words: Words,
     aimed: bool,
 ) -> Bitboard<L::Slot> {
-    s.battlefield()
-        .iter()
-        .copied()
-        .filter(|&slot| {
+    let discards = action == CostAction::Discard;
+    let from = if discards {
+        s.only_cards(s.zone(ZoneKey::Of(player, Zone::Hand)))
+    } else {
+        s.battlefield().iter().copied().collect()
+    };
+    from.filter(|slot| {
             !(chosen.other && slot == itself)
-                && s.controller(slot) == player
-                && !cant_sacrifice_to_pay(s, t, player, slot)
+                && (discards
+                    || s.controller(slot) == player && !cant_sacrifice_to_pay(s, t, player, slot))
                 && x_of(s, t, chosen, slot).is_some_and(|x| {
                     (chosen.filter).matches_wide(s, t, slot, player, &words, x)
                         && (!aimed || {
@@ -180,7 +186,6 @@ fn choices<L: Layout>(
                         })
                 })
         })
-        .collect()
 }
 
 /// Why `player` can't pay the part that settles X, if they can't: they control no such permanent,
@@ -197,8 +202,9 @@ pub(super) fn failure<L: Layout>(
     aimed: bool,
 ) -> Option<Failure> {
     let none = |aimed| {
-        part(ability).is_none_or(|(_, chosen)| {
-            choices(s, t, player, slot, (ability, chosen), words, aimed).is_empty()
+        part(ability).is_none_or(|(action, chosen)| {
+            let part = (ability, action, chosen);
+            choices(s, t, player, slot, part, words, aimed).is_empty()
         })
     };
     if none(false) {
@@ -210,7 +216,7 @@ pub(super) fn failure<L: Layout>(
     }
 }
 
-/// The question that settles X: which permanent to sacrifice. A spell leaves out a permanent
+/// The question that settles X: which permanent to sacrifice or card to discard. A spell leaves out a permanent
 /// without which its mana can't be paid.
 pub(super) fn decision<L: Layout>(
     s: &State<L>,
@@ -221,11 +227,17 @@ pub(super) fn decision<L: Layout>(
     let spell = entry.spell();
     let source = spell.map(|spell| spell.slot);
     let source = source.or_else(|| entry.source().map(|source| source.slot));
-    let mut able = match (of_stack(t, entry), source) {
-        (Some((ability, chosen)), Some(source)) => {
+    let part = of_stack(t, entry);
+    let purpose = match part {
+        Some((_, CostAction::Discard, _)) => Purpose::Discard,
+        _ => Purpose::Sacrifice,
+    };
+    let mut able = match (part, source) {
+        (Some(part), Some(source)) => {
+            let ability = part.0;
             let words = s.entry_words(entry);
             let aimed = ability.modes().is_none();
-            choices(s, t, c.player, source, (ability, chosen), words, aimed)
+            choices(s, t, c.player, source, part, words, aimed)
         }
         _ => Bitboard::EMPTY,
     };
@@ -245,7 +257,7 @@ pub(super) fn decision<L: Layout>(
         decider: c.player,
         kind: DecisionKind::ChooseObject,
         candidates: Candidates::Objects(collapse(s, able)),
-        prompt: Prompt::new(Purpose::Sacrifice).most(1),
+        prompt: Prompt::new(purpose).most(1),
         about: Bitboard::EMPTY,
         filter: None,
     })
@@ -261,18 +273,18 @@ pub(super) fn choose<L: Layout>(
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
     let ((Some(Opt::Object(slot)), _) | (_, Some(slot))) = (option, object) else {
-        unreachable!("a permanent to sacrifice");
+        unreachable!("an object to pay the cost with");
     };
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    let (_, chosen) = of_stack(t, top(s)).expect("a cost that settles X");
-    let x = x_of(s, t, chosen, slot).expect("a permanent offered gives an X");
+    let (_, _, chosen) = of_stack(t, top(s)).expect("a cost that settles X");
+    let x = x_of(s, t, chosen, slot).expect("an object offered gives an X");
     s.announce_x(L::Count::try_from_u64(x).ok_or(Full::here())?);
     s.record_paid_object(s.object_ref(slot));
     Ok(())
 }
 
-/// Sacrifices the permanent chosen for the ability or spell on top of the stack, as its cost is
-/// paid. It is still there: an ability's cost has no mana, and a spell's mana payment leaves it
+/// Sacrifices or discards the object chosen for the ability or spell on top of the stack, as its
+/// cost is paid. It is still there: an ability's cost has no mana, and a spell's mana payment leaves it
 /// ([`spell_part_payable`]).
 #[cold]
 #[inline(never)]
@@ -280,6 +292,7 @@ pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    action: CostAction,
     chosen: &Chosen,
 ) -> Result<(), Full> {
     let entry = top(s);
@@ -294,7 +307,6 @@ pub(super) fn pay<L: Layout>(
     };
     let player = entry.controller();
     let objects = Bitboard::single(paid.slot);
-    let action = CostAction::Sacrifice;
     // Which part it is matters only for a spell.
     if parts::keeps_paid(t, entry, action, None) {
         parts::record_paid(s, t, sink, action, objects)?;

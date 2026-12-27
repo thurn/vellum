@@ -36,6 +36,25 @@ def queue_gives_up(
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(name))});")
 
     sacrifices = card in permanents
+    if discards_two(exporter, resolving):
+        # `RemorselessPunishmentEffect` asks "Discard two cards?" of a player who can, and after
+        # a no, "Sacrifice a creature or planeswalker?" of one who can.
+        if card is None:
+            for offered in (cards, permanents):
+                if offered:
+                    says(False)
+        elif sacrifices:
+            if cards:
+                says(False)
+            says(True)
+            names(card)
+        else:
+            says(True)
+            # A hand of two is discarded without asking which, and Vellum then asks for no
+            # second card.
+            if picks_another(exporter):
+                names(card)
+        return True
     if any(
         i["kind"] == "LoseLifeUnlessEach"
         for i in exporter.cards.instructions(resolving)
@@ -103,4 +122,25 @@ def discard_first(exporter: Exporter, resolving: str) -> bool:
             if part.get("action") == "OneOf":
                 first = cast("list[Json]", part["one_of"])[0]
                 return cast("list[Json]", first["parts"])[0]["action"] == "Discard"
+    return False
+
+
+def discards_two(exporter: Exporter, resolving: str) -> bool:
+    """Whether the card's discard alternative takes two cards."""
+    for instruction in exporter.cards.instructions(resolving):
+        cost = cast("Json | None", instruction.get("cost")) or {}
+        for part in cast("list[Json]", cost.get("parts", [])):
+            for alternative in cast("list[Json]", part.get("one_of", [])):
+                first = cast("list[Json]", alternative["parts"])[0]
+                if first["action"] == "Discard" and first.get("count") == 2:
+                    return True
+    return False
+
+
+def picks_another(exporter: Exporter) -> bool:
+    """Whether the next answer picks another card to discard."""
+    for at in range(exporter.index + 1, len(exporter.actions)):
+        answer = exporter.actions[at]
+        if answer["action"] != "Assert":
+            return answer.get("purpose", exporter.trace[at].purpose) == "discard"
     return False

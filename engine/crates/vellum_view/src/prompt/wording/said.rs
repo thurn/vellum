@@ -608,6 +608,13 @@ impl Holes<'_> {
             // Arena: "Choose up to 1 nonland permanent to sacrifice or card to discard. You
             // will lose 4 life if nothing is selected.", over "Lose 4 Life", which reads
             // "Submit 1" once something is picked (`yL8aHeztXdY` 16:34).
+            Purpose::SacrificeOrDiscard if let Does::DiscardSeveral(cards) = self.does => Said {
+                decline: Msg::prompt_sacrifice_or_discard_lose(i64::from(count)),
+                ..Said::picks(Msg::prompt_sacrifice_or_discard_several_title(
+                    i64::from(cards),
+                    i64::from(count),
+                ))
+            },
             Purpose::SacrificeOrDiscard if count == 0 => {
                 Said::picks(Msg::prompt_sacrifice_or_discard_no_life(most))
             }

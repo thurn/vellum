@@ -286,7 +286,8 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// paid ([`vellum_card::Condition::Did`]).
 ///
 /// The cost is mana, life, mana and life together, generic mana or life for an amount that is
-/// read now, some of the player's own counters, the discard of one card, the sacrifice
+/// read now, some of the player's own counters, the discard of one card or, among
+/// alternatives, of several, the sacrifice
 /// of one or more permanents, tapping permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard, sacrifice or tap.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,

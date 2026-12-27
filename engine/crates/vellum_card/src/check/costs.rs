@@ -509,6 +509,41 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
     Ok(())
 }
 
+/// How many of `alternatives` are discards.
+const fn discards(alternatives: &[Cost]) -> usize {
+    let mut i = 0;
+    let mut found = 0;
+    while i < alternatives.len() {
+        if let [CostPart::Chosen(CostAction::Discard, _)] = alternatives[i].parts() {
+            found += 1;
+        }
+        i += 1;
+    }
+    found
+}
+
+/// Whether a choice among `alternatives` has a discard of several cards, which only the
+/// "unless" of one player takes.
+const fn takes_several(alternatives: &[Cost]) -> bool {
+    let mut i = 0;
+    while i < alternatives.len() {
+        if let [
+            CostPart::Chosen(
+                _,
+                Chosen {
+                    measure: Measure::Count(2..),
+                    ..
+                },
+            ),
+        ] = alternatives[i].parts()
+        {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// Whether an ability whose X its cost settles ([`crate::Ability::x_from_cost`]) has the cost
 /// that says it, and no other ability's cost compares a sacrificed permanent with an X it does
 /// not announce ([`Malformed::XFromCost`]).
@@ -527,14 +562,18 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
     while i < parts.len() {
         let part = &parts[i];
         if let CostPart::Chosen(
-            CostAction::Sacrifice,
+            action,
             Chosen {
-                zone: Zone::Battlefield,
+                zone,
                 measure: Measure::Count(1),
                 filter,
                 ..
             },
         ) = part
+            && (matches!(
+                (action, zone),
+                (CostAction::Sacrifice, Zone::Battlefield)
+            ) || !spell && matches!((action, zone), (CostAction::Discard, Zone::Hand)))
             && filter.equal_to_x().is_some()
         {
             settled += 1;
@@ -764,6 +803,7 @@ impl Scope<'_> {
     /// between such, for each of the times, or `life` life is lost.
     pub(super) const fn cost_each_time(self, cost: &Cost, life: u8) -> Checked {
         match cost.parts() {
+            [CostPart::OneOf(alternatives)] if takes_several(alternatives) => Err(Malformed::Cost),
             [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
             _ => Err(Malformed::Cost),
         }
@@ -776,7 +816,9 @@ impl Scope<'_> {
             return Err(malformed);
         }
         match (may_pay_cost(cost), cost.parts()) {
-            (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
+            (Err(_), [CostPart::OneOf(alternatives)])
+                if no_mana(cost) && !takes_several(alternatives) =>
+            {
                 self.either_cost(alternatives)
             }
             (Ok(()), [CostPart::LifeFor(amount) | CostPart::GenericFor(amount)]) => {
@@ -787,11 +829,32 @@ impl Scope<'_> {
     }
 
     /// A choice among the costs of [`CostPart::OneOf`] paid as an effect resolves: each one
-    /// discard from hand or one sacrifice from the battlefield.
+    /// discard from hand or one sacrifice from the battlefield. Of an "unless", a discard may
+    /// take several cards ([`takes_several`]).
     const fn either_cost(self, alternatives: &[Cost]) -> Checked {
+        // A discard of several cards is the only discard among them, so that the card picked
+        // first says which alternative is being paid.
+        if takes_several(alternatives) && discards(alternatives) > 1 {
+            return Err(Malformed::Cost);
+        }
         let mut i = 0;
         while i < alternatives.len() {
             match alternatives[i].parts() {
+                [
+                    CostPart::Chosen(
+                        CostAction::Discard,
+                        Chosen {
+                            zone: Zone::Hand,
+                            filter,
+                            other: false,
+                            measure: Measure::Count(2..),
+                        },
+                    ),
+                ] => {
+                    if let Err(malformed) = self.filter(filter) {
+                        return Err(malformed);
+                    }
+                }
                 [CostPart::Chosen(..)] => {
                     if let Err(malformed) = self.resolution_cost(&alternatives[i]) {
                         return Err(malformed);

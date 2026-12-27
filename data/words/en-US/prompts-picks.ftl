@@ -601,6 +601,11 @@ prompt-sacrifice-or-discard =
            *[other] Choose up to { $most } nonland permanents to sacrifice or cards to discard.
         }
 
+# Composed: from the sacrifice-or-discard line above, for a discard that takes several cards
+# (the rest of them are asked for after the first).
+prompt-sacrifice-or-discard-several =
+    .title = Choose a permanent to sacrifice or { $cards } cards to discard. You will lose { $count } life if nothing is selected.
+
 # Composed: from the heading of a sorting tray, which names the action ("Surveil",
 # iRr-GeSF0lI 1:01:36.5), over the players and permanents a proliferate may choose, answered by
 # "Submit" and the number picked or by Submit 0.
