@@ -221,7 +221,7 @@ fn table_shared(
     }
     let deck_slices: Vec<&[(u8, &str)]> = key.3.iter().map(Vec::as_slice).collect();
     let side_slices: Vec<&[(u8, &str)]> = key.4.iter().map(Vec::as_slice).collect();
-    let mut built = GameTable::for_seats(Format::CONSTRUCTED, cards, &deck_slices, &side_slices)
+    let mut built = GameTable::for_seats(Format::constructed(), cards, &deck_slices, &side_slices)
         .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
     if counters {
         built.enable_starting_player_counters();
@@ -274,14 +274,14 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
         let mut decks = vec![shared_deck];
         decks.resize_with(players.len(), Vec::new);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
-        GameTable::for_seats(Format::SHARED_DECK, cards, &decks, &sideboards)
+        GameTable::for_seats(Format::shared_deck(), cards, &decks, &sideboards)
             .map_err(table_failure)?
     } else if commander {
         commander_table(cards, scenario)?
     } else {
         let decks = decks(scenario);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
-        GameTable::for_seats(Format::CONSTRUCTED, cards, &decks, &sideboards)
+        GameTable::for_seats(Format::constructed(), cards, &decks, &sideboards)
             .map_err(table_failure)?
     };
     if players.iter().any(|p| !p.counters.is_empty()) {
@@ -346,7 +346,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
             })
         })
         .collect();
-    let format = Format::COMMANDER;
+    let format = Format::commander();
     GameTable::with_companions(format, cards, &decks, &commanders, &companions, &identities)
         .map_err(|error| setup_failure(scenario, format!("{error:?}")))
 }

@@ -16,7 +16,7 @@ fn setup(
 ) -> (State, GameTable, Scratch, Slot, Slot, Slot) {
     let p0_deck = &[(1, names::SHOW_AND_TELL), (1, p0_card), (18, names::ISLAND)];
     let p1_deck = &[(1, p1_card), (19, names::ISLAND)];
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [p0_deck, p1_deck]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [p0_deck, p1_deck]).unwrap();
     let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
     s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);

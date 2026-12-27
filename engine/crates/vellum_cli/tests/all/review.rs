@@ -38,7 +38,7 @@ fn find(d: &DecisionView, f: fn(&Candidate) -> bool) -> Option<usize> {
 /// answer as before, which plays the same game again.
 fn play(answers: usize, undo: bool) -> (ReplayFile, bool) {
     let start = StartGame {
-        format: vellum_session::Format::CONSTRUCTED,
+        format: vellum_session::Format::constructed(),
         seed: 3,
         // A slow control mirror, so greedy has not won by turn 5 against a human who only
         // plays lands and passes.

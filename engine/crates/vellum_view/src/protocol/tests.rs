@@ -85,7 +85,7 @@ fn counter_game() -> (vellum_engine::GameTable, vellum_engine::State) {
     static CARDS: CardTable = CardTable::new(&[&SOURCE]);
     const DECK: &Decklist = &[(40, "Test Energy Source")];
 
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [DECK, DECK]).unwrap();
     let state = State::deal(&table, 5, Profile::EXACT).unwrap();
     (table, state)
 }
@@ -206,7 +206,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
         vellum_card_text::render_face(&SPELL, FaceIx::FRONT),
         "Choose three. You may choose the same mode more than once.\n• You gain 1 life.\n• Draw a card."
     );
-    let table = GameTable::new(Format::CONSTRUCTED, &TABLE, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &TABLE, [DECK, DECK]).unwrap();
     for caster in [Seat::P0, Seat::P1] {
         let mut state: State = State::new(&table, 7, Profile::EXACT).unwrap();
         let mut scratch = Scratch::new();
@@ -395,7 +395,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
     static TABLE: CardTable = CardTable::new(&[&SPELL]);
     const DECK: &[(u8, &str)] = &[(40, SPELL.name)];
 
-    let table = GameTable::new(Format::CONSTRUCTED, &TABLE, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &TABLE, [DECK, DECK]).unwrap();
     let mut state: State = State::new(&table, 7, Profile::EXACT).unwrap();
     let mut scratch = Scratch::new();
     loop {
@@ -571,7 +571,7 @@ fn game_at_surveil() -> (
     };
     static CARDS: CardTable = CardTable::new(&[&SPELL, &LAND]);
     const DECK: &Decklist = &[(20, "Test Surveil"), (20, "Test Surveil Land")];
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [DECK, DECK]).unwrap();
     let mut state = State::new(&table, 5, Profile::EXACT).unwrap();
     let mut scratch = Scratch::recording();
     let mut cast = false;
@@ -883,7 +883,7 @@ fn transformed_flag_marks_only_visible_transformed_battlefield_permanents() {
     const TDFC_DECK: &Decklist = &[(40, "Front Face")];
     const MDFC_DECK: &Decklist = &[(40, "Modal Front")];
 
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [TDFC_DECK, MDFC_DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [TDFC_DECK, MDFC_DECK]).unwrap();
     let mut state = State::deal(&table, 1, Profile::EXACT).unwrap();
 
     let tdfc_hand = state.library(Seat::P0)[0];
@@ -958,7 +958,7 @@ fn large_damage_and_life_gain_events_are_preserved() {
     static CARDS: CardTable = CardTable::new(&[&CREATURE]);
     const DECK: &Decklist = &[(40, "Colossus")];
 
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [DECK, DECK]).unwrap();
     let mut state = State::<Large>::deal(&table, 1, Profile::EXACT).unwrap();
     let source = state.library(Seat::P0)[0];
     state.board().place(source, Zone::Battlefield).unwrap();
@@ -1032,7 +1032,7 @@ fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
     const COMMANDERS: &Decklist = &[(1, "Test Leader")];
 
     let table = GameTable::with_commanders(
-        Format::COMMANDER,
+        Format::commander(),
         &CARDS,
         &[DECK, DECK, DECK],
         &[COMMANDERS, COMMANDERS, COMMANDERS],
@@ -1227,7 +1227,7 @@ fn nonbasic_lands_under_land_type_effects_project_effective_type_line_and_text()
         (10, "Test Island"),
     ];
 
-    let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let table = GameTable::new(Format::constructed(), &CARDS, [DECK, DECK]).unwrap();
     let mut state = State::<Large>::deal(&table, 1, Profile::EXACT).unwrap();
     let find_in_lib = |state: &State<Large>, seat: Seat, name: &str| {
         state
@@ -1392,7 +1392,7 @@ fn dealt_game(
     const DECK: &Decklist = &[(40, "Test Beast")];
 
     let mut table =
-        GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK, DECK, DECK], &[]).unwrap();
+        GameTable::for_seats(Format::constructed(), &CARDS, &[DECK, DECK, DECK], &[]).unwrap();
     if ante {
         table.play_for_ante();
     }

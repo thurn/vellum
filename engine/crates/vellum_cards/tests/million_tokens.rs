@@ -23,7 +23,7 @@ fn large_game(
     p0_cards: &[(u8, &'static str)],
     p1_cards: &[(u8, &'static str)],
 ) -> (GameTable, State<Large>) {
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [p0_cards, p1_cards]).unwrap();
+    let t = GameTable::new(Format::constructed(), &CARDS, [p0_cards, p1_cards]).unwrap();
     let s = first_main(&t);
     (t, s)
 }

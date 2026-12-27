@@ -208,33 +208,42 @@ impl Format {
         self.0
     }
 
-    pub const CONSTRUCTED: Self = Self::new(FormatRules {
-        zones: ZoneRule::PerPlayer,
-        mulligan: Mulligan::London,
-        seats: SeatRange {
-            min: 2,
-            max: Seat::P5.get() + 1,
-        },
-        starting_life: 20,
-        decks: DeckRoles::LibraryAndSideboard,
-        minimum_deck: Some(60),
-        maximum_sideboard: 15,
-        commander_damage: None,
-    });
+    pub const CONSTRUCTED: Self = Self::constructed();
+    pub const SHARED_DECK: Self = Self::shared_deck();
+    pub const COMMANDER: Self = Self::commander();
+
+    /// Per-player libraries with sideboards and a sixty-card minimum.
+    pub const fn constructed() -> Self {
+        Self::new(FormatRules {
+            zones: ZoneRule::PerPlayer,
+            mulligan: Mulligan::London,
+            seats: SeatRange {
+                min: 2,
+                max: Seat::P5.get() + 1,
+            },
+            starting_life: 20,
+            decks: DeckRoles::LibraryAndSideboard,
+            minimum_deck: Some(60),
+            maximum_sideboard: 15,
+            commander_damage: None,
+        })
+    }
 
     /// Both players draw from one shared library and share one graveyard, by the rules
     /// Wizards of the Coast published with the format's Secret Lair deck (magic.wizards.com,
     /// 2026-03-15): "Players have a shared library and graveyard."
-    pub const SHARED_DECK: Self = Self::new(FormatRules {
-        zones: ZoneRule::SharedLibraryAndGraveyard,
-        mulligan: Mulligan::LondonWithFreeRedraw,
-        seats: SeatRange { min: 2, max: 2 },
-        starting_life: 20,
-        decks: DeckRoles::SharedLibrary,
-        minimum_deck: None,
-        maximum_sideboard: 0,
-        commander_damage: None,
-    });
+    pub const fn shared_deck() -> Self {
+        Self::new(FormatRules {
+            zones: ZoneRule::SharedLibraryAndGraveyard,
+            mulligan: Mulligan::LondonWithFreeRedraw,
+            seats: SeatRange { min: 2, max: 2 },
+            starting_life: 20,
+            decks: DeckRoles::SharedLibrary,
+            minimum_deck: None,
+            maximum_sideboard: 0,
+            commander_damage: None,
+        })
+    }
 
     /// Commander (see [CR 903.1]): "each deck is led by a legendary creature designated as that
     /// deck’s commander." A game seats two to six.
@@ -251,19 +260,21 @@ impl Format {
     /// [CR 903.1]: https://yawgatog.com/resources/magic-rules/#R9031
     /// [CR 903.2]: https://yawgatog.com/resources/magic-rules/#R9032
     /// [CR 806.2b]: https://yawgatog.com/resources/magic-rules/#R8062b
-    pub const COMMANDER: Self = Self::new(FormatRules {
-        zones: ZoneRule::PerPlayer,
-        mulligan: Mulligan::London,
-        seats: SeatRange {
-            min: 2,
-            max: Seat::P5.get() + 1,
-        },
-        starting_life: 40,
-        decks: DeckRoles::CommanderLibraryAndCompanion,
-        minimum_deck: None,
-        maximum_sideboard: 1,
-        commander_damage: Some(21),
-    });
+    pub const fn commander() -> Self {
+        Self::new(FormatRules {
+            zones: ZoneRule::PerPlayer,
+            mulligan: Mulligan::London,
+            seats: SeatRange {
+                min: 2,
+                max: Seat::P5.get() + 1,
+            },
+            starting_life: 40,
+            decks: DeckRoles::CommanderLibraryAndCompanion,
+            minimum_deck: None,
+            maximum_sideboard: 1,
+            commander_damage: Some(21),
+        })
+    }
 
     /// Whether the players share a library and a graveyard. See [CR 400.1]: "Each player has
     /// their own library, hand, and graveyard." The shared-deck format changes that: "Players

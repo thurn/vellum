@@ -151,7 +151,7 @@ enum Pooled {
 fn pool_game(seed: u64, bounds: Bounds) -> Result<Pooled, String> {
     let decks = [pool_deck(seed), pool_deck(seed.wrapping_add(1 << 32))];
     let t = GameTable::new(
-        Format::CONSTRUCTED,
+        Format::constructed(),
         &CARDS,
         decks.each_ref().map(Vec::as_slice),
     )
