@@ -54,15 +54,16 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
     let [CostPart::Chosen(action, chosen)] = cost.parts() else {
         return Bitboard::EMPTY;
     };
-    // "Spells and abilities your opponents control can't cause you to sacrifice permanents"
+    // "Spells and abilities your opponents control can't cause you to discard cards"
     // (see CR 118.3).
     let t = run.scene().t;
     let you = run.you();
-    if rule_change::cant_cause_discard_or_sacrifice(run.state(), t, player, you) {
-        return Bitboard::EMPTY;
-    }
     if *action == CostAction::Sacrifice {
+        // `sacrificed_by` applies the rule about sacrifices itself.
         return super::sacrificing::sacrificed_by(run, player, chosen);
+    }
+    if rule_change::cant_cause_discard(run.state(), t, player, you) {
+        return Bitboard::EMPTY;
     }
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);

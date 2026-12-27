@@ -32,7 +32,10 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
-        ChoiceEffect::NoteUnnotedCreatureType
+        // Keeping no card would be "exile all graveyards".
+        ChoiceEffect::KeepInGraveyardExileRest { keep: 0, .. } => Err(Malformed::Chosen),
+        ChoiceEffect::KeepInGraveyardExileRest { .. }
+        | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::PutOrRemoveCounter { .. }
         | ChoiceEffect::ReturnEitherFace(_)
         | ChoiceEffect::PutEachKindAmong { .. }
@@ -68,14 +71,6 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         // Permanents in one pile would all be sacrificed, with nothing to choose.
         ChoiceEffect::SeparatePermanentsRandom { piles, .. } => {
             if *piles >= 2 && *piles as usize <= ChoiceEffect::MOST_PILES {
-                Ok(())
-            } else {
-                Err(Malformed::Chosen)
-            }
-        }
-        // Keeping no card would be "exile all graveyards".
-        ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
-            if *keep > 0 {
                 Ok(())
             } else {
                 Err(Malformed::Chosen)
