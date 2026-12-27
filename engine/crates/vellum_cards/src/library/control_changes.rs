@@ -156,28 +156,29 @@ pub const YOU_MAY_SACRIFICE_THIS: &[Scenario] = &[hits(
 
 /// "This Aura's controller sacrifices it, then draws two cards. Only your opponents may activate
 /// this ability.": the Aura's controller does, not the opponent who activates it.
-pub const THIS_AURAS_CONTROLLER_SACRIFICES_IT: &[Scenario] = &[Scenario::new(
-    "an opponent's activation makes the Aura's controller sacrifice it and draw",
-)
-.battlefield(
-    P0,
-    &[names::ISLAND, names::ISLAND, names::SWAMP, names::SWAMP],
-)
-.hand(P0, &[RANSOM])
-.library(P0, &[names::ISLAND; 4])
-.battlefield(P1, &[props::VANILLA.card])
-.hand(P1, &[names::MOUNTAIN, names::MOUNTAIN])
-.actions(&[
-    ME.casts(RANSOM),
-    Resolve,
-    ME.controls(props::VANILLA.card, 1),
-    ME.passes(),
-    THEM.activates(RANSOM, 2),
-    ME.has(Zone::Graveyard, RANSOM, 1),
-    ME.has_cards(Zone::Hand, 2),
-    THEM.has_cards(Zone::Hand, 0),
-    THEM.controls(props::VANILLA.card, 1),
-])];
+pub const THIS_AURAS_CONTROLLER_SACRIFICES_IT: &[Scenario] =
+    &[
+        Scenario::new("an opponent's activation makes the Aura's controller sacrifice it and draw")
+            .battlefield(
+                P0,
+                &[names::ISLAND, names::ISLAND, names::SWAMP, names::SWAMP],
+            )
+            .hand(P0, &[RANSOM])
+            .library(P0, &[names::ISLAND; 4])
+            .battlefield(P1, &[props::VANILLA.card])
+            .hand(P1, &[names::MOUNTAIN, names::MOUNTAIN])
+            .actions(&[
+                ME.casts(RANSOM),
+                Resolve,
+                ME.controls(props::VANILLA.card, 1),
+                ME.passes(),
+                THEM.activates(RANSOM, 2),
+                ME.has(Zone::Graveyard, RANSOM, 1),
+                ME.has_cards(Zone::Hand, 2),
+                THEM.has_cards(Zone::Hand, 0),
+                THEM.controls(props::VANILLA.card, 1),
+            ]),
+    ];
 
 /// "When this Aura leaves the battlefield, that creature's controller sacrifices it": whoever
 /// controls the creature by then does, also a player other than the ability's controller.
