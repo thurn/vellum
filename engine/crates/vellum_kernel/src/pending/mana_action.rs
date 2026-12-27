@@ -13,6 +13,9 @@ use crate::object::ObjectRef;
 use crate::pending::{Casting, ColorForLife, FaceUpPayment, OutletPaid, Pending};
 
 /// The pending action before entering an explicit mana activation.
+///
+/// Append new variants at the end: a state hashes one by its position in this enum, so inserting
+/// one changes the canonical hash of existing games.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ManaActionStart<L: Layout> {
     Priority(Seat, Opt<L>),
@@ -22,7 +25,6 @@ pub enum ManaActionStart<L: Layout> {
     Price(L::Slot, ObjectAbility, ManaCost, u8),
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
-    Canceling(Seat, L::Index, ManaCost),
     Attacking(ManaCost<L::Mana>),
     Blocking(ManaCost<L::Mana>, PlayerSet),
     Unlocking(Seat, L::Slot, Door, ManaCost),
@@ -31,6 +33,7 @@ pub enum ManaActionStart<L: Layout> {
     /// The discard to hand size of a player who has discarded this many cards already in this
     /// cleanup step.
     Discarding(u16),
+    Canceling(Seat, L::Index, ManaCost),
 }
 
 impl Copy for ManaActionStart<Small> {}

@@ -11613,3 +11613,10 @@ was not found and fixed in the same session. Newest first.
   numbers, which changed the hash of every game state with such a question
   pending. It is now last. Guard: `purposes_keep_their_numbers` in
   `vellum_card`, which already existed and found it on the release train.
+
+- The special action that stops a delayed trigger, and "artifacts" as a chosen
+  value, were each added in the middle of an enum that a game state hashes by
+  position, so existing games changed hash. They are now last, and the comments
+  on `ChosenValue` and `ManaActionStart` say to add there, as those on `Opt` and
+  `Pending` did. Guard: `corpus_never_changes` in `vellum_bench`, which found it
+  and passes with its old pins.

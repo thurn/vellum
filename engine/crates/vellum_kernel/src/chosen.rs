@@ -92,14 +92,14 @@ pub const CARD_TYPES: [(Types, &str); CARD_TYPE_COUNT as usize] = [
 ];
 
 /// A value a permanent chose as it entered.
+///
+/// Append new variants at the end: a state hashes one by its position in this enum, so inserting
+/// one changes the canonical hash of existing games.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ChosenValue<L: Layout = Small> {
     /// One color, one bit of the set, or colorless, the empty set, where the choice offers it
     /// ([`ChosenKind::ColorOrColorless`]).
     Color(Colors),
-    /// Artifacts, chosen instead of a color where the choice offers them
-    /// ([`ChosenKind::ArtifactOrColor`]).
-    Artifacts,
     /// A creature type, by the game's number for it, or `None` for a type no card of the game
     /// names.
     CreatureType(Option<u8>),
@@ -133,6 +133,9 @@ pub enum ChosenValue<L: Layout = Small> {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     Number(u8),
+    /// Artifacts, chosen instead of a color where the choice offers them
+    /// ([`ChosenKind::ArtifactOrColor`]).
+    Artifacts,
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
