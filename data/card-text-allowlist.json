@@ -11496,5 +11496,35 @@
     "extra": [
       "greater"
     ]
+  },
+  "Giant Ambush Beetle": {
+    "reason": "wording",
+    "note": "The requirement lasts until end of turn, as the card says; the renderer says \"this combat\" of any trigger's block requirement.",
+    "missing": [
+      "turn"
+    ],
+    "extra": [
+      "combat"
+    ]
+  },
+  "Necromancer's Covenant": {
+    "reason": "wording",
+    "note": "\"That many\" counts the creature cards this ability really exiled, which is \"for each card exiled this way\".",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Retaliator Griffin": {
+    "reason": "wording",
+    "note": "The trigger matches any source an opponent controls, spells included, as a scenario with an instant shows; the renderer calls the source a permanent.",
+    "missing": [
+      "source"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

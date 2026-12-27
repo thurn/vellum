@@ -12348,5 +12348,28 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flurry of Wings",
+    "scenario": "generated 4: use ability 0 after blocks from hand",
+    "reason": [
+      "BirdSoldierToken gives the token only the Bird subtype, so the token ",
+      "Flurry of Wings makes is not a Soldier."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/game/permanent/token/BirdSoldierToken.java",
+      "#BirdSoldierToken"
+    ],
+    "cr": [
+      "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The ",
+      "spell or ability that creates a token may define the values of any ",
+      "number of characteristics for the token. This becomes the token's ",
+      "'text.' The characteristic values defined this way are functionally ",
+      "equivalent to the characteristic values that are printed on a card; ",
+      "for example, they define the token's copiable values. A token doesn't ",
+      "have any characteristics not defined by the spell or ability that ",
+      "created it.\""
+    ]
   }
 ]

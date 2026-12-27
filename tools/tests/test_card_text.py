@@ -1046,3 +1046,14 @@ def test_your_own_hand_and_tokens_said_again_are_phrasing(
         "you own", "you control"
     )
     assert not card_words.difference(compared(oracle, other)).same
+
+
+def test_cycling_or_dying_said_two_ways_has_the_same_words() -> None:
+    oracle = (
+        "When you cycle ~ and when ~ dies, you may exile target card from a graveyard."
+    )
+    rendered = "When ~ is cycled or dies, you may exile target card from a graveyard."
+    assert card_words.difference(compared(oracle, rendered)).same
+    assert not card_words.difference(
+        compared(oracle, rendered.replace(" or dies", ""))
+    ).same

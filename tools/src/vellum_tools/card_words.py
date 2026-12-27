@@ -603,6 +603,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" mana was spent to cast (~|it)",
         r"at least three mana of the same color was spent to cast \1",
     ),
+    # A card that says both events of one ability ("when you cycle this card or when this
+    # creature dies"), which the renderer says as one verb phrase. Both name the same two events.
+    (
+        r"\bwhen(?:ever)? you cycle ~ and when(?:ever)? ~ dies\b",
+        "when ~ is cycled or dies",
+    ),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".
