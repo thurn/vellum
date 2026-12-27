@@ -76,6 +76,7 @@ was not found and fixed in the same session. Newest first.
   one place that links cards to what exiled them. Guard: the scenarios in
   `library/linked.rs` and
   `a_token_is_not_among_the_cards_exiled_with_a_permanent_in_the_same_resolution`.
+
 - A copy of Chandra, Pyromaster's first ability, while it was being written,
   could not be moved to a player with no creature after the creature it also
   targeted had left. `narrow_host` offered a new first target only where the
@@ -10238,6 +10239,7 @@ was not found and fixed in the same session. Newest first.
   checks the draw. checks the draw.
   draw. draw.
   chosen. checks the draw. color is chosen. draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
