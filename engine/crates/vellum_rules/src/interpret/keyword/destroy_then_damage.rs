@@ -5,10 +5,10 @@
 use vellum_card::{Objects, Players, Regeneration, Types};
 use vellum_kernel::Number as _;
 
-use crate::actions::destroy;
 use crate::PlayerSet;
-use crate::combat::damage::{OneGain, note_player};
+use crate::actions::destroy;
 use crate::combat::damage::excess::Excess;
+use crate::combat::damage::{OneGain, note_player};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
