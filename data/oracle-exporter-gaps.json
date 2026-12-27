@@ -9954,5 +9954,23 @@
     "card": "Deflecting Palm",
     "scenario": "Deflecting Palm can be chosen as a source by another Deflecting Palm",
     "gap": "The replay names Deflecting Palm. The Forge harness resolves the first matching name, which is the one that is resolving, and ChooseSourceEffect does not list the one that the waiting prevention effect refers to (CR 609.7a)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Black Cat",
+    "scenario": "generated 9: destroy a creature on the battlefield",
+    "gap": "The replay casts Get Lost to destroy Black Cat and Forge offers no castable spell for it. XMage plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "In Garruk's Wake",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "gap": "XMage pays the spell with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Return to the Ranks",
+    "scenario": "generated 8: cast with one convoke creature from hand",
+    "gap": "XMage's test player does not find the command to cast the spell when the cast needs a convoke creature."
   }
 ]
