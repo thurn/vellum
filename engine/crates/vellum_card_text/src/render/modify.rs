@@ -20,8 +20,10 @@ use crate::ids::Zone;
 mod animated;
 mod by_amount;
 mod doubled;
+mod each;
 mod gained;
 
+use each::becomes_a_frog;
 use gained::{add_card_types, gained};
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
@@ -118,44 +120,6 @@ impl Ctx {
         text
     }
 
-    /// "Each creature you control with flying, deathtouch, and/or lifelink": permanents with
-    /// any of three or more keywords, which are said one at a time.
-    fn each_with_any_keyword(&mut self, objects: Objects) -> Option<String> {
-        let Objects::All {
-            filter: Filter::All(all),
-            ..
-        } = objects
-        else {
-            return None;
-        };
-        let several = all.iter().any(|part| {
-            matches!(part, Filter::AnyOf(any) if any.len() >= 3
-                && any.iter().all(|each| matches!(each, Filter::Keywords(_))))
-        });
-        several.then(|| {
-            let one = self.one_of_counted(objects).replace(", or ", ", and/or ");
-            format!("each {one}")
-        })
-    }
-
-    /// "Each creature you control that's a Wolf or a Werewolf": creatures with either of
-    /// several subtypes are said one at a time, so that a creature with both is counted once.
-    pub(in crate::render) fn each_of_either_subtype(&mut self, objects: Objects) -> Option<String> {
-        let Objects::All {
-            zone: Zone::Battlefield,
-            filter: Filter::All(all),
-        } = objects
-        else {
-            return None;
-        };
-        let either = all.contains(&Filter::Types(crate::Types::CREATURE))
-            && all.iter().any(|part| {
-                matches!(part, Filter::AnyOf(any) if any.len() >= 2
-                    && any.iter().all(|each| matches!(each, Filter::SubtypeWord(_))))
-            });
-        either.then(|| format!("each {}", self.one_of_counted(objects)))
-    }
-
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
@@ -219,7 +183,8 @@ impl Ctx {
         let in_block = self
             .each_in_block(objects)
             .or_else(|| self.each_with_any_keyword(objects))
-            .or_else(|| self.each_of_either_subtype(objects));
+            .or_else(|| self.each_of_either_subtype(objects))
+            .or_else(|| self.each_targets_becoming(objects, modifications));
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.
@@ -429,8 +394,7 @@ impl Ctx {
         }
         // "Loses all abilities and becomes a blue Frog with base power and toughness 1/1":
         // the creature type says it is a creature.
-        let frog = modifications.contains(&Modification::LoseAllAbilities)
-            && (modifications.iter()).any(|m| matches!(m, Modification::SetSubtypeWord(_)));
+        let frog = becomes_a_frog(modifications);
         for &modification in modifications {
             if let Modification::SetTypes(set) = modification
                 && !(frog && set == crate::Types::CREATURE)
@@ -695,7 +659,8 @@ fn becomes_one_thing(modifications: &[Modification]) -> bool {
     (modifications
         .iter()
         .any(|m| matches!(m, Modification::SetTypes(_)))
-        || becomes_a_subtype(modifications))
+        || becomes_a_subtype(modifications)
+        || becomes_a_frog(modifications))
         && modifications
             .iter()
             .filter(|&&m| part_of_becoming(m))

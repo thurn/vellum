@@ -415,6 +415,9 @@ struct Ctx {
     /// Whether the ability being written names a damage recipient first
     /// ([`Ability::recipient_first`]).
     recipient_first: bool,
+    /// Whether the triggered ability being written has asked what the defending player
+    /// controls, so that it calls them "that player" afterwards.
+    defender_named: bool,
     /// What the ability being written last sacrificed as an instruction, for
     /// [`crate::Objects::Sacrificed`]: "creature" in "the sacrificed creature".
     sacrificed: Option<String>,
@@ -642,6 +645,7 @@ impl Ctx {
             mana_totaled: false,
             lasts_turn: None,
             recipient_first: false,
+            defender_named: false,
             sacrificed: None,
             sacrificed_this: false,
             ability: None,

@@ -259,7 +259,9 @@ impl Ctx {
         };
         // Mycoloth's "create a 1/1 green Saproling creature token for each +1/+1 counter on this
         // creature".
-        if let Amount::Counters(objects, kind) = count {
+        if let Amount::Counters(objects, kind) = count
+            && !self.where_x
+        {
             return format!(
                 "{} for each {} counter on {}",
                 words::with_article(&one),

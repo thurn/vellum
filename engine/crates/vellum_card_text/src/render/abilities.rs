@@ -64,6 +64,7 @@ impl Ctx {
         self.x_is = None;
         self.where_x = ability.says_where_x();
         self.recipient_first = ability.says_recipient_first();
+        self.defender_named = false;
         let wording = std::mem::replace(
             &mut self.wording,
             (self.recorded.take()).or_else(|| self.face?.wording_of(ability)),

@@ -92,3 +92,16 @@ fn a_target_of_an_attack_trigger_is_one_defending_player_controls() {
         "Whenever a creature you control attacks, destroy target artifact defending player controls."
     );
 }
+
+#[test]
+fn the_defending_player_is_that_player_after_the_condition_names_them() {
+    static TRIGGERED: Ability = Ability::triggered(&Trigger::ATTACKS)
+        .only_if(&AN_ARTIFACT)
+        .effect(&vellum_card::effect::build::destroy(ARTIFACTS));
+    let text = render_ability(&TRIGGERED);
+    assert!(
+        text.contains("if defending player controls an artifact")
+            && text.contains("that player controls"),
+        "{text}"
+    );
+}

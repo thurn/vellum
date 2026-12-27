@@ -60,6 +60,7 @@ impl Ctx {
             Players::You => ("you".to_owned(), false),
             Players::EachOpponent => ("an opponent".to_owned(), true),
             Players::EachPlayer => ("a player".to_owned(), true),
+            Players::DefendingPlayer if self.defender_named => ("that player".to_owned(), true),
             other @ (Players::Target(_)
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)

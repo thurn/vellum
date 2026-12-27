@@ -152,6 +152,20 @@ impl Ctx {
                     let thing = with_article(&self.one_of_counted(*objects));
                     return Some(format!("there's {thing}"));
                 }
+                // "There is a Mountain on the battlefield": one anywhere on it.
+                if n == 1
+                    && comparison == Comparison::AtLeast
+                    && matches!(
+                        objects,
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }
+                    )
+                {
+                    let thing = with_article(&self.one_of_counted(*objects));
+                    return Some(format!("there is {thing}"));
+                }
                 if let Some(phrase) = self.hosts_controller_controls(*objects, comparison, n) {
                     return Some(phrase);
                 }
