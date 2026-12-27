@@ -15,8 +15,8 @@
 # dependency versions), and the files crates embed or their tests read at run time, which
 # `crate-closure` cannot see: the card store and set groups (vellum_card_store, vellum_card_build),
 # save breaks and UI conventions (vellum_session, vellum_protocol), and sample decks
-# (vellum_cli). The `jsonl` families and the products list those inputs where their builds
-# read them. For the `rust` family,
+# (vellum_cards, vellum_cli). The products declare compile reads. The tests track
+# sample decks at runtime. For the `rust` family,
 # Ignite observes build inputs (`include_str!`, `include_bytes!` and build scripts'
 # `rerun-if-changed`) from Cargo's dep-info files and test reads through `vellum_test_files`.
 # It hashes both into the tests of every package that depends on them
@@ -101,6 +101,8 @@ list = "cargo nextest list --locked {packages} --cargo-message-format json-rende
 # Test names do not depend on comments, so a change that edits only comments keeps the
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
+# Runtime fixtures can change test results without changing discovery.
+listing_uses_compile_inputs = true
 run = "cargo nextest run --locked --cargo-quiet {packages} --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 inputs = ["crate-closure", "Cargo.toml", ".config/nextest.toml"]
 
@@ -112,6 +114,7 @@ inputs = ["crate-closure", "Cargo.toml", ".config/nextest.toml"]
 # repository files through `vellum_test_files`, which records each read, and the `check-inputs`
 # source rule requires it.
 [family.rust.package_inputs]
+vellum_cards = ["docs/sample-decks/**"]
 vellum_cli = ["docs/incidents/**", "data/blunders.json", "data/blunders/**", "docs/sample-decks/**"]
 
 # The doctests of each package whose library has any, which cargo-nextest does not run. They
@@ -462,13 +465,22 @@ inputs = [
   "data/catalogs.json",
   "data/save-breaks.json",
   "data/ui-conventions.json",
-  "data/words/**",
-  "docs/sample-decks/**",
+  "data/words/en-US/*.ftl",
+  "data/deck-printings.csv",
   "data/set-groups.json",
 ]
 # Cargo shares compiled units in target. Only reserve the engine's artifact profile so
 # builds with their own target and build directories under engine/target can run alongside it.
 outputs = ["target", "engine/target/debug"]
+
+# Assign the external compile inputs above to their readers. Daemons without
+# package-scoped compile inputs still hash those paths for every build.
+[product.rust-tests.compile_inputs]
+vellum_card_records = ["data/deck-printings.csv"]
+vellum_messages = ["data/words/en-US/*.ftl"]
+vellum_protocol = ["data/ui-conventions.json"]
+vellum_session = ["data/save-breaks.json"]
+vellum_words = ["data/words/en-US/*.ftl"]
 
 # Clippy's pass over the workspace in its own target directory, engine/target/clippy. Cargo holds
 # one lock on a target directory for the whole of a command, and clippy's check units are not the
