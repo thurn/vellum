@@ -77,7 +77,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         "gain life equal to the number of cards in your hand",
     ),
     # A permanent or card you own goes to your own hand, which the renderer says by its owner.
-    (r"(\byou own to )(?:its owner's|their owner's|their owners') hands?\b", r"\1your hand"),
+    (
+        r"(\byou own to )(?:its owner's|their owner's|their owners') hands?\b",
+        r"\1your hand",
+    ),
     # "Create ten of those tokens instead" repeats the token the sentence before created, which
     # the renderer describes again. Both descriptions must match word for word.
     (
