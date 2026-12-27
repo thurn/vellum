@@ -310,3 +310,42 @@ fn convoke_counts_colored_picks_and_keeps_them_for_auto_pay() {
         4
     );
 }
+
+#[test]
+fn cancelling_a_clue_payment_keeps_the_token_and_both_lands_untapped() {
+    use vellum_cards::names::MAGNIFYING_GLASS;
+    use vellum_cards::tokens::CLUE_TOKEN;
+    use vellum_session::StopsSetting;
+
+    const CLUE: Scenario = Scenario::new("Pay for a Clue by hand")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ISLAND; 2])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(MAGNIFYING_GLASS).tapped(),
+                Permanent::token(CLUE_TOKEN),
+            ],
+        )
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let stops = StopsSetting {
+        auto_tap: false,
+        ..StopsSetting::SMART
+    };
+    let mut play = Play::with(&CLUE, None, stops);
+    let clue = play.named(CLUE_TOKEN, ZoneName::Battlefield, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == clue));
+    assert!(play.decision().prompt.is(Purpose::Mana));
+    let island = play.named(ISLAND, ZoneName::Battlefield, Side::YOU)[0];
+    let partial = play.on(island).expect("one Island cannot pay {2}");
+    assert!(partial.contains("cancel[Cancel]"), "{partial}");
+    play.view = play.game.cancel().expect("the Clue is still unpaid");
+    assert_eq!(
+        play.named(CLUE_TOKEN, ZoneName::Battlefield, Side::YOU),
+        [clue]
+    );
+    assert_eq!(tapped(&play, ISLAND), 0);
+    assert!(play.view.stack.is_empty());
+    assert!(play.named(PLAINS, ZoneName::Hand, Side::YOU).is_empty());
+}

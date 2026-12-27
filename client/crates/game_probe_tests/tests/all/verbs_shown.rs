@@ -214,7 +214,7 @@ fn a_flipped_card_turns_over_at_the_middle_of_its_step_and_ends_at_its_place() {
 
 /// The motion checks do not inspect the card record drawn before a flip begins.
 #[test]
-fn a_transform_keeps_the_old_face_until_the_flip_midpoint() {
+fn a_transform_stays_in_place_and_keeps_the_old_face_until_the_flip_midpoint() {
     let mut builder = ViewBuilder::new();
     let front = builder.card(ZoneName::Battlefield, Side::YOU, "Delver of Secrets");
     front.other_face = Some("Insectile Aberration".to_owned());
@@ -248,6 +248,10 @@ fn a_transform_keeps_the_old_face_until_the_flip_midpoint() {
     frame(&mut show, &mut buffer, 0);
     show.push(Box::new(after), vec![timing(200.0), timing(1000.0)]);
     frame(&mut show, &mut buffer, 1);
+    let slot_index = usize::from(slot.0);
+    let rest = show
+        .pose(slot_index, 1)
+        .expect("the front face is on the table");
     for (at, name) in [
         (100, "Delver of Secrets"),
         (699, "Delver of Secrets"),
@@ -256,6 +260,7 @@ fn a_transform_keeps_the_old_face_until_the_flip_midpoint() {
         let drawn = frame(&mut show, &mut buffer, at * MS);
         let card = card(&drawn, u32::from(slot.0)).expect("the card is drawn");
         assert_eq!(drawn.name(card.name), name, "at {at} ms");
+        assert_eq!(show.pose(slot_index, at * MS), Some(rest), "at {at} ms");
     }
 }
 

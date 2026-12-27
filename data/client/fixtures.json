@@ -2543,6 +2543,49 @@
       "after": 1
     },
     {
+      "name": "delirium-three",
+      "board": "delirium-three",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 3",
+      "where": ["step postcombatMain", "0 stack items", "they control 1 Hill Giant"]
+    },
+    {
+      "name": "delirium-response",
+      "board": "delirium-response",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 5",
+      "where": ["step postcombatMain", "stolen permanent", "they control 1 Hill Giant", "they control 1 Grizzly Bears"]
+    },
+    {
+      "name": "investigate-cancel",
+      "board": "investigate-copy",
+      "stops": { "autoTap": false },
+      "until": "first paymentPlan decision for seat 0 from turn 3",
+      "where": ["controls 4 Clue Token"],
+      "clicks": ["last Island"]
+    },
+    {
+      "name": "investigate-copy",
+      "board": "investigate-copy",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 3",
+      "where": ["step postcombatMain", "0 stack items", "controls 3 Clue Token", "token twins", "tapped Magnifying Glass"]
+    },
+    {
+      "name": "transform-copy",
+      "board": "transform-copy",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 5",
+      "where": ["step upkeep", "0 stack items", "controls 1 Neck Breaker", "they control 1 Neck Breaker", "they control 1 Flamescroll Celebrant"]
+    },
+    {
+      "name": "upkeep-transform",
+      "board": "upkeep-transform",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 4",
+      "where": ["step upkeep", "0 stack items", "tapped Neck Breaker", "they control 1 Neck Breaker"]
+    },
+    {
       "name": "upkeep-tabernacle-order",
       "board": "upkeep-tabernacle",
       "stops": { "fullControl": true },
