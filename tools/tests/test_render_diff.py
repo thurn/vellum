@@ -602,3 +602,61 @@ def test_equivalent_clauses_read_alike(oracle: str, rendered: str) -> None:
 )
 def test_near_miss_clauses_stay_apart(oracle: str, rendered: str) -> None:
     assert card_words.spoken(oracle) != card_words.spoken(rendered)
+
+
+SUPPORTED = "put a +1/+1 counter on each of up to"
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered", "spell"),
+    [
+        (
+            "Support 2.",
+            f"{SUPPORTED.capitalize()} two target creatures.",
+            True,
+        ),
+        (
+            "When ~ enters, support 6.",
+            f"When ~ enters, {SUPPORTED} six other target creatures.",
+            False,
+        ),
+        (
+            "{4}{G}{W}: Support 3.",
+            f"{{4}}{{G}}{{W}}: {SUPPORTED.capitalize()} three other target creatures.",
+            False,
+        ),
+        (
+            "Support 2.\nDraw a card.",
+            f"{SUPPORTED.capitalize()} two target creatures.\nDraw a card.",
+            True,
+        ),
+        (
+            "Support 2.\nUntap target creature.",
+            f"{SUPPORTED.capitalize()} two target creatures. Untap target creature.",
+            True,
+        ),
+    ],
+)
+def test_support_is_the_counters_it_stands_for(
+    oracle: str, rendered: str, spell: bool
+) -> None:
+    name = "Kara's Aid"
+    faces = [Face(name, rendered, spell=spell)]
+    assert render_diff.compare(name, [Face(name, oracle, spell=spell)], faces).matches
+
+
+@pytest.mark.parametrize(
+    ("rendered", "spell"),
+    [
+        # A permanent can't support itself, and a spell has no self to leave out.
+        (f"{SUPPORTED.capitalize()} two target creatures.", False),
+        (f"{SUPPORTED.capitalize()} two other target creatures.", True),
+        (f"{SUPPORTED.capitalize()} three target creatures.", True),
+    ],
+)
+def test_support_still_differs_from_other_counters(rendered: str, spell: bool) -> None:
+    name = "Kara's Aid"
+    oracle = [Face(name, "Support 2.", spell=spell)]
+    assert not render_diff.compare(
+        name, oracle, [Face(name, rendered, spell=spell)]
+    ).matches

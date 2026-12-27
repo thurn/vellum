@@ -1525,22 +1525,6 @@
     ],
     "extra": []
   },
-  "Aerie Auxiliary": {
-    "reason": "wording",
-    "note": "Support 2 is the keyword action that puts a +1/+1 counter on each of up to two other target creatures, and the renderer writes that out.",
-    "missing": [
-      "support"
-    ],
-    "extra": [
-      "+1/+1",
-      "counter",
-      "creature",
-      "other",
-      "target",
-      "up"
-    ],
-    "order": "support -> "
-  },
   "Full Bore": {
     "reason": "wording",
     "note": "\"It\" is the target creature, and the two keywords are granted together in either order.",
@@ -5583,22 +5567,6 @@
     "extra": [
       "other"
     ]
-  },
-  "Captured by Lagacs": {
-    "reason": "wording",
-    "note": "Support 2 is the keyword action that puts a +1/+1 counter on each of up to two other target creatures, and the renderer writes that out.",
-    "missing": [
-      "support"
-    ],
-    "extra": [
-      "+1/+1",
-      "counter",
-      "creature",
-      "other",
-      "target",
-      "up"
-    ],
-    "order": "support -> "
   },
   "Skyblade's Boon": {
     "reason": "wording",

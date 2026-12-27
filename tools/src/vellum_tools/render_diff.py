@@ -31,6 +31,7 @@ from typing import cast
 
 from . import card, card_store, paths, workspace
 from .render_counters import drop_additional_counter
+from .render_plural import pluralize_each
 from .render_amounts import (
     bonus_before_keyword,
     count_cost_change,
@@ -469,58 +470,28 @@ def say_what_self_has(text: str, context: Context) -> str:
     return COUNTERS_ON_SELF.sub(r"~ has \1 on it", text)
 
 
-# "Each creature you control with a +1/+1 counter on it has", at the start of an ability or of
-# what follows its cost.
-EACH_YOU_CONTROL: re.Pattern[str] = re.compile(
-    r"(^|: )each ([^.,:\"\n]+?) you control((?: (?:with|named) [^.,\"\n]+?)?) "
-    r"(has|gets|gains|can't) ",
-    flags=re.M | re.I,
+SUPPORT: re.Pattern[str] = re.compile(r"\b([Ss])upport (\d+|X)\b")
+
+COUNT_WORDS: tuple[str, ...] = tuple(
+    "one two three four five six seven eight nine ten eleven twelve".split()
 )
 
 
-IRREGULAR: dict[str, str] = {
-    "Fungus": "Fungi",
-    "Hero": "Heroes",
-    "Mouse": "Mice",
-    "Ox": "Oxen",
-}
+def expand_support(text: str, context: Context) -> str:
+    """Writes "support N" as the instruction it stands for (CR 701.41a): "put a +1/+1 counter on
+    each of up to N target creatures" on an instant or sorcery, and "other target creatures" on
+    a permanent, which can't support itself. A card that prints the instruction in full is left
+    as it is."""
 
+    def instruction(match: re.Match[str]) -> str:
+        put = "Put" if match[1] == "S" else "put"
+        number = 0 if match[2] == "X" else int(match[2])
+        count = COUNT_WORDS[number - 1] if 0 < number <= len(COUNT_WORDS) else match[2]
+        other = "" if context.spell else "other "
+        noun = "creature" if number == 1 else "creatures"
+        return f"{put} a +1/+1 counter on each of up to {count} {other}target {noun}"
 
-def plural(noun: str) -> str:
-    """The plural of a card type or subtype, formed as `words::plural` in the renderer does."""
-    if noun in (
-        "Equipment",
-        "Fish",
-        "Sheep",
-        "Elk",
-        "Plains",
-        "Eldrazi",
-        "Merfolk",
-        "Kavu",
-    ):
-        return noun
-    if noun in IRREGULAR:
-        return IRREGULAR[noun]
-    if noun in ("Elf", "Dwarf", "Wolf", "Werewolf"):
-        return noun[:-1] + "ves"
-    if re.search(r"[^aeiou]y$", noun, flags=re.I):
-        return noun[:-1] + "ies"
-    return noun + ("es" if re.search(r"(?:s|ch|sh)$", noun) else "s")
-
-
-def pluralize_each(text: str, context: Context) -> str:
-    """Writes "each" permanent you control in the plural: Oracle says both "Each land and Ally
-    you control has" and "Creatures and enchantments you control have" of an ability it gives
-    to every one of them, and the renderer says the second."""
-
-    def several(match: re.Match[str]) -> str:
-        lead, nouns, quality, verb = match.groups()
-        nouns = " and ".join(plural(noun) for noun in nouns.split(" and "))
-        quality = re.sub(r"\ban? (\S+ )?counter on it$", r"\1counters on them", quality)
-        verb = {"has": "have", "gets": "get", "gains": "gain"}.get(verb, verb)
-        return f"{lead}{nouns} you control{quality} {verb} "
-
-    return EACH_YOU_CONTROL.sub(several, text)
+    return SUPPORT.sub(instruction, text)
 
 
 Normalization = Callable[[str, Context], str]
@@ -533,6 +504,7 @@ NORMALIZATIONS: list[Normalization] = [
     strip_loyalty_brackets,
     strip_raid_word,
     unify_self_reference,
+    expand_support,
     unify_token_ability,
     unify_nonlegendary_copy,
     neuter_pronouns,

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 
-from ... import render_diff
+from ... import render_plural
 from ..build import Ability, Build
 from ..node import COLORS, Json, Node, Unsupported, items, number, tag
 from ..registry import STATIC_MODES, AbilityReader
@@ -77,7 +77,7 @@ def named(text: str) -> str | None:
     if word == "arcane":
         return "Protection::From(&Filter::Subtype(Subtype::Arcane))"
     for name, variant in subtype_variants().items():
-        if render_diff.plural(name).lower() == word:
+        if render_plural.plural(name).lower() == word:
             return f"Protection::From(&Filter::Subtype(Subtype::{variant}))"
     return None
 
