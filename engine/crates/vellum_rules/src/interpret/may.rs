@@ -77,6 +77,13 @@ pub(super) fn instruction<L: Layout>(
     {
         return run.carry_out_or_nothing(None);
     }
+    // "You may move any number of [kind] counters" (see CR 608.2d): choosing zero already
+    // declines, so go straight to the quantity choice instead of asking yes/no first.
+    if matches!(*effect, Effect::Choice(ChoiceEffect::MoveAnyNumber { .. }))
+        && player == run.you()
+    {
+        return run.carry_out_or_nothing(Some(effect));
+    }
     // A search's question names what it finds ("Search your library for an artifact card
     // with mana value 1 or less?").
     let mut described = Filter::Any;

@@ -251,6 +251,10 @@ impl CheckPrompt<'_> {
                 })
         });
         let searches = d.prompt.purpose.is_search() || d.prompt.purpose == Purpose::SearchZone;
+        // Cipher runs after a spell's other clauses (which may end in an unrelated yes/no) and
+        // already offers Done directly rather than asking a yes/no of its own.
+        let encodes =
+            d.prompt.purpose == Purpose::EncodeCreature && d.kind == DecisionKind::ChooseUpTo;
         let same_player = previous_hand.is_none_or(|(player, _)| player == d.player);
         let step = (state.turn().number(), state.turn().step());
         let same_step = previous_step.is_none_or(|prev| prev == step);
@@ -261,6 +265,7 @@ impl CheckPrompt<'_> {
             && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
             && !searches
+            && !encodes
             && !drew_before_choice
             && !revealed_before_choice
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
@@ -348,6 +353,10 @@ impl DecisionVisitor for CheckPrompt<'_> {
             (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::Enlist => {
                 assert_eq!(d.about.count(), 1, "missing attacking creature: {at}");
                 assert_battlefield_candidates_exclude_subject(state, d, "attacker", &at);
+            }
+            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
+                assert_eq!(d.about.count(), 1, "missing encoded card: {at}");
+                assert_battlefield_candidates_exclude_subject(state, d, "encoded card", &at);
             }
             // The pick after a `Whether` keeps the set its candidates stand for.
             _ => assert!(
