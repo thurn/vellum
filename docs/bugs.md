@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The rules crate stopped compiling on the shared branch: one change split the
+  "can't cause you to discard cards or sacrifice permanents" question into one
+  for sacrifices and one for discards, while another added a call to the old
+  name. The optional discard-or-sacrifice payment now asks the question that
+  matches the way being paid, so a rule about sacrifices alone stops no discard.
+  Guard: the compiler reports the missing name, and the `clippy` check builds the
+  crate before a change lands; why both reached the branch is not established.
+
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
