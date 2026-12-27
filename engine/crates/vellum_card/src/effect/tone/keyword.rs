@@ -23,6 +23,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         KeywordEffect::Connive { objects, .. }
         | KeywordEffect::Endure { objects, .. }
         | KeywordEffect::ReturnFaceDown(objects)
+        | KeywordEffect::ReturnFaceDownUnder(objects, _)
         | KeywordEffect::Unsuspect(objects)
         | KeywordEffect::RepeatDamageWatch(objects, _)
         | KeywordEffect::RemoveFromCombat(objects)

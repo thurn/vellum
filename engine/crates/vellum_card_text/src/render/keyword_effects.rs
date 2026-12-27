@@ -130,7 +130,8 @@ impl Ctx {
             }
             KeywordEffect::CloakShuffled(_)
             | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_) => {
+            | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..) => {
                 vec![self.put_face_down(effect)]
             }
             KeywordEffect::CloakShuffledTapped(objects) => {
@@ -334,7 +335,7 @@ impl Ctx {
 
     /// "Exile those creatures in a face-down pile, shuffle that pile, then cloak them", which a
     /// choice of the creatures joins (`any_number_and`), and "return it to the battlefield face
-    /// down under its owner's control".
+    /// down under its owner's control" or "under your control".
     fn put_face_down(&mut self, effect: &KeywordEffect) -> String {
         if let KeywordEffect::CloakShuffled(objects) = *effect {
             let what = self.objects(objects);
@@ -346,14 +347,16 @@ impl Ctx {
                 "exile {what} in a face-down pile, shuffle that pile, then manifest those cards"
             );
         }
-        let KeywordEffect::ReturnFaceDown(objects) = *effect else {
-            unreachable!("an instruction that puts permanents onto the battlefield face down");
+        let (objects, under) = match *effect {
+            KeywordEffect::ReturnFaceDown(objects) => (objects, None),
+            KeywordEffect::ReturnFaceDownUnder(objects, player) => (objects, Some(player)),
+            _ => unreachable!("an instruction that puts permanents onto the battlefield face down"),
         };
         let what = self.objects(objects);
-        let whose = if self.is_plural(objects) {
-            "their owners'"
-        } else {
-            "its owner's"
+        let whose = match under {
+            Some(player) => self.possessive(player),
+            None if self.is_plural(objects) => "their owners'".to_owned(),
+            None => "its owner's".to_owned(),
         };
         format!("return {what} to the battlefield face down under {whose} control")
     }

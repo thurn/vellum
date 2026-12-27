@@ -282,6 +282,7 @@ pub mod replicate_counters;
 pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod retarget;
+mod returned_and_turned_up;
 mod returned_as_creatures;
 mod returned_names;
 mod returned_transformed;
@@ -535,6 +536,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     uncycled_cards::BY_CARD,
     unpreventable_instruction::BY_CARD,
     used_modes::BY_CARD,
+    returned_and_turned_up::BY_CARD,
     returned_as_creatures::BY_CARD,
     returned_transformed::BY_CARD,
     returned_names::BY_CARD,

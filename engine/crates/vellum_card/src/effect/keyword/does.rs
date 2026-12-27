@@ -18,6 +18,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -74,6 +75,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }

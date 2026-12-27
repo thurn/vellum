@@ -73,6 +73,7 @@ impl Ctx {
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }

@@ -9800,5 +9800,17 @@
     "card": "Simic Manipulator",
     "scenario": "generated 3: activate ability 1 in response to Wetland Sambar on the battlefield after a 5/5 creature entered",
     "gap": "XMage doesn't ask how many counters to remove when the creature has only one and the cost removes one or more, so the script's answer of 1 is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ashcloud Phoenix",
+    "scenario": "Two Ashcloud Phoenixes that die together both return",
+    "gap": "The script finds which of two same-named triggers to order by looking up the permanent the game started with on the battlefield (setupPermanent in VellumScenarioTest.java). Both permanents have died by the time their triggers are ordered, so the lookup finds none and the script fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hooded Hydra",
+    "scenario": "Two Hooded Hydras that die together each count their own counters",
+    "gap": "The script finds which of two same-named triggers to order by looking up the permanent the game started with on the battlefield (setupPermanent in VellumScenarioTest.java). Both permanents have died by the time their triggers are ordered, so the lookup finds none and the script fails."
   }
 ]

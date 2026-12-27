@@ -668,7 +668,10 @@ fn puts_face_down(instruction: &Effect) -> bool {
             face: vellum_card::CastFace::DownTurnedUpWhenUsed,
             ..
         } | Effect::TurnFaceDown(_)
-            | Effect::Keyword(vellum_card::KeywordEffect::ReturnFaceDown(_))
+            | Effect::Keyword(
+                vellum_card::KeywordEffect::ReturnFaceDown(_)
+                    | vellum_card::KeywordEffect::ReturnFaceDownUnder(..)
+            )
             | Effect::Choice(vellum_card::ChoiceEffect::ReturnEitherFace(_))
     ) || instruction.turns_face_down(|_| true)
 }

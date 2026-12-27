@@ -97,6 +97,10 @@ pub enum KeywordEffect {
     ///
     /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
     ReturnFaceDown(Objects),
+    /// "Return [cards] to the battlefield face down under [player's] control":
+    /// [`KeywordEffect::ReturnFaceDown`], under the control of the one player named and not of
+    /// their owners. Ashcloud Phoenix.
+    ReturnFaceDownUnder(Objects, Players),
     /// "[Objects] connives [count]" ([CR 701.50a], [CR 701.50e]): for each permanent, its
     /// controller draws `count` cards, then discards `count` cards, then puts a +1/+1 counter
     /// on it for each nonland card discarded this way. A permanent that has left the
@@ -444,6 +448,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
@@ -510,6 +515,12 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
                 players: Some(viewer),
                 objects: Some(cards),
+                ..Operands::NONE
+            },
+            // The player who will control the permanents.
+            KeywordEffect::ReturnFaceDownUnder(objects, under) => Operands {
+                others: Some(under),
+                objects: Some(objects),
                 ..Operands::NONE
             },
             KeywordEffect::ExileFaceDown(objects)
@@ -655,6 +666,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -694,6 +706,11 @@ impl KeywordEffect {
     /// keyword that pays with objects, or costs less by a number the engine has a rule for.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
+            // A permanent has one controller.
+            KeywordEffect::ReturnFaceDownUnder(
+                _,
+                Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+            ) => Err(crate::Malformed::Under),
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
@@ -704,6 +721,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

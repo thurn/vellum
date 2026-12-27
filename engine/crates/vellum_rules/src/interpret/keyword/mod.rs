@@ -109,6 +109,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReturnFaceDown(objects) => {
             crate::actions::return_face_down::instruction(run, objects)
         }
+        KeywordEffect::ReturnFaceDownUnder(objects, under) => {
+            crate::actions::return_face_down::under(run, objects, under)
+        }
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
         KeywordEffect::Endure {
             objects,
