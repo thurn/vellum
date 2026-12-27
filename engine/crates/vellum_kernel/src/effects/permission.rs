@@ -73,6 +73,9 @@ pub enum FacesPermitted {
     /// "You may cast a creature spell from among cards exiled with this artifact": a face that is a
     /// creature ([`CastTerms::spell`]), so a creature card's Adventure is not cast under it.
     Creatures,
+    /// "You may cast noncreature spells from among those cards" ([`CastTerms::spell`]): a face
+    /// that is no creature, so a creature card's Adventure is cast under it.
+    Noncreatures,
     /// "You may cast red spells from among them" ([`CastTerms::of_one_color`]): a face of this
     /// color. The face is read and not the card, because only the spell must be of the
     /// color (see [CR 601.3e]): "These alternative characteristics replace the object’s
@@ -97,6 +100,8 @@ impl FacesPermitted {
             FacesPermitted::ThreeColors
         } else if terms.of_creatures() {
             FacesPermitted::Creatures
+        } else if terms.of_noncreatures() {
+            FacesPermitted::Noncreatures
         } else if terms.of_lands() {
             FacesPermitted::Lands
         } else if terms.adventure_only {
@@ -327,6 +332,9 @@ impl std::hash::Hash for Permission {
         if self.faces == FacesPermitted::Creatures {
             "creatures".hash(h);
         }
+        if self.faces == FacesPermitted::Noncreatures {
+            "noncreatures".hash(h);
+        }
         if let FacesPermitted::OfColor(color) = self.faces {
             ("of color", color).hash(h);
         }
@@ -479,6 +487,7 @@ impl Permission {
             FacesPermitted::NotAdventure => ix != FaceIx::BACK,
             FacesPermitted::InstantsAndSorceries => face.is_instant_or_sorcery(),
             FacesPermitted::Creatures => face.types.contains(Types::CREATURE),
+            FacesPermitted::Noncreatures => !face.types.contains(Types::CREATURE),
             FacesPermitted::ThreeColors => face.colors.0.count_ones() == 3,
             FacesPermitted::OfColor(color) => face.colors.contains(Colors::EACH[color.index()]),
             FacesPermitted::Lands => false,

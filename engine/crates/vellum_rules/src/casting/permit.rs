@@ -208,6 +208,7 @@ pub(super) fn allows_face<L: Layout>(
         FacesPermitted::InstantsAndSorceries
         | FacesPermitted::AdventureOnly
         | FacesPermitted::Creatures
+        | FacesPermitted::Noncreatures
         | FacesPermitted::ThreeColors
         | FacesPermitted::OfColor(_) => allows_that_face(s, t, terms, slot, face),
         FacesPermitted::Any | FacesPermitted::NotAdventure | FacesPermitted::Lands => {

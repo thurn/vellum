@@ -9978,5 +9978,23 @@
     "card": "Smoke Teller",
     "scenario": "Smoke Teller's target is blinked before the ability resolves",
     "gap": "The script names the face-down manifested Grizzly Bears as a target. XMage reports that the target was set up and not used. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Narset, Enlightened Master",
+    "scenario": "the instant Adventure of an exiled creature card is a noncreature spell",
+    "gap": "The script casts an Adventure from exile with the command 'Cast Stomp', which XMage does not find ('Can't find ability to activate command'). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Villainous Wealth",
+    "scenario": "cards its controller declines stay exiled and can't be cast later",
+    "gap": "XMage does not accept the command the exporter writes to cast none of the offered cards and stops with 'Found wrong choice command'. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Narset, Enlightened Master",
+    "scenario": "only noncreature spells are cast, at their usual times, until end of turn",
+    "gap": "The script casts an exiled sorcery in the second main phase of the turn Narset attacked, and Forge offers no castable spell for it. XMage plays the scenario."
   }
 ]

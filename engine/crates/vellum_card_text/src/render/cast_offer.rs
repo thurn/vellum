@@ -579,6 +579,12 @@ impl Ctx {
             spell: None,
             ..terms
         };
+        // "Noncreature spells from among those cards": as many as the player likes.
+        if cards == Objects::Those && terms.of_noncreatures() && said == CastTerms::FREE {
+            return Some(
+                "noncreature spells from among those cards without paying their mana costs".into(),
+            );
+        }
         let (from, after) = if cards == Objects::Those && said == CastTerms::PLAIN.once() {
             ("those exiled cards", "")
         } else if cards == Objects::ExiledWithThis && said == CastTerms::FREE.once() {
