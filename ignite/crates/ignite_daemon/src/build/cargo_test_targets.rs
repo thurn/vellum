@@ -95,6 +95,26 @@ fn shared_graph() -> CrateGraph {
     graph
 }
 
+#[test]
+fn compile_inputs_follow_selected_packages_and_their_dependencies() {
+    let graph = shared_graph();
+    let mut tests = tests_in("", &[]);
+    let data = InputPattern::Path("data/rules.json".to_owned());
+    tests.inputs.push(data.clone());
+    tests
+        .compile_inputs
+        .insert("rules".to_owned(), names(&["data/rules.json"]));
+
+    for package in ["rules", "ui"] {
+        let patterns = expand(&tests, &names(&[package]), &graph).unwrap();
+        assert!(patterns.contains(&data), "{package}: {patterns:?}");
+    }
+    let independent = expand(&tests, &names(&["shell"]), &graph).unwrap();
+    assert!(!independent.contains(&data), "{independent:?}");
+    let whole = expand(&tests, &[], &graph).unwrap();
+    assert!(whole.contains(&data), "{whole:?}");
+}
+
 /// The same packages as two workspaces, each with its lock file in its own directory.
 fn split_graph() -> CrateGraph {
     let mut graph = CrateGraph::default();

@@ -14,6 +14,10 @@ pub struct Product {
     /// The directory the command runs in, relative to the checkout's root.
     pub dir: Option<String>,
     pub inputs: Vec<InputPattern>,
+    /// Paths in `inputs` keyed by the crates that read them. A package build hashes
+    /// these paths only when a reader is in its dependency closure.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub compile_inputs: BTreeMap<String, Vec<String>>,
     /// The directories the command writes, which a build tree keeps between tickets. The first
     /// holds the compiled crates that the next build reuses.
     pub outputs: Vec<String>,
@@ -88,6 +92,29 @@ impl Product {
 
     /// The field at fault and what is wrong with it.
     pub(super) fn check_outputs(&self) -> Result<(), (&'static str, String)> {
+        if !self.compile_inputs.is_empty()
+            && (!self.inputs.contains(&InputPattern::CrateClosure)
+                || !self
+                    .build
+                    .split_whitespace()
+                    .any(|word| word == "{packages}"))
+        {
+            return Err((
+                "compile_inputs",
+                "requires crate-closure and {packages}".to_owned(),
+            ));
+        }
+        if self
+            .compile_inputs
+            .values()
+            .flatten()
+            .any(|path| !self.inputs.contains(&InputPattern::Path(path.clone())))
+        {
+            return Err((
+                "compile_inputs",
+                "must name path patterns in inputs".to_owned(),
+            ));
+        }
         if self.outputs.is_empty() {
             return Err(("outputs", "names no directory".to_owned()));
         }

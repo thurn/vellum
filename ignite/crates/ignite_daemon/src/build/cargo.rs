@@ -97,10 +97,18 @@ pub(super) fn expand(
     packages: &[String],
     graph: &CrateGraph,
 ) -> Result<Vec<InputPattern>> {
+    let scoped: BTreeSet<&str> = product
+        .compile_inputs
+        .values()
+        .flatten()
+        .map(String::as_str)
+        .collect();
     let mut patterns = Vec::new();
     for pattern in &product.inputs {
         if *pattern != InputPattern::CrateClosure {
-            patterns.push(pattern.clone());
+            if !matches!(pattern, InputPattern::Path(path) if scoped.contains(path.as_str())) {
+                patterns.push(pattern.clone());
+            }
             continue;
         }
         let names: Vec<String> = if packages.is_empty() {
@@ -120,6 +128,23 @@ pub(super) fn expand(
                  directory holds no workspace package"
                     .to_owned(),
             ));
+        }
+        if !product.compile_inputs.is_empty() {
+            let mut external = BTreeSet::new();
+            for name in &names {
+                let closure = inputs::closure(name, graph)
+                    .map_err(|error| Error::Invalid(error.to_string()))?;
+                for dependency in closure {
+                    external.extend(
+                        product
+                            .compile_inputs
+                            .get(&dependency)
+                            .into_iter()
+                            .flatten(),
+                    );
+                }
+            }
+            patterns.extend(external.into_iter().cloned().map(InputPattern::Path));
         }
         patterns.extend(names.into_iter().map(InputPattern::Crate));
     }

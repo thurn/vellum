@@ -512,6 +512,29 @@ def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
         assert omitted not in card_text_inputs
 
 
+def test_rust_tests_scope_external_compile_inputs_and_keep_runtime_decks() -> None:
+    manifest = tomllib.loads((REPO / "ignite" / "checks" / "rust.toml").read_text())
+    product = manifest["product"]["rust-tests"]
+    family = manifest["family"]["rust"]
+    assert product["compile_inputs"] == {
+        "vellum_card_records": ["data/deck-printings.csv"],
+        "vellum_messages": ["data/words/en-US/*.ftl"],
+        "vellum_protocol": ["data/ui-conventions.json"],
+        "vellum_session": ["data/save-breaks.json"],
+        "vellum_words": ["data/words/en-US/*.ftl"],
+    }
+    assert all(
+        path in product["inputs"]
+        for paths in product["compile_inputs"].values()
+        for path in paths
+    )
+    assert family["listing_uses_compile_inputs"]
+    for package in ("vellum_cards", "vellum_cli"):
+        assert "docs/sample-decks/**" in family["package_inputs"][package]
+    for path in ("docs/sample-decks/legacy-jeskai-control.txt", "data/words/README.md"):
+        assert not any(pattern(glob).fullmatch(path) for glob in product["inputs"])
+
+
 def test_engine_clippy_tracks_embedded_data_and_skips_runtime_decks() -> None:
     """Clippy builds test targets that embed data. Both the product and family can
     reuse their results when only runtime data changes. Data that only some packages

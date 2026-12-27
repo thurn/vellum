@@ -1,5 +1,10 @@
 [
   {
+    "label": "Rust test builds hash external compile inputs only for packages that depend on them and reuse test listings across runtime fixture edits.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Clean staging replays reuse the ticket gate and release trains validate the combined builds before promotion.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

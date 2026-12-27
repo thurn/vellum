@@ -245,6 +245,7 @@ fn product(build: &str, inputs: &[&str]) -> Product {
             .iter()
             .map(|i| InputPattern::from((*i).to_owned()))
             .collect(),
+        compile_inputs: std::collections::BTreeMap::new(),
         reuse_packages: false,
         outputs: vec!["target".to_owned()],
         used_outputs: Vec::new(),
