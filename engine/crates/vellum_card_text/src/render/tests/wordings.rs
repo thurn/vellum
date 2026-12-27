@@ -441,3 +441,94 @@ fn exiled_instead_after_damage_names_damaged_creature() {
         "intervening instruction must clear dealt damage flag: {after_intervening}"
     );
 }
+
+/// Creatures of either of two subtypes are said one at a time; one subtype stays plural.
+#[test]
+fn a_static_change_to_creatures_of_either_subtype_says_each() {
+    use crate::prelude::{Subtype, permanents};
+
+    static EITHER: LayerSpec = LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::AnyOf(&[
+                Filter::Subtype(Subtype::Wolf),
+                Filter::Subtype(Subtype::Werewolf),
+            ]),
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 1)],
+    };
+    static ONE: LayerSpec = LayerSpec {
+        affected: permanents(Filter::All(&[
+            Filter::Subtype(Subtype::Wolf),
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+        ])),
+        condition: None,
+        modifications: &[Modification::ModifyPt(1, 1)],
+    };
+    assert_eq!(
+        render_ability(&Ability::static_ability(&EITHER)),
+        "Each creature you control that's a Wolf or a Werewolf gets +1/+1."
+    );
+    assert!(!render_ability(&Ability::static_ability(&ONE)).starts_with("Each "));
+}
+
+/// Every player's hand together is a total; your own hand is not.
+#[test]
+fn a_count_of_every_hand_is_said_as_a_total() {
+    use crate::prelude::pt_are;
+
+    static ALL: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Hand,
+        players: &Players::EachPlayer,
+        filter: Filter::Any,
+    });
+    static YOURS: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Hand,
+        players: &Players::You,
+        filter: Filter::Any,
+    });
+    static OF_ALL: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: &[pt_are(&ALL, &ALL)],
+    };
+    static OF_YOURS: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: &[pt_are(&YOURS, &YOURS)],
+    };
+    let all = render_ability(&Ability::static_ability(&OF_ALL));
+    let total = "the total number of cards in all players' hands";
+    assert!(all.contains(total), "{all}");
+    let yours = render_ability(&Ability::static_ability(&OF_YOURS));
+    assert!(!yours.contains("total"), "{yours}");
+}
+
+/// A condition on the cards just milled asks whether such a card "was milled this way".
+#[test]
+fn a_condition_on_the_cards_milled_says_one_was_milled() {
+    use crate::prelude::{if_then, mill, sequence, you};
+
+    static MILL: Effect = sequence(&[
+        mill(you(), 1),
+        if_then(
+            crate::Condition::Compare(
+                Amount::Count(&Objects::Matching(
+                    &Objects::Those,
+                    Filter::Types(Types::CREATURE),
+                )),
+                crate::Comparison::AtLeast,
+                Amount::Fixed(1),
+            ),
+            &sacrifice(this()),
+        ),
+    ]);
+    let text = render_ability(&Ability::spell().effect(&MILL));
+    assert!(
+        text.contains("a creature card was milled this way"),
+        "{text}"
+    );
+}

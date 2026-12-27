@@ -25,6 +25,11 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/control_changes.rs`. No lint covers
   `Objects::This`, because Soul Ransom uses it for "this Aura's controller
   sacrifices it".
+- Aberrant Researcher did not transform when it milled several cards and only
+  some were instants or sorceries, as under The Water Crystal. The definition
+  asked whether every milled card matched (`Condition::Is`), where the card asks
+  whether one did. It now counts the matching cards. Guard: the card's Water
+  Crystal scenario.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

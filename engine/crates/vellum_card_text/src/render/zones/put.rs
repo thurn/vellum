@@ -522,7 +522,7 @@ impl Ctx {
         let text = self.put_onto(put);
         // A host that can only be this permanent is named: "attached to this creature".
         let host = match *host {
-            Filter::OneOf(&Objects::This) => self.objects(Objects::This),
+            Filter::OneOf(&objects @ (Objects::This | Objects::Target(_))) => self.objects(objects),
             _ => self
                 .noun(*host, Kind::Permanent)
                 .indefinite(Kind::Permanent),

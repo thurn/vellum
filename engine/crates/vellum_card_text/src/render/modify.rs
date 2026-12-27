@@ -138,6 +138,24 @@ impl Ctx {
         })
     }
 
+    /// "Each creature you control that's a Wolf or a Werewolf": creatures with either of
+    /// several subtypes are said one at a time, so that a creature with both is counted once.
+    pub(in crate::render) fn each_of_either_subtype(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(all),
+        } = objects
+        else {
+            return None;
+        };
+        let either = all.contains(&Filter::Types(crate::Types::CREATURE))
+            && all.iter().any(|part| {
+                matches!(part, Filter::AnyOf(any) if any.len() >= 2
+                    && any.iter().all(|each| matches!(each, Filter::SubtypeWord(_))))
+            });
+        either.then(|| format!("each {}", self.one_of_counted(objects)))
+    }
+
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
@@ -200,7 +218,8 @@ impl Ctx {
         }
         let in_block = self
             .each_in_block(objects)
-            .or_else(|| self.each_with_any_keyword(objects));
+            .or_else(|| self.each_with_any_keyword(objects))
+            .or_else(|| self.each_of_either_subtype(objects));
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.

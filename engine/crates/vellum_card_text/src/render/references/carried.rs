@@ -6,6 +6,7 @@ use super::super::filters::Kind;
 use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{Reference, ReferenceNoun};
 
 impl Ctx {
     /// "That artifact or creature": what the triggering spell targets
@@ -65,6 +66,15 @@ impl Ctx {
             }
             None if self.carries_attackers() => "those creatures",
             None if self.carries_dealers() || self.carries_opposing() => "those creatures",
+            // "Those cards", where the card says so of what it exiled.
+            None if self.carried_exiled
+                && self.wording.is_some_and(|wording| {
+                    let those = Reference::That(ReferenceNoun::Card);
+                    wording.references().iter().any(|&(_, word)| word == those)
+                }) =>
+            {
+                "those cards"
+            }
             None if self.carried_exiled => "the exiled cards",
             None if self.carried_milled => "those creatures",
             // "Exile this creature. Return it", "Target creature gets +2/+2. Sacrifice it".

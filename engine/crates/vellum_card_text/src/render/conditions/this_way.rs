@@ -27,6 +27,14 @@ impl Ctx {
                 let card = self.noun(filter, kind).indefinite(kind);
                 Some(format!("{card} is milled this way"))
             }
+            // "If an instant or sorcery card was milled this way", of the cards just milled.
+            (Amount::Count(&Objects::Matching(&Objects::Those, filter)), Amount::Fixed(1))
+                if self.done_this_way == Some("milled") =>
+            {
+                let kind = Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                Some(format!("{card} was milled this way"))
+            }
             (Amount::OTHER_SPELLS_CAST, Amount::Fixed(1)) => {
                 Some("you've cast another spell this turn".to_owned())
             }

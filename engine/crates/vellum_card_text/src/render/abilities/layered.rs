@@ -29,6 +29,8 @@ impl Ctx {
             && word.read(&self.words).card_type() == crate::Types::LAND
         {
             ("each land".to_owned(), false)
+        } else if let Some(each) = self.each_of_either_subtype(layer.affected) {
+            (each, false)
         } else if let Objects::All {
             zone: Zone::Battlefield,
             filter,

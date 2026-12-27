@@ -635,6 +635,14 @@ impl Ctx {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")
             }
+            // Every hand at once is said as a total.
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players,
+                filter: Filter::Any,
+            }) if **players == Players::EachPlayer => {
+                "the total number of cards in all players' hands".to_owned()
+            }
             Amount::Count(objects) => format!("the number of {}", self.tallied(*objects)),
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
