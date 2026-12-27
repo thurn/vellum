@@ -11,13 +11,13 @@ use vellum_card_names::names::{
     FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG, GRIZZLY_BEARS, HILL_GIANT,
     HOOKBLADE_VETERAN, INDUCED_AMNESIA, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT,
     LEONIN_SCIMITAR, LIFE_AND_LIMB, LIGHTNING_BOLT, LONGHORN_SHARPSHOOTER,
-    MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE, MONASTERY_RAID, MOUNTAIN,
-    NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER, OTAWARA_SOARING_CITY,
-    PATH_OF_PERIL, PLAINS, PROCESSOR_ASSAULT, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
-    SKEWER_THE_CRITICS, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP,
-    STOKE_THE_FLAMES, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH,
-    TRIPLICATE_SPIRITS, ULAMOGS_DESPOILER, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
-    WASTESCAPE_BATTLEMAGE, WATCHWOLF,
+    MALCOLM_ALLURING_SCOUNDREL, MARDU_SKULLHUNTER, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE,
+    MONASTERY_RAID, MOUNTAIN, NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER,
+    OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS, PROCESSOR_ASSAULT, RELIQUARY_TOWER, ROD_OF_RUIN,
+    ROLLING_THUNDER, SKEWER_THE_CRITICS, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
+    SPIDER_MAN_WEB_SLINGER, STOCK_UP, STOKE_THE_FLAMES, STRIP_MINE, SWAMP, THORNVAULT_FORAGER,
+    THROUGH_THE_BREACH, TRIPLICATE_SPIRITS, ULAMOGS_DESPOILER, UNDERWORLD_BREACH,
+    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE, WATCHWOLF,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -142,6 +142,10 @@ const fn assassin_connects(player: Seat) -> [Action; 2] {
 }
 
 const YOU_CONNECT: &[Action] = &assassin_connects(P0);
+const THEY_CAST_FOR_RAID: &[Action] = &{
+    let [attack, main] = assassin_connects(P1);
+    [attack, main, Action::cast(P1, MARDU_SKULLHUNTER)]
+};
 const THEY_CAST_FOR_FREERUNNING: &[Action] = &{
     let [attack, main] = assassin_connects(P1);
     [attack, main, cast_with_option(P1, EAGLE_VISION)]
@@ -391,6 +395,16 @@ pub(super) const COSTS: &[Scenario] = &[
     freerunning("freerunning-stack-opponent", P1, P0, &[ISLAND, ISLAND])
         .actions(THEY_CAST_FOR_FREERUNNING),
     after_the_assassin("raid-bounce", &[DEADEYE_RIG_HAULER], &[ISLAND; 4]),
+    // The defender can respond to the raid trigger, then chooses a card from their own hand.
+    Scenario::new("raid-discard")
+        .at(3, P1, TurnStep::PrecombatMain)
+        .hand(P1, &[MARDU_SKULLHUNTER])
+        .battlefield(P1, &[HOOKBLADE_VETERAN, SWAMP, SWAMP])
+        .hand(P0, &[FOREST, GRIZZLY_BEARS, BRAINSTORM])
+        .battlefield(P0, &[ISLAND])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(THEY_CAST_FOR_RAID),
     // The opponent lost life to the first spell, so the second can be cast for its spectacle cost
     // or its mana cost.
     Scenario::new("spectacle-chooser")
