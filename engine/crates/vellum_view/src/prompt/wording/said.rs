@@ -653,6 +653,10 @@ impl Holes<'_> {
             Purpose::ExileCost if self.does == Does::Emerge => {
                 Said::picks(Msg::prompt_any_number_exile(what.unwrap_or_default()))
             }
+            // Champion's, asked first and folded into the pick, as exploit's sacrifice is.
+            Purpose::ExileCost if part == Part::Whether => {
+                Said::picks(Msg::prompt_exile_cost_whether(what.unwrap_or_default())).declining()
+            }
             // Frog says "Choose 3" over "Exile three cards."; one card is composed on that.
             Purpose::ExileCost if matches!(zone, Some(Zone::Graveyard)) => Said {
                 subtitle: if most <= 1 {

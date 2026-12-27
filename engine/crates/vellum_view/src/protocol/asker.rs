@@ -153,6 +153,22 @@ pub(super) fn any_number_what<L: Layout>(
     vellum_card_text::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
 }
 
+/// What champion's question names, "a Goblin or Shaman". It pays no cost, so no cost being paid
+/// says it.
+pub(super) fn championed_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
+) -> Option<String> {
+    let entry = resolving.filter(|_| d.prompt.purpose == Purpose::ExileCost)?;
+    let quality = entry.ability_in(t)?.championed()?;
+    Some(vellum_card_text::render_beheld(
+        quality,
+        &obs.shown().entry_words(entry),
+    ))
+}
+
 /// The face whose ability on top of the stack is choosing its targets; `None` for a spell. The
 /// prompt's words call an ability's own source by it, as "this creature".
 pub(crate) fn targeting_face<'t, L: Layout>(

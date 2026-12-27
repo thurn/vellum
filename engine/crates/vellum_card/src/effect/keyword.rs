@@ -250,6 +250,9 @@ pub enum KeywordEffect {
     /// [CR 702.95a]: https://yawgatog.com/resources/magic-rules/#R70295a
     /// [CR 702.95c]: https://yawgatog.com/resources/magic-rules/#R70295c
     Pair { with: Objects },
+    /// "Sacrifice this permanent unless you exile another [filter] you control" (champion, see
+    /// CR 702.72a), which links the card to it. The choice is no target ([`crate::Ability::champion`]).
+    Champion { filter: &'static Filter },
     /// "[Player] blights [count]" ([CR 701.68a]): "To “blight N” means to put N -1/-1 counters
     /// on a creature you control." The player chooses one creature they control as the
     /// instruction resolves, which is no target, and puts every counter on it; it need not
@@ -476,6 +479,7 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::CollectEvidenceX(_)
@@ -645,7 +649,7 @@ impl KeywordEffect {
                 filter: Some(spells),
                 ..Operands::NONE
             },
-            KeywordEffect::Behold { filter } => Operands {
+            KeywordEffect::Behold { filter } | KeywordEffect::Champion { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
             },
@@ -708,6 +712,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis
@@ -776,6 +781,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Champion { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis

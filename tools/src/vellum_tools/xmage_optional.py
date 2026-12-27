@@ -110,6 +110,10 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
             # A class of its own (Tajuru Paragon) takes up to one of the revealed cards
             # from the choice queue, with no yes or no first.
             return (False, "setChoice")
+        if any(i["kind"] == "Champion" for i in instructions):
+            # "Sacrifice it unless you exile another Goblin you control": XMage asks whether to
+            # pay (`SacrificeSourceUnlessPaysEffect`), then takes the permanent as a cost.
+            return (True, "setChoice")
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose

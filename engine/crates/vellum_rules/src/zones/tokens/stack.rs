@@ -27,7 +27,7 @@ const fn holds_of_each(rule: &RuleChange) -> bool {
 /// Always `false` in `Small`, and in a `Large` game whose table has token stacks switched off
 /// ([`GameTable::without_batches`]). Otherwise, in `Large`, plain, keyword, activated, triggered,
 /// and self-only static (`Objects::This`) tokens stack, and so do those that can't block. Tokens
-/// with non-self layer static abilities, replacement effects, other rule changes, or
+/// with non-self layer static abilities, champion, replacement effects, other rule changes, or
 /// `Capability::ChoosesAsEnters` (such as Auras) allocate individual slots.
 #[allow(
     clippy::disallowed_methods,
@@ -70,6 +70,8 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
             || a.replacement().is_some()
             || a.rule().is_some_and(|rule| !holds_of_each(rule))
             || a.kind() == AbilityKind::ManaChange
+            // Each token exiles a card of its own, or is sacrificed alone.
+            || a.is_champion()
             // Each token has its own notes.
             || (notes && (a.notes_creature_type() || a.notes_life()))
     };

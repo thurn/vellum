@@ -50,6 +50,7 @@ mod choices;
 mod choosable;
 pub use choosable::render_choosable;
 mod card_grants;
+mod champion;
 mod chosen;
 mod chosen_put;
 mod clauses;

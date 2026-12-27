@@ -35,7 +35,7 @@ pub use throw::Throw;
 pub use yes_no::YesNo;
 
 use vellum_protocol::prompt::{
-    ButtonId, ButtonKind, Marked, PromptButton, PromptView, Purpose, ShapeBody,
+    ButtonId, ButtonKind, Marked, PartName, PromptButton, PromptView, Purpose, ShapeBody,
 };
 use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::{Arrow, Mark, OwnStep, OwnTimings, StepTiming, Subject, Verb};
@@ -205,6 +205,8 @@ pub fn offered_pile(prompt: &PromptView) -> Option<(Side, ZoneName)> {
 #[must_use]
 pub fn picks_in_graveyard(prompt: &PromptView) -> bool {
     prompt.is(Purpose::ExileCost)
+        // Champion's question is about permanents alone.
+        && prompt.part == PartName::Pick
         && !prompt.about.is_empty()
         && matches!(&prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty())
         && (prompt.from).is_some_and(|lies| lies.zone == ZoneName::Battlefield)

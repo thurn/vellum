@@ -50,13 +50,14 @@ impl Ctx {
 }
 
 /// Whether the line of this ability says the ability the face lists after it too: partner
-/// with's line says its enters trigger ([`crate::phrases::partner_with_trigger`]), and
-/// soulbond's says [`Ability::soulbond_other`].
+/// with's line says its enters trigger ([`crate::phrases::partner_with_trigger`]),
+/// soulbond's says [`Ability::soulbond_other`], and champion's says [`Ability::champion_return`].
 pub(crate) fn says_the_next(ability: &Ability) -> bool {
     matches!(
         ability.commander_keyword_of(),
         Some(CommanderKeyword::PartnerWith(_))
     ) || ability.is_soulbond()
+        || ability.is_champion()
 }
 
 /// The name partner with's reminder text calls the other card by: its first word, as "Rory"

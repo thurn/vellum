@@ -171,6 +171,7 @@ impl Ctx {
                 };
                 vec![format!("you may pair {this} with {with}")]
             }
+            KeywordEffect::Champion { filter } => vec![self.champion_choice(*filter)],
             KeywordEffect::BecomeRenowned(objects) => vec![self.becomes_state(objects, "renowned")],
             KeywordEffect::BecomeSaddled(objects) => {
                 vec![self.becomes_state(objects, "saddled until end of turn")]
