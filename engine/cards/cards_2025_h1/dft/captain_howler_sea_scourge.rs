@@ -52,33 +52,60 @@ pub mod scenarios {
 
     /// Two cards discarded together trigger it once for +4/+0, and the creature it targeted
     /// draws a card for the combat damage.
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("discarding two cards at once gives +4/+0 and a card for combat damage")
-                .interaction(&[Card::FaithlessLooting])
-                .battlefield(P0, &[HOWLER, BEAR, Card::Mountain])
-                .hand(P0, &[Card::FaithlessLooting, Card::Island, Card::Swamp])
-                .library(
-                    P0,
-                    &[Card::Plains, Card::Plains, Card::Forest, Card::Plains],
-                )
-                .actions(&[
-                    ME.casts(Card::FaithlessLooting),
-                    Resolve,
-                    ME.picks(Card::Island),
-                    ME.picks(Card::Swamp),
-                    ME.targets(BEAR),
-                    stack(1),
-                    Resolve,
-                    ME.pt(BEAR, 6, 2),
-                    ME.has_cards(Zone::Hand, 2),
-                    advance_to(1, TurnStep::BeginningOfCombat),
-                    ME.passes(),
-                    ME.attacks_with(BEAR),
-                    ME.done_attacking(),
-                    advance_to(1, TurnStep::PostcombatMain),
-                    THEM.life(14),
-                    ME.has_cards(Zone::Hand, 3),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("discarding two cards at once gives +4/+0 and a card for combat damage")
+            .interaction(&[Card::FaithlessLooting])
+            .battlefield(P0, &[HOWLER, BEAR, Card::Mountain])
+            .hand(P0, &[Card::FaithlessLooting, Card::Island, Card::Swamp])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Forest, Card::Plains],
+            )
+            .actions(&[
+                ME.casts(Card::FaithlessLooting),
+                Resolve,
+                ME.picks(Card::Island),
+                ME.picks(Card::Swamp),
+                ME.targets(BEAR),
+                stack(1),
+                Resolve,
+                ME.pt(BEAR, 6, 2),
+                ME.has_cards(Zone::Hand, 2),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEAR),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(14),
+                ME.has_cards(Zone::Hand, 3),
+            ]),
+        // "This turn": the opponent's creature draws nothing when it deals combat damage
+        // on their turn.
+        Scenario::new("Captain Howler stops watching the creature at the end of the turn")
+            .interaction(&[Card::FaithlessLooting, Card::HillGiant])
+            .at(1, P0, TurnStep::PostcombatMain)
+            .battlefield(P0, &[HOWLER, Card::Mountain])
+            .battlefield(P1, &[Card::HillGiant])
+            .hand(P0, &[Card::FaithlessLooting, Card::Island, Card::Swamp])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Forest, Card::Plains],
+            )
+            .actions(&[
+                ME.casts(Card::FaithlessLooting),
+                Resolve,
+                ME.picks(Card::Island),
+                ME.picks(Card::Swamp),
+                ME.targets(Card::HillGiant),
+                stack(1),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                THEM.attacks_with(Card::HillGiant),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
+                advance_to(2, TurnStep::PostcombatMain),
+                ME.life(17),
+                ME.has_cards(Zone::Hand, 2),
+            ]),
+    ];
 }

@@ -34,6 +34,12 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         if let Some(ban) = blocking_ban_mode(ability) {
             blocking_ban_openings(def, place, ability, index, ban, out);
         }
+        if matches!(place, Place::Battlefield(_))
+            && ability.kind() == AbilityKind::Activated
+            && bans_a_target_from_attacking(ability)
+        {
+            attack_ban_openings(def, place, ability, index, out);
+        }
         if matches!(place, Place::Battlefield(_)) && makes_unblockable(ability) {
             out.extend(attack_unblockable(def, place, ability, index));
         }
@@ -162,6 +168,41 @@ fn blocking_ban_openings(
         opening.aim(P0, blocker);
         opening.permanent(P0, props::GREEN_CREATURE.card);
         attack(&mut opening);
+        out.push(opening);
+    }
+}
+
+/// Whether the ability says that its target can't attack.
+fn bans_a_target_from_attacking(ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| {
+        matches!(e, Effect::ChangeRule { rule, .. }
+            if rule.when == When::Never && matches!(rule.what, Governed::Attack(Objects::Target(_))))
+    }))
+}
+
+/// "Target creature can't attack this turn", used on the opponent's turn on their one creature:
+/// they are not asked to attack.
+fn attack_ban_openings(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+    out: &mut Vec<Opening>,
+) {
+    for mut opening in resolving(def, place, ability, index) {
+        opening.label = format!("{} on the attacker's turn", opening.label);
+        // Player 0 waits for the opponent's turn before using the ability.
+        let used = opening.stimuli.split_off(0);
+        opening.stimuli.extend([
+            Stimulus::PassUntil(LAST_TURN, TurnStep::PrecombatMain),
+            Stimulus::PassPriorityTo(P0),
+        ]);
+        opening.stimuli.extend(used);
+        opening.aim(P0, props::FLIER.card);
+        opening.stimuli.extend([
+            Stimulus::PassUntil(LAST_TURN, TurnStep::EndOfCombat),
+            Stimulus::Keep,
+        ]);
         out.push(opening);
     }
 }

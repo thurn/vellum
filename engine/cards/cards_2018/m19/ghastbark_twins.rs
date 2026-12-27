@@ -47,5 +47,30 @@ pub mod scenarios {
                 advance_to(1, TurnStep::CombatDamage),
                 THEM.life(18),
             ]),
+        // The Twins' extra block is theirs alone: the Lions beside them block once.
+        Scenario::new("another creature beside Ghastbark Twins blocks only one attacker")
+            .interaction(&[Card::SavannahLions])
+            .battlefield(
+                P0,
+                &[Prop::Vanilla, Prop::GreenCreature, Card::GrizzlyBears],
+            )
+            .battlefield(P1, &[Card::GhastbarkTwins, Card::SavannahLions])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                ME.attacks_with(Prop::GreenCreature),
+                ME.attacks_with(Card::GrizzlyBears),
+                THEM.chooses(DecisionKind::Blocker, Card::SavannahLions),
+                THEM.chooses(DecisionKind::BlockTarget, Prop::Vanilla),
+                THEM.chooses(DecisionKind::Blocker, Card::GhastbarkTwins),
+                THEM.chooses(DecisionKind::BlockTarget, Prop::GreenCreature),
+                THEM.chooses(DecisionKind::Blocker, Card::GhastbarkTwins),
+                THEM.chooses(DecisionKind::BlockTarget, Card::GrizzlyBears),
+                THEM.chooses(DecisionKind::DamageDivision, Prop::GreenCreature),
+                THEM.chooses(DecisionKind::DamageDivision, Card::GrizzlyBears),
+                advance_to(1, TurnStep::CombatDamage),
+                THEM.life(20),
+            ]),
     ];
 }

@@ -3,7 +3,8 @@
 //! that are the same only on one card.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CastingOption, Effect, Face, Node, Objects, Players, ZoneSet,
+    Ability, AbilityKind, Amount, CastingOption, Condition, Effect, Face, Filter, Node, Objects,
+    Players, Subject, TriggerEvent, ZoneSet,
 };
 
 use super::Kind;
@@ -17,12 +18,31 @@ pub(super) fn same_play(
     name: &str,
     face: Option<&Face>,
 ) -> bool {
+    if names_itself_either_way(ability, changed) {
+        return true;
+    }
     match kind {
         Kind::FreeCast => ability.is_miracle() && name == "free: true",
         Kind::TriggerFrequency => limited_batch(ability, changed),
         Kind::CopyTargets => face.is_some_and(|face| copies_itself(ability) && !ever_targets(face)),
         _ => false,
     }
+}
+
+/// "When this creature dies, if it was a creature": the condition about the triggering permanent
+/// changed to one about the source. Both are the one departed permanent, and each is read as it
+/// last existed on the battlefield (see CR 608.2h).
+fn names_itself_either_way(ability: &Ability, changed: &Ability) -> bool {
+    let dies = ability
+        .trigger()
+        .is_some_and(|t| t.event == TriggerEvent::Dies && matches!(t.subject, Subject::This));
+    dies && matches!(
+        (ability.condition(), changed.condition()),
+        (
+            Some(Condition::Is(Objects::TriggeredOn, Filter::Types(was))),
+            Some(Condition::Is(Objects::This, Filter::Types(is))),
+        ) if was == is
+    )
 }
 
 /// "Whenever one or more creatures die, [effect]. This ability triggers only once each turn."

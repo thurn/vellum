@@ -81,6 +81,22 @@ const SACRIFICES: &[Scenario] = &[
             ME.controls(LIONS, 1),
             THEM.controls(OTHER_BEARS, 0),
         ]),
+    // X is 2 and there are two targets, so each takes 1, which the Bears survive.
+    Scenario::new("Nahiri's Sacrifice divides its damage between two creatures")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, BEARS])
+        .interaction(&[OTHER_BEARS, BIRDS])
+        .battlefield(P1, &[OTHER_BEARS, BIRDS])
+        .hand(P0, &[SACRIFICE])
+        .actions(&[
+            ME.casts(SACRIFICE),
+            ME.target_count(2),
+            ME.targets(OTHER_BEARS),
+            ME.targets(BIRDS),
+            Resolve,
+            THEM.controls(OTHER_BEARS, 1),
+            THEM.controls(BIRDS, 0),
+        ]),
     // The only creature makes the {R}, is tapped while the Tower's other ability makes {C}, and is
     // then sacrificed: it may be tapped for mana, and may not be sacrificed for it.
     Scenario::new("The creature sacrificed for Nahiri's Sacrifice may make its mana first")
@@ -91,6 +107,7 @@ const SACRIFICES: &[Scenario] = &[
         .hand(P0, &[SACRIFICE])
         .actions(&[
             ME.casts(SACRIFICE),
+            ME.target_count(1),
             ME.targets(OTHER_BEARS),
             ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
             Resolve,
