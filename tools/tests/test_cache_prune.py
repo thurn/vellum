@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from vellum_tools import cache_prune, paths, system
+from vellum_tools import cache_prune, oracle_runner, paths, system
 from vellum_tools.client import phone_build
 
 DAY = 86400
@@ -373,3 +373,100 @@ def test_prune_retains_newest_verified_phase_baseline_until_age_or_pressure(
 
     cache_prune.require_free_space(tmp_path, minimum_gb=20)
     assert not locked_meta.exists() and not locked_bin.exists()
+
+
+def _make_cds(cds_dir: Path, engine: str, digit: str, age_days: float) -> Path:
+    path = cds_dir / f"{engine}-{digit * 64}.jsa"
+    return make(path, 1000, age_days)
+
+
+def test_hourly_prune_limits_oracle_cds_archives_per_engine_and_leaves_unrelated_files(
+    tmp_path: Path,
+) -> None:
+    oracles_dir = tmp_path / "oracles"
+    cds_dir = oracles_dir / "cds"
+    forge = [_make_cds(cds_dir, "forge", f"{i:x}", i + 1) for i in range(6)]
+    xmage = [_make_cds(cds_dir, "xmage", f"{i:x}", i + 10) for i in range(6)]
+    oracle_m2 = make(oracles_dir / "m2" / "artifact.jar", 1000, 30)
+    unrelated = [
+        make(cds_dir / f"other-{'a' * 64}.jsa", 1000, 30),
+        make(cds_dir / "forge-abc.jsa", 1000, 30),
+        make(cds_dir / f"forge-{'A' * 64}.jsa", 1000, 30),
+        make(cds_dir / f"forge-{'b' * 64}.jsa.tmp", 1000, 30),
+        make(cds_dir / "nested" / f"forge-{'c' * 64}.jsa", 1000, 30),
+    ]
+    dir_entry = cds_dir / f"forge-{'d' * 64}.jsa"
+    dir_entry.mkdir()
+
+    dry = cache_prune.prune(tmp_path, 10**9, now=NOW, dry_run=True)
+    assert {e.path for e in dry} == {forge[4], forge[5], xmage[4], xmage[5]}
+    assert all(path.exists() for path in (*forge, *xmage))
+
+    removed = cache_prune.prune_hourly(tmp_path, now=NOW)
+    assert removed is not None
+    assert {e.path for e in removed} == {forge[4], forge[5], xmage[4], xmage[5]}
+    assert all(path.exists() for path in (*forge[:4], *xmage[:4]))
+    assert all(not path.exists() for path in (forge[4], forge[5], xmage[4], xmage[5]))
+    assert oracle_m2.exists() and dir_entry.is_dir()
+    assert all(path.exists() for path in unrelated)
+
+    # A removed archive can be recreated through the runner's CDS flags.
+    regenerated = oracle_runner.cds_archive(oracles_dir, "forge", "4" * 64)
+    assert regenerated == forge[4] and not regenerated.exists()
+    assert oracle_runner.cds_flags(regenerated) == (
+        "-XX:+AutoCreateSharedArchive",
+        f"-XX:SharedArchiveFile={regenerated}",
+    )
+    assert regenerated.parent.is_dir()
+
+
+def test_oracle_cds_prune_never_follows_symlinks(tmp_path: Path) -> None:
+    target_dir = tmp_path / "outside"
+    target_file = make(target_dir / "keep.jsa", 1000, 30)
+
+    oracles_dir = tmp_path / "oracles"
+    cds_dir = oracles_dir / "cds"
+    archives = [_make_cds(cds_dir, "forge", f"{i:x}", i + 1) for i in range(5)]
+    link_file = cds_dir / f"forge-{'f' * 64}.jsa"
+    link_file.symlink_to(target_file)
+
+    removed = cache_prune.prune_oracle_cds(tmp_path)
+    assert [e.path for e in removed] == [archives[4]]
+    assert link_file.is_symlink() and target_file.exists()
+
+    # A symlinked `cds` directory is skipped without touching its target.
+    linked_root = tmp_path / "linked-cds"
+    (linked_root / "oracles").mkdir(parents=True)
+    real_cds = linked_root / "real-cds"
+    real_archives = [_make_cds(real_cds, "xmage", f"{i:x}", i + 1) for i in range(6)]
+    (linked_root / "oracles" / "cds").symlink_to(real_cds, target_is_directory=True)
+    assert cache_prune.prune_oracle_cds(linked_root) == []
+    assert all(path.exists() for path in real_archives)
+
+    # A symlinked `oracles.lock` is skipped without following it.
+    lock_root = tmp_path / "linked-lock"
+    lock_cds = lock_root / "oracles" / "cds"
+    lock_archives = [_make_cds(lock_cds, "forge", f"{i:x}", i + 1) for i in range(6)]
+    real_lock = make(target_dir / "real.lock", 0, 1)
+    (lock_root / "oracles" / "oracles.lock").symlink_to(real_lock)
+    assert cache_prune.prune_oracle_cds(lock_root) == []
+    assert all(path.exists() for path in lock_archives)
+
+
+def test_oracle_cds_prune_skips_when_oracle_lock_is_held(tmp_path: Path) -> None:
+    oracles_dir = tmp_path / "oracles"
+    cds_dir = oracles_dir / "cds"
+    archives = [_make_cds(cds_dir, "forge", f"{i:x}", i + 1) for i in range(6)]
+    lock = oracles_dir / "oracles.lock"
+
+    with system.file_lock(lock):
+        assert cache_prune.in_use(archives[5])
+        assert cache_prune.prune_oracle_cds(tmp_path, dry_run=True) == []
+        assert cache_prune.prune_hourly(tmp_path, now=NOW) == []
+        assert all(path.exists() for path in archives)
+
+    assert not cache_prune.in_use(archives[5])
+    removed = cache_prune.prune_oracle_cds(tmp_path)
+    assert {e.path for e in removed} == {archives[4], archives[5]}
+    assert all(path.exists() for path in archives[:4])
+    assert all(not path.exists() for path in archives[4:])

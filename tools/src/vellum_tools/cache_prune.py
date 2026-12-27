@@ -40,6 +40,8 @@ HASHED: re.Pattern[str] = re.compile(
 BUILD_DIR: re.Pattern[str] = re.compile(r"^build-[0-9a-f]{16}$")
 BASELINE_KEY: re.Pattern[str] = re.compile(r"^[0-9a-f]{64}$")
 BASELINE_ENTRY: re.Pattern[str] = re.compile(r"^entry-([0-9a-f]{64})\.(json|bin)$")
+CDS_ARCHIVE: re.Pattern[str] = re.compile(r"^(forge|xmage)-([0-9a-f]{64})\.jsa$")
+CDS_KEEP_PER_ENGINE = 4
 PUBLISH_SHA: re.Pattern[str] = re.compile(r"[0-9a-f]{12}")
 CARGO_TAG = "CACHEDIR.TAG"
 CARGO_PROFILES = ("debug", "release", "search")
@@ -102,13 +104,20 @@ def lock_is_held(lock: Path) -> bool:
 
 
 def in_use(path: Path) -> bool:
-    """Whether a build or baseline cache entry at `path` holds an active lock."""
+    """Whether a build, baseline, or oracle CDS cache entry at `path` holds an active lock."""
     if BUILD_DIR.match(path.name):
         locks = [path.with_name(path.name + ".lock"), *path.glob("*/build.lock")]
         return any(lock.exists() and lock_is_held(lock) for lock in locks)
     if path.parent.name == "baselines" and path.parent.parent.name == "phase":
         lock = path.with_suffix(".lock")
         return lock.exists() and lock_is_held(lock)
+    if (
+        path.parent.name == "cds"
+        and path.parent.parent.name == "oracles"
+        and CDS_ARCHIVE.fullmatch(path.name)
+    ):
+        lock = path.parent.parent / "oracles.lock"
+        return not lock.is_symlink() and lock.exists() and lock_is_held(lock)
     return False
 
 
@@ -287,6 +296,90 @@ def limit_bytes() -> int:
     return int(float(os.environ.get(LIMIT_ENV) or DEFAULT_LIMIT_GB) * 1e9)
 
 
+def _oracle_cds_candidates(cds_dir: Path) -> dict[str, list[Entry]]:
+    """Matching regular archive files directly under `oracles/cds`, grouped by engine."""
+    grouped: dict[str, list[Entry]] = {}
+    try:
+        children = list(cds_dir.iterdir())
+    except OSError:
+        return {}
+    for child in children:
+        matched = CDS_ARCHIVE.fullmatch(child.name)
+        if not matched:
+            continue
+        try:
+            info = child.lstat()
+        except OSError:
+            continue
+        if not stat.S_ISREG(info.st_mode):
+            continue
+        size = getattr(info, "st_blocks", 0) * 512 or info.st_size
+        grouped.setdefault(matched.group(1), []).append(
+            Entry(child, info.st_mtime, size, False)
+        )
+    return grouped
+
+
+def prune_oracle_cds(
+    root: Path,
+    *,
+    keep: int = CDS_KEEP_PER_ENGINE,
+    dry_run: bool = False,
+) -> list[Entry]:
+    """Remove old generated Forge and XMage class-data sharing archives directly under
+    `oracles/cds`, keeping the `keep` newest per engine. Coordinated with oracle runs via
+    `oracles/oracles.lock`, skipping immediately if busy, and never following symlinks."""
+    oracles_dir = root / "oracles"
+    cds_dir = oracles_dir / "cds"
+    lock = oracles_dir / "oracles.lock"
+    if (
+        oracles_dir.is_symlink()
+        or not oracles_dir.is_dir()
+        or cds_dir.is_symlink()
+        or not cds_dir.is_dir()
+        or lock.is_symlink()
+    ):
+        return []
+    initial = _oracle_cds_candidates(cds_dir)
+    if not any(len(group) > keep for group in initial.values()):
+        return []
+    try:
+        with ExitStack() as locks:
+            if dry_run:
+                if lock.exists() and lock_is_held(lock):
+                    return []
+            else:
+                locks.enter_context(system.file_lock(lock, timeout=0))
+            if (
+                oracles_dir.is_symlink()
+                or not oracles_dir.is_dir()
+                or cds_dir.is_symlink()
+                or not cds_dir.is_dir()
+            ):
+                return []
+            grouped = _oracle_cds_candidates(cds_dir)
+            removed: list[Entry] = []
+            for group in grouped.values():
+                ordered = sorted(
+                    group, key=lambda entry: (entry.modified, entry.path.name)
+                )
+                for entry in ordered[:-keep] if keep > 0 else ordered:
+                    if dry_run:
+                        removed.append(entry)
+                        continue
+                    try:
+                        info = entry.path.lstat()
+                        if not stat.S_ISREG(info.st_mode):
+                            continue
+                        entry.path.unlink()
+                    except OSError:
+                        continue
+                    removed.append(entry)
+            return removed
+    except (OSError, system.LockHeld):
+        return []
+
+
 def prune(
     root: Path,
     limit: int,
@@ -296,6 +389,7 @@ def prune(
 ) -> list[Entry]:
     """Removes entries older than `MAX_AGE_DAYS`, then the least recently modified hashed
     entries until `root` is within `limit` bytes or those entries are within `floor` bytes.
+    Also keeps only the newest generated oracle CDS archives per engine.
     Returns what it removed."""
     now = time.time() if now is None else now
     cutoff = now - MAX_AGE_DAYS * 86400
@@ -313,6 +407,7 @@ def prune(
         if not entry.age_only:
             disposable -= entry.size
         removed.append(entry)
+    removed.extend(prune_oracle_cds(root, dry_run=dry_run))
     return removed
 
 
