@@ -1,11 +1,13 @@
 //! The pick of an exiled card that an opponent owns, which Processor Assault's cost puts into that
-//! player's graveyard, answered by clicks alone in a tray of those cards.
+//! player's graveyard, and the yes or no and the picks of two cards as Ulamog's Despoiler enters,
+//! answered by clicks alone in a tray of those cards.
 
 use crate::play;
 
 use play::Play;
 use vellum_cards::names::{
-    COUNTERSPELL, GRIZZLY_BEARS, HILL_GIANT, MOUNTAIN, PLAINS, PROCESSOR_ASSAULT,
+    COUNTERSPELL, GRIZZLY_BEARS, HILL_GIANT, MOUNTAIN, PLAINS, PROCESSOR_ASSAULT, STOCK_UP,
+    ULAMOGS_DESPOILER,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
@@ -93,6 +95,63 @@ fn cancel_takes_back_the_cast_and_leaves_the_cards_in_exile() {
     exiled(&play, COUNTERSPELL);
     assert_eq!(
         play.named(PROCESSOR_ASSAULT, ZoneName::Hand, Side::YOU)
+            .len(),
+        1
+    );
+}
+
+/// The opponent owns one card in exile more than Ulamog's Despoiler takes.
+const ENTRY: Scenario = Scenario::new("process as it enters")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[ULAMOGS_DESPOILER])
+    .battlefield(P0, &[MOUNTAIN; 6])
+    .exile(P1, &[GRIZZLY_BEARS, COUNTERSPELL, STOCK_UP])
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+/// Casts the Despoiler and stands at the question before any card is picked.
+fn entering() -> Play {
+    let mut play = Play::scenario(&ENTRY);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    assert!(play.decision().prompt.is(Purpose::May), "{}", play.prompt());
+    play
+}
+
+#[test]
+fn a_permanent_that_enters_asks_first_and_then_for_exactly_two_cards() {
+    let mut play = entering();
+    assert!(play.prompt().contains("Take Action"), "{}", play.prompt());
+    assert!(play.prompt().contains("Decline"), "{}", play.prompt());
+    play.choose(|c| *c == Candidate::Yes);
+    assert_eq!(
+        crate::common::english(&play.decision().prompt.title),
+        "Put two cards your opponents own from exile into their owners’ graveyards."
+    );
+    let (bears, counterspell) = (exiled(&play, GRIZZLY_BEARS), exiled(&play, COUNTERSPELL));
+    let ready = |play: &Play| play.prompt().contains("confirm[Submit 2]*");
+    play.on(bears);
+    assert!(!ready(&play), "{}", play.prompt());
+    play.on(counterspell);
+    assert!(ready(&play), "{}", play.prompt());
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    let graveyard = |name| play.named(name, ZoneName::Graveyard, Side::OPPONENT).len();
+    assert_eq!((graveyard(GRIZZLY_BEARS), graveyard(COUNTERSPELL)), (1, 1));
+    exiled(&play, STOCK_UP);
+}
+
+/// The yes can be taken back until the cards move, and then declined.
+#[test]
+fn a_yes_can_be_taken_back_and_declined() {
+    let mut play = entering();
+    play.choose(|c| *c == Candidate::Yes);
+    play.view = play.game.undo().unwrap();
+    assert!(play.decision().prompt.is(Purpose::May));
+    play.choose(|c| *c == Candidate::No);
+    for card in [GRIZZLY_BEARS, COUNTERSPELL, STOCK_UP] {
+        exiled(&play, card);
+    }
+    assert_eq!(
+        play.named(ULAMOGS_DESPOILER, ZoneName::Battlefield, Side::YOU)
             .len(),
         1
     );

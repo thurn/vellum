@@ -4,8 +4,8 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, CardDef, Condition, CostKeyword, CostPart, CostedAbilities,
-    EquipRule, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject, Tally,
-    Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    EquipRule, Filter, Governed, Limit, Node, Objects, Players, Replacement, Span, StatValue,
+    Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod tallies;
@@ -117,6 +117,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     }
     let evidence = (ability.cost().parts().iter()).any(|part| part.evidence().is_some());
     found |= Capabilities::when(evidence, Capability::CollectsEvidence);
+    let processes = (ability.cost().parts().iter()).any(CostPart::processes)
+        || ability.replacement().is_some_and(Replacement::processes);
+    found |= Capabilities::when(processes, Capability::ProcessesExiled);
     if let Some(condition) = ability.layer().and_then(|layer| layer.condition.as_ref()) {
         condition.walk(&mut |node| {
             if matches!(

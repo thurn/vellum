@@ -12,6 +12,7 @@ pub(super) use counters::paid;
 pub use counters::{counter_payment, own_counters_paid};
 use counters::{removed_words, x_counter_payment};
 use exiles::evidence_words;
+pub(super) use exiles::processed;
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};

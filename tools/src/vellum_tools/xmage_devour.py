@@ -1,7 +1,9 @@
-"""XMage's answers to devour (CR 702.82a), amplify (CR 702.38a) and exploit (CR 702.110a)."""
+"""XMage's answers to devour (CR 702.82a), amplify (CR 702.38a), exploit (CR 702.110a) and the
+exiled cards that a permanent puts into their owners' graveyards."""
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
@@ -139,9 +141,56 @@ def entry_exile_answer(exporter: Exporter, who: str, action: Json) -> None:
     exporter.emit(f"addTarget({who}, {target});")
 
 
+def processes_as_it_enters(exporter: Exporter, action: Json, p: Position) -> bool:
+    """Whether `action` says yes or no to "As this creature enters, you may put two cards your
+    opponents own from exile into their owners' graveyards", of the spell that becomes the
+    permanent."""
+    if action.get("purpose", p.purpose) != "may" or not p.stack:
+        return False
+    text = exporter.faces.oracle.get(cast(str, p.stack[-1]["name"]), "")
+    return (
+        re.search(r"\bAs [^.]* enters, you may put [^.]* from exile into", text)
+        is not None
+    )
+
+
+def processed(exporter: Exporter, action: Json, p: Position) -> list[str]:
+    """The exiled cards that `action` and the picks right after it put into their owners'
+    graveyards, asked or answered without a question, which are marked taken."""
+    names: list[str] = []
+    at = next((i for i, a in enumerate(exporter.actions) if a is action), None)
+    if at is None:
+        start = next(i for i, answer in enumerate(p.forced) if answer is action)
+        later = p.forced[start:]
+    else:
+        names = picks_from(exporter, action, "process")
+        after = at + len(names)
+        later = exporter.trace[after].forced if after < len(exporter.trace) else []
+        p = exporter.trace[min(after, len(exporter.trace) - 1)]
+    for answer in later:
+        if answer.get("purpose") != "process":
+            break
+        exporter.taken.add(id(answer))
+        names.append(p.object_name(cast(str, cast(Json, answer["pick"])["card"])))
+    return names
+
+
 def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
-    """Queues the answer to a choice of cards made as a permanent enters, amplify's or
-    Mimeoplasm's, and returns whether `action` was one."""
+    """Queues the answer to a choice of cards made as a permanent enters, amplify's,
+    Mimeoplasm's or Ulamog's Despoiler's, or to the pick of exiled cards that an ability puts into
+    their owners' graveyards, and returns whether `action` was one."""
+    if processes_as_it_enters(exporter, action, p):
+        # XMage's `UlamogsDespoilerEffect` asks no yes or no: it takes its two cards as one
+        # target, and its test player can't leave a target that asks for two without any.
+        if cast(Json, action["pick"])["pick"] == "No":
+            raise Unsupported("declining to put exiled cards into graveyards")
+        return True
+    if action.get("purpose", p.purpose) == "process":
+        # XMage takes all the cards at once as one target, as a cost is paid after the targets of
+        # its spell or ability (`ExileOpponentsCardFromExileToGraveyardCost`).
+        names = processed(exporter, action, p)
+        exporter.emit(f"addTarget({who}, {java_string('^'.join(names))});")
+        return True
     if action.get("purpose", p.purpose) == "amplify":
         amplify_answer(exporter, who, action)
         return True

@@ -1,6 +1,6 @@
 //! What a permanent does, once for each object it chooses, as it enters
-//! ([`super::Rewrite::ForEach`]): devour's sacrifice, amplify's reveal and
-//! Mimeoplasm's exile, and the constructors of the replacements that choose as their permanent enters.
+//! ([`super::Rewrite::ForEach`]): devour's sacrifice, amplify's reveal,
+//! Mimeoplasm's exile and Ulamog's Despoiler's processing, and the constructors of the replacements that choose as their permanent enters.
 
 use super::{ChosenKind, Replacement, Rewrite};
 use crate::characteristics::Keywords;
@@ -62,6 +62,14 @@ pub enum EntryAction {
     ///
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ReturnToHand,
+    /// Put exactly this many cards that opponents own from exile into their owners' graveyards, or
+    /// none: "As this creature enters, you may put two cards your opponents own from exile into
+    /// their owners' graveyards. If you do, this creature enters with four +1/+1 counters on it"
+    /// (Ulamog's Despoiler). Its controller is asked only while there are as many, says yes or no,
+    /// and then picks them as for [`crate::CostPart::process`]. Unlike the other actions, `per`
+    /// counters are added once and not for each card. A card that a replacement keeps in exile
+    /// counts as put into the graveyard.
+    Process(u8),
 }
 
 impl Replacement {
@@ -170,6 +178,18 @@ impl Replacement {
         })
     }
 
+    /// "As this enters, you may put `n` cards your opponents own from exile into their owners'
+    /// graveyards. If you do, this enters with `counters` +1/+1 counters on it"
+    /// ([`EntryAction::Process`]). Ulamog's Despoiler.
+    pub const fn process_as_enters(n: u8, counters: u8) -> Replacement {
+        assert!(n > 0, "processing takes at least one card");
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::Process(n),
+            per: counters,
+            filter: &Filter::Any,
+        })
+    }
+
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
     /// one sacrificed this way." A card with devour [quality] keeps it in a static and hands it
@@ -212,6 +232,17 @@ impl Replacement {
             per: 0,
             filter,
         })
+    }
+
+    /// Whether it puts cards from exile into their owners' graveyards ([`EntryAction::Process`]).
+    pub const fn processes(&self) -> bool {
+        matches!(
+            self.rewrite,
+            Rewrite::ForEach {
+                action: EntryAction::Process(_),
+                ..
+            }
+        )
     }
 
     /// Tribute N ([CR 702.104a]): "“Tribute N” means “As this creature enters, choose an

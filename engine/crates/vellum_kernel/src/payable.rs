@@ -138,6 +138,15 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Put a card an opponent owns from exile into that player's graveyard".
+        | CostPart::Chosen(
+            CostAction::Process,
+            Chosen {
+                zone: Zone::Exile,
+                measure: Measure::Count(1..),
+                ..
+            },
+        )
         // Station's "Tap another untapped creature you control" and conspire's "tap two
         // untapped creatures you control" (see CR 702.78a) take a count.
         | CostPart::Chosen(
@@ -234,7 +243,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         }
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
-        | CostPart::Chosen(CostAction::Process, _)
         | CostPart::ManaForOthersInGraveyard(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps.

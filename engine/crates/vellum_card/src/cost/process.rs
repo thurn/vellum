@@ -10,7 +10,9 @@ impl CostPart {
     /// are different ones and may have different owners. Any card in exile will do: it need not have been
     /// exiled by the payer, and one that lies face down there is taken at random from the cards
     /// exiled with it ([CR 406.4]): "they may choose a pile of face-down exiled cards, and then a
-    /// card is chosen at random from within that pile". Processor Assault.
+    /// card is chosen at random from within that pile". It is an additional cost of a spell, a cost to activate, or one that an effect
+    /// offers alone as it resolves ([`crate::effect::build::may_pay_cost`]). Processor Assault,
+    /// Cryptic Cruiser and Ulamog's Nullifier.
     ///
     /// [CR 406.4]: https://yawgatog.com/resources/magic-rules/#R4064
     pub const fn process(n: u8) -> CostPart {
@@ -34,6 +36,21 @@ impl CostPart {
                 .flat_map(super::Cost::parts)
                 .any(CostPart::processes);
         }
-        matches!(self, CostPart::Chosen(CostAction::Process, _))
+        self.is_process()
+    }
+
+    /// Whether it is a [`CostPart::process`] and no choice of costs with one.
+    pub(crate) const fn is_process(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::Process,
+                Chosen {
+                    zone: Zone::Exile,
+                    measure: Measure::Count(1..),
+                    ..
+                }
+            )
+        )
     }
 }

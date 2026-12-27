@@ -65,14 +65,20 @@ pub(super) fn evidence_words(part: CostPart) -> Option<String> {
 /// "put a card an opponent owns from exile into that player's graveyard", or for several "put two
 /// cards your opponents own from exile into their owners' graveyards".
 pub(super) fn process(chosen: Chosen) -> Option<String> {
-    match chosen.measure {
-        Measure::Count(1) => {
-            Some("put a card an opponent owns from exile into that player's graveyard".to_owned())
-        }
-        Measure::Count(n) => Some(format!(
-            "put {} cards your opponents own from exile into their owners' graveyards",
-            number(n)
-        )),
-        _ => None,
+    let Measure::Count(n) = chosen.measure else {
+        return None;
+    };
+    Some(format!("put {}", processed(n)))
+}
+
+/// "a card an opponent owns from exile into that player's graveyard", or for `n` of 2 or more "two
+/// cards your opponents own from exile into their owners' graveyards": what is put where.
+pub(in crate::render) fn processed(n: u8) -> String {
+    if n == 1 {
+        return "a card an opponent owns from exile into that player's graveyard".to_owned();
     }
+    format!(
+        "{} cards your opponents own from exile into their owners' graveyards",
+        number(n)
+    )
 }

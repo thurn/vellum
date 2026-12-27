@@ -510,11 +510,16 @@ fn for_each_rewrite(action: EntryAction, per: u8, filter: &'static Filter) -> Ne
             )
         })
         .collect();
+    if let EntryAction::Process(n) = action {
+        out.extend(modifications::processed(n, per, filter));
+        return out;
+    }
     let scope = match action {
         EntryAction::Sacrifice | EntryAction::ReturnToHand => targets::Scope::Battlefield,
         EntryAction::RevealFromHand
         | EntryAction::ExileFromGraveyard
-        | EntryAction::ExileOneFromAnyGraveyard => targets::Scope::Card,
+        | EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::Process(_) => targets::Scope::Card,
     };
     out.extend(
         targets::filters_in(*filter, scope)

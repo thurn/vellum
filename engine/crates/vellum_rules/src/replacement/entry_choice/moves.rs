@@ -45,7 +45,7 @@ pub(super) fn exile<L: Layout>(
 
 /// Runs `act`, a batch of moves of its own that the entering of the permanent in `slot` causes,
 /// with what the batch under way keeps of its permanents' choices set aside.
-fn apart<L: Layout>(
+pub(super) fn apart<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

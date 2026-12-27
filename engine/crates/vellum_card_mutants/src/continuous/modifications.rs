@@ -547,3 +547,23 @@ pub(super) fn chosen_permanents(
         )
     }));
 }
+
+/// The neighbours of "you may put N cards your opponents own from exile into their owners'
+/// graveyards" as a permanent enters: another number of cards. It reads no filter.
+pub(super) fn processed(
+    n: u8,
+    per: u8,
+    filter: &'static vellum_card::Filter,
+) -> Vec<(String, Rewrite)> {
+    (super::costs::unsigned(n).filter(|&n| n >= 1))
+        .map(|n| {
+            let action = vellum_card::EntryAction::Process(n);
+            let changed = Rewrite::ForEach {
+                action,
+                per,
+                filter,
+            };
+            (format!("processes {n}"), changed)
+        })
+        .collect()
+}
