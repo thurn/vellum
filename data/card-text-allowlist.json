@@ -2515,16 +2515,6 @@
       "owner"
     ]
   },
-  "Scroll of Isildur": {
-    "reason": "wording",
-    "note": "A tapped creature card on the targeted opponent's battlefield is a tapped creature that opponent controls.",
-    "missing": [
-      "control"
-    ],
-    "extra": [
-      "battlefield"
-    ]
-  },
   "Shadow of the Enemy": {
     "reason": "wording",
     "note": "\"The exiled cards\" are every creature card that was just exiled from that graveyard, cast as spells with the same mana permission.",
@@ -3859,17 +3849,6 @@
     "note": "The renderer calls the milled cards those cards and names their owner's hand, which is your hand. Saying you may choose any number still allows the same choices, including zero.",
     "diff": [
       "Vivien on the Hunt: +1 : mill five cards [-, then put-] {+. you may return+} any number of {+the+} creature cards [-milled this way into your-] {+among those cards to their owner's+} hand ."
-    ]
-  },
-  "Hoard Hauler": {
-    "reason": "wording",
-    "note": "The artifacts that player controls are rendered as the cards on that player's battlefield; the count and the Treasures are the same.",
-    "missing": [
-      "control"
-    ],
-    "extra": [
-      "battlefield",
-      "card"
     ]
   },
   "Kotose, the Silent Spider": {
@@ -6041,7 +6020,6 @@
     "reason": "wording",
     "note": "Returning all cards with the chosen name among the four revealed cards to their owners' hands and putting the cards without that name among them into the graveyard performs the same moves in the same order as putting the matching cards into your hand and the rest into your graveyard.",
     "missing": [
-      "chosen",
       "rest"
     ],
     "extra": [
@@ -6097,14 +6075,6 @@
       "until"
     ],
     "extra": []
-  },
-  "Rin and Seri, Inseparable": {
-    "reason": "wording",
-    "note": "Gaining 1 life for each Cat you control is the same amount as gaining life equal to the number of Cats you control.",
-    "missing": [],
-    "extra": [
-      "1"
-    ]
   },
   "Chandra, Flame's Catalyst": {
     "reason": "wording",
@@ -7003,9 +6973,7 @@
   "Crippling Fear": {
     "reason": "wording",
     "note": "\"Creatures that isn't a permanent of that type\" is the renderer's words for the creatures that aren't of the chosen type.",
-    "missing": [
-      "chosen"
-    ],
+    "missing": [],
     "extra": [
       "permanent"
     ]
@@ -8373,14 +8341,6 @@
       "Vivien, Arkbow Ranger: +1 : distribute two +1/+1 counters among [-up to two-] {+any number of+} target creatures . they gain trample until end of turn ."
     ]
   },
-  "Dispossess": {
-    "reason": "wording",
-    "note": "\"That name\" is the name just chosen.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": []
-  },
   "Gideon, Martial Paragon": {
     "reason": "wording",
     "note": "The creatures that get +1/+1 are the creatures you control that were just untapped, and adding the creature type leaves Gideon a planeswalker.",
@@ -8700,14 +8660,6 @@
     "note": "Adding the creature type keeps him a planeswalker, which the renderer says as \"in addition to its other types\".",
     "missing": [
       "still"
-    ],
-    "extra": []
-  },
-  "Gideon's Intervention": {
-    "reason": "wording",
-    "note": "\"That name\" in the last sentence is the chosen name.",
-    "missing": [
-      "chosen"
     ],
     "extra": []
   },
@@ -9425,17 +9377,6 @@
       "+x/+x"
     ]
   },
-  "Dark Salvation": {
-    "reason": "wording",
-    "note": "The renderer says \"each Zombie card in that player's battlefield\" for each Zombie that player controls; both count the targeted player's Zombie permanents.",
-    "missing": [
-      "control"
-    ],
-    "extra": [
-      "battlefield",
-      "card"
-    ]
-  },
   "Fortune's Favor": {
     "reason": "wording",
     "note": "The renderer says \"choose a player\" for the separator; the ability's target spec limits it to an opponent, who is targeted as the Oracle text says.",
@@ -9628,17 +9569,14 @@
   },
   "Gideon, Champion of Justice": {
     "reason": "wording",
-    "note": "The renderer lists the base power and toughness, added types and subtypes separately, counts the opponent's creatures as cards on their battlefield, and leaves out that he stays a planeswalker, which adding types never removes.",
+    "note": "The renderer lists the base power and toughness, added types and subtypes separately, and leaves out that he stays a planeswalker, which adding types never removes.",
     "missing": [
-      "control",
       "planeswalker",
       "still"
     ],
     "extra": [
       "addition",
       "base",
-      "battlefield",
-      "card",
       "other",
       "type"
     ]
@@ -9813,15 +9751,6 @@
     ],
     "extra": [
       "card"
-    ]
-  },
-  "Bane Alley Broker": {
-    "reason": "wording",
-    "note": "The renderer says who may look as part of the exile instruction and says \"choose a card, return it\" for \"return a card\"; the same card is exiled, seen and returned.",
-    "missing": [],
-    "extra": [
-      "long",
-      "remain"
     ]
   },
   "Dinrova Horror": {
@@ -10116,12 +10045,9 @@
   },
   "Tamiyo, the Moon Sage": {
     "reason": "wording",
-    "note": "The tapped creatures in the target player's battlefield are those that player controls. A card is never a token, and the card returned is the one just put into your graveyard, whose owner you are.",
-    "missing": [
-      "control"
-    ],
+    "note": "A card is never a token, and the card returned is the one just put into your graveyard, whose owner you are.",
+    "missing": [],
     "extra": [
-      "battlefield",
       "nontoken",
       "owner"
     ]
@@ -10927,13 +10853,10 @@
   "Grimoire of the Dead": {
     "reason": "wording",
     "note": "Returning the creature cards in each player's graveyard is putting all creature cards from all graveyards onto the battlefield, and they become black Zombies in addition.",
-    "missing": [
-      "zomby"
-    ],
+    "missing": [],
     "extra": [
       "become",
-      "player",
-      "zombie"
+      "player"
     ]
   },
   "Heretic's Punishment": {
@@ -11157,19 +11080,6 @@
     ],
     "extra": [
       "entered"
-    ]
-  },
-  "Mindbreak Trap": {
-    "reason": "wording",
-    "note": "Casting the spell without paying its mana cost is paying {0} rather than its mana cost.",
-    "missing": [
-      "pay",
-      "rather",
-      "{0}"
-    ],
-    "extra": [
-      "paying",
-      "without"
     ]
   },
   "Whiplash Trap": {
@@ -11491,7 +11401,6 @@
       "searched"
     ],
     "extra": [
-      "chosen",
       "true"
     ]
   },
@@ -11627,14 +11536,11 @@
   },
   "Profaner of the Dead": {
     "reason": "wording",
-    "note": "Creatures an opponent controls are each opponent's, and Toughness(TriggeredOn) is the toughness of the exploited creature.",
+    "note": "\"Its toughness\" is the toughness of the exploited creature, which the definition reads as Toughness(TriggeredOn).",
     "missing": [
-      "every-opponent",
       "exploited"
     ],
-    "extra": [
-      "opponent"
-    ]
+    "extra": []
   },
   "Chained Throatseeker": {
     "reason": "wording",
@@ -11897,14 +11803,6 @@
       "permanent"
     ]
   },
-  "Thought Hemorrhage": {
-    "reason": "wording",
-    "note": "\"That name\" is the chosen name, and the damage still goes to the target player.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": []
-  },
   "Vengeful Rebirth": {
     "reason": "wording",
     "note": "The condition holds only when the card returned to your hand is nonland, and \"its\" mana value is that card's.",
@@ -12145,9 +12043,7 @@
     "missing": [
       "if-done"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Canker Abomination": {
     "reason": "wording",
