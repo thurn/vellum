@@ -11073,5 +11073,35 @@
     "card": "Relic Crush",
     "scenario": "generated 3: cast from hand with regeneration shields",
     "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the optional second target of Relic Crush, so the game ends before step 11. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Duergar Hedge-Mage",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "The script orders the two enters triggers, one of which has no enchantment to target, and Forge then offers no card at the pick of the artifact target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Merrow Bonegnawer",
+    "scenario": "generated 11: pay exactly for ability 0 on the battlefield",
+    "gap": "The exporter writes no XMage target command for the player this activation targets, and XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evershrike",
+    "scenario": "Evershrike is exiled when no Aura in hand can enchant it",
+    "gap": "XMage asks a yes-or-no question before the Aura pick, only when the hand holds an Aura that can enchant Evershrike, and the exporter scripts neither that question nor its absence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evershrike",
+    "scenario": "Evershrike returns with an Aura attached and stays",
+    "gap": "XMage asks a yes-or-no question before the Aura pick, only when the hand holds an Aura that can enchant Evershrike, and the exporter scripts neither that question nor its absence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evershrike",
+    "scenario": "generated 10: activate ability 1 from the graveyard",
+    "gap": "XMage asks a yes-or-no question before the Aura pick, only when the hand holds an Aura that can enchant Evershrike, and the exporter scripts neither that question nor its absence."
   }
 ]

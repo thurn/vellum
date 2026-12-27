@@ -12159,5 +12159,98 @@
     "extra": [
       "chosen"
     ]
+  },
+  "Canker Abomination": {
+    "reason": "wording",
+    "note": "\"The chosen player\" is the player \"that player\" refers to: the opponent chosen as it enters.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Endless Horizons": {
+    "reason": "wording",
+    "note": "\"Return it to its owner's hand\" names the hand that \"your hand\" means, since only a card you own may be chosen.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Evershrike": {
+    "reason": "wording",
+    "note": "\"If you do, attach it; otherwise exile\" is the same as \"if you don't, exile\", and each card moved is named with its owner.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "among",
+      "control",
+      "could",
+      "enchant",
+      "if-done",
+      "otherwise",
+      "owner",
+      "permanent"
+    ]
+  },
+  "Figure of Destiny": {
+    "reason": "wording",
+    "note": "Each ability sets the same creature types, base power and toughness and keywords with no duration; adding the creature type changes nothing.",
+    "missing": [],
+    "extra": [
+      "creature"
+    ]
+  },
+  "Hatchet Bully": {
+    "reason": "wording",
+    "note": "Blight 1 is putting a -1/-1 counter on a creature you control (CR 701.68a).",
+    "diff": [
+      "Hatchet Bully: {2} {R} , {T} , [-Put a -1/-1 counter on a creature you control-] {+Blight 1+} : ~ deals 2 damage to any target ."
+    ]
+  },
+  "Impelled Giant": {
+    "reason": "wording",
+    "note": "\"Another untapped red creature you control\" is an untapped red creature you control other than this one, and X is its power.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Nightmare Incursion": {
+    "reason": "wording",
+    "note": "The search accepts every card through a filter that lets the searcher find fewer than X, which is what \"up to\" says.",
+    "missing": [
+      "up"
+    ],
+    "extra": []
+  },
+  "Pyrrhic Revival": {
+    "reason": "wording",
+    "note": "Returning all creature cards from all graveyards under their owners' control at once is each player returning theirs.",
+    "missing": [
+      "player"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Sapling of Colfenor": {
+    "reason": "wording",
+    "note": "The card it names is the revealed top card of your library, which returns to the hand of its owner, who is you.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Talara's Bane": {
+    "reason": "wording",
+    "note": "You choose the card, and its owner, who is the targeted opponent, discards it after you gain life.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }
