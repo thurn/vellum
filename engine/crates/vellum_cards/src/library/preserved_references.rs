@@ -143,7 +143,10 @@ pub const RETURNED_AT_THE_END_STEP: &[Scenario] = &[
     Scenario::new("a card that left the graveyard and came back stays there")
         .interaction(&[DISENCHANT, REGROWTH, THRILL])
         .permanents(P0, &[Permanent::new(TIANA).sick()])
-        .battlefield(P0, &[SCIMITAR, PLAINS, PLAINS, FOREST, FOREST, MOUNTAIN, MOUNTAIN])
+        .battlefield(
+            P0,
+            &[SCIMITAR, PLAINS, PLAINS, FOREST, FOREST, MOUNTAIN, MOUNTAIN],
+        )
         .hand(P0, &[DISENCHANT, REGROWTH, THRILL])
         .library(P0, &[ISLAND, ISLAND])
         .actions(&[
