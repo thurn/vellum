@@ -2,8 +2,9 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Objects, Players, SpecIx, TriggerEvent};
+use vellum_card::{Objects, Players, SpecIx, Span, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::trackers::Count;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::Scene;
@@ -264,6 +265,26 @@ impl<L: Layout> Scene<'_, L> {
             Players::Target(spec) => {
                 let mut who = PlayerSet::NOBODY;
                 for player in self.targets(spec).filter_map(|(_, t)| t.as_player()) {
+                    who.insert(player);
+                }
+                who
+            }
+            // See CR 119.3: damage dealt to a player and life paid are life lost too, and one
+            // tally holds them all.
+            Players::LostLifeThisTurn => {
+                let mut who = PlayerSet::NOBODY;
+                for player in self.s.players().in_seat_order() {
+                    if !(self.s.counted(self.t, Count::LifeLost, Span::ThisTurn, player)).is_zero() {
+                        who.insert(player);
+                    }
+                }
+                who
+            }
+            // A target is either a player or a permanent, so one of the two reads names it
+            // (see CR 608.2h for a permanent that has left).
+            Players::TargetOrController(spec) => {
+                let mut who = self.players(Players::Target(spec));
+                for player in self.controllers(Objects::Target(spec)).in_seat_order() {
                     who.insert(player);
                 }
                 who

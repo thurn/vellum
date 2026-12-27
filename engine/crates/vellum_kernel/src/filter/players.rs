@@ -129,6 +129,8 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::LostLifeThisTurn
+        | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)

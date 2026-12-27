@@ -98,6 +98,7 @@ pub(crate) fn may_enchant_player<L: Layout>(
             !spec.with_this
                 && crate::casting::player_matches(
                     s,
+                    t,
                     Some(s.object_ref(aura)),
                     spec,
                     player,

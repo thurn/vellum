@@ -264,6 +264,8 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn

@@ -388,6 +388,12 @@ type MeasureSpec = (u8, fn(u8) -> Measure);
 
 fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours<CostPart> {
     let mut out = Vec::new();
+    // As many, with no word of their names.
+    if let Measure::SameName(n) = chosen.measure {
+        let measure = Measure::Count(n);
+        let any = vellum_card::Chosen { measure, ..chosen };
+        out.push(("any names".to_owned(), CostPart::Chosen(action, any)));
+    }
     let measure_count: Option<MeasureSpec> = match chosen.measure {
         Measure::Count(n) => Some((n, Measure::Count)),
         Measure::TotalPower(n) => Some((n, Measure::TotalPower)),
@@ -399,6 +405,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
         Measure::ForGenericX
+        // The rules pair a card with one other, so no other number is a cost.
+        | Measure::SameName(_)
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::ExactlyX

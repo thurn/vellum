@@ -117,6 +117,8 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
             | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)

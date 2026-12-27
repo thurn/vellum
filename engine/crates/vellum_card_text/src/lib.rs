@@ -11,7 +11,7 @@ pub use render::{
     render_any_number, render_beheld, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cast_condition, render_casting_option,
     render_chapter, render_choosable, render_chosen_modes, render_cost, render_cost_cards,
-    render_cost_permanents, render_counters, render_counters_among, render_created_tokens,
+    render_cost_permanents, render_cost_spells, render_counters, render_counters_among, render_created_tokens,
     render_divided_recipients, render_face, render_face_read, render_flash_permission, render_form,
     render_gift, render_given_up, render_granted_ability, render_instruction, render_keyword,
     render_keywords, render_materials, render_mode, render_modify_option,

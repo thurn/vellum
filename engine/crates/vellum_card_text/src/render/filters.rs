@@ -639,6 +639,10 @@ impl Ctx {
             }
             return;
         }
+        if players == Players::LostLifeThisTurn {
+            noun.suffix("who lost life this turn".to_owned());
+            return;
+        }
         match kind {
             Kind::Card(Some(zone)) => {
                 let owner = self.zone_owner(players);

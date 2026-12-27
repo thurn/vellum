@@ -13,6 +13,12 @@ was not found and fixed in the same session. Newest first.
   `has_flashback` now asks both times for the permission casting would use.
   Guard: none beyond that shared lookup; no card here casts such a spell by a
   second graveyard cost.
+- A game with a card that targets "player who lost life this turn" (Rix Maadi
+  Guildmage) could not start. The target was accepted by the definition check,
+  but the card table's `reads_players_of` keeps its own list of the players a
+  filter may name and refused the new one. Guard: `just set check` plays the
+  card's generated runs, which fail on a table refusal. The two lists are still
+  separate.
 
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed

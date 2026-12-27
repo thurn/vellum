@@ -124,7 +124,9 @@ impl Scope<'_> {
             let filter = if matches!(targets[i].kind, TargetKind::Player)
                 && matches!(
                     targets[i].filter,
-                    Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
+                    Filter::Whose(
+                        Players::DealtCombatDamageByThisThisTurn | Players::LostLifeThisTurn
+                    )
                 ) {
                 Ok(())
             } else if matches!(

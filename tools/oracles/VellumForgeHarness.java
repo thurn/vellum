@@ -137,6 +137,13 @@ import org.apache.commons.lang3.tuple.ImmutablePair;
  * it a decision, for debugging a scenario.
  */
 public final class VellumForgeHarness {
+    /** How Forge's scripts say that the cards of a discard share a name. */
+    private static final String SAME_NAME = "+WithSameName";
+
+    /** The cards a discard names, without the marker that is no property of a card. */
+    static String[] discardTypes(CostDiscard discard) {
+        return discard.getType().replace(SAME_NAME, "").split(";");
+    }
     private static final Set<String> MODE_ANSWERS = Set.of("Mode");
 
     private VellumForgeHarness() {}
@@ -2394,7 +2401,7 @@ public final class VellumForgeHarness {
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Hand),
-                        getType().split(";"), payer, ability.getHostCard(), ability);
+                        discardTypes(this), payer, ability.getHostCard(), ability);
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }
         }
@@ -2563,6 +2570,11 @@ public final class VellumForgeHarness {
                 ArrayDeque<JsonObject> picks) {
             CardCollection chosen = new CardCollection();
             int amount = cost.getAbilityAmount(ability);
+            if (cost.getType().contains(SAME_NAME)) {
+                CardCollection all = candidates;
+                candidates = CardLists.filter(all,
+                        card -> all.anyMatch(other -> other != card && other.sharesNameWith(card)));
+            }
             for (int i = 0; i < amount; i++) {
                 JsonObject pick = picks.poll();
                 // Vellum asks nothing about the last cards when every candidate left must pay.
@@ -2575,6 +2587,9 @@ public final class VellumForgeHarness {
                 }
                 Card card = (Card) resolvePick(pick, List.copyOf(candidates));
                 candidates.remove(card);
+                if (cost.getType().contains(SAME_NAME)) {
+                    candidates = CardLists.filter(candidates, other -> other.sharesNameWith(card));
+                }
                 if (cost.getType().contains(DIFFERENT_NAMES)) {
                     candidates = CardLists.filter(candidates, other -> !other.sharesNameWith(card));
                 }
@@ -4764,7 +4779,11 @@ public final class VellumForgeHarness {
                         return pay(ZoneType.Hand, discard.getType());
                     }
                     List<Card> left = new ArrayList<>(CardLists.getValidCards(player.getCardsIn(ZoneType.Hand),
-                            discard.getType().split(";"), player, sa.getHostCard(), sa));
+                            discardTypes(discard), player, sa.getHostCard(), sa));
+                    if (discard.getType().contains(SAME_NAME)) {
+                        left.removeIf(card -> left.stream()
+                                .noneMatch(other -> other != card && other.sharesNameWith(card)));
+                    }
                     CardCollection chosen = new CardCollection();
                     JsonObject next = pick;
                     while (chosen.size() < amount) {
@@ -4772,6 +4791,9 @@ public final class VellumForgeHarness {
                         Card card = next == null ? left.get(0) : (Card) run.resolvePick(next, List.copyOf(left));
                         left.remove(card);
                         chosen.add(card);
+                        if (discard.getType().contains(SAME_NAME)) {
+                            left.removeIf(other -> !other.sharesNameWith(card));
+                        }
                         next = chosen.size() < amount ? run.takeFor(player, "discard") : null;
                     }
                     return PaymentDecision.card(chosen);

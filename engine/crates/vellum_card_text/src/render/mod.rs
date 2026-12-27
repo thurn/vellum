@@ -60,7 +60,7 @@ mod costs;
 mod counter_triggers;
 pub use costs::{
     counter_payment, own_counters_paid, render_cost, render_cost_cards, render_cost_permanents,
-    render_counters_among, render_materials, render_tapped_permanents, render_untapped_permanents,
+    render_cost_spells, render_counters_among, render_materials, render_tapped_permanents, render_untapped_permanents,
 };
 mod designations;
 mod devotion;

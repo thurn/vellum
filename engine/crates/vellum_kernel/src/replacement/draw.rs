@@ -45,6 +45,8 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::LostLifeThisTurn
+        | Players::TargetOrController(_)
         | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)

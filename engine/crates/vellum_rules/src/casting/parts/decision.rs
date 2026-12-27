@@ -22,6 +22,7 @@ use vellum_kernel::UnsignedNumber as _;
 /// them for the `left - 1` still to choose after, the lowest of interchangeable ones, which
 /// leaves every choice the others would. So every set of cards is one sequence of answers,
 /// and a graveyard with no more cards than the cost takes asks nothing.
+#[allow(clippy::too_many_lines, reason = "one step per kind of part")]
 pub(super) fn choices<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -83,6 +84,10 @@ pub(super) fn choices<L: Layout>(
     }
     if let Measure::DifferentNames(_) = chosen.measure {
         let able = super::different_names::next(s, t, able, picked, left);
+        return Ok(collapse(s, able));
+    }
+    if let Measure::SameName(_) = chosen.measure {
+        let able = super::same_name::next(s, t, able, picked);
         return Ok(collapse(s, able));
     }
     if let Measure::EachOf(kinds) = chosen.measure {
@@ -306,6 +311,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         // exiles from a graveyard are asked for as any number of them is.
         Measure::Count(_)
         | Measure::DifferentNames(_)
+        | Measure::SameName(_)
         | Measure::ExactlyX
         | Measure::UpTo(_)
         | Measure::EachOf(_) => (

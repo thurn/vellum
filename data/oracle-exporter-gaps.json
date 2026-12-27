@@ -10219,5 +10219,17 @@
     "card": "Polymorphous Rush",
     "scenario": "generated 10: cast from hand with exclusive partners",
     "gap": "Polymorphous Rush chooses the creature to copy at resolution without targeting it, but XMage implements that choice via controller.chooseTarget, so its test player expects a TARGET definition the exporter does not emit for a ChooseObject decision. Forge plays the scenario and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nivmagus Elemental",
+    "scenario": "Nivmagus Elemental exiles its controller's bolt for two counters",
+    "gap": "The harness scripts no choice for XMage's cost that targets a spell on the stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nivmagus Elemental",
+    "scenario": "Nivmagus Elemental exiles its controller's bolt for two counters",
+    "gap": "The harness scripts no choice for Forge's ExileFromStack cost, so Forge's AI pays it."
   }
 ]
