@@ -15,6 +15,30 @@ was not found and fixed in the same session. Newest first.
   No test reads that they still know the rest of the hand, and no type stops
   another effect that moves a chosen card out of a hand from forgetting it.
 
+- "Skip the untap step of that turn" on an extra turn did nothing: the player
+  untapped as usual. The kernel turns on the check for skipped steps
+  (`Capability::TurnStructure`) only in a game with a card that needs it, and it
+  did not look at the rule that an extra turn brings with it.
+  `changes_turn_structure` in `vellum_kernel` now reads the rules an instruction
+  starts beside its own (`Effect::shared_rules`). Guard: the generated scenario
+  of `Savor the Moment` that goes into the extra turn, which XMage and Forge
+  also play.
+
+- `Lurebound Scarecrow` was sacrificed as soon as it entered, even if you
+  controlled a permanent of the chosen color. `Ability::walk`, which finds what
+  a game's cards read, left out the condition of a state trigger. The game then
+  did not keep chosen values for that condition to read, and the condition
+  matched no permanent. The walk now visits it. Guard: the card's scenario
+  checks that nothing triggers while a green creature is there. No type makes
+  the walk visit a new part of a trigger.
+
+- A creature that became a copy of `Lurebound Scarecrow` was sacrificed at once.
+  A copy has no chosen color, no permanent matched the missing color, and so
+  "you control no permanents of the chosen color" was true. A state trigger
+  whose condition reads a choice that its source never made now doesn't trigger
+  (`reads_an_unmade_choice` in `vellum_rules/src/stack/trigger/state.rs`), for
+  every kind of choice. Guard: the card's scenario with `Mirrorweave`.
+
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The
   delayed ability asked what its carried creatures had blocked through the

@@ -233,6 +233,7 @@ fn matches_spell<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)

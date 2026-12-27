@@ -2,16 +2,13 @@
 //!
 //! Implements: none. Reads static ability conditions.
 
-use vellum_card::{Amount, Condition, Players, TriggerEvent};
+use vellum_card::{Amount, Condition, Players};
 
 use super::{Counted, counted};
 
 /// The condition of `ability`'s trigger, if it is a state trigger (see CR 603.8).
 pub fn state_condition(ability: &vellum_card::Ability) -> Option<&'static Condition> {
-    let TriggerEvent::State(condition) = ability.trigger()?.event else {
-        return None;
-    };
-    Some(condition)
+    ability.trigger()?.state_condition()
 }
 
 /// Whether `condition` reads the layers' own results: whether the permanent with the ability

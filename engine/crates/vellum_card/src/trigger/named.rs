@@ -35,6 +35,15 @@ impl Trigger {
         std::iter::successors(Some(self), |trigger| trigger.alternative)
     }
 
+    /// The condition of a state trigger ([`TriggerEvent::State`], see CR 603.8).
+    pub const fn state_condition(&self) -> Option<&'static crate::Condition> {
+        if let TriggerEvent::State(condition) = self.event {
+            Some(condition)
+        } else {
+            None
+        }
+    }
+
     /// "When this enters."
     pub const ENTERS: Trigger = Trigger::of(TriggerEvent::Enters, Subject::This);
     /// "When this enters untapped."

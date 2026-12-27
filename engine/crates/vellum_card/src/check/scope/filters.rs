@@ -228,6 +228,7 @@ impl Scope<'_> {
             | Filter::SharesCardTypeWith(objects)
             | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::OneOf(objects)
+            | Filter::EnchantableByAll(objects)
             | Filter::CouldEnchant(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),

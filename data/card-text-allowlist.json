@@ -12851,5 +12851,31 @@
     "diff": [
       "Broken Ambitions: counter target spell unless its controller pays {X} . clash with an opponent . if you win , [-that spell's-] {+its+} controller mills four cards ."
     ]
+  },
+  "Glamer Spinners": {
+    "reason": "wording",
+    "note": "\"Another permanent with the same controller\" is said as a choice of its own: a permanent other than the target that the target's controller controls. \"It\" is the target permanent. The choice is asked only if the target has an Aura, since nothing moves otherwise, and the card's ruling adds that every one of the Auras must be able to enchant the permanent chosen.",
+    "missing": [
+      "another",
+      "enchanting",
+      "same",
+      "target"
+    ],
+    "extra": [
+      "attached",
+      "control",
+      "could",
+      "enchant",
+      "other"
+    ]
+  },
+  "Savor the Moment": {
+    "reason": "wording",
+    "note": "\"During that turn, players skip their untap steps\" skips the one untap step that the extra turn has, as \"skip the untap step of that turn\" does.",
+    "missing": [],
+    "extra": [
+      "during",
+      "player"
+    ]
   }
 }

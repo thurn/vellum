@@ -387,6 +387,7 @@ impl Ctx {
                 );
             }
             Filter::CouldBeTargetedBy(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::WasCast
             | Filter::Greatest(..)

@@ -448,6 +448,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)
+            | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)
             | Filter::Owned(Players::Target(_))
             | Filter::Chosen(vellum_card::ChosenKind::CardName),

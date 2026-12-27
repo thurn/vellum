@@ -167,7 +167,8 @@ impl Ability {
             }
             trigger.whose.walk(visit);
         }
-        if let Some(condition) = self.condition() {
+        let state = self.trigger().and_then(crate::Trigger::state_condition);
+        for condition in self.condition().into_iter().chain(state) {
             condition.walk(visit);
         }
         if let Some(layer) = self.layer() {

@@ -67,6 +67,8 @@ impl Ctx {
             self.objects(spell) + " could target"
         } else if let Filter::CouldEnchant(&hosts) = filter {
             format!("that could enchant {}", self.objects(hosts))
+        } else if let Filter::EnchantableByAll(&auras) = filter {
+            format!("that {} could enchant", self.objects(auras))
         } else if let Filter::SpellCastOrdinalThisTurn(number) = filter {
             format!("that's {}", nth_spell(number))
         } else if filter == Filter::SameNameAsSpellCastThisTurn {
