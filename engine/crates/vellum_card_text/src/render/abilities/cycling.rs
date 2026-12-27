@@ -89,6 +89,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -137,6 +138,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

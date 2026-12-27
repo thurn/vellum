@@ -51,6 +51,18 @@ static SENTINEL: CardDef = card(
         .abilities(&[Ability::triggered(&YOU_OR_YOURS).effect(&gain_life(you(), 10))]),
 );
 
+/// "Whenever you become the target of a spell, you gain 10 life."
+static WATCHER: CardDef = card(
+    "Test Watcher",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(5, 5)
+        .abilities(&[
+            Ability::triggered(&Trigger::YOU_BECOME_TARGET_OF_SPELL).effect(&gain_life(you(), 10))
+        ]),
+);
+
 /// "..., counter that spell or ability unless its controller pays {1}."
 static TOLL: CardDef = card(
     "Test Toll",
@@ -168,6 +180,7 @@ static HERALD: CardDef = card(
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &SENTINEL, &TOLL, &PING, &PAIR, &TWICE, &COPY, &SWERVE, &SHIFT, &SNIPER, &HERALD,
+    &WATCHER,
 ]);
 
 const DECK: &Decklist = &[
@@ -182,6 +195,7 @@ const DECK: &Decklist = &[
     (1, "Test Shift"),
     (2, "Test Sniper"),
     (1, "Test Herald"),
+    (1, "Test Watcher"),
 ];
 
 /// The main phase of `active`, with `guard` on my battlefield.
@@ -375,4 +389,52 @@ fn a_spell_or_ability_whose_controller_cannot_pay_is_countered() {
     aim(&mut g, &[Opt::Player(me)]);
     settle(&mut g);
     assert_eq!(life(&g, me), 20);
+}
+
+/// "Whenever you become the target of a spell": a spell of any player, and no ability.
+#[test]
+fn a_trigger_on_spells_alone_ignores_abilities() {
+    let (mut g, me, them) = guarded(WATCHER.name, |g| g.them);
+    let sniper = g.give(them, SNIPER.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: sniper,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    });
+    aim(&mut g, &[Opt::Player(me)]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 19, "an ability");
+
+    casts(&mut g, them, PING.name, &[Opt::Player(me)]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 28, "an opponent's spell");
+
+    casts(&mut g, them, PING.name, &[Opt::Object(sniper)]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 28, "a spell at a permanent");
+
+    let (mut g, me, _) = guarded(WATCHER.name, |g| g.me);
+    casts(&mut g, me, PING.name, &[Opt::Player(me)]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 29, "your own spell");
+}
+
+#[test]
+fn a_trigger_on_spells_alone_counts_each_spell_once_however_it_came_to_target_you() {
+    let (mut g, me, them) = guarded(WATCHER.name, |g| g.them);
+    let twice = [Opt::Player(me), Opt::Player(me)];
+    casts(&mut g, them, TWICE.name, &twice);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 29, "one spell with two targets");
+
+    casts(&mut g, them, PING.name, &[Opt::Player(me)]);
+    casts(&mut g, them, COPY.name, &[]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 47, "a spell and its copy");
+
+    casts(&mut g, them, PING.name, &[Opt::Player(them)]);
+    casts(&mut g, them, SWERVE.name, &[]);
+    g.pass_both();
+    aim(&mut g, &[Opt::Player(me)]);
+    settle(&mut g);
+    assert_eq!(life(&g, me), 56, "a spell whose target changed");
 }

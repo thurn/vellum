@@ -57,6 +57,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -95,6 +96,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
@@ -180,6 +182,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -216,6 +219,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal
@@ -281,7 +285,7 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {
-        Filter::WithCounter(_) | Filter::Modified => true,
+        Filter::WithCounter(_) | Filter::CountersAtLeast(..) | Filter::Modified => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_counter(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_counter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -391,6 +395,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

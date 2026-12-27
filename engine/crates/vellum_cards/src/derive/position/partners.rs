@@ -553,6 +553,7 @@ pub(in crate::derive) fn printed(
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         // A position starts with no permission to cast an exiled card.
         | Filter::WasKicked
         | Filter::Warped
@@ -630,6 +631,7 @@ pub(in crate::derive) fn printed(
         Filter::HasMutate => face.has_mutate(),
         Filter::HasAwaken => face.has_awaken(),
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
+        Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)

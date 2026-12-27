@@ -19,6 +19,7 @@ mod madness;
 mod mana_cost;
 mod names;
 mod no_abilities;
+mod own_abilities;
 mod parity;
 mod players;
 mod rebound;
@@ -52,6 +53,7 @@ pub use self::mana_cost::{mana_cost_has_phyrexian, mana_cost_has_x, mana_cost_is
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_casting_ability;
 pub use self::no_abilities::prints_none as prints_no_abilities;
+pub use self::own_abilities::prints_level_up;
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, names_as_x, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};
 pub use self::toxic::prints_toxic;
@@ -333,7 +335,9 @@ impl Evaluate for Filter {
             | Filter::HasEternalize
             | Filter::HasKicker
             | Filter::HasCycling
+            | Filter::CountersAtLeast(..)
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -549,7 +553,8 @@ fn matches_printed(
         Filter::HasEmbalm => front.has_embalm(),
         Filter::HasEternalize => front.has_eternalize(),
         Filter::HasKicker => on_either(front, back, prints_kicker),
-        Filter::HasUnearth => combined::prints_unearth(front),
+        Filter::HasUnearth => own_abilities::prints_unearth(front),
+        Filter::HasLevelUp => prints_level_up(front),
         Filter::HasCycling => on_either(front, back, prints_cycling),
         Filter::HasMutate => front.has_mutate(),
         Filter::HasAwaken => front.has_awaken(),
@@ -598,6 +603,7 @@ fn matches_printed(
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander

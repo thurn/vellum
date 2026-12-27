@@ -279,6 +279,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Tapped
         | Filter::Token
         | Filter::Nameless
@@ -319,6 +320,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Transformed

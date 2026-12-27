@@ -60,6 +60,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -94,6 +95,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

@@ -101,3 +101,42 @@ fn a_ban_on_all_creatures_but_one_outlasts_the_player_who_made_it() {
     g.concede(Seat::P0);
     assert!(banned(&g, other) && !banned(&g, spared));
 }
+
+static HAZE_SHIELD: Ability = Ability::activated(vellum_card::Cost::NONE).effect(
+    &vellum_card::prelude::prevent_all_combat_damage(
+        Objects::Other(&vellum_card::prelude::permanents(creature())),
+        vellum_card::PreventSide::By,
+    ),
+);
+
+/// "Prevent all combat damage that other creatures would deal this turn."
+pub(super) static HAZE: CardDef = CardDef {
+    name: "Test Haze",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[HAZE_SHIELD],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// CR 800.4a ends the effects that give a player who leaves control of something, and no others. So
+/// a shield about creatures lasts through the turn after its controller has left.
+#[test]
+fn a_shield_about_creatures_outlasts_its_controller() {
+    for (shielded, life) in [(false, 18), (true, 20)] {
+        let mut g = pod(4);
+        // A player who can act is asked in each turn, so the test sees the next one begin.
+        g.put(Seat::P3, "Test Slide");
+        let haze = g.put(Seat::P1, HAZE.name);
+        let bear = g.put(Seat::P0, "Test Bear");
+        if shielded {
+            g.resolve_as(haze, Seat::P1, &HAZE_SHIELD, None);
+        }
+        g.concede(Seat::P1);
+        g.attack(bear, Seat::P2);
+        g.play_until_turn(2);
+        assert_eq!(g.life(Seat::P2), life, "shielded: {shielded}");
+    }
+}

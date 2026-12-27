@@ -60,6 +60,11 @@ pub enum ShieldFilter<L: Layout = Small> {
     ///
     /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
     Permanents(FilterAt),
+    /// [`ShieldFilter::Permanents`], but for one object: "Prevent all combat damage that other
+    /// creatures would deal this turn." The object is the source of the ability that made the
+    /// shield, as it was then. If it leaves and comes back, it is a new object (see CR 400.7), and
+    /// one of the others. Haze Frog.
+    OtherPermanents(ChosenSource<L>),
     /// Damage to the player it is on from the sources a filter accepts as each would deal its
     /// damage, with no source chosen ([`vellum_card::Prevention::AllFromSources`],
     /// [`vellum_card::Prevention::AllFromAnySource`]): "Prevent all
@@ -100,6 +105,13 @@ pub enum ShieldFilter<L: Layout = Small> {
 }
 
 impl<L: Layout> ShieldFilter<L> {
+    /// Whether it is about damage to or by the permanents a filter accepts, and not damage to the
+    /// player it is kept for. It lasts as long as it says though that player leaves the game, since
+    /// only effects that give a player control end then (see CR 800.4a).
+    pub fn is_of_a_group(self) -> bool {
+        matches!(self, Self::Permanents(_) | Self::OtherPermanents(_))
+    }
+
     /// The spell that will deal damage because of what the shield prevents, and the permanent it
     /// is dealt to, if it is one.
     pub fn dealing(self) -> Option<(ObjectRef<L>, Option<ObjectRef<L>>)> {
@@ -113,6 +125,7 @@ impl<L: Layout> ShieldFilter<L> {
             | Self::Source(_)
             | Self::FromObject(_)
             | Self::Permanents(_)
+            | Self::OtherPermanents(_)
             | Self::Sources(_)
             | Self::OfColor(_)
             | Self::Then(_) => None,
@@ -122,13 +135,8 @@ impl<L: Layout> ShieldFilter<L> {
     fn relayout<M: Layout>(self) -> ShieldFilter<M> {
         match self {
             ShieldFilter::Any => ShieldFilter::Any,
-            ShieldFilter::Source(c) => ShieldFilter::Source(ChosenSource {
-                object: ObjectRef {
-                    slot: slot(c.object.slot),
-                    incarnation: c.object.incarnation,
-                },
-                chosen_by: c.chosen_by,
-            }),
+            ShieldFilter::Source(source) => ShieldFilter::Source(source.relayout()),
+            ShieldFilter::OtherPermanents(but) => ShieldFilter::OtherPermanents(but.relayout()),
             ShieldFilter::FromObject(o) => ShieldFilter::FromObject(ObjectRef {
                 slot: slot(o.slot),
                 incarnation: o.incarnation,
@@ -368,23 +376,73 @@ impl ShieldScope {
 
 const _: () = assert!(size_of::<Shield<Small>>() <= 14);
 
-/// The source of damage a player chose for a shield (see [CR 609.7a]): "If an effect requires a
-/// player to choose a source of damage, they may choose a permanent; a spell on the stack
-/// (including a permanent spell); any object referred to by an object on the stack".
+/// An object that a shield is about, and where the filter beside it is written: the one object that
+/// [`ShieldFilter::OtherPermanents`] leaves out, or the source of damage a player chose for a shield
+/// (see [CR 609.7a]): "If an effect requires a player to choose a source of damage, they may choose a
+/// permanent; a spell on the stack (including a permanent spell); any object referred to by an object
+/// on the stack". Its fields are laid out singly, which leaves no padding, so that a Small effect
+/// stays at 24 bytes.
 ///
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChosenSource<L: Layout = Small> {
-    /// The source as it was chosen, or the permanent it became if chosen as a permanent spell
-    /// ([`State::carry_spell_shields`]).
-    pub object: ObjectRef<L>,
-    /// The filter it was chosen by, which the source must still pass as it would deal
-    /// damage (see [CR 615.9]): "When the source would deal damage, the shield rechecks the
-    /// source's properties. If the properties no longer match, the damage isn't prevented or
-    /// replaced and the shield isn't used up."
+    slot: L::Slot,
+    face: FaceIx,
+    incarnation: u16,
+    ability: Option<FaceAbility>,
+    colors: ColorChanges,
+}
+
+impl<L: Layout> ChosenSource<L> {
+    pub fn new(object: ObjectRef<L>, filter: FilterAt) -> Self {
+        Self {
+            slot: object.slot,
+            face: filter.face,
+            incarnation: object.incarnation,
+            ability: filter.ability,
+            colors: filter.colors,
+        }
+    }
+
+    /// The object as the shield began. A chosen source is the permanent it became if it was chosen
+    /// as a permanent spell ([`State::carry_spell_shields`]).
+    pub fn object(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.slot,
+            incarnation: self.incarnation,
+        }
+    }
+
+    /// The filter a source was chosen by, which it must still pass as it would deal damage (see
+    /// [CR 615.9]): "When the source would deal damage, the shield rechecks the source's properties.
+    /// If the properties no longer match, the damage isn't prevented or replaced and the shield isn't
+    /// used up." For [`ShieldFilter::OtherPermanents`], the filter of the permanents it is about.
     ///
     /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
-    pub chosen_by: FilterAt,
+    pub fn filter(self) -> FilterAt {
+        FilterAt {
+            face: self.face,
+            ability: self.ability,
+            colors: self.colors,
+        }
+    }
+
+    fn relayout<M: Layout>(self) -> ChosenSource<M> {
+        ChosenSource {
+            slot: slot(self.slot),
+            face: self.face,
+            incarnation: self.incarnation,
+            ability: self.ability,
+            colors: self.colors,
+        }
+    }
+}
+
+impl<L: Layout> std::hash::Hash for ChosenSource<L> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        // ObjectRef hashes each incarnation relative to the current object for repetition.
+        (self.object(), self.filter()).hash(state);
+    }
 }
 
 impl<L: Layout> Relayout for Payload<L> {
@@ -570,7 +628,12 @@ impl<L: Layout> State<L> {
                 continue;
             };
             let source = match &mut shield.filter {
-                ShieldFilter::Source(chosen) => &mut chosen.object,
+                ShieldFilter::Source(chosen) => {
+                    if chosen.object() == spell {
+                        *chosen = ChosenSource::new(permanent, chosen.filter());
+                    }
+                    continue;
+                }
                 ShieldFilter::DealsBack(rider) => &mut rider.source,
                 ShieldFilter::SourceDealsToPlayer(rider) => {
                     if rider.source() == spell {
@@ -587,6 +650,7 @@ impl<L: Layout> State<L> {
                 ShieldFilter::Any
                 | ShieldFilter::FromObject(_)
                 | ShieldFilter::Permanents(_)
+                | ShieldFilter::OtherPermanents(_)
                 | ShieldFilter::Sources(_)
                 | ShieldFilter::Then(_)
                 | ShieldFilter::Linked(_)
@@ -625,7 +689,7 @@ impl<L: Layout> State<L> {
 
     /// The shields that match this damage's recipient, source and combat status, in the
     /// order they began. The rules check the source's properties separately, and read
-    /// the filter of each [`ShieldFilter::Permanents`], which is among them whatever permanent
+    /// the filter of each [`ShieldFilter::Permanents`] and [`ShieldFilter::OtherPermanents`], which is among them whatever permanent
     /// the damage would be dealt to or by. So is each shield of [`ShieldScope::ToYours`].
     pub fn shields_for(
         &self,
@@ -643,9 +707,9 @@ impl<L: Layout> State<L> {
                 Payload::Prevent(shield)
                     if shield.scope == ShieldScope::ToYours
                         || match shield.filter {
-                            ShieldFilter::Permanents(_) | ShieldFilter::Linked(_) => {
-                                shield.scope.matches(true, true, combat)
-                            }
+                            ShieldFilter::Permanents(_)
+                            | ShieldFilter::OtherPermanents(_)
+                            | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::Source(_)
                             | ShieldFilter::FromObject(_)
@@ -746,6 +810,20 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> ContinuousEffect<L> {
+    /// The object whose own damage a shield about the others does not prevent. It is no source that
+    /// the shield is against, so [`Self::objects_of_shield`] leaves it out.
+    pub(super) fn left_out_by_shield(&self) -> Option<ObjectRef<L>> {
+        if let Payload::Prevent(Shield {
+            filter: ShieldFilter::OtherPermanents(but),
+            ..
+        }) = self.payload
+        {
+            Some(but.object())
+        } else {
+            None
+        }
+    }
+
     /// The objects a prevention shield names besides the one it is on and the spell that made it:
     /// the source of damage it is against, and the permanent its spell deals damage to. An effect
     /// that redirects damage names only the source it is about.
@@ -757,13 +835,14 @@ impl<L: Layout> ContinuousEffect<L> {
             return [None, None];
         };
         let source = match filter {
-            ShieldFilter::Source(chosen) => Some(chosen.object),
+            ShieldFilter::Source(chosen) => Some(chosen.object()),
             ShieldFilter::FromObject(source) => Some(source),
             ShieldFilter::SourceDealsToPlayer(rider) => Some(rider.source()),
             ShieldFilter::DealsBack(rider) => Some(rider.source),
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),
             ShieldFilter::Any
             | ShieldFilter::Permanents(_)
+            | ShieldFilter::OtherPermanents(_)
             | ShieldFilter::Sources(_)
             | ShieldFilter::OfColor(_)
             | ShieldFilter::Then(_)

@@ -229,7 +229,8 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
     }
-    if from == Zone::Outside {
+    // An effect that offers several casts as it resolves withdraws the rest once they are over.
+    if from == Zone::Outside && resolving.is_none() {
         s.withdraw_offered()?;
     }
     if let Some(offered) = resolving {

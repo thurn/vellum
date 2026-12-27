@@ -10,7 +10,7 @@ use vellum_card::{
 };
 
 use super::attached::{attached, modified};
-use super::{Evaluate, Filter, graveyard_copy, is_for};
+use super::{Evaluate, Filter, graveyard_copy, is_for, own_abilities};
 use crate::definition::Definition;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
@@ -229,7 +229,9 @@ pub(super) fn combined<L: Layout>(
         Filter::HasEmbalm => graveyard_copy::has(s, t, slot, GraveyardCopy::Embalm),
         Filter::HasEternalize => graveyard_copy::has(s, t, slot, GraveyardCopy::Eternalize),
         Filter::HasKicker => has_casting_ability(s, t, slot, super::prints_kicker),
-        Filter::HasUnearth => has_unearth(s, t, slot),
+        Filter::HasUnearth => own_abilities::has_unearth(s, t, slot),
+        Filter::HasLevelUp => own_abilities::has_level_up(s, t, slot),
+        Filter::CountersAtLeast(kind, n) => s.counters_of(slot, kind) >= n.into(),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
         Filter::HasMutate => has_casting_ability(s, t, slot, Face::has_mutate),
         Filter::HasAwaken => has_casting_ability(s, t, slot, Face::has_awaken),
@@ -610,6 +612,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Tapped
         | Filter::Token
         | Filter::Commander
@@ -648,6 +651,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::WithToxic
         | Filter::HasAdventure
         | Filter::DoubleFaced
@@ -758,26 +762,6 @@ pub(super) fn prints_flashback(face: &Face) -> bool {
             CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
         )
     })
-}
-
-/// Whether the object in `slot` has unearth ([`Filter::HasUnearth`]) among the abilities it has now:
-/// a permanent's after the layers, a card's with those effects give it in its graveyard. A card
-/// exiled face down has none (see CR 406.3a). Out of line: only a game with a card that asks comes
-/// here.
-#[cold]
-#[inline(never)]
-fn has_unearth<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let object = s.object(slot);
-    let is_unearth = |a: &vellum_card::Ability| a.unearth_exile_index().is_some();
-    (object.on_battlefield() || !object.face().is_face_down())
-        && (s.abilities(t, slot).any(|(_, a)| is_unearth(a))
-            || s.card_grants(t, slot)
-                .any(|given| is_unearth(given.ability(t))))
-}
-
-/// Whether `face` prints an unearth ability.
-pub(super) fn prints_unearth(face: &Face) -> bool {
-    (face.abilities.iter()).any(|a| a.unearth_exile_index().is_some())
 }
 
 /// Whether the object in `slot` has the casting ability that `prints` finds on a face, disguise

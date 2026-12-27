@@ -357,7 +357,8 @@ impl Ctx {
             ),
             TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
             TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
-            TriggerEvent::YouBecomeTargetOfSpellOrAbility => self.you_become_target(trigger),
+            TriggerEvent::YouBecomeTargetOfSpellOrAbility
+            | TriggerEvent::YouBecomeTargetOfSpell => self.you_become_target(trigger),
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),
@@ -517,7 +518,8 @@ impl Ctx {
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { lands: false, .. }
             | TriggerEvent::BecomesTargetOfSpell
-            | TriggerEvent::BecomesTargetOfSpellOf(_) => "that spell",
+            | TriggerEvent::BecomesTargetOfSpellOf(_)
+            | TriggerEvent::YouBecomeTargetOfSpell => "that spell",
             TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
@@ -775,13 +777,9 @@ impl Ctx {
             }
             TriggerEvent::IsDealtDamageAtLeast(n) => format!("is dealt {n} or more damage"),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
-            TriggerEvent::Transforms if !matches!(trigger.subject, Subject::This) => {
-                self.transforms_verb(trigger)
-            }
-            TriggerEvent::Transforms | TriggerEvent::EntersOrTransformsInto => {
-                self.transforms_into(trigger.event)
-            }
-            TriggerEvent::EntersTransformed => "enters transformed".to_owned(),
+            TriggerEvent::Transforms
+            | TriggerEvent::EntersOrTransformsInto
+            | TriggerEvent::EntersTransformed => self.transforms_verb(trigger),
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::BecomesRenowned => "becomes renowned".to_owned(),
             TriggerEvent::Fights => "fights".to_owned(),
@@ -805,6 +803,7 @@ impl Ctx {
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility
+            | TriggerEvent::YouBecomeTargetOfSpell
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::ChoosesRingBearer

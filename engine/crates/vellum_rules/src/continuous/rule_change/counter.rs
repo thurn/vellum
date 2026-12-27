@@ -226,6 +226,7 @@ fn matches_spell<L: Layout>(
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
@@ -265,6 +266,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn

@@ -108,13 +108,10 @@ pub enum Filter {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     DealtDamageAsSourceThisTurn,
-    /// Has one or more counters of this kind: "creatures you control with +1/+1 counters on
-    /// them", "a creature with a +1/+1 counter on it" ([`with_counter`]). With no kind, a
-    /// counter of any kind ([`with_any_counter`]): Heartless Act's "creature with no counters on
-    /// it" is its negation, and Flitterwing Nuisance's and Leatherhead's "with a counter on it"
-    /// read it too. Counters of the same name are interchangeable (CR 122.1), so any one counter
-    /// of any kind satisfies it.
+    /// Has a counter of this kind, or of any with no kind ([`with_counter`], [`with_any_counter`]).
     WithCounter(Option<CounterKind>),
+    /// Has this many counters of this kind, or more ([`with_counters_at_least`]).
+    CountersAtLeast(CounterKind, u8),
     /// Is a token ([CR 111.1](https://yawgatog.com/resources/magic-rules/#R1111)): "Some
     /// effects put tokens onto the battlefield." Not a token is "nontoken".
     Token,
@@ -628,9 +625,8 @@ pub enum Filter {
     HasDisguise,
     /// Has disturb ([CR 702.146a]): "'Disturb [cost]' means 'You may cast this card transformed from
     /// your graveyard by paying [cost] rather than its mana cost.'" It is read as
-    /// [`Filter::HasDisguise`] is. The back face of a card with disturb doesn't have it, so a
-    /// permanent that was cast for its disturb cost doesn't pass. Phantom Carriage's "card with
-    /// flashback or disturb" and Thraben Exorcism's "creature with disturb".
+    /// [`Filter::HasDisguise`] is. The back face doesn't have it, so a permanent that was cast for
+    /// its disturb cost doesn't pass. Phantom Carriage's "card with flashback or disturb".
     ///
     /// [CR 702.146a]: https://yawgatog.com/resources/magic-rules/#R702146a
     HasDisturb,
@@ -645,13 +641,15 @@ pub enum Filter {
     /// The card has a kicker ability, including multikicker (see CR 702.33c), paid or not: Murasa
     /// Sproutling's "card with a kicker ability". [`Filter::WasKicked`] asks if it was paid.
     HasKicker,
-    /// Has unearth ([CR 702.84a]), as "If it has unearth" asks. It is read
-    /// of the abilities the object has now: those of the face that is up which it has not lost, and
-    /// those effects give it, a card in a graveyard included ([`crate::Modification::GrantToCards`]).
-    /// A permanent that an unearth ability returned has unearth only if its text still says so.
+    /// Has unearth ([CR 702.84a]), as "If it has unearth" asks. It is read of the abilities the
+    /// object has now: those of the face that is up which it has not lost, and those effects give
+    /// it, a card in a graveyard included ([`crate::Modification::GrantToCards`]). A permanent that
+    /// an unearth ability returned has unearth only if its text still says so.
     ///
     /// [CR 702.84a]: https://yawgatog.com/resources/magic-rules/#R70284a
     HasUnearth,
+    /// Has level up ([`with_level_up`]).
+    HasLevelUp,
     /// Has a cycling ability ([CR 702.29a]): "Cycling is an activated ability that functions only
     /// while the card with cycling is in a player's hand." Typecycling is one too (see CR 702.29f).
     /// It is read as [`Filter::HasUnearth`] is, with a cycling ability that an effect gives a card,
@@ -856,5 +854,6 @@ pub mod stat;
 
 pub use builders::{could_enchant, nth_cast_by_its_caster, nth_cast_this_turn};
 pub use builders::{two_colors, with_any_counter, with_counter};
+pub use builders::{with_counters_at_least, with_level_up};
 pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};

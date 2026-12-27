@@ -98,6 +98,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::EnteredUnderYouThisTurn
         | Filter::HasDealtDamage
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
@@ -155,6 +156,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

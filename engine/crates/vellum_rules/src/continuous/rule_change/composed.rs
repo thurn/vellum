@@ -128,6 +128,7 @@ pub(super) fn accepts_composed(
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Tapped
         | Filter::Token
         | Filter::Nameless
@@ -154,6 +155,7 @@ pub(super) fn accepts_composed(
         | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::CrewedByThisThisTurn

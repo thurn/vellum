@@ -175,8 +175,12 @@ pub enum ClassifiedTrigger {
     },
     Draw(Draws),
     Targeted(TargetedTrigger),
-    /// The ability's controller becomes the target ([`TriggerEvent::YouBecomeTargetOfSpellOrAbility`]).
-    YouTargeted,
+    /// The ability's controller becomes the target of a spell or ability
+    /// ([`TriggerEvent::YouBecomeTargetOfSpellOrAbility`]), or of a spell alone
+    /// ([`TriggerEvent::YouBecomeTargetOfSpell`]).
+    YouTargeted {
+        spell_only: bool,
+    },
     Mutated,
     TurnedFaceUp,
     ClassLevel(u8),
@@ -450,7 +454,10 @@ impl ClassifiedTrigger {
             TriggerEvent::BecomesTargetOfSpellOrAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpellOrAbility)
             }
-            TriggerEvent::YouBecomeTargetOfSpellOrAbility => Self::YouTargeted,
+            TriggerEvent::YouBecomeTargetOfSpellOrAbility => {
+                Self::YouTargeted { spell_only: false }
+            }
+            TriggerEvent::YouBecomeTargetOfSpell => Self::YouTargeted { spell_only: true },
             TriggerEvent::BecomesTargetOfBackupAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfBackupAbility)
             }
@@ -572,7 +579,7 @@ impl ClassifiedTrigger {
             Self::LeavesGraveyard => EventKind::LeavesGraveyard,
             Self::PutIntoExile { .. } => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
-            Self::Targeted(_) | Self::YouTargeted => EventKind::Targeted,
+            Self::Targeted(_) | Self::YouTargeted { .. } => EventKind::Targeted,
             Self::Mutated => EventKind::Mutated,
             Self::TurnedFaceUp => EventKind::TurnedFaceUp,
             Self::ClassLevel(_) => EventKind::ClassLevel,

@@ -148,7 +148,12 @@ fn becomes_target_this_contrast(
                         | TriggerEvent::BecomesTargetOfSpell
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                 );
-            !t.delayed && (this || t.event == TriggerEvent::YouBecomeTargetOfSpellOrAbility)
+            let you = matches!(
+                t.event,
+                TriggerEvent::YouBecomeTargetOfSpellOrAbility
+                    | TriggerEvent::YouBecomeTargetOfSpell
+            );
+            !t.delayed && (this || you)
         })
     });
     if !hears_target || def.name == names::LIGHTNING_BOLT {

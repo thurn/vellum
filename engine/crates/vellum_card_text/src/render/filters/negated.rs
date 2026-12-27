@@ -4,7 +4,7 @@ use super::{Ctx, Kind, Noun, alternatives, combat};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::render::words::{colors, keywords, list, supertypes, types, with_article};
+use crate::render::words::{colors, keywords, list, number, supertypes, types, with_article};
 use crate::{Supertypes, Types};
 
 impl Ctx {
@@ -160,6 +160,10 @@ impl Ctx {
                 "with no counters on it".to_owned(),
                 "with no counters on them".to_owned(),
             ),
+            Filter::CountersAtLeast(kind, n) => {
+                let counters = format!("with fewer than {} {} counters on", number(n), kind.name());
+                noun.numbered_suffix(format!("{counters} it"), format!("{counters} them"));
+            }
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
             Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
             Filter::DoubleFaced => noun.adjectives.push("single-faced".to_owned()),
@@ -294,6 +298,7 @@ impl Ctx {
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn

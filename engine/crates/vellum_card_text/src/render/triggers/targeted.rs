@@ -7,10 +7,12 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 impl Ctx {
     /// "Whenever you become the target of a spell or ability an opponent controls".
     pub(super) fn you_become_target(&mut self, trigger: &Trigger) -> String {
-        let becomes = self.becomes_target(&Trigger {
-            event: TriggerEvent::BecomesTargetOfSpellOrAbility,
-            ..*trigger
-        });
+        let event = if trigger.event == TriggerEvent::YouBecomeTargetOfSpell {
+            TriggerEvent::BecomesTargetOfSpell
+        } else {
+            TriggerEvent::BecomesTargetOfSpellOrAbility
+        };
+        let becomes = self.becomes_target(&Trigger { event, ..*trigger });
         let target = becomes.strip_prefix("becomes ").unwrap_or(&becomes);
         format!("whenever you become {target}")
     }

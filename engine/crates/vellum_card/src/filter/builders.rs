@@ -6,17 +6,35 @@ use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::words::{ColorWords, SubtypeWord};
 
-/// [`Filter::WithCounter`] of one kind: "with a [kind] counter on it", as Dauthi Voidwalker's
-/// "card with a void counter on it" and Aquastrand Spider's "creature with a +1/+1 counter on
-/// it".
+/// [`Filter::WithCounter`] of one kind: "creatures you control with +1/+1 counters on them", Dauthi
+/// Voidwalker's "card with a void counter on it" and Aquastrand Spider's "creature with a +1/+1
+/// counter on it".
 pub const fn with_counter(kind: CounterKind) -> Filter {
     Filter::WithCounter(Some(kind))
 }
 
-/// [`Filter::WithCounter`] of any kind: "with a counter on it", and under [`Filter::Not`],
-/// Heartless Act's "with no counters on it".
+/// [`Filter::WithCounter`] of any kind: Flitterwing Nuisance's and Leatherhead's "with a counter on
+/// it", and under [`Filter::Not`], Heartless Act's "creature with no counters on it". Counters of
+/// the same name are interchangeable (see CR 122.1), so any one counter of any kind satisfies it.
 pub const fn with_any_counter() -> Filter {
     Filter::WithCounter(None)
+}
+
+/// [`Filter::CountersAtLeast`]: "a creature with three or more level counters on it", as Champion's
+/// Drake says. The counters are those on the object now, whatever put them there (see CR 122.1).
+pub const fn with_counters_at_least(kind: CounterKind, count: u8) -> Filter {
+    Filter::CountersAtLeast(kind, count)
+}
+
+/// [`Filter::HasLevelUp`]: "each creature you control with level up", as Venerated Teacher says. It
+/// is read of the abilities the object has now: a creature that has lost its abilities has none, a
+/// copy of a leveler has it, and an ability that an effect gives counts. A Class has none
+/// ([CR 702.87c]): "Some enchantments have the subtype Class and associated abilities that give them
+/// a class level. These are not the same as level up abilities".
+///
+/// [CR 702.87c]: https://yawgatog.com/resources/magic-rules/#R70287c
+pub const fn with_level_up() -> Filter {
+    Filter::HasLevelUp
 }
 
 /// [`Filter::SpellCastOrdinalThisTurn`]: "that's the second spell cast this turn", of 2, as Second

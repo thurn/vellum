@@ -29,11 +29,29 @@ impl<L: Layout> State<L> {
         table: &GameTable,
         player: Seat,
     ) -> Result<Bitboard<L::Slot>, Full> {
+        self.offer_from_sideboard(table, player, &|_| true)
+    }
+
+    /// [`State::offer_sideboard`] of the cards that `accepts` alone. The others get no object.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Full`] when no pool slot is free.
+    #[cold]
+    #[inline(never)]
+    pub fn offer_from_sideboard(
+        &mut self,
+        table: &GameTable,
+        player: Seat,
+        accepts: &dyn Fn(L::Card) -> bool,
+    ) -> Result<Bitboard<L::Slot>, Full> {
         let mut offered = self.offered_sideboard(player);
+        offered = offered.filter(|slot| accepts(self.object(slot).card));
         let mut held: Vec<L::Card> = offered.iter().map(|slot| self.object(slot).card).collect();
         let owned: Vec<L::Card> = self
             .sideboard(table, player)
             .map(|(_, card)| card)
+            .filter(|&card| accepts(card))
             .collect();
         for card in owned {
             if let Some(at) = held.iter().position(|&other| other == card) {

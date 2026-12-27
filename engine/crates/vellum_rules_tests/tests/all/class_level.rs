@@ -1,6 +1,7 @@
 //! A Class's level ability, which no implemented card can be set up to reach alone.
 
-use vellum_card::{Ability, CardDef, Cost, Designation, Face, ManaCost, Types};
+use vellum_card::{Ability, CardDef, Cost, Designation, Face, Filter, ManaCost, Types, Words};
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::format::Format;
 
 use super::events::find;
@@ -72,4 +73,34 @@ fn gaining_a_level_notes_the_class_level_event() {
         "{:?}",
         again.events()
     );
+}
+
+/// See [CR 702.87c]: "These are not the same as level up abilities and class levels do not interact
+/// with level counters."
+///
+/// [CR 702.87c]: https://yawgatog.com/resources/magic-rules/#R70287c
+#[test]
+fn a_class_has_no_level_up() {
+    static LEVELER: CardDef = CardDef {
+        name: "Test Leveler",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            abilities: &[Ability::level_up(Cost::mana(ManaCost::generic(1)))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static WITH_LEVELER: CardTable = CardTable::new(&[&CLASS, &LEVELER, &super::LAND]);
+    let deck = [(20, super::LAND.name), (1, CLASS.name), (1, LEVELER.name)];
+    let table = GameTable::new(Format::CONSTRUCTED, &WITH_LEVELER, [&deck, &deck]).unwrap();
+    let mut state: State = State::new(&table, 3, Profile::EXACT).unwrap();
+    let mut has_level_up = |name| {
+        let slot = find(&state, &table, Seat::P0, name);
+        state.board().place(slot, Zone::Battlefield).unwrap();
+        Filter::HasLevelUp.matches(&state, &table, slot, Seat::P0, &Words::NONE)
+    };
+    assert!(has_level_up(LEVELER.name));
+    assert!(!has_level_up(CLASS.name));
 }

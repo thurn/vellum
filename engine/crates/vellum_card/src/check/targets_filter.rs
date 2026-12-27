@@ -77,6 +77,7 @@ impl Scope<'_> {
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
+            | Filter::CountersAtLeast(..)
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
@@ -126,6 +127,7 @@ impl Scope<'_> {
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal
@@ -388,6 +390,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)
@@ -437,6 +440,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
+        | Filter::HasLevelUp
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

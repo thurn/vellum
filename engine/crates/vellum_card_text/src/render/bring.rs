@@ -29,6 +29,13 @@ impl Ctx {
             Bring::PlayFromOutsideThisTurn => {
                 vec!["you may play a card you own from outside the game this turn".to_owned()]
             }
+            Bring::CastAnyNumberFromOutsideFree { filter } => {
+                let spells = self.noun(*filter, Kind::Spell).plural(Kind::Spell);
+                vec![format!(
+                    "cast any number of {spells} from among cards you own outside the game without \
+                     paying their mana costs"
+                )]
+            }
             Bring::ExchangeHandAndLibrary(player) => {
                 let whose = self.possessive(player);
                 vec![self.clause(player, ("exchange", "exchanges"), |_| {

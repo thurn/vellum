@@ -87,6 +87,7 @@ mod named_modes;
 mod object_states;
 mod omens;
 mod opening_hand;
+mod outside_casts;
 mod own_turn;
 mod paid_costs;
 mod pawprints;

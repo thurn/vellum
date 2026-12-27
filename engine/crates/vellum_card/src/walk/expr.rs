@@ -65,6 +65,7 @@ impl Filter {
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
+            | Filter::CountersAtLeast(..)
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Token
@@ -99,6 +100,7 @@ impl Filter {
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
+            | Filter::HasLevelUp
             | Filter::HasAdventure
             | Filter::DoubleFaced
             | Filter::Modal

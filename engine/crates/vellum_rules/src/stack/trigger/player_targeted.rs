@@ -1,4 +1,5 @@
-//! "Whenever you become the target of a spell or ability": what the ability records.
+//! "Whenever you become the target of a spell or ability", or of a spell alone: what the ability
+//! records.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
@@ -28,7 +29,10 @@ pub(super) fn fires<L: Layout>(
     else {
         return None;
     };
-    if player != you || !matches!(classified, ClassifiedTrigger::YouTargeted) {
+    let &ClassifiedTrigger::YouTargeted { spell_only } = classified else {
+        return None;
+    };
+    if player != you || (spell_only && spell.is_none()) {
         return None;
     }
     let info = TriggerInfo::new(spell, controller, L::Count::ZERO);

@@ -3,18 +3,19 @@
 //!
 //! Implements: none. The parent module declares casting during a resolution.
 
-use vellum_card::{CastFace, CastTerms};
+use vellum_card::{CastFace, CastTerms, Filter};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret::Run;
 use crate::layout::Layout;
 use crate::resolution::Resolution;
 
 use vellum_card::{CastBudget, Stat};
 
-use super::{cast_during_resolution, offer_options, offer_spell};
+use super::{cast_during_resolution, kind, offer_options, offer_spell};
 use crate::card::{Prompt, Purpose};
 use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind, Opt};
@@ -70,6 +71,29 @@ pub(super) fn offer_any_number<L: Layout>(
         cards.remove(spell.card);
     }
     Ok(cast)
+}
+
+/// "Cast any number of `kind` spells from among `cards` without paying their mana costs"
+/// ([`offer_any_number`]). What is asked is the spell each way of casting a card would make (see
+/// CR 601.3e). The slots of the spells cast.
+#[cold]
+#[inline(never)]
+pub(crate) fn cast_any_number_of_kind_free<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    kind: &'static Filter,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let terms = CastTerms {
+        spell: Some(kind),
+        ..CastTerms::FREE
+    };
+    let shared = kind::compared_with(run, kind)?;
+    let (game, resolution) = run.resolving();
+    let up = CastFace::Up;
+    offer_any_number(
+        game, resolution, cards, player, terms, None, false, up, shared, None,
+    )
 }
 
 /// "Cast the copies if able": casts one of `cards` after another with no way to decline, until
