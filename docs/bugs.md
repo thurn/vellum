@@ -35,6 +35,13 @@ was not found and fixed in the same session. Newest first.
   `manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost`
   checks that only Mastery of the Unseen triggers, its controller gains one
   life, and Dryad Arbor has no such action because it has no mana cost.
+- A manifested or cloaked Ornithopter could not turn face up for `{0}`. The
+  engine treated a cost of zero as a missing mana cost. It now checks
+  `has_mana_cost` on the front face of the card the permanent represents. The
+  regression test
+  `manifest_and_cloak_allow_a_printed_zero_but_not_an_absent_mana_cost` checks
+  that only Mastery of the Unseen triggers, its controller gains one life, and
+  Dryad Arbor has no such action because it has no mana cost.
   [Fix](https://github.com/thurn/vellum/commit/c6542e2c6a29a188457827a8332729440cc4f34b).
 
 - While Crawling Sensation was being written, a land creature whose death
