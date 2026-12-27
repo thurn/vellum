@@ -11671,5 +11671,11 @@
     "card": "Broken Ambitions",
     "scenario": "generated 43: respond to Leonin Scimitar spell from hand",
     "gap": "Vellum answered a top-or-bottom choice during clash for p0 that Forge never asked for; the harness may not handle this purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crush Underfoot",
+    "scenario": "generated 8: cast from hand with filter partners",
+    "gap": "XMage asks for the Giant with chooseTarget as the spell resolves, and the script does not give that untargeted choice as a target."
   }
 ]

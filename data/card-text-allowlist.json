@@ -4449,17 +4449,6 @@
     ],
     "extra": []
   },
-  "Grolnok, the Omnivore": {
-    "reason": "wording",
-    "note": "Exiling the card and putting a croak counter on it is exiling it with that counter, and playing a card covers playing it as a land or casting it from exile.",
-    "missing": [
-      "among",
-      "cast",
-      "land",
-      "spell"
-    ],
-    "extra": []
-  },
   "Volatile Arsonist // Dire-Strain Anarchist": {
     "reason": "wording",
     "note": "The renderer names the creature instead of saying \"it\" and repeats the same amount of damage for each of the three optional targets, all dealt at once by one instruction.",
@@ -7628,17 +7617,6 @@
       "owner"
     ]
   },
-  "Theater of Horrors": {
-    "reason": "wording",
-    "note": "Playing cards is playing lands and casting spells, and the renderer moves the life-loss condition to the end of the sentence.",
-    "missing": [
-      "among",
-      "cast",
-      "land",
-      "spell"
-    ],
-    "extra": []
-  },
   "Bartered Cow": {
     "reason": "wording",
     "note": "The renderer prints the dies and discard triggers as two sentences, each creating one Food token; only one of the two events happens at a time.",
@@ -9791,17 +9769,6 @@
       "card",
       "controller"
     ]
-  },
-  "Nightveil Specter": {
-    "reason": "wording",
-    "note": "\"Play\" covers both playing lands and casting spells from among the exiled cards.",
-    "missing": [
-      "among",
-      "cast",
-      "land",
-      "spell"
-    ],
-    "extra": []
   },
   "Vortex Elemental": {
     "reason": "wording",
@@ -12851,5 +12818,25 @@
     "diff": [
       "Broken Ambitions: counter target spell unless its controller pays {X} . clash with an opponent . if you win , [-that spell's-] {+its+} controller mills four cards ."
     ]
+  },
+  "Colfenor's Urn": {
+    "reason": "wording",
+    "note": "A creature you own that dies is a creature put into your graveyard from the battlefield.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "die",
+      "own"
+    ]
+  },
+  "Fathom Trawl": {
+    "reason": "wording",
+    "note": "The nonland cards and the rest that the renderer names are those of the cards just revealed.",
+    "missing": [
+      "revealed"
+    ],
+    "extra": []
   }
 }
