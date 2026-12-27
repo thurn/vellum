@@ -104,6 +104,26 @@ def test_abilities_of_one_cost_told_apart_where_the_effect_names_the_card() -> N
     assert selector == "gets +1/+1 until"
 
 
+def test_a_card_put_into_a_library_or_revealed_from_a_hand_names_its_cost() -> None:
+    name = "Timestream Navigator"
+    line = (
+        "{2}{U}{U}, {T}, Put this creature on the bottom of its owner's library: Take an "
+        "extra turn after this one."
+    )
+    tap = {"action": "Tap", "of": "This"}
+    ability = activated("{2}{U}{U}", tap, {"action": "Bottom", "of": "This"})
+    named = both(cards(name, line, ability), name)
+    assert named == ("{2}{U}{U}, {T}, Put", "Take an extra")
+
+    name = "Tetzimoc, Primal Death"
+    line = (
+        "{B}, Reveal this card from your hand: Put a prey counter on target creature."
+    )
+    ability = activated("{B}", {"action": "Reveal", "of": "This"})
+    named = both(cards(name, line, ability), name)
+    assert named == ("{B}, Reveal", "Put a prey")
+
+
 def test_ninjutsu_and_paired_typecycling_are_named_by_their_keywords() -> None:
     ninja = activated(
         "{1}{U}",

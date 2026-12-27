@@ -2095,5 +2095,24 @@
       "'until end of turn'). If no duration is stated, it lasts until the end ",
       "of the game.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Timestream Navigator",
+    "scenario": "Timestream Navigator can't also be sacrificed for its mana",
+    "kind": "harmless",
+    "reason": [
+      "XMage lists the ability as playable by counting the mana that Ashnod's ",
+      "Altar would make by sacrificing the Navigator. The cost then can't be ",
+      "paid in full, because it also puts the Navigator into a library."
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
   }
 ]

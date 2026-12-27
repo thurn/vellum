@@ -738,6 +738,19 @@ fn an_ability_has_one_part_of_exactly_x_objects() {
     assert_eq!(of(TOTAL_AND_X), Err(Unpayable::Part(TOTAL_AND_X[1])));
 }
 
+/// "Put this creature on the bottom of its owner's library" is a permanent's, of an ability that
+/// chooses nothing else to pay with.
+#[test]
+fn a_permanent_goes_to_the_bottom_of_a_library_beside_nothing_chosen() {
+    static ALONE: &[CostPart] = &[CostPart::TAP, CostPart::BOTTOM];
+    static BESIDE_CHOSEN: &[CostPart] = &[SACRIFICE_A_CREATURE, CostPart::BOTTOM];
+    let of = |parts| activated(Cost::of_parts(parts));
+    let refused = Err(Unpayable::Part(CostPart::BOTTOM));
+    assert_eq!(ability(&of(ALONE)), Ok(()));
+    assert_eq!(ability(&of(ALONE).in_hand()), refused);
+    assert_eq!(ability(&of(BESIDE_CHOSEN)), refused);
+}
+
 /// "Sacrifice X creatures" is the whole additional cost of a spell. X is bounded by the creatures
 /// that could pay it, so no other part of the cost may take one of them.
 #[test]

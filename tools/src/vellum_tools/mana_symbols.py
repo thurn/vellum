@@ -669,6 +669,12 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         if action == "ReturnToHand":
             # "Return this land to its owner's hand", as the card's text goes on.
             return ", ".join([*words, "Return"])
+        if action == "Bottom":
+            # "Put this creature on the bottom of its owner's library", as the card's text goes on.
+            return ", ".join([*words, "Put"])
+        if action == "Reveal":
+            # "Reveal this card from your hand", as the card's text goes on.
+            return ", ".join([*words, "Reveal"])
         if action == "PutCounters":
             # "Put a page counter on this artifact", or "Put two page counters on" it.
             kind = cast(str, part["counter"])

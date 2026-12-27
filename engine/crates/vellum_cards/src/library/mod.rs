@@ -37,6 +37,7 @@ pub mod blighted_lands;
 pub mod block_triggers;
 mod blocking_permissions;
 mod borrowed_loyalty;
+mod bottomed_and_prey;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
 pub mod cases_and_combats;
@@ -383,6 +384,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     zones_colors_and_counters::BY_CARD,
     chosen_counters_and_x_sacrifices::BY_CARD,
     bending::BY_CARD,
+    bottomed_and_prey::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
     blocking_permissions::BY_CARD,

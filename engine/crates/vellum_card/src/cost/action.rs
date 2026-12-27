@@ -1,6 +1,5 @@
 //! [`CostAction`]: what a cost part does to the object or objects it is paid with.
 
-#[cfg(doc)]
 use super::CostPart;
 use crate::counter::CounterKind;
 
@@ -79,6 +78,15 @@ pub enum CostAction {
     RemoveCounter(Option<CounterKind>),
     /// Return a permanent to its owner's hand.
     ReturnToHand,
+    /// Put this permanent on the bottom of its owner’s library as a cost ([CR 601.2h]): "The
+    /// player pays the total cost." The ability stays on the stack without it, and is the
+    /// activating player's whoever owns the card ([CR 400.3]): "If an object would go to any
+    /// library, graveyard, or hand other than its owner’s, it goes to its owner’s corresponding
+    /// zone." Timestream Navigator.
+    ///
+    /// [CR 400.3]: https://yawgatog.com/resources/magic-rules/#R4003
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    Bottom,
     /// "Remove N [kind] counters from" it, for N of 2 or more ([`CostAction::RemoveCounter`]
     /// is the one-counter form). It can be paid only if the object has N counters of the kind
     /// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay
@@ -121,4 +129,9 @@ pub enum CostAction {
     /// ([`CostPart::process`]), which players call processing. The cards may be any opponent's,
     /// whatever exiled them, and each goes to its own owner's graveyard. Processor Assault.
     Process,
+}
+
+impl CostPart {
+    /// "Put this permanent on the bottom of its owner's library".
+    pub const BOTTOM: CostPart = CostPart::This(CostAction::Bottom);
 }

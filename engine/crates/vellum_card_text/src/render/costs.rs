@@ -371,9 +371,8 @@ impl Ctx {
             CostPart::This(CostAction::Tap) => "{T}".to_owned(),
             CostPart::This(CostAction::Untap) => "{Q}".to_owned(),
             CostPart::This(CostAction::Sacrifice) => format!("sacrifice {}", self.this),
-            CostPart::This(CostAction::ReturnToHand) => {
-                format!("return {} to its owner's hand", self.this)
-            }
+            CostPart::This(CostAction::ReturnToHand) => self.this_returned(),
+            CostPart::This(CostAction::Bottom) => self.this_bottomed(),
             CostPart::This(CostAction::Discard) => "discard this card".to_owned(),
             // An ability that works only in the hand or graveyard names that zone.
             CostPart::This(CostAction::Exile) => match self.ability.as_ref().map(Ability::zones) {
@@ -484,6 +483,7 @@ impl Ctx {
             CostAction::Untap => "untap",
             CostAction::Sacrifice => "sacrifice",
             CostAction::ReturnToHand => "return",
+            CostAction::Bottom => "put",
             CostAction::Discard => "discard",
             CostAction::Exile => "exile",
             CostAction::Reveal | CostAction::RevealChoice => "reveal",

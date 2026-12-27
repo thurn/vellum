@@ -52,10 +52,11 @@ pub(in crate::casting) fn granter_spent<L: Layout>(
         || moves_itself(s, t, granter)
 }
 
-/// Whether the cost of `a` sacrifices or exiles the permanent it is on.
+/// Whether the cost of `a` sacrifices or exiles the permanent it is on, or puts it into a library.
 fn moves_permanent(a: &Ability) -> bool {
     a.cost().does(CostAction::Sacrifice)
         || (a.cost().does(CostAction::Exile) && a.zones() == ZoneSet::BATTLEFIELD)
+        || a.cost().does(CostAction::Bottom)
 }
 
 /// `paying`, a payment for activating `a` on the permanent in `slot`, in which no mana ability

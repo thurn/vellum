@@ -1,5 +1,5 @@
-//! An exile of the permanent a cost is on, said together with others it takes, and the reveal
-//! of the card a cost is on; and the cards opponents own that a cost puts from exile into their
+//! An exile of the permanent a cost is on, said together with others it takes; the reveal of the
+//! card a cost is on, and its return to a hand or a library; and the cards opponents own that a cost puts from exile into their
 //! graveyards.
 
 use super::{Chosen, CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
@@ -40,9 +40,22 @@ impl Ctx {
         ))
     }
 
-    /// "Reveal this card", with "from your hand" as forecast says it.
+    /// "Return this land to its owner's hand".
+    pub(super) fn this_returned(&self) -> String {
+        format!("return {} to its owner's hand", self.this)
+    }
+
+    /// "Put this creature on the bottom of its owner's library".
+    pub(super) fn this_bottomed(&self) -> String {
+        format!("put {} on the bottom of its owner's library", self.this)
+    }
+
+    /// "Reveal this card", with "from your hand" for an ability that works only there.
     pub(super) fn this_revealed(&self) -> String {
-        if self.ability.is_some_and(|a| a.is_forecast()) {
+        if self
+            .ability
+            .is_some_and(|a| a.zones() == crate::ZoneSet::HAND)
+        {
             "reveal this card from your hand".to_owned()
         } else {
             "reveal this card".to_owned()

@@ -1,9 +1,9 @@
-//! What the engine keeps of the mana spent to activate an ability, and how it pays a cost that
-//! untaps chosen permanents.
+//! What the engine keeps of the mana spent to activate an ability, how it pays a cost that untaps
+//! chosen permanents, and when it pays one that puts its own permanent into a library.
 //!
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
-use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Measure};
+use vellum_card::{Ability, AbilityKind, CostAction, CostPart, Measure, ZoneSet};
 
 use super::Unpayable;
 
@@ -80,4 +80,10 @@ pub(super) fn is_life_for_amount(a: &Ability) -> bool {
     a.kind() == vellum_card::AbilityKind::Activated
         && a.cost().life_for().is_some()
         && a.cost().mana.is_zero()
+}
+
+/// Whether `part` of the cost of `a` is "Put this creature on the bottom of its owner's library",
+/// of a permanent. Nothing else in the cost is chosen, which could take the permanent first.
+pub(super) fn bottoms_itself(a: &Ability, part: &CostPart) -> bool {
+    *part == CostPart::BOTTOM && a.zones() == ZoneSet::BATTLEFIELD && !a.cost().may_choose()
 }
