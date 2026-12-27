@@ -245,7 +245,146 @@ const SILVER: &[Scenario] = &[
         ]),
 ];
 
+const DEMON: &str = names::DEMONLORD_BELZENLOK;
+const PARTING: &str = names::FINAL_PARTING;
+const THRAN: &str = names::FALL_OF_THE_THRAN;
+const GIANT: &str = names::HILL_GIANT;
+const ELEMENTAL: &str = names::AIR_ELEMENTAL;
+const OGRE: &str = names::GRAY_OGRE;
+const THIRD: Player = Player(P2);
+
+const fn demon(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[names::SWAMP; 6])
+        .hand(P0, &[DEMON])
+}
+
+const REPEATED_EXILE: &[Scenario] = &[
+    demon("Mana values 4 and 5 repeat, 3 ends it, and the damage is for all three")
+        .library(
+            P0,
+            &[
+                names::FOREST,
+                GIANT,
+                names::PLAINS,
+                ELEMENTAL,
+                OGRE,
+                names::ISLAND,
+            ],
+        )
+        .actions(&[
+            ME.casts(DEMON),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Hand, 3),
+            ME.has_cards(Zone::Exile, 2),
+            ME.has_cards(Zone::Library, 1),
+            ME.life(17),
+        ]),
+    demon("A library of lands is exiled whole and deals no damage")
+        .library(P0, &[names::FOREST, names::ISLAND])
+        .actions(&[
+            ME.casts(DEMON),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Exile, 2),
+            ME.life(20),
+        ]),
+    demon("An empty library puts no card into hand")
+        .library(P0, &[])
+        .actions(&[
+            ME.casts(DEMON),
+            Resolve,
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            ME.life(20),
+        ]),
+];
+
+const fn parting(name: &'static str) -> Scenario {
+    Scenario::new(name)
+        .battlefield(P0, &[names::SWAMP; 5])
+        .hand(P0, &[PARTING])
+}
+
+const TWO_FOUND: &[Scenario] = &[
+    parting("One of the two cards found goes to hand and the other to the graveyard")
+        .library(P0, &[OGRE, GIANT, ELEMENTAL])
+        .actions(&[
+            ME.casts(PARTING),
+            Resolve,
+            ME.picks(OGRE),
+            ME.picks(GIANT),
+            ME.picks(GIANT),
+            ME.has(Zone::Hand, GIANT, 1),
+            ME.has(Zone::Graveyard, OGRE, 1),
+            ME.has_cards(Zone::Library, 1),
+        ]),
+    parting("The only card in the library is found and goes to hand")
+        .library(P0, &[OGRE])
+        .actions(&[
+            ME.casts(PARTING),
+            Resolve,
+            ME.has(Zone::Hand, OGRE, 1),
+            ME.has_cards(Zone::Library, 0),
+        ]),
+    parting("Searching an empty library finds nothing")
+        .library(P0, &[])
+        .actions(&[
+            ME.casts(PARTING),
+            Resolve,
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Graveyard, 1),
+        ]),
+];
+
+const SAGA_AT_ONE: &[Permanent] = &[Permanent::new(THRAN).counters(CounterKind::Lore, 1)];
+
+const LANDS_RETURNED: &[Scenario] = &[
+    Scenario::new("Each of three players returns two lands, or the one they have")
+        .seats(3)
+        .at(4, P0, TurnStep::Upkeep)
+        .permanents(P0, SAGA_AT_ONE)
+        .graveyard(P0, &[names::PLAINS, names::ISLAND, names::FOREST])
+        .graveyard(P1, &[names::MOUNTAIN, OGRE])
+        .graveyard(P2, &[names::SWAMP, names::SWAMP, names::ISLAND])
+        .library(P0, &[names::PLAINS; 2])
+        .actions(&[
+            advance_to(4, TurnStep::PrecombatMain),
+            Resolve,
+            ME.picks(names::PLAINS),
+            ME.picks(names::ISLAND),
+            THIRD.picks(names::SWAMP),
+            THIRD.picks(names::ISLAND),
+            ME.controls(names::PLAINS, 1),
+            ME.controls(names::ISLAND, 1),
+            ME.has(Zone::Graveyard, names::FOREST, 1),
+            THEM.controls(names::MOUNTAIN, 1),
+            THIRD.controls(names::SWAMP, 1),
+            THIRD.controls(names::ISLAND, 1),
+        ]),
+    Scenario::new("Players who share a graveyard return different lands, each their own")
+        .shared_library(&[names::ISLAND; 4])
+        .shared_graveyard(&[names::PLAINS, names::MOUNTAIN, names::FOREST, names::SWAMP])
+        .at(3, P0, TurnStep::Upkeep)
+        .permanents(P0, SAGA_AT_ONE)
+        .actions(&[
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.picks(names::PLAINS),
+            ME.picks(names::MOUNTAIN),
+            ME.controls(names::PLAINS, 1),
+            ME.controls(names::MOUNTAIN, 1),
+            THEM.controls(names::FOREST, 1),
+            THEM.controls(names::SWAMP, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (DEMON, REPEATED_EXILE),
+    (PARTING, TWO_FOUND),
+    (THRAN, LANDS_RETURNED),
     (DRAGON, EGGS),
     (KARN, SILVER),
     (CAMELLIA, SACRIFICED),

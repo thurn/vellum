@@ -141,6 +141,12 @@ was not found and fixed in the same session. Newest first.
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
 
+- With a shared graveyard, each player returning two lands for Fall of the Thran
+  could choose the cards an earlier player had chosen. The exclusion matched
+  `Objects::CardsIn`, but `cards_in` builds `Objects::InZoneOf`, so it never
+  ran. Guard: the shared-graveyard scenario for Fall of the Thran in
+  `engine/crates/vellum_cards/src/library/zone_triggers.rs`.
+
 - Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
   damage instead of 15 while any prevention shield waited in the game. A shield
   makes combat replace the damage of a whole token stack as one amount, and the
@@ -10263,6 +10269,8 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. draw.
   chosen. checks the draw. color is chosen. draw. draw. draw.
   draw. draw.
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

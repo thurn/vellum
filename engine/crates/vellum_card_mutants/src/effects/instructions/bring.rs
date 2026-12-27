@@ -45,6 +45,24 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
                 add(Kind::PlacedCounter, name, changed);
             }
         }
+        Bring::ExileUntilToHand {
+            player,
+            hit,
+            repeat_at,
+        } => {
+            for repeat_at in [repeat_at.saturating_sub(1), repeat_at.saturating_add(1)] {
+                let changed = Bring::ExileUntilToHand {
+                    player,
+                    hit,
+                    repeat_at,
+                };
+                add(
+                    Kind::Amount,
+                    format!("repeats at {repeat_at}"),
+                    Effect::Bring(changed),
+                );
+            }
+        }
         Bring::SearchZonesOrOutside { .. }
         | Bring::WishOrExile { .. }
         | Bring::ExileUntilCastOne { .. }

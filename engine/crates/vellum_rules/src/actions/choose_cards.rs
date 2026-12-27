@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The search module declares the rules of searching (CR 701.23).
 
-use vellum_card::{Amount, Filter, Objects, PickLimit, Players, Quality};
+use vellum_card::{Amount, Filter, Objects, PickLimit, Players, Quality, Zone as CardZone};
 
 use crate::actions::search::{each_fills_a_place, searched};
 use crate::bitboard::Bitboard;
@@ -45,6 +45,14 @@ pub(crate) fn cards_instruction<L: Layout>(
     };
     if count == 0 {
         return Ok(Outcome::NOTHING);
+    }
+    // Players who share a graveyard choose from the same cards in turn, and a card that an
+    // earlier player chose to move can't be chosen again (see CR 608.2e).
+    let from_shared = from_shared_graveyard(run, among);
+    if from_shared {
+        for &(_, theirs) in run.shared_picks().iter() {
+            candidates &= !theirs;
+        }
     }
     // Doomsday's "Search your library and graveyard": a search of the player's own library,
     // whatever it finds. The player looks at the hidden cards even when there are no more than
@@ -96,6 +104,9 @@ pub(crate) fn cards_instruction<L: Layout>(
     }
     // Identical tokens may share a place, so it is the objects that are counted.
     if u64::from(count) >= run.state().count_objects(candidates) {
+        if from_shared {
+            run.shared_picks().push((player, candidates));
+        }
         return Ok(Outcome::acted_on(run.state(), candidates));
     }
     let (game, resolution) = run.resolving();
@@ -104,7 +115,22 @@ pub(crate) fn cards_instruction<L: Layout>(
     zones::look_at(game, player, hidden);
     let prompt = prompt.most(u16::try_from(count).unwrap_or(u16::MAX));
     let found = choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?;
+    if from_shared {
+        run.shared_picks().push((player, found));
+    }
     Ok(Outcome::acted_on(run.state(), found))
+}
+
+/// Whether `among` is a graveyard that every player shares, as in the shared-deck format.
+fn from_shared_graveyard<L: Layout>(run: &Run<'_, '_, L>, among: Objects) -> bool {
+    run.state().shares_zones()
+        && matches!(
+            among,
+            Objects::InZoneOf {
+                zone: CardZone::Graveyard,
+                ..
+            }
+        )
 }
 
 /// For each kind, the player must pick one remaining candidate. See [CR 608.2c]: "The controller

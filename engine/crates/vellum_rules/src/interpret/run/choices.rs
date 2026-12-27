@@ -594,3 +594,10 @@ impl<L: Layout> Run<'_, '_, L> {
         Ok(())
     }
 }
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// What players have chosen from a shared graveyard in this resolution and not yet moved.
+    pub(crate) fn shared_picks(&mut self) -> &mut Vec<(Seat, Bitboard<L::Slot>)> {
+        &mut self.registers.shared_picks
+    }
+}

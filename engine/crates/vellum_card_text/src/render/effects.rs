@@ -709,7 +709,7 @@ impl Ctx {
                 count,
                 permanents,
             } => self.untap_up_to(player, count, permanents),
-            Effect::DealDamage { to, amount } => self.deal_damage(to, amount),
+            Effect::DealDamage { to, amount } => self.damage_this_way(to, amount),
             Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
             Effect::DealDamageUnpreventable { to, amount } => {
                 self.deal_unpreventable_damage(to, amount)

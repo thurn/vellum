@@ -400,8 +400,18 @@ fn cards_onto_battlefield<L: Layout>(
     // See CR 608.2h: "the effect uses the object's last known information."
     run.remember(objects)?;
     let to = Zone::Battlefield;
+    // A card that a player chose from a shared graveyard enters under that player's control,
+    // as theirs (see CR 110.2a).
+    let picks = core::mem::take(run.shared_picks());
     let game = run.game();
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    for (player, chosen) in picks {
+        for &slot in s.in_game_order(table, chosen & objects)?.iter() {
+            if !s.has_owner(slot) {
+                s.claim(slot, player);
+            }
+        }
+    }
     event::move_batch_by(s, t, sink, taker, objects, to, reason, entry)?;
     Ok(run.now_in(objects, Zone::Battlefield))
 }

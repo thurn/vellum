@@ -21,6 +21,11 @@ impl Ctx {
                 matches,
                 ..
             } => self.exile_until_cast_one(player, filter, matches),
+            Bring::ExileUntilToHand {
+                player,
+                hit,
+                repeat_at,
+            } => self.exile_until_to_hand(player, hit, repeat_at),
             Bring::PlayFromOutsideThisTurn => {
                 vec!["you may play a card you own from outside the game this turn".to_owned()]
             }
@@ -134,6 +139,22 @@ impl Ctx {
                 "then put the other cards exiled this way on the bottom of {whose} library in a \
                  random order"
             ),
+        ]
+    }
+
+    /// "Exile cards from the top of your library until you exile a nonland card, then put that
+    /// card into your hand. If the card's mana value is 4 or greater, repeat this process."
+    fn exile_until_to_hand(&mut self, player: Players, hit: Filter, repeat_at: u8) -> Vec<String> {
+        self.done_this_way = Some("put into your hand");
+        let whose = self.possessive(player);
+        let card = self.noun(hit, Kind::Card(None)).singular(Kind::Card(None));
+        let card = with_article(&card);
+        let until = self.clause(player, ("exile", "exiles"), |_| {
+            format!("cards from the top of {whose} library until you exile {card}")
+        });
+        vec![
+            format!("{until}, then put that card into {whose} hand"),
+            format!("if the card's mana value is {repeat_at} or greater, repeat this process"),
         ]
     }
 }

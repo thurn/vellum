@@ -31,6 +31,16 @@ pub enum Bring {
         matches: u8,
         cast: &'static Effect,
     },
+    /// "Exile cards from the top of your library until you exile a [card `hit` accepts], then
+    /// put that card into your hand. If the card's mana value is `repeat_at` or greater, repeat
+    /// this process." The other cards stay exiled. The outcome is the cards put into hand, so
+    /// the next instruction's [`Amount::ThatMany`](super::Amount::ThatMany) is how many
+    /// there are. Demonlord Belzenlok.
+    ExileUntilToHand {
+        player: Players,
+        hit: Filter,
+        repeat_at: u8,
+    },
     /// [`Effect::CreateSizedTokens`] whose tokens arrive as `arrival` says: "create a tapped and
     /// attacking X/X green Dinosaur creature token". Ghalta and Mavren.
     SizedTokensArriving(&'static SizedTokens, &'static Arrival),
@@ -81,6 +91,7 @@ impl Bring {
             Bring::SearchZonesOrOutside { .. }
             | Bring::WishOrExile { .. }
             | Bring::ExileUntilCastOne { .. }
+            | Bring::ExileUntilToHand { .. }
             | Bring::SizedTokensArriving(..)
             | Bring::PlayFromOutsideThisTurn
             | Bring::ExchangeHandAndLibrary(_) => None,
@@ -95,6 +106,9 @@ impl Bring {
             }
             Bring::ExileUntilCastOne { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
+            }
+            Bring::ExileUntilToHand { player, hit, .. } => {
+                Operands::of_players(player).filter(Some(hit))
             }
             Bring::PlayFromOutsideThisTurn => Operands::of_players(&Players::You),
             Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),

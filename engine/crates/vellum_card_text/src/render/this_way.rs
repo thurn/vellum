@@ -3,7 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
@@ -47,6 +47,19 @@ impl Ctx {
             }
         }
         self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))
+    }
+
+    /// Damage, which after cards were put into a hand is "1 damage ... for each card put into
+    /// your hand this way".
+    pub(super) fn damage_this_way(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+        if amount == Amount::ThatMany && self.done_this_way == Some("put into your hand") {
+            let to = self.recipients(to);
+            let this = self.this_word();
+            return vec![format!(
+                "{this} deals 1 damage to {to} for each card put into your hand this way"
+            )];
+        }
+        self.deal_damage(to, amount)
     }
 
     /// "Then draws a card for each card exiled from their hand this way", after a search
@@ -143,6 +156,49 @@ impl Ctx {
         self.any_opponent_may(first, second)
             .or_else(|| self.opponent_gains_control(first, second))
             .or_else(|| self.remove_from_either(first, second))
+            .or_else(|| self.each_player_returns(first, second))
+    }
+
+    /// "Each player returns two land cards from their graveyard to the battlefield": each
+    /// player in turn chooses the cards, and then all of them return at once.
+    fn each_player_returns(
+        &mut self,
+        choose: &crate::Effect,
+        then: &crate::Effect,
+    ) -> Option<String> {
+        use crate::effect::{Effect, PickLimit};
+        let Effect::ForEachPlayer {
+            players: Players::EachPlayer,
+            effect:
+                &Effect::ChooseCards {
+                    player: Players::ThatPlayer,
+                    among:
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: &Players::ThatPlayer,
+                            filter,
+                        },
+                    count: Amount::Fixed(count),
+                    limit: PickLimit::Exactly,
+                    ..
+                },
+            ..
+        } = *choose
+        else {
+            return None;
+        };
+        if !matches!(then, Effect::ReturnToBattlefield(Objects::Those)) {
+            return None;
+        }
+        let noun = self.noun(filter, Kind::Card(None));
+        let cards = self.count_of(
+            Amount::Fixed(count),
+            &noun.singular(Kind::Card(None)),
+            &noun.plural(Kind::Card(None)),
+        );
+        Some(format!(
+            "each player returns {cards} from their graveyard to the battlefield"
+        ))
     }
 
     /// What a [`Amount::ThatMany`] of life gained is for, after a loss of life or a destruction

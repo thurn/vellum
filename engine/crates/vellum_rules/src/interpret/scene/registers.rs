@@ -114,6 +114,9 @@ pub(crate) struct Registers<L: Layout> {
     /// an ability that a card has there ([`vellum_card::KeywordEffect::GainInExile`]). Boxed, so
     /// that a resolution without one carries a null pointer.
     pub(crate) source_counters: Option<Box<vellum_kernel::counters::CountersHeld<L>>>,
+    /// What each player in turn chose from a shared graveyard to move, until the move: each
+    /// card then enters under the control of the player who chose it.
+    pub(crate) shared_picks: Vec<(Seat, Bitboard<L::Slot>)>,
     /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
     pub(crate) roll_again: bool,
 }
@@ -154,6 +157,7 @@ impl<L: Layout> Default for Registers<L> {
             kept_on_top: L::Count::from(0_u8),
             picked: Vec::new(),
             source_counters: None,
+            shared_picks: Vec::new(),
             roll_again: false,
         }
     }

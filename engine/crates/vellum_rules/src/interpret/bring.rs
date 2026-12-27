@@ -39,6 +39,11 @@ pub(crate) fn instruction<L: Layout>(
             matches,
             cast,
         } => exile_until_cast_one(run, player, filter, matches, cast),
+        Bring::ExileUntilToHand {
+            player,
+            hit,
+            repeat_at,
+        } => exile::until_to_hand_instruction(run, player, hit, repeat_at),
         Bring::PlayFromOutsideThisTurn => outside::play_this_turn(run),
         Bring::ExchangeHandAndLibrary(player) => exchange_hand_and_library(run, player),
         Bring::SizedTokensArriving(sized, arrival) => {

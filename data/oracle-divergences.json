@@ -10953,5 +10953,20 @@
       "next time a player would receive priority, the card ceases to be ",
       "revealed.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fall of the Thran",
+    "scenario": "Each of three players returns two lands, or the one they have",
+    "reason": [
+      "It asks for exactly two land cards and returns a player's cards only ",
+      "when two were chosen, so a player with one land card returns nothing."
+    ],
+    "code": "Mage.Sets/src/mage/cards/f/FallOfTheThran.java#apply",
+    "cr": [
+      "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an ",
+      "effect attempts to do something impossible, it does only as much as ",
+      "possible.\""
+    ]
   }
 ]

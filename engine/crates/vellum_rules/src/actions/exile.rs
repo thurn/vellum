@@ -196,6 +196,58 @@ pub(crate) fn until_instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), exiled))
 }
 
+/// [`Bring::ExileUntilToHand`](vellum_card::Bring::ExileUntilToHand): "exile cards from the
+/// top of your library until you exile a nonland card, then put that card into your hand. If
+/// the card's mana value is 4 or greater, repeat this process"
+/// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of
+/// the spell or ability follows its instructions in the order written." A library with no
+/// such card left is exiled whole and the process ends
+/// (see [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "it does only as much
+/// as possible." The outcome is the cards that reached the hand, and their number.
+#[cold]
+#[inline(never)]
+pub(crate) fn until_to_hand_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    hit: Filter,
+    repeat_at: u8,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolving) = run.resolving();
+    let words = resolving.words(game);
+    let you = resolving.entry.controller();
+    let x = vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x);
+    let mut drawn = Bitboard::EMPTY;
+    let mut exiled = Bitboard::EMPTY;
+    let mut number = 0u32;
+    loop {
+        let (cards, found) = from_top_until(game, player, |game, slot| {
+            hit.matches_x(game.state, game.table, slot, you, &words, x)
+        })?;
+        for &card in cards.iter() {
+            exiled.insert(card.slot);
+        }
+        let Some(slot) = found else { break };
+        // Read in exile, where the card has its printed mana value (see CR 202.3).
+        let repeats = game.state.mana_value(game.table, slot) >= u64::from(repeat_at);
+        let card = game.state.object_ref(slot);
+        zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
+        game.state.end_event();
+        exiled.remove(slot);
+        if game.state.object(slot).zone() == Zone::Hand {
+            drawn.insert(slot);
+            number += 1;
+        }
+        if !repeats {
+            break;
+        }
+    }
+    run.now_exiled(exiled)?;
+    Ok(Outcome::of(drawn, number)?)
+}
+
 /// Exiles cards from the top of `player`'s library until `count` of them pass `filter`
 /// ([`ExileMatch::Cards`]), and returns every card exiled and the matching ones. A library with
 /// fewer is exiled whole.
