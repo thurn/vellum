@@ -9,8 +9,8 @@ use std::time::SystemTime;
 
 use super::super::seed::tree_locks;
 use super::{
-    FINGERPRINTS, children, objects, profile_dirs, remove_output, removed::sweep_removed,
-    sweep_superseded, sweep_unused, traced_units,
+    children, objects, profile_dirs, remove_output, removed::sweep_removed, sweep_superseded,
+    sweep_unused, traced_units,
 };
 
 pub(in crate::trees) struct Measurement {
@@ -191,14 +191,10 @@ fn fingerprints(log: &Path) -> BTreeSet<PathBuf> {
             // Express appends each command to one log.
             used.clear();
         }
-        if let Some((_, path)) =
-            line.split_once("cargo::core::compiler::fingerprint: fingerprint at: ")
+        if let Some((_, path)) = line.split_once("::compiler::fingerprint: fingerprint at: ")
             && let Some(unit) = Path::new(path.trim()).parent()
             && unit.is_absolute()
-            && unit
-                .parent()
-                .and_then(Path::file_name)
-                .is_some_and(|name| name == FINGERPRINTS)
+            && crate::cargo_layout::UnitPaths::from_fingerprint(unit).is_some()
         {
             used.insert(unit.to_owned());
         }

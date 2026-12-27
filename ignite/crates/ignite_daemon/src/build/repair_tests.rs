@@ -359,3 +359,28 @@ error: could not compile `game_protocol` (lib) due to 1 previous error
     ));
     assert!(!source_error("error: failed to download `serde`\n"));
 }
+
+#[test]
+fn an_interrupted_unit_loses_its_own_outputs_only() {
+    let dir = scratch("unfinished-build");
+    let profile = dir.join("debug");
+    touch(&profile.join(".cargo-build-lock"));
+    let package = profile.join("build/a-package");
+    let lib = package.join("aaaaaaaaaaaaaaaa");
+    let test = package.join("bbbbbbbbbbbbbbbb");
+    touch(&lib.join("fingerprint/lib-core"));
+    touch(&lib.join("out/core-aaaaaaaaaaaaaaaa.cgu.session.rcgu.o"));
+    touch(&test.join("fingerprint/test-lib-core"));
+    touch(&test.join("out/core-bbbbbbbbbbbbbbbb.other.session.rcgu.o"));
+    touch(&profile.join("incremental/core-hash/s-1-working/cgu.o"));
+    mark_suspect(&dir);
+    assert_eq!(clear_if_suspect(&dir), ["a-package-aaaaaaaaaaaaaaaa"]);
+    assert!(!lib.exists());
+    assert!(!profile.join("incremental/core-hash").exists());
+    assert!(test.join("fingerprint/test-lib-core").is_file());
+    assert!(
+        test.join("out/core-bbbbbbbbbbbbbbbb.other.session.rcgu.o")
+            .is_file()
+    );
+    fs::remove_dir_all(dir).unwrap();
+}

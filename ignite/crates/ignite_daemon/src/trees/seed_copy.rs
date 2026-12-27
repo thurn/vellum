@@ -22,15 +22,15 @@ use std::time::SystemTime;
 use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 
-use super::super::disk::{FINGERPRINTS, is_artifact_profile, profile_dirs};
 use super::remove;
+use crate::cargo_layout::{is_artifact_profile, profile_dirs};
 
 /// Copies the Cargo target directory `from` to `to`, which must not exist: every file at its
 /// root and every directory that is a profile directory or holds one (a target triple's), each
 /// file keeping its modification time. Other directories, written by tests outside Cargo's
 /// lock, are left out, and so is an entry that disappears while it is copied.
-pub(super) fn clone_target(from: &Path, to: &Path) -> io::Result<()> {
-    if is_artifact_profile(from) {
+pub(in crate::trees) fn clone_target(from: &Path, to: &Path) -> io::Result<()> {
+    if is_artifact_profile(from) || crate::cargo_layout::is_build_profile(from) {
         return clone_dir(from, to);
     }
     fs::create_dir_all(to)?;
@@ -52,7 +52,7 @@ pub(super) fn clone_target(from: &Path, to: &Path) -> io::Result<()> {
 /// Whether the directory `dir` is a Cargo profile directory or holds one: a target triple's, or
 /// a target directory nested in this one, whose profiles can be one or two levels down.
 fn holds_profiles(dir: &Path) -> bool {
-    dir.join(FINGERPRINTS).is_dir() || !profile_dirs(dir).is_empty()
+    !profile_dirs(dir).is_empty()
 }
 
 /// Copies the directory `from` to `to`, which must not exist, keeping each file's modification

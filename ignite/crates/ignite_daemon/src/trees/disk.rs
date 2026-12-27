@@ -14,6 +14,8 @@ use unchanged::Targets;
 
 use super::{Trees, store_error};
 
+#[cfg(test)]
+mod cargo_tests;
 mod largest;
 mod objects;
 mod removed;
@@ -21,8 +23,8 @@ mod removed;
 mod tests;
 mod unchanged;
 
-pub(super) const FINGERPRINTS: &str = ".fingerprint";
-const UNIT_FOLDERS: [&str; 2] = ["deps", "build"];
+pub(super) use crate::cargo_layout::profile_dirs;
+use crate::cargo_layout::{self, UnitPaths, children};
 const UNIT_FIELDS: [&str; 6] = [
     "features",
     "profile",
@@ -356,8 +358,8 @@ fn sweep_superseded(target: &Path, used: &BTreeSet<PathBuf>) -> Vec<PathBuf> {
         let units = units(&profile);
         let used = traced_units(&profile, used);
         for unit in replaced(&units, &used) {
-            if let Ok(folder) = delete_unit(&profile, &unit.name) {
-                deleted.push(folder);
+            if unit.paths.delete(&profile, &mut Vec::new()).is_ok() {
+                deleted.push(unit.paths.fingerprint.clone());
             }
         }
     }
@@ -383,7 +385,7 @@ fn sweep_unused<E: From<io::Error>>(
         let units = units(&profile);
         let used_kinds: HashSet<_> = units
             .iter()
-            .filter(|unit| used.contains(unit.name.as_str()))
+            .filter(|unit| used.contains(unit.paths.name.as_str()))
             .filter_map(|unit| unit.target_kind.as_deref())
             .collect();
         let roots = units.iter().enumerate().filter_map(|(i, unit)| {
@@ -391,65 +393,40 @@ fn sweep_unused<E: From<io::Error>>(
                 .target_kind
                 .as_deref()
                 .is_some_and(|kind| used_kinds.contains(kind));
-            (!has_variant || used.contains(unit.name.as_str())).then_some(i)
+            (!has_variant || used.contains(unit.paths.name.as_str())).then_some(i)
         });
         for unit in Dependencies::read(&units).discard_except(roots) {
             before_delete()?;
-            delete_unit(&profile, &unit.name)?;
+            unit.paths.delete(&profile, &mut Vec::new())?;
             deleted = true;
         }
     }
     Ok(deleted)
 }
 
-fn traced_units<'a>(profile: &Path, trace: &'a BTreeSet<PathBuf>) -> HashSet<&'a str> {
+fn traced_units(profile: &Path, trace: &BTreeSet<PathBuf>) -> HashSet<String> {
     if trace.is_empty() {
         return HashSet::new();
     }
-    let folder = profile.join(FINGERPRINTS);
-    let folder = ignite_os::paths::canonicalize(&folder).unwrap_or(folder);
+    let profile = ignite_os::paths::canonicalize(profile).unwrap_or_else(|_| profile.to_owned());
     trace
         .iter()
-        .filter(|unit| unit.parent() == Some(folder.as_path()))
-        .filter_map(|unit| unit.file_name()?.to_str())
+        .filter_map(|path| UnitPaths::from_fingerprint(path.strip_prefix(&profile).ok()?))
+        .map(|paths| paths.name)
         .collect()
 }
 
 fn units(profile: &Path) -> Vec<Unit> {
-    fs::read_dir(profile.join(FINGERPRINTS))
+    cargo_layout::units(profile)
         .into_iter()
-        .flatten()
-        .filter_map(io::Result::ok)
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .map(|entry| Unit::read(&entry.path(), &entry.file_name().to_string_lossy()))
+        .map(Unit::read)
         .collect()
-}
-
-/// Remove the fingerprint before its outputs. If cleanup is interrupted, Cargo will rebuild
-/// the unit instead of trying to read an output that still has a fingerprint but is gone.
-fn delete_unit(profile: &Path, name: &str) -> io::Result<PathBuf> {
-    let folder = profile.join(FINGERPRINTS).join(name);
-    remove_output(&folder)?;
-    for files_folder in UNIT_FOLDERS {
-        let dir = profile.join(files_folder);
-        if !fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir()) {
-            continue;
-        }
-        for file in fs::read_dir(dir)? {
-            let file = file?;
-            if belongs(&file.file_name().to_string_lossy(), name) {
-                remove_output(&file.path())?;
-            }
-        }
-    }
-    Ok(folder)
 }
 
 /// One unit of a profile directory, as its fingerprint folder describes it.
 #[derive(Debug)]
 struct Unit {
-    /// The folder's name, `<crate>-<hash>`.
-    name: String,
+    paths: UnitPaths,
     /// The crate, fingerprint filenames and Cargo settings, apart from dependencies.
     kind: String,
     /// The source and target stay the same across builds with different features.
@@ -462,7 +439,9 @@ struct Unit {
 }
 
 impl Unit {
-    fn read(folder: &Path, name: &str) -> Unit {
+    fn read(paths: UnitPaths) -> Unit {
+        let folder = &paths.fingerprint;
+        let name = paths.name.as_str();
         let mut fingerprints = Vec::new();
         let mut deps = Vec::new();
         let mut cargo = None;
@@ -511,11 +490,12 @@ impl Unit {
                 kind.push_str(&value.to_string());
             }
         }
+        let written = newest_write(folder);
         Unit {
-            name: name.to_owned(),
+            paths,
             kind,
             target_kind,
-            written: newest_write(folder),
+            written,
             fingerprints,
             deps,
         }
@@ -523,9 +503,10 @@ impl Unit {
 
     /// The crate's name with `_` for `-`, as a dependent names it.
     fn crate_name(&self) -> String {
-        self.name
+        self.paths
+            .name
             .rsplit_once('-')
-            .map_or(self.name.as_str(), |(c, _)| c)
+            .map_or(self.paths.name.as_str(), |(c, _)| c)
             .replace('-', "_")
     }
 }
@@ -550,7 +531,7 @@ fn read_deps(record: &serde_json::Value) -> Vec<(String, u64)> {
 /// dependent was built) keeps every unit of that crate, since which one the dependent will use
 /// cannot be told. A build script's own build is named `build_script_build` by the unit that
 /// runs it, so that name stands for the dependent's own crate.
-fn replaced<'a>(units: &'a [Unit], used: &HashSet<&str>) -> Vec<&'a Unit> {
+fn replaced<'a>(units: &'a [Unit], used: &HashSet<String>) -> Vec<&'a Unit> {
     let graph = Dependencies::read(units);
     let mut newest: BTreeMap<&str, usize> = BTreeMap::new();
     for (i, unit) in units.iter().enumerate() {
@@ -558,14 +539,14 @@ fn replaced<'a>(units: &'a [Unit], used: &HashSet<&str>) -> Vec<&'a Unit> {
             continue;
         }
         let best = newest.entry(unit.kind.as_str()).or_insert(i);
-        if (units[*best].written, &units[*best].name) < (unit.written, &unit.name) {
+        if (units[*best].written, &units[*best].paths.name) < (unit.written, &unit.paths.name) {
             *best = i;
         }
     }
     let traced = units
         .iter()
         .enumerate()
-        .filter_map(|(i, unit)| used.contains(unit.name.as_str()).then_some(i));
+        .filter_map(|(i, unit)| used.contains(unit.paths.name.as_str()).then_some(i));
     graph.discard_except(newest.into_values().chain(traced))
 }
 
@@ -627,7 +608,7 @@ impl<'a> Dependencies<'a> {
             .filter(|&i| !kept[i])
             .map(|i| &self.units[i])
             .collect();
-        gone.sort_by(|a, b| a.name.cmp(&b.name));
+        gone.sort_by(|a, b| a.paths.name.cmp(&b.paths.name));
         gone
     }
 }
@@ -637,85 +618,6 @@ fn skipped(file_name: &str) -> bool {
     ["dep-", "output-", "invoked."]
         .iter()
         .any(|prefix| file_name.starts_with(prefix))
-}
-
-/// The profile directories of the Cargo target directory `target`: those one or two levels
-/// under it that hold a fingerprint folder (`<target>/<profile>` and
-/// `<target>/<triple>/<profile>`), and the same in each target directory nested in it, which
-/// Cargo marks with its `CACHEDIR.TAG`.
-///
-/// A check that gives its build its own target directory inside a product's output keeps its
-/// cross-compiled units three levels down (`<target>/<own>/<triple>/<profile>`). When only two
-/// levels were searched, a seed copied those units but left the donor tree's paths in them, so
-/// their build scripts' `rerun-if-changed` named the donor's files. The donor checked out other
-/// commits, those files changed, and the next run in the seeded tree reran the build scripts
-/// and checked every crate above them again: a phone-target clippy run that takes about 10 CPU
-/// seconds after a one-crate edit took about 110 in a seeded tree.
-pub(super) fn profile_dirs(target: &Path) -> Vec<PathBuf> {
-    // With a separate build directory, a product can name the artifact profile itself.
-    // Its fingerprints live in the build directory, but donor copies still need its lock.
-    if is_artifact_profile(target) {
-        return vec![target.to_owned()];
-    }
-    let mut found = profiles_under(target);
-    for child in children(target) {
-        if !is_fingerprint_dir(&child) && child.join("CACHEDIR.TAG").is_file() {
-            found.extend(profiles_under(&child));
-        }
-    }
-    found.sort();
-    found.dedup();
-    found
-}
-
-/// The directories one or two levels under `target` that hold a fingerprint folder.
-fn profiles_under(target: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    for child in children(target) {
-        if is_fingerprint_dir(&child) {
-            found.push(child);
-            continue;
-        }
-        found.extend(
-            children(&child)
-                .into_iter()
-                .filter(|grandchild| is_fingerprint_dir(grandchild)),
-        );
-    }
-    found
-}
-
-/// The directories directly in `dir`, without following a symbolic link to it.
-fn children(dir: &Path) -> Vec<PathBuf> {
-    if !fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir()) {
-        return Vec::new();
-    }
-    fs::read_dir(dir).map_or_default(|entries| {
-        entries
-            .filter_map(io::Result::ok)
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-            .map(|entry| entry.path())
-            .collect()
-    })
-}
-
-pub(super) fn is_artifact_profile(dir: &Path) -> bool {
-    fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir())
-        && dir.join(".cargo-artifact-lock").is_file()
-}
-
-fn is_fingerprint_dir(profile: &Path) -> bool {
-    fs::symlink_metadata(profile.join(FINGERPRINTS)).is_ok_and(|meta| meta.is_dir())
-        || (fs::symlink_metadata(profile.join(".cargo-build-lock"))
-            .is_ok_and(|meta| meta.is_file())
-            && fs::symlink_metadata(profile.join("build")).is_ok_and(|meta| meta.is_dir()))
-}
-
-/// Whether a file in a unit folder belongs to `unit` (`<crate>-<hash>`): `libfoo-1a2b.rlib`,
-/// `foo-1a2b.d` and `foo-1a2b` all belong to `foo-1a2b`.
-fn belongs(file: &str, unit: &str) -> bool {
-    let stem = file.split('.').next().unwrap_or(file);
-    stem == unit || stem.strip_prefix("lib") == Some(unit)
 }
 
 /// The latest modification time among a folder's entries.

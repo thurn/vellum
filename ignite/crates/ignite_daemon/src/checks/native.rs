@@ -521,7 +521,7 @@ fn detail(text: &str) -> String {
     let mut last = None;
     let mut summary = None;
     for line in text.lines().map(str::trim) {
-        if line.is_empty() || line.contains("cargo::core::compiler::fingerprint") {
+        if line.is_empty() || line.contains("::compiler::fingerprint") {
             continue;
         }
         last = Some(line);

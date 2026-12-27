@@ -29,9 +29,9 @@
 //!   uncommitted in either tree) is touched now, so the units that read it are rebuilt. A
 //!   build script that declares no `rerun-if-changed` records its package's newest
 //!   modification time itself, so without this step it would run again in every copy.
-//! - Absolute paths into the donor in Cargo's dependency files (`.fingerprint/*/dep-*`, where
-//!   an `include_str!` of a file outside the package is recorded with its full path) and in
-//!   build scripts' recorded output (`build/*/output` and `root-output`) are rewritten to the
+//! - Absolute paths into the donor in Cargo's dependency files (`fingerprint/dep-*`, where
+//!   an `include_str!` of a file outside the workspace is recorded with its full path) and in
+//!   build scripts' recorded output (`run/stdout` and `run/root-output`) are rewritten to the
 //!   leased tree, as is the donor's git directory, which a build script watching the commit
 //!   names.
 //! - Every Cargo target directory of the leased tree is replaced, not merged: a unit of its own
@@ -74,7 +74,7 @@ use super::disk::{id_of, profile_dirs};
 use super::{Kind, LeaseRequest, Trees, store_error};
 #[cfg(test)]
 pub(super) use copy::clone_dir;
-use copy::clone_target;
+pub(super) use copy::clone_target;
 pub(super) use copy::set_modified;
 pub(super) use swap::tree_locks;
 pub use swap::wait_for_seed_on_disk;
