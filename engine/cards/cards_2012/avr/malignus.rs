@@ -48,9 +48,6 @@ pub mod scenarios {
             .life(P1, 13)
             .battlefield(P0, &[MALIGNUS])
             .hand(P0, &[MALIGNUS])
-            .actions(&[
-                ME.pt(MALIGNUS, 7, 7),
-                ME.pt_in(Zone::Hand, MALIGNUS, 7, 7),
-            ]),
+            .actions(&[ME.pt(MALIGNUS, 7, 7), ME.pt_in(Zone::Hand, MALIGNUS, 7, 7)]),
     ];
 }

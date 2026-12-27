@@ -10,11 +10,12 @@ was not found and fixed in the same session. Newest first.
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
   `counting_heads_does_not_win_flips` test checks both outcomes.
-- A game never came back from an instruction to repeat a process while a condition
-  holds, if the passes stopped changing anything. The loop had no end of its own,
-  and the check for a loop of mandatory actions (CR 104.4b) looks only between
-  resolutions. The repeat now compares the game after two passes in a row once
-  there have been 1,024, and draws it when they are the same. Guard:
+
+- A game never came back from an instruction to repeat a process while a
+  condition holds, if the passes stopped changing anything. The loop had no end
+  of its own, and the check for a loop of mandatory actions (CR 104.4b) looks
+  only between resolutions. The repeat now compares the game after two passes in
+  a row once there have been 1,024, and draws it when they are the same. Guard:
   `a_mandatory_process_that_changes_nothing_draws_the_game` in
   `engine/crates/vellum_rules_tests/tests/all/repeat.rs`.
 
