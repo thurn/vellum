@@ -25,6 +25,7 @@ mod keyword;
 mod mana;
 pub(in super::super) use mana::ability_products as mana_products;
 mod modify;
+mod next_spell;
 mod pairs;
 mod phases;
 mod sacrifice;

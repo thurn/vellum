@@ -472,6 +472,7 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
         keyword,
         vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
             | vellum_card::KeywordEffect::NextSpellCostsLess(..)
+            | vellum_card::KeywordEffect::NextSpellMayFlash(_)
     );
     Capabilities::when(gives || protects, Capability::ProtectsNextSpell)
         | Capabilities::when(gives, Capability::PaysWithObjects)

@@ -144,6 +144,37 @@ impl<L: Layout> State<L> {
         Some(source)
     }
 
+    /// Ends the first effect to start that holds the rule change the game numbered `rule` for
+    /// `player` with a number other than 0 ([`Continuous::RuleBy`]), and gives its card and the
+    /// number. An effect that holds the same rule change with no number stays.
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
+    #[cold]
+    #[inline(never)]
+    pub fn take_numbered_rule_from(
+        &mut self,
+        player: Seat,
+        rule: RuleId,
+    ) -> Option<(L::Card, u32)> {
+        let (source, number, began) = self.effects.entries.iter().find_map(|e| {
+            let Payload::RuleBy(id, number) = e.payload else {
+                return None;
+            };
+            (e.affected == Affects::Player(player) && id == rule && number != 0).then_some((
+                e.source,
+                number,
+                e.timestamp,
+            ))
+        })?;
+        let done = self.effects.end(|e| {
+            !(e.affected == Affects::Player(player)
+                && e.timestamp == began
+                && e.payload == Payload::RuleBy(rule, number))
+        });
+        self.settle_ended(done);
+        Some((source, number))
+    }
+
     /// Ends the last effect to start that holds the rule change the game numbered `rule` for
     /// `player`, if one lasts still: what an offer to cast a spell for less started, and the
     /// spell did not end.

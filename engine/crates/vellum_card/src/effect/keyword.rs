@@ -5,10 +5,10 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 mod created;
+mod placed;
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
-use crate::counter::CounterKind;
 use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Operands, Players};
 use crate::filter::Filter;
 
@@ -323,6 +323,9 @@ pub enum KeywordEffect {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     NextSpellCostsLess(Players, u8),
+    /// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", and
+    /// what else is said of that spell ([`super::NextSpellFlash`]). Quicken, Savage Summoning.
+    NextSpellMayFlash(super::NextSpellFlash),
     /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
     /// [quality] permanent you control on the battlefield." The controller picks one object that
     /// `filter` accepts from both together, which is no target, and nothing else happens to it.
@@ -426,6 +429,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -525,6 +529,11 @@ impl KeywordEffect {
                 filter: Some(filter),
                 ..Operands::NONE
             },
+            KeywordEffect::NextSpellMayFlash(next) => Operands {
+                players: Some(&next.players),
+                filter: next.spells(),
+                ..Operands::NONE
+            },
             KeywordEffect::Behold { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
@@ -575,6 +584,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -625,6 +635,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
@@ -654,6 +665,8 @@ impl KeywordEffect {
             &crate::DETAINED
         } else if let KeywordEffect::ExtraTurn(extra) = self {
             core::slice::from_ref(extra.rule)
+        } else if let KeywordEffect::NextSpellMayFlash(next) = self {
+            core::slice::from_ref(next.flash)
         } else {
             &[]
         }
@@ -661,7 +674,12 @@ impl KeywordEffect {
 
     /// The rule change it starts ([`Effect::started_rule`]).
     pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
-        if let KeywordEffect::NextSpellCantBeCountered(_) = self {
+        if let KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::NextSpellMayFlash(super::NextSpellFlash {
+            cant_be_countered: true,
+            ..
+        }) = self
+        {
             Some(&crate::CANT_BE_COUNTERED)
         } else if let KeywordEffect::NextSpellHas(_, keyword) = self {
             crate::continuous::next_spell_has_rule(*keyword)
@@ -718,6 +736,7 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
+            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.
@@ -770,7 +789,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
-            // The check reads the face it is on too (`check::Scope::turn_with_rule`).
+            // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
+            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::NextTime(_)
@@ -792,57 +812,6 @@ impl KeywordEffect {
                     Err(crate::Malformed::Rules)
                 }
             }
-        }
-    }
-
-    /// The kind of counter it places on an object or player, if any.
-    pub const fn placed_counter(&self) -> Option<CounterKind> {
-        match self {
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
-            KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::ChooseRandomNumber { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }
 }
