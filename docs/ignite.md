@@ -9569,21 +9569,20 @@ build at 2.5 GB, about 16 GB in all, which fits beside the 16 GB a container's
 system, checkout and oracles used. The comment above `tree_ceiling_gb` gives the
 arithmetic. When the hub refuses the larger pack, `cloud_pack.py` logs "retrying
 without client/target" and uploads a pack with the shared units and engine
-binaries. The container can still reuse the client's compiled dependencies.
-A client product whose build fails is left out alone, and the others are still
+binaries. The container can still reuse the client's compiled dependencies. A
+client product whose build fails is left out alone, and the others are still
 built and packed. A failed engine build fails the round. `products` in
-`cloud-pack.json` gives each product's `state` (`built`, `partial` or
-`omitted`) and the `reason`, and the producer's journal prints the same as
-`contents:` lines. So a cold build in a container of a product the pack says is
-`built` has another cause: a changed input, or a cleanup of the container's
-disk. `NOT_PACKED` in `cloud_builds.py` names the products that a container
-builds on demand, such as the 8.5 GB Windows cross-build.
-Before the merge, losing `client/target` meant a cold client build, about 47
-minutes on 2026-12-06. The vizier records the gate time and disk use of the
-first five cloud landings that run the client families. If their median gate is
-over 45 minutes, or one fails for lack of disk, it files the fix for the
-measured cause, and restoring the skips and `refuse_paths` is the stopgap beside
-it.
+`cloud-pack.json` gives each product's `state` (`built`, `partial` or `omitted`)
+and the `reason`, and the producer's journal prints the same as `contents:`
+lines. So a cold build in a container of a product the pack says is `built` has
+another cause: a changed input, or a cleanup of the container's disk.
+`NOT_PACKED` in `cloud_builds.py` names the products that a container builds on
+demand, such as the 8.5 GB Windows cross-build. Before the merge, losing
+`client/target` meant a cold client build, about 47 minutes on 2026-12-06. The
+vizier records the gate time and disk use of the first five cloud landings that
+run the client families. If their median gate is over 45 minutes, or one fails
+for lack of disk, it files the fix for the measured cause, and restoring the
+skips and `refuse_paths` is the stopgap beside it.
 
 `ignite manifest lint` requires each skip to name a Linux family and give a
 reason. `defer_platforms = ["linux"]` lets tip verification proceed without
