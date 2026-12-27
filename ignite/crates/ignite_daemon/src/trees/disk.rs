@@ -2,12 +2,15 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::SystemTime;
 use std::{fs, io};
 
 use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{rows, trees as store};
+
+use unchanged::Targets;
 
 use super::{Trees, store_error};
 
@@ -16,6 +19,7 @@ mod objects;
 mod removed;
 #[cfg(test)]
 mod tests;
+mod unchanged;
 
 pub(super) const FINGERPRINTS: &str = ".fingerprint";
 const UNIT_FOLDERS: [&str; 2] = ["deps", "build"];
@@ -82,7 +86,7 @@ impl Trees {
     /// Trimming measures every build directory, which takes minutes in a full container. The
     /// builds and check commands of one gate each asked for it on the same short disk, so a
     /// single-tree checkout remembers a trim that left nothing more to delete and does not
-    /// repeat it at that reading ([`Self::nothing_to_trim`]). With no outputs to discard either,
+    /// repeat it at that reading, nor over unchanged targets ([`Self::nothing_to_trim`]). With no outputs to discard either,
     /// the answer is immediate, even while another command uses the tree.
     pub(crate) fn reclaim_for_room(
         &self,
@@ -103,7 +107,7 @@ impl Trees {
         let is_dir = |dir: &Path| fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir());
         let mut discardable = directories(path, candidates);
         discardable.retain(|dir| is_dir(dir));
-        let trim = !self.nothing_to_trim(tree, free);
+        let trim = !self.nothing_to_trim(tree, free, &dirs);
         if !trim && (discardable.is_empty() || !may_discard()) {
             return Ok(RoomReclaim::Cleaned(0));
         }
@@ -115,9 +119,10 @@ impl Trees {
         };
         let _reclaiming = reclaiming(tree, free, needed);
         let mut released = 0;
+        let mut fruitless = false;
         if trim {
             released = self.reclaim_locked(tree, &dirs, needed, "the build")?;
-            self.record_trim(tree, (released < needed).then_some(free + released));
+            fruitless = released < needed;
         }
         let mut invalidated = false;
         for dir in discardable {
@@ -148,27 +153,44 @@ impl Trees {
                 None,
             );
         }
+        if trim {
+            // After the discards, so that they do not count as a change to the targets. The
+            // lock is still held, so no command has written to them meanwhile.
+            self.record_trim(tree, fruitless.then(|| free.saturating_add(released)), &dirs);
+        }
         Ok(RoomReclaim::Cleaned(released))
     }
 
-    /// Whether the last trim of `tree` left nothing to delete and less than
-    /// [`TRIM_AGAIN_BYTES`] has been written since, going by the volume's `free` bytes.
-    fn nothing_to_trim(&self, tree: &TreeId, free: u64) -> bool {
-        self.lock()
-            .build_space
-            .trimmed_at
-            .get(tree)
-            .is_some_and(|at| free.saturating_add(TRIM_AGAIN_BYTES) > *at)
+    /// Whether the last trim of `tree` left nothing to delete, and since then either less than
+    /// [`TRIM_AGAIN_BYTES`] has been written, going by the volume's `free` bytes, or nothing has
+    /// changed in `dirs`. Free space falls and rises again as commands write and delete files
+    /// elsewhere, which leaves a second trim nothing to find.
+    fn nothing_to_trim(&self, tree: &TreeId, free: u64, dirs: &[PathBuf]) -> bool {
+        let targets = {
+            let locked = self.lock();
+            let Some(last) = locked.build_space.trimmed_at.get(tree) else {
+                return false;
+            };
+            if free.saturating_add(TRIM_AGAIN_BYTES) > last.free {
+                return true;
+            }
+            last.targets.clone()
+        };
+        targets.is_some_and(|last| Targets::read(dirs).as_ref() == Some(&*last))
     }
 
-    /// Remembers the free space after a trim that left nothing to delete, or forgets the last
-    /// one for `None`. Only a single-tree checkout remembers: on a machine with several trees,
-    /// the others change the free space, which then says nothing about this tree.
-    fn record_trim(&self, tree: &TreeId, at: Option<u64>) {
+    /// Remembers the free space and the targets after a trim that left nothing to delete, or
+    /// forgets the last one for `None`. Only a single-tree checkout remembers: on a machine with
+    /// several trees, the others change the free space, which then says nothing about this tree.
+    fn record_trim(&self, tree: &TreeId, at: Option<u64>, dirs: &[PathBuf]) {
+        let last = at.filter(|_| self.config().checkout_only).map(|free| {
+            let targets = Targets::read(dirs).map(Arc::new);
+            Trimmed { free, targets }
+        });
         let mut locked = self.lock();
         let trimmed = &mut locked.build_space.trimmed_at;
-        match at.filter(|_| self.config().checkout_only) {
-            Some(at) => trimmed.insert(tree.clone(), at),
+        match last {
+            Some(last) => trimmed.insert(tree.clone(), last),
             None => trimmed.remove(tree),
         };
     }
@@ -177,14 +199,14 @@ impl Trees {
     /// trim would hide the same number of bytes written later.
     pub(crate) fn saw_free(&self, tree: &TreeId, free: u64) {
         if let Some(at) = self.lock().build_space.trimmed_at.get_mut(tree) {
-            *at = free.max(*at);
+            at.free = free.max(at.free);
         }
     }
 
     /// Allows for `bytes` deleted by something other than a trim.
     pub(super) fn freed_beside_trim(&self, tree: &TreeId, bytes: u64) {
         if let Some(at) = self.lock().build_space.trimmed_at.get_mut(tree) {
-            *at = at.saturating_add(bytes);
+            at.free = at.free.saturating_add(bytes);
         }
     }
 
@@ -261,6 +283,13 @@ impl Trees {
             .cloned()
             .collect()
     }
+}
+
+/// The last trim of a tree that left nothing more to delete.
+pub(super) struct Trimmed {
+    /// The free space after it, raised by any space freed since.
+    free: u64,
+    targets: Option<Arc<Targets>>,
 }
 
 /// A trim that found nothing more to delete is repeated once this much has been written.

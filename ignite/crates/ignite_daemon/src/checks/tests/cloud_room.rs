@@ -2,6 +2,7 @@
 
 use ignite_core::protocol::hub::RunStage;
 use std::fs::File;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use ignite_core::protocol::hub::DiskObservation;
@@ -65,7 +66,8 @@ impl TreeFacts for FakeTrees {
 
 struct ScratchRoom {
     lint_cache: PathBuf,
-    remaining: u64,
+    /// Free once the lint cache is gone, which a test moves as other files come and go.
+    remaining: AtomicU64,
     reader: Mutex<Option<File>>,
     finish_reader_on_wait: bool,
     paused: Mutex<Duration>,
@@ -79,7 +81,7 @@ impl DiskRoom for ScratchRoom {
         Some(if self.lint_cache.exists() {
             FREE
         } else {
-            self.remaining
+            self.remaining.load(Ordering::Relaxed)
         })
     }
 
@@ -141,7 +143,7 @@ impl RebasingGate {
         });
         let room = Arc::new(ScratchRoom {
             lint_cache,
-            remaining,
+            remaining: remaining.into(),
             reader: Mutex::new(reader),
             finish_reader_on_wait,
             paused: Mutex::default(),
@@ -354,6 +356,37 @@ fn a_gate_does_not_repeat_a_fruitless_cleanup_at_the_same_free_space() {
     drop(reader);
     assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
     assert!(!f.room.lint_cache.exists());
+}
+
+/// Free space rises and falls again between gates while the targets stay as they were. A check
+/// reads the tree meanwhile, so a gate that tried to clean them again would wait for it.
+#[test]
+fn a_gate_does_not_clean_unchanged_targets_again_when_free_space_fluctuates() {
+    let f = RebasingGate::new(3 * GB, false, false);
+    let gate = |free| {
+        f.room.remaining.store(free, Ordering::Relaxed);
+        assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
+    };
+    gate(3 * GB);
+    let reader = crate::trees::command_lock(&f.build_tree.repo).unwrap();
+    reader.lock_shared().unwrap();
+    gate(4_500_000_000);
+    gate(3 * GB);
+    assert_eq!(*f.room.paused.lock().unwrap(), Duration::ZERO);
+    let waits = f.waits();
+    assert!(!waits.contains_key("land:tree-cleanup"), "{waits:?}");
+    assert!(!waits.contains_key("land:disk-space"), "{waits:?}");
+
+    // A write to the targets is worth another cleanup, once the reader is done.
+    // A trim reads only the profiles that Cargo marked with a fingerprint folder.
+    let profile = f.build_tree.repo.join("target/debug");
+    fs::create_dir_all(profile.join(".fingerprint")).unwrap();
+    let cache = profile.join("incremental/a-1/s-1/dep-graph.bin");
+    fs::create_dir_all(cache.parent().unwrap()).unwrap();
+    fs::write(&cache, [1; 3072]).unwrap();
+    drop(reader);
+    gate(3 * GB);
+    assert!(!cache.exists());
 }
 
 #[test]
