@@ -27,7 +27,6 @@ use super::mana_payment;
 use super::parts;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable, x as by_x};
-use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
 use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
 use vellum_kernel::layout::PaymentCost;
@@ -571,28 +570,8 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     // share, so the cards kept are the same.
     let special = !SEARCH && t.can_either(Capability::Morph, Capability::Split);
     let free_rule = t.can(Capability::AlternativeCostRule);
-    // What [`in_time`] reads that no card changes is read once. At sorcery timing it refuses only
-    // lands, and otherwise most cards are neither instants nor have flash.
-    let priority = matches!(from, From::Priority | From::PriorityFree);
-    let at_sorcery_speed = priority && sorcery_timing(s, player);
-    let by_face = priority && !others_give_instant_speed(s, t, player);
-    let timely = cards.filter(|slot| {
-        copies::castable_def(s, t, slot, from).is_some_and(|def| {
-            def.face_ixs().any(|f| {
-                let face = def.face(f);
-                face.playable()
-                    && (!SEARCH || face.permits_cast_while_searching())
-                    && if at_sorcery_speed {
-                        !face.types.intersects(Types::LAND)
-                    } else {
-                        (!by_face
-                            || face.types.intersects(Types::INSTANT)
-                            || face.keywords.contains(Keywords::FLASH))
-                            && in_time(s, t, now, slot, face, from)
-                    }
-            }) || (special && special::in_time(s, t, now, slot, def, from))
-        })
-    });
+    let timely =
+        cast_condition::timely_cards::<L, TARGETS, SEARCH>(s, t, now, cards, from, special);
     // Sneak lifts its spell's timing in its caster's declare blockers step (see CR 702.190a).
     let sneak = !SEARCH && from == From::Priority && window::open(s, t, player);
     let late = window::cards(sneak, s, t, cards & !timely, from);
@@ -609,6 +588,9 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         timely
     };
     let cards = cards | late;
+    if cards.is_empty() {
+        return Ok(());
+    }
     // Each card cast during a search leaves its own place in the library.
     let cards = if SEARCH { cards } else { collapse(s, cards) };
     let shared_ways = Ways::shared(s, t, from);

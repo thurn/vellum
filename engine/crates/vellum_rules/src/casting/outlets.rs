@@ -54,11 +54,11 @@ use resolving::activate_resolving;
 /// leaves.
 type Keeps<'a, L> = &'a dyn Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full>;
 
-/// Whether a payment by `player` offers outlets: in a game whose cards have priced mana
-/// abilities, where they control an outlet that could take a permanent now.
+/// Whether a payment by `player` offers outlets: when they control an outlet that
+/// could take a permanent now.
 #[inline]
 pub(super) fn offered<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    t.can(Capability::PricedMana) && controls_outlet(s, t, player)
+    t.can(Capability::ManaOutlet) && controls_outlet(s, t, player)
 }
 
 #[cold]

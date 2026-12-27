@@ -3,8 +3,8 @@
 //! Implements: none. Indexes facts from the card vocabulary.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Amount, CardDef, Condition, Designation, Face, FaceIx, Node,
-    Objects, Players, Rewrite, Words,
+    Ability, AbilityIx, AbilityKind, Amount, CardDef, Condition, Designation, Face, FaceIx,
+    Keywords, Node, Objects, Players, Rewrite, Types, Words,
 };
 
 use crate::ids::CardId;
@@ -431,7 +431,45 @@ fn designated(face: &Face) -> u64 {
     })
 }
 
+/// Whether any playable, nonland face of a card can be cast at each speed under
+/// the ordinary timing rules. A card may have more than one such face.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct SpellTiming {
+    sorcery: bool,
+    instant: bool,
+}
+
+pub(super) fn spell_timings(defs: &[&CardDef]) -> Vec<SpellTiming> {
+    defs.iter().map(|def| SpellTiming::of(def)).collect()
+}
+
+impl SpellTiming {
+    fn of(def: &CardDef) -> Self {
+        let mut timing = Self::default();
+        for face in def.faces {
+            if face.playable() && !face.types.intersects(Types::LAND) {
+                timing.sorcery = true;
+                timing.instant |= face.types.intersects(Types::INSTANT)
+                    || face.keywords.contains(Keywords::FLASH);
+            }
+        }
+        timing
+    }
+}
+
 impl GameTable {
+    /// Whether any face passes the ordinary timing check. The caller checks for
+    /// special ways to cast the card and effects that change its timing.
+    #[inline]
+    pub fn has_timely_face(&self, card: impl CardId, sorcery_timing: bool) -> bool {
+        let timing = self.spell_timing[card.index()];
+        if sorcery_timing {
+            timing.sorcery
+        } else {
+            timing.instant
+        }
+    }
+
     /// The anchor word numbered `n` in this game ([`crate::chosen::ChosenValue::Anchor`]).
     pub fn anchor(&self, n: u8) -> Option<Anchor> {
         self.designated.anchors.get(usize::from(n)).copied()
