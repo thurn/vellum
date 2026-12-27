@@ -7,7 +7,7 @@
 //! Cycling {3}{B}{B} ({3}{B}{B}, Discard this card: Draw a card.)
 //! When you cycle this card, all creatures get -2/-2 until end of turn.
 // End of the generated card header.
-// Provisional (unread 288c34790b1b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
