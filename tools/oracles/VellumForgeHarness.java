@@ -2648,6 +2648,7 @@ public final class VellumForgeHarness {
             boolean alike = matches.stream().map(SpellAbility::toString).distinct().count() == 1;
             if (alike || offered.size() == 1) {
                 SpellAbility sa = alike ? matches.get(0) : offered.get(0);
+                sa = withAdditionalCostChoice(sa, step);
                 prepare(player, sa);
                 return sa;
             }
@@ -6298,11 +6299,17 @@ public final class VellumForgeHarness {
                         || !combat.getBlockers(attacker).isEmpty()) {
                     continue;
                 }
+                int minBlockers = Math.max(1, CombatUtil.getMinNumBlockersForAttacker(attacker, defender));
+                List<Card> available = new ArrayList<>();
                 for (Card blocker : defender.getCreaturesInPlay()) {
                     if (!combat.isBlocking(blocker)
                             && CombatUtil.canBlock(attacker, blocker, combat)) {
-                        combat.addBlocker(attacker, blocker);
-                        break;
+                        available.add(blocker);
+                    }
+                }
+                if (available.size() >= minBlockers) {
+                    for (int i = 0; i < minBlockers; i++) {
+                        combat.addBlocker(attacker, available.get(i));
                     }
                 }
             }

@@ -484,9 +484,9 @@ class Exporter:
             deciding = self.player(p.decider)
             who = self.retargeted or deciding
             self.prepare(who, p)
-            if who != deciding:
-                # This player's queue may run before the other player's resolve has made the
-                # copies. Wait until the stack holds the objects this action expects.
+            if who != deciding or (p.stack and self.resolver not in (None, who)):
+                # This player's queue may run before the other player's resolve has finished
+                # or made its copies. Wait until the stack holds the objects this action expects.
                 self.emit(p.stack_wait(self.at(p), who))
             self.payments.resolve_at = (p.turn, p.step, len(self.lines))
             self.emit(f"resolveTop({self.at(p)}, {who});")
@@ -754,8 +754,8 @@ class Exporter:
         )
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         tapped = xmage_costs.taps_others(self.cards, written, how, index)
-        self.pay(who, p, card if taps_itself else None, mana_only=tapped)
         xmage_stack.wait_for_top(self, who, p)
+        self.pay(who, p, card if taps_itself else None, mana_only=tapped)
         xmage_costs.phyrexian_life(self, who, text.partition(":")[0])
         xmage_counters.remove_any_counters(self, who, written, how, index)
         xmage_counters.activated(self, written, how, index)

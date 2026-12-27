@@ -116,3 +116,12 @@ def leave_pending_target(exporter: Exporter) -> None:
                 "(info, player, game) -> setStrictChooseMode(false));",
             )
             return
+        attack = re.match(r"attack\((\d+), (\w+),", exporter.lines[index])
+        if attack:
+            exporter.lines.insert(
+                index,
+                f'runCode("leave the target to XMage", {attack[1]}, '
+                f"PhaseStep.BEGIN_COMBAT, {attack[2]}, "
+                "(info, player, game) -> setStrictChooseMode(false));",
+            )
+            return

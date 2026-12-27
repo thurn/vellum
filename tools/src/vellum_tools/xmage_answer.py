@@ -558,6 +558,10 @@ def queue_answer(
     elif kind == "Priority" and what == "Pass":
         if p.stack:
             exporter.prepare(who, p)
+            if exporter.resolver not in (None, who):
+                # XMage would consume this pass to resolve the other player's object.
+                exporter.emit(p.stack_wait(exporter.at(p), who))
+                exporter.resolver = None
             exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     elif kind == "Target" and card is not None:

@@ -16,14 +16,16 @@ _COMMANDS = ("Cast", "Activate", "PlayLand", "TurnFaceUp")
 
 
 def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
-    """Before `who`'s cast or activation over an ability. XMage runs a command as soon as its
-    player holds priority, and its stack clauses name only spells, so without a wait the
-    command would run over an earlier ability: a player answering a land's scry trigger would
-    act while the fetch land before it was still waiting to resolve. The wait is needed only
-    if the stack was different at some position since the player's last command. A permanent
-    spell and its own enters trigger share a name, so being a spell is part of the difference.
+    """Before `who`'s cast or activation over an occupied stack. XMage runs a command (including
+    `tapSource` for its payment) as soon as its player holds priority, and its stack clauses
+    name only spells anywhere on the stack, so without a wait the command would run over an
+    earlier object: a player answering a land's scry trigger would act while the fetch land
+    before it was still waiting to resolve, or a Counterspell after Fork resolves would tap
+    and cast while Fork is still on top. The wait is needed only if the stack was different at
+    some position since the player's last command. A permanent spell and its own enters trigger
+    share a name, so being a spell is part of the difference.
     """
-    if not p.stack or p.stack[-1]["spell"]:
+    if not p.stack:
         return
     seat = exporter.actions[exporter.index].get("player")
     objects = [(item["name"], item["spell"]) for item in p.stack]

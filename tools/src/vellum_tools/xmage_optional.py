@@ -144,6 +144,15 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # yes or no first. "You may choose a creature card from among them" (Kaya,
                 # Spirits' Justice) asks once, for up to one. Both take the card as a target.
                 return (xmage_classes.uses(card, "chooseUse"), "addTarget")
+            if (
+                choose["kind"] == "Choose"
+                and choose.get("optional")
+                and move["kind"] == "DiscardCards"
+                and xmage_classes.uses(card, "chooseUse")
+            ):
+                # "Sacrifice it unless you discard a card" (Argentum Masticore) asks
+                # "Discard a card?" (`chooseUse`) before picking the card to discard.
+                return (True, "setChoice")
     if any(
         i.get("optional") for i in exporter.cards.hand_exile_choices(card)
     ) and xmage_classes.takes_up_to_one(card):
