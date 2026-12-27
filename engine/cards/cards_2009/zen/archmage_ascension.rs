@@ -41,7 +41,10 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Archmage Ascension with five quest counters leaves draws alone")
             .interaction(&[DRAW])
-            .permanents(P0, &[Permanent::new(ASCENSION).counters(CounterKind::Quest, 5)])
+            .permanents(
+                P0,
+                &[Permanent::new(ASCENSION).counters(CounterKind::Quest, 5)],
+            )
             .battlefield(P0, &[Card::Island; 3])
             .hand(P0, &[DRAW])
             .library(P0, &[Card::Swamp, Card::Swamp, Card::Plains])
