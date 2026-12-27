@@ -10399,5 +10399,17 @@
     "card": "Reforge the Soul",
     "scenario": "generated 3: draw and cast for miracle option 0 from hand",
     "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Phyrexian Metamorph",
+    "scenario": "generated 10: cast from hand with a creature of one's own",
+    "gap": "Vellum pays the {U/P} symbol with blue mana, but the script does not choose how XMage pays it, and XMage pays 2 life instead."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shrine of Piercing Vision",
+    "scenario": "generated 20: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage asks the opponent for a choice that the script has no answer for ('Missing CHOICE def for turn 2, step PRECOMBAT_MAIN, PlayerB')."
   }
 ]
