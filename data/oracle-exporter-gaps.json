@@ -8476,12 +8476,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Ajani's Last Stand",
-    "scenario": "two creatures dying at once give one Avatar",
-    "gap": "Vellum asks the second death trigger's \"may sacrifice\" after the enchantment has already been sacrificed, and XMage asks nothing, so the script's second yes is left unused."
-  },
-  {
-    "oracle": "xmage",
     "card": "Psychic Rebuttal",
     "scenario": "Each target of the copy may be kept or changed",
     "gap": "XMage asks for the new targets of a copied divided spell as amounts ('Must be target amount, but found unknown target'), and the exporter answers them as plain targets."
