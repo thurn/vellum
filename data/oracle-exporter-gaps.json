@@ -91,6 +91,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Dragon's Herald",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge pays one of the three colored sacrifices without asking, then asks for the library search, while the script still tries to answer the sacrifice it skipped."
+  },
+  {
+    "oracle": "forge",
     "card": "Falling Star",
     "scenario": "The flip hits two neighbors, killing one and tapping the other",
     "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
@@ -220,6 +226,12 @@
     "card": "Signal the Clans",
     "scenario": "generated 12: search with 4 distinct matching cards in library from hand",
     "gap": "Signal the Clans chooses one of the revealed cards at random. Vellum and Forge use independent random number generators, so Vellum put Crimson Kobolds into the hand and Forge chose another of the three."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sphinx's Herald",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge pays one of the three colored sacrifices without asking, then asks for the library search, while the script still tries to answer the sacrifice it skipped."
   },
   {
     "oracle": "xmage",
@@ -10949,18 +10961,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Bala Ged Thief",
-    "scenario": "generated 13: cast a matching spell on the battlefield",
-    "gap": "The exporter gives XMage no target for the enters trigger's target player, so XMage stops at a missing target."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Scythe Tiger",
-    "scenario": "generated 2: cast from hand",
-    "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
-  },
-  {
-    "oracle": "xmage",
     "card": "Dormant Gomazoa",
     "scenario": "your own spell that targets you untaps it before the spell resolves",
     "gap": "The exporter sets up a tapped permanent by tapping an untapped one, but Dormant Gomazoa enters tapped, so XMage reports that no untapped Dormant Gomazoa is there. Forge plays the scenario and agrees with Vellum."
@@ -11103,5 +11103,17 @@
     "card": "Evershrike",
     "scenario": "generated 10: activate ability 1 from the graveyard",
     "gap": "XMage asks a yes-or-no question before the Aura pick, only when the hand holds an Aura that can enchant Evershrike, and the exporter scripts neither that question nor its absence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bala Ged Thief",
+    "scenario": "generated 13: cast a matching spell on the battlefield",
+    "gap": "The exporter gives XMage no target for the enters trigger's target player, so XMage stops at a missing target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scythe Tiger",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The script's choice to skip sacrificing a land is left unused: XMage does not ask it in this position."
   }
 ]
