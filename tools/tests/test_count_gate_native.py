@@ -71,7 +71,7 @@ def test_a_relative_count_can_build_a_base_with_an_engine_lock(
     (engine / "Cargo.lock").write_text(
         '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
     )
-    monkeypatch.setattr(bench, "toolchain", lambda: "stable")
+    monkeypatch.setattr(bench, "toolchain", lambda _: "stable")
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
     monkeypatch.setattr(bench, "count_script", lambda *args, **kwargs: "pwd")
     assert bench.run_count(["cargo", "bench"], "gate", root=tmp_path) == (
@@ -145,11 +145,12 @@ def gate_args(*args: str) -> argparse.Namespace:
 
 
 @pytest.mark.parametrize(
-    ("candidate_count", "base_fails", "expected"),
+    ("candidate_count", "base_fails", "base_channel", "expected"),
     [
-        (1005, False, 0),
-        (1020, False, 1),
-        (1005, True, 1),
+        (1005, False, "1.101.0", 0),
+        (1020, False, "1.101.0", 1),
+        (1005, True, "1.101.0", 1),
+        (1005, False, "1.100.0", 0),
     ],
 )
 def test_relative_count_reuses_the_absolute_build(
@@ -159,14 +160,19 @@ def test_relative_count_reuses_the_absolute_build(
     capsys: pytest.CaptureFixture[str],
     candidate_count: int,
     base_fails: bool,
+    base_channel: str,
     expected: int,
 ) -> None:
     if sys.platform != "linux":
         pytest.skip("uses the native count shell")
     candidate = tmp_path / "candidate"
     base = tmp_path / "base"
-    for checkout in (candidate, base):
+    candidate_channel = "1.101.0"
+    for checkout, channel in ((candidate, candidate_channel), (base, base_channel)):
         (checkout / "engine").mkdir(parents=True)
+        (checkout / "rust-toolchain.toml").write_text(
+            f'[toolchain]\nchannel = "{channel}"\n'
+        )
         (checkout / "engine/side").write_text(checkout.name)
         git(checkout, "init", "-q")
         (checkout / "Cargo.lock").write_text(
@@ -183,8 +189,6 @@ def test_relative_count_reuses_the_absolute_build(
     monkeypatch.setattr(count_gate, "measured_commit", lambda _: None)
     monkeypatch.setattr(bench.paths, "REPO", candidate)
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
-    monkeypatch.setattr(bench, "toolchain", lambda: "stable")
-    monkeypatch.setattr(bench, "provision_script", lambda *_: "")
     monkeypatch.setattr(count_relative, "base_worktree", lambda _: base)
     removed: list[Path] = []
     monkeypatch.setattr(count_relative, "remove_worktree", removed.append)
@@ -193,6 +197,10 @@ def test_relative_count_reuses_the_absolute_build(
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     log = tmp_path / "commands"
     monkeypatch.setenv("COMMAND_LOG", str(log))
+    toolchains = tmp_path / "toolchains"
+    libdir = toolchains / candidate_channel / bench.count_target()
+    libdir.mkdir(parents=True)
+    (libdir / "libstd-fake.rlib").touch()
 
     tracked = next(iter(count_gate.TRACKED.values()))
     script = f"""#!{sys.executable}
@@ -203,8 +211,23 @@ program = Path(sys.argv[0])
 args = sys.argv[1:]
 with open(os.environ["COMMAND_LOG"], "a") as log:
     action = args[-1] if program.name == "lucca_counts" else args[0]
+    if program.name == "rustup":
+        action = " ".join(args)
     print(side, program.name, action, file=log)
-if program.name == "cargo":
+if program.name == "rustup":
+    toolchains = Path({str(toolchains)!r})
+    if args[0] == "run":
+        assert args[2:6] == ["rustc", "--print", "target-libdir", "--target"]
+        print(toolchains / args[1] / args[6])
+    else:
+        assert args[:3] == ["target", "add", "--toolchain"]
+        libdir = toolchains / args[3] / args[4]
+        libdir.mkdir(parents=True)
+        (libdir / "libstd-fake.rlib").touch()
+elif program.name == "gungraun-runner":
+    assert args == ["--version"]
+    print("gungraun-runner 0.20.0")
+elif program.name == "cargo":
     if args[0] == "clean":
         sys.exit(0)
     for i, flag in enumerate(args[:-1]):
@@ -228,14 +251,23 @@ elif program.name == "lucca_counts":
     else:
         print(Path("result").read_text())
 """
-    binaries = {"cargo", "lucca_counts", count_gate.champion_counts.STEPS_BENCH}
+    binaries = {
+        "cargo",
+        "cc",
+        "gungraun-runner",
+        "rustup",
+        "valgrind",
+        "lucca_counts",
+        count_gate.champion_counts.STEPS_BENCH,
+    }
     binaries.update(name.split("::")[0] for name in count_gate.TRACKED.values())
     for name in binaries:
         binary = tmp_path / name
         binary.write_text(script)
         binary.chmod(0o755)
 
-    (base / "engine/result").write_text(run_output(1000).splitlines()[0])
+    base_count = 1000 if base_channel == candidate_channel else 997
+    (base / "engine/result").write_text(run_output(base_count).splitlines()[0])
     result = candidate / "engine/result"
     result.write_text(run_output(900).splitlines()[0])
     # This checkout already built the target, as the cloud pack leaves it.
@@ -255,6 +287,22 @@ elif program.name == "lucca_counts":
     warm = log.read_text().splitlines()
     assert not [line for line in warm if " cargo clean" in line]
     expected_sides = ["base"] if base_fails else ["base", "candidate"]
+    target = bench.count_target()
+    setup_commands = [
+        f"base rustup run {base_channel} rustc --print target-libdir --target {target}",
+    ]
+    if base_channel != candidate_channel:
+        setup_commands.append(
+            f"base rustup target add --toolchain {base_channel} {target}"
+        )
+    if not base_fails:
+        setup_commands.append(
+            f"candidate rustup run {candidate_channel} rustc --print target-libdir --target {target}"
+        )
+    assert [line for line in warm if " rustup " in line] == setup_commands
+    assert [line for line in warm if " cargo bench" in line] == [
+        f"{side} cargo bench" for side in expected_sides
+    ]
     assert [line for line in warm if " lucca_counts " in line] == [
         f"{side} lucca_counts {benchmark}"
         for side in expected_sides
@@ -267,6 +315,9 @@ elif program.name == "lucca_counts":
     cold_report = capsys.readouterr().err
     cold = log.read_text().splitlines()
     assert not [line for line in cold if " cargo clean" in line]
+    assert [line for line in cold if " rustup " in line] == [
+        line for line in setup_commands if " rustup run " in line
+    ]
     sides = [line.split()[0] for line in cold if f" lucca_counts {tracked}" in line]
     assert sides == (["base"] if base_fails else ["base", "candidate"])
     verdicts = [line for line in warm_report.splitlines() if " before," in line]
@@ -274,12 +325,55 @@ elif program.name == "lucca_counts":
     if base_fails:
         assert not verdicts
     else:
-        assert f"1,000 instructions before, {candidate_count:,} after" in verdicts[0]
         assert (
-            f"100 instructions per step before, {candidate_count / 10:,.0f} after"
-            in verdicts[2]
+            f"{base_count:,} instructions before, {candidate_count:,} after"
+            in verdicts[0]
+        )
+        assert (
+            f"{base_count / 10:,.0f} instructions per step before, "
+            f"{candidate_count / 10:,.0f} after" in verdicts[2]
         )
     assert removed == [base, base]
+
+    # The calibrated worker also builds and counts each side once when it needs a base.
+    log.write_text("")
+    setup.rollout.instructions = 980
+    base_commit = "b" * 40
+    monkeypatch.setattr(count_relative, "started_from", lambda: base_commit)
+    monkeypatch.setattr(
+        count_gate,
+        "measured_commit",
+        lambda root: base_commit if root == base else None,
+    )
+    monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "count-cache"))
+    assert count_gate.count_gate(gate_args()) == expected
+    compared = log.read_text().splitlines()
+    assert [line for line in compared if " rustup " in line] == [
+        f"candidate rustup run {candidate_channel} rustc --print target-libdir --target {target}",
+        f"base rustup run {base_channel} rustc --print target-libdir --target {target}",
+    ]
+    assert [line for line in compared if " cargo bench" in line] == [
+        "candidate cargo bench",
+        "base cargo bench",
+    ]
+    assert removed == [base, base, base]
+
+
+def test_an_over_budget_count_without_a_base_cannot_pass(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("fixture", "revision", "fixture", {}, {}),
+        count_gate.Gate(GATE.benchmark, 1000, 1.0),
+    )
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: setup)
+    monkeypatch.setattr(count_gate, "measured_commit", lambda _: None)
+    monkeypatch.setattr(count_relative, "started_from", lambda: None)
+    monkeypatch.setattr(bench, "run_count", lambda *a, **kw: (0, run_output(1020)))
+
+    assert count_gate.count_gate(gate_args()) == 2
+    assert "cannot identify the base commit" in capsys.readouterr().err
 
 
 def test_relative_defaults_to_where_the_work_started(

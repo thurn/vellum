@@ -1,5 +1,10 @@
 [
   {
+    "label": "Instruction counts check the selected compiler and its installed target in one probe before building each side of a comparison.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The dashboard retries a failed iPhone or iPad install or launch without rebuilding the signed app.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4672,11 +4677,6 @@
     "expect": "down"
   },
   {
-    "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
-    "metric": "ignite.gate-wait-seconds",
-    "expect": "down"
-  },
-  {
     "label": "The rules integration tests link only the sets their decks use, so editing another set no longer rebuilds the tests or the full card registry for them.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4684,6 +4684,11 @@
   {
     "label": "`just set check` suggests `--fast` when retrying `build`, `render`, `play`, or `marker` failures, and preserves `--mark` and `--moments` when retrying `oracle` or `ui` failures, while the `card-writing` skill tells workers to iterate with `--fast` and re-run only failed card names. Previously the retry hint dropped both `--fast` and `--mark` and sent workers back into full oracle and UI runs before `play` passed or caused extra full runs to stamp provisional lines.",
     "metric": "bead.agent-minutes",
+    "expect": "down"
+  },
+  {
+    "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
+    "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }
 ]

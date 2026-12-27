@@ -383,8 +383,9 @@ def bench(args: argparse.Namespace) -> int:
 # The Lima VM for Gungraun; on Windows, a WSL distribution of the same name.
 
 
-def toolchain() -> str:
-    data = tomllib.loads((paths.REPO / "rust-toolchain.toml").read_text())
+def toolchain(root: Path | None = None) -> str:
+    root = paths.REPO if root is None else root
+    data = tomllib.loads((root / "rust-toolchain.toml").read_text())
     return str(data["toolchain"]["channel"])
 
 
@@ -400,10 +401,11 @@ def provision_script(channel: str, runner: str | None) -> str:
     Gungraun runner of that release, which must match Cargo.lock's. It runs as root in a cloud
     container, which has no `sudo`, and as an ordinary user in Lima. A host that already has
     `rustup` on its `PATH` keeps it."""
+    channel = shlex.quote(channel)
     script = f"""set -euo pipefail
-sudo=sudo
-if [ "$(id -u)" = 0 ]; then sudo=; fi
 if ! command -v valgrind >/dev/null || ! command -v cc >/dev/null; then
+  sudo=sudo
+  if [ "$(id -u)" = 0 ]; then sudo=; fi
   $sudo apt-get update -qq
   $sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq valgrind build-essential
 fi
@@ -412,19 +414,26 @@ if [ ! -x "$HOME/.cargo/bin/rustup" ] && ! command -v rustup >/dev/null; then
     | sh -s -- -y --quiet --profile minimal --default-toolchain none
 fi
 if [ -f "$HOME/.cargo/env" ]; then . "$HOME/.cargo/env"; fi
-if ! rustup run {channel} rustc --version >/dev/null 2>&1; then
-  rustup toolchain install {channel} --profile minimal >/dev/null 2>&1
-fi
 target="$(uname -m)-unknown-linux-musl"
-if ! rustup target list --toolchain {channel} --installed 2>/dev/null | grep -qxF "$target"; then
+# Ask the selected compiler where its target libraries live. On a provisioned host this
+# checks the compiler and the target in one probe, without listing every Rustup target.
+target_libdir() {{ rustup run {channel} rustc --print target-libdir --target "$target"; }}
+if ! libdir=$(target_libdir 2>/dev/null); then
+  rustup toolchain install {channel} --profile minimal >/dev/null 2>&1
+  libdir=$(target_libdir)
+fi
+stdlib=("$libdir"/libstd-*.rlib)
+if [ ! -f "${{stdlib[0]:-}}" ]; then
   rustup target add --toolchain {channel} "$target" >/dev/null 2>&1
 fi
 """
     if runner is None:
         return script
+    version = shlex.quote(f"gungraun-runner {runner}")
+    runner = shlex.quote(f"={runner}")
     return (
         script
-        + f"""if ! gungraun-runner --version 2>/dev/null | grep -qF {runner}; then
+        + f"""if [ "$(gungraun-runner --version 2>/dev/null)" != {version} ]; then
   cargo +{channel} install --quiet --locked gungraun-runner --version {runner}
 fi
 """
@@ -691,8 +700,10 @@ def run_count(
     mounted = name != GATE_NAME and (
         vm_host.NATIVE or (not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM))
     )
+    # An older base can carry its own Rust pin, or predate the pin entirely.
+    pin_root = root if (root / "rust-toolchain.toml").is_file() else paths.REPO
     script = count_script(
-        provision_script(toolchain(), runner),
+        provision_script(toolchain(pin_root), runner),
         cargo,
         name,
         str(root),

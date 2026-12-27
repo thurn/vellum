@@ -22,6 +22,8 @@ from threading import Thread
 
 import pytest
 
+from vellum_tools import bench
+
 SCRIPT: Path = Path(__file__).resolve().parents[1] / "cloud" / "setup_codex.sh"
 ALSA_VERSION: str = "1.2.11-1"
 UDEV_VERSION: str = "255.4-1ubuntu8.19"
@@ -592,6 +594,54 @@ exit 125
     assert "incompatible calibration for debian 13" in result.stdout
     assert "count preflight incomplete" in result.stdout
     assert (fixture.state / "env.sh").is_file()
+
+
+def test_worker_counts_find_the_prepared_rust_target(fixture: Fixture) -> None:
+    setup = fixture.run()
+    assert setup.returncode == 0, setup.stderr + setup.stdout
+    channel = "1.98.1"
+    target = bench.count_target()
+    libdir = fixture.state / "rustup" / target / "target lib [fixture]"
+    libdir.mkdir(parents=True)
+    (libdir / "libstd-fixture.rlib").touch()
+    log = fixture.root / "rustup-commands"
+    executable(
+        fixture.state / "cargo/bin/rustup",
+        f"""#!/bin/sh
+printf '%s\\n' "$*" >> "$COMMAND_LOG"
+[ "$*" = "run {channel} rustc --print target-libdir --target {target}" ] || exit 2
+printf '%s\\n' "$TARGET_LIBDIR"
+""",
+    )
+    executable(
+        fixture.state / "cargo/bin/gungraun-runner",
+        """#!/bin/sh
+[ "$1" = --version ] && echo "gungraun-runner 0.20.0"
+""",
+    )
+    executable(
+        fixture.state / "cargo/bin/cargo",
+        "#!/bin/sh\necho unexpected Cargo invocation >&2\nexit 2\n",
+    )
+    for _ in range(2):
+        result = subprocess.run(
+            [
+                "bash",
+                "-c",
+                'source "$1" && eval "$2"',
+                "_",
+                str(fixture.state / "env.sh"),
+                bench.provision_script(channel, "0.20.0"),
+            ],
+            env=fixture.env(COMMAND_LOG=str(log), TARGET_LIBDIR=str(libdir)),
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr + result.stdout
+    assert (
+        log.read_text().splitlines()
+        == [f"run {channel} rustc --print target-libdir --target {target}"] * 2
+    )
 
 
 def test_provisions_valgrind_from_apt_without_root(fixture: Fixture) -> None:
