@@ -698,4 +698,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SameNameAsSpellCastThisTurn`]), so the names of each spell are noted
     /// as it is cast ([`crate::State::note_spell_names`]).
     TracksSpellNamesCastThisTurn = 298,
+    /// A card has epic ([`vellum_card::Ability::epic`]), so each spell that resolves looks for it
+    /// (see CR 702.50a).
+    Epic = 299,
 }

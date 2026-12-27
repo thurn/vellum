@@ -29,7 +29,7 @@ use crate::observation::Observation;
 use crate::replacement::event::{self, Entry, Event, Reason, Sink, Tagged};
 use crate::resolution::Resolution;
 use crate::scratch::Scratch;
-use crate::stack::{batch, trigger};
+use crate::stack::{batch, epic, trigger};
 use crate::state::{MoveReplacement, Pending, Shares, StackEntry, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
@@ -580,6 +580,9 @@ fn body<L: Layout>(
             }
             if paused {
                 return Ok(question);
+            }
+            if t.can(Capability::Epic) {
+                epic::begin(&mut game, &resolution)?;
             }
             if t.listens_anywhere().hears(event::EventKind::Acted) {
                 trigger::act_resolved(game.state, t, &resolution.entry, ability)?;

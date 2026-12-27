@@ -81,6 +81,8 @@ pub(super) fn try_resolve<L: Layout>(
         if ability.kind() != AbilityKind::Spell
             || !face.is_instant_or_sorcery()
             || mutating(face, &entry)
+            // Each copy with epic makes a delayed ability of its own (see CR 702.50a).
+            || (t.can(Capability::Epic) && face.abilities.iter().any(Ability::is_epic))
         {
             return Ok(BatchOutcome::PeelOne);
         }

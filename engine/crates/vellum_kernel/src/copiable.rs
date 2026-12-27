@@ -454,6 +454,13 @@ impl<L: Layout> Copiable<L> {
         )
     }
 
+    /// Whether these are the values of a copy that an epic ability made, or of a copy of one, which
+    /// have no epic (see CR 702.50a).
+    #[inline]
+    pub fn lacks_epic(self) -> bool {
+        self.additions().any(Addition::is_without_epic)
+    }
+
     /// The faces whose every ability these values have besides those of the face that is up:
     /// those of the cards under a merged permanent, from the top of the pile down
     /// ([`Addition::every_ability`]). None for values with no addition, after one test.

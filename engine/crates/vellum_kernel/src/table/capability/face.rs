@@ -381,6 +381,7 @@ impl Capability {
             if a.is_echo() {
                 found |= Capability::Echo.bit();
             }
+            found |= Capabilities::when(a.is_epic(), Capability::Epic);
             if let Some(terms) = a.graveyard_cast_paying() {
                 found |=
                     Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);

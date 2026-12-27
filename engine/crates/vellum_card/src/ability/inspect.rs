@@ -17,6 +17,10 @@ impl Ability {
         if let Some(first) = first {
             visit(first)?;
         }
+        // The spell starts it as it resolves, and no instruction says so (see CR 702.50a).
+        if self.is_epic() {
+            visit(&super::EPIC_LOCK)?;
+        }
         for effect in self.data_effects() {
             effect.try_for_each_started_rule(|rule| {
                 if first.is_some_and(|first| core::ptr::eq(rule, first)) {

@@ -11701,5 +11701,17 @@
     "card": "Plague of Vermin",
     "scenario": "Each player gets a Rat for each life they paid over every round",
     "gap": "Forge's script has the player choose a number and then pay it as an optional PayLife<X> cost, where Vellum asks for the amount alone, so the harness never meets the question that Vellum answered."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neverending Torment",
+    "scenario": "a search for no cards still shuffles the target's library",
+    "gap": "XMage still asks which cards to find when the caster's empty hand makes the search one for no cards, and stops with \"Missing TARGET def\". Vellum asks nothing, so the script has no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Neverending Torment",
+    "scenario": "generated 17: cast from hand with seven cards in hand",
+    "gap": "XMage asks for exactly seven cards from a library of six, so it wants one more answer after all six are chosen and stops with \"Missing TARGET def\". Forge plays the scenario."
   }
 ]

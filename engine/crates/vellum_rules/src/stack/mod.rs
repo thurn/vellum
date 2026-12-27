@@ -10,6 +10,7 @@
 pub(crate) mod batch;
 pub(crate) mod control;
 pub mod delayed_triggers;
+mod epic;
 pub mod resolve;
 pub(crate) mod retarget;
 pub mod trigger;

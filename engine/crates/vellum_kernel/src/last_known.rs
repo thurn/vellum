@@ -26,6 +26,7 @@ mod announced;
 mod cast;
 mod choice;
 mod departing;
+mod epic;
 mod flags;
 mod gift;
 mod helped;
@@ -633,8 +634,8 @@ impl<L: Layout> State<L> {
     /// trigger or stack entry names what its source was attached to, too, and the entrants it
     /// carries), that no cost of a kept spell or ability took, since a copy of it reads that too,
     /// and that no lasting replacement is about ([`State::replacing_about`]), and
-    /// the kept spells no waiting trigger or stack entry names: the rules call it
-    /// as a player would receive priority, when no resolution is under way. The objects
+    /// the kept spells no waiting trigger or stack entry names and no epic ability copies: the rules
+    /// call it as a player would receive priority, when no resolution is under way. The objects
     /// carried by a delayed ability are kept until that same point.
     #[inline]
     pub fn forget_last_known(&mut self) {
@@ -665,6 +666,7 @@ impl<L: Layout> State<L> {
                 || self.stack.iter().any(|e| {
                     e.source() == spell || e.info().is_some_and(|info| info.object == spell)
                 })
+                || self.copied_each_upkeep(row)
             {
                 // A subset of a queue of the same capacity.
                 kept.push_bounded(row.clone());

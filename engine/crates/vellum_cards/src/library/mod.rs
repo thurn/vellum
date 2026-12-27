@@ -137,6 +137,7 @@ pub mod entering_copies;
 pub mod entering_ways;
 pub mod entry_choices;
 mod entry_counters;
+mod epic;
 pub mod equip_costs;
 pub mod equipment_combat;
 pub mod escalate;
@@ -778,6 +779,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     scry_and_triggers::BY_CARD,
     cycling_and_planeswalkers::BY_CARD,
     cipher::BY_CARD,
+    epic::BY_CARD,
     watch_clauses::BY_CARD,
     life_gain_loss::BY_CARD,
     paid_arrivals::BY_CARD,

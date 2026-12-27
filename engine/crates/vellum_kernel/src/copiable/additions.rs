@@ -16,6 +16,9 @@
 //! face, and an addition for each card under it says the permanent has every ability of that
 //! card's face ([`Addition::every_ability`]).
 //!
+//! A copy that an epic ability makes lacks that ability, which an addition of its own says
+//! ([`Addition::without_epic`]).
+//!
 //! A token whose creator defined its power and toughness as two numbers keeps each in an
 //! addition of its own ([`Addition::defined`]), so that a copy of the token has them (see
 //! [CR 707.2]).
@@ -54,6 +57,8 @@ impl<C: CardId> Addition<C> {
     const POWER: u8 = Addition::<C>::EVERY - 1;
     /// [`Addition::POWER`] for a defined toughness.
     const TOUGHNESS: u8 = Addition::<C>::POWER - 1;
+    /// The index of an addition that takes epic away ([`Addition::without_epic`]).
+    const EPIC: u8 = Addition::<C>::TOUGHNESS - 1;
     /// What a defined number is stored above, so that the least of them is the card index 0:
     /// a [`Small`](crate::Small) game's card indices end at 254.
     const BIAS: i16 = 127;
@@ -62,13 +67,13 @@ impl<C: CardId> Addition<C> {
     ///
     /// # Panics
     ///
-    /// If `face` is neither the front nor the back face, or `except` is past the 125 the byte
+    /// If `face` is neither the front nor the back face, or `except` is past the 124 the byte
     /// numbers: a face lists a handful.
     #[must_use]
     pub fn new(card: C, face: FaceIx, except: ExceptIx) -> Addition<C> {
         assert!(
-            except.get() < Addition::<C>::TOUGHNESS,
-            "an exception index past 124"
+            except.get() < Addition::<C>::EPIC,
+            "an exception index past 123"
         );
         Addition {
             card,
@@ -115,6 +120,28 @@ impl<C: CardId> Addition<C> {
             card,
             entry: Addition::<C>::back(face) | Addition::<C>::EVERY,
         }
+    }
+
+    /// "Except for its epic ability", of a copy of the spell with the face `face` of the card at
+    /// `card` that its epic ability makes (see [CR 702.50a]). It changes no other value.
+    ///
+    /// # Panics
+    ///
+    /// If `face` is neither the front nor the back face.
+    ///
+    /// [CR 702.50a]: https://yawgatog.com/resources/magic-rules/#R70250a
+    #[must_use]
+    pub fn without_epic(card: C, face: FaceIx) -> Addition<C> {
+        Addition {
+            card,
+            entry: Addition::<C>::back(face) | Addition::<C>::EPIC,
+        }
+    }
+
+    /// Whether it takes epic away ([`Addition::without_epic`]).
+    #[inline]
+    pub fn is_without_epic(self) -> bool {
+        self.entry & !Addition::<C>::BACK == Addition::<C>::EPIC
     }
 
     /// The base `stat` of a token, `value`, as the effect creating it defines it (see
@@ -183,11 +210,11 @@ impl<C: CardId> Addition<C> {
     }
 
     /// Its index in that face's [`vellum_card::Face::excepts`]: none for every ability of the
-    /// face ([`Addition::every_ability`]) and for a defined number.
+    /// face ([`Addition::every_ability`]), for epic taken away and for a defined number.
     #[inline]
     pub fn except(self) -> Option<ExceptIx> {
         let index = self.entry & !Addition::<C>::BACK;
-        (index < Addition::<C>::TOUGHNESS).then(|| ExceptIx::new(index))
+        (index < Addition::<C>::EPIC).then(|| ExceptIx::new(index))
     }
 
     /// The changes it makes as an exception, in the order they apply: none for every ability
