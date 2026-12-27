@@ -9701,16 +9701,13 @@
   },
   "Declaration in Stone": {
     "reason": "wording",
-    "note": "The other creatures are exiled together with the target, that player is the creature's controller, and the difference written out is the number of nontoken creatures exiled, counting a merged permanent of several cards once.",
+    "note": "The same-name creatures go to exile with the target, and its controller investigates for each nontoken permanent moved by the instruction, which exiles only creatures.",
     "missing": [
-      "exiled",
-      "nontoken",
       "other",
       "player"
     ],
     "extra": [
-      "difference",
-      "time"
+      "permanent"
     ]
   },
   "Mind's Dilation": {

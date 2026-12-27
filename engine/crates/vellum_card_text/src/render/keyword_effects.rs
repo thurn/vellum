@@ -472,10 +472,14 @@ impl Ctx {
         if let Some(clause) = self.investigate_for_their_creatures(player, times) {
             return clause;
         }
-        let after = if let Amount::PlayersWho(players, condition) = times {
-            format!("for each {}", self.players_who(players, *condition).0)
-        } else {
-            format!("X times, where X is {}", self.amount(times))
+        let after = match times {
+            Amount::PlayersWho(players, condition) => {
+                format!("for each {}", self.players_who(players, *condition).0)
+            }
+            Amount::NontokensExiledThisWay => {
+                "for each nontoken permanent exiled this way".to_owned()
+            }
+            _ => format!("X times, where X is {}", self.amount(times)),
         };
         self.clause(player, ("investigate", "investigates"), |_| after)
     }

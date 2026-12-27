@@ -6,6 +6,7 @@ fn attached_player_round_trips_every_seat_without_clobbering_other_flags() {
     let mut flags = ObjectFlags::NONE;
     flags.set(Flag::Token, true);
     flags.set(Flag::Flipped, true);
+    flags.set(Flag::MergedTokenStatusDiffers, true);
     flags.set_deathtouch(true);
 
     for seat in Seat::ALL {
@@ -13,6 +14,7 @@ fn attached_player_round_trips_every_seat_without_clobbering_other_flags() {
         assert_eq!(flags.attached_player(), Some(seat));
         assert!(flags.has(Flag::Token));
         assert!(flags.has(Flag::Flipped));
+        assert!(flags.has(Flag::MergedTokenStatusDiffers));
         assert!(flags.deathtouch());
     }
 
@@ -27,5 +29,6 @@ fn attached_player_round_trips_every_seat_without_clobbering_other_flags() {
     assert_eq!(kept.attached_player(), None);
     assert!(kept.has(Flag::Token));
     assert!(!kept.has(Flag::Flipped));
+    assert!(!kept.has(Flag::MergedTokenStatusDiffers));
     assert!(!kept.deathtouch());
 }

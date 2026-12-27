@@ -239,8 +239,8 @@ with_first_capabilities! {
     FirstTokensEachTurn = 155,
     /// An effect names the cards its destroying put into a graveyard after other
     /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), or counts what they destroyed
-    /// (`vellum_card`'s `Amount::DestroyedThisWay`), so a resolution keeps
-    /// them.
+    /// (`vellum_card`'s `Amount::DestroyedThisWay`), or reads what the permanents exiled
+    /// this way were, so a resolution keeps them.
     ReadsDestroyed = 156,
     /// An effect names what it tapped or milled after other instructions (`vellum_card`'s
     /// `Objects::Tapped`, `Objects::Milled` and `Objects::ExiledThisWay`), so a resolution keeps them.

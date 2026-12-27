@@ -9,6 +9,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{ObjectRef, Zone};
 use crate::table::Capability;
+use vellum_kernel::Number as _;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Adds `exiled`, where they are now, to what the effect has exiled
@@ -50,14 +51,20 @@ impl<L: Layout> Run<'_, '_, L> {
         Ok(refs)
     }
 
-    /// Keeps those of `refs`, from [`Run::permanents_to_exile`], that were exiled.
-    pub(crate) fn keep_exiled_permanents(&mut self, refs: &[ObjectRef<L>]) {
+    /// Keeps the permanents that reached exile and counts those that were nontokens
+    /// as they left (see CR 608.2h).
+    pub(crate) fn keep_exiled_permanents(&mut self, refs: &[ObjectRef<L>]) -> L::Count {
         let s = &*self.game.state;
-        self.registers.exiled_permanents.extend(
-            refs.iter()
-                .copied()
-                .filter(|&o| !s.is_current(o) && s.object(o.slot).zone() == Zone::Exile),
-        );
+        let mut nontokens = 0;
+        for &object in refs {
+            if !s.is_current(object) && s.object(object.slot).zone() == Zone::Exile {
+                self.registers.exiled_permanents.push(object);
+                if s.last_known(object).is_some_and(|row| !row.is_token()) {
+                    nontokens += 1;
+                }
+            }
+        }
+        L::Count::try_from_i64(nontokens).expect("one permanent per slot fits in the count")
     }
 
     /// [`Run::keep_exiled`] of the cards of `found`, just found by a search, that it exiled.

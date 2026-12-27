@@ -84,6 +84,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)

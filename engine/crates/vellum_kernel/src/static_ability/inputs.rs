@@ -1,5 +1,4 @@
-//! Layer inputs that static abilities and state triggers read besides the battlefield's own
-//! changes ([`Inputs`]).
+//! Inputs static abilities and state triggers read beyond battlefield changes ([`Inputs`]).
 //!
 //! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
 
@@ -21,12 +20,10 @@ use super::{
 };
 use player_rules::player_rule_condition;
 
-/// What a face's static abilities read as the layers apply that no layer writes, one bit each: the
-/// layer results are stale when one of these changes while a permanent on the battlefield reads it.
-/// The battlefield's own changes (what is on it, its faces, its statuses and the effects that
-/// apply) mark the results stale whatever the permanents read. The card table holds a set for each
-/// face ([`crate::table::FaceFacts::inputs`]), and the recompute stores the union of those of the
-/// permanents on the battlefield and of the abilities granted to them ([`Inputs::of_granted`]).
+/// A bit for each input that static abilities read and layers do not write. Changing a read input
+/// makes the layer results stale, as does any battlefield change. The card table keeps inputs
+/// per face ([`crate::table::FaceFacts::inputs`]). Recomputing takes their union across battlefield
+/// permanents and the abilities granted to them ([`Inputs::of_granted`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Inputs(u16);
 
@@ -384,6 +381,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -479,10 +477,8 @@ fn reads_exile(amount: &Amount) -> bool {
     found
 }
 
-/// What the layers read as they read the cards exiled with a permanent, or the power of cards in
-/// graveyards, in `amount`: which cards those are, and for their power everything a characteristic-defining ability of one of them
-/// may count, since it works in exile too (see [CR 604.3]): "Characteristic-defining abilities
-/// function in all zones."
+/// The linked exile or graveyard cards `amount` reads, plus inputs that determine the power of
+/// those cards, since characteristic-defining abilities work in all zones (see [CR 604.3]).
 ///
 /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 fn linked_inputs(amount: &Amount) -> Inputs {
@@ -522,6 +518,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
@@ -603,6 +600,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)
@@ -692,6 +690,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::CountersPaid
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
+        | Amount::NontokensExiledThisWay
         | Amount::DestroyedThisWay
         | Amount::Carried
         | Amount::ThoseOf(_)

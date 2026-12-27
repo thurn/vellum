@@ -343,6 +343,7 @@ impl Ctx {
             | Amount::ThatMany
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)

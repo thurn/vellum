@@ -201,6 +201,7 @@ impl Scope<'_> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
