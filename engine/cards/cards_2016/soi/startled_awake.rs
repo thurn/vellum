@@ -31,7 +31,9 @@ pub static CARD: CardDef = card_with_shape(
         ]),
         Printed::PersistentNightmare
             .keywords(Keywords::SKULK)
-            .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-                .effect(&return_to_hand(this()))]),
+            .abilities(&[
+                Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+                    .effect(&return_to_hand(this())),
+            ]),
     ],
 );
