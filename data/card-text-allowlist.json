@@ -11703,5 +11703,47 @@
       "game"
     ],
     "extra": []
+  },
+  "Brood Birthing": {
+    "reason": "wording",
+    "note": "The renderer spells out the Eldrazi Spawn token in both branches, where the card says \"one of those tokens\" in the second; both create the same token, three with an Eldrazi Spawn under your control and one without.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "0/1",
+      "{c}"
+    ],
+    "order": "create, sacrifice, add, create -> create, sacrifice, add, create, sacrifice, add"
+  },
+  "Lightmine Field": {
+    "reason": "wording",
+    "note": "\"Whenever one or more creatures attack\" and \"whenever a player attacks\" are the same trigger, once for each attack declared, and the damage goes to each of the attacking creatures either way.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Sarkhan the Mad": {
+    "reason": "wording",
+    "note": "The renderer says \"itself\" for \"himself\" and words the second ability as a sacrifice of the target creature; its controller still sacrifices it and then creates the Dragon token.",
+    "missing": [
+      "himself"
+    ],
+    "extra": [
+      "among",
+      "itself"
+    ]
+  },
+  "Tuktuk the Explorer": {
+    "reason": "wording",
+    "note": "The renderer puts the token's name after its description and spells out the token's own \"is legendary\" text, which is how the token is legendary.",
+    "missing": [],
+    "extra": [
+      "named"
+    ]
   }
 }
