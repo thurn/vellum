@@ -226,7 +226,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         shuffle::shuffle(game, owner)?;
     }
     run.keep_found(cards);
-    Ok(Outcome::acted_on(run.state(), cards))
+    Ok(super::found_by(run, found, cards))
 }
 
 /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of

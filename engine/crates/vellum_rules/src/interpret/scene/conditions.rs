@@ -213,13 +213,17 @@ impl<L: Layout> Scene<'_, L> {
             // permanent remembers where it came from, in a game with a card that asks
             // (`vellum_kernel`'s `Capability::RemembersEntryZone`). Read as the ability triggers;
             // what has left since held then, and how it entered does not change (see CR 603.4:
-            // "it checks the stated condition again as it resolves").
+            // "it checks the stated condition again as it resolves"). "You cast it": the permanent
+            // of a spell enters under its caster's control (see CR 608.3a), and a card of yours
+            // that an opponent cast from your graveyard is not one you cast.
             Condition::EnteredOrCastFromYour(zone) => {
                 let you = self.you();
                 self.objects(Objects::TriggeredOn).all(|slot| {
                     self.s.object(slot).owner() == Some(you)
                         && (self.s.entered_from(slot) == Some(zone)
-                            || self.s.was_cast(slot) && self.s.cast_from(slot) == Some(zone))
+                            || self.s.was_cast(slot)
+                                && self.s.cast_from(slot) == Some(zone)
+                                && self.s.controller(slot) == you)
                 })
             }
             // "You discarded it this turn": a discarded card remembers its discarder while it

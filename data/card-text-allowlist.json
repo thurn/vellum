@@ -9947,5 +9947,30 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Ever After": {
+    "reason": "wording",
+    "note": "The renderer says in two clauses that each returned creature becomes black and becomes a Zombie on top of its other colors and types.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Nahiri, the Harbinger": {
+    "reason": "wording",
+    "note": "The card came from your own library, so returning it to its owner's hand returns it to your hand.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Prized Amalgam": {
+    "reason": "wording",
+    "note": "The returned card is the Amalgam in your graveyard, the only zone the ability works in, and you own it, so it enters under your control.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

@@ -30,6 +30,21 @@ was not found and fixed in the same session. Newest first.
   asked whether every milled card matched (`Condition::Is`), where the card asks
   whether one did. It now counts the matching cards. Guard: the card's Water
   Crystal scenario.
+- A card that a search was to put onto the battlefield, and that an effect kept
+  out (Grafdigger's Cage), was still "it" to the next instruction, so Nahiri,
+  the Harbinger's delayed return took it from the library to hand. A search's
+  result was every card found. A search that puts cards onto the battlefield now
+  hands on only those that arrived. Guard: the Grafdigger's Cage scenario of
+  Nahiri.
+
+- When an opponent cast a creature card out of your graveyard (Tinybones, the
+  Pickpocket), your "if it entered from your graveyard or you cast it from your
+  graveyard" ability (Prized Amalgam's) would trigger, though you had not cast
+  it.
+  `Condition::EnteredOrCastFromYour` checked who owned the card and where it was
+  cast from, but not who cast it. It now also requires that you control the
+  permanent the spell became. Guard: the scenario of Prized Amalgam and
+  Tinybones.
 
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.

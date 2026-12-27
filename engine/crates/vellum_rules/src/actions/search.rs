@@ -556,7 +556,34 @@ pub(crate) fn instruction<L: Layout>(
         all |= cards;
     }
     run.keep_found(all);
-    Ok(Outcome::acted_on(run.state(), all))
+    Ok(found_by(run, found, all))
+}
+
+/// What a search that found `cards` hands to the instruction after it. One that puts them onto
+/// the battlefield names only those that arrived: a card an effect kept out, or sent elsewhere
+/// instead, is not the permanent a later "it" or delayed ability speaks of (see CR 603.7c).
+pub(super) fn found_by<L: Layout>(
+    run: &Run<'_, '_, L>,
+    found: Found,
+    cards: Bitboard<L::Slot>,
+) -> Outcome<L> {
+    let enters = matches!(
+        found,
+        Found::OntoBattlefield
+            | Found::ThatCardOntoBattlefield
+            | Found::DifferentNamesOntoBattlefield
+            | Found::OntoBattlefieldAttachedToThis
+            | Found::OntoBattlefieldTapped
+            | Found::DifferentNamesOntoBattlefieldTapped
+            | Found::OntoBattlefieldTappedWithoutShuffle
+            | Found::TappedWithCounters { .. }
+            | Found::OntoBattlefieldWithCounters { .. }
+    );
+    if enters {
+        run.now_in(cards, Zone::Battlefield)
+    } else {
+        Outcome::acted_on(run.state(), cards)
+    }
 }
 
 /// "Reveal them. An opponent chooses [count] of those cards. Shuffle the chosen cards into
