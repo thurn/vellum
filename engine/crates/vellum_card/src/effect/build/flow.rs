@@ -484,6 +484,8 @@ pub const fn delay_carrying(ability: u8, carrying: Amount) -> Effect {
 
 /// [`Effect::Delay`] carrying one or more objects: "[when], [effect]", the delayed triggered ability
 /// that is the `ability`th of its face, which reads `object` as [`carried_object`](super::carried_object).
+/// `Objects::And(&target(), &Objects::Paid(CostAction::Sacrifice))` is "that card and the
+/// sacrificed card": the card the cost sacrificed is carried from the zone it went to.
 pub const fn delay_with(ability: u8, object: Objects) -> Effect {
     Effect::Delay {
         ability: AbilityIx::new(ability),

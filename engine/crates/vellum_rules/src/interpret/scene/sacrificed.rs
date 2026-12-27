@@ -1,8 +1,9 @@
 //! What a resolution keeps of the permanents it sacrificed ([`vellum_card::Objects::Sacrificed`]).
 //!
 //! Implements: none. Reads for later instructions what `scene.rs` keeps under CR 608.2h.
+//! It also finds the card that a cost sacrificed, by the rule `scene.rs` finds a moved source by.
 
-use vellum_card::{Amount, CounterKind, Types};
+use vellum_card::{Amount, CounterKind, Objects, Types, Zone};
 use vellum_kernel::Number as _;
 
 use super::Scene;
@@ -56,6 +57,26 @@ impl<L: Layout> Scene<'_, L> {
                 all
             }),
         }
+    }
+
+    /// "The sacrificed card" of a cost ([`vellum_card::Objects::Paid`]): the object the cost took,
+    /// or the new object it became in the public zone the cost moved it to (see [CR 400.7j]): "If
+    /// the cost of a spell or ability causes an object to move to a public zone, that spell or
+    /// ability's effects can find that object." That is the graveyard, or exile when a replacement
+    /// effect sent it there. A token that ceased to exist and a card that has moved again since
+    /// are not found. `paid` is the expression that names it.
+    ///
+    /// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn paid_card(&self, paid: Objects) -> Bitboard<L::Slot> {
+        let Some(object) = self.paid_object().filter(|_| self.paid_gone()) else {
+            return self.objects(paid);
+        };
+        // One merged or melded permanent is several cards in exile (see CR 731.3c).
+        let exiled = (self.found_in(object, Zone::Exile).sole())
+            .map_or(Bitboard::EMPTY, |slot| self.s.exiled_together(slot));
+        exiled | self.found_in(object, Zone::Graveyard)
     }
 
     /// What the last instruction to sacrifice anything sacrificed, where it is now.

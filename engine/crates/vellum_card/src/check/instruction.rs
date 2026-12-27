@@ -440,13 +440,14 @@ impl Scope<'_> {
                                 | Objects::Matching(..)
                         )
                     )
-                    // "That token" and "the exiled card", which one ability is about.
+                    // "That token" and "the exiled card", or "that card and the sacrificed card".
                     && !matches!(
                         object,
                         Some(Objects::And(first, second))
                             if !matches!(
                                 (first, second),
                                 (&Objects::Those, &Objects::ExiledThisWay)
+                                    | (&Objects::Target(_), &Objects::Paid(crate::CostAction::Sacrifice))
                             )
                     );
                 if delayed {

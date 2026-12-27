@@ -4,10 +4,11 @@
 use vellum_card::prelude::*;
 
 use super::LAND;
-use super::cast::Game;
+use super::cast::{Game, cast};
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::CounterKind;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 use vellum_card::ObjectAbility;
 
 /// "Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.", the same
@@ -115,6 +116,30 @@ static VOID: CardDef = card(
     }],
 );
 
+/// "As an additional cost to cast this spell, sacrifice a creature. Choose target creature card in
+/// your graveyard. Return that card and the sacrificed card to the battlefield under your control
+/// at the beginning of your next upkeep."
+static RETURN_BOTH: CardDef = card(
+    "Test Return Both",
+    &[Face {
+        types: Types::INSTANT,
+        additional_cost: &[SACRIFICE_A_CREATURE],
+        abilities: &[
+            Ability::spell()
+                .target(&TargetSpec::graveyard_card(Filter::Types(Types::CREATURE)))
+                .effect(&delay_with(
+                    1,
+                    Objects::And(&target(), &Objects::Paid(CostAction::Sacrifice)),
+                )),
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You).next()).effect(
+                &put_onto_battlefield(&onto_battlefield_under(carried_object(), Players::You)),
+            ),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// A Room whose halves cost {W} and {1}{W}.
 static ROOM: CardDef = {
     const HALF: Face = Face::EMPTY
@@ -131,8 +156,17 @@ static ROOM: CardDef = {
     ))
 };
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &ALTAR, &BODY, &GOLD, &NIGHT, &FURNACE, &VOID, &ROOM]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &ALTAR,
+    &BODY,
+    &GOLD,
+    &NIGHT,
+    &FURNACE,
+    &VOID,
+    &ROOM,
+    &RETURN_BOTH,
+]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Altar"),
@@ -142,6 +176,7 @@ const DECK: &Decklist = &[
     (1, "Test Furnace"),
     (1, "Test Void"),
     (1, ROOM.name),
+    (1, "Test Return Both"),
 ];
 
 fn sacrifices(g: &mut Game, altar: Slot, ability: u8, body: Slot) {
@@ -239,6 +274,49 @@ fn a_discarded_split_cards_mana_value_is_that_of_both_halves() {
     assert_eq!(g.s.object(room).zone(), Zone::Graveyard);
     g.pass_both();
     assert_eq!(g.s.player(me).life(), 23);
+}
+
+/// See CR 400.7j: "If the cost of a spell or ability causes an object to move to a public zone, that
+/// spell or ability's effects can find that object." So the sacrificed card returns from exile when
+/// an effect sent it there, as from the graveyard, and one that has moved again since does not.
+#[test]
+fn a_sacrificed_card_returns_later_from_the_zone_it_went_to() {
+    for (exiled, moved_again) in [(false, false), (true, false), (false, true)] {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let me = g.me;
+        for player in [g.me, g.them] {
+            g.give(player, "Test Land", Zone::Hand);
+        }
+        let target = g.give(me, GOLD.name, Zone::Graveyard);
+        if exiled {
+            g.give(me, VOID.name, Zone::Battlefield);
+        }
+        let body = g.give(me, BODY.name, Zone::Battlefield);
+        let spell = g.give(me, RETURN_BOTH.name, Zone::Hand);
+        g.pick(cast(spell));
+        let went = if exiled { Zone::Exile } else { Zone::Graveyard };
+        assert_eq!(g.s.object(body).zone(), went);
+        g.pass_both();
+        assert_eq!(g.s.delayed().len(), 1, "one ability carries both cards");
+        if moved_again {
+            event::move_one(
+                &mut g.s,
+                &g.t,
+                &mut g.x.events,
+                body,
+                Zone::Exile,
+                Reason::Effect,
+            )
+            .unwrap();
+        }
+        while g.s.object(target).zone() != Zone::Battlefield {
+            assert!(g.s.turn().number() < 5, "the cards never returned");
+            g.decide();
+            g.choose(Choice(0));
+        }
+        let returns = g.s.object(body).zone() == Zone::Battlefield;
+        assert_eq!(returns, !moved_again, "exiled: {exiled}");
+    }
 }
 
 #[test]

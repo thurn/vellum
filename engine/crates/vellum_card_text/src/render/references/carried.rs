@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
+use crate::cost::CostAction;
 use crate::effect::{Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
@@ -49,6 +50,12 @@ impl Ctx {
         }
         // "Exile those tokens when this creature leaves the battlefield."
         let leaves = (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Leaves);
+        // "Return that card and the sacrificed card to the battlefield."
+        if let Some(Objects::And(Objects::Target(_), Objects::Paid(CostAction::Sacrifice))) =
+            self.carried_object()
+        {
+            return "that card and the sacrificed card".to_owned();
+        }
         match self.carried_tokens_plural {
             Some(false) if leaves => "that token",
             Some(true) if leaves => "those tokens",

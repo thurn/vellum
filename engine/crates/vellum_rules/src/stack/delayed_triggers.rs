@@ -114,7 +114,14 @@ pub(crate) fn instruction<L: Layout>(
     let amount = carrying.map_or(Ok(L::Count::default()), |carrying| {
         run.scene().amount(carrying)
     })?;
-    let objects = object.map_or(Bitboard::EMPTY, |objects| run.scene().objects(objects));
+    let objects = object.map_or(Bitboard::EMPTY, |objects| {
+        // "That card and the sacrificed card": the cost has already moved the second.
+        if let Objects::And(first, second @ Objects::Paid(_)) = objects {
+            run.scene().objects(*first) | run.scene().paid_card(*second)
+        } else {
+            run.scene().objects(objects)
+        }
+    });
     // "That creature" names what the instruction before acted on. If it acted on nothing there is
     // nothing the delayed ability could do later (see CR 603.7: "An effect may create a delayed
     // triggered ability that can do something at a later time."), so none is created:

@@ -44,6 +44,10 @@ impl Ctx {
                 matches!(t.subject, crate::Subject::Carried(_)) || attacks_later(t)
             }) {
             self.target(spec)
+        } else if let Some(Objects::And(&Objects::Target(spec), Objects::Paid(_))) = object {
+            // "Choose target creature card in your graveyard. Return that card and the
+            // sacrificed card ...": the target is chosen now, and named again by the return.
+            self.target(spec)
         } else {
             None
         };

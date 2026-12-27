@@ -376,7 +376,25 @@ fn a_delay_carries_one_object_into_a_delayed_ability_only() {
     ];
     const NOT_DELAYED: &[Ability] =
         &[Ability::triggered(&Trigger::ENTERS).effect(&return_to_battlefield(carried_object()))];
+    // "Return that card and the sacrificed card", as one ability; no other pair with a target.
+    const WITH_THE_SACRIFICED: &[Ability] = &[
+        Ability::spell()
+            .targeting(&[A_CREATURE])
+            .effect(&delay_with(
+                1,
+                Objects::And(&target(), &Objects::Paid(crate::CostAction::Sacrifice)),
+            )),
+        RETURN_IT,
+    ];
+    const WITH_THIS: &[Ability] = &[
+        Ability::spell()
+            .targeting(&[A_CREATURE])
+            .effect(&delay_with(1, Objects::And(&target(), &Objects::This))),
+        RETURN_IT,
+    ];
     assert_eq!(checked(FLICKER), Ok(()));
+    assert_eq!(checked(WITH_THE_SACRIFICED), Ok(()));
+    assert_eq!(checked(WITH_THIS), Err(Malformed::Delayed));
     assert_eq!(checked(A_SET), Err(Malformed::Delayed));
     assert_eq!(checked(NOT_DELAYED), Err(Malformed::Carried));
 }
