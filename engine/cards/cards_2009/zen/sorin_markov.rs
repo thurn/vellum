@@ -25,5 +25,7 @@ pub static CARD: CardDef = Printed::SorinMarkov
             .target(&TargetSpec::player())
             .effect(&control_player(target_player())),
     ])
-    .wordings(&[Wording::of(0).refers(&[(0, Reference::Name)]).joined(&[Join::And])])
+    .wordings(&[Wording::of(0)
+        .refers(&[(0, Reference::Name)])
+        .joined(&[Join::And])])
     .card();
