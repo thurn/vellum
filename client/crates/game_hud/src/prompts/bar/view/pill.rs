@@ -4,18 +4,20 @@ use glam::Vec2;
 use kit_base::geometry::Rect;
 use kit_base::tokens::{color, type_style};
 use kit_scene::Candidate;
+use kit_scene::hit::intersection;
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
 use vellum_protocol::prompt::{PromptView, ShapeBody};
 
 use super::piles::{between_piles, under_piles};
+use super::shaded::on_shade;
 use super::{PromptSlots, beside, table_rows};
 use crate::hud::placement_scene::{Group, PlacementScene, inset, rect};
 
 /// How many lines `subtitle`, if any, at `size` takes in a pill `width` wide. A
 /// long subtitle, such as ward's warning, wraps, and the pill is placed clear of the cards at
 /// the height of all its lines.
-fn lines(subtitle: Option<&str>, size: f32, width: f32, slots: &PromptSlots<'_>) -> f32 {
+pub(super) fn lines(subtitle: Option<&str>, size: f32, width: f32, slots: &PromptSlots<'_>) -> f32 {
     subtitle.map_or(0.0, |subtitle| {
         let room = (width - 2.0 * slots.metrics.pill_padding).max(1.0);
         let wide = slots.metrics.text_width(subtitle, size * slots.font_scale);
@@ -116,7 +118,10 @@ fn pill(
     let below = super::subtitle(prompt, slots.words, below_size);
     let (x, end) = pill_span(asks, place, slots);
     let below_line = below_size * type_style::BODY.line_height;
-    let mut height = line + below_line * lines(below_text.as_deref(), below_size, end - x, slots);
+    let tall = |width| line + below_line * lines(below_text.as_deref(), below_size, width, slots);
+    let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
+    let x = right_of_badges(place, (x, end), tall(end - x), min_width, slots);
+    let mut height = tall(end - x);
     if !matches!(place, PillPlace::Over(_)) {
         // Enlarged text makes each line taller, and the places tried on the table have to clear
         // the cards at that height.
@@ -138,7 +143,6 @@ fn pill(
         || pill_top(place, height, slots),
         |gap| gap.y + (gap.height - height) / 2.0,
     );
-    let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
     let mut below_scale = 1.0;
     let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
@@ -151,20 +155,15 @@ fn pill(
     } else if between.is_none()
         && let Some(scene) = slots.scene
     {
-        let needed = slots.pill_width(asks);
         if matches!(place, PillPlace::Over(_)) {
-            let subtitle = below_text.as_deref().map(|text| (text, below_size));
-            let ways = crate::prompts::ways(prompt)
-                .next()
-                .map(|_| ways_size(subtitle, (needed, width), (line, below_line), slots));
-            bounds = over_slot(
+            bounds = on_shade(
                 scene,
                 slots,
+                words,
                 bounds,
-                needed,
+                (line, below_line),
                 min_width,
                 controls.dock_left,
-                ways,
             );
             if bounds.width < slots.bar.width
                 && slots.keep_clear.is_some()
@@ -174,7 +173,7 @@ fn pill(
             }
         } else {
             let least = (slots.word_width(asks), min_width);
-            (bounds, squeezed) = on_table(scene, slots, controls, words, (bounds, needed), least);
+            (bounds, squeezed) = on_table(scene, slots, controls, words, bounds, least);
         }
     }
     let title = text(asks).style(style).text_align(TextAlign::Center);
@@ -195,7 +194,8 @@ fn pill(
         }
         // A shrunk subtitle takes less than the lines the estimate allowed for.
         _ if below_scale < 1.0 => line,
-        PillPlace::Over(_) => bounds.height,
+        // A heading wrapped beside the life orb has room for more lines than its words may take.
+        PillPlace::Over(_) => bounds.height.min(height),
         _ => height,
     })
     .background(color::PANEL)
@@ -209,6 +209,33 @@ fn pill(
         anchor(between, place, squeezed.is_some(), bounds)
     });
     (pill, bounds)
+}
+
+/// The left edge of a pill `height` tall from `x` to `end` at `place`. Over the viewer's strip it
+/// starts right of the badges at the table's left edge that it would run under, such as their
+/// dungeon's, unless that leaves less than `min_width`.
+fn right_of_badges(
+    place: PillPlace,
+    (x, end): (f32, f32),
+    height: f32,
+    min_width: f32,
+    slots: &PromptSlots<'_>,
+) -> f32 {
+    let PillPlace::Over(foot) = place else {
+        return x;
+    };
+    let bounds = rect(x, foot - height, end - x, height);
+    let clear = (slots.scene.into_iter())
+        .flat_map(|scene| scene.group(Group::Badges))
+        .filter(|&badge| intersection(badge, bounds).is_some())
+        .filter(|badge| badge.centre().x < bounds.centre().x)
+        .map(|badge| badge.right() + slots.metrics.asked_gap)
+        .fold(bounds.x, f32::max);
+    if bounds.right() - clear >= slots.metrics.button_min_width.max(min_width) {
+        clear
+    } else {
+        bounds.x
+    }
 }
 
 /// The pill's title and the line under it, with their text scaled: the line under by
@@ -288,39 +315,21 @@ fn one_line_scale(subtitle: &str, size: f32, width: f32, slots: &PromptSlots) ->
     }
 }
 
-/// The least width of a casting chooser's heading beside the life orb, and its height over the
-/// strip's whole width. Its title takes `needed`, and a `subtitle`, given with its size, that is
-/// too long for a pill `width` wide, such as an Omen's, wraps there: the pill's height already
-/// counts its lines at that width. `line` and `below_line` are the lines' heights.
-fn ways_size(
-    subtitle: Option<(&str, f32)>,
-    (needed, width): (f32, f32),
-    (line, below_line): (f32, f32),
-    slots: &PromptSlots<'_>,
-) -> (f32, f32) {
-    let Some((text, size)) = subtitle else {
-        return (needed, line);
-    };
-    let one_line =
-        slots.metrics.text_width(text, size * slots.font_scale) + 2.0 * slots.metrics.pill_padding;
-    let lines = lines(Some(text), size, slots.asked.width, slots);
-    (needed.max(one_line.min(width)), line + below_line * lines)
-}
-
 /// Where the pill holding `words`, a question and the line under it with its size, stands on a
 /// table that is not shaded. Where no line across the screen clears the cards, it is fitted in
 /// beside them (`beside::place`), and the font scale its words take there is given too: the
 /// player's, or the largest below it that leaves the stack uncovered. The pill would stand at
-/// `preferred`, and takes `needed` to say the question on one line. `least` is the width of the
-/// question's longest word, and that of a pill which holds the longest word of either.
+/// `preferred`. `least` is the width of the question's longest word, and that of a pill which holds
+/// the longest word of either.
 fn on_table(
     scene: &PlacementScene,
     slots: &PromptSlots<'_>,
     controls: &beside::Controls,
     words: (&str, Option<(&str, f32)>),
-    (preferred, needed): (Rect, f32),
+    preferred: Rect,
     (word_width, min_width): (f32, f32),
 ) -> (Rect, Option<f32>) {
+    let needed = slots.pill_width(words.0);
     let clear = pill_slot(scene, slots, words, (preferred, needed), word_width);
     if clear.is_none() {
         // A question with no line under it may shrink further, down to the least text size, as in
@@ -428,167 +437,6 @@ pub(super) fn text_scales(slots: &PromptSlots<'_>, subtitle: bool) -> impl Itera
     let smaller = slots.metrics.pill_smaller_text.into_iter();
     std::iter::once(own)
         .chain(smaller.filter(move |&scale| scale < own && scale >= readable - f32::EPSILON))
-}
-
-/// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb
-/// when moving it above the orb would put the heading over the cards. `ways` is such a heading's
-/// least width there and its height over the strip's whole width, which it takes above the orb
-/// where that saves a line.
-fn over_slot(
-    scene: &PlacementScene,
-    slots: &PromptSlots,
-    preferred: Rect,
-    needed: f32,
-    min_width: f32,
-    dock_left: f32,
-    ways: Option<(f32, f32)>,
-) -> Rect {
-    let Some((orb_query, orb)) = scene.viewer_orb() else {
-        scene.place_named(
-            "prompt pill",
-            Vec::new(),
-            [("prompt.asked", preferred.into())],
-        );
-        return preferred;
-    };
-    let gap = slots.metrics.asked_gap;
-    // The pill stands beside the words the tray writes under an ordered pile: left of them,
-    // or else right of them where they begin at the band's left end, as on the landscape phone,
-    // provided that space is wide enough for the pill's longest word.
-    let (left, right) = slots.middle_room();
-    let beside = slots.keep_clear.and_then(|words| {
-        [(left, words.x - gap), (words.right() + gap, right)]
-            .into_iter()
-            .find(|(from, to)| to - from >= slots.metrics.button_min_width.max(min_width))
-    });
-    let preferred = beside.map_or(preferred, |(from, to)| Rect {
-        x: from,
-        width: to - from,
-        ..preferred
-    });
-    // When beside is too narrow for the scaled words, the pill moves above the life orb and can
-    // use the full strip width so the wrapped instruction stays clear of the pile-ends label.
-    let above = if beside.is_none() && slots.keep_clear.is_some() {
-        Rect {
-            x: slots.asked.x,
-            y: orb.y - gap - preferred.height,
-            width: slots.asked.width,
-            ..preferred
-        }
-    } else if let Some((_, height)) = ways.filter(|&(_, height)| height < preferred.height) {
-        rect(
-            slots.asked.x,
-            orb.y - gap - height,
-            slots.asked.width,
-            height,
-        )
-    } else {
-        Rect {
-            y: orb.y - gap - preferred.height,
-            ..preferred
-        }
-    };
-    let above = above_words(slots, above);
-    // Raised that far, it can reach the phone's phase button in the column's corner.
-    let above = left_of_phase(above, above.height, slots);
-    let candidate = |bounds: Rect| {
-        let extra_line = if bounds.width < needed {
-            bounds.height - slots.metrics.pill_padding
-        } else {
-            0.0
-        };
-        Candidate {
-            bounds,
-            clearance: rect(
-                bounds.x,
-                bounds.y - extra_line,
-                bounds.width,
-                bounds.height + extra_line,
-            ),
-        }
-    };
-    let beside_orb = ways.into_iter().flat_map(|(needed, _)| {
-        [
-            (slots.bar.x, orb.x - gap),
-            (orb.right() + gap, preferred.right()),
-        ]
-        .into_iter()
-        .filter_map(move |(left, right)| {
-            let width = preferred.width.min(right - left);
-            (width >= needed).then(|| {
-                let x = preferred.x.min(right - width).max(left);
-                (
-                    "prompt.asked (beside life orb)",
-                    candidate(rect(x, preferred.y, width, preferred.height)),
-                )
-            })
-        })
-    });
-    let below_orb = below_orb_slot(slots, orb, preferred, min_width, dock_left);
-    let mut of = vec![orb_query];
-    if let Some((opponent_query, _)) = scene.opponent_orb() {
-        of.push(opponent_query);
-    }
-    scene
-        .place_named(
-            "prompt pill",
-            of,
-            [("prompt.asked", candidate(preferred))]
-                .into_iter()
-                .chain(beside_orb)
-                .chain([("prompt.asked (above life orb)", candidate(above))])
-                .chain(
-                    below_orb.map(|bounds| ("prompt.asked (below life orb)", candidate(bounds))),
-                ),
-        )
-        .map_or(below_orb.unwrap_or(above), |(_, bounds)| bounds)
-}
-
-/// `above`, the pill's place above the life orb, raised to stand above the words or cards it must
-/// keep clear of where it would cover them.
-fn above_words(slots: &PromptSlots, above: Rect) -> Rect {
-    slots
-        .keep_clear
-        .filter(|words| {
-            above.y < words.bottom()
-                && words.y < above.bottom()
-                && above.x < words.right()
-                && words.x < above.right()
-        })
-        .map_or(above, |words| Rect {
-            y: (words.y - slots.metrics.asked_gap - above.height).max(0.0),
-            ..above
-        })
-}
-
-/// A fallback slot below the viewer's life orb and any `keep_clear` region for short landscape
-/// viewports where pushing the pill above `keep_clear` would collide with the opponent's orb.
-fn below_orb_slot(
-    slots: &PromptSlots,
-    orb: Rect,
-    preferred: Rect,
-    min_width: f32,
-    dock_left: f32,
-) -> Option<Rect> {
-    let gap = slots.metrics.asked_gap;
-    let floor = slots
-        .keep_clear
-        .map_or(orb.bottom(), |words| orb.bottom().max(words.bottom()));
-    let y = floor + gap;
-    if y + preferred.height > slots.window_foot {
-        return None;
-    }
-    let mut bounds = Rect {
-        x: slots.asked.x,
-        y,
-        width: slots.asked.width,
-        height: preferred.height,
-    };
-    if bounds.y < slots.dock.bottom() && slots.dock.y < bounds.bottom() {
-        bounds.width = bounds.width.min(dock_left - gap - bounds.x);
-    }
-    bounds = left_of_phase(bounds, bounds.height, slots);
-    (bounds.width >= slots.metrics.button_min_width.max(min_width)).then_some(bounds)
 }
 
 /// Tries the pill at `preferred` and then at the nearest quiet height. Off the middle band,
@@ -715,7 +563,7 @@ fn pill_slot(
 /// `bounds`, the box of a pill whose words are `tall` high there, ending left of the phase button
 /// in the column's corner where the pill stands on the button's lines, since the button is drawn
 /// over it.
-fn left_of_phase(bounds: Rect, tall: f32, slots: &PromptSlots) -> Rect {
+pub(super) fn left_of_phase(bounds: Rect, tall: f32, slots: &PromptSlots) -> Rect {
     slots
         .phase_corner
         .filter(|button| {

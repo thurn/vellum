@@ -22,6 +22,11 @@ const PROMPT_STACK: ElementId = ElementId(u32::MAX - 7);
 const PILES: ElementId = ElementId(u32::MAX - 8);
 const VIEWER_POOL: ElementId = ElementId(u32::MAX - 9);
 const PROMPT_TOGGLE: ElementId = ElementId(u32::MAX - 10);
+const BADGES: ElementId = ElementId(u32::MAX - 11);
+/// The first of the viewer's badges. The rest count down from it, as far as `PLACED`.
+const FIRST_BADGE: ElementId = ElementId(u32::MAX - 12);
+/// The first id of the controls that `place_named` adds, which count down from it.
+const PLACED: ElementId = ElementId(u32::MAX - 256);
 
 /// A group of table nodes whose occupied boxes can be queried by a control.
 #[derive(Clone, Copy)]
@@ -31,6 +36,8 @@ pub enum Group {
     Stack,
     Hand,
     Piles,
+    /// The plates of the viewer's designations, emblems and dungeon (`hud::badges`).
+    Badges,
 }
 
 impl Group {
@@ -41,6 +48,7 @@ impl Group {
             Self::Stack => STACK,
             Self::Hand => HAND,
             Self::Piles => PILES,
+            Self::Badges => BADGES,
         }
     }
 
@@ -85,6 +93,7 @@ impl Default for PlacementScene {
             (STACK, "stack"),
             (HAND, "viewer hand"),
             (PILES, "zone piles"),
+            (BADGES, "viewer badges"),
         ] {
             tree.push(Node::screen(id, name, Rect::default()));
         }
@@ -125,6 +134,21 @@ impl PlacementScene {
         node.parent = tree.resolve(&NodeRef::Id(PILES));
         node.role = Role::Pile;
         node.band = Band::Table;
+        tree.push(node);
+    }
+
+    /// Registers the box of one of the viewer's badges, which is drawn over the prompt's shade, so
+    /// that what the prompt asks is not written under it.
+    pub(crate) fn register_badge(&self, bounds: Rect) {
+        let mut tree = self.tree.borrow_mut();
+        let badges = tree.avoided(u32::MAX, &[Group::Badges.children()]).count();
+        let id = u32::try_from(badges).expect("a player has few badges");
+        debug_assert!(
+            FIRST_BADGE.0 - id > PLACED.0,
+            "a badge takes a control's id"
+        );
+        let mut node = Node::screen(ElementId(FIRST_BADGE.0 - id), "viewer badge", bounds);
+        node.parent = tree.resolve(&NodeRef::Id(BADGES));
         tree.push(node);
     }
 
@@ -323,7 +347,7 @@ impl PlacementScene {
             .map(|&(_, candidate)| tree.add_slot(candidate))
             .collect();
         let index = u32::try_from(tree.nodes().len()).expect("nodes fit u32 indexes");
-        let mut node = Node::screen(ElementId(PHASE.0 - 1 - index), name, Rect::default());
+        let mut node = Node::screen(ElementId(PLACED.0 - index), name, Rect::default());
         node.keep_clear = Some(KeepClear {
             of,
             places: places.clone(),
@@ -481,6 +505,7 @@ fn obstacles(tree: &Tree, index: u32, of: &[NodeQuery], candidate: Rect) -> Vec<
                     "viewer hand" => "viewer hand",
                     "stack" => "stack",
                     "zone piles" => "zone piles",
+                    "viewer badges" => "viewer badges",
                     "life orb" => "life orb",
                     "prompt toggle" => "prompt toggle",
                     _ => "phase",

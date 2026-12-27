@@ -104,6 +104,7 @@ impl Client {
             placement_scene: placement_scene.as_ref(),
             ..self.screen_in()
         };
+        game_hud::hud::badges::register(&input.hud());
         let speed_spots = game_hud::hud::badges::spots(&input.hud());
         let mut full = game_hud::prompts::faces(&input.hud());
         full.extend(game_hud::hud::furniture_faces(&input.hud()));

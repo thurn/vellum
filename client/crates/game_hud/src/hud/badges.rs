@@ -368,6 +368,25 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
     Some(stage)
 }
 
+/// Registers the boxes of the viewer's badges with the placement scene while a phone's prompt is
+/// up, so that the prompt's question is not written under them. They are drawn over its shade.
+pub fn register(input: &HudIn<'_>) {
+    let Some(scene) = input
+        .placement_scene
+        .filter(|_| input.prompt.is_some() && input.profile.data().hud.floating_prompt.is_some())
+    else {
+        return;
+    };
+    let side = Side::YOU;
+    let after = input.played.map_or(0, |view| {
+        commander_hits(view, side).len() + usize::from(view.day_night.is_some())
+    });
+    let count = before_speed(input, side) + usize::from(speed::in_row(input, side)) + after;
+    for (area, _) in (0..count).filter_map(|along| badge_area(input, side, along)) {
+        scene.register_badge(area);
+    }
+}
+
 /// How many badges stand before the plate of `side`'s speed in their row.
 fn before_speed(input: &HudIn<'_>, side: Side) -> usize {
     let held = SHOWN

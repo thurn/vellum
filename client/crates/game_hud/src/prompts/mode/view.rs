@@ -1,5 +1,6 @@
 //! The card chooser shows one face per way, with unavailable ways dimmed.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use glam::Vec2;
@@ -171,31 +172,45 @@ pub(in crate::prompts) fn venture_card<'a>(
     }
 }
 
-#[expect(clippy::too_many_lines, reason = "shared tray layout")]
-fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
+/// Where the ways to use a card stand and how large their faces are, measured before they are drawn.
+struct WaysTray<'a> {
+    tray: Rect,
+    displays: Cow<'a, [WayDisplay]>,
+    /// Points to a unit of the tray's space.
+    per_stage: f32,
+    banded: bool,
+    /// The heights of the words over and under each face.
+    upper: f32,
+    lower: f32,
+    gap: f32,
+    /// How much a face grows under the pointer.
+    hover: f32,
+    /// A face's width, and the width each way has for itself.
+    width: f32,
+    share: f32,
+}
+
+/// The box that the ways to use a card and their words take, which the prompt's question keeps
+/// clear of. None for a prompt that offers no ways.
+pub(in crate::prompts) fn ways_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
     let ways: Vec<&PromptButton> = ways(prompt).collect();
     if ways.is_empty() {
         return None;
     }
-    let space = input.profile.tray();
-    let (mut tray, per_stage) = space.on_window(input.window.size);
-    tray = clear_of_badges(clear_of_log(tray, input.log_panel), input);
-    #[expect(clippy::cast_precision_loss, reason = "a card has a few ways")]
-    let count = ways.len() as f32;
-    let gap = space.gap * per_stage;
-    // Keep the dimmed stack visible beside the choices on a compact window.
-    if let Some(left) = input
-        .placement_scene
-        .and_then(|scene| scene.stack_left_in(tray))
-    {
-        let width = left - tray.x - gap;
-        if width >= (space.least * count + space.gap * (count + 1.0)) * per_stage {
-            tray.width = width;
-        }
-    }
-    let tray_wide = tray.width / per_stage;
-    let mut displays = std::borrow::Cow::Borrowed(displays(prompt));
-    for way in &ways {
+    let measured = measure_ways(prompt, &ways, input);
+    let card = input.profile.tray().card;
+    let height = (measured.upper + measured.lower) * measured.per_stage
+        + measured.width * card.height / card.width;
+    Some(Rect {
+        height: height.min(measured.tray.height),
+        ..measured.tray
+    })
+}
+
+/// How each of `ways` is captioned: as `prompt` says, and with its label where only that names it.
+fn captioned<'a>(prompt: &'a PromptView, ways: &[&PromptButton]) -> Cow<'a, [WayDisplay]> {
+    let mut displays = Cow::Borrowed(displays(prompt));
+    for way in ways {
         if !displays.iter().any(|display| display.button == way.id)
             && let Some(caption) = cast_caption(&way.label)
         {
@@ -211,7 +226,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
     // A label below the card can overlap the prompt bar on a small phone. If another
     // option already needs space above its card, put plain labels in that space too.
     if displays.iter().any(|display| !display.captions.is_empty()) {
-        for way in &ways {
+        for way in ways {
             let captions = || {
                 vec![WayCaption {
                     heading: Msg::default(),
@@ -236,6 +251,29 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
             }
         }
     }
+    displays
+}
+
+/// Measures `ways`, the ways to use a card that `prompt` offers, for the tray they are drawn in.
+fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudIn) -> WaysTray<'a> {
+    let space = input.profile.tray();
+    let (mut tray, per_stage) = space.on_window(input.window.size);
+    tray = clear_of_badges(clear_of_log(tray, input.log_panel), input);
+    #[expect(clippy::cast_precision_loss, reason = "a card has a few ways")]
+    let count = ways.len() as f32;
+    let gap = space.gap * per_stage;
+    // Keep the dimmed stack visible beside the choices on a compact window.
+    if let Some(left) = input
+        .placement_scene
+        .and_then(|scene| scene.stack_left_in(tray))
+    {
+        let width = left - tray.x - gap;
+        if width >= (space.least * count + space.gap * (count + 1.0)) * per_stage {
+            tray.width = width;
+        }
+    }
+    let tray_wide = tray.width / per_stage;
+    let displays = captioned(prompt, ways);
     let upper = displays
         .iter()
         .map(|way| {
@@ -286,6 +324,38 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         .min(face_tall * space.card.width / space.card.height)
         .min(share)
         .max(0.0);
+    WaysTray {
+        tray,
+        displays,
+        per_stage,
+        banded,
+        upper,
+        lower,
+        gap,
+        hover,
+        width,
+        share,
+    }
+}
+
+fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
+    let ways: Vec<&PromptButton> = ways(prompt).collect();
+    if ways.is_empty() {
+        return None;
+    }
+    let space = input.profile.tray();
+    let WaysTray {
+        tray,
+        displays,
+        per_stage,
+        banded,
+        upper,
+        lower: _,
+        gap,
+        hover,
+        width,
+        share,
+    } = measure_ways(prompt, &ways, input);
     let spread = ways.len() == 2 && ways_with_centered_controls(prompt, input);
     let (gap, share) = if spread {
         let center_span = 0.22; // scene-literals: 0.22 separates the face centers at 9-iWvWANENU 38:06.0.
