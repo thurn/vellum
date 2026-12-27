@@ -276,6 +276,9 @@ impl Ctx {
             what @ (Governed::PlayExiledWithThis | Governed::PlayOpponentLibraryTop { .. }) => {
                 return self.plays_for_any_color(&who, what);
             }
+            Governed::LookAtExiledWithThis => {
+                return format!("{who} may look at cards exiled with {}", self.this);
+            }
             Governed::CastOwnedExiledWithThis {
                 spells,
                 enters_with,

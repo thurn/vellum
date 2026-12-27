@@ -6,13 +6,13 @@
 use vellum_card::definition::card;
 use vellum_card::effect::build::{
     create_copies_arriving, creature, destroy, exile, exile_linked, exiled_with_this, if_then,
-    if_you_do, nontoken, put_into_graveyard, return_to_hand, sequence, target, those,
+    if_you_do, modify, nontoken, put_into_graveyard, return_to_hand, sequence, target, those,
     top_of_library, you, yours,
 };
 use vellum_card::{
-    Ability, Amount, Arrival, CardDef, CopyChange, CopyException, Effect, ExceptIx, Face, Filter,
-    GrantIx, KeywordEffect, Objects, Players, Subject, TargetSpec, Trigger, TriggerEvent, Types,
-    Zone as CardZone, mana,
+    Ability, Amount, Arrival, CardDef, CopyChange, CopyException, Cost, Duration, Effect, ExceptIx,
+    Face, Filter, Governed, GrantIx, KeywordEffect, Modification, Objects, Players, RuleChange,
+    Subject, TargetSpec, Trigger, TriggerEvent, Types, When, Zone as CardZone, mana,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -99,13 +99,54 @@ static BLAST: CardDef = card(
         ..SHARED
     }],
 );
-static CARDS: CardTable = CardTable::new(&[&ISLAND, &FORGE, &BEAR, &KEEPER, &BLAST]);
+/// "{0}: Exile the top card of your library face down." and
+/// "You may look at cards exiled with this creature."
+static BROKER: CardDef = card(
+    "Link Broker",
+    &[Face {
+        cost: mana("{2}"),
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(3),
+        abilities: &[
+            Ability::activated(Cost::NONE).effect(&Effect::Keyword(
+                &KeywordEffect::ExileFaceDownLinked(top_of_library(&Players::You, 1)),
+            )),
+            Ability::rule_change(&RuleChange {
+                players: you(),
+                when: When::AsUsual,
+                what: Governed::LookAtExiledWithThis,
+            }),
+        ],
+        ..SHARED
+    }],
+);
+/// "Gain control of target creature." for {0}.
+static STEAL: CardDef = card(
+    "Link Steal",
+    &[Face {
+        cost: mana("{0}"),
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::permanent(creature()))
+            .effect(&modify(
+                target(),
+                &[Modification::Control],
+                Duration::Indefinite,
+            ))],
+        ..SHARED
+    }],
+);
+static CARDS: CardTable =
+    CardTable::new(&[&ISLAND, &FORGE, &BEAR, &KEEPER, &BLAST, &BROKER, &STEAL]);
 const DECK: &Decklist = &[
     (30, ISLAND.name),
     (4, FORGE.name),
     (4, BEAR.name),
     (4, KEEPER.name),
     (10, BLAST.name),
+    (4, BROKER.name),
+    (4, STEAL.name),
 ];
 
 /// Destroys the permanent in `slot` and lets what that triggers resolve.
@@ -202,4 +243,47 @@ fn a_copied_ability_does_not_find_the_card_exiled_for_the_token() {
         1,
         "what the other token exiled"
     );
+}
+
+/// A player who gains control of a permanent with `Governed::LookAtExiledWithThis` can look at
+/// the face-down cards exiled with it before the change of control, and the previous controller
+/// keeps permission to look while those cards stay exiled (see CR 406.3).
+#[test]
+fn a_new_controller_can_look_at_face_down_cards_exiled_with_a_permanent() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let opp = g.them;
+    let broker = g.give(me, BROKER.name, Zone::Battlefield);
+    let exiled = *g.s.library(me).last().expect("a library card");
+    g.pick(crate::facade::Opt::Activate {
+        slot: broker,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    let _ = g.decide();
+    assert_eq!(g.s.object(exiled).zone(), Zone::Exile);
+    assert!(g.s.object(exiled).face().is_face_down());
+    assert!(g.s.knows(me, exiled));
+    assert!(g.s.may_look_in_exile(me, exiled));
+    assert!(!g.s.knows(opp, exiled));
+    assert!(!g.s.may_look_in_exile(opp, exiled));
+
+    // Pass priority to the opponent so they cast STEAL targeting broker.
+    g.pick(crate::facade::Opt::Pass);
+    let steal = g.give(opp, STEAL.name, Zone::Hand);
+    g.pick(cast(steal));
+    if g.current().kind == DecisionKind::Target {
+        g.pick_object(broker);
+    }
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    let _ = g.decide();
+    assert_eq!(g.s.controller(broker), opp);
+    assert!(g.s.knows(opp, exiled));
+    assert!(g.s.may_look_in_exile(opp, exiled));
+    assert!(g.s.knows(me, exiled));
+    assert!(g.s.may_look_in_exile(me, exiled));
 }

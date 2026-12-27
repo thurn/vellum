@@ -226,6 +226,7 @@ impl Ctx {
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
+            | Governed::LookAtExiledWithThis
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }

@@ -637,6 +637,13 @@ pub enum RuleKind {
     /// Only a static ability makes it. Asked of a blocker without flying or reach for an attacker
     /// with flying.
     ReachAgainst,
+    /// The controller of the permanent with this ability may look at face-down cards exiled with
+    /// it (see [CR 406.3] and see [CR 607.2a]). A player who was once allowed to look keeps that
+    /// permission while the card stays exiled.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    LookAtExiledWithThis,
 }
 
 impl RuleKind {
@@ -644,5 +651,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ReachAgainst as usize + 1;
+    pub(super) const COUNT: usize = Self::LookAtExiledWithThis as usize + 1;
 }

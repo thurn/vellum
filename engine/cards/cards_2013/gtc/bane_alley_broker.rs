@@ -21,11 +21,13 @@ pub static CARD: CardDef = Printed::BaneAlleyBroker
                     .most(1)
                     .places(Place::Exile, Place::None),
             ),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(those())),
         ])),
+        Ability::rule_change(&RuleChange {
+            players: you(),
+            when: When::AsUsual,
+            what: Governed::LookAtExiledWithThis,
+        }),
         Ability::activated(Cost::of(mana("{U}{B}"), &[CostPart::TAP])).effect(&sequence(&[
             choose(
                 you(),

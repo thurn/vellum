@@ -6,12 +6,14 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::Types;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{Pending, RuleKind, State};
+use crate::state::{Pending, RuleKind, State, Zone};
 use crate::table::GameTable;
 use vellum_card::{Governed, PlayerRules};
+use vellum_kernel::memos::LinkKind;
 
 /// Has each player look at what a rule change lets them look at any time. Out of line: only a
 /// game whose table has such a rule change comes here.
@@ -25,17 +27,58 @@ pub(super) fn look_any_time<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-) -> bool {
+) -> Result<bool, Full> {
     if t.looks_at_library_top() {
         look_at_tops(s, t, sink);
         if s.is_derived_stale() {
-            return true;
+            return Ok(true);
         }
     }
     if t.looks_at_face_down() && s.any_face_down() {
         look_at_face_down(s, t, sink);
     }
-    s.is_derived_stale()
+    if t.looks_at_exiled_with_this() {
+        look_at_exiled_with_this(s, t, sink)?;
+    }
+    Ok(s.is_derived_stale())
+}
+
+/// Has the controller of each permanent with [`Governed::LookAtExiledWithThis`] look at the
+/// face-down cards in exile linked to it (see [CR 406.3] and see [CR 607.2a]). The permission is
+/// recorded in [`State::allow_exile_look`] so a player who was once allowed to look keeps it
+/// while the card stays exiled, even if another player later gains control of the permanent.
+///
+/// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+fn look_at_exiled_with_this<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let mut grants: Vec<(Seat, Bitboard<L::Slot>)> = Vec::new();
+    for (maker, _, you) in
+        crate::continuous::rule_change::makers(s, t, RuleKind::LookAtExiledWithThis)
+    {
+        let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker)) & s.in_zone(Zone::Exile);
+        if exiled.is_empty() {
+            continue;
+        }
+        let unseen = exiled.filter(|slot| {
+            s.object(slot).face().is_face_down()
+                && (!s.knows(you, slot) || !s.may_look_in_exile(you, slot))
+        });
+        if !unseen.is_empty() {
+            grants.push((you, unseen));
+        }
+    }
+    for (player, cards) in grants {
+        s.allow_exile_look(cards, vellum_kernel::PlayerSet::only(player))?;
+        let unknown = cards.filter(|slot| !s.knows(player, slot));
+        if !unknown.is_empty() {
+            s.look(sink, player, unknown);
+        }
+    }
+    Ok(())
 }
 
 /// Has each player under [`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`] look at the face-down

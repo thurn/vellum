@@ -721,7 +721,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::CantCauseSacrifice
         | G::IgnoreOpponentHexproof
         | G::MustAttackYouOrPlaneswalkers
-        | G::BeAttackedWithPlaneswalkers => Vec::new(),
+        | G::BeAttackedWithPlaneswalkers
+        | G::LookAtExiledWithThis => Vec::new(),
         G::PreventDamageBy {
             combat_only,
             source,

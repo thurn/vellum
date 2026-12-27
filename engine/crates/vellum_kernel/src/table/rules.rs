@@ -95,10 +95,18 @@ impl GameTable {
             .changes_players(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN)
     }
 
+    /// Whether a card of the game lets a permanent's controller look at the face-down cards
+    /// exiled with it ([`vellum_card::Governed::LookAtExiledWithThis`]).
+    #[inline]
+    pub fn looks_at_exiled_with_this(&self) -> bool {
+        !self.rules_of(RuleKind::LookAtExiledWithThis).is_empty()
+    }
+
     /// Whether a rule for players a card of the game can make lets them look at something any
-    /// time: a library's top card ([`GameTable::looks_at_library_top`]) or the face-down
+    /// time: a library's top card ([`GameTable::looks_at_library_top`]), the face-down
     /// creatures of their opponents
-    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]).
+    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]), or the face-down cards
+    /// exiled with a permanent ([`vellum_card::Governed::LookAtExiledWithThis`]).
     #[inline]
     pub fn looks_any_time(&self) -> bool {
         use vellum_card::PlayerRules;
@@ -107,6 +115,7 @@ impl GameTable {
             .union(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN);
         self.rule_changes.changes_players(LOOKS)
             || !self.rules_of(RuleKind::PlayOpponentLibraryTop).is_empty()
+            || !self.rules_of(RuleKind::LookAtExiledWithThis).is_empty()
     }
 
     /// The rule changes that govern casting every spell, whatever it is: a check of one of

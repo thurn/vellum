@@ -172,6 +172,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayLinkedOneSpellPerTurn
         | Governed::PlayExiledWithThis
+        | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
@@ -793,6 +794,7 @@ impl RuleChange {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::LookAtExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. },

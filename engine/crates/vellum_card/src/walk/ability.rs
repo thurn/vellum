@@ -798,6 +798,7 @@ impl crate::RuleChange {
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
+            | Governed::LookAtExiledWithThis
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
             | Governed::ExtraLoyaltyActivations(_)

@@ -128,6 +128,8 @@ pub(super) fn from_exile_words(what: Governed) -> String {
         "able to play lands and cast one spell each turn from among the cards a permanent exiled"
     } else if let Governed::PlayExiledWithThis = what {
         "able to play the cards a permanent exiled"
+    } else if let Governed::LookAtExiledWithThis = what {
+        "able to look at cards exiled with a permanent"
     } else if let Governed::PlayFromExile { .. } = what {
         "able to play some exiled cards"
     } else if let Governed::CastFromExile { .. } = what {

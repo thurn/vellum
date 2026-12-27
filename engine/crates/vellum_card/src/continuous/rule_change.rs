@@ -753,6 +753,14 @@ pub enum Governed {
     /// "You may play cards exiled with this Class, and you may spend mana as though it were mana of
     /// any color to cast those spells" ([CR 609.4b], so `{C}` still asks for its own mana).
     PlayExiledWithThis,
+    /// "You may look at cards exiled with this creature": lets the controller of the permanent
+    /// look at the face-down cards its linked abilities exiled ([CR 406.3], [CR 607.2a]). A player
+    /// who was once allowed to look keeps that permission while the card stays exiled. Made with
+    /// [`When::AsUsual`] for "you".
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    LookAtExiledWithThis,
     /// "You may cast [spells] from among cards you own exiled with this creature": as
     /// [`Governed::CastExiledWithThis`], for the cards its controller owns and the faces that
     /// `spells` accepts, with the counters each permanent cast this way enters with

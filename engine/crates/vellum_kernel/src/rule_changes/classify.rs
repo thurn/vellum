@@ -378,6 +378,9 @@ impl RuleKind {
                 | Governed::PlayExiledWithThis,
                 When::AsUsual,
             ) => for_controller(RuleKind::CastExiledWithThis),
+            (Governed::LookAtExiledWithThis, When::AsUsual) => {
+                for_controller(RuleKind::LookAtExiledWithThis)
+            }
             // Of the face being cast, so of what a spell is alone.
             (Governed::CastOwnedExiledWithThis { spells, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -811,6 +814,7 @@ impl RuleKind {
                 | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::PlayExiledWithThis
+                | Governed::LookAtExiledWithThis
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }

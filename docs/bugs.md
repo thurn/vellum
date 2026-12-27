@@ -14,6 +14,15 @@ was not found and fixed in the same session. Newest first.
   many cards they mill.
   [Fix](https://github.com/thurn/vellum/commit/861c1411731994ba1c1081ee9c29a6b1c21d5689).
 
+- `State::allow_exile_look` called `State::remember` with a new
+  `Memo::ExileViewers` without checking for an existing entry on the slot, so
+  granting a second player permission to look at the same face-down card in
+  exile tripped the duplicate-variant assertion in `State::remember`.
+  `allow_exile_look` now unions the new viewers into any existing
+  `Memo::ExileViewers` entry (and skips the write when unchanged). Guard:
+  `a_new_controller_can_look_at_face_down_cards_exiled_with_a_permanent` in
+  `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of

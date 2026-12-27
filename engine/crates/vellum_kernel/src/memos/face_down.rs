@@ -27,7 +27,28 @@ impl<L: Layout> State<L> {
             return Ok(());
         }
         for slot in (cards & self.in_zone(Zone::Exile)).iter() {
-            self.remember(slot, Memo::ExileViewers(viewers))?;
+            let existing = self.memos(slot).iter().find_map(|memo| {
+                if let Memo::ExileViewers(existing) = memo {
+                    Some(existing)
+                } else {
+                    None
+                }
+            });
+            let next = match existing {
+                Some(existing) => {
+                    let combined = existing.union(viewers);
+                    if combined == existing {
+                        continue;
+                    }
+                    let done = self
+                        .memos
+                        .end(|e| !(e.slot == slot && matches!(e.memo, Memo::ExileViewers(_))));
+                    self.settle_ended(done);
+                    combined
+                }
+                None => viewers,
+            };
+            self.remember(slot, Memo::ExileViewers(next))?;
         }
         Ok(())
     }

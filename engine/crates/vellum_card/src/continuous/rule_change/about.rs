@@ -287,6 +287,7 @@ impl Governed {
             | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::PlayLinkedOneSpellPerTurn
             | Governed::PlayExiledWithThis
+            | Governed::LookAtExiledWithThis
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }
