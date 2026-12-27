@@ -746,6 +746,8 @@ impl Scope<'_> {
                 ..self
             };
             both(self.players(player), each.amount(count))
+        } else if let Effect::CreateTokens { player, count, .. } = effect {
+            super::created::check_tokens(self, player, count, effect)
         } else if matches!(effect, Effect::Search { .. } | Effect::SearchZones { .. }) {
             self.searches(effect.operands())
         } else {

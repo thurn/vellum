@@ -1,12 +1,26 @@
 //! Tokens ([CR 111](https://yawgatog.com/resources/magic-rules/#R111)).
 
-use vellum_engine::state::CounterKind::Poison;
+use vellum_engine::state::CounterKind::{PlusOne, Poison};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to};
 
 use crate::tokens::{HUMAN_TOKEN, SPIRIT_TOKEN, TREASURE_TOKEN, WARRIOR_TOKEN};
 use crate::{names, props};
+
+const DESCENT: &str = "Descent of the Dragons";
+const CLONE_LEGION: &str = "Clone Legion";
+const DRAGON: &str = "Dragon Token";
+const SOLDIER_TOKEN: &str = "Soldier Token";
+const BEARS: &str = names::GRIZZLY_BEARS;
+const ELVES: &str = names::LLANOWAR_ELVES;
+const COLOSSUS: &str = names::DARKSTEEL_COLOSSUS;
+const SKELETONS: &str = names::DRUDGE_SKELETONS;
+const CLOUDSHIFT: &str = names::CLOUDSHIFT;
+const CONTROL_MAGIC: &str = names::CONTROL_MAGIC;
+const MUTAVAULT: &str = names::MUTAVAULT;
+const RAISE_THE_ALARM: &str = names::RAISE_THE_ALARM;
+const THIRD: Player = Player(P2);
 
 const ADELINE: &str = names::ADELINE_RESPLENDENT_CATHAR;
 const PARALLEL_LIVES: &str = names::PARALLEL_LIVES;
@@ -394,6 +408,198 @@ const HIVEMASTER_MITE: &[Scenario] =
             ]),
     ];
 
+/// Each controller gets one Dragon token for each creature they controlled that was destroyed
+/// by Descent of the Dragons (CR 608.2h, CR 702.12b).
+const DESCENT_OF_THE_DRAGONS: &[Scenario] = &[
+    Scenario::new("Descent of the Dragons counts destroyed creatures per controller")
+        .seats(3)
+        .interaction(&[ELVES])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[ELVES, ELVES])
+        .hand(P0, &[DESCENT])
+        .library(P0, &[names::MOUNTAIN])
+        .library(P1, &[names::FOREST])
+        .library(P2, &[names::FOREST])
+        .actions(&[
+            ME.casts(DESCENT),
+            ME.answers(DecisionKind::TargetCount, Pick::Number { n: 3 }),
+            ME.targets(BEARS),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THIRD.has(Zone::Graveyard, ELVES, 2),
+            ME.controls(DRAGON, 0),
+            THEM.controls(DRAGON, 1),
+            THIRD.controls(DRAGON, 2),
+        ]),
+    Scenario::new("Descent of the Dragons gives the Dragon to the stolen creature's controller")
+        .interaction(&[CONTROL_MAGIC])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(BEARS).sick(),
+            ],
+        )
+        .battlefield(P1, &[names::ISLAND; 4])
+        .hand(P0, &[DESCENT])
+        .hand(P1, &[CONTROL_MAGIC])
+        .library(P0, &[names::MOUNTAIN])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(CONTROL_MAGIC),
+            THEM.controls(BEARS, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(DESCENT),
+            ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+            ME.controls(DRAGON, 0),
+            THEM.controls(DRAGON, 1),
+        ]),
+    Scenario::new("Descent of the Dragons counts a destroyed token creature")
+        .interaction(&[RAISE_THE_ALARM])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .battlefield(P1, &[names::PLAINS; 2])
+        .hand(P0, &[DESCENT])
+        .hand(P1, &[RAISE_THE_ALARM])
+        .library(P0, &[names::MOUNTAIN])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(RAISE_THE_ALARM),
+            THEM.controls(SOLDIER_TOKEN, 2),
+            ME.casts(DESCENT),
+            ME.answers(DecisionKind::TargetCount, Pick::Number { n: 2 }),
+            THEM.controls(SOLDIER_TOKEN, 0),
+            THEM.controls(DRAGON, 2),
+        ]),
+    Scenario::new(
+        "Descent of the Dragons skips indestructible, regenerated, and blinked creatures",
+    )
+    .interaction(&[COLOSSUS, SKELETONS, CLOUDSHIFT])
+    .battlefield(P0, &[names::MOUNTAIN; 6])
+    .battlefield(
+        P1,
+        &[COLOSSUS, SKELETONS, BEARS, names::SWAMP, names::PLAINS],
+    )
+    .hand(P0, &[DESCENT])
+    .hand(P1, &[CLOUDSHIFT])
+    .library(P0, &[names::MOUNTAIN])
+    .library(P1, &[names::PLAINS])
+    .actions(&[
+        ME.casts(DESCENT),
+        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 3 }),
+        ME.targets(COLOSSUS),
+        ME.targets(SKELETONS),
+        THEM.activates(SKELETONS, 0),
+        THEM.casts(CLOUDSHIFT),
+        THEM.targets(BEARS),
+        Resolve,
+        THEM.controls(COLOSSUS, 1),
+        THEM.controls(SKELETONS, 1),
+        THEM.controls(BEARS, 1),
+        THEM.controls(DRAGON, 0),
+    ]),
+    Scenario::new("Descent of the Dragons targeting zero creatures creates no Dragons")
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .hand(P0, &[DESCENT])
+        .library(P0, &[names::MOUNTAIN])
+        .library(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(DESCENT),
+            ME.controls(DRAGON, 0),
+            THEM.controls(DRAGON, 0),
+        ]),
+];
+
+/// Clone Legion copies each creature target player controls, keeping token multiplicity and only
+/// copiable values (CR 707.2).
+const CLONE_LEGION_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Clone Legion targeting an empty board creates no tokens")
+        .battlefield(P0, &[names::ISLAND; 9])
+        .hand(P0, &[CLONE_LEGION])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::FOREST])
+        .actions(&[
+            ME.casts(CLONE_LEGION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.controls(BEARS, 0),
+        ]),
+    Scenario::new("Clone Legion copies only target player's creatures without counters")
+        .seats(3)
+        .interaction(&[ELVES])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(names::ISLAND),
+                Permanent::new(BEARS),
+            ],
+        )
+        .permanents(P1, &[Permanent::new(ELVES).counters(PlusOne, 2)])
+        .battlefield(P2, &[names::ELITE_VANGUARD])
+        .hand(P0, &[CLONE_LEGION])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::FOREST])
+        .library(P2, &[names::PLAINS])
+        .actions(&[
+            ME.casts(CLONE_LEGION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.controls(ELVES, 1),
+            ME.counters(ELVES, PlusOne, 0),
+            ME.controls(BEARS, 1),
+            ME.controls(names::ELITE_VANGUARD, 0),
+        ]),
+    Scenario::new("Clone Legion copies an animated land as its printed noncreature card")
+        .interaction(&[MUTAVAULT])
+        .battlefield(P0, &[names::ISLAND; 9])
+        .battlefield(P1, &[MUTAVAULT, names::PLAINS])
+        .hand(P0, &[CLONE_LEGION])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.passes(),
+            THEM.activates(MUTAVAULT, 1),
+            Resolve,
+            THEM.creature(MUTAVAULT, true),
+            ME.casts(CLONE_LEGION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.controls(MUTAVAULT, 1),
+            ME.creature(MUTAVAULT, false),
+        ]),
+    Scenario::new("Clone Legion retains the multiplicity of stacked tokens")
+        .interaction(&[RAISE_THE_ALARM])
+        .battlefield(P0, &[names::ISLAND; 9])
+        .battlefield(P1, &[names::PLAINS; 2])
+        .hand(P0, &[CLONE_LEGION])
+        .hand(P1, &[RAISE_THE_ALARM])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(RAISE_THE_ALARM),
+            THEM.controls(SOLDIER_TOKEN, 2),
+            ME.casts(CLONE_LEGION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.controls(SOLDIER_TOKEN, 2),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TREASURE_TOKEN, TREASURE),
     (names::ADELINE_RESPLENDENT_CATHAR, ATTACKING),
@@ -401,6 +607,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FLAMERUSH_RIDER, ARRIVING_COPIES),
     (names::FRACTURED_IDENTITY, COPIES),
     (names::PARALLEL_LIVES, DOUBLED),
+    (DESCENT, DESCENT_OF_THE_DRAGONS),
+    (CLONE_LEGION, CLONE_LEGION_SCENARIOS),
     (CHORUS, CHORUS_MITE),
     (SHEPHERD, SHEPHERD_MITE),
     (OVERSEER, OVERSEER_MITE),

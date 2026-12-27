@@ -175,6 +175,42 @@ fn creators<L: Layout>(
     Ok(by)
 }
 
+/// Has each `(player, count)` create `count` tokens with `what` and `kept`, arriving together as
+/// one event (see [CR 608.2f]). Counts for players redirected to the same creator are combined.
+///
+/// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
+pub(super) fn create_each_count<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    per_player: &[(Seat, L::Count)],
+    what: Copiable<L>,
+    kept: Inherited<L>,
+    arrival: Arrival,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let counters = arrival::counters(run, arrival)?;
+    let entry = arrival::entry(arrival, counters);
+    let may_stack = entry.counters.is_none();
+    let game = run.game();
+    let mut by: Vec<(Seat, L::Count)> = Vec::new();
+    for &(player, count) in per_player {
+        if game.state.has_departures() && !game.state.players().contains(player) {
+            continue;
+        }
+        let creator = crate::replacement::creator(game, player)?;
+        match by.iter_mut().find(|(seat, _)| *seat == creator) {
+            Some((_, total)) => *total = total.checked_add(count).ok_or(Full::here())?,
+            None => by.push((creator, count)),
+        }
+    }
+    let mut each = Vec::with_capacity(by.len());
+    for (controller, count) in by {
+        if game.state.has_departures() && !game.state.players().contains(controller) {
+            continue;
+        }
+        each.push(replaced(game, controller, &[(what, count, kept)])?);
+    }
+    Ok(enter_together(game, &each, entry, may_stack, Hosts::None)?)
+}
+
 /// Creates the tokens `kinds` says for each of `creators`, as many times as it says, entering
 /// together as `entry` says but each with the face up and the X of its own kind, then has one
 /// `TokensCreated` event follow for each player. `may_stack` says whether several tokens of a kind may be one stack. Each enters
@@ -205,6 +241,18 @@ fn create_together<L: Layout>(
             replaced(game, controller, &kinds.repeat(times))?
         });
     }
+    enter_together(game, &each, entry, may_stack, hosts)
+}
+
+/// Makes and moves all tokens in `each` onto the battlefield in one batch, then emits one
+/// `TokensCreated` event per player.
+fn enter_together<L: Layout>(
+    game: &mut Game<'_, L>,
+    each: &[Created<L>],
+    entry: Entry<L>,
+    may_stack: bool,
+    hosts: Hosts<'_, L>,
+) -> Result<Bitboard<L::Slot>, Full> {
     let (s, t) = (&mut *game.state, game.table);
     let (mut tokens, mut added) = (Bitboard::EMPTY, Bitboard::EMPTY);
     let mut own = Vec::new();
@@ -215,7 +263,7 @@ fn create_together<L: Layout>(
         Hosts::IfMayBe(host) => Bitboard::single(host),
         Hosts::Each(hosts) => hosts.iter().copied().collect(),
     };
-    for player in &each {
+    for player in each {
         let before = tokens;
         for (place, &(what, count, memory)) in player.kinds.iter().enumerate() {
             let what = what.as_entering(t);

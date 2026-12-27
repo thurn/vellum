@@ -89,6 +89,7 @@ impl Ctx {
         if let Some(clause) = self
             .tokens_for_milled(player, token, count, arrival)
             .or_else(|| self.tokens_for_each_who(player, token, count, arrival))
+            .or_else(|| self.tokens_for_each_controller(player, token, count, arrival))
         {
             return clause;
         }

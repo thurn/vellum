@@ -9,7 +9,7 @@ mod together;
 
 pub(crate) use together::create_on_each;
 pub(crate) use together::enter_as_its_kind;
-use together::{Kinds, add_kind, create_for, host_left, make_kind};
+use together::{Kinds, add_kind, create_each_count, create_for, host_left, make_kind};
 
 use vellum_card::{Amount, Arrival, Attacking, CostAction, ExceptIx, Objects, Players};
 
@@ -337,6 +337,36 @@ fn create_predefined<L: Layout>(
     arrival: Arrival,
     link: EntryLink<L>,
 ) -> Result<Outcome<L>, Stop> {
+    if players.is_each()
+        && matches!(count, Amount::ThoseOf(Players::ThatPlayer))
+        && arrival.attacking.is_none()
+    {
+        let who = run.scene().players(players);
+        let what = predefined(run.game().table, token);
+        let creator = match link {
+            EntryLink::Creator(creator) => Some(creator),
+            EntryLink::None | EntryLink::Exiled(_) => None,
+        };
+        let kept = Inherited {
+            creator,
+            ..Inherited::NOTHING
+        };
+        let mut per_player = Vec::new();
+        for player in run.state().players_in_turn_order(who) {
+            let outer = run.as_that_player(Some(player));
+            let n = run.scene().amount(count);
+            run.as_that_player(outer);
+            let n = n?;
+            if !n.is_zero() {
+                per_player.push((player, n));
+            }
+        }
+        if per_player.is_empty() {
+            return Ok(Outcome::NOTHING);
+        }
+        let tokens = create_each_count(run, &per_player, what, kept, arrival)?;
+        return Ok(Outcome::acted_on(run.state(), tokens));
+    }
     let count = run.scene().amount(count)?;
     if count.is_zero() {
         return Ok(Outcome::NOTHING);

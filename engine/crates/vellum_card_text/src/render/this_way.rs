@@ -260,6 +260,30 @@ impl Ctx {
         Some(format!("for each {who}, you create {tokens}"))
     }
 
+    /// "For each creature destroyed this way, its controller creates a 4/4 red Dragon creature
+    /// token with flying", when each player creates one token per permanent they controlled
+    /// among those destroyed by the instruction before.
+    pub(super) fn tokens_for_each_controller(
+        &mut self,
+        player: Players,
+        token: &'static CardDef,
+        count: Amount,
+        arrival: Arrival,
+    ) -> Option<String> {
+        if player != Players::EachPlayer
+            || count != Amount::ThoseOf(Players::ThatPlayer)
+            || (self.destroyed_target.is_none() && self.destroyed_this_way.is_none())
+        {
+            return None;
+        }
+        let kind = self.destroyed_kind();
+        let tokens = self.created_tokens(token, Amount::Fixed(1), arrival);
+        self.plural = false;
+        Some(format!(
+            "for each {kind} destroyed this way, its controller creates {tokens}"
+        ))
+    }
+
     /// What the instruction before destroyed, one of them: "planeswalker", as "for each planeswalker
     /// destroyed this way" says ([`Amount::DestroyedThisWay`]).
     pub(super) fn destroyed_kind(&self) -> String {
