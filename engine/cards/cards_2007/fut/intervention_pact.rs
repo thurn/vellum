@@ -12,7 +12,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::InterventionPact
     .abilities(&[
-        Ability::spell().effect(&sequence(&[prevent_next_from_chosen_source_then(2), delay(1)])),
+        Ability::spell().effect(&sequence(&[
+            prevent_next_from_chosen_source_then(2),
+            delay(1),
+        ])),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You).next())
             .effect(&unless_pays(&lose_game(you()), you(), mana("{1}{W}{W}"))),
         Ability::replacing(&Replacement::IF_PREVENTED).effect(&Effect::GainLife {

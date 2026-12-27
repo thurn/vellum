@@ -10,18 +10,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MagusOfTheAbyss
-    .abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::Upkeep,
-        Players::EachPlayer,
-    ))
-    .target(
-        &TargetSpec::permanent(Filter::All(&[
-            creature(),
-            Filter::Not(&Filter::Types(Types::ARTIFACT)),
-        ]))
-        .chosen_by_that_player(),
-    )
-    .effect(&destroy_without_regeneration(target()))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
+            .target(
+                &TargetSpec::permanent(Filter::All(&[
+                    creature(),
+                    Filter::Not(&Filter::Types(Types::ARTIFACT)),
+                ]))
+                .chosen_by_that_player(),
+            )
+            .effect(&destroy_without_regeneration(target())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
