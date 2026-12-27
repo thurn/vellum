@@ -76,6 +76,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -246,6 +247,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

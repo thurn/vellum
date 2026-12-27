@@ -1,16 +1,19 @@
-//! What the filters about a keyword's casts and cards say of a noun: "warped", "foretold" and
-//! "kicked", and "with foretell", "with warp", "with freerunning", "with
+//! What the filters about a keyword's casts and cards say of a noun: "warped", "foretold",
+//! "suspended" and "kicked", and "with foretell", "with warp", "with freerunning", "with
 //! mutate", "with awaken" and "with a cycling ability".
 
 use super::{Kind, Noun};
 use crate::Filter;
 
-/// Adds what `filter` says was done with a card or spell: "warped", "foretold" or "kicked".
+/// Adds what `filter` says was done with a card or spell: "warped", "foretold", "suspended" or
+/// "kicked".
 pub(super) fn done(noun: &mut Noun, filter: Filter) {
     let adjective = if filter == Filter::Warped {
         "warped"
     } else if filter == Filter::Foretold {
         "foretold"
+    } else if filter == Filter::Suspended {
+        "suspended"
     } else {
         "kicked"
     };

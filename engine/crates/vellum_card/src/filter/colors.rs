@@ -91,6 +91,7 @@ impl Filter {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::Renowned
             | Filter::Suspected
             | Filter::Greatest(..)

@@ -710,6 +710,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::ManaCostHasX
         | Filter::HasPhyrexianMana
         | Filter::Renowned

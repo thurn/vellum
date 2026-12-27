@@ -54,6 +54,10 @@ pub enum TargetKind {
     /// [CR 115.2]: https://yawgatog.com/resources/magic-rules/#R1152
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExiledCard,
+    /// A permanent or a face-up card in exile, as Venser's Diffusion's "nonland permanent or
+    /// suspended card". The one filter is read in both zones, so it says which its parts are for
+    /// ([`Filter::InZone`]).
+    PermanentOrExiledCard,
     /// A card in the ante zone, whoever owns it: "target card in the ante". Darkpact.
     AnteCard,
     /// A player. The filter is [`Filter::Any`] for "target player" or [`Filter::Whose`], read
@@ -63,11 +67,7 @@ pub enum TargetKind {
     /// only: every player may be chosen.
     PermanentOrPlayer,
     /// A permanent the filter accepts or an opponent, as Etched Slith's "another target permanent
-    /// or opponent" ([CR 115.1]): "Some spells and abilities require their controller to choose
-    /// one or more targets for them. The targets are object(s) and/or player(s) the spell or
-    /// ability will affect."
-    ///
-    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// or opponent" (see CR 115.1).
     PermanentOrOpponent,
     /// A permanent the filter accepts, or a player who was dealt damage this turn
     /// ([`TargetSpec::any_target_dealt_damage`]).
@@ -120,6 +120,7 @@ impl TargetKind {
             | TargetKind::PermanentOrGraveyardCard
             | TargetKind::SpellPermanentOrGraveyardCard
             | TargetKind::ExiledCard
+            | TargetKind::PermanentOrExiledCard
             | TargetKind::AnteCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer

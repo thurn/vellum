@@ -4,6 +4,7 @@ use super::Filter;
 use crate::CastNumber;
 use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
+use crate::ids::Zone;
 use crate::words::{ColorWords, SubtypeWord};
 
 /// [`Filter::WithCounter`] of one kind: "creatures you control with +1/+1 counters on them", Dauthi
@@ -88,6 +89,12 @@ pub const fn two_colors() -> Filter {
 const _: () = assert!(size_of::<Filter>() == 24);
 
 impl Filter {
+    /// "A permanent or suspended card", as Shivan Sand-Mage says, for something that looks on the
+    /// battlefield and in exile ([`crate::TargetKind::PermanentOrExiledCard`],
+    /// [`crate::CostPart::remove_counter_from_permanent_or_suspended`]).
+    pub const PERMANENT_OR_SUSPENDED: Filter =
+        Filter::AnyOf(&[Filter::InZone(Zone::Battlefield), Filter::Suspended]);
+
     /// "Outlaw" ([CR 700.12]): "The term outlaw refers to an object that has the Assassin,
     /// Mercenary, Pirate, Rogue, and/or Warlock creature types." On the battlefield it takes
     /// permanents, creature or not ([CR 700.12a]): "Only outlaw permanents are considered for

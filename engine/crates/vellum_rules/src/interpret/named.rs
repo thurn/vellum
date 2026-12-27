@@ -369,6 +369,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::ManaCostHasX
             | Filter::HasPhyrexianMana
             | Filter::Renowned

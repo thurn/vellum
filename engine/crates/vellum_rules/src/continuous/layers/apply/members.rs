@@ -339,6 +339,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::ManaCostHasX
             | Filter::HasPhyrexianMana
             | Filter::Renowned

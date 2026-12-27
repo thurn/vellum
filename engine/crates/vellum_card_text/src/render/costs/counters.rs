@@ -3,12 +3,33 @@
 
 use crate::cost::{Cost, CostPart, Removed};
 use crate::effect::{Amount, Objects};
+use crate::filter::Filter;
 use crate::render::Ctx;
+use crate::render::filters::{Kind, on_battlefield_or_exiled};
 use crate::render::words::{counted, list, mana_text, number};
 use crate::{CounterKind, Zone};
 
 /// The least energy that Oracle text says as a number before one symbol.
 const WORDED_ENERGY: u8 = 6;
+
+impl Ctx {
+    /// `counters` "from a permanent you control or suspended card you own", for a part of a cost
+    /// that removes them from what `filter` accepts in either zone
+    /// ([`CostPart::remove_counter_from_permanent_or_suspended`]).
+    pub(super) fn permanent_or_suspended(
+        &mut self,
+        counters: &str,
+        filter: Filter,
+    ) -> Option<String> {
+        let (permanents, cards) = on_battlefield_or_exiled(filter)?;
+        let (permanent, card) = (Kind::Permanent, Kind::Card(None));
+        let permanent = self.noun(permanents, permanent).indefinite(permanent);
+        let card = self.noun(cards, card).singular(card);
+        Some(format!(
+            "{counters} from {permanent} you control or {card} you own"
+        ))
+    }
+}
 
 /// Counter symbols for a payment, or the amount and kind for an unnamed symbol. A payment of no
 /// energy is "0 {E}", since no symbol would say what is paid.

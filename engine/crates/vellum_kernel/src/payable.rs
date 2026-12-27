@@ -135,11 +135,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         // "Remove two +1/+1 counters from among artifacts you control" and "by removing six
         // counters from among creatures you control": one counter for each pick of a permanent
-        // (see CR 118.3).
+        // (see CR 118.3), or of a suspended card where the part's zone is exile.
         | CostPart::Chosen(
             CostAction::RemoveCounter(_),
             Chosen {
-                zone: Zone::Battlefield,
+                zone: Zone::Battlefield | Zone::Exile,
                 measure: Measure::Count(_) | Measure::ExactlyX,
                 ..
             },

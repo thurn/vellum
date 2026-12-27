@@ -237,9 +237,9 @@ prompt-reveal-cost =
     .pick = Reveal { $what }.
 
 # Composed: the cost as Oracle text says it, each pick taking one counter. `$what` is the counters
-# and the permanents they come from ("two +1/+1 counters from among artifacts").
+# and what they come from ("two +1/+1 counters from among artifacts you control").
 prompt-remove-counters-among =
-    .title = Remove { $what } you control.
+    .title = Remove { $what }.
     .unnamed = Remove counters from among permanents you control.
 
 # Composed: the recordings show no learn. Its actions are a modal spell's modes, each cut to half

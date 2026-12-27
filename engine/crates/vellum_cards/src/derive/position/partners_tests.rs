@@ -148,6 +148,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::RingBearer(_)

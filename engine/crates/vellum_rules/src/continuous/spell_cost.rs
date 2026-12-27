@@ -458,6 +458,7 @@ fn last_drop_in_filter(
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -766,10 +767,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "an emblem's one face never changes"
-)]
+#[allow(clippy::disallowed_methods, reason = "an emblem's one face")]
 fn add_emblem_rules<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -823,10 +821,7 @@ fn add_emblem_rules<L: Layout>(
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "an emblem's one face never changes"
-)]
+#[allow(clippy::disallowed_methods, reason = "an emblem's one face")]
 fn add_emblem_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,

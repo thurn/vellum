@@ -235,7 +235,9 @@ impl Ability {
                 let may_be = match how {
                     Takes::Removal => matches!(
                         spec.kind,
-                        TargetKind::Permanent | TargetKind::PermanentOrGraveyardCard
+                        TargetKind::Permanent
+                            | TargetKind::PermanentOrGraveyardCard
+                            | TargetKind::PermanentOrExiledCard
                     ),
                     Takes::Counter => {
                         spec.kind == TargetKind::Spell || spec.kind.abilities().is_some()

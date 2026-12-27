@@ -128,6 +128,11 @@ impl Ctx {
         if let Objects::All { zone, filter } = objects {
             let kind = Kind::of_zone(zone);
             format!("each {}", self.noun(filter, kind).each_one(kind))
+        } else if let Objects::And(&one @ Objects::All { .. }, &other @ Objects::All { .. }) =
+            objects
+        {
+            // "Each permanent and each suspended card".
+            format!("{} and {}", self.each_of(one), self.each_of(other))
         } else if let Objects::Target(n) = objects
             && self.target_is_plural(n)
         {

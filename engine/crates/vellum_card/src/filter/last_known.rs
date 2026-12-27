@@ -147,6 +147,7 @@ impl Filter {
             | Filter::WasKicked
             | Filter::Warped
             | Filter::Foretold
+            | Filter::Suspended
             | Filter::Whose(_)
             | Filter::WithCounter(_)
             | Filter::CountersAtLeast(..) => false,

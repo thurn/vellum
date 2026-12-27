@@ -639,11 +639,10 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
     }
 }
 
-/// Whether the layers can read `filter` of a permanent as they apply: it asks for the
-/// permanent's characteristics and who controls it, which the layers before have settled,
-/// or for whether it is tapped and its mana value, which no layer changes. "Mana value X or
-/// less" names a resolution's X, which a static ability has none of. A permanent's keywords are
-/// read only by an effect that begins in layer 6 or after it ([`Settled`]).
+/// Whether the layers can read `filter` of a permanent as they apply: it asks what the layers before
+/// have settled (its characteristics, its controller) or what none changes (whether it is tapped, its
+/// mana value). A static ability has no X to compare a mana value with. Only an effect that begins in
+/// layer 6 or after it reads a permanent's keywords ([`Settled`]).
 pub fn read_by_the_layers(filter: Filter) -> bool {
     read_when(filter, Settled::Some)
 }
@@ -751,6 +750,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)

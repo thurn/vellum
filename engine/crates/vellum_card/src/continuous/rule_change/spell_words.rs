@@ -86,6 +86,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Saddled

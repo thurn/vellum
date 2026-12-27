@@ -72,6 +72,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -200,6 +201,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::WasKicked
         | Filter::Warped
         | Filter::Foretold
+        | Filter::Suspended
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Greatest(..)
@@ -291,11 +293,14 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
     found
 }
 
-/// Whether `filter` asks if a permanent has a counter of some kind.
+/// Whether `filter` asks if a permanent, or a suspended card, has a counter of some kind.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {
-        Filter::WithCounter(_) | Filter::CountersAtLeast(..) | Filter::Modified => true,
+        Filter::WithCounter(_)
+        | Filter::CountersAtLeast(..)
+        | Filter::Modified
+        | Filter::Suspended => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_counter(*filter),
         Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_counter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
