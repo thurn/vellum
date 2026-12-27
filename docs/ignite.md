@@ -1978,6 +1978,10 @@ Rules for cores:
   or family with `grows = true`. While another command waits for cores, or holds
   fewer than its two thirds, the build gives one core back each second until it
   is down to two thirds. Two builds therefore end with 2 of the 4 cores each.
+  The build also leaves free the cores that a waiting lint check of its own
+  landing needs. Until December 27, 2026 it took back each core it had just
+  given up, so a Clippy run of under a second waited until the listing build
+  ended, up to 678 seconds.
   Before this rule, none of the 515 cloud builds longer than two minutes in the
   24 hours to 3:30 AM Pacific on 2026-12-23 averaged more than 2.1 cores.
 

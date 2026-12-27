@@ -233,6 +233,42 @@ fn a_blocked_lint_check_leaves_the_listing_its_cores() {
     assert_eq!(ledger.step(at(window + 1.0)).resized, []);
 }
 
+/// A container runs one session, so its listing build takes every core that nothing else wants.
+/// When a lint check of the same landing waited, each step took a core from the build and gave it
+/// back at once, because the check waited for its own landing and not for the machine's cores. A
+/// Clippy run of under a second waited up to 678 seconds, until the build ended.
+#[test]
+fn a_listing_build_alone_in_a_container_gives_a_core_to_a_waiting_lint_check() {
+    let part = |lint, request| GrantRequest {
+        beside: Some(Beside {
+            tree: TreeId::new("tree-01").unwrap(),
+            lint,
+        }),
+        ..request
+    };
+    // A Cargo build shrinks to one core, and a script that rereads its cores file only to the
+    // size it started with.
+    for build in [growing(4), reader(4)] {
+        let mut limits = limits().for_one_session();
+        limits.cores = 4;
+        let mut ledger = Ledger::new(limits);
+        let listing = ledger.enqueue(part(false, build), T0);
+        ledger.step(T0);
+        assert_eq!(ledger.status().committed, 4);
+
+        let lint = ledger.enqueue(part(true, ask(Class::Land, 1)), at(1.0));
+        assert_eq!(ledger.step(at(1.0)).resized, [(listing, 3)]);
+        let step = ledger.step(at(2.0));
+        let granted: Vec<_> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+        assert_eq!(granted, [(lint, 1)]);
+        assert_eq!(ledger.status().committed, 4);
+
+        // The build takes the core again once the check has ended.
+        ledger.release(lint);
+        assert_eq!(ledger.step(at(3.0)).resized, [(listing, 4)]);
+    }
+}
+
 fn reader(cores: u32) -> GrantRequest {
     GrantRequest {
         grows: true,

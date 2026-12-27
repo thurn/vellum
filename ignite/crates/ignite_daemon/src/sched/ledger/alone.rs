@@ -12,6 +12,10 @@
 //!   build gives one core back on each step until it is down to two thirds. So a second build
 //!   leaves both with 2 of 4 cores.
 //!
+//! A lint check that waits for its own landing's listing build waits for no other cores, so it
+//! does not count as such a request. The free cores it needs are left to it all the same
+//! (`beside.rs`).
+//!
 //! Only a command that can return a core while it runs takes part: one that shrinks or rereads
 //! its cores file.
 //!
@@ -151,7 +155,7 @@ impl Ledger {
             let free = self
                 .limits
                 .cores
-                .saturating_sub(self.outside_cores() + committed);
+                .saturating_sub(self.outside_cores() + committed + self.wanted_by_lints());
             let (ids, wants): (Vec<u64>, Vec<u32>) = self
                 .held
                 .iter()

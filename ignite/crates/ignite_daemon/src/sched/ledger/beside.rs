@@ -45,6 +45,18 @@ impl Ledger {
         self.held.values().any(|h| lint_of(h.beside.as_ref(), tree))
     }
 
+    /// The cores that waiting lint checks would take. A build that takes the cores nothing else
+    /// wants ([`Ledger::resize_alone`]) leaves these free: it used to take back the core that
+    /// [`Ledger::give_to_lints`] had just taken from it, so in a cloud container a lint check of
+    /// under a second waited until the build ended.
+    pub(super) fn wanted_by_lints(&self) -> u32 {
+        self.waiting
+            .iter()
+            .filter(|w| w.request.beside.as_ref().is_some_and(|b| b.lint))
+            .map(|w| self.want_of(w))
+            .sum()
+    }
+
     /// Whether a lint check of the landing in `tree` waits or holds fewer cores than it could use.
     fn lint_short(&self, tree: &TreeId) -> bool {
         self.lint_waits(tree)
