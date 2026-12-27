@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Altered Ego cast with X=2 could copy Quicksilver Gargantuan, then use the
+  Gargantuan's own copy ability on Endless One, and the Endless One entered with
+  2 counters of its own. An `{X}` of a copied creature is 0. Only the first copy
+  marked the cast X as replaced, so choosing a second copy brought the cast X
+  back. The second copy now keeps the mark. Guard: Altered Ego's scenario
+  "copying a copier gives the next creature an X of 0".
+
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
   An opponent who took Risk Factor's damage behind a prevention shield still let
@@ -20,6 +27,7 @@ was not found and fixed in the same session. Newest first.
   may" means what that choice did, and so nothing. It now uses
   `Objects::ExiledThisWay`. Guard: the card's scenario "declining the damage
   lets the exiled land be played".
+
 - While emblems whose effect has several parts were being written, an older
   effect that took all abilities from creatures with haste would have applied
   between the two parts of Arlinn Kord's emblem, "Creatures you control have
@@ -30,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   emblem's. Guard:
   `an_effect_that_depends_on_an_emblem_waits_for_both_of_its_parts` in
   `engine/crates/vellum_rules_tests/tests/all/emblem_parts.rs`.
+
 - An effect that reads the mana value of a card its cost discarded or exiled
   counted only the first half of a Room, so discarding Painter's Studio //
   Defaced Gallery to Mercurial Chemister dealt 3 damage instead of 5. The card
@@ -39,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   `Copiable::mana_cost`, which combines them. Guard:
   `a_discarded_split_cards_mana_value_is_that_of_both_halves` in
   `vellum_rules_tests/tests/all/paid.rs`.
+
 - "Each opponent sacrifices an artifact creature and a nonartifact creature",
   while it was being written, listed only the first of its two filters among the
   instruction's operands, so a later card whose second filter needed a
@@ -119,6 +129,7 @@ was not found and fixed in the same session. Newest first.
   craft had the same fault. A human is now asked whenever several such objects
   are left (`any_number_alike`). Guard: the session test
   `cards_just_alike_are_each_a_pick_of_their_own`.
+
 - A card discarded to pay a cost that an opponent's resolving spell or ability
   offers beside mana ("may pay {1} and discard a card") did not count as
   discarded because of an opponent, so Wilt-Leaf Liege would have gone to the
@@ -272,6 +283,7 @@ was not found and fixed in the same session. Newest first.
   for one creature. It now counts tokens where a single attacker limits its
   blockers. Guard: `every_token_of_a_stack_blocks_together`. The search for
   several such attackers still counts stacks.
+
 - While Soulfire Grand Master was being written, a spell its ability would have
   put into a hand was exiled under Rest in Peace, and the spell's controller was
   never asked which replacement to apply (CR 616.1). A resolution pauses for a
@@ -10285,16 +10297,11 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. color is chosen. checks the
   draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen.
-  draw.
-  draw. draw.
-  chosen. draw. color is chosen. checks the draw. checks the draw.
-  chosen. checks the draw. color is chosen. chosen. draw. color is chosen.
-  checks the draw. checks the draw.
-  draw. draw.
-  chosen. checks the draw. color is chosen. draw. draw.
-  chosen. checks the draw. color is chosen. draw. draw. draw.
-  draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw. draw. chosen. draw.
+  color is chosen. checks the draw. checks the draw. chosen. checks the draw.
+  color is chosen. chosen. draw. color is chosen. checks the draw. checks the
+  draw. draw. draw. chosen. checks the draw. color is chosen. draw. draw.
+  chosen. checks the draw. color is chosen. draw. draw. draw. draw. draw.
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen. draw.
 

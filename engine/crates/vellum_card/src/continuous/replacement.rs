@@ -590,6 +590,13 @@ pub enum Rewrite {
         counter: CounterKind,
         if_copied: &'static Filter,
     },
+    /// "Enter as the chosen copy with that many extra counters"
+    /// ([`Replacement::enter_as_copy_with_counters`]).
+    EnterAsCopyWithCounters {
+        of: &'static Filter,
+        kind: CounterKind,
+        count: &'static Amount,
+    },
     /// "As this enters, it becomes your choice of [forms]": its controller chooses one of these
     /// exceptions of the face, each a power, a toughness and keywords
     /// ([`Replacement::enters_as_form`]).

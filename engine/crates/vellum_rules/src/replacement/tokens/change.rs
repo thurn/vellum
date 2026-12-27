@@ -151,6 +151,7 @@ impl Change {
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::MayCreateCopiesOf(_) => None,
         }
     }

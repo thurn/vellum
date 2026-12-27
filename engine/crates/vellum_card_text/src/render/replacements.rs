@@ -13,7 +13,7 @@ use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Supertypes};
-use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
+use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -339,15 +339,9 @@ impl Ctx {
             }
             (
                 _,
-                Rewrite::EnterAsCopyWithCounter {
-                    of,
-                    counter,
-                    if_copied,
-                },
+                Rewrite::EnterAsCopyWithCounter { .. } | Rewrite::EnterAsCopyWithCounters { .. },
             ) => {
-                let copy =
-                    self.enter_as_copy(*of, Zone::Battlefield, false, None, Duration::Indefinite);
-                vec![self.copy_with_counter(&copy, *of, counter, *if_copied)]
+                vec![self.copy_entering_with_counters(rewrite)]
             }
             (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {

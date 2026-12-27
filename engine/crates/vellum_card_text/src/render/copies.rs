@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
 use super::zone_moves::put_there;
+use crate::Rewrite;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
 use crate::effect::{Amount, Arrival, CopyChange, CopyException, Objects, Players};
@@ -576,14 +577,38 @@ impl Ctx {
     }
 
     /// "[Copy], except it enters with a shield counter on it if you control that creature"
-    /// ([`crate::Rewrite::EnterAsCopyWithCounter`]).
-    pub(super) fn copy_with_counter(
+    /// ([`crate::Rewrite::EnterAsCopyWithCounter`]), or "except it enters with X additional +1/+1
+    /// counters on it" ([`crate::Rewrite::EnterAsCopyWithCounters`]). Empty for any other rewrite.
+    pub(super) fn copy_entering_with_counters(&mut self, rewrite: Rewrite) -> String {
+        if let Rewrite::EnterAsCopyWithCounter {
+            of,
+            counter,
+            if_copied,
+        } = rewrite
+        {
+            self.copy_with_counter(*of, counter, *if_copied)
+        } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {
+            let copy = self.plain_copy(*of);
+            let name = format!("additional {} counter", kind.name());
+            let counters = self.count_of(*count, &name, &format!("{name}s"));
+            format!("{copy}, except it enters with {counters} on it")
+        } else {
+            String::new()
+        }
+    }
+
+    /// A copy of a permanent with no exception of the face.
+    fn plain_copy(&mut self, of: Filter) -> String {
+        self.enter_as_copy(of, Zone::Battlefield, false, None, Duration::Indefinite)
+    }
+
+    fn copy_with_counter(
         &mut self,
-        copy: &str,
         of: Filter,
         counter: crate::CounterKind,
         if_copied: Filter,
     ) -> String {
+        let copy = self.plain_copy(of);
         let kind = Kind::Permanent;
         let that = format!("that {}", self.noun(of, kind).singular(kind));
         let holds = if if_copied == Filter::Whose(&Players::You) {

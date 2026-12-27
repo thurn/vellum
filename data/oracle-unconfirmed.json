@@ -2284,5 +2284,26 @@
       "target of a spell trigger at this point; they'll wait to be put on the ",
       "stack until the spell has finished being cast.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Altered Ego",
+    "scenario": [
+      "Altered Ego copying a copier gives the next creature an X of 0"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge puts Altered Ego's two counters on the creature copied by the ",
+      "second copy effect, which CR 707.9e says loses the first copy's ",
+      "additional effect."
+    ],
+    "cr": [
+      "CR 707.9e (https://yawgatog.com/resources/magic-rules/#R7079e): \"Some ",
+      "replacement effects that generate copy effects include an exception ",
+      "that's an additional effect rather than a modification of the affected ",
+      "object's characteristics. If another copy effect is applied to that ",
+      "object after applying the copy effect with that exception, the ",
+      "exception's effect doesn't happen.\""
+    ]
   }
 ]

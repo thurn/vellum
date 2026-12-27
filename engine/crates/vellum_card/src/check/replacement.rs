@@ -191,6 +191,10 @@ impl Scope<'_> {
                 | Rewrite::AsCounters(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
+                | Rewrite::EnterAsCopyWithCounters {
+                    count: Amount::X | Amount::Fixed(1..),
+                    ..
+                }
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
@@ -280,7 +284,9 @@ impl Scope<'_> {
                         },
                     ),
                 ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
-                Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
+                Rewrite::EntersWithCounters(..) | Rewrite::EnterAsCopyWithCounters { .. } => {
+                    Err(Malformed::EntersWith)
+                }
                 // Madness's discard works in the hand, and only with a madness cost to cast for.
                 Rewrite::Madness => self.madness(),
             },

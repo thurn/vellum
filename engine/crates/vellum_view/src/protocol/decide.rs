@@ -719,8 +719,9 @@ fn entering_copy_what<L: Layout>(
 ) -> Option<String> {
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     face.abilities.iter().find_map(|ability| {
-        if let Rewrite::EnterAsCopy { of, .. } | Rewrite::EnterAsCopyWithCounter { of, .. } =
-            ability.replacement()?.rewrite
+        if let Rewrite::EnterAsCopy { of, .. }
+        | Rewrite::EnterAsCopyWithCounter { of, .. }
+        | Rewrite::EnterAsCopyWithCounters { of, .. } = ability.replacement()?.rewrite
         {
             Some(render_card_filter(*of, &Words::NONE))
         } else {

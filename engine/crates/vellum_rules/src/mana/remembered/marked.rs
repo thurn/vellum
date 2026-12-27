@@ -341,7 +341,9 @@ fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
         if ability.replacement().is_some_and(|r| {
             matches!(
                 r.rewrite,
-                Rewrite::EnterAsCopy { .. } | Rewrite::EnterAsCopyWithCounter { .. }
+                Rewrite::EnterAsCopy { .. }
+                    | Rewrite::EnterAsCopyWithCounter { .. }
+                    | Rewrite::EnterAsCopyWithCounters { .. }
             )
         }) {
             return !ASKED_ABOUT;

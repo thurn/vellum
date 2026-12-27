@@ -31,7 +31,9 @@ impl Ability {
         self.replacement().is_some_and(|replacement| {
             matches!(
                 replacement.rewrite,
-                Rewrite::EnterAsCopy { .. } | Rewrite::EnterAsCopyWithCounter { .. }
+                Rewrite::EnterAsCopy { .. }
+                    | Rewrite::EnterAsCopyWithCounter { .. }
+                    | Rewrite::EnterAsCopyWithCounters { .. }
             )
         })
     }

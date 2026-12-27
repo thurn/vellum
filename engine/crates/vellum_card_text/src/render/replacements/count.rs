@@ -97,6 +97,7 @@ impl Count {
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
