@@ -29,8 +29,8 @@ pub mod scenarios {
                 .actions(&[
                     ME.casts(Card::SkizzikSurger),
                     Resolve,
-        ME.passes(),
-        ME.done_attacking(),
+                    ME.passes(),
+                    ME.done_attacking(),
                     advance_to(3, TurnStep::Upkeep),
                     ME.passes(),
                     ME.picks_up_to(Card::Mountain),
