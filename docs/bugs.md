@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Populating an X/X token created a 0/0 that died at once, because
+  `keyword/populate.rs` created the copy without the X that the original
+  remembers. An X/X token's size is a copiable value (CR 707.2). Populate now
+  creates its copy with `tokens::create_copy_of`, which takes all that a copy
+  remembers of the original (`memos::Inherited`). Guard: "populate copies the
+  size of a sized token" in
+  `engine/crates/vellum_rules_tests/tests/all/token_creator.rs`. The copy paths
+  now carry one `Inherited` value in place of a bare X, so a new thing that a
+  copy must remember is a field there and reaches all of them.
+
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the
   card's color can change a power, and the engine then read the next player's
@@ -82,6 +92,7 @@ was not found and fixed in the same session. Newest first.
   it. Guard: "a green creature's ability still helps Gaea's Revenge once the
   creature died" in `engine/crates/vellum_cards/src/library/source_colors.rs`.
   No lint covers a new rule change that reads the source of an ability.
+
 - Altered Ego cast with X=2 could copy Quicksilver Gargantuan, then use the
   Gargantuan's own copy ability on Endless One, and the Endless One entered with
   2 counters of its own. An `{X}` of a copied creature is 0. Only the first copy

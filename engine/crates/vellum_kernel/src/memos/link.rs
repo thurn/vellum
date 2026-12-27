@@ -276,6 +276,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFor(link)
             | Memo::EncodedOn(link)
             | Memo::PutOntoBattlefieldWith(link)
+            | Memo::CreatedBy(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
             | Memo::ExiledFromPileOf(link)

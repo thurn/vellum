@@ -223,6 +223,7 @@ impl Scope<'_> {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair

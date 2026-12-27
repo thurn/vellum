@@ -7,6 +7,7 @@
 use vellum_card::{Filter, Objects, Prompt, Purpose};
 use vellum_kernel::Attachment;
 use vellum_kernel::event::OwnEntry;
+use vellum_kernel::memos::Inherited;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -109,7 +110,7 @@ pub(super) fn several<L: Layout>(
         own.push(OwnEntry {
             token: card,
             face: each.face,
-            x: each.x,
+            inherited: Inherited::x(each.x),
             attach: each.attach,
         });
     }

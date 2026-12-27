@@ -298,6 +298,7 @@ impl Moved {
             | Objects::LastOfThose
             | Objects::LookedAt
             | Objects::Granter
+            | Objects::Creator
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
@@ -356,6 +357,7 @@ impl Moved {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
@@ -448,6 +450,7 @@ impl super::Scope<'_> {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair

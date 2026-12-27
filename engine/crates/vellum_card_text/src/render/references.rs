@@ -135,8 +135,8 @@ impl Ctx {
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
             Objects::TriggeringSpellTarget => self.spell_target(),
             Objects::ThisIn(_) => "this card".to_owned(),
-            // The granting card names itself (see CR 201.5a).
-            Objects::Granter => self.name.clone(),
+            // The granting card names itself, as one creating a token does (see CR 201.5a).
+            Objects::Granter | Objects::Creator => self.name.clone(),
             Objects::ExiledWithThis if self.searches_into_exile() || self.costs_exiled_card() => {
                 "the exiled card".to_owned()
             }
@@ -327,6 +327,7 @@ impl Ctx {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
@@ -429,6 +430,7 @@ impl Ctx {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::Paid(_)

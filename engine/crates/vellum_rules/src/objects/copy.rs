@@ -247,6 +247,7 @@ fn departed_original<L: Layout>(
         | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
+        | Objects::Creator
         | Objects::ExiledWithThis
         | Objects::ChosenPermanent
         | Objects::Pair

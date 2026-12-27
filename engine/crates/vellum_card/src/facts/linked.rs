@@ -1,4 +1,4 @@
-//! Whether a face's abilities refer to the cards "exiled with" its object.
+//! Whether a face's abilities refer to the cards "exiled with" its object, or to what created it.
 
 use std::cell::Cell;
 
@@ -21,6 +21,14 @@ impl CardDef {
             .any(|modification| {
                 matches!(modification, Modification::Lend(lent) if matches!(lent.from, LentFrom::ExiledWithThis(_)))
             })
+    }
+}
+
+impl CardDef {
+    /// Whether an ability of a token of this definition names the permanent that created it
+    /// ([`Objects::Creator`]), so the token remembers that permanent.
+    pub fn names_creator(&self) -> bool {
+        self.faces.iter().any(Face::names_creator)
     }
 }
 
@@ -66,6 +74,20 @@ impl Face {
             });
         }
         reads.get()
+    }
+
+    /// Whether an ability of this face names the permanent that created the token
+    /// ([`Objects::Creator`]).
+    pub fn names_creator(&self) -> bool {
+        let names = Cell::new(false);
+        for ability in self.abilities {
+            ability.walk(&mut |node| {
+                if matches!(node, Node::Objects(Objects::Creator)) {
+                    names.set(true);
+                }
+            });
+        }
+        names.get()
     }
 
     /// Whether the permanent this face's spell becomes has the keywords of the creature cards

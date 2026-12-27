@@ -63,12 +63,14 @@ use start_copy::start_copy;
 use state_based::MoveReasons;
 pub use state_based::move_state_based;
 pub(crate) use state_based::move_with_exile;
+mod linked;
 mod moved_triggers;
 mod returning;
 use moved_triggers::zone_change;
 pub(crate) use returning::{return_may_ask, return_waiting};
 
 pub use entry_counters::CountersIf;
+pub use linked::EntryLink;
 
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
 /// replacement effects of §8.2 apply.
@@ -122,10 +124,8 @@ pub struct Entry<L: Layout = Small> {
     /// The keywords of the creature cards its spell's delve exiled, which the permanent remembers
     /// ([`Memo::DelvedKeywords`]) before the layers first apply to it.
     pub delved: Keywords,
-    /// The permanent this card was as craft exiled it, whose exiled cards are then exiled with
-    /// this permanent (see CR 702.167c) before anything reads them. For a token, the permanent
-    /// whose cost exiled the cards it takes abilities from, which it shares them with.
-    pub crafted: Option<vellum_kernel::memos::Link<L>>,
+    /// The object an ability of this permanent is linked to.
+    pub link: EntryLink<L>,
     /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
     /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
     /// permanent whose spell returned none, or that was not cast.
@@ -240,7 +240,9 @@ pub(crate) fn arrive<L: Layout>(
     if !entry.delved.is_empty() {
         s.remember_delved(slot, entry.delved)?;
     }
-    if let Some(from) = entry.crafted {
+    if let EntryLink::Creator(creator) = entry.link {
+        s.remember(slot, Memo::CreatedBy(creator))?;
+    } else if let EntryLink::Exiled(from) = entry.link {
         if s.object(slot).is_token() {
             s.share_exiled(from, s.object_ref(slot))?;
         } else {

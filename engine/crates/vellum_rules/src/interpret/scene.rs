@@ -77,8 +77,8 @@ pub(crate) struct Known<L: Layout> {
     /// The mana spent to cast it, as last known (see CR 608.2h).
     pub(crate) mana_spent: u32,
     pub(crate) counters: CountersHeld<L>,
-    /// The X it remembers: an X/X token's size, which a copy of it made after it left has.
-    pub(crate) x: L::Count,
+    /// What it remembers that a copy of it made after it left has.
+    pub(crate) inherited: vellum_kernel::memos::Inherited<L>,
 }
 
 impl<L: Layout> Known<L> {
@@ -348,51 +348,10 @@ impl<L: Layout> Scene<'_, L> {
     /// One an instruction set out to move and could not, as when what would have exiled it
     /// had left first (see CR 610.3b), is still what [`Scene::objects`] names, and is not here.
     pub(crate) fn moved(&self, objects: Objects) -> impl Iterator<Item = &Known<L>> + '_ {
-        let spec = match objects {
-            Objects::Target(spec) => Some(spec),
-            Objects::This
-            | Objects::AttachedTo
-            | Objects::Those
-            | Objects::Each
-            | Objects::LastOfThose
-            | Objects::LookedAt
-            | Objects::Sacrificed
-            | Objects::DestroyedBySpell
-            | Objects::CounteredSources
-            | Objects::Tapped
-            | Objects::Milled
-            | Objects::Discarded
-            | Objects::DiscardedBy(_)
-            | Objects::ExiledThisWay
-            | Objects::PutIntoGraveyardThisWay
-            | Objects::TriggeredOn
-            | Objects::TriggeredOnIn(_)
-            | Objects::TriggeringSpellTarget
-            | Objects::ThisIn(_)
-            | Objects::Granter
-            | Objects::Carried
-            | Objects::CarriedYouControl
-            | Objects::ExiledWithThis
-            | Objects::ChosenPermanent
-            | Objects::Pair
-            | Objects::And(..)
-            | Objects::LibraryTop { .. }
-            | Objects::LibraryBottom { .. }
-            | Objects::Matching(..)
-            | Objects::ExceptThose(_)
-            | Objects::BlockedEarlierBy(_)
-            | Objects::ExceptThoseOf(..)
-            | Objects::PutOntoBattlefieldWithThis
-            | Objects::Convoked
-            | Objects::WasAttachedToThis(_)
-            | Objects::RevealedBy(_)
-            | Objects::DrawnThisTurn(_)
-            | Objects::All { .. }
-            | Objects::InZoneOf { .. }
-            | Objects::CardsIn { .. }
-            | Objects::Everywhere(_)
-            | Objects::Paid(_)
-            | Objects::Other(_) => None,
+        let spec = if let Objects::Target(spec) = objects {
+            Some(spec)
+        } else {
+            None
         };
         let moved = spec
             .into_iter()
@@ -626,6 +585,9 @@ impl<L: Layout> Scene<'_, L> {
                 .map_or(Bitboard::EMPTY, |paid| {
                     Bitboard::single(paid.reference().slot)
                 }),
+            // Of a token, what created it, while that is on the battlefield (see CR 201.5a).
+            Objects::Creator => (self.source().and_then(|token| s.created_by(token.slot)))
+                .map_or(Bitboard::EMPTY, Bitboard::single),
             // "The cards in your library": a zone each player has one of holds its owner's
             // cards, which is the whole of what the filter asks.
             Objects::All {
@@ -746,7 +708,7 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),
-            x: self.s.x_of(slot),
+            inherited: self.s.inherited(slot),
         }
     }
 

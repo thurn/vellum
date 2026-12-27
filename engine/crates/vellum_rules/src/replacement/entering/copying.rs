@@ -6,6 +6,7 @@ use vellum_card::prompt::Purpose;
 use vellum_card::{Amount, CopyChange, CounterKind, Filter, Prompt, Types};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::LinkedCopy;
+use vellum_kernel::memos::Inherited;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer};
@@ -56,13 +57,12 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         let copied =
             (taken.map(|(values, _)| values)).filter(|_| !proposal.entry.face.is_face_down());
         if named
-            && let Some((values, x)) =
+            && let Some((values, kept)) =
                 named_copies::next(s, t, sink, proposal, copied, &mut applied)?
         {
             (listing, asked) = (proposal.slot, false);
-            if !vellum_kernel::Number::is_zero(x) || values.starts_with_loyalty_x(t) {
-                proposal.entry.x = x;
-            }
+            let replaces_x = values.starts_with_loyalty_x(t);
+            proposal.entry = proposal.entry.copying(kept, replaces_x);
             taken = Some((values, Duration::Indefinite));
             continue;
         }
@@ -78,12 +78,8 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         listing = chosen.copied;
         // A starting loyalty is the copied permanent's even when it is 0. So is the X of a copy
         // that enters with counters for the X cast: the copied permanent's abilities see 0.
-        if chosen.replaces_x
-            || !vellum_kernel::Number::is_zero(chosen.x)
-            || chosen.values.0.starts_with_loyalty_x(t)
-        {
-            proposal.entry.x = chosen.x;
-        }
+        let replaces_x = chosen.replaces_x || chosen.values.0.starts_with_loyalty_x(t);
+        proposal.entry = proposal.entry.copying(chosen.kept, replaces_x);
         // "Enter tapped as a copy": tapped only if it copies something.
         proposal.entry.tapped |= chosen.tapped;
         // It enters with the counters, so what replaces the counters a permanent enters with,
@@ -141,10 +137,7 @@ fn copy_again<L: Layout>(
         ability: chosen.ability,
         before,
     };
-    let mut entry = proposal.entry;
-    if chosen.replaces_x || !vellum_kernel::Number::is_zero(chosen.x) {
-        entry.x = chosen.x;
-    }
+    let entry = proposal.entry.copying(chosen.kept, chosen.replaces_x);
     // A face-down object is no copy (see CR 708.10).
     if entry.face.is_face_down() {
         return Ok(chosen);
@@ -285,8 +278,8 @@ pub(crate) fn shown_with_face<L: Layout>(
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
-/// new copiable values." Beside them, the chosen permanent's X if they are an X/X token's
-/// ([`sized_x`](crate::zones::tokens::sized_x)), and otherwise 0.
+/// new copiable values." Beside them, what a copy of the chosen permanent remembers
+/// ([`inherited`](crate::zones::tokens::inherited)).
 ///
 /// The choice comes before the other replacements of entering ([CR 616.1c]): "If any of the
 /// replacement and/or prevention effects would cause an object to become a copy of another
@@ -331,7 +324,7 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     };
     crate::coverage::hit(offer.ability);
-    let (values, x, if_creature, types) = offer.values_of(s, t, slot, entry, copied)?;
+    let (values, kept, if_creature, types) = offer.values_of(s, t, slot, entry, copied)?;
     // A choice made again, as when the move paused to ask, takes the earlier one's place.
     if applied.is_none() {
         sink.linked.retain(|linked| linked.copier != slot);
@@ -349,7 +342,7 @@ fn copy_to_enter<L: Layout>(
     }
     Ok(Some(ChosenCopy {
         values: (values, crate::continuous::lasting(offer.duration, d.player)),
-        x,
+        kept,
         copied,
         ability: offer.ability,
         tapped: offer.tapped,
@@ -583,7 +576,7 @@ impl<L: Layout> Offer<L> {
             .recorded(t)
             .with_flipped_status(t, false)
             .as_entering(t);
-        let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
+        let kept = crate::zones::tokens::inherited(t, copy, s.inherited(copied));
         let mut counters = None;
         // "Except if this creature was embalmed": asked of the object's own values, not of
         // those it takes from a copy.
@@ -603,13 +596,10 @@ impl<L: Layout> Offer<L> {
                 .iter()
                 .find(|change| matches!(change, CopyChange::IfCreature { .. }))
             {
-                let mut entry = Entry {
+                let entry = Entry {
                     controller: Some(entering_player(s, slot, entry.controller)),
-                    ..entry
+                    ..entry.copying(kept, false)
                 };
-                if !vellum_kernel::Number::is_zero(x) {
-                    entry.x = x;
-                }
                 let would_be = layers::entering::as_it_would_exist(s, t, slot, entry, Some(copy))?;
                 if would_be.types.intersects(Types::CREATURE) {
                     copy = copy.with_addition(Addition::listed(t, card, face, then))?;
@@ -619,27 +609,19 @@ impl<L: Layout> Offer<L> {
         }
         let mut types = Types::NONE;
         if !self.type_counters.is_empty() {
-            let mut entry = Entry {
+            let entry = Entry {
                 controller: Some(entering_player(s, slot, entry.controller)),
-                ..entry
+                ..entry.copying(kept, false)
             };
-            if !vellum_kernel::Number::is_zero(x) {
-                entry.x = x;
-            }
             types = layers::entering::as_it_would_exist(s, t, slot, entry, Some(copy))?.types;
         }
-        Ok((copy, x, counters, types))
+        Ok((copy, kept, counters, types))
     }
 }
 
-/// What [`Offer::values_of`] finds: the copiable values, their X, and the counters a creature
+/// What [`Offer::values_of`] finds: the copiable values, what a copy remembers with them, and the counters a creature
 /// enters with.
-type Copied<L> = (
-    Copiable<L>,
-    <L as Layout>::Count,
-    Option<(CounterKind, u8)>,
-    Types,
-);
+type Copied<L> = (Copiable<L>, Inherited<L>, Option<(CounterKind, u8)>, Types);
 
 /// The objects of `zone`, the battlefield or every graveyard, that the filter `of` lets the
 /// object in `slot` enter as a copy of, read for `player`, who chooses: never itself.
@@ -674,8 +656,8 @@ fn copyable<L: Layout>(
 struct ChosenCopy<L: Layout> {
     /// The copiable values it enters with, and how long it has them.
     values: Taken<L>,
-    /// The X it takes with them.
-    x: L::Count,
+    /// What it remembers with them.
+    kept: Inherited<L>,
     /// The object it copies.
     copied: L::Slot,
     /// The ability that had it enter as a copy.
@@ -685,7 +667,7 @@ struct ChosenCopy<L: Layout> {
     /// The counters it enters with and how many, as an exception to the copy
     /// ([`Offer::counter_with`], [`CopyChange::IfCreature`], [`Offer::counted_with`]).
     counters: Option<(CounterKind, L::Count)>,
-    /// Whether [`ChosenCopy::x`] is the entry's X even when it is 0.
+    /// Whether the X in [`ChosenCopy::kept`] is the entry's X even when it is 0.
     replaces_x: bool,
     /// [`Offer::type_counters`], with the types the copy would have.
     type_counters: (&'static [(CounterKind, Types)], Types),

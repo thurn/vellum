@@ -147,6 +147,9 @@ pub enum Malformed {
     /// [`Objects::Granter`] in an ability that is not activated, or beside what its cost took
     /// ([`Objects::Paid`]): the engine keeps one object as an ability is activated.
     Granter,
+    /// [`Objects::Creator`] in an ability that is not a static one: only a token's
+    /// characteristic-defining ability names what created the token.
+    Creator,
     /// Targets compared with each other in a way the rules do not read:
     /// [`crate::TargetSpec::sharing`] of anything but [`crate::Quality::CreatureType`] of a
     /// fixed number of permanents, or [`crate::TargetSpec::total_at_most`] of a fixed number

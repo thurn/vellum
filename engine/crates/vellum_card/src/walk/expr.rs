@@ -183,6 +183,7 @@ impl Objects {
             | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
+            | Objects::Creator
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis

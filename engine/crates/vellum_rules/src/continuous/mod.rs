@@ -10,6 +10,7 @@ use vellum_card::{
     Amount, ExceptIx, Governed, MODIFY_PARTS, Modification, Objects, PermanentRule, RuleChange,
     Types,
 };
+use vellum_kernel::memos::Inherited;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
@@ -642,7 +643,7 @@ pub fn change_rule_about<L: Layout>(
 /// except ..." (see [CR 707.2]): "When copying an object, the copy acquires the copiable values of
 /// the original object’s characteristics ... Other effects (including type-changing and
 /// text-changing effects), status, counters, and stickers are not copied." A copy of an X/X
-/// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)).
+/// token takes the token's X, which sizes it ([`inherited`](crate::zones::tokens::inherited)).
 /// What it copies is the first permanent `of` names, or a target an instruction before moved, as
 /// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
 /// become copies of it" does, or a card in exile or in a graveyard: a target, as "target creature
@@ -666,14 +667,15 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let mut originals = run.permanents(of);
-    // An X/X token's size is one of its copiable values, so a copy of it has its X.
-    let of_object = |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.x_of(slot));
-    let (mut values, x) = if let Some(original) = run.state().next_permanent(&mut originals) {
+    // A copy of an X/X token, or of one that names its creator, remembers the same.
+    let of_object =
+        |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.inherited(slot));
+    let (mut values, own) = if let Some(original) = run.state().next_permanent(&mut originals) {
         of_object(run.state(), original.slot())
     } else {
         let scene = run.scene();
-        let moved =
-            (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.x)));
+        let moved = (scene.moved(of))
+            .find_map(|known| known.copiable.map(|values| (values, known.inherited)));
         if let Some(moved) = moved {
             moved
         } else if matches!(
@@ -698,7 +700,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
                 return Ok(Outcome::NOTHING);
             };
             // The spell's X is no copiable value of a permanent, whose X is 0 (see CR 107.3m).
-            (values, vellum_kernel::Number::ZERO)
+            (values, Inherited::NOTHING)
         } else {
             return Ok(Outcome::NOTHING);
         }
@@ -718,7 +720,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     } else {
         None
     };
-    let x = crate::zones::tokens::sized_x(run.game().table, values, x);
+    let kept = crate::zones::tokens::inherited(run.game().table, values, own);
     let entry = &run.resolution().entry;
     let source = entry.card();
     if let Some(ix) = except {
@@ -743,9 +745,7 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             game.state
                 .become_copy(game.table, source, copy, values, duration)?;
         }
-        if !vellum_kernel::Number::is_zero(x) {
-            game.state.take_x(copy.slot(), x)?;
-        }
+        game.state.inherit(copy.slot(), kept)?;
         became.insert(copy.slot());
     }
     let game = run.game();

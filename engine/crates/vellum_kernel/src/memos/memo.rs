@@ -576,6 +576,12 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 702.99b]: https://yawgatog.com/resources/magic-rules/#R70299b
     /// [CR 702.99c]: https://yawgatog.com/resources/magic-rules/#R70299c
     EncodedOn(Link<L>),
+    /// The token was created by an ability of the object the link names, or is a copy of a token
+    /// that was, and an ability of the token refers to that object by name
+    /// ([`vellum_card::Objects::Creator`], [`State::created_by`]). It names one object ([`Link`]),
+    /// so a new object in the same slot (see CR 400.7) is never taken for the creator. Written
+    /// only for a permanent whose face has such an ability.
+    CreatedBy(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -597,9 +603,10 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedLife(_)
             | Memo::NotedType(_) => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) | Memo::FaceUnderCopy(_) => Kinds::REALLY,
-            Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
-                Kinds::PUT_WITH
-            }
+            Memo::PutOntoBattlefieldWith(_)
+            | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
+            | Memo::CreatedBy(_) => Kinds::PUT_WITH,
             Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
@@ -693,6 +700,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NotedType(_)
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
+            | Memo::CreatedBy(_)
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
             | Memo::ControlledBy(_)

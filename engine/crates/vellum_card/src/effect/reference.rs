@@ -36,6 +36,12 @@ pub enum Objects {
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer
     /// in that zone ... the effect uses the object's last known information."
     AttachedTo,
+    /// The permanent whose ability created this token, named in the token's own
+    /// characteristic-defining ability ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)):
+    /// "The ability granted to the token only looks at the Gutter Grime that created the token".
+    /// A copy of the token names the same permanent. Nothing once that permanent has left the
+    /// battlefield (see CR 400.7), or for a token that no permanent created.
+    Creator,
     /// What the instruction before acted on: "it", "them", "that card", "those tokens" (the
     /// [module](crate::effect) says which instruction that is).
     Those,
@@ -376,6 +382,7 @@ impl Objects {
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
+            | Objects::Creator
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
@@ -670,6 +677,7 @@ impl Objects {
             Objects::And(one, other) => one.needs_a_resolution() || other.needs_a_resolution(),
             Objects::This
             | Objects::AttachedTo
+            | Objects::Creator
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair

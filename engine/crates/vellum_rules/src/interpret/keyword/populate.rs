@@ -3,7 +3,6 @@
 //! [CR 701.36]: https://yawgatog.com/resources/magic-rules/#R70136
 
 use vellum_card::{Players, Prompt, Purpose, Types};
-use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -11,7 +10,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::zones::tokens::{self, TokenEntry};
+use crate::zones::tokens;
 
 /// [`KeywordEffect::Populate`](vellum_card::KeywordEffect::Populate) ([CR 701.36a]): "To
 /// populate means to choose a creature token you control and create a token that's a copy of
@@ -42,11 +41,7 @@ pub(super) fn instruction<L: Layout>(
                 choices::pick(game, resolution, player, candidates, prompt)?
             }
         };
-        let what = game
-            .state
-            .copiable(slot)
-            .with_flipped_status(game.table, false);
-        created |= tokens::create(game, player, what, L::Count::ONE, TokenEntry::default())?;
+        created |= tokens::create_copy_of(game, player, slot)?;
     }
     Ok(Outcome::acted_on(run.state(), created))
 }

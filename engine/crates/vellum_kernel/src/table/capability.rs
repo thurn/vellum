@@ -639,4 +639,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::EntersCounting`]), which are counted again as the ability is
     /// put on the stack.
     CountsCountersEntered = 285,
+    /// An ability of a token names the permanent that created the token
+    /// ([`vellum_card::Objects::Creator`]), so creating one records that permanent
+    /// ([`crate::Memo::CreatedBy`]).
+    NamesCreator = 286,
 }

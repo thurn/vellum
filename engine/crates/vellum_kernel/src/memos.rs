@@ -41,6 +41,7 @@ mod attacks;
 mod blocks;
 mod combat;
 mod control;
+mod created;
 mod delved;
 mod designation;
 mod doors;
@@ -62,6 +63,7 @@ mod spell;
 mod variant;
 
 pub use chosen::chosen_color;
+pub use created::Inherited;
 pub use graveyard_cast::AbilityKey;
 use kinds::Kinds;
 pub use link::{Link, LinkKind};

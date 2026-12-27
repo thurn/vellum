@@ -27,8 +27,8 @@ pub struct OwnEntry<L: Layout = Small> {
     pub token: L::Slot,
     /// The face up, for a token copy that of what it copies (see CR 707.8a).
     pub face: FaceIx,
-    /// The X of an X/X token it copies.
-    pub x: L::Count,
+    /// The X of an X/X token it copies, and the creator of a token that names it.
+    pub inherited: crate::memos::Inherited<L>,
     /// What it enters attached to.
     pub attach: Option<Attachment<L::Slot>>,
 }
