@@ -606,8 +606,8 @@ def test_scenario_dump_follows_the_program_across_staging_trees(
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
     named = {path: name for name, path in CARD_FILES.items()}
     monkeypatch.setattr(card_scenarios, "card_names", lambda: named)
-    calls = tmp_path / "calls"
-    verdict = json.dumps(
+    calls: Path = tmp_path / "calls"
+    verdict: str = json.dumps(
         {
             "card": card_scenarios.NAMES,
             "outcome": "pass",
