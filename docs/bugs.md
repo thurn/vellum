@@ -6,11 +6,11 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Plow Under put two lands on top of the same library in a fixed order.
-  Its definition used the single-card placement, which never asks the owner
-  to arrange the cards. It now uses the placement that asks each owner to
-  order their own lands under CR 401.4. The card's scenario checks that the
-  opponent chooses which land goes on top.
+- Plow Under put two lands on top of the same library in a fixed order. Its
+  definition used the single-card placement, which never asks the owner to
+  arrange the cards. It now uses the placement that asks each owner to order
+  their own lands under CR 401.4. The card's scenario checks that the opponent
+  chooses which land goes on top.
 
 - While Vampire Nocturnus was being written, a debug build stopped as a player's
   top card was revealed. The reveal marks the layer results stale, because the
@@ -88,6 +88,7 @@ was not found and fixed in the same session. Newest first.
   it. Guard: "a green creature's ability still helps Gaea's Revenge once the
   creature died" in `engine/crates/vellum_cards/src/library/source_colors.rs`.
   No lint covers a new rule change that reads the source of an ability.
+
 - Altered Ego cast with X=2 could copy Quicksilver Gargantuan, then use the
   Gargantuan's own copy ability on Endless One, and the Endless One entered with
   2 counters of its own. An `{X}` of a copied creature is 0. Only the first copy
