@@ -29,24 +29,27 @@ pub mod scenarios {
 
     const MEMORIES: &str = Card::AgonizingMemories;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Agonizing Memories lets its caster order two cards on the other library",
-    )
-    .battlefield(P0, &[Card::Swamp; 4])
-    .hand(P0, &[MEMORIES])
-    .hand(P1, &[Prop::Sorcery, Prop::Artifact, Prop::Vanilla])
-    .actions(&[
-        ME.casts(MEMORIES),
-        ME.targets_player(THEM),
-        Resolve,
-        ME.picks(Prop::Sorcery),
-        ME.picks(Prop::Artifact),
-        ME.picks(Prop::Artifact),
-        // Nobody has anything left to do, so the game runs on to the other player's draw,
-        // which is the card the caster put on top.
-        THEM.has(Zone::Hand, Prop::Artifact, 1),
-        THEM.has(Zone::Hand, Prop::Vanilla, 1),
-        THEM.has_cards(Zone::Hand, 2),
-        THEM.library_top(&[Prop::Sorcery]),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Agonizing Memories lets its caster order two cards on the other library",
+            )
+            .battlefield(P0, &[Card::Swamp; 4])
+            .hand(P0, &[MEMORIES])
+            .hand(P1, &[Prop::Sorcery, Prop::Artifact, Prop::Vanilla])
+            .actions(&[
+                ME.casts(MEMORIES),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.picks(Prop::Sorcery),
+                ME.picks(Prop::Artifact),
+                ME.picks(Prop::Artifact),
+                // Nobody has anything left to do, so the game runs on to the other player's draw,
+                // which is the card the caster put on top.
+                THEM.has(Zone::Hand, Prop::Artifact, 1),
+                THEM.has(Zone::Hand, Prop::Vanilla, 1),
+                THEM.has_cards(Zone::Hand, 2),
+                THEM.library_top(&[Prop::Sorcery]),
+            ]),
+        ];
 }
