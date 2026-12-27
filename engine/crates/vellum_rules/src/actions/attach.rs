@@ -2,9 +2,7 @@
 //!
 //! Implements: CR 301.5c, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
 
-use vellum_card::{
-    AbilityKind, ObjectAbility, Objects, Prompt, Purpose, TargetKind, TargetSpec,
-};
+use vellum_card::{AbilityKind, ObjectAbility, Objects, Prompt, Purpose, TargetKind, TargetSpec};
 use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::{Permanent, Permanents};
