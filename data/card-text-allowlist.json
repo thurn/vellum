@@ -10046,5 +10046,14 @@
       "player"
     ],
     "extra": []
+  },
+  "Oblivion Sower": {
+    "reason": "wording",
+    "note": "The renderer spells the optional selection as choosing any number of land cards they own in all exiles and returning them to the battlefield under your control, which means the same as may put any number of land cards that player owns from exile onto the battlefield under your control.",
+    "missing": [
+      "may",
+      "player"
+    ],
+    "extra": []
   }
 }

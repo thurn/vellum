@@ -9534,5 +9534,29 @@
     "card": "Titan's Presence",
     "scenario": "Titan's Presence uses the power of a revealed card that was then discarded",
     "gap": "The script finds no ability to cast Lightning Axe, with its discard-or-pay cost, while Titan's Presence is on the stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Crumble to Dust",
+    "scenario": "Crumble to Dust may leave copies in those zones",
+    "gap": "The Forge harness advances to turn 2 MAIN1 before checking the hand and library counts, so player 1 draws the remaining copy from their library. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oblivion Sower",
+    "scenario": "Oblivion Sower exiles four and puts opponent's exiled lands onto battlefield",
+    "gap": "XMage asks a chooseUse(\"Put lands into play?\") confirmation before the ChooseUpTo card pick, which the XMage script does not answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oblivion Sower",
+    "scenario": "Oblivion Sower may leave all exiled lands in exile",
+    "gap": "XMage asks a chooseUse(\"Put lands into play?\") confirmation before the ChooseUpTo card pick, which the XMage script does not answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oblivion Sower",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks a chooseUse(\"Put lands into play?\") confirmation before the ChooseUpTo card pick, which the XMage script does not answer. Forge plays the scenario."
   }
 ]

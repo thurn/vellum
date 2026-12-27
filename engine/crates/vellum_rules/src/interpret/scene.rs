@@ -757,11 +757,11 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     pub(crate) fn passing(&self, objects: Bitboard<L::Slot>, filter: Filter) -> Bitboard<L::Slot> {
-        // A filter that compares names with another object needs that object, which only the
-        // resolution knows (`vellum_kernel`'s `Capability::SameName`).
-        // So does "defending player controls", of the player this ability recorded.
+        // Filters needing resolution state (`SameName`: names, defending/target player).
         if self.t.can(crate::table::Capability::SameName)
-            && (filter.compares_names() || filter.reads_defending_player())
+            && (filter.compares_names()
+                || filter.reads_defending_player()
+                || filter.reads_target_player())
         {
             return self.passing_by_name(objects, filter);
         }

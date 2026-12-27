@@ -690,7 +690,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                         | Players::DefendingPlayer
                         // The card's own checks let only a resolving instruction's set say it.
                         | Players::DealtCombatDamageByThisThisTurn
-                );
+                )
+                || matches!(filter, Filter::Owned(Players::Target(_)));
         }
     });
     read && (that_player == 0 || that_player == that_player_in_targets(def))

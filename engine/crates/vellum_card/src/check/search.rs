@@ -30,7 +30,7 @@ impl Scope<'_> {
     /// One term of a search's filter.
     const fn found(self, filter: &Filter) -> Checked {
         if let Filter::Stat {
-            cmp: Comparison::Equal,
+            cmp: Comparison::Equal | Comparison::AtMost,
             value: StatValue::Amount(amount),
             ..
         } = filter

@@ -762,6 +762,17 @@ impl Filter {
         )
     }
 
+    /// Whether it asks which players are owned by a targeted player ([`Players::Target`]).
+    pub fn reads_target_player(&self) -> bool {
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            return filters.iter().any(Filter::reads_target_player);
+        }
+        if let Filter::Not(filter) = self {
+            return filter.reads_target_player();
+        }
+        matches!(self, Filter::Owned(Players::Target(_)))
+    }
+
     /// Whether it asks for the objects of the player a triggered ability carries, "defending
     /// player" ([`Players::DefendingPlayer`]) or "that player" ([`Players::ThatPlayer`]), as a
     /// target of that ability may: the reader passes the player, plus one, as X.

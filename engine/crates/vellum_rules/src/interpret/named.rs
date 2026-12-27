@@ -236,8 +236,10 @@ impl<L: Layout> Scene<'_, L> {
             Filter::Whose(
                 &players @ (Players::DealtCombatDamageByThisThisTurn | Players::DefendingPlayer),
             ) => self.players(players).contains(self.s.controller(slot)),
-            Filter::Owned(&players @ Players::DefendingPlayer) => (self.s.object(slot).owner())
-                .is_some_and(|owner| self.players(players).contains(owner)),
+            Filter::Owned(&players @ (Players::DefendingPlayer | Players::Target(_))) => {
+                (self.s.object(slot).owner())
+                    .is_some_and(|owner| self.players(players).contains(owner))
+            }
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             Filter::Stat {
                 value: StatValue::Amount(amount),
