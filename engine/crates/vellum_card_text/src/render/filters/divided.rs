@@ -192,6 +192,20 @@ impl Ctx {
         vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
     }
 
+    /// "Move all counters from target creature onto another target creature".
+    pub(in crate::render) fn move_all_counters(
+        &mut self,
+        from: crate::Objects,
+        to: crate::Objects,
+    ) -> Vec<String> {
+        let rest = format!(
+            "all counters from {} onto {}",
+            self.objects(from),
+            self.objects(to)
+        );
+        vec![self.clause(crate::Players::You, ("move", "moves"), |_| rest.clone())]
+    }
+
     /// "Put its counters on target creature you control".
     pub(in crate::render) fn put_counters_of(
         &mut self,

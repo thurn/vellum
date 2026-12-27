@@ -2,6 +2,7 @@
 //! would be dealt to any target this turn", "the next time a red source of your choice would
 //! deal damage to you this turn, prevent that damage".
 
+pub(super) use self::partly::source_controller_draws;
 pub(super) use self::recipient::prevented_for_a_counter;
 use super::Ctx;
 use super::another::another;

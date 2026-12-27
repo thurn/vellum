@@ -62,6 +62,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             "all damage dealt to them as though its source had infect",
         ),
         (
+            PlayerRules::DAMAGE_AS_WITHER,
+            "all damage dealt to their creatures as though its source had wither",
+        ),
+        (
             PlayerRules::CANT_WIN_GAME,
             "a prohibition on winning the game",
         ),

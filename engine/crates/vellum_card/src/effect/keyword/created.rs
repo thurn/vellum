@@ -50,6 +50,7 @@ impl KeywordEffect {
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)

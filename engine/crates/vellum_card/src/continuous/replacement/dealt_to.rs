@@ -282,6 +282,18 @@ impl Replacement {
         }
     }
 
+    /// "If a source would deal damage to this creature, prevent that damage. The source's controller
+    /// draws cards equal to the damage prevented this way."
+    /// ([`Rewrite::PreventAndSourceControllerDraws`]) A source with no controller, such as a cycled
+    /// card, has its owner draw. Each player draws once for all that their sources would deal at one
+    /// time.
+    pub const fn prevents_damage_and_source_controller_draws() -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndSourceControllerDraws,
+        }
+    }
+
     /// "If damage dealt to [a planeswalker `matching` accepts] would result in all loyalty counters
     /// on it being removed, instead all but one of those counters are removed"
     /// ([`Rewrite::LeaveOneLoyalty`]). See [CR 614.1a]: "Effects that use the word 'instead' are

@@ -271,12 +271,13 @@ fn apply<L: Layout, const GAIN: bool>(
     amount: L::Count,
     combat: bool,
     combined_loss: Option<LifeLoss<L>>,
-    as_infect: Option<bool>,
+    as_though: Option<bool>,
 ) -> Result<Dealt<L>, Full> {
     // Read before the damage: a player's lower life total may make a static ability's layer
     // results stale (`Inputs::LIFE`), and lifelink uses the source as it was when it dealt the
     // damage.
     let (keywords, lifelink) = source_abilities(game.state, game.table, source);
+    let keywords = as_counters::as_though(game, keywords, to, as_though)?;
     let as_counters = deals_counters(keywords);
     // Read before the damage too: whose damage of which colors this is, in a game that counts it.
     let by_color = by_color::before(game, source, combat);
@@ -293,11 +294,9 @@ fn apply<L: Layout, const GAIN: bool>(
     let mut battle = false; // whether a permanent dealt damage may be a battle
     // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
     let mut taker = to;
-    let mut player_infect = false;
     let e = match to {
         Recipient::Player(p) => {
-            player_infect = as_counters::player_is_infect(game, p, as_infect)?;
-            let hurts = if keywords.contains(Keywords::INFECT) || player_infect {
+            let hurts = if keywords.contains(Keywords::INFECT) {
                 L::Count::ZERO
             } else {
                 amount
@@ -374,14 +373,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some((player, life)) = lost_life {
         life::lost(game.state, game.table, player, life)?;
     }
-    if (as_counters || player_infect) && !held_poison::waits(game.table, combat, to) {
+    if as_counters && !held_poison::waits(game.table, combat, to) {
         let by = as_counters::source_controller(game.state, source);
-        let kw = if player_infect {
-            keywords.union(Keywords::INFECT)
-        } else {
-            keywords
-        };
-        as_counters::damage_counters(game, to, counters_on, amount, kw, by)?;
+        as_counters::damage_counters(game, to, counters_on, amount, keywords, by)?;
     }
     if let Some(lethal) = excess {
         excess::offer(game, lethal, amount)?;

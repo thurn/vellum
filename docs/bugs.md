@@ -53,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   `an_aura_on_your_permanent_is_granted_umbra_armor` in
   `engine/crates/vellum_rules_tests/tests/all/shields.rs`, which runs the
   reference.
+
 - `Monstrous Step` stopped forcing a block when its first target became illegal
   before it resolved, though the second target still has to block that creature.
   The rule change read the attacker as a target that the effect acts on, and an
@@ -84,6 +85,23 @@ was not found and fixed in the same session. Newest first.
   Guard: `each_token_of_a_stack_makes_mana_three_times` in
   `engine/crates/vellum_rules_tests/tests/all/mana_stacks.rs`, and
   `State::mark_limited_use` asserts that a use is left.
+
+- A cost that taps creatures with total power N, but is not crew or saddle,
+  counted "crews Vehicles as though its power were 2 greater", and a creature
+  with negative power could be tapped for it without lowering the total. Every
+  such cost was read as crew's. The ability now says which of the three it is, a
+  creature adds only its own power to an ordinary cost, and one with negative
+  power is not offered. Guard:
+  `a_cost_that_is_not_crews_counts_a_creatures_own_power` and
+  `a_creature_with_negative_power_does_not_pay_a_total` in
+  `engine/crates/vellum_rules_tests/tests/all/crew_ban.rs`. The fault was found
+  before a card with such a cost landed.
+
+- Several copies of an ability whose source has wither or infect resolved as one
+  in the `Large` layout even where an effect replaces counters, so "that many
+  minus one" applied once to all of them instead of once to each. Such copies
+  now resolve one at a time. No guard: no type links the damage of a source to
+  the counters it puts, so the condition in `stack/batch/mod.rs` names both.
 
 - The client panicked when Flameblast Dragon attacked. Smart stops checked
   whether its controller could pay for the trigger before they chose X. The

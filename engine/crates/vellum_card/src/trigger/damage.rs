@@ -209,6 +209,21 @@ impl Trigger {
         )
     }
 
+    /// "Whenever [subject] deals [n] or more damage to a player": what it deals to that player at one
+    /// time, whatever else it damages. It triggers once for each player dealt that much, who is the
+    /// trigger's player ("that player"). Chain [`Trigger::whose`] to say which players count.
+    pub const fn deals_at_least_to_player(subject: Subject, n: u8) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Any,
+                to: DealtTo::Player,
+                at_least: Some(n),
+                exactly_toughness: false,
+            },
+            subject,
+        )
+    }
+
     /// "Whenever [subject] deals [dealing] damage", for any object the subject accepts: once for
     /// all the damage it deals at one time, with the total as the trigger's amount, whoever is
     /// dealt it ([CR 510.2]): "all combat damage that's been assigned is dealt simultaneously."

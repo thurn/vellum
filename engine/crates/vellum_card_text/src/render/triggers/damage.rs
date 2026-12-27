@@ -17,7 +17,7 @@ pub(super) const fn damage_phrase(dealing: Dealing) -> &'static str {
 
 impl Ctx {
     /// What [`TriggerEvent::DealsDamage`] says the source does: "deals 4 or more damage", the
-    /// total to every recipient at once, else [`Ctx::deals_damage_verb`]. "With the chosen name"
+    /// total to every recipient at once, or "to an opponent" what one player is dealt, else [`Ctx::deals_damage_verb`]. "With the chosen name"
     /// ends the subject before it, and "this turn" follows a granted trigger's event.
     pub(super) fn deals_damage(&mut self, trigger: &Trigger) -> String {
         let TriggerEvent::DealsDamage {
@@ -30,6 +30,10 @@ impl Ctx {
             unreachable!("only a trigger on dealing damage is rendered here");
         };
         let deals = match least {
+            Some(n @ 2..) if to == DealtTo::Player => {
+                let (whom, _) = self.trigger_player(trigger.whose);
+                format!("{} to {whom}", at_least(dealing, n))
+            }
             Some(n @ 2..) => at_least(dealing, n),
             // Any damage at all: "deals combat damage".
             Some(_) | None => self.deals_damage_verb(trigger.whose, dealing, to, least.is_some()),

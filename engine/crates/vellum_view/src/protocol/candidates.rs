@@ -765,6 +765,7 @@ fn activated_cost<L: Layout>(
     Some(cost_text(
         &cost,
         ability.exiles_permanent(),
+        ability.is_crew() || ability.taps_for_keyword(),
         t.def(card).face_name(face),
     ))
 }

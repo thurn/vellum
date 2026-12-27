@@ -466,7 +466,9 @@ fn color_words(colors: Colors) -> Msg {
 /// ([`vellum_card::Ability::exiles_permanent`]), not of a card in a graveyard. `granter` is the
 /// name of what the ability is printed on, which a granted ability's cost may tap, exile or
 /// sacrifice ([`CostPart::Granter`]).
-pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> Msg {
+///
+/// `mounts` says that a cost measured in total power is a keyword's, crew's or saddle's.
+pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, granter: &str) -> Msg {
     if cost.is_loyalty() {
         // A minus sign, as printed, rather than a hyphen. A loyalty symbol is passed as text.
         return Msg::literal(match cost.loyalty_change() {
@@ -477,7 +479,9 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, granter: &str) -> M
         });
     }
     let measure = cost.measure();
-    if let Some(Measure::TotalPower(crew)) = measure {
+    if let Some(Measure::TotalPower(crew)) = measure
+        && mounts
+    {
         return Msg::prompt_candidate_crew(Arg::Number(crew.into()));
     }
     let mut parts = Vec::new();

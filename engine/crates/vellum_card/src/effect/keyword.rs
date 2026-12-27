@@ -8,6 +8,7 @@ mod created;
 mod does;
 mod next_resolve;
 mod placed;
+mod started;
 
 use crate::CardDef;
 use crate::characteristics::Keywords;
@@ -347,6 +348,8 @@ pub enum KeywordEffect {
         look: u8,
         filter: Filter,
     },
+    /// "Move all counters from [from] onto [to]", one permanent each (see CR 122.5). Fate Transfer.
+    MoveAllCounters { from: Objects, to: Objects },
     /// "The next spell [player] casts this turn can't be countered": a mark on the player until
     /// end of turn, which the next spell they cast takes with it as it becomes cast
     /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
@@ -504,6 +507,7 @@ impl KeywordEffect {
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
@@ -591,7 +595,8 @@ impl KeywordEffect {
                 objects: Some(objects),
                 ..Operands::NONE
             },
-            KeywordEffect::LinkExiled { cards, to } => Operands {
+            KeywordEffect::LinkExiled { cards, to }
+            | KeywordEffect::MoveAllCounters { from: cards, to } => Operands {
                 objects: Some(cards),
                 to: Some(to),
                 ..Operands::NONE
@@ -658,41 +663,6 @@ impl KeywordEffect {
         }
     }
 
-    /// The rule changes it starts that the game numbers and no ability is said to name, so that
-    /// a mode of an ability may start them beside another mode's own ([`Effect::shared_rules`]).
-    pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
-        if let KeywordEffect::Detain(_) = self {
-            &crate::DETAINED
-        } else if let KeywordEffect::IgnoreThis = self {
-            core::slice::from_ref(&crate::IGNORED)
-        } else if let KeywordEffect::ExtraTurn(extra) = self {
-            core::slice::from_ref(extra.rule)
-        } else if let KeywordEffect::NextSpellMayFlash(next) = self {
-            core::slice::from_ref(next.flash)
-        } else {
-            &[]
-        }
-    }
-
-    /// The rule change it starts ([`Effect::started_rule`]).
-    pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
-        if let KeywordEffect::NextSpellCantBeCountered(_)
-        | KeywordEffect::CantBeCountered(_)
-        | KeywordEffect::NextSpellMayFlash(super::NextSpellFlash {
-            cant_be_countered: true,
-            ..
-        }) = self
-        {
-            Some(&crate::CANT_BE_COUNTERED)
-        } else if let KeywordEffect::NextSpellHas(_, keyword) = self {
-            crate::continuous::next_spell_has_rule(*keyword)
-        } else if let KeywordEffect::NextSpellCostsLess(_, less) = self {
-            crate::continuous::next_spell_costs_less_rule(*less)
-        } else {
-            None
-        }
-    }
-
     /// The player who carries it out, for rendering a clause about them.
     pub const fn subject(&self) -> Option<Players> {
         match self {
@@ -749,6 +719,7 @@ impl KeywordEffect {
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::NextSpellMayFlash(_)
@@ -816,6 +787,7 @@ impl KeywordEffect {
             | KeywordEffect::DigBothAndFight { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
+            | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).

@@ -33,61 +33,76 @@ pub(super) fn deals_counters(keywords: Keywords) -> bool {
     keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
 }
 
-/// Whether damage dealt to `player` is treated as though its source had infect
-/// ([`PlayerRules::DAMAGE_AS_INFECT`], [CR 120.3b]). Zero cost in a game without such a card.
+/// `keywords`, a source's, with infect or wither where the rules have damage to `to` dealt as though
+/// its source had it: infect for a player ([`PlayerRules::DAMAGE_AS_INFECT`], [CR 120.3b]), and
+/// wither for a creature, by its controller ([`PlayerRules::DAMAGE_AS_WITHER`], [CR 120.3d]). A
+/// source that has the keyword already deals its counters once. `known` says whether the rule
+/// applies, for damage dealt at the same time as other damage, which reads it once before any is
+/// dealt. One test in a game without such a card.
 ///
 /// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
+/// [CR 120.3d]: https://yawgatog.com/resources/magic-rules/#R1203d
 #[inline]
-pub(super) fn damage_as_infect<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    t.changes_players(PlayerRules::DAMAGE_AS_INFECT)
-        && crate::continuous::rule_change::player_rule_any(
-            s,
-            t,
-            player,
-            PlayerRules::DAMAGE_AS_INFECT,
-        )
-}
-
-/// Whether damage dealt to `player` is treated as though its source had infect
-/// ([CR 120.3b]), using the snapshot `as_infect` when already taken for simultaneous damage.
-///
-/// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
-#[inline]
-pub(super) fn player_is_infect<L: Layout>(
+pub(super) fn as_though<L: Layout>(
     game: &mut Game<'_, L>,
-    player: Seat,
-    as_infect: Option<bool>,
-) -> Result<bool, Full> {
-    if let Some(v) = as_infect {
-        return Ok(v);
-    }
-    if !game.table.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
-        return Ok(false);
-    }
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    Ok(damage_as_infect(game.state, game.table, player))
+    keywords: Keywords,
+    to: Recipient<L>,
+    known: Option<bool>,
+) -> Result<Keywords, Full> {
+    let (rule, keyword) = match to {
+        Recipient::Player(_) => (PlayerRules::DAMAGE_AS_INFECT, Keywords::INFECT),
+        Recipient::Permanent(_) => (PlayerRules::DAMAGE_AS_WITHER, Keywords::WITHER),
+    };
+    let applies = match known {
+        Some(applies) => applies,
+        None => {
+            game.table.changes_players(rule) && {
+                let players = players_under(game, rule)?;
+                is_dealt_so(game.state, players, to)
+            }
+        }
+    };
+    Ok(if applies {
+        keywords.union(keyword)
+    } else {
+        keywords
+    })
 }
 
-/// A bitmask of seats for which damage is currently dealt as though its source had infect
-/// ([`PlayerRules::DAMAGE_AS_INFECT`]). Zero with no refresh in a game without such a card.
+/// Whether `to` is one of `players`, a bit for each seat, or a permanent one of them controls.
 #[inline]
-pub(super) fn infect_players<L: Layout>(game: &mut Game<'_, L>) -> Result<u8, Full> {
-    if !game.table.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
+pub(super) fn is_dealt_so<L: Layout>(s: &State<L>, players: u8, to: Recipient<L>) -> bool {
+    let player = match to {
+        Recipient::Player(player) => player,
+        Recipient::Permanent(r) if s.permanent(r).is_some() => s.controller(r.slot),
+        Recipient::Permanent(_) => return false,
+    };
+    players & (1 << player.index()) != 0
+}
+
+/// A bitmask of the seats that `rule` applies to now, one of [`PlayerRules::DAMAGE_AS_INFECT`] and
+/// [`PlayerRules::DAMAGE_AS_WITHER`]. Zero with no refresh in a game without such a card.
+#[inline]
+pub(super) fn players_under<L: Layout>(
+    game: &mut Game<'_, L>,
+    rule: PlayerRules,
+) -> Result<u8, Full> {
+    if !game.table.changes_players(rule) {
         return Ok(0);
     }
     crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    Ok(infect_players_mask(game.state, game.table))
+    Ok(players_under_now(game.state, game.table, rule))
 }
 
-/// [`infect_players`] when layers are already up to date.
+/// [`players_under`] when layers are already up to date.
 #[inline]
-pub(super) fn infect_players_mask<L: Layout>(s: &State<L>, t: &GameTable) -> u8 {
-    if !t.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
+pub(super) fn players_under_now<L: Layout>(s: &State<L>, t: &GameTable, rule: PlayerRules) -> u8 {
+    if !t.changes_players(rule) {
         return 0;
     }
     let mut mask = 0_u8;
     for seat in s.players().in_seat_order() {
-        if damage_as_infect(s, t, seat) {
+        if crate::continuous::rule_change::player_rule_any(s, t, seat, rule) {
             mask |= 1 << seat.index();
         }
     }
@@ -96,8 +111,8 @@ pub(super) fn infect_players_mask<L: Layout>(s: &State<L>, t: &GameTable) -> u8 
 
 /// The controller of a source of damage, as it is or as it last existed (see CR 608.2h): a source
 /// with infect or wither is there or has last known information, and so is a permanent whose
-/// ability was waiting as it left, in a game that asks whose sources dealt damage or deals a
-/// player damage as though its source had infect ([`PlayerRules::DAMAGE_AS_INFECT`]). A card that left
+/// ability was waiting as it left, in a game that asks whose sources dealt damage or deals
+/// damage as though its source had infect or wither ([`as_though`]). A card that left
 /// another zone had no controller but its owner.
 #[cold]
 #[inline(never)]

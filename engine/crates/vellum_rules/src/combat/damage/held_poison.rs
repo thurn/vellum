@@ -74,7 +74,11 @@ impl<L: Layout> HeldPoison<L> {
                     }
                 })
                 .collect(),
-            infect_players: super::as_counters::infect_players_mask(s, t),
+            infect_players: super::as_counters::players_under_now(
+                s,
+                t,
+                vellum_card::PlayerRules::DAMAGE_AS_INFECT,
+            ),
             counters: Vec::new(),
         })
     }

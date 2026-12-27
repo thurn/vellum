@@ -507,7 +507,7 @@ impl GameTable {
         capabilities |= listeners::block_declaration_rules(capabilities, listens_anywhere);
         capabilities |= capability::before_state_actions(capabilities, listens_anywhere);
         capabilities |= capability::life_gain_rules(capabilities, &rule_changes, replaces_any);
-        capabilities |= capability::damage_as_infect(&rule_changes);
+        capabilities |= capability::damage_as_counters(&rule_changes);
         capabilities |= capability::target_prices(&rule_changes);
         if listens_anywhere.intersects(Listens::LOOKING_BACK) {
             capabilities |= Capability::LooksBackOnLeaving.bit();

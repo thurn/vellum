@@ -47,13 +47,33 @@ pub(in crate::table) fn life_gain_rules(
 /// ([`vellum_card::PlayerRules::DAMAGE_AS_INFECT`]): poison counters, damage dealt at the same time
 /// gathered so that all of it reads the life total before it, and who controlled a source that
 /// has left, who gives the counters (see CR 120.3b).
-pub(in crate::table) fn damage_as_infect(changes: &RuleChanges) -> Capabilities {
+fn damage_as_infect(changes: &RuleChanges) -> Capabilities {
     if !changes.changes_players(vellum_card::PlayerRules::DAMAGE_AS_INFECT) {
         return Capabilities::NONE;
     }
     Capability::PlayerCounters.bit()
         | Capability::GatherDamage.bit()
         | Capability::RecordsDamageSources.bit()
+}
+
+/// What a game needs in which damage may be dealt to creatures as though its source had wither
+/// ([`vellum_card::PlayerRules::DAMAGE_AS_WITHER`]): what a printed wither needs, damage dealt at the
+/// same time gathered so that the rule is read once for all of it, and who controlled a source that
+/// has left, who puts the counters (see CR 120.3d).
+fn damage_as_wither(changes: &RuleChanges) -> Capabilities {
+    if !changes.changes_players(vellum_card::PlayerRules::DAMAGE_AS_WITHER) {
+        return Capabilities::NONE;
+    }
+    Capability::DamageKeywords.bit()
+        | Capability::CounterAnnihilation.bit()
+        | Capability::GatherDamage.bit()
+        | Capability::RecordsDamageSources.bit()
+}
+
+/// What a game needs in which a rule has damage dealt as counters ([`damage_as_infect`],
+/// [`damage_as_wither`]).
+pub(in crate::table) fn damage_as_counters(changes: &RuleChanges) -> Capabilities {
+    damage_as_infect(changes) | damage_as_wither(changes)
 }
 
 /// Whether some rule in the game changes what a spell costs by what it targets, found once here

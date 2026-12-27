@@ -284,11 +284,21 @@ impl Pay {
         };
         let adds = picked.len() > self.picked.len();
         if pays_power(d.prompt.purpose) {
+            // An ordinary cost measured in total power is asked as crew's is, but what a creature
+            // crews with is not for it.
+            let ordinary = (s.stack().last())
+                .and_then(|entry| entry.ability_in(t))
+                .is_some_and(|ability| !ability.is_crew() && ability.saddle_value().is_none());
+            let purpose = if ordinary {
+                Purpose::TapCost
+            } else {
+                d.prompt.purpose
+            };
             self.picked_power = picked
                 .iter()
                 .filter_map(|pick| L::Slot::from_num(pick.slot.0))
                 .map(|slot| {
-                    i64::try_from(vellum_engine::crew_power(s, t, slot, d.prompt.purpose))
+                    i64::try_from(vellum_engine::crew_power(s, t, slot, purpose))
                         .unwrap_or(i64::MAX)
                 })
                 .fold(0, i64::saturating_add);

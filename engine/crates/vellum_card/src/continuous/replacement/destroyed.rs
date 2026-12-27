@@ -25,6 +25,19 @@ impl Replacement {
             rewrite: Rewrite::Instead,
         }
     }
+
+    /// "If this creature would be destroyed, regenerate it." ([`Rewrite::Regenerate`]): a
+    /// destruction-replacement effect of the permanent's own, which does what a regeneration shield
+    /// does ([CR 701.19b]) as often as the permanent would be destroyed. An effect that says it can't
+    /// be regenerated destroys it (see CR 701.19c).
+    ///
+    /// [CR 701.19b]: https://yawgatog.com/resources/magic-rules/#R70119b
+    pub const fn regenerates_if_destroyed() -> Replacement {
+        Replacement {
+            replaces: Replaced::Destroyed(Objects::This),
+            rewrite: Rewrite::Regenerate,
+        }
+    }
 }
 
 impl Ability {

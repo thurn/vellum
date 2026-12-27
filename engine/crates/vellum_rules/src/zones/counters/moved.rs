@@ -1,5 +1,5 @@
 //! Several counters moved at once from one permanent onto another: one of each kind the second
-//! has none of, or those a player chooses one at a time.
+//! has none of, those a player chooses one at a time, or all of them.
 //!
 //! What moving a counter is, and when it can't be done, is on [`super::move_one`] (see CR 122.5).
 //! Every counter is chosen before the first one moves, so that the counters of one kind are put
@@ -117,6 +117,28 @@ pub(crate) fn some<L: Layout>(
         .map(|&(kind, _, chosen)| (kind, chosen))
         .collect();
     Ok(transfer(run, source, onto, &moved)?)
+}
+
+/// [`KeywordEffect::MoveAllCounters`](vellum_card::KeywordEffect::MoveAllCounters): "Move all
+/// counters from [from] onto [to]", every counter of every kind at once and with no choice. A kind
+/// that `to` can't have stays (see CR 122.5). The outcome is the permanent given the counters, and
+/// how many moved.
+#[cold]
+#[inline(never)]
+pub(crate) fn all<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some((source, onto)) = ends(run, from, to) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let s = run.state();
+    let moved: Vec<(CounterKind, u64)> = (CounterKind::ALL.iter())
+        .map(|&kind| (kind, any::on(s, source.slot(), Some(kind))))
+        .filter(|&(_, there)| there > 0)
+        .collect();
+    transfer(run, source, onto, &moved)
 }
 
 /// [`ChoiceEffect::MoveAnyNumber`](vellum_card::ChoiceEffect::MoveAnyNumber): "Move any number

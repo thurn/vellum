@@ -295,6 +295,19 @@ enum Change {
     /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
     /// CR 615.12).
     PreventForDraw { prevents: bool },
+    /// Prevents all of it, and the controller of its source draws that many cards ([`prevented`]).
+    /// It applies only to damage that can be prevented.
+    PreventForSourceDraw,
+}
+
+impl Change {
+    /// Whether it prevents the damage and has cards drawn for it.
+    fn has_cards_drawn(self) -> bool {
+        matches!(
+            self,
+            Change::PreventForDraw { .. } | Change::PreventForSourceDraw
+        )
+    }
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -453,6 +466,12 @@ fn rewritten<L: Layout>(
                     counters.draw_half(by, ability, player, p.amount)?;
                 }
                 left(prevents)
+            }
+            Change::PreventForSourceDraw => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.source_draws(game, (by, ability), p.source, p.amount)?;
+                }
+                L::Count::default()
             }
             Change::RedirectTo { .. } | Change::RedirectToChosen => {
                 modifiers::redirect(game, &mut p, c, counters)?;

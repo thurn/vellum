@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Finds these effects and carries them out (see CR 614.1a).
 
-use vellum_card::{Objects, Replaced, Replacement};
+use vellum_card::{Objects, Replaced, Replacement, Rewrite};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
@@ -57,6 +57,18 @@ pub(super) fn of_attached<L: Layout>(
 /// Whether a replacement is of the destruction of what its permanent is attached to.
 fn replaces(_: &'static Ability, r: &'static Replacement) -> Option<()> {
     matches!(r.replaces, Replaced::Destroyed(Objects::AttachedTo)).then_some(())
+}
+
+/// Whether the permanent in `slot` has an ability that regenerates it each time it would be
+/// destroyed ([`Rewrite::Regenerate`]).
+pub(super) fn regenerates_itself<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let mut own = super::statics(s, t, slot, |_, r| {
+        (r.rewrite == Rewrite::Regenerate).then_some(())
+    });
+    own.next().is_some_and(|(_, ability, ())| {
+        crate::coverage::hit(ability);
+        true
+    })
 }
 
 /// Does what `instead` says, about the permanent that would have been destroyed.

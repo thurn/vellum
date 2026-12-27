@@ -578,8 +578,10 @@ fn shown_by_its_card<L: Layout>(
 /// unless the damage is redirected first.
 ///
 /// An ability that prevents the damage and has that player and its controller draw cards
-/// ([`Change::PreventForDraw`]) is offered beside an effect that prevents all of it, since the
-/// player may want the cards, and beside every other kind. A shield that prevents all the damage
+/// ([`Change::PreventForDraw`]), or its source's controller ([`Change::PreventForSourceDraw`]), is
+/// offered beside an effect that prevents all of it, since the player may want the cards, or that
+/// no one draws them, and beside every other kind. Against a shield counter or a protection of the
+/// same permanent no second object can be shown, so that is used without asking. A shield that prevents all the damage
 /// is then shown by its card, and a player's protection by what gives it
 /// ([`shown_by_its_card`]).
 ///
@@ -624,7 +626,7 @@ pub(super) fn choose<L: Layout>(
         .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
         .or_else(|| found().find(|c| c.change == counter))
         .filter(|_| for_counters.is_none());
-    let for_draw = found().find(|c| matches!(c.change, Change::PreventForDraw { .. }));
+    let for_draw = found().find(|c| c.change.has_cards_drawn());
     let as_counters = found().find(|c| matches!(c.change, Change::AsCounters { .. }));
     // Taking the counters keeps a shield that the damage would use up.
     let used_up = prevention.is_some_and(|c| {

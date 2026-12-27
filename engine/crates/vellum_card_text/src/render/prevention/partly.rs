@@ -8,6 +8,16 @@ use crate::continuous::DamageMatch;
 use crate::effect::Players;
 use crate::filter::Filter;
 
+/// "If a source would deal damage to this creature, prevent that damage. The source's controller
+/// draws cards equal to the damage prevented this way"
+/// ([`crate::Rewrite::PreventAndSourceControllerDraws`]).
+pub(in crate::render) fn source_controller_draws(this: &str) -> Vec<String> {
+    vec![format!(
+        "if a source would deal damage to {this}, prevent that damage. The source's controller \
+         draws cards equal to the damage prevented this way"
+    )]
+}
+
 impl Ctx {
     /// "If a source would deal damage to you or a permanent you control, prevent half that damage,
     /// rounded up" ([`crate::Rewrite::PreventHalfRoundedUp`]).

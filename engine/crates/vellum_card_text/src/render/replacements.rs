@@ -12,62 +12,20 @@ use super::conditions::adamant_color;
 use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
-use crate::characteristics::{Subtype, Supertypes};
 use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::effect::Players;
-use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod count;
 mod counters;
 mod happening;
+mod unless;
 pub(super) use count::Count;
 use happening::{card_type_among, shuffled_instead};
 pub(super) use happening::{lasting_tokens, replacement_destination};
 
-/// Whether `filter` asks for a basic land type
-/// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)): "The basic land types are
-/// Plains, Island, Swamp, Mountain, and Forest."
-fn is_basic_land(filter: Filter) -> bool {
-    [
-        Subtype::Plains,
-        Subtype::Island,
-        Subtype::Swamp,
-        Subtype::Mountain,
-        Subtype::Forest,
-    ]
-    .iter()
-    .any(|&kind| filter == Filter::Subtype(kind))
-}
-
 impl Ctx {
-    /// What "enters tapped unless you control" asks for. Oracle text says "other" of a count
-    /// of two or more and "a" of one: "three or more other Islands", "an Island". It leaves
-    /// "other" out of "two or more basic lands": the entering land is never one of them.
-    fn controlled(&mut self, n: u8, filter: Filter) -> String {
-        let kind = Kind::Permanent;
-        let noun = self.noun(filter, kind);
-        if let (1, Filter::AnyOf(each)) = (n, filter)
-            && each.iter().all(|&one| is_basic_land(one))
-        {
-            // "Unless you control a Plains or an Island": each kind takes its article.
-            let each: Vec<String> = each
-                .iter()
-                .map(|&one| with_article(&self.noun(one, kind).singular(kind)))
-                .collect();
-            return super::words::list(&each, "or");
-        }
-        let basic = matches!(filter, Filter::All(parts)
-            if parts.contains(&Filter::Supertypes(Supertypes::BASIC)));
-        if n == 1 {
-            with_article(&noun.singular(kind))
-        } else {
-            let other = if basic { "" } else { "other " };
-            format!("{} or more {other}{}", number(n), noun.plural(kind))
-        }
-    }
-
     /// A replacement effect's clauses, such as "this land enters tapped" or "if you would
     /// draw a card while your library has no cards in it, you win the game instead"
     /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)).
@@ -382,7 +340,7 @@ impl Ctx {
                     replacement_destination(instead)
                 )]
             }
-            (Replaced::Destroyed(objects), Rewrite::Instead) => {
+            (Replaced::Destroyed(objects), Rewrite::Instead | Rewrite::Regenerate) => {
                 vec![self.instead_of_destroying(objects, ability)]
             }
             (Replaced::ThisDies, Rewrite::ToZone(instead)) => {
@@ -549,6 +507,9 @@ impl Ctx {
                      {name} counters from it"
                 )]
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndSourceControllerDraws) => {
+                super::prevention::source_controller_draws(&this)
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
                 let mut clauses = vec![format!(
                     "if damage would be dealt to {this}, prevent that damage"
@@ -675,6 +636,8 @@ impl Ctx {
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::LeaveOneLoyalty

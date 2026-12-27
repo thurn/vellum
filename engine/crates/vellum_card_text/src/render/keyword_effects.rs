@@ -258,6 +258,7 @@ impl Ctx {
                     "if two creatures are put onto the battlefield this way, those creatures fight each other".to_owned(),
                 ]
             }
+            KeywordEffect::MoveAllCounters { from, to } => self.move_all_counters(from, to),
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 vec![format!("{} can't be countered", self.next_spell(player))]
             }

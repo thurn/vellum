@@ -110,6 +110,14 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::NOTHING,
             );
         }
+        KeywordEffect::MoveAllCounters { from, to } => {
+            super::counters::moved(
+                from,
+                to,
+                &|from, to| Effect::Keyword(leak(KeywordEffect::MoveAllCounters { from, to })),
+                add,
+            );
+        }
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::CantBeCountered(_) => {
             add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);

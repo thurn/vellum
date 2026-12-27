@@ -1,0 +1,42 @@
+//! The rule changes that an instruction of a keyword starts.
+
+use super::KeywordEffect;
+#[cfg(doc)]
+use crate::effect::Effect;
+
+impl KeywordEffect {
+    /// The rule changes it starts that the game numbers and no ability is said to name, so that
+    /// a mode of an ability may start them beside another mode's own ([`Effect::shared_rules`]).
+    pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
+        if let KeywordEffect::Detain(_) = self {
+            &crate::DETAINED
+        } else if let KeywordEffect::IgnoreThis = self {
+            core::slice::from_ref(&crate::IGNORED)
+        } else if let KeywordEffect::ExtraTurn(extra) = self {
+            core::slice::from_ref(extra.rule)
+        } else if let KeywordEffect::NextSpellMayFlash(next) = self {
+            core::slice::from_ref(next.flash)
+        } else {
+            &[]
+        }
+    }
+
+    /// The rule change it starts ([`Effect::started_rule`]).
+    pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
+        if let KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::CantBeCountered(_)
+        | KeywordEffect::NextSpellMayFlash(crate::effect::NextSpellFlash {
+            cant_be_countered: true,
+            ..
+        }) = self
+        {
+            Some(&crate::CANT_BE_COUNTERED)
+        } else if let KeywordEffect::NextSpellHas(_, keyword) = self {
+            crate::continuous::next_spell_has_rule(*keyword)
+        } else if let KeywordEffect::NextSpellCostsLess(_, less) = self {
+            crate::continuous::next_spell_costs_less_rule(*less)
+        } else {
+            None
+        }
+    }
+}

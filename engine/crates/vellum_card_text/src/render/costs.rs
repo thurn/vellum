@@ -492,7 +492,7 @@ impl Ctx {
 
     /// A cost part that acts on objects its payer chooses: "sacrifice another creature",
     /// "exile a blue card from your hand", "tap any number of untapped creatures you
-    /// control with total power 5 or more".
+    /// control with total power 5 or greater".
     #[allow(clippy::too_many_lines, reason = "one arm per action and zone")]
     fn chosen(&mut self, action: CostAction, chosen: Chosen) -> Option<String> {
         if let CostAction::PutCounters(kind, n) = action {
@@ -569,6 +569,19 @@ impl Ctx {
             } else if action == CostAction::Untap {
                 noun.of_yours("tapped");
             }
+        }
+        // "Tap any number of untapped creatures you control other than this creature with total
+        // power 10 or greater", a cost that no keyword names.
+        if let Measure::TotalPower(n) = chosen.measure {
+            let other = if chosen.other {
+                format!(" other than {}", self.this_word())
+            } else {
+                String::new()
+            };
+            let nouns = noun.plural(kind);
+            return Some(format!(
+                "{verb} any number of untapped {nouns}{other} with total power {n} or greater"
+            ));
         }
         let things = (self.one_for_each_kind(chosen, kind))
             .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;
