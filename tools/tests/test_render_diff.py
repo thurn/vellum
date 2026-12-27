@@ -734,3 +734,13 @@ def test_a_missing_participant_or_quantity_still_differs(
     assert not render_diff.compare(
         name, faces, [Face(name, counterexample, spell=True)]
     ).matches
+
+
+def test_a_card_revealed_to_pay_is_the_chosen_creature_or_card() -> None:
+    cost = "As an additional cost to cast this spell, reveal a creature card from your hand. "
+    oracle = cost + "You gain life equal to the revealed card's mana value."
+    rendered = cost + "You gain life equal to the chosen creature or card's mana value."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)
+    assert card_words.spoken(oracle) != card_words.spoken(
+        "You gain life equal to the chosen creature or card's mana value."
+    )

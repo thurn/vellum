@@ -10758,5 +10758,29 @@
     "scenario": "generated 25: stay back while another creature hits on the battlefield",
     "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
     "gap": "XMage asks for the artifact card to take in the library search, and the exporter writes no answer for that choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Disaster Radius",
+    "scenario": "generated 3: cast from hand with a creature of toughness 10",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Induce Despair",
+    "scenario": "generated 13: act on another permanent from hand",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Induce Despair",
+    "scenario": "generated 14: act on another permanent from hand and on to the next upkeep",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Living Destiny",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge has no cost that chooses, so the exporter cannot write the additional cost of revealing a creature card from the hand."
   }
 ]

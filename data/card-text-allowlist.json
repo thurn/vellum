@@ -7339,16 +7339,6 @@
       "owner"
     ]
   },
-  "Charge of the Forever-Beast": {
-    "reason": "wording",
-    "note": "The card revealed to pay is the chosen card, so \"the power of the chosen creature or card\" is the revealed card's power.",
-    "missing": [
-      "revealed"
-    ],
-    "extra": [
-      "chosen"
-    ]
-  },
   "Fire Prophecy": {
     "reason": "wording",
     "note": "A card in your hand is owned by you, so its owner's library is your library, and choosing it and putting it on the bottom is putting it there.",
@@ -11476,6 +11466,35 @@
       "among",
       "other",
       "owner"
+    ]
+  },
+  "Perish the Thought": {
+    "reason": "wording",
+    "note": "The renderer leaves out the subject of the choice, which the definition gives to you, so you still choose the card.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Repay in Kind": {
+    "reason": "wording",
+    "note": "The least of the players' life totals, each read as that player's own, is the lowest life total among all players.",
+    "missing": [
+      "lowest"
+    ],
+    "extra": [
+      "least",
+      "your"
+    ]
+  },
+  "Unified Will": {
+    "reason": "wording",
+    "note": "Controlling more creatures is having a greater number of creatures, and the counter happens only if that holds.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "greater"
     ]
   }
 }
