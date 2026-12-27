@@ -59,6 +59,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ChooseColors
         // A removal of other counters, or flips of other permanents, is another card.
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
+        | ChoiceEffect::MoveCountersAmong { .. }
+        | ChoiceEffect::DuplicateCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. } => {}

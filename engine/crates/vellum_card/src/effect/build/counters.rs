@@ -565,3 +565,15 @@ pub const fn add_each_counter_kind(to: Recipients) -> Effect {
 pub const fn move_any_number_counters(from: Objects, to: Objects, kind: CounterKind) -> Effect {
     Effect::Choice(crate::ChoiceEffect::MoveAnyNumber { from, to, kind })
 }
+
+/// [`crate::ChoiceEffect::MoveCountersAmong`]: "Move any number of [kind] counters from [from]
+/// onto [to]".
+pub const fn move_counters_among(from: Objects, to: Objects, kind: CounterKind) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::MoveCountersAmong { from, to, kind })
+}
+
+/// [`crate::ChoiceEffect::DuplicateCounterKind`]: "Choose a counter on [to]. Give that permanent
+/// or player another counter of that kind."
+pub const fn duplicate_counter_kind(to: Recipients) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::DuplicateCounterKind { to })
+}

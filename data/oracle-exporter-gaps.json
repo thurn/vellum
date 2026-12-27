@@ -9232,5 +9232,47 @@
     "card": "Dovin Baan",
     "scenario": "the emblem and a nonbasic land limit still untap two permanents",
     "gap": "XMage's RestrictionUntapNotMoreThanEffect asks for each pick, the forced ones among them. Vellum takes a permanent that is in every choice unasked, so XMage's pick of it has no answer to take."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aetherborn Marauder",
+    "scenario": "Aetherborn Marauder may move zero counters",
+    "gap": "XMage's `AetherbornMarauderEffect` asks `chooseUse` then a permanent and an amount per source instead of repeated `remove-counters-among` picks, so the exporter's skip is left unconsumed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Aetherborn Marauder",
+    "scenario": "Aetherborn Marauder moves counters from two other permanents",
+    "gap": "Forge's `MoveCounter` with `CounterNum$ Any` is a resolution choice rather than a `remove-counters-among` cost, so `VellumForgeHarness.java` does not consume repeated `remove-counters-among` picks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animation Module",
+    "scenario": "Animation Module duplicates a chosen kind among poison and energy",
+    "gap": "XMage's `AnimationModuleEffect` offers counter kind names in lowercase (`poison`, `energy`), while the exporter emits capitalized names (`Poison`)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Animation Module",
+    "scenario": "Animation Module duplicates a chosen kind among poison and energy",
+    "gap": "Forge passes `[ExistingCounter]` to `chooseCounterType` before expanding the target player's counter kinds, so `VellumForgeHarness.java` cannot match `poison`."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animation Module",
+    "scenario": "Animation Module duplicates a sole counter kind without asking",
+    "gap": "XMage does not consume the queued `Yes` choice for `DoIfCostPaid` after the automatic counter duplication in this test sequence."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Animation Module",
+    "scenario": "Animation Module reads kinds from a changed target at resolution",
+    "gap": "XMage's test player cannot find the `Cast Redirect Lightning$target=stack ability (...)` command syntax when targeting an activated ability on the stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Animation Module",
+    "scenario": "Animation Module offers one Servo for a group of moved counters",
+    "gap": "Forge's `MoveCounter` with `CounterNum$ Any` is a resolution choice rather than a `remove-counters-among` cost, so `VellumForgeHarness.java` does not consume repeated `remove-counters-among` picks."
   }
 ]

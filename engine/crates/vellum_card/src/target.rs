@@ -702,6 +702,11 @@ impl TargetSpec {
         )
     }
 
+    /// "Target permanent or player".
+    pub const fn permanent_or_player() -> TargetSpec {
+        TargetSpec::one(TargetKind::PermanentOrPlayer, Filter::Any)
+    }
+
     /// "Target creature".
     pub const fn creature() -> TargetSpec {
         TargetSpec::permanent(Filter::Types(Types::CREATURE))

@@ -244,6 +244,109 @@ pub(crate) fn remove_counted<L: Layout>(
     super::remove_from_object(game, object, kind, n)
 }
 
+/// [`ChoiceEffect::DuplicateCounterKind`](vellum_card::ChoiceEffect::DuplicateCounterKind):
+/// "Choose a counter on [to]. Give that permanent or player another counter of that kind."
+/// The kinds present on the one permanent or player are read only as the instruction resolves
+/// (see CR 608.2d). With none, nothing happens. With one, it is given automatically. With two
+/// or more, the controller chooses one with [`Purpose::AddCounterKind`]. One additional counter
+/// of that kind is added through the ordinary replacement effects (see CR 122.1).
+#[cold]
+#[inline(never)]
+pub(crate) fn duplicate_kind_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+) -> Result<Outcome<L>, Stop> {
+    let you = run.resolution().entry.controller();
+    let permanent = match to {
+        Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
+            run.permanents(objects).slots().sole()
+        }
+        Recipients::Players(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_) => None,
+    };
+    if let Some(slot) = permanent {
+        let (game, resolution) = run.resolving();
+        let chosen = if let Some(only) = only_kind(game.state, slot, None) {
+            only
+        } else {
+            let prompt = Prompt::new(Purpose::AddCounterKind);
+            let Some(d) = asking(you, kinds(game.state, slot, None), false, prompt)? else {
+                return Ok(Outcome::NOTHING);
+            };
+            let d = d.about(Bitboard::single(slot));
+            let answer = resolution.answer(game, &d)?;
+            let Some(kind) = answered(d.candidates.option(answer)) else {
+                return Ok(Outcome::NOTHING);
+            };
+            kind
+        };
+        let Some(perm) = game.state.permanent_at(slot) else {
+            return Ok(Outcome::NOTHING);
+        };
+        let before = on(game.state, slot, Some(chosen));
+        super::add(
+            game,
+            perm,
+            chosen,
+            L::Count::ONE,
+            super::Putter::effect(you),
+        )?;
+        let added = on(game.state, slot, Some(chosen)).saturating_sub(before);
+        return if added == 0 {
+            Ok(Outcome::NOTHING)
+        } else {
+            let added = L::Count::try_from_u64(added).ok_or_else(Full::here)?;
+            Ok(Outcome::of_count(Bitboard::single(slot), added))
+        };
+    }
+    let player = match to {
+        Recipients::Players(players) | Recipients::Both(players, _) => run.one(players),
+        Recipients::Permanents(_)
+        | Recipients::PlayersWho(..)
+        | Recipients::AttackedBy(_)
+        | Recipients::TargetAndCreatures(_) => None,
+    };
+    let Some(seat) = player else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let chosen = {
+        let mut held = game.state.player_counters(seat).map(|(kind, _)| kind);
+        let Some(first) = held.next() else {
+            return Ok(Outcome::NOTHING);
+        };
+        let multiple = held.next().is_some();
+        drop(held);
+        if multiple {
+            let prompt = Prompt::new(Purpose::AddCounterKind);
+            let Some(d) = asking(
+                you,
+                game.state.player_counters(seat).map(|(kind, _)| kind),
+                false,
+                prompt,
+            )?
+            else {
+                return Ok(Outcome::NOTHING);
+            };
+            let answer = resolution.answer(game, &d)?;
+            let Some(kind) = answered(d.candidates.option(answer)) else {
+                return Ok(Outcome::NOTHING);
+            };
+            kind
+        } else {
+            first
+        }
+    };
+    let added = super::give_player_counters(game, seat, you, chosen, L::Count::ONE)?;
+    if added.is_zero() {
+        Ok(Outcome::NOTHING)
+    } else {
+        Ok(Outcome::of_count(Bitboard::EMPTY, added))
+    }
+}
+
 /// [`Effect::AddCounterOfChoice`](vellum_card::Effect::AddCounterOfChoice): "Put a flying,
 /// lifelink, or +1/+1 counter on it". The controller chooses the kind as the ability resolves
 /// (see CR 608.2d above), and no one is asked where there is nothing to put it on

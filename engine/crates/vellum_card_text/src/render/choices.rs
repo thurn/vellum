@@ -24,6 +24,35 @@ impl Ctx {
         format!("you may remove any number of {kind} counters from among {among}")
     }
 
+    /// "Choose a counter on target permanent or player. Give that permanent or player another
+    /// counter of that kind".
+    fn duplicate_counter_kind(&mut self, to: Recipients) -> String {
+        match to {
+            Recipients::Both(Players::Target(player_spec), Objects::Target(obj_spec))
+                if player_spec == obj_spec =>
+            {
+                let target = self.objects(Objects::Target(obj_spec));
+                let kind = if target == "target permanent or player" {
+                    "permanent or player"
+                } else {
+                    target.strip_prefix("target ").unwrap_or(target.as_str())
+                };
+                format!(
+                    "choose a counter on {target}. Give that {kind} another counter of that kind"
+                )
+            }
+            Recipients::Permanents(objects) => {
+                let who = self.objects(objects);
+                format!("choose a counter on {who}. Give it another counter of that kind")
+            }
+            Recipients::Players(players) => {
+                let who = self.player(players);
+                format!("choose a counter on {who}. Give that player another counter of that kind")
+            }
+            _ => "choose a counter on that permanent or player. Give that permanent or player another counter of that kind".to_owned(),
+        }
+    }
+
     /// "For each flip you won, create a token that's a copy of that creature."
     pub(super) fn copy_for_each_flip(
         &mut self,
@@ -202,6 +231,14 @@ impl Ctx {
             &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
                 self.counters_from_among(among, kind)
             }
+            &ChoiceEffect::MoveCountersAmong { from, to, kind } => {
+                let from = self.several(from, false);
+                self.plural = false;
+                let to = self.objects(to);
+                let kind = kind.name();
+                format!("move any number of {kind} counters from {from} onto {to}")
+            }
+            &ChoiceEffect::DuplicateCounterKind { to } => self.duplicate_counter_kind(to),
             ChoiceEffect::FlipUntilLoss => {
                 self.flipped_until_loss = true;
                 "flip a coin until you lose a flip".to_owned()

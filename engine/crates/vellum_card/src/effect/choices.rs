@@ -236,6 +236,30 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     KeepInGraveyardExileRest { players: Players, keep: u8 },
+    /// "Move any number of [kind] counters from [from] onto [to]": the ability's controller picks
+    /// a permanent of `from` to take one counter from, again and again, until they are done
+    /// ([CR 608.2d]), and may stop with zero. All chosen counters move together onto the one
+    /// permanent `to` names so replacement effects and "one or more counters" abilities see one
+    /// placement. If `to` has left the battlefield or cannot receive `kind` counters, no counter
+    /// is removed (see [CR 122.5]). The outcome is the destination permanent and the counters
+    /// moved. Aetherborn Marauder.
+    ///
+    /// [CR 122.5]: https://yawgatog.com/resources/magic-rules/#R1225
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    MoveCountersAmong {
+        from: Objects,
+        to: Objects,
+        kind: CounterKind,
+    },
+    /// "Choose a counter on [to]. Give that permanent or player another counter of that kind":
+    /// the kinds present on the one permanent or player `to` names are read at resolution
+    /// ([CR 608.2d]). With none, nothing happens. With one, it is given automatically. With two
+    /// or more, the ability's controller chooses one. One additional counter of that kind is put
+    /// on `to` through the ordinary replacement effects ([CR 122.1]). Animation Module.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    DuplicateCounterKind { to: Recipients },
     /// "Exile a permanent you control or a card from your hand or graveyard": `player` chooses
     /// one object as the instruction is reached ([CR 608.2d]), among the permanents they control
     /// and the cards in their own hand and graveyard, as far as `zones` lists those zones, and

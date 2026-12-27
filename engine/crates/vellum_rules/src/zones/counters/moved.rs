@@ -13,10 +13,10 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Putter, Together, any, listened};
 use crate::bitboard::Bitboard;
-use crate::card::{Prompt, Stop};
+use crate::card::{Prompt, Purpose, Stop};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
@@ -175,6 +175,120 @@ pub(crate) fn any_number<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     Ok(transfer(run, source, onto, &[(kind, chosen)])?)
+}
+
+/// [`ChoiceEffect::MoveCountersAmong`](vellum_card::ChoiceEffect::MoveCountersAmong): "Move
+/// any number of [kind] counters from [from] onto [to]". The controller picks one source
+/// permanent at a time using [`Purpose::RemoveCountersAmong`] and may stop at zero (see CR
+/// 608.2d). All chosen counters move onto `to` together so replacement effects and "one or more
+/// counters" abilities see a single placement. If `to` has left the battlefield or cannot receive
+/// `kind` counters, no counter is removed (see CR 122.5).
+#[cold]
+#[inline(never)]
+pub(crate) fn move_among<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Objects,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Stop> {
+    let mut onto_iter = run.permanents(to);
+    let Some(onto) = run.state().next_permanent(&mut onto_iter) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    // See CR 122.5: if putting a counter onto `onto` isn't possible, no counter is removed.
+    let cant = {
+        let game = run.game();
+        crate::continuous::rule_change::permanent_cant_get_counters(
+            game.state,
+            game.table,
+            onto.slot(),
+            kind,
+        )
+    };
+    if cant {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut candidates = run.permanents(from).slots();
+    candidates.remove(onto.slot());
+    let mut taken: Vec<(L::Slot, u64)> = Vec::new();
+    let count_taken = |taken: &[(L::Slot, u64)], slot: L::Slot| {
+        taken
+            .iter()
+            .find(|&&(s, _)| s == slot)
+            .map_or(0, |&(_, n)| n)
+    };
+    loop {
+        let s = run.state();
+        let available = candidates.filter(|slot| {
+            let have = any::on(s, slot, Some(kind));
+            have > count_taken(&taken, slot)
+        });
+        if available.is_empty() {
+            break;
+        }
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::RemoveCountersAmong);
+        let Some(picked) = choices::pick_or_end(game, resolution, player, available, prompt)?
+        else {
+            break;
+        };
+        let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
+        if !candidates.contains(slot) {
+            candidates.insert(slot);
+        }
+        if let Some((_, n)) = taken.iter_mut().find(|(s, _)| *s == slot) {
+            *n += 1;
+        } else {
+            taken.push((slot, 1));
+        }
+    }
+    Ok(transfer_among(run, &taken, onto, kind)?)
+}
+
+/// Removes the counters `taken` of `kind` from their respective sources and puts the total onto
+/// `onto` in one call, so replacement effects and "one or more counters" abilities see a single
+/// placement (see CR 122.5).
+fn transfer_among<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    taken: &[(L::Slot, u64)],
+    onto: Permanent<L>,
+    kind: CounterKind,
+) -> Result<Outcome<L>, Full> {
+    if taken.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let count = |n: u64| L::Count::try_from_u64(n).ok_or_else(Full::here);
+    let by = Putter::effect(run.you());
+    let game = run.game();
+    // See CR 122.5: if putting a counter onto `onto` isn't possible, no counter is removed.
+    if crate::continuous::rule_change::permanent_cant_get_counters(
+        game.state,
+        game.table,
+        onto.slot(),
+        kind,
+    ) {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut total: u64 = 0;
+    for &(slot, n) in taken {
+        if let Some(source) = game.state.permanent_at(slot) {
+            let before = any::on(game.state, slot, Some(kind));
+            super::remove(game, source, kind, count(n)?)?;
+            let after = any::on(game.state, slot, Some(kind));
+            total += before.saturating_sub(after);
+        }
+    }
+    if total == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    super::add(game, onto, kind, count(total)?, by)?;
+    Ok(Outcome::of_count(
+        Bitboard::single(onto.slot()),
+        count(total)?,
+    ))
 }
 
 /// Removes the counters `moved` from `source` and puts them on `onto` by an effect, all in one

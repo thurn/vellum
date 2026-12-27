@@ -589,10 +589,14 @@ impl Effect {
             Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }
-            Effect::Choice(ChoiceEffect::MoveAnyNumber { from, to, .. }) => {
-                Operands::of_objects(from).objects(to)
-            }
-            Effect::Choice(ChoiceEffect::AddEachCounterKind { to }) => Operands {
+            Effect::Choice(
+                ChoiceEffect::MoveAnyNumber { from, to, .. }
+                | ChoiceEffect::MoveCountersAmong { from, to, .. },
+            ) => Operands::of_objects(from).objects(to),
+            Effect::Choice(
+                ChoiceEffect::AddEachCounterKind { to }
+                | ChoiceEffect::DuplicateCounterKind { to },
+            ) => Operands {
                 to: match to {
                     Recipients::Permanents(objects)
                     | Recipients::AttackedBy(objects)

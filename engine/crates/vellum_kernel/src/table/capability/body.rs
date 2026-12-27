@@ -97,10 +97,15 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                         | Effect::RemoveAllCountersFrom(
                             Recipients::Players(_) | Recipients::Both(..)
                         )
+                        | Effect::Choice(
+                            vellum_card::ChoiceEffect::DuplicateCounterKind {
+                                to: Recipients::Players(_) | Recipients::Both(..),
+                            }
+                            | vellum_card::ChoiceEffect::AddEachCounterKind {
+                                to: Recipients::Players(_) | Recipients::Both(..),
+                            }
+                        )
                         | Effect::Proliferate
-                        | Effect::Choice(vellum_card::ChoiceEffect::AddEachCounterKind {
-                            to: Recipients::Players(_) | Recipients::Both(..),
-                        })
                         | Effect::MayPayAnyLife { .. }
                         | Effect::MayPayAnyCounters { .. }
                 ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. } | Effect::UnlessAny { cost, .. }

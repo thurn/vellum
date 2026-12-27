@@ -46,6 +46,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseColors
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
+        | ChoiceEffect::MoveCountersAmong { .. }
+        | ChoiceEffect::DuplicateCounterKind { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
