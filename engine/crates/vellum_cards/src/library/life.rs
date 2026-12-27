@@ -435,7 +435,10 @@ pub const LIFE_AND_TOUGHNESS: &[Scenario] = &[
         ]),
     Scenario::new("Counters and a later pump apply to the toughness an exchange sets")
         .interaction(&[GROWTH])
-        .permanents(P0, &[Permanent::new(TREE).counters(CounterKind::PlusOne, 2)])
+        .permanents(
+            P0,
+            &[Permanent::new(TREE).counters(CounterKind::PlusOne, 2)],
+        )
         .battlefield(P0, &[names::FOREST])
         .hand(P0, &[GROWTH])
         .actions(&[

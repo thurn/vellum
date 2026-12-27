@@ -10,10 +10,7 @@ use crate::prelude::*;
 
 /// "A player has no cards in hand": the fewest cards in any player's hand is none.
 const EMPTY_HAND: Condition = Condition::Compare(
-    Amount::Fewest(
-        Players::EachPlayer,
-        &Amount::Count(&hand_of(&Players::You)),
-    ),
+    Amount::Fewest(Players::EachPlayer, &Amount::Count(&hand_of(&Players::You))),
     Comparison::AtMost,
     Amount::Fixed(0),
 );
