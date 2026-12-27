@@ -463,6 +463,7 @@ impl Ctx {
                     "all creatures able to block {attackers} this turn do so"
                 ))
             }
+            (Governed::ExtraLoyaltyActivations(_), _) => Some(self.started_change(rule)),
             (Governed::ExtraLandPlays(n), _) => {
                 let lands = if n == 1 {
                     "an additional land".to_owned()

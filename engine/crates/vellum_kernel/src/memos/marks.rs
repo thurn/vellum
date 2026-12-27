@@ -352,6 +352,26 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Has the permanent in `slot` remember that `player` activated one more of its loyalty
+    /// abilities this turn than the rules allow ([`Memo::LoyaltyExtra`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_extra_loyalty(&mut self, slot: L::Slot, player: Seat) -> Result<(), Full> {
+        self.remember(slot, Memo::LoyaltyExtra(player))
+    }
+
+    /// How many more loyalty abilities of the permanent in `slot` than the rules allow `player`
+    /// activated this turn ([`Memo::LoyaltyExtra`]).
+    pub fn extra_loyalty_used(&self, slot: L::Slot, player: Seat) -> usize {
+        (self.memos.of(Kinds::USED_THIS_TURN).iter())
+            .filter(|e| e.slot == slot && matches!(e.memo, Memo::LoyaltyExtra(by) if by == player))
+            .count()
+    }
+
     /// Whether the permanent in `slot` was declared as an attacker in the combat phase in
     /// progress ([`ObjectMarks::ATTACKED_THIS_COMBAT`]).
     #[inline]

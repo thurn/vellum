@@ -536,7 +536,9 @@ impl Ctx {
             | Governed::PayLifeToCastOrActivate
             | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
-            Governed::LoyaltyCosts(_) | Governed::ExtraDevotion(_) => {
+            Governed::LoyaltyCosts(_)
+            | Governed::ExtraLoyaltyActivations(_)
+            | Governed::ExtraDevotion(_) => {
                 return super::paid::numeric_rule(rule.what, &who);
             }
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),

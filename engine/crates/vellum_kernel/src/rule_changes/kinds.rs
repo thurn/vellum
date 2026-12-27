@@ -48,6 +48,7 @@ impl RuleKind {
                 | RuleKind::UnlockCost
                 | RuleKind::ExtraLandPlays
                 | RuleKind::CantPlayLands
+                | RuleKind::ExtraLoyaltyActivations
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
                 | RuleKind::PlotFromLibraryTop

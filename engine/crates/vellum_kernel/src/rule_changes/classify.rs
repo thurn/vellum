@@ -580,6 +580,9 @@ impl RuleKind {
             }
             (Governed::PlayerProtection(_), When::AsUsual) => for_players(RuleKind::Player),
             (Governed::LoyaltyCosts(_), When::AsUsual) => for_players(RuleKind::LoyaltyCost),
+            (Governed::ExtraLoyaltyActivations(1..), When::AsUsual) => {
+                for_players(RuleKind::ExtraLoyaltyActivations)
+            }
             (Governed::ExtraDevotion(_), When::AsUsual) => for_players(RuleKind::ExtraDevotion),
             // "Enchanted player can't gain life.": of the player the Aura is attached to now,
             // which only its static ability says (`number_for`).
@@ -784,6 +787,7 @@ impl RuleKind {
                 | Governed::Player(_)
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)
+                | Governed::ExtraLoyaltyActivations(_)
                 | Governed::ExtraDevotion(_)
                 | Governed::CounterAny
                 | Governed::DrawDuringDrawStepOf(_)

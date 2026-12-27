@@ -103,6 +103,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
+            | Memo::LoyaltyExtra(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)

@@ -38,6 +38,7 @@ impl Count {
             Tally::CombatDamageTaken => Some(Count::CombatDamageTaken),
             Tally::CardsLeftGraveyard => Some(Count::CardsLeftGraveyard),
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
+            Tally::PlaneswalkerLoyaltyActivations => Some(Count::PlaneswalkerLoyaltyActivations),
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
             Tally::CreaturesLeft => Some(Count::CreaturesLeft),
             Tally::CardsPutIntoExile => Some(Count::CardsPutIntoExile),
@@ -124,6 +125,7 @@ impl TurnFlag {
             | Tally::NoncombatDamageTaken
             | Tally::NoncombatDamage(_)
             | Tally::ExhaustActivations
+            | Tally::PlaneswalkerLoyaltyActivations
             | Tally::CreaturesEntered
             | Tally::SpellsCastFromHand
             | Tally::InstantsAndSorceriesCast

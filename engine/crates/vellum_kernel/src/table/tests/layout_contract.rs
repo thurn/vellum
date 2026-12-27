@@ -260,6 +260,7 @@ fn numbers() {
         (Memo::DelvedHexproof([1, 0]), 102),
         (Memo::FirstEntryLastTurn(Seat::P0, 1), 103),
         (Memo::EncodedOn(link), 104),
+        (Memo::LoyaltyExtra(Seat::P0), 107),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -507,6 +508,7 @@ fn turn_trackers() {
         Count::Investigations,
         Count::Surveils,
         Count::AttackersDeclaredThisCombat,
+        Count::PlaneswalkerLoyaltyActivations,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

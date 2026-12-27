@@ -15,7 +15,8 @@ use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
 use crate::words::Words;
 
-/// Loyalty-cost or devotion rule wording ([`Governed::LoyaltyCosts`], [`Governed::ExtraDevotion`]).
+/// Loyalty or devotion rule wording ([`Governed::LoyaltyCosts`],
+/// [`Governed::ExtraLoyaltyActivations`], [`Governed::ExtraDevotion`]).
 pub(super) fn numeric_rule(what: Governed, who: &str) -> String {
     match what {
         Governed::LoyaltyCosts(added) => {
@@ -26,6 +27,7 @@ pub(super) fn numeric_rule(what: Governed, who: &str) -> String {
                  [{sign}{added}] to activate"
             )
         }
+        Governed::ExtraLoyaltyActivations(added) => extra_loyalty(added, who, "each turn"),
         Governed::ExtraDevotion(added) => {
             let possessive = if who == "you" {
                 "your".to_owned()
@@ -40,6 +42,22 @@ pub(super) fn numeric_rule(what: Governed, who: &str) -> String {
         }
         _ => unreachable!(),
     }
+}
+
+/// "For each planeswalker you control, you may activate one of its loyalty abilities once this turn
+/// as though none of its loyalty abilities have been activated this turn": `added` times in `span`
+/// ([`Governed::ExtraLoyaltyActivations`]).
+pub(super) fn extra_loyalty(added: u8, who: &str, span: &str) -> String {
+    let times = match added {
+        1 => "once".to_owned(),
+        2 => "twice".to_owned(),
+        more => format!("{} times", super::words::number(more)),
+    };
+    let control = if who == "you" { "control" } else { "controls" };
+    format!(
+        "for each planeswalker {who} {control}, {who} may activate one of its loyalty abilities \
+         {times} {span} as though none of its loyalty abilities have been activated this turn"
+    )
 }
 
 /// The words of a condition on a spell's own cost where they are not those it has once the spell

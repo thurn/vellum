@@ -619,6 +619,10 @@ pub enum RuleKind {
     /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
     /// something, and by the state-based actions while it is (see CR 704.5n).
     AttachesOnlyTo,
+    /// The players this applies to may activate a loyalty ability of each planeswalker they control
+    /// more times this turn (see CR 606.3). Each effect or permanent that makes one adds its number.
+    /// Asked only of a planeswalker that had a loyalty ability activated this turn.
+    ExtraLoyaltyActivations,
 }
 
 impl RuleKind {
@@ -626,5 +630,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttachesOnlyTo as usize + 1;
+    pub(super) const COUNT: usize = Self::ExtraLoyaltyActivations as usize + 1;
 }

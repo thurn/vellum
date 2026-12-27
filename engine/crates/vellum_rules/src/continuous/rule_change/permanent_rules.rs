@@ -1,5 +1,5 @@
 //! The rules changed about some permanents ([`PermanentRule`]) and about the counters a player gets:
-//! abilities activated as though a creature had haste, a second loyalty ability or a second boast in
+//! abilities activated as though a creature had haste, more loyalty abilities or a second boast in
 //! a turn, the creatures an Equipment can be attached to, and "you can't get additional poison
 //! counters this turn".
 //!
@@ -9,12 +9,14 @@ use vellum_card::{
     Ability, CostAction, CostPart, CounterKind, Governed, ObjectAbility, Objects, PermanentRule,
 };
 
+use super::super::land_plays;
 use super::makers::makers;
 use crate::card::{Keywords, Types};
 use crate::filter::Evaluate;
+use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
-use crate::state::{Derived, ObjectMarks, RuleKind, State};
+use crate::layout::{Layout, Number as _};
+use crate::state::{Count, Derived, ObjectMarks, RuleKind, State};
 use crate::table::GameTable;
 
 /// Whether summoning sickness keeps the permanent in `slot`, whose derived characteristics are `d`,
@@ -54,6 +56,70 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
 }
 
 /// Whether `player` may activate one more loyalty ability of the permanent in `slot`, which had one
+/// activated this turn: it may be activated twice ([`loyalty_twice`]), or an effect lets them
+/// activate each planeswalker they control again ([`Governed::ExtraLoyaltyActivations`]) more often
+/// than they have so far ([`State::extra_loyalty_used`]).
+#[inline]
+pub(crate) fn loyalty_again<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> bool {
+    loyalty_twice(s, t, slot, player)
+        || (!t.rules_of(RuleKind::ExtraLoyaltyActivations).is_empty()
+            && loyalty_extra(s, t, slot, player))
+}
+
+/// Whether the permanent in `slot` is a planeswalker `player` controls of which they have an extra
+/// loyalty activation left ([`loyalty_again`]).
+#[cold]
+#[inline(never)]
+fn loyalty_extra<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, player: Seat) -> bool {
+    let d = s.derived(slot);
+    d.types.intersects(Types::PLANESWALKER)
+        && d.controller == player
+        && (s.extra_loyalty_used(slot, player) as u64)
+            < u64::from(land_plays::extra_loyalty_activations(s, t, player))
+}
+
+/// Records that `player` begins to activate one more loyalty ability of the permanent in `slot`,
+/// which had one activated this turn ([`loyalty_again`]). It uses the second activation of a
+/// permanent that may be activated twice first, since any other effect's is kept by its player.
+#[cold]
+#[inline(never)]
+pub(crate) fn loyalty_begun_again<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), Full> {
+    if loyalty_twice(s, t, slot, player) {
+        s.mark(slot, ObjectMarks::LOYALTY_AGAIN)
+    } else {
+        s.note_extra_loyalty(slot, player)
+    }
+}
+
+/// Counts a loyalty ability of the permanent in `slot` that `player` activates, if the permanent is
+/// a planeswalker, in a game a card of which asks ([`Count::PlaneswalkerLoyaltyActivations`]).
+#[inline]
+pub(crate) fn count_loyalty<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), Full> {
+    let count = Count::PlaneswalkerLoyaltyActivations;
+    if t.tally_place(count, vellum_card::Span::ThisTurn).is_some()
+        && s.derived(slot).types.intersects(Types::PLANESWALKER)
+    {
+        s.count_by(t, count, player, L::Count::ONE)?;
+    }
+    Ok(())
+}
+
+/// Whether `player` may activate a second loyalty ability of the permanent in `slot`, which had one
 /// activated this turn: an effect allows that player two this turn, or a static ability the
 /// permanent has says its controller, who alone activates it, may every turn
 /// ([`PermanentRule::ActivateLoyaltyTwice`]), and the second is unused. An effect or an ability may
@@ -63,12 +129,7 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
 /// permanent is not the one an effect allows, and a permanent that has lost the static ability says
 /// nothing.
 #[inline]
-pub(crate) fn loyalty_again<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    player: Seat,
-) -> bool {
+fn loyalty_twice<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, player: Seat) -> bool {
     let of_kind = t.rules_of(RuleKind::ActivatesLoyaltyTwice);
     !of_kind.is_empty()
         && !s.marks(slot).contains(ObjectMarks::LOYALTY_AGAIN)
