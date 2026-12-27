@@ -39,9 +39,8 @@ pub struct Divide {
 }
 
 impl Divide {
-    /// The state the divide prompt for `purpose` of `decision` opens in. What there is to
-    /// give out is read from the shares the first recipient is offered: the most it may take
-    /// leaves each of the others the least.
+    /// The state the divide prompt for `purpose` of `decision` opens in: the shares of the
+    /// prompt's body, none of which may go below the least the decision offers.
     pub fn open<L: Layout>(
         table: &Table<'_, L>,
         purpose: Purpose,
@@ -59,22 +58,11 @@ impl Divide {
             Candidate::Number { n } => Some(n),
             _ => None,
         });
-        let (least, most) = (offered.clone().min()?, offered.max()?);
-        let (total, shares) = if let ShapeBody::Divide { total, shares, .. } = &prompt.body {
-            (*total, shares.clone())
-        } else {
-            let others = u64::try_from(prompt.about.len().checked_sub(1)?).ok()?;
-            let total = most.checked_add(least.checked_mul(others)?)?;
-            let shares = prompt
-                .about
-                .iter()
-                .map(|&slot| Share {
-                    on: Subject::Object { slot },
-                    amount: least,
-                })
-                .collect();
-            (total, shares)
+        let least = offered.min()?;
+        let ShapeBody::Divide { total, shares, .. } = &prompt.body else {
+            return None;
         };
+        let (total, shares) = (*total, shares.clone());
         let friendly = shares
             .iter()
             .map(|share| share.on)

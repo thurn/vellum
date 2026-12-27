@@ -23,25 +23,39 @@ use crate::protocol::ObjectId;
 use crate::protocol::{Side, ZoneName, division_targets, mana_text, shown, side, slots};
 use crate::script::Subject;
 
+/// The body of a division: what there is to give out, and each recipient's share as the
+/// prompt opens, which is the least it may be given.
 fn show_division<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
-    let Some(targets) = division_targets(obs) else {
-        return;
+    let (targets, total, least) = if let Some(targets) = division_targets(obs) {
+        view.about = targets
+            .iter()
+            .filter_map(|target| match *target {
+                Subject::Object { slot } => Some(slot),
+                _ => None,
+            })
+            .collect();
+        (targets, u64::from(d.prompt.count), 1)
+    } else {
+        // Divided as the instruction is followed, among untargeted objects: those still to be
+        // given a share are what the decision is about, and `most` is what is left.
+        let targets = view
+            .about
+            .iter()
+            .map(|&slot| Subject::Object { slot })
+            .collect::<Vec<_>>();
+        let Some(Opt::Number(least)) = d.candidates.option(Choice::at(0)) else {
+            unreachable!("a share is answered with a number, the least first")
+        };
+        let least = vellum_engine::UnsignedNumber::to_u64(least);
+        (targets, u64::from(d.prompt.most), least)
     };
-    let total = u64::from(d.prompt.count);
-    let used = u64::try_from(targets.len()).expect("target count fits u64");
-    view.about = targets
-        .iter()
-        .filter_map(|target| match *target {
-            Subject::Object { slot } => Some(slot),
-            _ => None,
-        })
-        .collect();
+    let used = least * u64::try_from(targets.len()).expect("target count fits u64");
     view.body = ShapeBody::Divide {
         total,
         left: total - used,
         shares: targets
             .into_iter()
-            .map(|on| super::Share { on, amount: 1 })
+            .map(|on| super::Share { on, amount: least })
             .collect(),
     };
 }

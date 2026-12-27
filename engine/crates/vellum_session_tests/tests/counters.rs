@@ -18,6 +18,15 @@ fn counters(ability: &Ability) -> bool {
     })
 }
 
+/// Whether `text` says "counter up to [a number] target", as in "Counter up to two target
+/// spells."
+fn counters_up_to_a_number(text: &str) -> bool {
+    (text.split("counter up to ").skip(1)).any(|rest| {
+        rest.split_once(' ')
+            .is_some_and(|(_, rest)| rest.starts_with("target "))
+    })
+}
+
 #[test]
 fn a_card_counters_its_target_exactly_where_its_text_says_so() {
     let (mut read, mut declared) = (Vec::new(), Vec::new());
@@ -48,7 +57,7 @@ fn a_card_counters_its_target_exactly_where_its_text_says_so() {
             let text = printed.oracle_text.as_deref().unwrap_or_default();
             let lower = text.to_lowercase();
             let says = lower.contains("counter target")
-                || lower.contains("counter up to one target")
+                || counters_up_to_a_number(&lower)
                 || (lower.contains("target spell")
                     && (lower.contains("counter that spell")
                         || lower.contains("counter the chosen spell")));
