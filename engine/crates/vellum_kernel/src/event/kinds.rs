@@ -389,7 +389,9 @@ vellum_card::bit_kinds! {
         /// into exile with a counter, which can compete with one that exiles it without that
         /// counter, and a card's replacement of its own move into a graveyard by a shuffle into its
         /// owner's library (`vellum_card`'s `Replaced::ThisPutInto`), which can compete with one
-        /// that exiles it instead. Each such card also has [`ReplacementKind::Move`].
+        /// that exiles it instead. Each such card also has [`ReplacementKind::Move`]. A permanent's
+        /// optional replacement of where a discarded card goes has this kind and
+        /// [`ReplacementKind::Discard`].
         MoveChoice,
         /// A move replacement that can apply to a permanent entering the battlefield
         /// (`vellum_card`'s `Replaced::Enters`, or `Replaced::PutInto` the battlefield), so
@@ -409,7 +411,9 @@ vellum_card::bit_kinds! {
         /// for that. Each such card also has [`ReplacementKind::Counters`].
         EntersUntapped,
         /// A card being discarded because of an opponent's spell or ability (`vellum_card`'s
-        /// `Replaced::DiscardedByOpponent`). The card's ability works in its owner's hand.
+        /// `Replaced::DiscardedByOpponent`, an ability that works in its owner's hand, and
+        /// `Replaced::ControllerDiscardsByOpponent`, one of a permanent of the player who
+        /// discards). A card with the second also has [`ReplacementKind::MoveChoice`].
         Discard,
         /// A move replacement that exiles a card instead and links it to its permanent, one of
         /// whose abilities refers to the cards "exiled with" it (`vellum_card`'s

@@ -64,6 +64,12 @@ impl Ctx {
                     number(n)
                 )
             }
+            (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop) => {
+                "if a spell or ability an opponent controls causes you to discard a card, you may \
+                 reveal that card and put it on top of your library instead of putting it \
+                 anywhere else"
+                    .to_owned()
+            }
             (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
                 let (who, _) = self.who_would(players);
                 format!(

@@ -25,7 +25,7 @@ use vellum_kernel::reference::{CardIn, Hand};
 ///
 /// [`Sink::discard_by`]: event::Sink::discard_by
 #[inline]
-fn caused_by<L: Layout, T>(
+pub(crate) fn caused_by<L: Layout, T>(
     game: &mut Game<'_, L>,
     by: Seat,
     discarding: impl FnOnce(&mut Game<'_, L>) -> T,
@@ -102,7 +102,7 @@ pub fn discard_cards<L: Layout>(
         return Ok(Bitboard::EMPTY);
     }
     let mut discarded = Bitboard::EMPTY;
-    if n > 1 && crate::replacement::discards_onto_battlefield(game.table) {
+    if n > 1 && crate::replacement::replaces_discards(game.table) {
         discarded = chosen_together(game, resolution, player, n)?;
     } else {
         // Moving each card as it is picked comes to the same as moving them together: nothing
@@ -131,9 +131,10 @@ pub fn discard_cards<L: Layout>(
     Ok(discarded)
 }
 
-/// [`discard_cards`] in a game with a card that a discard may put onto the battlefield: the
-/// player picks all the cards, and then they are discarded at once, so that several such cards
-/// enter together and none is on the battlefield while the next is picked. Returns the cards.
+/// [`discard_cards`] in a game with a card that may change where a discarded card goes: the
+/// player picks all the cards, and then they are discarded at once, so that several cards put
+/// onto the battlefield enter together, none is there while the next is picked, and several put
+/// into a library are arranged together. Returns the cards.
 #[cold]
 #[inline(never)]
 fn chosen_together<L: Layout>(

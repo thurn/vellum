@@ -9010,5 +9010,71 @@
     "card": "Chandra, Pyromaster",
     "scenario": "a copy of Pyromaster's ability moves to a player with no creature",
     "gap": "The script does not finish in XMage once Lithoform Engine's copy chooses its new target: XMage ends the test with scripted actions left over ('must have 0 actions but found 57'). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nephalia Academy",
+    "scenario": "a card put on top is not exiled by an effect that replaces the graveyard",
+    "gap": "XMage asks which of the two replacement effects of the discard applies first. Vellum does not ask, because either order gives the same results, so the exporter has no answer to script for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nephalia Academy",
+    "scenario": "a card that replaces its own discard goes on top or onto the battlefield",
+    "gap": "XMage asks which of the two replacement effects of the discard applies first. Vellum does not ask, because either order gives the same results, so the exporter has no answer to script for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nephalia Academy",
+    "scenario": "a card with madness put on top is not exiled and can't be cast",
+    "gap": "XMage asks which of the two replacement effects of the discard applies first. Vellum does not ask, because either order gives the same results, so the exporter has no answer to script for that choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "a card that replaces its own discard goes on top or onto the battlefield",
+    "gap": "Forge has the player choose which of the two replacement effects of the discard applies first, and the harness has no answer for that choice, since Vellum does not ask: either order gives the same results. Forge then applies the card's own replacement and never offers the library."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "a card with madness put on top is not exiled and can't be cast",
+    "gap": "Forge has the player choose which of the two replacement effects of the discard applies first, and the harness has no answer for that choice, since Vellum does not ask: either order gives the same results. Forge then applies the card's own replacement and never offers the library."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "a card with madness not put on top is exiled by it",
+    "gap": "Forge has the player choose which of the two replacement effects of the discard applies first, and the harness has no answer for that choice, since Vellum does not ask: either order gives the same results. Forge then applies the card's own replacement and never offers the library."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "two Academies ask once about one card",
+    "gap": "Forge asks about each of the two lands. Vellum asks once, because a yes to either does the same, so the harness has one answer, and Forge takes the second land's offer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "three cards put on top are arranged by their owner",
+    "gap": "Forge asks about each card as it is discarded, and has no question of the order at the place where the harness gives Vellum's answers for it, so the answers that follow are never used."
+  },
+  {
+    "oracle": "forge",
+    "card": "Nephalia Academy",
+    "scenario": "the other order of the same three cards",
+    "gap": "Forge asks about each card as it is discarded, and has no question of the order at the place where the harness gives Vellum's answers for it, so the answers that follow are never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nephalia Academy",
+    "scenario": "three cards put on top are arranged by their owner",
+    "gap": "XMage puts each card on top of the library as it is discarded, one after another, and never asks its owner to arrange them (CR 401.4), so the exporter has nowhere to give the order that the scenario chooses."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nephalia Academy",
+    "scenario": "the other order of the same three cards",
+    "gap": "XMage puts each card on top of the library as it is discarded, one after another, and never asks its owner to arrange them (CR 401.4), so the exporter has nowhere to give the order that the scenario chooses."
   }
 ]

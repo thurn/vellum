@@ -281,6 +281,7 @@ impl Ability {
                 | Replaced::NoncombatDamageToThis
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
+                | Replaced::ControllerDiscardsByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies,
             )
@@ -398,6 +399,7 @@ impl Ability {
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::SearchTop(_)
+                | Rewrite::MayRevealToLibraryTop
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndShuffleIntoLibrary => {}

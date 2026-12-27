@@ -58,6 +58,7 @@ mod face_down;
 use face_down::face_down;
 mod start_copy;
 mod state_based;
+mod topped;
 use start_copy::start_copy;
 use state_based::MoveReasons;
 pub use state_based::move_state_based;
@@ -504,6 +505,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     let mut shuffled = None;
     // Those it puts on the bottom of their owners' libraries, held in the same way.
     let mut bottomed = None;
+    // The discarded cards their owners chose to put on top of their libraries ([`topped`]).
+    let mut topped: Option<Bitboard<L::Slot>> = None;
+    let replaces_discard = discarded::may_replace(t, reasons.ordinary);
     if SHARED {
         claim_taken(s, sink, ordered, entry);
     }
@@ -540,7 +544,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             shuffle: false,
             bottom: false,
         };
-        if t.can(Capability::CastResolutionTriggers)
+        if replaces_discard && discarded::onto_library_top(s, t, sink, slot, from, to)? {
+            proposal.to = Zone::Library;
+            topped.get_or_insert(Bitboard::EMPTY).insert(slot);
+        } else if t.can(Capability::CastResolutionTriggers)
             && let Some(by) =
                 madness::into_exile(s, t, sink, slot, from, to, reasons.for_slot(slot))?
         {
@@ -548,9 +555,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if by == Madness::Given {
                 given_madness.get_or_insert(Bitboard::EMPTY).insert(slot);
             }
-        } else if discarded::may_replace(t, reasons.ordinary)
-            && discarded::onto_battlefield(s, t, sink, slot, from, to)
-        {
+        } else if replaces_discard && discarded::onto_battlefield(s, t, sink, slot, from, to) {
             proposal.to = Zone::Battlefield;
         }
         let prepared = prepare::prepare_move(
@@ -570,9 +575,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     if N > 1
         && ordered.len() > 1
-        && to == Zone::Battlefield
-        && entry.controller.is_none()
-        && t.can(Capability::ChoosesAsEnters)
+        && (replaces_discard
+            || to == Zone::Battlefield
+                && entry.controller.is_none()
+                && t.can(Capability::ChoosesAsEnters))
     {
         prepare::prepare_entries::<L, N>(s, ordered, &mut moves, prepare)?;
     } else {
@@ -604,7 +610,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     // A card that enters a shared graveyard has no owner after the move, so the player who
     // put it there is read now.
-    let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice()));
+    let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice(), topped));
+    let on_top = match topped {
+        None => None,
+        Some(topped) => Some(topped::reveal(s, sink, topped, moves.as_slice())?),
+    };
     let place_of = |slot| bottomed::place_of(bottomed.as_ref(), slot, place);
     let changed = |slot, object, from, to, mult| {
         zone_change(reasons, place_of(slot), slot, object, from, to, mult)
@@ -696,6 +706,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if let Some(parts) = &parts {
         crate::zones::command::parted(s, sink, parts.as_slice(), place)?;
     }
+    if let Some(on_top) = on_top {
+        topped::settle(s, sink, on_top)?;
+    }
     if !shufflers.is_empty() {
         shuffled::shuffle(s, t, sink, shufflers)?;
     }
@@ -776,7 +789,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             });
             crate::actions::discard::remember(s, discarded, putters)?;
         }
-        if discarded::may_replace(t, reasons.ordinary) {
+        if replaces_discard {
             let replaced = moves
                 .iter()
                 .map(|&(slot, from, to, _, n)| (slot, from, to, n));

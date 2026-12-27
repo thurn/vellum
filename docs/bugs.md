@@ -66,6 +66,15 @@ was not found and fixed in the same session. Newest first.
   already illegal, though CR 115.7d lets an illegal target stay unchanged. Only
   a target that is still there now holds the first one back. Guard: the
   Lithoform Engine scenario in `library/target_and_creatures.rs`.
+- A card discarded to pay a cost that an opponent's resolving spell or ability
+  offers beside mana ("may pay {1} and discard a card") did not count as
+  discarded because of an opponent, so Wilt-Leaf Liege would have gone to the
+  graveyard. `may_pay_with_cards` paid without naming who causes the discard
+  (`Sink::discard_by`), which the discard instructions do. No implemented card
+  showed it. Guard: the rules test
+  `a_payment_an_opponents_spell_offers_is_a_discard_they_cause`. No type stops
+  another payment path from forgetting the cause, because a cost paid for a
+  player's own spell rightly has none.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could

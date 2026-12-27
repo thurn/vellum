@@ -63,7 +63,7 @@ pub(crate) use umbra_armor::{
 };
 
 mod discarded;
-pub(crate) use discarded::in_game as discards_onto_battlefield;
+pub(crate) use discarded::in_game as replaces_discards;
 mod draws;
 mod enchant;
 mod entering;

@@ -401,9 +401,11 @@ fn may_pay_with_cards<L: Layout>(
         }
         picked.insert(choices::pick(game, resolution, player, offered, prompt)?);
     }
-    crate::casting::parts::pay_with_all(
-        game.state, game.table, game.sink, action, chosen, player, picked,
-    )?;
+    crate::actions::discard::caused_by(game, resolution.controller(), |game| {
+        crate::casting::parts::pay_with_all(
+            game.state, game.table, game.sink, action, chosen, player, picked,
+        )
+    })?;
     if !mana.is_zero() {
         super::pay(game, resolution, player, mana)?;
     }
