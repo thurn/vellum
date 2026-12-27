@@ -6,6 +6,7 @@
 //! a copy of this enchantment.
 //! You have hexproof. (You can't be the target of spells or abilities your opponents control.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
