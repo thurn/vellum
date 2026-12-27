@@ -277,6 +277,20 @@ impl PlacementScene {
         Some((NodeQuery::Node(NodeRef::Id(id)), self.bounds(id)?))
     }
 
+    /// Registers the opponent's life orb, which remains visible on a shaded table.
+    pub fn register_opponent_orb(&mut self, bounds: Rect) {
+        self.tree.get_mut().push(Node::screen(
+            HudAnchor::Life(Side::OPPONENT).id(),
+            "opponent life orb",
+            bounds,
+        ));
+    }
+
+    pub(crate) fn opponent_orb(&self) -> Option<(NodeQuery, Rect)> {
+        let id = HudAnchor::Life(Side::OPPONENT).id();
+        Some((NodeQuery::Node(NodeRef::Id(id)), self.bounds(id)?))
+    }
+
     #[must_use]
     pub fn bounds(&self, id: ElementId) -> Option<Rect> {
         let tree = self.tree.borrow();

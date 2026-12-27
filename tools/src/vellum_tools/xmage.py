@@ -783,9 +783,21 @@ class Exporter:
         named = text if card in p.face_down else f"{source}\t{text}"
         self.activated_text = text
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
-        if text.startswith("Cycling") and not p.taps:
-            # Under New Perspectives with 7+ cards, XMage asks "Pay {0} to cycle?" even when
-            # Vellum forced {0} without a cost-choice prompt (such as Cycling {X}{1}{U} with no mana).
+        card_oracle = self.cards.oracle.get(written, "")
+        paid = self.payment()
+        if (
+            text.startswith("Cycling")
+            and "Cycling {" in card_oracle
+            and "Cycling {0}" not in card_oracle
+            and not (paid and (paid.taps or paid.mana))
+            and any(
+                "rather than pay cycling costs" in o.lower()
+                for o in self.cards.oracle.values()
+            )
+        ):
+            # Under a free-cycling effect (such as New Perspectives with 7+ cards), XMage asks
+            # "Pay {0} to cycle?" even when Vellum forced {0} without a cost-choice prompt
+            # (such as Cycling {X}{1}{U} with no mana).
             next_purpose = (
                 self.trace[self.index + 1].purpose
                 if self.index + 1 < len(self.trace)

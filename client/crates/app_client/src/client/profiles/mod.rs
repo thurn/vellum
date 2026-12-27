@@ -82,13 +82,20 @@ impl super::Client {
             .and_then(Piles::of);
         project(&mut layout, &update.view, latest, camera, 0, tray);
         if self.features.screen == Screen::Game {
-            let life = table.life_centre(Side::YOU);
             let scale = table.layout().play.life.orb_scale;
             let width = orb::ART[2] * scale;
             let height = orb::ART[3] * scale;
+            let life = table.life_centre(Side::YOU);
             layout.register_viewer_orb(Rect {
                 x: life.x - width / 2.0,
                 y: life.y - height / 2.0,
+                width,
+                height,
+            });
+            let opponent = table.life_centre(Side::OPPONENT);
+            layout.register_opponent_orb(Rect {
+                x: opponent.x - width / 2.0,
+                y: opponent.y - height / 2.0,
                 width,
                 height,
             });

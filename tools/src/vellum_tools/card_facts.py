@@ -719,7 +719,7 @@ class Cards:
                 if (
                     choose["kind"] == "Choose"
                     and choose.get("objects") == "InZoneOf Hand"
-                    and exile["kind"] == "ExileLinked"
+                    and exile["kind"] in ("ExileLinked", "ExileUntilThisLeaves")
                     and exile.get("objects") == "Those"
                 ):
                     yield choose

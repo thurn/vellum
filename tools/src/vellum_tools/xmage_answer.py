@@ -35,7 +35,9 @@ from . import (
 from .given_costs import refuse_madness_choice
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
+    decline_may_choose,
     discard_or_another,
+    emit_may_choose,
     forced_to_discard_next,
     granted_hand_put,
     may_discard,
@@ -249,7 +251,7 @@ def queue_answer(
         if card is not None and exporter.cards.shapes.get(card) == "Meld":
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
-    if action.get("purpose", p.purpose) == "copy-target-order":
+    if action.get("purpose", p.purpose) in ("copy-target-order", "copy-order"):
         raise Unsupported(
             "the order of copies, which XMage's question names by the random ids of their targets"
         )
@@ -502,8 +504,7 @@ def queue_answer(
     elif (
         exporter.may_choose is not None and kind == "ChooseObject" and card is not None
     ):
-        exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
-        exporter.may_choose = None
+        emit_may_choose(exporter, who, action, p, card)
     elif kind == "ChooseUpTo" and purpose in (
         "look",
         "separate",
@@ -529,8 +530,7 @@ def queue_answer(
         if what == "Yes":
             exporter.may_choose = command
         elif not asks:
-            skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
-            exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+            decline_may_choose(exporter, who, command)
     elif action.get("purpose", p.purpose) == "exile-cost" and exporter.cards.crafts(
         source or ""
     ):

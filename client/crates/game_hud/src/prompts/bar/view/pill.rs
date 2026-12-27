@@ -150,7 +150,15 @@ fn pill(
             let ways = crate::prompts::ways(prompt)
                 .next()
                 .map(|_| ways_size(subtitle, (needed, width), (line, below_line), slots));
-            bounds = over_slot(scene, slots, bounds, needed, min_width, ways);
+            bounds = over_slot(
+                scene,
+                slots,
+                bounds,
+                needed,
+                min_width,
+                controls.dock_left,
+                ways,
+            );
             if bounds.width < slots.bar.width
                 && slots.keep_clear.is_some()
                 && let Some(subtitle) = below_text.as_deref()
@@ -453,6 +461,7 @@ fn over_slot(
     preferred: Rect,
     needed: f32,
     min_width: f32,
+    dock_left: f32,
     ways: Option<(f32, f32)>,
 ) -> Rect {
     let Some((orb_query, orb)) = scene.viewer_orb() else {
@@ -548,16 +557,54 @@ fn over_slot(
             })
         })
     });
+    let below_orb = below_orb_slot(slots, orb, preferred, min_width, dock_left);
+    let mut of = vec![orb_query];
+    if let Some((opponent_query, _)) = scene.opponent_orb() {
+        of.push(opponent_query);
+    }
     scene
         .place_named(
             "prompt pill",
-            vec![orb_query],
+            of,
             [("prompt.asked", candidate(preferred))]
                 .into_iter()
                 .chain(beside_orb)
-                .chain([("prompt.asked (above life orb)", candidate(above))]),
+                .chain([("prompt.asked (above life orb)", candidate(above))])
+                .chain(
+                    below_orb.map(|bounds| ("prompt.asked (below life orb)", candidate(bounds))),
+                ),
         )
-        .map_or(above, |(_, bounds)| bounds)
+        .map_or(below_orb.unwrap_or(above), |(_, bounds)| bounds)
+}
+
+/// A fallback slot below the viewer's life orb and any `keep_clear` region for short landscape
+/// viewports where pushing the pill above `keep_clear` would collide with the opponent's orb.
+fn below_orb_slot(
+    slots: &PromptSlots,
+    orb: Rect,
+    preferred: Rect,
+    min_width: f32,
+    dock_left: f32,
+) -> Option<Rect> {
+    let gap = slots.metrics.asked_gap;
+    let floor = slots
+        .keep_clear
+        .map_or(orb.bottom(), |words| orb.bottom().max(words.bottom()));
+    let y = floor + gap;
+    if y + preferred.height > slots.window_foot {
+        return None;
+    }
+    let mut bounds = Rect {
+        x: slots.asked.x,
+        y,
+        width: slots.asked.width,
+        height: preferred.height,
+    };
+    if bounds.y < slots.dock.bottom() && slots.dock.y < bounds.bottom() {
+        bounds.width = bounds.width.min(dock_left - gap - bounds.x);
+    }
+    bounds = left_of_phase(bounds, bounds.height, slots);
+    (bounds.width >= slots.metrics.button_min_width.max(min_width)).then_some(bounds)
 }
 
 /// Tries the pill at `preferred` and then at the nearest quiet height. Off the middle band,

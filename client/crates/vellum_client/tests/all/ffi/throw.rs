@@ -207,7 +207,16 @@ fn a_person_practices_and_then_throws_in_the_installed_client() {
     app.click("Opponent 20");
     app.wait_for("the player picked", |app| app.can_press("Submit 1"));
     app.click("Submit 1");
-    app.wait_for("the throw screen", |app| app.can_press("Practice"));
+    app.wait_for("the throw screen", |app| {
+        app.can_press("Practice")
+            && saved_board(&path).is_some_and(|view| {
+                matches!(
+                    view.status,
+                    Status::Deciding { ref decision }
+                        if matches!(decision.prompt.body, ShapeBody::Throw { .. })
+                )
+            })
+    });
 
     let before = std::fs::read(&path).expect("the save reads");
     app.click("Practice");
