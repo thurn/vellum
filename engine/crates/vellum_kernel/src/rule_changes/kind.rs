@@ -516,8 +516,9 @@ pub enum RuleKind {
     /// The players this applies to can't get counters of a kind, or any (see CR 122.1). Asked as an effect
     /// or damage would give them some.
     CantGetCounters,
-    /// The permanents a filter accepts can't have counters of a kind put on them (see CR 122.1,
-    /// see CR 122.6). Asked when counters are put on a permanent or it enters with them.
+    /// The permanents a filter accepts, or the permanent that says it, can't have counters of a
+    /// kind put on them (see CR 122.1, see CR 122.6). Asked when counters are put on a permanent or
+    /// it enters with them.
     PermanentCantGetCounters,
     /// The permanent this is on can't have a counter of any kind put on it (see CR 122.1). Only a
     /// resolving effect starts it. Asked where [`RuleKind::PermanentCantGetCounters`] is, except as

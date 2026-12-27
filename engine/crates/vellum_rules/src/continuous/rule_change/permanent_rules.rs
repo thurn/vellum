@@ -257,9 +257,10 @@ pub(crate) fn cant_get_counters<L: Layout>(
 }
 
 /// Whether a rule change in force keeps the permanent in `slot` from having counters of `kind`
-/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, see CR 122.6), or an effect on it
-/// keeps it from having any ([`PermanentRule::CantGetAnyCounters`]), so that it gets none and no
-/// replacement applies (see CR 614.17c). Two tests in a game with no such card.
+/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, see CR 122.6), or a static ability
+/// (its own or another permanent's) or an effect on it keeps it from having any
+/// ([`PermanentRule::CantGetAnyCounters`]), so that it gets none and no replacement applies (see
+/// CR 614.17c). Two tests in a game with no such card.
 #[inline]
 pub(crate) fn permanent_cant_get_counters<L: Layout>(
     s: &State<L>,
@@ -285,10 +286,15 @@ fn permanent_blocked_from_counters<L: Layout>(
     kind: CounterKind,
 ) -> bool {
     makers(s, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, you)| {
-        matches!(t.rule(id).what, Governed::OfPermanents {
-            permanents: Objects::All { filter, .. },
-            rule,
-        } if rule.stops_counters(kind) && filter.matches(s, t, slot, you, &s.words_of(maker)))
+        let Governed::OfPermanents { permanents, rule } = t.rule(id).what else {
+            return false;
+        };
+        let about_it = if let Objects::All { filter, .. } = permanents {
+            filter.matches(s, t, slot, you, &s.words_of(maker))
+        } else {
+            permanents == Objects::This && maker == slot
+        };
+        about_it && rule.stops_counters(kind)
     })
 }
 
@@ -349,6 +355,14 @@ fn entering_blocked_from_counters<L: Layout>(
                 permanents: Objects::All { filter, .. },
                 rule,
             } if rule.stops_counters(kind) && filter.matches(as_it_would_exist, t, slot, you, &s.words_of(maker)))
+        }) || makers(as_it_would_exist, t, RuleKind::PermanentCantGetCounters).any(|(maker, id, _)| {
+            // "This creature can't have counters put on it." is an ability the object has only
+            // once it has entered.
+            maker == slot
+                && matches!(t.rule(id).what, Governed::OfPermanents {
+                    permanents: Objects::This,
+                    rule,
+                } if rule.stops_counters(kind))
         })
     })
 }
