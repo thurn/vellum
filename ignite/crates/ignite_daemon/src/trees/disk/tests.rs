@@ -742,6 +742,49 @@ fn without_every_lock_file_no_output_counts_as_removed() {
 }
 
 #[test]
+fn build_dir_layout_keeps_live_hyphenated_crates_and_cleans_removed_ones() {
+    let t = Target::new();
+    let root = &t.0;
+    fs::create_dir_all(root.join(".git")).unwrap();
+    fs::write(
+        root.join("Cargo.lock"),
+        "version = 4\n\n[[package]]\nname = \"app\"\n\n[[package]]\nname = \"proc-macro2\"\n",
+    )
+    .unwrap();
+    let target = root.join("target");
+    let profile = target.join("debug");
+    let write = |path: &str| {
+        let path = profile.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, [b'x'; 10]).unwrap();
+        path
+    };
+    write(".cargo-build-lock");
+    let kept = [
+        "build/proc-macro2/2f60d6fdaaa81e31/fingerprint/lib-proc_macro2",
+        "build/proc-macro2/2f60d6fdaaa81e31/out/libproc_macro2-2f60d6fdaaa81e31.rlib",
+        "build/app/1111aaaa/fingerprint/test-integration-test-sweep",
+        "incremental/sweep-2222/s-session/query-cache.bin",
+    ]
+    .map(write);
+    let dead = [
+        "build/gone/3333bbbb/fingerprint/lib-gone",
+        "build/gone/3333bbbb/out/libgone-3333bbbb.rlib",
+    ]
+    .map(write);
+
+    let deleted = super::removed::sweep_removed(std::slice::from_ref(&target)).unwrap();
+    assert!(deleted);
+    for path in kept {
+        assert!(path.exists(), "{} was deleted", path.display());
+    }
+    for path in dead {
+        assert!(!path.exists(), "{} was kept", path.display());
+    }
+    assert!(!profile.join("build/gone").exists());
+}
+
+#[test]
 fn headroom_mode_cleans_down_to_the_exact_target_without_extra_margin() {
     let t = Target::new();
     let target = t.0.clone();

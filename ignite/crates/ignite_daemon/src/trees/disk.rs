@@ -706,6 +706,9 @@ pub(super) fn is_artifact_profile(dir: &Path) -> bool {
 
 fn is_fingerprint_dir(profile: &Path) -> bool {
     fs::symlink_metadata(profile.join(FINGERPRINTS)).is_ok_and(|meta| meta.is_dir())
+        || (fs::symlink_metadata(profile.join(".cargo-build-lock"))
+            .is_ok_and(|meta| meta.is_file())
+            && fs::symlink_metadata(profile.join("build")).is_ok_and(|meta| meta.is_dir()))
 }
 
 /// Whether a file in a unit folder belongs to `unit` (`<crate>-<hash>`): `libfoo-1a2b.rlib`,

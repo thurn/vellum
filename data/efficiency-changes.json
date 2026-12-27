@@ -4810,5 +4810,10 @@
     "label": "The champion looks for effects that change a permanent's mana only once the permanent is known to make mana, and reads whose hand a card is cast from and whether an enters trigger names an exiled card only in games where a card asks.",
     "metric": "ignite.gate-instructions",
     "expect": "down"
+  },
+  {
+    "label": "Ignite's removed-crate disk cleaner recognizes Cargo's `build/<package>/<hash>/` layout instead of splitting hyphenated package names at `-` and deleting live crates (`proc-macro2`, `cfg-if`, `unicode-ident`, `num-traits`, `native-tls`, `linux-raw-sys`, `pkg-config`, `rustls-pki-types`, `webpki-roots`, `zlib-rs` and 23 others), and `[product.rust-tests]` sets `grows = true` to expand through Cargo's jobserver. In a paired measurement of `cargo nextest run --no-run --locked -p vellum_rules_tests` after a clean pass on a warm tree, build time dropped from 176.1 s wall / 257.4 CPU-s (87 units rebuilt) to 1.8 s wall / 1.3 CPU-s (0 units rebuilt).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

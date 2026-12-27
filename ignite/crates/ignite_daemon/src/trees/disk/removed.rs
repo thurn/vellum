@@ -17,8 +17,11 @@ const LOCK: &str = "Cargo.lock";
 /// Cargo writes this file into every target directory it creates.
 const CACHE_TAG: &str = "CACHEDIR.TAG";
 /// The folders of a profile whose entries are named `<crate>-<hash>`, with an extension or a
-/// `lib` prefix for some files.
-const CRATE_FOLDERS: [&str; 3] = ["deps", "build", "incremental"];
+/// `lib` prefix for some files. `build` is handled separately because Cargo's `build-dir` layout
+/// names its entries `<package>` (holding `<hash>/{fingerprint,out,run}`), whereas the older
+/// layout named them `<package>-<hash>`.
+const HASHED_FOLDERS: [&str; 2] = ["deps", "incremental"];
+const BUILD_FOLDER: &str = "build";
 
 /// Deletes, in every profile of `dirs`, the units, files and incremental caches whose crate
 /// belongs to no package of any `Cargo.lock` in the tree. Returns whether anything was deleted.
@@ -134,15 +137,16 @@ fn sweep_profile(profile: &Path, packages: &BTreeSet<String>) -> io::Result<bool
             dead.push(name.into_owned());
             continue;
         }
-        for file in entries(&unit) {
-            let file = file.file_name().unwrap_or_default().to_string_lossy();
-            if skipped(&file) || Path::new(file.as_ref()).extension().is_some() {
-                continue;
-            }
-            live.extend(
-                file.match_indices('-')
-                    .map(|(i, _)| normalize(&file[i + 1..])),
-            );
+        collect_targets(&unit, &mut live);
+    }
+    let build_dir = profile.join(BUILD_FOLDER);
+    for entry in entries(&build_dir) {
+        let name = entry.file_name().unwrap_or_default().to_string_lossy();
+        if name.starts_with('.') || !packages.contains(&normalize(&name)) {
+            continue;
+        }
+        for hash_dir in entries(&entry) {
+            collect_targets(&hash_dir.join("fingerprint"), &mut live);
         }
     }
     let mut deleted = false;
@@ -150,7 +154,17 @@ fn sweep_profile(profile: &Path, packages: &BTreeSet<String>) -> io::Result<bool
         delete_unit(profile, &name)?;
         deleted = true;
     }
-    for folder in CRATE_FOLDERS {
+    for path in entries(&build_dir) {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        if name.starts_with('.') || packages.contains(&normalize(&name)) {
+            continue;
+        }
+        if is_package_build_dir(&path) || removed(&name, &live) {
+            remove_output(&path)?;
+            deleted = true;
+        }
+    }
+    for folder in HASHED_FOLDERS {
         for path in entries(&profile.join(folder)) {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
             if removed(&name, &live) {
@@ -160,6 +174,27 @@ fn sweep_profile(profile: &Path, packages: &BTreeSet<String>) -> io::Result<bool
         }
     }
     Ok(deleted)
+}
+
+fn collect_targets(fingerprint_dir: &Path, live: &mut BTreeSet<String>) {
+    for file in entries(fingerprint_dir) {
+        let file = file.file_name().unwrap_or_default().to_string_lossy();
+        if skipped(&file) || Path::new(file.as_ref()).extension().is_some() {
+            continue;
+        }
+        live.extend(
+            file.match_indices('-')
+                .map(|(i, _)| normalize(&file[i + 1..])),
+        );
+    }
+}
+
+/// Whether `dir` is a Cargo `build-dir` package directory (`build/<package>/<hash>/...`),
+/// identified by having at least one child directory that holds a `fingerprint` or `out` folder.
+fn is_package_build_dir(dir: &Path) -> bool {
+    entries(dir)
+        .into_iter()
+        .any(|child| child.join("fingerprint").is_dir() || child.join("out").is_dir())
 }
 
 /// The crate of `<crate>-<hash>`, or `None` for a name without a hash.

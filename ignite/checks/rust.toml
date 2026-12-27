@@ -472,6 +472,10 @@ inputs = [
 test_programs = { engine-scenario = "vellum_cards", engine-cli = "vellum_cli_main" }
 build = "cargo nextest run --no-run --locked --cargo-quiet {packages}"
 dir = "engine"
+# Nextest invokes Cargo, which follows the growing grant through its jobserver, so the build
+# starts on available cores instead of waiting for a full grant and takes every core of a cloud
+# container when alone.
+grows = true
 # Nextest selects every workspace member even when no dependency enables the frozen
 # opponent. Its only tests live in vellum_search under the frozen-opponent feature.
 # vellum_link_iroh and its test relay have a family of their own (`iroh` in rest.toml): a cold
