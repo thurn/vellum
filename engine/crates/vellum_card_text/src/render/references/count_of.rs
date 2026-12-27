@@ -3,7 +3,7 @@
 
 use super::super::Ctx;
 use super::super::words::counted;
-use crate::effect::{Amount, Players, Span, Tally};
+use crate::effect::{Amount, Objects, Players, Span, Tally};
 
 impl Ctx {
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
@@ -35,6 +35,13 @@ impl Ctx {
                 _ => counted(n, singular, plural),
             };
             return format!("{what} for each {each}");
+        }
+        // "Draws a card for each charge counter on this artifact".
+        if let Amount::Counters(on @ Objects::This, kind) = amount
+            && singular == "card"
+        {
+            let each = self.for_each_counter(on, kind);
+            return format!("{} {each}", super::super::words::with_article(singular));
         }
         match amount {
             Amount::Fixed(n)

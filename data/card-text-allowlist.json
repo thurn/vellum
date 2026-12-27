@@ -9832,10 +9832,13 @@
   },
   "Ever After": {
     "reason": "wording",
-    "note": "The renderer says in two clauses that each returned creature becomes black and becomes a Zombie on top of its other colors and types.",
-    "missing": [],
+    "note": "Both say that each returned creature becomes a black Zombie on top of its other colors and types; the renderer says it of the creatures together.",
+    "missing": [
+      "zombie"
+    ],
     "extra": [
-      "become"
+      "become",
+      "zomby"
     ]
   },
   "Nahiri, the Harbinger": {

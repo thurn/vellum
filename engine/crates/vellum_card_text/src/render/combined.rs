@@ -3,7 +3,7 @@
 //! 3/3" and "is a Citizen with base power and toughness 1/1".
 
 use super::Ctx;
-use super::words::{color_words, keywords, list, plural, supertypes, with_article};
+use super::words::{color_words, colors, keywords, list, plural, supertypes, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Types};
 use crate::continuous::{Duration, LayerSpec, Modification};
@@ -21,13 +21,17 @@ impl Ctx {
         verb: &str,
         several: bool,
     ) -> Option<(String, usize)> {
-        let (mut adjectives, rest) =
-            if let [Modification::AddSupertypes(set), rest @ ..] = modifications {
-                (supertypes(*set), rest)
-            } else {
-                (Vec::new(), modifications)
-            };
-        let supertyped = usize::from(!adjectives.is_empty());
+        // "Is a white Angel in addition to its other colors and types": a color added with the
+        // creature type is said with it.
+        let (mut adjectives, rest, colored) = match modifications {
+            [Modification::AddColorWords(set), rest @ ..] => {
+                let colors = list(&colors(set.read(&self.words)), "and");
+                (vec![colors], rest, true)
+            }
+            [Modification::AddSupertypes(set), rest @ ..] => (supertypes(*set), rest, false),
+            _ => (Vec::new(), modifications, false),
+        };
+        let prefixed = usize::from(!adjectives.is_empty());
         let subtypes: Vec<Subtype> = rest
             .iter()
             .map_while(|modification| {
@@ -39,7 +43,7 @@ impl Ctx {
             })
             .take_while(|subtype| subtype.card_type().contains(Types::CREATURE))
             .collect();
-        let said = supertyped + subtypes.len();
+        let said = prefixed + subtypes.len();
         let (last, before) = subtypes.split_last()?;
         if said < 2 {
             return None;
@@ -54,7 +58,10 @@ impl Ctx {
         let types = adjectives.join(" ");
         let types = if several { types } else { with_article(&types) };
         Some((
-            format!("{verb} {types} in addition to {their} other types"),
+            format!(
+                "{verb} {types} in addition to {their} other {}types",
+                if colored { "colors and " } else { "" }
+            ),
             said,
         ))
     }
