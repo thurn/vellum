@@ -33,9 +33,10 @@ impl<L: Layout> Run<'_, '_, L> {
     pub(super) fn for_each_object(&mut self, objects: Objects, effect: &'static Effect) -> Flow {
         let (mut before, outer) = (self.registers.outcome, self.registers.each);
         let by_controllers = effect.is_by_each_controller();
-        let by_you = match *effect {
-            Effect::UnlessAny { players, cost, .. } => Some((players, cost)),
-            _ => None,
+        let by_you = if let Effect::UnlessAny { players, cost, .. } = *effect {
+            Some((players, cost))
+        } else {
+            None
         };
         let mut left = self.scene().objects(objects);
         if by_controllers {
