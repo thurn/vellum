@@ -556,8 +556,14 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\bcast the exiled card\b", "cast it"),
     # A permanent other than the source is "another" one (Blizzard Strix).
     (
-        r"\btarget ((?:nonland )?(?:permanent|creature)) other than ~",
+        r"\btarget (permanent|creature) other than ~",
         r"another target \1",
+    ),
+    # The same of a nonland permanent (Admonition Angel). "Up to one" such target is "up to one
+    # other target", which is left alone.
+    (
+        r"(?<!up to one )\btarget nonland permanent other than ~",
+        "another target nonland permanent",
     ),
     # A creature you had enter is one that entered under your control, whether or not it is
     # still there (Zhalfirin Decoy).

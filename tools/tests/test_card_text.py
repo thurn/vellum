@@ -859,6 +859,12 @@ def test_a_permanent_other_than_another_object_still_differs() -> None:
     assert not card_words.difference(compared(oracle, rendered)).same
 
 
+def test_up_to_one_nonland_permanent_other_than_the_card_is_up_to_one_other() -> None:
+    oracle = "return up to one target nonland permanent other than ~ ."
+    rendered = "return up to one other target nonland permanent ."
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
 def test_attacking_as_the_only_creature_of_yours_is_not_attacking_alone() -> None:
     oracle = "~ can't be blocked as long as it is attacking alone ."
     rendered = (
