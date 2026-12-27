@@ -24,18 +24,22 @@ was not found and fixed in the same session. Newest first.
   `forget_unnamed_rows` looked for the paid object only among the entries still
   on the stack, and dropped what it was. Guard: the scenario in
   `library/costs_that_read_payment.rs` that counters the ability first.
+
 - Five identical red tokens attacking under Torbran, Thane of Red Fell dealt 7
   damage instead of 15 while any prevention shield waited in the game. A shield
   makes combat replace the damage of a whole token stack as one amount, and the
   addition was made once for it and not for each token. Guard: the rules test
   `each_token_of_a_stack_deals_the_added_damage_while_a_shield_waits`.
-- Harvest Season skipped its search and shuffle when no creatures were tapped.
-  A search for up to X now resolves both instructions at zero (CR 608.2c).
-  The card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
+- Harvest Season skipped its search and shuffle when no creatures were tapped. A
+  search for up to X now resolves both instructions at zero (CR 608.2c). The
+  card's scenarios check that Archivist of Oghma sees the search, Cosi's
+
 - Harvest Season skipped its search and shuffle when no creatures were tapped. A
   search for up to X now resolves both instructions at zero (CR 608.2c). The
   card's scenarios check that Archivist of Oghma sees the search, Cosi's
   Trickster sees the shuffle, and both lands stay in the library.
+
 - Equipment survived the end of combat when its wearer died, and a creature
   killed in response to its trigger counted no Auras or Equipment. The delayed
   ability looked for a living wearer, and a count of surviving attachments would
@@ -49,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   the ability. They now read its last known characteristics (CR 608.2h).
   Scenarios for those cards and Evolved Sleeper cover triggered, granted and
   printed abilities, including a subtype gained before death.
+
 - A damage shield whose card is in no public zone was used up before Temple
   Altisaur's "prevent all but 1 of that damage", without asking, so 5 damage met
   by a shield of 3 dealt 1 damage where the player could have had none. A shield
@@ -10028,11 +10033,11 @@ was not found and fixed in the same session. Newest first.
   draw. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
   checks the draw. checks the draw. draw. color is chosen. checks the draw.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen. draw.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen.
+  color is chosen. checks the draw. color is chosen. draw. chosen. checks the
+  draw. color is chosen. draw. color is chosen. checks the draw. checks the
+  draw. draw. color is chosen. checks the draw. color is chosen. draw. color is
+  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
+  color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
