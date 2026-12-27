@@ -13,30 +13,32 @@ use crate::prelude::*;
 static ELEMENTAL: CardDef = Token::ElementalTokenBr.card();
 
 pub static CARD: CardDef = Printed::DinOfTheFireherd
-    .abilities(&[Ability::spell().target(&TargetSpec::opponent()).effect(&sequence(&[
-        create_tokens(you(), &ELEMENTAL, 1),
-        Effect::SacrificeChosen {
-            player: target_player(),
-            filter: creature(),
-            count: Amount::Count(&permanents(Filter::All(&[
-                Filter::Colors(Colors::BLACK),
-                creature(),
-                yours(),
-            ]))),
-            distinct_types: Types::NONE,
-            other: false,
-        },
-        Effect::SacrificeChosen {
-            player: target_player(),
-            filter: land(),
-            count: Amount::Count(&permanents(Filter::All(&[
-                Filter::Colors(Colors::RED),
-                creature(),
-                yours(),
-            ]))),
-            distinct_types: Types::NONE,
-            other: false,
-        },
-    ]))])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            create_tokens(you(), &ELEMENTAL, 1),
+            Effect::SacrificeChosen {
+                player: target_player(),
+                filter: creature(),
+                count: Amount::Count(&permanents(Filter::All(&[
+                    Filter::Colors(Colors::BLACK),
+                    creature(),
+                    yours(),
+                ]))),
+                distinct_types: Types::NONE,
+                other: false,
+            },
+            Effect::SacrificeChosen {
+                player: target_player(),
+                filter: land(),
+                count: Amount::Count(&permanents(Filter::All(&[
+                    Filter::Colors(Colors::RED),
+                    creature(),
+                    yours(),
+                ]))),
+                distinct_types: Types::NONE,
+                other: false,
+            },
+        ]))])
     .card()
     .creating(&[&ELEMENTAL]);

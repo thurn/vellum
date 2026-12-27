@@ -10,24 +10,29 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EmberGale
-    .abilities(&[Ability::spell().target(&TargetSpec::player()).effect(&sequence(&[
-        change_rule(
-            &RuleChange {
-                players: target_player(),
-                what: Governed::Block(permanents(creature_you_control())),
-                when: When::Never,
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::player())
+        .effect(&sequence(&[
+            change_rule(
+                &RuleChange {
+                    players: target_player(),
+                    what: Governed::Block(permanents(creature_you_control())),
+                    when: When::Never,
+                },
+                Duration::EndOfTurn,
+            ),
+            Effect::DealDamage {
+                to: Recipients::Permanents(permanents_controlled_by(
+                    &target_player(),
+                    Filter::All(&[
+                        creature(),
+                        Filter::AnyOf(&[
+                            Filter::Colors(Colors::WHITE),
+                            Filter::Colors(Colors::BLUE),
+                        ]),
+                    ]),
+                )),
+                amount: Amount::Fixed(1),
             },
-            Duration::EndOfTurn,
-        ),
-        Effect::DealDamage {
-            to: Recipients::Permanents(permanents_controlled_by(
-                &target_player(),
-                Filter::All(&[
-                    creature(),
-                    Filter::AnyOf(&[Filter::Colors(Colors::WHITE), Filter::Colors(Colors::BLUE)]),
-                ]),
-            )),
-            amount: Amount::Fixed(1),
-        },
-    ]))])
+        ]))])
     .card();
