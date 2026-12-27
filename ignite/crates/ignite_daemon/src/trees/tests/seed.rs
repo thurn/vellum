@@ -588,7 +588,7 @@ fn a_gate_in_a_tree_without_a_build_starts_from_a_warmer_tree() {
 
     let seeded = f
         .trees
-        .seed_for_gate(&lease.tree, &f.commits[0], &f.tip())
+        .seed_for_gate(&lease.tree, &f.commits[0], &f.tip(), &["out".to_owned()])
         .unwrap();
 
     assert_eq!(seeded.donor, id("landing-1"));
@@ -614,7 +614,11 @@ fn a_gate_in_a_tree_as_warm_as_every_donor_keeps_its_own_build() {
     write(&lease.path, "out/debug/deps/marker", "own");
     f.builds.hold(&lease.tree, "bin");
 
-    assert_eq!(f.trees.seed_for_gate(&lease.tree, &f.tip(), &f.tip()), None);
+    assert_eq!(
+        f.trees
+            .seed_for_gate(&lease.tree, &f.tip(), &f.tip(), &["out".to_owned()]),
+        None
+    );
 
     assert_eq!(
         fs::read_to_string(lease.path.join("out/debug/deps/marker")).unwrap(),
@@ -634,7 +638,8 @@ fn a_gate_where_copies_are_not_clones_seeds_nothing() {
     let (f, lease) = bare_ticket_tree_beside_a_warm_landing_tree();
 
     assert_eq!(
-        f.trees.seed_for_gate(&lease.tree, &f.commits[0], &f.tip()),
+        f.trees
+            .seed_for_gate(&lease.tree, &f.commits[0], &f.tip(), &["out".to_owned()]),
         None
     );
 
@@ -700,7 +705,12 @@ fn a_warm_workspace_with_external_path_deps_is_not_overwritten_by_seeding() {
         "own-lib"
     );
     assert_eq!(
-        f.trees.seed_for_gate(&lease.tree, &f.commits[0], &f.tip()),
+        f.trees.seed_for_gate(
+            &lease.tree,
+            &f.commits[0],
+            &f.tip(),
+            &["lib/target".to_owned(), "app/target".to_owned()]
+        ),
         None
     );
 }

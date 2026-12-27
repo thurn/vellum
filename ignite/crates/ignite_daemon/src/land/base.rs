@@ -119,6 +119,7 @@ impl Landing {
         ctx: &Context,
         pass: &Pass<'_>,
         excused: &mut Excused,
+        mut seed: Option<crate::checks::SeedGate<'_>>,
     ) -> Result<GateRun, MovedTip> {
         let mut left_incomplete = 0;
         loop {
@@ -128,7 +129,10 @@ impl Landing {
                 pass.options,
                 pass.carried,
                 excused,
-                pass.history,
+                crate::checks::GatePreparation {
+                    history: pass.history,
+                    seed: seed.take(),
+                },
             );
             let mut gated = match pass.earlier {
                 Some(earlier) if pass.carried.is_some() => earlier.merge(gated),

@@ -58,16 +58,11 @@ impl State {
     }
 
     /// Stops a speculative build in `plan`'s tree that holds up `plan`'s build.
-    fn stop_guesses(&self, plan: &Plan, compiled: bool, blocker: Option<&FlightKey>) {
-        // The tree command lock protects cleanup across all products. Build flights
-        // only exclude other writers of the same directories, including nested outputs.
-        let held_up = self.flights.iter().find(|(key, flight)| {
-            key.0.tree == plan.request.tree
-                && flight.guess.is_some()
-                && (compiled || blocker == Some(*key))
-        });
-        if let Some(((held, _), flight)) = held_up {
-            flight.stop_guess(held, &plan.request);
+    fn stop_guess(&self, plan: &Plan, blocker: Option<&FlightKey>) {
+        if let Some(key) = blocker
+            && let Some(flight) = self.flights.get(key)
+        {
+            flight.stop_guess(&key.0, &plan.request);
         }
     }
 }
@@ -188,7 +183,6 @@ impl BuildManager {
         if self.restores_programs(plan) {
             return BuildResult::Current;
         }
-        let compiled = self.tree_control.get().is_some() && self.tracks_compiled_outputs(plan);
         let mut state = lock(&self.state);
         let mut waiting: Option<Waiting> = None;
         let mut queued = None;
@@ -222,7 +216,7 @@ impl BuildManager {
             let blocker = state.output_blocker(plan, guessing, retry_failure);
             // Foreground builds still take priority over speculative work.
             if !guessing {
-                state.stop_guesses(plan, compiled, blocker.map(|busy| busy.0));
+                state.stop_guess(plan, blocker.map(|busy| busy.0));
             }
             if cancelled() {
                 let blocker = blocker.map(|((request, _), flight)| flight.describe(request));

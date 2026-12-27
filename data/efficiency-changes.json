@@ -4697,18 +4697,23 @@
     "expect": "down"
   },
   {
-    "label": "When staging moves and Ignite lists card scenarios again with an identical compiled registry and rules, the adapter reuses the last sources dump. It still resolves the current card files and runs every selected check.",
-    "metric": "ignite.gate-wait-seconds",
-    "expect": "down"
-  },
-  {
     "label": "Script verifiers keep every moment and seat of a card they play and reuse unchanged fixture replays across train batches.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
   },
   {
+    "label": "When staging moves and Ignite lists card scenarios again with an identical compiled registry and rules, the adapter reuses the last sources dump. It still resolves the current card files and runs every selected check.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "A landing keeps passed release tests and their file reads across staging moves when the new tip gives each test the same input hash.",
     "metric": "ignite.gate-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "Landing gates copy only missing build outputs their checks can use and try reclaiming idle caches before waiting for whole-tree cleanup.",
+    "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }
 ]

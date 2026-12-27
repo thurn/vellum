@@ -270,8 +270,9 @@ impl BuildManager {
         }
     }
 
-    /// Build preparation may have to wait for an exclusive tree lock below half headroom.
-    /// Free idle caches first because their locks can be taken beside an unrelated check.
+    /// Try independent caches while they can cover the build's known growth or the floor
+    /// for starting in a busy checkout. Whole-tree cleanup may have to wait for a check that
+    /// holds the tree but uses none of these caches.
     pub(super) fn reclaim_before_prepare(
         &self,
         trees: &Trees,
@@ -279,14 +280,19 @@ impl BuildManager {
         path: &Path,
         requested: &[String],
         own: Option<&FlightKey>,
+        growth: u64,
     ) {
-        let floor = trees.config().checkout_headroom / 2;
+        let headroom = trees.config().checkout_headroom / 2;
+        if !trees.config().checkout_only || headroom == 0 {
+            return;
+        }
+        let floor = headroom.max(growth);
         let short = || {
             self.probe()
                 .available(path)
                 .is_some_and(|free| free < floor)
         };
-        if !trees.config().checkout_only || floor == 0 || !short() {
+        if !short() {
             return;
         }
         if let Err(error) = trees.reclaim_outside_cache(tree, None, &short) {

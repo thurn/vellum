@@ -103,3 +103,48 @@ fn a_short_build_passes_over_outputs_that_a_command_uses_and_its_own() {
     assert!(short.holds(PACK[0]) && !short.holds(PACK[1]));
     drop(reader);
 }
+
+/// Above half headroom, the known build growth can still require reclaiming a cache.
+#[test]
+fn a_landing_reclaims_an_idle_target_before_waiting_on_an_unrelated_check() {
+    struct Room(PathBuf);
+
+    impl DiskRoom for Room {
+        fn available(&self, _: &Path) -> Option<u64> {
+            Some(if self.0.join(PACK[1]).exists() {
+                6 * GB
+            } else {
+                12 * GB
+            })
+        }
+
+        fn pause(&self, _: std::time::Duration) {
+            panic!("an idle target supplies room without waiting for the check");
+        }
+    }
+
+    let short = short_checkout();
+    let git = fixture("cloud-reclaim-growth", false).git;
+    let f = manager_in_tree(
+        short.lease.tree.clone(),
+        short.lease.path.clone(),
+        git,
+        false,
+    );
+    let manager = Arc::try_unwrap(f.manager).ok().unwrap();
+    manager.attach_trees(&short.trees.trees);
+    // The test product starts cold, so its previous cold builds measure the needed growth.
+    fs::remove_dir_all(short.lease.path.join("target")).unwrap();
+    let manager = manager
+        .with_room(Arc::new(Room(short.lease.path.clone())))
+        .with_room_outputs(BTreeMap::from([("tests".to_owned(), names(&PACK))]));
+    manager.seed_growth("tests", &[8 * GB, 8 * GB]);
+
+    let command = crate::trees::command_lock(&short.lease.path).unwrap();
+    command.lock_shared().unwrap();
+    let _reader = hold_outputs(&short.lease.path, &names(&[PACK[0]]), &Use::Read).unwrap();
+    let result = manager.ensure(&short.lease.tree, "tests", &[]);
+    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+    assert!(short.holds(PACK[0]));
+    assert!(!short.holds(PACK[1]));
+}

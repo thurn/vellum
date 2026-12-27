@@ -138,7 +138,8 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
     }
     let has = |part: &str| what.contains(part);
     // Before the others, because the text also names families, as the next one does checks.
-    if what.starts_with(crate::build::holders::OWN) {
+    if what.starts_with(crate::build::holders::OWN) || what.starts_with("published products in use")
+    {
         return Cow::Borrowed("outputs-in-use");
     }
     // First, because the text also names checks, which could hold any of the words below.
@@ -148,7 +149,7 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         "protected-landing"
     } else if what.starts_with("the landing of ") {
         "comparison"
-    } else if cores || has(" cores") {
+    } else if cores {
         "cores"
     } else if has("before unpacking a cloud build pack") {
         "build-pack"
@@ -158,6 +159,8 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         "tree-copy"
     } else if has("before cleaning build outputs") || has("disk cleanup") {
         "tree-cleanup"
+    } else if has(" cores") {
+        "cores"
     } else if has("build slot") {
         "build-slot"
     } else if has("disk space") {
@@ -604,6 +607,24 @@ mod tests {
                 ("tree-cleanup".into(), 600.0),
                 ("tree-copy".into(), 20.0)
             ]
+        );
+    }
+
+    #[test]
+    fn a_named_owner_does_not_change_the_cause_of_an_output_or_cleanup_wait() {
+        assert_eq!(
+            super::cause(
+                "published products in use in tree-01 held by land L-1 (shared cores)",
+                false
+            ),
+            "outputs-in-use"
+        );
+        assert_eq!(
+            super::cause(
+                "land L-1 (shared cores) before cleaning build outputs in tree-01",
+                false
+            ),
+            "tree-cleanup"
         );
     }
 

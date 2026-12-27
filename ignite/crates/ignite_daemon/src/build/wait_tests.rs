@@ -333,6 +333,9 @@ fn a_lease_build_gives_way_to_a_command_that_asks_for_another_product() {
     assert!(matches!(asked.join().unwrap(), BuildResult::Built { .. }));
 }
 
+#[path = "landing_wait_tests.rs"]
+mod landing_wait_tests;
+
 /// One lease build waiting on another does not stop it: neither knows what the holder needs.
 #[test]
 fn a_lease_build_does_not_stop_another_guess() {
@@ -509,6 +512,10 @@ fn a_writer_waits_only_for_the_live_reader_and_records_its_family() {
         thread::yield_now();
     }
     assert!(f.launcher.builds().is_empty());
+    assert_eq!(
+        land.waits(),
+        ["published products in use in tree-01 held by land L-1 (live)"]
+    );
     clock.advance(30.0);
     drop(live);
     assert!(matches!(writer.join().unwrap(), BuildResult::Built { .. }));

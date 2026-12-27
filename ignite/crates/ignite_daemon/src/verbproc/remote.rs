@@ -515,9 +515,15 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
         self.remote.link.release_landing(&call).map(|_| ())
     }
 
-    fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<String> {
+    fn seed_for_gate(
+        &self,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        outputs: &[String],
+    ) -> Option<String> {
         if self.cloud {
-            return self.local.seed_for_gate(tree, built, at);
+            return self.local.seed_for_gate(tree, built, at, outputs);
         }
         None
     }

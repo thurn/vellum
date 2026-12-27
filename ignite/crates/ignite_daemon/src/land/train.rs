@@ -88,7 +88,7 @@ impl Landing {
             doubted: &Doubted::default(),
             history: &gate_history,
         };
-        let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused) else {
+        let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused, None) else {
             return Ok(None);
         };
         if steps::stop_requested() {

@@ -268,10 +268,16 @@ impl LandGate for ChecksGate {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
-        history: &Arc<GateHistory>,
+        preparation: crate::checks::GatePreparation<'_>,
     ) -> GateRun {
-        self.checks
-            .gate_carrying_with_history(ctx, &tree.tree, options, carried, excused, history)
+        self.checks.gate_carrying_with_history(
+            ctx,
+            &tree.tree,
+            options,
+            carried,
+            excused,
+            preparation,
+        )
     }
 
     fn verify_held(

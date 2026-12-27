@@ -191,7 +191,13 @@ pub trait LandTrees: Send + Sync {
     /// when it leaves strictly less to compile at `at` than the tree's own, which matches
     /// `built` (see [`Trees::seed_for_gate`]). Returns a line saying what was copied, or `None`
     /// when nothing was.
-    fn seed_for_gate(&self, _tree: &TreeId, _built: &Commit, _at: &Commit) -> Option<String> {
+    fn seed_for_gate(
+        &self,
+        _tree: &TreeId,
+        _built: &Commit,
+        _at: &Commit,
+        _outputs: &[String],
+    ) -> Option<String> {
         None
     }
     /// The commit the ticket tree `tree`'s builds match, from its recorded builds (see
@@ -282,8 +288,11 @@ pub trait LandGate: Send + Sync {
         options: &RunOptions,
         carried: Option<&Carried>,
         excused: &Excused,
-        _history: &Arc<GateHistory>,
+        preparation: crate::checks::GatePreparation<'_>,
     ) -> GateRun {
+        if let Some(seed) = preparation.seed {
+            seed(&[]);
+        }
         self.run(ctx, tree, options, carried, excused)
     }
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
@@ -609,9 +618,15 @@ impl LandTrees for MachineTrees {
         self.trees.ticket_built(tree)
     }
 
-    fn seed_for_gate(&self, tree: &TreeId, built: &Commit, at: &Commit) -> Option<String> {
+    fn seed_for_gate(
+        &self,
+        tree: &TreeId,
+        built: &Commit,
+        at: &Commit,
+        outputs: &[String],
+    ) -> Option<String> {
         self.trees
-            .seed_for_gate(tree, built, at)
+            .seed_for_gate(tree, built, at, outputs)
             .map(|seeded| seeded.describe(at))
     }
 

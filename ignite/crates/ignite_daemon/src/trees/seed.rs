@@ -68,6 +68,8 @@ use ignite_os::Native;
 use ignite_os::clones::Clones as _;
 use ignite_store::local::{rows, trees as store};
 
+use crate::build::{Use, try_outputs};
+
 use super::disk::{id_of, profile_dirs};
 use super::{Kind, LeaseRequest, Trees, store_error};
 #[cfg(test)]
@@ -118,10 +120,25 @@ impl Seeding {
         Seeding(path)
     }
 
+    /// Marks a gate seed only if a lease or another gate is not already seeding the tree.
+    fn try_start(path: PathBuf, tree: TreeId) -> Option<Self> {
+        let mut active = seeding();
+        if active.iter().any(|marker| marker.path == path) {
+            return None;
+        }
+        active.push(Marker {
+            path: path.clone(),
+            tree,
+            donor: None,
+        });
+        Some(Self(path))
+    }
+
     /// Records the tree the copy comes from, for the message a waiting build shows.
     fn set_donor(&self, donor: &TreeId) {
         if let Some(marker) = seeding().iter_mut().find(|m| m.path == self.0) {
             marker.donor = Some(donor.clone());
+            SEEDED.notify_all();
         }
     }
 
@@ -181,7 +198,7 @@ pub fn wait_until_seeded_or(
 ) -> std::result::Result<(), String> {
     let activity = crate::steps::current();
     let mut seeding = seeding();
-    let mut waiting = None;
+    let mut waiting: Option<crate::steps::Waiting> = None;
     while let Some(marker) = seeding.iter().find(|m| path.starts_with(&m.path)) {
         let what = match &marker.donor {
             Some(donor) => format!(
@@ -199,8 +216,10 @@ pub fn wait_until_seeded_or(
                 "stopped waiting for {what}: its work was asked to stop or has ended"
             ));
         }
-        if waiting.as_ref().is_none_or(|(shown, _)| *shown != what) {
-            waiting = Some((what.clone(), crate::steps::waiting(&what)));
+        if let Some(waiting) = &waiting {
+            waiting.update(&what, None, None);
+        } else {
+            waiting = Some(crate::steps::waiting(&what));
         }
         seeding = SEEDED
             .wait_timeout(seeding, STOP_RECHECK)
@@ -335,7 +354,7 @@ impl Trees {
             let _finished = FinishPrebuild(activity.clone());
             let _entered = activity.enter();
             if let Some(seeding) = seeding {
-                trees.seed_marked(seeding, &tree, &tip, None);
+                trees.seed_marked(seeding, &tree, &tip, None, None);
             }
             if !crate::steps::stop_requested()
                 && !products.is_empty()
@@ -354,10 +373,10 @@ impl Trees {
         &self,
         seeding: &Seeding,
         tree: &TreeId,
-        tip: &Commit,
-        built: Option<&Commit>,
+        donors: Vec<Donor>,
+        outputs: Option<&[String]>,
     ) -> Result<Option<Seeded>> {
-        for ranked in self.donors(tree, tip, built)? {
+        for ranked in donors {
             let row = if ranked.free {
                 match self.take_for_sweep(&ranked.row.id)? {
                     Some(row) => row,
@@ -368,13 +387,14 @@ impl Trees {
             };
             let donor = id_of(&row)?;
             seeding.set_donor(&donor);
-            let result = super::command_lock(Path::new(&row.path))
-                .and_then(|lock| {
-                    lock.lock_shared()?;
-                    Ok(lock)
-                })
-                .map_err(ignite_core::traits::Error::from)
-                .and_then(|_lock| self.copy_from(&row, tree));
+            let result = (|| {
+                let lock = super::command_lock(Path::new(&row.path))?;
+                match lock.try_lock_shared() {
+                    Ok(()) => self.copy_from(&row, tree, outputs),
+                    Err(fs::TryLockError::WouldBlock) => Ok((Vec::new(), false)),
+                    Err(fs::TryLockError::Error(error)) => Err(error.into()),
+                }
+            })();
             if ranked.free {
                 self.put_back(&row)?;
             }
@@ -409,7 +429,13 @@ impl Trees {
     ///
     /// `built` is the commit `tree`'s own build is taken to match, and its row's recorded commit
     /// when `None`.
-    fn donors(&self, tree: &TreeId, tip: &Commit, built: Option<&Commit>) -> Result<Vec<Donor>> {
+    fn donors(
+        &self,
+        tree: &TreeId,
+        tip: &Commit,
+        built: Option<&Commit>,
+        outputs: Option<&[String]>,
+    ) -> Result<Vec<Donor>> {
         let rows = store::all(&self.lock().db).map_err(|e| store_error(&e))?;
         let own_row = rows.iter().find(|row| row.id == tree.as_str());
         let own_dirs = own_row.map_or_default(|row| self.cargo_dirs(Path::new(&row.path)));
@@ -417,14 +443,16 @@ impl Trees {
             !portable::protected_dirs(Path::new(&row.path), &own_dirs).is_empty()
         });
         let own = own_row.and_then(|row| match built {
-            Some(built) => self.candidate_at(row, Holder::Free, built.clone(), tip),
-            None => self.candidate(row, Holder::Free, tip),
+            Some(built) => self.candidate_at(row, Holder::Free, built.clone(), tip, outputs),
+            None => self.candidate(row, Holder::Free, tip, outputs),
         });
+        let wanted_dir = |dir: &str| outputs.is_none_or(|outputs| scope::overlaps(outputs, dir));
         let candidates: Vec<Candidate> = rows
             .iter()
             .filter(|row| row.id != tree.as_str())
             .filter_map(|row| {
-                let root = Path::new(&own_row?.path).parent()?;
+                let target = Path::new(&own_row?.path);
+                let root = target.parent()?;
                 if !self.inner.config.uses(root, row) {
                     return None;
                 }
@@ -441,13 +469,16 @@ impl Trees {
                 };
                 let path = Path::new(&row.path);
                 let donor_dirs = self.cargo_dirs(path);
-                if Seeding::contains(path) || donor_dirs.is_empty() {
+                if Seeding::contains(path)
+                    || !donor_dirs.iter().any(|dir| {
+                        wanted_dir(dir)
+                            && (!has_protected || !own_dirs.contains(dir))
+                            && (outputs.is_none() || scope::missing(target, dir))
+                    })
+                {
                     return None;
                 }
-                if has_protected && donor_dirs.iter().all(|dir| own_dirs.contains(dir)) {
-                    return None;
-                }
-                self.candidate(row, holder, tip)
+                self.candidate(row, holder, tip, outputs)
             })
             .collect();
         let wanted: BTreeSet<&String> = candidates
@@ -464,7 +495,9 @@ impl Trees {
         let mut ranked: Vec<(Cost, &Candidate)> = candidates
             .iter()
             .map(|c| (cost(c), c))
-            .filter(|(cost, _)| has_protected || own_cost.is_none_or(|own| *cost < own))
+            .filter(|(cost, _)| {
+                outputs.is_some() || has_protected || own_cost.is_none_or(|own| *cost < own)
+            })
             .collect();
         // Cheapest first, and at the same cost a free tree, then a landing tree, then a ticket's.
         ranked.sort_by(|a, b| (a.0, a.1.holder, &a.1.row.id).cmp(&(b.0, b.1.holder, &b.1.row.id)));
@@ -492,6 +525,7 @@ impl Trees {
         row: &'a rows::Tree,
         holder: Holder,
         tip: &Commit,
+        outputs: Option<&[String]>,
     ) -> Option<Candidate<'a>> {
         let path = Path::new(&row.path);
         let recorded = Commit::new(row.built_commit.as_deref()?).ok()?;
@@ -500,7 +534,7 @@ impl Trees {
         } else {
             refs::head(path).ok()?
         };
-        self.candidate_at(row, holder, base, tip)
+        self.candidate_at(row, holder, base, tip, outputs)
     }
 
     /// `row`'s tree measured against `tip`, taking its build to match `base`.
@@ -510,6 +544,7 @@ impl Trees {
         holder: Holder,
         base: Commit,
         tip: &Commit,
+        outputs: Option<&[String]>,
     ) -> Option<Candidate<'a>> {
         let id = id_of(row).ok()?;
         let path = Path::new(&row.path);
@@ -520,12 +555,16 @@ impl Trees {
         if holder != Holder::Free {
             changed.extend(changed::uncommitted(path).ok()?);
         }
+        let mut dirs = self.cargo_dirs(path);
+        if let Some(outputs) = outputs {
+            dirs.retain(|dir| scope::overlaps(outputs, dir));
+        }
         Some(Candidate {
             row,
             holder,
             behind: self.distance(Some(base.as_str()), tip)?,
             changed: changed.len(),
-            held: self.inner.builds.held_in(&id, &self.cargo_dirs(path)),
+            held: self.inner.builds.held_in(&id, &dirs),
             base,
         })
     }
@@ -563,21 +602,50 @@ impl Trees {
     /// target directories, so it builds from nothing rather than from a copy with wrong times.
     /// The copy and the replaced directories stay in the seed directory, which the caller sets
     /// aside and deletes when the seed ends.
-    fn copy_from(&self, donor: &rows::Tree, tree: &TreeId) -> Result<(Vec<String>, bool)> {
+    fn copy_from(
+        &self,
+        donor: &rows::Tree,
+        tree: &TreeId,
+        outputs: Option<&[String]>,
+    ) -> Result<(Vec<String>, bool)> {
         let donor_id = id_of(donor)?;
         let from = Path::new(&donor.path);
         let to = PathBuf::from(self.row(tree)?.path);
         let own = self.cargo_dirs(&to);
-        let partial = !portable::protected_dirs(&to, &own).is_empty();
+        let partial = outputs.is_some() || !portable::protected_dirs(&to, &own).is_empty();
         let dirs: Vec<String> = self
             .cargo_dirs(from)
             .into_iter()
             .filter(|dir| !partial || !own.contains(dir))
+            .filter(|dir| {
+                outputs
+                    .is_none_or(|outputs| scope::overlaps(outputs, dir) && scope::missing(&to, dir))
+            })
             .collect();
-        if dirs.is_empty() {
+        if dirs.is_empty() || (outputs.is_some() && !scope::can_retime(&to, &dirs, &own)) {
             return Ok((Vec::new(), false));
         }
+        let _output_locks = if outputs.is_some() {
+            let keep = self.config().keep.get();
+            let locked: Vec<_> = keep
+                .iter()
+                .filter(|dir| scope::overlaps(&dirs, dir))
+                .cloned()
+                .collect();
+            let Some(donor_outputs) = try_outputs(from, Some(&locked), &Use::Replace)? else {
+                return Ok((Vec::new(), false));
+            };
+            let Some(own_outputs) = try_outputs(&to, Some(&locked), &Use::Replace)? else {
+                return Ok((Vec::new(), false));
+            };
+            Some((donor_outputs, own_outputs))
+        } else {
+            None
+        };
         let Some(_locks) = cargo_locks(from, &dirs)? else {
+            return Ok((Vec::new(), false));
+        };
+        let Some(_slot) = self.seed_slot(tree, &donor.id)? else {
             return Ok((Vec::new(), false));
         };
         // Everything git says is read before the tree is touched.
@@ -646,12 +714,6 @@ impl Trees {
     }
 }
 
-/// The two roots as path prefixes, each ending in `/`.
-pub(super) fn path_pair(from: &Path, to: &Path) -> (Vec<u8>, Vec<u8>) {
-    let prefix = |path: &Path| format!("{}/", path.to_string_lossy()).into_bytes();
-    (prefix(from), prefix(to))
-}
-
 /// Holds Cargo's lock files in every profile directory of `dirs` under `root`, shared: Cargo
 /// holds them exclusively while it builds. `None` when a build holds one now.
 fn cargo_locks(root: &Path, dirs: &[String]) -> Result<Option<Vec<File>>> {
@@ -673,106 +735,6 @@ fn cargo_locks(root: &Path, dirs: &[String]) -> Result<Option<Vec<File>>> {
     Ok(Some(held))
 }
 
-/// Rewrites the donor's paths to the tree's in the Cargo target directory `target`: in each
-/// unit's dependency files and each build script's recorded output. A dependency file that
-/// cannot be rewritten has its unit's fingerprint folder deleted, so the unit is rebuilt.
-pub(super) fn rewrite_target(target: &Path, pairs: &[(Vec<u8>, Vec<u8>)]) -> io::Result<()> {
-    for profile in profile_dirs(target) {
-        for unit in read_dir_paths(&profile.join(".fingerprint")) {
-            for file in read_dir_paths(&unit) {
-                let named = file.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if !named.starts_with("dep-") {
-                    continue;
-                }
-                let data = fs::read(&file)?;
-                match pairs.iter().try_fold(data.clone(), |data, (old, new)| {
-                    rewrite_dep_info(&data, old, new)
-                }) {
-                    Some(new) if new == data => {}
-                    Some(new) => rewrite_file(&file, &new)?,
-                    None => {
-                        remove(&unit)?;
-                        break;
-                    }
-                }
-            }
-        }
-        for script in read_dir_paths(&profile.join("build")) {
-            for name in ["output", "root-output"] {
-                let file = script.join(name);
-                let Ok(data) = fs::read(&file) else {
-                    continue;
-                };
-                let new = pairs
-                    .iter()
-                    .fold(data.clone(), |data, (old, new)| replace(&data, old, new));
-                if new != data {
-                    rewrite_file(&file, &new)?;
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
-fn read_dir_paths(dir: &Path) -> Vec<PathBuf> {
-    fs::read_dir(dir)
-        .map_or_default(|entries| entries.filter_map(|e| e.ok().map(|e| e.path())).collect())
-}
-
-/// Writes `data` to `file`, keeping its modification time: Cargo compares a dependency file's
-/// time with the files it lists.
-fn rewrite_file(file: &Path, data: &[u8]) -> io::Result<()> {
-    let modified = fs::metadata(file)?.modified()?;
-    fs::write(file, data)?;
-    set_modified(file, modified)
-}
-
-fn replace(data: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(data.len());
-    let mut rest = data;
-    while let Some(at) = find(rest, old) {
-        out.extend_from_slice(&rest[..at]);
-        out.extend_from_slice(new);
-        rest = &rest[at + old.len()..];
-    }
-    out.extend_from_slice(rest);
-    out
-}
-
-fn find(data: &[u8], needle: &[u8]) -> Option<usize> {
-    data.windows(needle.len()).position(|w| w == needle)
-}
-
-/// `data`, a Cargo dependency file, with each path that starts with `old` starting with `new`
-/// instead. Cargo writes each path as its length in four little-endian bytes followed by its
-/// bytes, so a path that starts with `old` starts right after its length, and the length
-/// changes with the prefix. `None` when an occurrence is not where a path starts, which means
-/// the format is not the one this reads.
-fn rewrite_dep_info(data: &[u8], old: &[u8], new: &[u8]) -> Option<Vec<u8>> {
-    let mut out = Vec::with_capacity(data.len());
-    let mut done = 0;
-    while let Some(found) = find(&data[done..], old) {
-        let at = done + found;
-        let start = at.checked_sub(4)?;
-        if start < done {
-            return None;
-        }
-        let length = usize::try_from(u32::from_le_bytes(data[start..at].try_into().ok()?)).ok()?;
-        if length < old.len() || at + length > data.len() {
-            return None;
-        }
-        out.extend_from_slice(&data[done..start]);
-        let new_length = u32::try_from(length - old.len() + new.len()).ok()?;
-        out.extend_from_slice(&new_length.to_le_bytes());
-        out.extend_from_slice(new);
-        out.extend_from_slice(&data[at + old.len()..at + length]);
-        done = at + length;
-    }
-    out.extend_from_slice(&data[done..]);
-    Some(out)
-}
-
 #[path = "seed_copy.rs"]
 mod copy;
 #[path = "seed_gate.rs"]
@@ -787,3 +749,12 @@ pub(crate) use swap::damaged_deletions;
 #[cfg(test)]
 #[path = "seed_tests.rs"]
 mod tests;
+
+#[path = "seed_scope.rs"]
+mod scope;
+
+#[path = "seed_rewrite.rs"]
+mod rewrite;
+pub(super) use rewrite::{path_pair, rewrite_target};
+#[cfg(test)]
+use rewrite::{replace, rewrite_dep_info};

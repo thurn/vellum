@@ -359,27 +359,46 @@ impl<'a> OutputsWait<'a> {
         }
         self.looked = Some(Instant::now());
         let records = blockers(self.tree, self.directories, &self.how);
-        let names = names(&records);
-        if self.shown.as_ref().is_some_and(|(old, _)| *old == names) {
+        let holders = names(&records);
+        if self.shown.as_ref().is_some_and(|(old, _)| *old == holders) {
             return;
         }
+        let same_verb = steps::current().and_then(|activity| {
+            let session = activity.work().session?;
+            let handle = activity.handle()?;
+            let mut same: Vec<_> = records
+                .iter()
+                .filter(|record| {
+                    record.session == session.as_str() && record.handle == handle.as_str()
+                })
+                .map(Record::name)
+                .collect();
+            same.sort();
+            same.dedup();
+            (!same.is_empty()).then(|| same.join(" and "))
+        });
         let own = own_blockers(records);
         let what = if !own.is_empty()
             && let Some(activity) = steps::current()
         {
             text(&own, (self.files)().as_deref(), activity.now())
+        } else if let Some(same_verb) = same_verb {
+            format!("{} held by {same_verb}", self.plain)
         } else {
             self.plain.clone()
         };
-        let held = if names.is_empty() {
+        let held = if holders.is_empty() {
             self.plain.clone()
         } else {
-            names.join(" and ")
+            holders.join(" and ")
         };
         let detail = format!("{product} waited for {held}");
-        // The old wait ends first, so that the new one is the innermost.
-        self.shown = None;
-        let waiting = steps::waited::waiting_with_detail(&what, false, Some(detail));
-        self.shown = Some((names, waiting));
+        if let Some((shown, waiting)) = &mut self.shown {
+            waiting.update_with_reason(&what, None, None, Some(detail));
+            *shown = holders;
+        } else {
+            let waiting = steps::waited::waiting_with_detail(&what, false, Some(detail));
+            self.shown = Some((holders, waiting));
+        }
     }
 }
