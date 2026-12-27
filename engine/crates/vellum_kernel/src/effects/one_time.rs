@@ -15,13 +15,15 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 
-/// A part of the turn that an effect has a player skip.
+/// A part of the turn, or a whole turn, that an effect has a player skip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Skip {
     /// One step of that name.
     Step(TurnStep),
     /// One phase of that kind, with every step in it.
     Phase(TurnPhase),
+    /// One whole turn.
+    Turn,
 }
 
 /// What an effect does the next time.
@@ -54,6 +56,38 @@ impl<L: Layout> State<L> {
                 OneTime::Skip(next),
                 false,
             )
+    }
+
+    /// Whether any player currently has a waiting effect that skips their next turn
+    /// ([`Skip::Turn`]). With no one-time effect in the game, one AND.
+    #[inline]
+    pub fn has_skip_turn(&self) -> bool {
+        self.effects.kinds.0 & Kinds::ONE_TIME != 0
+            && (self.effects.entries.iter())
+                .any(|e| e.payload == Payload::OneTime(OneTime::Skip(Skip::Turn)))
+    }
+
+    /// Whether an effect has `player` skip the turn that is about to begin, using up the first
+    /// such effect to have begun (see [CR 614.10a]). With no one-time effect in the game, one AND.
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    #[inline]
+    pub fn skip_next_turn_for(&mut self, player: Seat) -> bool {
+        self.effects.kinds.0 & Kinds::ONE_TIME != 0
+            && self.use_up_one_time(Affects::Player(player), OneTime::Skip(Skip::Turn), false)
+    }
+
+    /// How many waiting effects have `player` skip their next turn ([`Skip::Turn`]).
+    pub fn skip_turns_for(&self, player: Seat) -> usize {
+        if self.effects.kinds.0 & Kinds::ONE_TIME == 0 {
+            return 0;
+        }
+        let affected = Affects::<L>::Player(player);
+        (self.effects.entries.iter())
+            .filter(|e| {
+                e.affected == affected && e.payload == Payload::OneTime(OneTime::Skip(Skip::Turn))
+            })
+            .count()
     }
 
     /// The card types of the permanents `player` controls that effects keep tapped through their

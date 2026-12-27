@@ -163,6 +163,21 @@ fn filter_untargetable<L: Layout>(
             break;
         }
     }
+    if !objects.is_empty() {
+        // Lasting object-bound opponent-targeting bans (e.g. "Target creature can't be the target
+        // of spells or abilities your opponents control this turn") keep the effect's controller,
+        // not the creature's, so an opponent who controls the creature still can't target it.
+        let of_kind = t.rules_of(RuleKind::CantBeTargeted);
+        objects = objects.filter(|slot| {
+            !super::restricted_by_an_effect(s, slot, of_kind)
+                || !(s.object_rule_numbers(s.object_ref(slot), of_kind)).any(|by| {
+                    s.players()
+                        .in_seat_order()
+                        .find(|player| player.index() == by as usize)
+                        .is_some_and(|controller| s.opponents_of(controller).contains(you))
+                })
+        });
+    }
     if ability || t.group_rules_of(RuleKind::CantBeTargeted).is_empty() {
         objects
     } else {

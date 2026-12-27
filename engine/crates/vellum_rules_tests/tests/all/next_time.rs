@@ -152,6 +152,32 @@ static PEACEFUL_COMBAT: CardDef = card(
     }],
 );
 
+/// "You skip your next turn."
+static SKIP_TURN: CardDef = card(
+    "Test Skip Turn",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextTime(
+                NextTime::SkipTurn(Players::You),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Take an extra turn after this one."
+static EXTRA_TURN: CardDef = card(
+    "Test Extra Turn",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().effect(&vellum_card::effect::build::extra_turn(Players::You))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &ADAPTER,
@@ -163,6 +189,8 @@ static CARDS: CardTable = CardTable::new(&[
     &SKIP_COMBAT,
     &EXTRA_COMBAT,
     &PEACEFUL_COMBAT,
+    &SKIP_TURN,
+    &EXTRA_TURN,
 ]);
 const DECK: &Decklist = &[
     (12, "Test Land"),
@@ -175,6 +203,8 @@ const DECK: &Decklist = &[
     (4, "Test Skip Combat"),
     (2, "Test Extra Combat"),
     (1, "Test Peaceful Combat"),
+    (4, "Test Skip Turn"),
+    (2, "Test Extra Turn"),
 ];
 
 fn game() -> Game {
@@ -530,4 +560,67 @@ fn a_rule_for_a_skipped_added_combat_never_applies_to_a_later_one() {
     g.pass_both();
     // The added combat is skipped, and the creature can attack in the turn's own combat.
     assert_eq!(count_combats_until(&mut g, them, me), 1);
+}
+
+/// Advances to the next turn's precombat main phase and returns its active player.
+fn next_turn_active(g: &mut Game) -> Seat {
+    let start_turn = g.s.turn().number();
+    loop {
+        let d = g.current();
+        if g.s.turn().number() > start_turn
+            && g.s.turn().step() == TurnStep::PrecombatMain
+            && d.kind == DecisionKind::Priority
+        {
+            return g.s.turn().active();
+        }
+        if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+}
+
+#[test]
+fn skip_next_turn_twice_skips_next_two_turns_not_current() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    // Activating twice on your own turn does not end the current turn; it skips your next two.
+    let first = g.give(me, SKIP_TURN.name, Zone::Hand);
+    g.pick(cast(first));
+    g.pass_both();
+    let second = g.give(me, SKIP_TURN.name, Zone::Hand);
+    g.pick(cast(second));
+    g.pass_both();
+    assert_eq!(g.s.turn().active(), me, "current turn is not skipped");
+    assert_eq!(next_turn_active(&mut g), them, "opponent takes turn 1");
+    assert_eq!(next_turn_active(&mut g), them, "my first turn is skipped");
+    assert_eq!(next_turn_active(&mut g), them, "my second turn is skipped");
+    assert_eq!(next_turn_active(&mut g), me, "I take my third turn");
+    assert!(g.s.effects().is_empty());
+}
+
+#[test]
+fn skip_next_turn_cancels_extra_turn_in_either_order() {
+    for skip_first in [true, false] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let skip = g.give(me, SKIP_TURN.name, Zone::Hand);
+        let extra = g.give(me, EXTRA_TURN.name, Zone::Hand);
+        if skip_first {
+            g.pick(cast(skip));
+            g.pass_both();
+            g.pick(cast(extra));
+            g.pass_both();
+        } else {
+            g.pick(cast(extra));
+            g.pass_both();
+            g.pick(cast(skip));
+            g.pass_both();
+        }
+        // The extra turn is the next turn I would take, so it is skipped and opponent goes next.
+        assert_eq!(next_turn_active(&mut g), them);
+        assert_eq!(next_turn_active(&mut g), me);
+        assert!(g.s.effects().is_empty());
+    }
 }

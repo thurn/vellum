@@ -55,7 +55,7 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
         };
     }
     if let (Governed::CantBeTargetedByOpponents(objects), When::Never) = (what, when) {
-        return if of_battlefield_or_graveyard(objects) {
+        return if of_battlefield_or_graveyard(objects) || matches!(objects, Objects::Target(_)) {
             Ok(RuleKind::CantBeTargeted)
         } else {
             Err(Unchecked::Filter)

@@ -632,6 +632,7 @@ pub fn change_rule_about<L: Layout>(
             rule: PermanentRule::ActivateLoyaltyTwice,
             ..
         } | Governed::Ignored
+            | Governed::CantBeTargetedByOpponents(_)
     ) {
         // A seat's index is below the most players a game seats.
         #[allow(clippy::cast_possible_truncation)]
