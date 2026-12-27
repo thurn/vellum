@@ -130,6 +130,7 @@ check_inputs = ["src"]
         &[name("held:a")],
         &[],
         &options,
+        &|_| false,
     );
 
     assert!(run.passed(), "{:?}", run.outcomes);
@@ -185,6 +186,7 @@ check_inputs = ["src"]
         &[],
         &["held".to_owned()],
         &options,
+        &|_| false,
     );
 
     assert!(run.passed(), "{:?}", run.outcomes);
@@ -237,7 +239,7 @@ inputs = ["src"]
     let checks = [name("held:a")];
     let run = world
         .checks
-        .verify_held(&world.ctx, &tree, &checks, &[], &replay);
+        .verify_held(&world.ctx, &tree, &checks, &[], &replay, &|_| false);
 
     assert_eq!((run.ran, run.from_cache), (0, 1));
     assert_eq!(run.passed_keys, gate.run.passed_keys);

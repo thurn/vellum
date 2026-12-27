@@ -222,6 +222,64 @@ fn a_scope_holding_any_package_the_filterset_keeps_is_still_listed() {
     );
 }
 
+/// [`METADATA`] in which `package` is a library with `test = false`, as `cargo metadata` prints it.
+fn untested(package: &str) -> String {
+    let name = format!(r#""name": "{package}","#);
+    assert!(METADATA.contains(&name));
+    let targets = format!(
+        r#"{name} "targets": [{{"src_path": "/repo/rust/crates/{package}/src/lib.rs", "test": false}}],"#
+    );
+    METADATA.replace(&name, &targets)
+}
+
+/// The gate of a change to `changed` in a workspace whose `package` has no test target.
+fn gate_with_untested(package: &str, changed: &[&str]) -> (World, GateRun) {
+    let manifest = MANIFEST.replace("scope_dependents = [\"*_tests\"]\n", "");
+    let mut world = workspace(&manifest, changed);
+    let mut trees = FakeTrees::new(&world.dir, changed);
+    trees.tracked = ["rust/Cargo.lock", "rust/Cargo.toml"]
+        .iter()
+        .chain(changed)
+        .map(|path| (*path).to_owned())
+        .collect();
+    let metadata = untested(package);
+    trees.graph.add_workspace(&metadata, "/repo").unwrap();
+    let db = ignite_store::local::open_in_memory().unwrap();
+    world.checks = daemon(&world, db, trees);
+    let gated = land(&world);
+    (world, gated)
+}
+
+/// A library whose tests are in another package was built with all it depends on, to list none.
+#[test]
+fn a_change_to_a_package_without_test_targets_builds_and_lists_nothing() {
+    let (world, gated) = gate_with_untested("menu", &["rust/crates/menu/src/lib.rs"]);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert!(gated.run.cold_families.is_empty(), "{gated:?}");
+    assert!(built(&world).is_empty(), "{gated:?}");
+    assert!(world.launcher.commands("cargo").is_empty(), "{gated:?}");
+}
+
+#[test]
+fn a_change_to_two_packages_builds_only_the_one_with_test_targets() {
+    let changed = [
+        "rust/crates/menu/src/lib.rs",
+        "rust/crates/menu_tests/tests/room.rs",
+    ];
+    let (world, gated) = gate_with_untested("menu", &changed);
+
+    let built = built(&world);
+    assert!(!built.is_empty(), "{gated:?}");
+    for packages in built {
+        assert_eq!(packages, ["menu_tests"]);
+    }
+    assert!(
+        ran(&gated).contains(&"rust:menu_tests::the_exit_quits_once"),
+        "{gated:?}"
+    );
+}
+
 const ROOM: &str = "rust/crates/menu/src/screens/start/room.rs";
 const VIEW: &str = "rust/crates/menu/src/screens/start/view/menu/room.rs";
 const HOST: &str = "rust:menu_tests::all::screens::room::host";

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::config::Os;
+use crate::inputs::CrateGraph;
 
 mod covers;
 mod names;
@@ -328,7 +329,8 @@ pub struct Family {
     pub build_cfg: Option<String>,
     /// For `nextest`, the packages whose tests the filterset in `list` never selects. A gate
     /// whose scope for the family holds only these neither builds nor lists for it: the
-    /// listing would compile them and list no test.
+    /// listing would compile them and list no test. A package with no test target needs no entry
+    /// ([`CrateGraph::untested`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub listing_excludes: Vec<String>,
     /// A check whose `digest` differs from the base commit's listing runs in the landing gate,
@@ -458,10 +460,11 @@ mod gate;
 
 impl Family {
     /// Whether a listing of `packages` alone can list no test, because `listing_excludes`
-    /// names every one of them.
+    /// names each of them or `graph` says that it has no test target.
     #[must_use]
-    pub fn lists_none_of(&self, packages: &[String]) -> bool {
-        !packages.is_empty() && packages.iter().all(|p| self.listing_excludes.contains(p))
+    pub fn lists_none_of(&self, packages: &[String], graph: &CrateGraph) -> bool {
+        let none = |p: &String| self.listing_excludes.contains(p) || graph.untested.contains(p);
+        !packages.is_empty() && packages.iter().all(none)
     }
 
     /// The family's extra inputs for the checks of `package`, from `package_inputs`; none for a

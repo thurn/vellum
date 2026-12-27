@@ -71,6 +71,28 @@ fn metadata_gives_relative_dirs_and_workspace_dependencies() {
 }
 
 #[test]
+fn a_package_is_untested_only_when_every_target_says_so() {
+    let package = |name: &str, targets: &str| {
+        format!(
+            r#"{{"name": "{name}", "manifest_path": "/repo/ws/{name}/Cargo.toml",
+                "dependencies": [], "targets": [{targets}]}}"#
+        )
+    };
+    let lib = r#"{"src_path": "/repo/ws/a/src/lib.rs", "test": false}"#;
+    let test = r#"{"src_path": "/repo/ws/a/tests/a.rs", "test": true}"#;
+    let packages = [
+        package("library", lib),
+        package("both", &format!("{lib}, {test}")),
+        package("unknown", ""),
+    ]
+    .join(",");
+    let metadata = format!(r#"{{"packages": [{packages}], "workspace_root": "/repo/ws"}}"#);
+    let mut graph = CrateGraph::default();
+    graph.add_workspace(&metadata, "/repo").unwrap();
+    assert_eq!(graph.untested, BTreeSet::from(["library".to_owned()]));
+}
+
+#[test]
 fn metadata_records_external_target_dirs_for_separate_test_packages() {
     let metadata = r#"{
       "packages": [

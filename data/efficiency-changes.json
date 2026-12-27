@@ -4475,5 +4475,15 @@
     "label": "A landing whose turn a protected landing ended before the push takes its turn again in the next pass, in the landing tree it kept. In the test it rechecks twice after the first lost pass, down from three times.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing gate no longer builds an edited Rust package that has no test target, such as a library whose tests are in another package, only to list no tests. Of 2,227 engine commits in the four days to December 26, 2026, 444 would ask Cargo for fewer libraries, 4.5 fewer on average.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
+    "label": "A landing's run of the switched-off checks its ticket holds ends when staging changes what they read, or does not begin, as the rest of a recheck already did. In the tests such a check runs once, on the commit that lands, down from twice.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

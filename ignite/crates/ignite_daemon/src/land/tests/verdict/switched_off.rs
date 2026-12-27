@@ -28,7 +28,7 @@ fn switch_off(world: &World, check: &str) {
 
 /// `t.1` fixes `a.txt` and holds `unit:both`, which reads `b.txt` as well. While its gate runs,
 /// another landing writes `text` to `path`.
-fn moved_during_the_gate(path: &'static str, text: &'static str) -> World {
+pub(super) fn moved_during_the_gate(path: &'static str, text: &'static str) -> World {
     let world = in_verdict_mode(world());
     switch_off(&world, "unit:both");
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "fixed")]);

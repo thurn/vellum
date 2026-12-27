@@ -293,7 +293,7 @@ fn a_fleet_machine_lists_the_whole_family_for_a_test_and_to_confirm_a_deletion()
     let families = ["unit".to_owned()];
     let run = w
         .checks
-        .verify_held(&w.ctx, &tree(), &[], &families, &landing());
+        .verify_held(&w.ctx, &tree(), &[], &families, &landing(), &|_| false);
     assert!(run.authoritative_listings.contains_key("unit"), "{run:?}");
     assert_eq!(w.launcher.commands("lister"), [["lister"]]);
 }

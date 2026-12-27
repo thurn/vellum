@@ -554,9 +554,10 @@ impl LandGate for CacheGate {
         tree: &GateTree,
         checks: &[CheckName],
         retire_families: &[String],
-        options: &RunOptions,
+        _options: &RunOptions,
+        reads: Option<&ReadPaths>,
     ) -> CheckRun {
-        self.verify_held_run(ctx, tree, checks, retire_families, options)
+        self.verify_held_run(ctx, tree, checks, retire_families, reads)
     }
 
     fn edits(&self, check: &CheckName, _changed: &ChangedPaths) -> bool {

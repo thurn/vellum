@@ -284,7 +284,9 @@ pub trait LandGate: Send + Sync {
         self.run(ctx, tree, options, carried, excused)
     }
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
-    /// to confirm explicit check retirements, without running unrelated families or builds.
+    /// to confirm explicit check retirements, without running unrelated families or builds. On a
+    /// replay it adds what `checks` read to `reads` before any of them runs, as
+    /// [`LandGate::run_replay`] does.
     fn verify_held(
         &self,
         ctx: &Context,
@@ -292,6 +294,7 @@ pub trait LandGate: Send + Sync {
         checks: &[CheckName],
         retire_families: &[String],
         options: &RunOptions,
+        reads: Option<&ReadPaths>,
     ) -> CheckRun;
     /// Records that the landing of `options.session` was refused because the results of
     /// `checks` at the tip could not be found or run, so that the daemon can stop starting

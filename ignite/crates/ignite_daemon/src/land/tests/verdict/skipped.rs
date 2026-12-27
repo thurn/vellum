@@ -1,10 +1,14 @@
 //! Rechecks that begin none of their checks, because `staging` changed what they read while they
-//! were listed (see `land::stale`).
+//! were listed, and those of a ticket's held checks that end for the same reason (see
+//! `land::stale`).
 
 use ignite_core::protocol::client::Exit;
 
 use super::World;
-use super::turn::{gated, other_lands};
+use super::builds::staging_moves;
+use super::switched_off::moved_during_the_gate;
+use super::turn::{LONG_S, gated, other_lands};
+use crate::land::tests::watch::in_activity;
 
 /// Each of the next rechecks takes as long as `listings` says to list its checks, and another
 /// machine lands `b.txt`, which they read, just before the first of them would begin.
@@ -91,4 +95,59 @@ fn a_landing_whose_checks_never_began_in_two_passes_takes_its_turn() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.gate.checks_runs.lock().unwrap().len(), 1);
+}
+
+/// The checks that ran in the gate and then in each run of the ticket's held checks.
+fn held_runs(world: &World) -> Vec<Vec<String>> {
+    let passes = world.gate.passes.lock().unwrap();
+    assert!(!passes.is_empty());
+    passes[1..].to_vec()
+}
+
+/// A ticket's switched-off check runs before the rest of the recheck. It used to begin on the old
+/// tip even when `staging` had changed what it reads while it was listed.
+#[test]
+fn a_held_check_whose_inputs_changed_while_it_was_listed_begins_only_on_the_final_base() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    advance_during_listings(&world, &[60.0]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert_eq!(held_runs(&world), [["unit:both"]]);
+    assert_eq!(world.landings()[0].work.replay_passes.len(), 1);
+}
+
+/// A held check can run or compile for far longer than a turn. It used to run to its end although
+/// `staging` had moved to a commit that changed what it reads, because the thread that compares
+/// the two was never told what it reads.
+#[test]
+fn a_long_run_of_a_held_check_ends_when_staging_changes_what_it_reads() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    staging_moves(&world, "b.txt", LONG_S, &[true]);
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!activity.stop_requested());
+    assert!(
+        reply.text.contains("so it was ended after 241 s"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(held_runs(&world), [vec![], vec!["unit:both".to_owned()]]);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// A commit that touches nothing the held check reads leaves its result of use to the next pass.
+#[test]
+fn a_long_run_of_a_held_check_goes_on_when_staging_changes_another_file() {
+    let world = moved_during_the_gate("b.txt", "theirs");
+    staging_moves(&world, "z.txt", LONG_S, &[false]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(held_runs(&world), [vec!["unit:both".to_owned()], vec![]]);
 }

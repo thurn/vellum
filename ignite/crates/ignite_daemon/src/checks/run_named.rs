@@ -220,14 +220,16 @@ impl Checks {
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
     /// to confirm explicit check retirements, without listing, building or running unrelated
     /// families. Of a family it does not retire from, it lists only the groups or packages that
-    /// hold `checks`, where the family can be listed so (see [`Checks::named_scopes`]).
-    pub fn verify_held(
+    /// hold `checks`, where the family can be listed so (see [`Checks::named_scopes`]). None of
+    /// the listed checks runs when `obsolete` says that their results would be of no use.
+    pub(crate) fn verify_held(
         &self,
         ctx: &Context,
         tree: &TreeId,
         checks: &[CheckName],
         retire_families: &[String],
         options: &RunOptions,
+        obsolete: &dyn Fn(&[super::Prepared]) -> bool,
     ) -> CheckRun {
         let started = super::Stopwatch::start(ctx);
         let mut run = CheckRun::default();
@@ -299,7 +301,7 @@ impl Checks {
             family.keep(|check| check_set.contains(check), &mut run);
         }
         prepared.retain(|family| !family.keyed.is_empty());
-        if !prepared.is_empty() {
+        if !prepared.is_empty() && !obsolete(&prepared) {
             runner.run_prepared(ctx, &open, prepared, options, &mut run);
         }
         let gate = started.ended("gate", ctx.clock.now());

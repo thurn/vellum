@@ -2830,7 +2830,12 @@ The fields:
 - `listing_excludes` names the packages whose tests a nextest family's filterset
   never selects. When the landing gate's scope for the family holds only these,
   it neither builds nor lists for the family, since the listing would compile
-  them and list no test.
+  them and list no test. Name only packages that have tests: the gate reads from
+  `cargo metadata` which packages have no test target, such as a library with
+  `test = false` whose tests are in another package, and builds none of those
+  for a listing. It leaves both kinds out when the change edits other packages
+  too. Of the 2,227 commits to Vellum's engine in the four days to December 26,
+  2026, 444 compiled such a library that no test of the change needed.
 - `digest_changes_run_in_gate = true` runs a check in the landing gate, outside
   the budget, when its `digest` differs from the base commit's listing
   (requiring `adapter = "jsonl"` and non-empty `digest_inputs`). The landing
@@ -4008,7 +4013,10 @@ the checks reads, none of them begins, however short the recheck has been: the
 next pass would run them again. Only the rest of the recheck's rules depend on
 its time. Such a pass counts as lost, so it brings the landing nearer to its
 turn. After two of them in a row the checks begin whatever the tip is, so a
-`staging` that moves during every listing cannot put them off for ever.
+`staging` that moves during every listing cannot put them off for ever. The
+switched-off checks that a ticket holds run first and follow the same rules, the
+early end below included. Until December 26, 2026 the landing did not compare
+what they read with the tip, so they ran to their end on an outdated one.
 
 A recheck that needs more than 4 minutes ends early when `staging` moves under
 it. Once it has run longer than 4 minutes without the lease, the landing reads

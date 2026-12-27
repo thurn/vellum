@@ -47,6 +47,10 @@
 # builds) to run one test in vellum_cards. `ignite test` now lists this family for the packages
 # of the tests it names, and every run selects only its tests' packages (docs/ignite.md,
 # "Declaring a family").
+#
+# The gate selects the packages a change edits, less those with no test target. Most libraries
+# here and every card package set `test = false`, because their tests are in a package of their
+# own, so a card's landing builds no test binary for this family.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 # The gate scopes this family by changed inputs, including this manifest. A
 # documentation-only landing can leave it out even if the ticket holds its

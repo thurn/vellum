@@ -88,6 +88,9 @@ pub struct CrateGraph {
     pub packages: Vec<Package>,
     /// The dependencies among `packages` that a build with some `cfg` leaves out.
     pub left_out: Vec<LeftOut>,
+    /// The packages none of whose Cargo targets is built as a test, such as a library with
+    /// `test = false` whose tests are in another package. A test listing of one lists nothing.
+    pub untested: BTreeSet<String>,
 }
 
 /// A pattern that names nothing that exists.
@@ -130,6 +133,13 @@ struct MetadataPackage {
 #[derive(Deserialize)]
 struct MetadataTarget {
     src_path: String,
+    /// Whether `cargo test` runs the target as a test.
+    #[serde(default = "tested")]
+    test: bool,
+}
+
+const fn tested() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
@@ -199,6 +209,9 @@ impl CrateGraph {
                 .collect();
             self.left_out
                 .extend(cfg::left_out(&dir, &package.dependencies, checkout));
+            if !package.targets.is_empty() && package.targets.iter().all(|t| !t.test) {
+                self.untested.insert(package.name.clone());
+            }
             self.packages.push(Package {
                 name: package.name.clone(),
                 dir,

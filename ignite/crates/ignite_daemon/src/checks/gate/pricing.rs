@@ -2,7 +2,7 @@
 //! meter observes each command, including retries, and only the owner's build CPU.
 
 use super::grace::Grace;
-use super::scope_packages::{edited_packages, scoped_always_product, touched_members};
+use super::scope_packages::{edited_packages, scoped_always_product, listed_members};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
     GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,
@@ -333,8 +333,8 @@ impl Prices {
                 && let Some(product) = listing.first()
                 && let Some(declared) = checks.settings.manifest.products.get(product)
             {
-                let touched = touched_members(tree, declared, &edited, family);
-                if family.lists_none_of(&touched) {
+                let touched = listed_members(tree, declared, &edited, family);
+                if family.lists_none_of(&touched, &tree.graph) {
                     // Kept in scope so the family is not listed whole, but nothing is built.
                     scopes.insert(name.to_owned(), touched);
                 } else if !touched.is_empty() {

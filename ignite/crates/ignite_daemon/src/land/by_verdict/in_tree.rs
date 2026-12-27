@@ -167,7 +167,7 @@ impl Landing {
         }
         let started = ctx.clock.now();
         let run = |reads: &ReadPaths| {
-            let held = self.run_held(ctx, tree, recheck.held, options);
+            let held = self.run_held(ctx, tree, recheck.held, options, reads);
             let refused = !held::unproven(recheck.held, &held).is_empty();
             let verdicts = if refused || recheck.judges_nothing() {
                 Vec::new()
@@ -184,8 +184,6 @@ impl Landing {
             };
             (verdicts, held)
         };
-        // The held checks run before the others are listed.
-        let skips = skips && recheck.held.is_empty();
         let ran = if heeds == Heeds::Nothing {
             Ok(run(&ReadPaths::default()))
         } else {

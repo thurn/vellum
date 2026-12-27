@@ -411,7 +411,12 @@ fn rechecks(world: &World) -> Vec<Vec<String>> {
 /// During each of the first `passes` rechecks another machine lands an edit of `path`, after
 /// which the recheck goes on for `seconds`. With `waits`, for each pass, it then waits to be
 /// stopped before it runs its checks.
-fn staging_moves(world: &World, path: &'static str, seconds: f64, waits: &'static [bool]) {
+pub(super) fn staging_moves(
+    world: &World,
+    path: &'static str,
+    seconds: f64,
+    waits: &'static [bool],
+) {
     let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
     let count = AtomicU32::new(0);
     world.gate.during_recheck(move || {

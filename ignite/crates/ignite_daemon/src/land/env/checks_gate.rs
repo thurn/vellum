@@ -268,10 +268,19 @@ impl LandGate for ChecksGate {
         checks: &[CheckName],
         retire_families: &[String],
         options: &RunOptions,
+        reads: Option<&ReadPaths>,
     ) -> CheckRun {
+        let obsolete =
+            |prepared: &[Prepared]| reads.is_some_and(|reads| obsolete(ctx, reads, prepared));
         self.apart(ctx, tree, options, "held", || {
-            self.checks
-                .verify_held(ctx, &tree.tree, checks, retire_families, options)
+            self.checks.verify_held(
+                ctx,
+                &tree.tree,
+                checks,
+                retire_families,
+                options,
+                &obsolete,
+            )
         })
     }
 

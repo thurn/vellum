@@ -14,6 +14,7 @@ use ignite_core::protocol::hub::ResultKey;
 
 use super::super::env::GateTree;
 use super::super::env::output::{build_failure_text, failure_text, family_fault};
+use super::super::stale::ReadPaths;
 use super::Landing;
 use crate::checks::{CheckRun, RunOptions};
 use crate::server::Context;
@@ -26,18 +27,20 @@ const NEXT_INCOMPLETE: &str = "run ignite land again. If the replay check remain
 
 impl Landing {
     /// Runs the held `checks` in `tree`, listed and keyed as the gate does it, so that one whose
-    /// inputs the replay did not change is answered from the gate's own result.
+    /// inputs the replay did not change is answered from the gate's own result. What they read is
+    /// added to `reads` first, so that a moved `staging` can end them (see [`super::super::stale`]).
     pub(super) fn run_held(
         &self,
         ctx: &Context,
         tree: &GateTree,
         checks: &[CheckName],
         options: &RunOptions,
+        reads: &ReadPaths,
     ) -> CheckRun {
         if checks.is_empty() {
             return CheckRun::default();
         }
-        self.gate.verify_held(ctx, tree, checks, &[], options)
+        self.gate.verify_held(ctx, tree, checks, &[], options, Some(reads))
     }
 }
 

@@ -121,6 +121,27 @@ pub(super) fn touched_members(
     scoped_packages(&members, edited, family, &tree.graph)
 }
 
+/// [`touched_members`] for a family whose gate lists tests, less the packages that can list none
+/// ([`Family::lists_none_of`]). When none of them can list any, all are kept, so that the caller
+/// can tell this from a change that edits no package.
+///
+/// The gate used to build every edited package that shared a change with one that has tests.
+/// Cargo compiles a library named with `-p` even when it has no test target, with everything the
+/// library depends on. Of 2,227 commits to one workspace in the four days to December 26, 2026,
+/// 444 compiled libraries this way that none of their tests needed.
+pub(super) fn listed_members(
+    tree: &OpenTree,
+    declared: &Product,
+    edited: &BTreeSet<String>,
+    family: &Family,
+) -> Vec<String> {
+    let touched = touched_members(tree, declared, edited, family);
+    let (none, listed): (Vec<_>, Vec<_>) = touched
+        .into_iter()
+        .partition(|package| family.lists_none_of(std::slice::from_ref(package), &tree.graph));
+    if listed.is_empty() { none } else { listed }
+}
+
 /// For an `always` family with `gate_edited_packages = true`, finds the single `{packages}`
 /// product in `family.needs` and the edited (plus `scope_dependents`) packages to build and check
 /// in the gate. Returns `None` when the gate must build the whole product instead: when the family

@@ -95,7 +95,7 @@ impl CacheGate {
         tree: &GateTree,
         checks: &[CheckName],
         retire_families: &[String],
-        _options: &RunOptions,
+        reads: Option<&ReadPaths>,
     ) -> CheckRun {
         let mut judged: Vec<String> = Vec::new();
         for check in checks {
@@ -116,6 +116,15 @@ impl CacheGate {
         let hook = self.hooks.lock().unwrap().pop_front();
         if let Some(hook) = hook {
             hook();
+        }
+        if let Some(reads) = reads {
+            if let Some(listing) = self.on_replay_listing.lock().unwrap().pop_front() {
+                listing();
+            }
+            self.note_reads(checks, reads);
+            if reads.obsolete(ctx) {
+                return CheckRun::default();
+            }
         }
         if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
             during();
