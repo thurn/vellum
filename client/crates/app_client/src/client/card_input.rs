@@ -435,7 +435,10 @@ impl Client {
         // A card in a tray of piles is carried within or between piles, as the web's `#piled` has it.
         // A fan has no pile boxes to drop into; clicking a card moves it between the piles.
         let piled = (self.show.table().held()).is_some_and(|held| {
-            !matches!(held.kind, game_table::table::TrayKind::Fan { .. })
+            !matches!(
+                held.kind,
+                game_table::table::TrayKind::Fan { .. } | game_table::table::TrayKind::Owned
+            )
                 && (held.piles.len() > 1
                     || matches!(held.kind, game_table::table::TrayKind::SingleBox))
         }) && self.show.table().in_tray(slot);

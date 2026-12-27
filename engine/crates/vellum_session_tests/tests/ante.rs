@@ -1,18 +1,26 @@
 //! A game played for ante in a session: it starts against an agent, its replay reaches the same
-//! state, a position of it keeps the ante zone and each card's owner, and a shared deck is
-//! refused.
+//! state, a position of it keeps the ante zone and each card's owner, a shared deck is refused,
+//! and a target among anted cards says whose each card is.
 
 use std::sync::mpsc::channel;
 
 use vellum_cards::CARDS;
+use vellum_cards::names::{DARKPACT, FOREST, MOUNTAIN, SWAMP};
+use vellum_engine::TurnStep;
 use vellum_engine::{Large, Seat, State};
 use vellum_protocol::{DECKS, StartRequest};
+use vellum_scenario::{P0, P1, Scenario};
 use vellum_session::checkpoint::{self, Checkpoint};
+use vellum_session::prompt::ShapeBody;
+use vellum_session::protocol::{Side, ZoneName};
 use vellum_session::replay::Entry;
 use vellum_session::{
     Game, PlayerView, ReplayFile, SessionError, SessionId, Sessions, StartGame, StopsSetting,
     start_game,
 };
+
+use crate::common::english;
+use crate::play::Play;
 
 const SESSION: SessionId = SessionId(1);
 
@@ -146,4 +154,37 @@ fn a_shared_deck_is_not_played_for_ante() {
         matches!(refused, Err(SessionError::Deck { .. })),
         "{refused:?}"
     );
+}
+
+#[test]
+fn a_target_among_anted_cards_says_whose_each_one_is() {
+    const BOTH_ANTES: Scenario = Scenario::new("two antes")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[DARKPACT])
+        .battlefield(P0, &[SWAMP; 3])
+        .ante(P0, &[MOUNTAIN])
+        .ante(P1, &[FOREST])
+        .library(P0, &[SWAMP; 6])
+        .library(P1, &[SWAMP; 6]);
+    let mut play = Play::scenario(&BOTH_ANTES);
+    let darkpact = play.named(DARKPACT, ZoneName::Hand, Side::YOU)[0];
+    let yours = play.named(MOUNTAIN, ZoneName::Ante, Side::YOU)[0];
+    let theirs = play.named(FOREST, ZoneName::Ante, Side::OPPONENT)[0];
+    assert_eq!(play.on(darkpact), None);
+
+    let prompt = &play.decision().prompt;
+    let groups: Vec<_> = (prompt.tray_groups.iter())
+        .map(|group| (english(&group.label), group.cards.clone()))
+        .collect();
+    assert_eq!(
+        groups,
+        [
+            ("Your Ante".to_owned(), vec![yours]),
+            ("Opponent\u{2019}s Ante".to_owned(), vec![theirs]),
+        ]
+    );
+    let ShapeBody::Pick { tray, .. } = &prompt.body else {
+        panic!("expected a pick among the anted cards");
+    };
+    assert_eq!(tray, &[yours, theirs]);
 }

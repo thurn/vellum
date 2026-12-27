@@ -579,6 +579,7 @@ impl Table {
                                 | TrayKind::Scry
                                 | TrayKind::Stacked
                                 | TrayKind::Choice
+                                | TrayKind::Owned
                         )
                     })
                     .map(|held| held.symbol);

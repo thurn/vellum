@@ -136,6 +136,7 @@ impl Objects {
             eligible,
             tray,
             tabs,
+            owners: Vec::new(),
             type_picks,
             types_need,
             least: if ends || opens == Opens::Whether {

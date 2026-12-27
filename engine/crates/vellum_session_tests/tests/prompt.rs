@@ -77,6 +77,7 @@ fn prompt(
         count: None,
         about: Vec::new(),
         from: None,
+        tray_groups: Vec::new(),
         marks,
         unmarked_clicks: Vec::new(),
         previews: Vec::new(),

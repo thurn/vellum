@@ -15,6 +15,7 @@ pub(super) mod materials;
 mod offered;
 mod priority;
 mod sight;
+mod owners;
 mod tabs;
 mod target_words;
 mod together;
@@ -170,6 +171,8 @@ pub struct Objects {
     /// The tabs of a browser that shows one zone at a time, with the one shown: targets in
     /// either player's graveyard, or cards from two zones of the player who chooses.
     tabs: Option<Tabs>,
+    /// The tray's cards by the player whose each is, where the prompt says (`owners`).
+    owners: Vec<super::TrayGroup>,
     /// The card types of each pick in a choice that takes one card of each type.
     type_picks: Vec<(ObjectId, Types)>,
     /// The number of card types a graveyard cost requires, if it counts types.
@@ -313,7 +316,8 @@ impl Objects {
         } else {
             prompt.title.clone()
         };
-        let tray = target_tray(&eligible, objects);
+        let mut tray = target_tray(&eligible, objects);
+        let owners = owners::ante(table, &mut tray);
         let tabs = (tray.len() == eligible.len())
             .then(|| Tabs::graveyards(table, &tray))
             .flatten();
@@ -327,6 +331,7 @@ impl Objects {
             eligible,
             tray,
             tabs,
+            owners,
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,
@@ -405,6 +410,7 @@ impl Objects {
             eligible,
             tray,
             tabs,
+            owners: Vec::new(),
             type_picks: Vec::new(),
             types_need: None,
             evidence: None,
@@ -742,6 +748,7 @@ impl Objects {
             tabs.show(view, &self.picked);
         }
         blocked.extend(ineligible);
+        view.tray_groups.clone_from(&self.owners);
         view.body = ShapeBody::Pick {
             tray: tray.to_vec(),
             least: self.least,

@@ -167,6 +167,9 @@ pub enum TrayKind {
     /// Two piles of which the player chooses one, each over the room for its label and button
     /// (`piles`).
     Choice,
+    /// A pick's cards in one box for each player whose they are, even where only one has any.
+    /// A click picks a card, and none is carried between the boxes.
+    Owned,
 }
 
 /// Which side of a pile's cards shows.
@@ -643,7 +646,7 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         }
         (kind, _) => {
             let counts: Vec<usize> = held.piles.iter().map(Vec::len).collect();
-            let boxed = *kind == TrayKind::SingleBox;
+            let boxed = matches!(kind, TrayKind::SingleBox | TrayKind::Owned);
             laid_piles(&counts, &held.rooms, space, span, boxed)
         }
     };

@@ -2625,7 +2625,11 @@ recordings do not show them.
   pile. On a phone they take the place left free by exile under the graveyard.
   Press either pile to browse its cards. Empty piles disappear. Cards fly into
   and out of ante as they do for exile, without the exile effect. The opening
-  antes fly before the hands are dealt.
+  antes fly before the hands are dealt. A target among anted cards, as
+  Darkpact's, holds every card it can take up in one tray, with a box for each
+  player whose cards they are, headed "Your Ante" or "Opponent's Ante". No
+  player's cards are hidden behind a tab, since an ante is usually only a card
+  or two.
 - **An Aura that takes control.** No Aura that gains control of what it enchants
   is in the recordings. Control Magic resolves as any Aura does: it flies from
   the stack to the creature and settles behind it in the creature's row. Then
