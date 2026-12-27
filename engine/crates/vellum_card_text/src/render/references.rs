@@ -45,8 +45,8 @@ impl Ctx {
             return None;
         }
         *said = true;
-        let phrase = (self.counted_target(n))
-            .map_or_else(|| self.target_phrase(spec), str::to_owned);
+        let phrase =
+            (self.counted_target(n)).map_or_else(|| self.target_phrase(spec), str::to_owned);
         Some(self.naming(Objects::Target(n), phrase))
     }
 
