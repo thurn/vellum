@@ -6,7 +6,7 @@ use super::{
 };
 use crate::protocol::{CounterAction, SeenCard};
 use crate::script::{AffectTone, Copied, Heard, Move, Said, Subject};
-use vellum_engine::card::Words;
+use vellum_engine::card::{TriggerEvent, Words};
 use vellum_engine::event::{Event, Impact, Recipient};
 use vellum_engine::stacks::TokenMultiplicity as _;
 use vellum_engine::state::{self, StackEntry};
@@ -284,6 +284,18 @@ pub(super) fn game_events<L: Layout>(
         .collect()
 }
 
+/// CR 702.110b: a creature exploits a creature "when the controller of the
+/// exploit ability sacrifices a creature as that ability resolves".
+fn exploit_payoff<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    matches!(
+        entry
+            .ability_in(t)
+            .and_then(vellum_card::Ability::trigger)
+            .map(|trigger| trigger.event),
+        Some(TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_))
+    )
+}
+
 /// What the engine said of `events` beyond what [`game_events`] tells the viewer of `obs`
 ///, for their screen to build its script from: what each of the view's events came
 /// from, as `said` has it of each of `events`, and the abilities that arrived on the stack
@@ -313,9 +325,15 @@ pub fn heard<L: Layout>(
         match (event, said.moved) {
             (Event::StackArrival { entry }, Some(Subject::Ability { id })) => {
                 let item = stack_item_read(t, obs, entry, said.words);
-                heard
-                    .moves
-                    .push((before, Move::Arrival { id, item, cause }));
+                heard.moves.push((
+                    before,
+                    Move::Arrival {
+                        id,
+                        item,
+                        cause,
+                        after_sacrifice: exploit_payoff(t, entry),
+                    },
+                ));
             }
             (Event::StackDeparture { .. }, Some(Subject::Ability { id })) => {
                 heard.moves.push((before, Move::Departure { id, cause }));

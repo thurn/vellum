@@ -81,6 +81,8 @@ pub enum Move {
         id: u32,
         item: StackItem,
         cause: Cause,
+        /// The ability is a payoff for exploiting a creature, even if its source left.
+        after_sacrifice: bool,
     },
     Departure {
         id: u32,

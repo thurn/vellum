@@ -95,6 +95,7 @@ impl Builder<'_> {
                 id,
                 ref item,
                 cause,
+                ..
             } => {
                 let cause = cause.subject();
                 if self.stacked(Subject::Ability { id }) {
@@ -245,9 +246,22 @@ impl Builder<'_> {
             matches!(item, StackItem::Ability { source: Some(source), triggered: true, .. }
                 if leaving.contains(source))
         };
-        let through = (0..after.stack.len()).rev().find(|&at| {
-            from_leaving(&after.stack[at].item) && !self.stacked(after.stack[at].subject())
-        });
+        // A dies trigger lifts before its source leaves. Exploit needs the sacrifice
+        // first, even when the source sacrificed itself. Anything stacked above the
+        // payoff must wait for it too, since lift_through brings up the whole stack.
+        let mut through = None;
+        for (at, entry) in after.stack.iter().enumerate() {
+            if !from_leaving(&entry.item) || self.stacked(entry.subject()) {
+                continue;
+            }
+            if self.moves.iter().any(|(_, movement)| {
+                matches!(movement, Move::Arrival { id, after_sacrifice: true, .. }
+                    if entry.id == Some(*id))
+            }) {
+                break;
+            }
+            through = Some(at);
+        }
         if let Some(through) = through {
             self.lift_through(through);
         }
@@ -257,12 +271,20 @@ impl Builder<'_> {
             if *before > end {
                 break;
             }
-            if let Move::Arrival { id, item, cause } = movement
+            if let Move::Arrival {
+                id,
+                item,
+                cause,
+                after_sacrifice,
+            } = movement
                 && *before > i
                 && from_leaving(item)
                 && self.shows(*id)
                 && !self.stacked(Subject::Ability { id: *id })
             {
+                if *after_sacrifice {
+                    break;
+                }
                 self.lift(*id, item.clone(), cause.subject());
             }
         }

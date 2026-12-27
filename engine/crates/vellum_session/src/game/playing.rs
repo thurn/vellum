@@ -272,8 +272,8 @@ impl Game {
     /// The session's own answer to the human's decision `d`, if it gives one: under the
     /// smart stops, it passes their priority while only their own doings sit on the stack
     /// ([`Game::own_top`]) or in combat with nothing new to answer ([`Game::quiet_combat`]),
-    /// orders their simultaneous triggers ([`crate::prompt::trigger_to_stack`]), searches
-    /// their library whenever they may ([`Game::searches_unasked`]), takes unambiguous
+    /// orders their simultaneous triggers ([`crate::prompt::trigger_to_stack`]), opens
+    /// searches that allow finding nothing ([`Game::searches_unasked`]), takes unambiguous
     /// lethal combat assignments ([`vellum_engine::preferred_damage`]), aims at the
     /// opponent's spell where it is all there is to target ([`Game::lone_target`]), and pays
     /// mana with the engine's first plan that costs nothing but tapping, or with its first
@@ -339,10 +339,10 @@ impl Game {
             {
                 Some(Choice(0))
             }
-            DecisionKind::YesNo if Self::searches_unasked(d) => (0..d.len() as u16)
+            DecisionKind::YesNo if !replaying && Self::searches_unasked(d) => (0..d.len() as u16)
                 .map(Choice)
                 .find(|&c| d.candidates.option(c) == Some(Opt::Yes)),
-            DecisionKind::YesNo => self.may_at_targets_answer(d),
+            DecisionKind::YesNo if !replaying => self.may_at_targets_answer(d),
             _ => None,
         }
     }
@@ -363,18 +363,14 @@ impl Game {
             .find(|&c| d.candidates.option(c) == Some(want))
     }
 
-    /// Whether `d` asks whether to search the human's library (Trinket Mage's "you may
-    /// search"), which the smart stops answer by searching, as Arena does: the search itself
-    /// offers taking nothing. Declining differs from searching and finding nothing
-    /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b): "If a player is
-    /// searching a hidden zone for cards with a stated quality ... that player isn't required
-    /// to find some or all of those cards") only by the shuffle
-    /// ([CR 701.24a](https://yawgatog.com/resources/magic-rules/#R70124a): "To shuffle a
-    /// library ..., randomize the cards within it so that no player knows their order"). That
-    /// shuffle loses a player a card they put back on top, a cost not worth a question before
-    /// every search: a player who must keep it plays under exact stops, which ask.
+    /// Smart stops open a filtered search directly because its picker allows finding
+    /// nothing ([CR 701.23b]: "searching a hidden zone for cards with a stated quality").
+    /// Exact stops still let the player decline before shuffling. An unrestricted search
+    /// requires taking a card if possible, so offer the choice before showing the library.
+    ///
+    /// [CR 701.23b]: https://yawgatog.com/resources/magic-rules/#R70123b
     pub(super) fn searches_unasked(d: &Decision<Large>) -> bool {
-        d.prompt.purpose == Purpose::MaySearch
+        d.prompt.purpose == Purpose::MaySearch && d.filter.is_some()
     }
 
     /// The answer to `d`, a choice of one target, where all there is to target is an

@@ -432,6 +432,7 @@ fn a_trigger_that_already_resolved_still_emerges_before_its_source_leaves() {
                 Move::Arrival {
                     id: 1,
                     item: trigger(Some(slot.0), "Creature", Vec::new()),
+                    after_sacrifice: false,
                     cause: Cause::Rules,
                 },
             ),

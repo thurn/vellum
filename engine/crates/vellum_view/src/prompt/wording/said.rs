@@ -639,7 +639,7 @@ impl Holes<'_> {
             Purpose::Sacrifice if self.optional && what.is_none() => {
                 let kind = super::holes::sacrificed_kind(count);
                 if most == 1 {
-                    Said::picks(Msg::prompt_sacrifice_up_to_one(kind))
+                    Said::picks(Msg::prompt_sacrifice_up_to_one(kind)).declining()
                 } else {
                     Said::picks(Msg::prompt_sacrifice_any_number(kind))
                 }
