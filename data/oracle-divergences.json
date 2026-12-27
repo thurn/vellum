@@ -11817,5 +11817,26 @@
       "legal block has been declared, it doesn't affect that block. Different ",
       "evasion abilities are cumulative.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Narset Transcendent",
+    "scenario": "Narset's rebound grant ends with the turn",
+    "reason": [
+      "The delayed trigger has no ThisTurn parameter, so it outlives the turn ",
+      "and gives rebound to a spell cast on a later turn."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/n/narset_transcendent.txt#AB$ DelayedTrigger"
+    ],
+    "cr": [
+      "CR 603.7b (https://yawgatog.com/resources/magic-rules/#R6037b): \"A ",
+      "delayed triggered ability will trigger only once--the next time its ",
+      "trigger event occurs--unless it has a stated duration, such as 'this ",
+      "turn.' If its trigger event occurs more than once simultaneously and ",
+      "the ability doesn't have a stated duration, the controller of the ",
+      "delayed triggered ability chooses which event causes the ability to ",
+      "trigger.\""
+    ]
   }
 ]

@@ -9896,5 +9896,11 @@
     "card": "Back from the Brink",
     "scenario": "Back from the Brink pays with mana that exiles another card",
     "gap": "Forge asks which color Molt Tender adds with only white offered, so the script's answer of black is not among the choices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Narset Transcendent",
+    "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
+    "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
   }
 ]
