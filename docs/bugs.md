@@ -49,6 +49,11 @@ was not found and fixed in the same session. Newest first.
   ability resolved. A player who took control of the spell with Invert Polarity
   would have got the caster's copies. The copies now go to the player the cast
   trigger recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
+- While "that player copies that spell for each other creature they control" was
+  being written, the copies went to whoever controlled the spell as the ability
+  resolved. A player who took control of the spell with Invert Polarity would
+  have got the caster's copies. The copies now go to the player the cast trigger
+  recorded. Guard: the Invert Polarity scenario of Mirrorwing Dragon in
   `engine/crates/vellum_cards/src/library/copies.rs`.
 
 - When a player accepted damage from a "you may have it deal damage" and the

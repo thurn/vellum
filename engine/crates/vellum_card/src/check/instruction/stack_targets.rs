@@ -51,9 +51,7 @@ pub(super) const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> b
 /// Whether `to` is every permanent of a filter that says the triggering spell could target it:
 /// "each other creature you control that the spell could target".
 const fn each_it_could_target(to: Objects) -> bool {
-    let (Objects::Other(
-        &(Objects::All { zone, filter } | Objects::InZoneOf { zone, filter, .. }),
-    )
+    let (Objects::Other(&(Objects::All { zone, filter } | Objects::InZoneOf { zone, filter, .. }))
     | Objects::All { zone, filter }) = to
     else {
         return false;
@@ -97,6 +95,8 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
     if ok {
         Ok(())
     } else {
-        Err(super::Malformed::NotYet("a copy that targets something else"))
+        Err(super::Malformed::NotYet(
+            "a copy that targets something else",
+        ))
     }
 }

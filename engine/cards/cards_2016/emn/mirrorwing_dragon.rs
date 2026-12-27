@@ -28,10 +28,7 @@ static COPY: Effect = Effect::OnStack(StackEffect::CopyForEachLegal {
     of: Objects::TriggeredOn,
     among: &Objects::Other(&permanents_controlled_by(
         &Players::ThatPlayer,
-        Filter::All(&[
-            creature(),
-            Filter::CouldBeTargetedBy(&Objects::TriggeredOn),
-        ]),
+        Filter::All(&[creature(), Filter::CouldBeTargetedBy(&Objects::TriggeredOn)]),
     )),
 });
 

@@ -490,7 +490,10 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
         .interaction(&[GROWTH, names::INVERT_POLARITY])
         // A seed whose first coin flip is won.
         .seed(0)
-        .battlefield(P0, &[MIRRORWING, names::ISLAND, names::ISLAND, names::MOUNTAIN])
+        .battlefield(
+            P0,
+            &[MIRRORWING, names::ISLAND, names::ISLAND, names::MOUNTAIN],
+        )
         .hand(P0, &[names::INVERT_POLARITY])
         // A second spell keeps its caster asked for priority before each object resolves.
         .battlefield(P1, &[BEARS, names::FOREST, names::FOREST])
@@ -516,7 +519,12 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
         .battlefield(P0, &[MIRRORWING, BEARS])
         .battlefield(
             P1,
-            &[names::SILVER_KNIGHT, BEARS, names::MOUNTAIN, names::MOUNTAIN],
+            &[
+                names::SILVER_KNIGHT,
+                BEARS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
         )
         .hand(P1, &[names::LIGHTNING_BOLT, names::LIGHTNING_BOLT])
         .actions(&[
@@ -570,7 +578,13 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
         .interaction(&[GROWTH])
         .battlefield(
             P0,
-            &[MIRRORWING, BEARS, names::FOREST, names::ISLAND, names::ISLAND],
+            &[
+                MIRRORWING,
+                BEARS,
+                names::FOREST,
+                names::ISLAND,
+                names::ISLAND,
+            ],
         )
         .hand(P0, &[GROWTH, names::COUNTERSPELL])
         .actions(&[
@@ -631,7 +645,7 @@ pub const CLEARS_THE_STACK: &[Scenario] = &[Scenario::new(
     ME.targets_player(THEM),
     THEM.casts(names::SUMMARY_DISMISSAL),
     Resolve,
-        ME.counters(names::STONEBINDERS_FAMILIAR, CounterKind::PlusOne, 1),
+    ME.counters(names::STONEBINDERS_FAMILIAR, CounterKind::PlusOne, 1),
     ME.has(Zone::Exile, names::ABRUPT_DECAY, 1),
     THEM.controls(BEARS, 1),
     THEM.life(20),
