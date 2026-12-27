@@ -373,6 +373,17 @@ fn update_hud_features(
         defeated,
         words,
     });
+    // A chooser's shade can fall over the table in the frame whose inspector still read the
+    // card the frame before found under the pointer: its float would lie over the chooser.
+    let shaded = !features.inspector().pinned()
+        && features
+            .inspector()
+            .shown()
+            .is_some_and(|shown| !table.hoverable(usize::from(shown.slot.0)));
+    if shaded {
+        layer.float(floats::INSPECTOR, None);
+        features.inspect(&game_hud::hud::inspector::Message::Invalidate);
+    }
     // A pool can return with the table after the inspector chose its position from the last
     // frame. If the pool would cover it, wait for the next frame, when placement can see both.
     if let Some((inspector, previous_pools)) = inspector.zip(previous_pools)

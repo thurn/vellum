@@ -2,6 +2,8 @@
 
 use app_client::Input;
 use app_client::driver::{Page, Recording};
+use app_client::stories;
+use game_probe::story::{Body, Story};
 use glam::Vec2;
 use kit_frame::frame::Role;
 use kit_probe::agent::{Context, reachable::reachable, text_overlap::text_overlap};
@@ -9,7 +11,6 @@ use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::{Button, Insets, Modifiers, Pointer, PointerKind, PointerPhase, Size};
 use vellum_card_records::{TokenMakers, card_records_among, fixture_message};
 use vellum_messages::Msg;
-use vellum_protocol::DecisionId;
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::prompt::{ButtonId, ButtonKind, Marked, PromptButton, Purpose};
 use vellum_protocol::protocol::{
@@ -17,6 +18,7 @@ use vellum_protocol::protocol::{
 };
 use vellum_protocol::script::{Mark, Subject};
 use vellum_protocol::testing;
+use vellum_protocol::{DecisionId, GameUpdate};
 
 use crate::common::MS;
 use crate::inspect::{hover, page, page_sized, table};
@@ -261,5 +263,80 @@ fn the_back_face_of_a_hand_card_clears_a_prompt_question() {
                 slot.0
             );
         }
+    }
+}
+
+/// The inspector follows the card the last frame found under the pointer, so the first frame of
+/// a mode chooser ("Choose one") still reads the hand card the pointer was on, as after an
+/// Undo. The chooser's shade lies over the hand by then, and the back face would stand on the
+/// controls around the chooser.
+#[test]
+fn the_back_face_of_a_hand_card_leaves_with_a_chooser_that_covers_the_hand() {
+    let sources = stories::embedded();
+    let source = (sources.iter())
+        .find(|source| source.name == "story/game_table/choice-modes")
+        .expect("the mode chooser story");
+    let parsed = Story::parse(&source.text).expect("embedded story parses");
+    let Body::Capture { capture, .. } = parsed.body else {
+        panic!("the story is a capture");
+    };
+    let mut before = capture.messages;
+    let mut chooser = None;
+    let mut held = Vec::new();
+    for message in &mut before {
+        let FixtureMessage::Event { payload, .. } = message else {
+            continue;
+        };
+        let objects = payload.pointer_mut("/view/objects");
+        for object in objects
+            .and_then(|objects| objects.as_array_mut())
+            .into_iter()
+            .flatten()
+        {
+            if object["zone"] == "hand" && object["owner"] == "you" {
+                object["name"] = "Tithing Blade".into();
+                object["otherFace"] = "Consuming Sepulcher".into();
+                held.push(object["slot"].as_u64().expect("a slot"));
+            }
+        }
+        if payload.pointer("/view/status/decision").is_some() {
+            chooser = Some(payload.clone());
+            payload["view"]["status"] =
+                serde_json::to_value(table().update().view.status).expect("a status");
+        }
+    }
+    let chooser: GameUpdate =
+        serde_json::from_value(chooser.expect("the chooser's view")).expect("a game update");
+    assert!(!held.is_empty(), "a hand");
+    let size = Size {
+        width: 1180.0,
+        height: 820.0,
+    };
+    for slot in held {
+        let mut page = Page::new(
+            crate::test_data::data(),
+            Recording(before.clone()).into(),
+            capture.seat,
+            size,
+        )
+        .expect("the view can be read");
+        page.client_mut()
+            .handle(Input::MoreCards(Box::new(card_records_among(
+                ["Tithing Blade", "Consuming Sepulcher"],
+                TokenMakers::NONE,
+            ))));
+        page.still();
+        hover(&mut page, &format!("card #{slot}"));
+        page.find("text \"Transforms Into\"");
+        let client = page.client_mut();
+        client.handle(Input::Update(Box::new(chooser.clone())));
+        // Later than anything the page has drawn.
+        let frame = client.frame(60_000 * MS);
+        let drawn =
+            |words: &str| (frame.resolved.iter()).any(|element| frame.name(element.name) == words);
+        assert!(drawn("Target player draws two cards."), "the chooser");
+        assert!(!drawn("Transforms Into"), "card #{slot}");
+        let faults = reachable(frame, &context(size));
+        assert!(faults.is_empty(), "card #{slot}: {faults:?}");
     }
 }
