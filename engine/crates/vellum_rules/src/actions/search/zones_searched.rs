@@ -31,7 +31,9 @@ use crate::zones::library;
 /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "that player isn't
 /// required to find some or all of those cards even if they're present in that zone." Nothing
 /// is revealed (CR 701.23e). A library searched is shuffled by its owner, whether or not
-/// anything was found in it. The outcome is the cards found.
+/// anything was found in it. The outcome is the cards found. With [`Found::ExileAll`] every
+/// matching card in a public zone is found, and the searcher chooses only among those in
+/// hidden zones.
 ///
 /// Out of line: a game without a card that searches so never comes here.
 #[cold]
@@ -100,6 +102,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     // own browser (Arena's "Exile").
     let place = match found {
         Found::Exile
+        | Found::ExileAll
         | Found::ExileWithThis
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown => prompt::Place::Exile,
@@ -146,6 +149,14 @@ pub(crate) fn zones_instruction<L: Layout>(
         })?
     } else if let (Found::OneOfEach(_), Filter::AnyOf(kinds)) = (found, filter) {
         one_of_each(run, searcher, candidates, kinds)?
+    } else if found == Found::ExileAll {
+        // "All cards": only those in a hidden zone may be left (see CR 701.23b).
+        let may_leave = candidates & hidden;
+        let most = may_leave.count();
+        let found = resolution.described_by(filter, |resolution| {
+            choices::pick_up_to(game, resolution, searcher, may_leave, 0, most, prompt)
+        })?;
+        found | (candidates & !hidden)
     } else {
         resolution.described_by(filter, |resolution| {
             choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
@@ -180,7 +191,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
-        Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
+        Found::Exile | Found::ExileAll => {
+            zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?;
+        }
         Found::ExileWithThis => exile_with_source(game, resolution, searcher, cards)?,
         Found::ExileCounting { from } => {
             let library = zones.contains(&Zone::Library).then_some(owner);

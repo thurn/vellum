@@ -14,7 +14,11 @@ use crate::resolution::Resolution;
 
 use vellum_card::{CastBudget, Stat};
 
-use super::offer_spell;
+use super::{cast_during_resolution, offer_options, offer_spell};
+use crate::card::{Prompt, Purpose};
+use crate::continuous::layers;
+use crate::decision::{Decision, DecisionKind, Opt};
+use crate::layout::Queue;
 
 /// "You may cast any number of spells from among them": offers `player` one of `cards` after
 /// another, until they decline or none left can be cast. Each spell is put on the stack and paid
@@ -41,6 +45,9 @@ pub(super) fn offer_any_number<L: Layout>(
     shared: u64,
     most: Option<CastBudget>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    if most.is_some_and(|most| most.if_able) {
+        return cast_each_if_able(game, resolution, cards, player, terms, copy);
+    }
     let mut cast = Bitboard::EMPTY;
     let mut left = most.and_then(|most| most.total_mana_value).map(i64::from);
     while most.is_none_or(|most| cast.count() < u32::from(most.spells)) {
@@ -61,6 +68,56 @@ pub(super) fn offer_any_number<L: Layout>(
         }
         cast.insert(spell.slot);
         cards.remove(spell.card);
+    }
+    Ok(cast)
+}
+
+/// "Cast the copies if able": casts one of `cards` after another with no way to decline, until
+/// none left can be cast, and the slots of the spells cast. A lone way to cast is taken without
+/// asking. See [CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g): "If an effect
+/// specifically instructs or allows a player to cast a spell during resolution, they do so by
+/// following the steps in rules 601.2a-i, except no player receives priority after it's cast."
+#[cold]
+#[inline(never)]
+fn cast_each_if_able<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    mut cards: Bitboard<L::Slot>,
+    player: Seat,
+    terms: CastTerms,
+    copy: bool,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut cast = Bitboard::EMPTY;
+    while !cards.is_empty() {
+        // The spell before may have changed what a rule allows (see CR 601.3).
+        layers::refresh(game.state, game.table, game.sink)?;
+        let mut options = offer_options(game.state, game.table, cards, player, terms, None)?;
+        options.retain(|&option| !matches!(option, Opt::Pass));
+        if options.is_empty() {
+            break;
+        }
+        let prompt = Prompt::new(Purpose::CastOffer);
+        let question =
+            Decision::options(player, DecisionKind::CastOffer, options, prompt).about(cards);
+        let choice = resolution.answer_cast_step(game, &question)?;
+        let Some(Opt::Cast { slot, face, costs }) = question.candidates.option(choice) else {
+            break;
+        };
+        // See CR 707.12: the copy "is created in the same zone the object is in and then cast".
+        let spell = if copy {
+            game.state
+                .make_card_copy(game.table, game.sink, slot, player)?
+        } else {
+            slot
+        };
+        let option = Opt::Cast {
+            slot: spell,
+            face,
+            costs,
+        };
+        cast_during_resolution(game, resolution, player, option, terms)?;
+        cast.insert(spell);
+        cards.remove(slot);
     }
     Ok(cast)
 }

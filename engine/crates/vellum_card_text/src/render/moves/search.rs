@@ -130,6 +130,7 @@ impl Ctx {
             | Found::OnTopAfterShuffle
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
+            | Found::ExileAll
             | Found::ExileWithThis
             | Found::DifferentNamesExileWithThis
             | Found::Split { .. }
@@ -197,6 +198,8 @@ impl Ctx {
                 && filter == Filter::SameNameAs(&Objects::Those)
             {
                 "any number of cards with that name".to_owned()
+            } else if found == Found::ExileAll {
+                format!("all {many}")
             } else {
                 cards
             };
@@ -255,7 +258,10 @@ impl Ctx {
                     let place = c.put_to(searcher, to);
                     format!("{} {it} {place}", c.verb("put", "puts"))
                 }
-                Found::Exile | Found::ExileWithThis | Found::ExileCounting { .. } => {
+                Found::Exile
+                | Found::ExileAll
+                | Found::ExileWithThis
+                | Found::ExileCounting { .. } => {
                     format!("{} {it}", c.verb("exile", "exiles"))
                 }
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),

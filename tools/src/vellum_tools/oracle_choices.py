@@ -17,7 +17,12 @@ from .oracle_counters import forge_counters, require_counter
 if TYPE_CHECKING:
     from .xmage_trace import Position
 
-FORM: re.Pattern[str] = re.compile(r"an? \d+/\d+ creature with [a-z ]+(?=,|\.)")
+# "A 3/3 artifact creature", "a 1/6 Wall artifact creature with defender in addition to its other
+# types". The subtype a form adds is not among the words XMage offers.
+FORM: re.Pattern[str] = re.compile(
+    r"(an? \d+/\d+ )(?:[A-Z][a-z]+ )?((?:artifact )?creature(?: with [a-z ]+?)?)"
+    r"(?=,|\.| in addition)"
+)
 # The purpose the Forge steps give the choice of a kind for a removal that may be declined.
 REMOVE_ONE = "remove-one-counter"
 
@@ -26,7 +31,7 @@ def forms(oracle: Mapping[str, str]) -> list[str]:
     """The forms of the one card in `oracle` that becomes one of several as it enters."""
     for text in oracle.values():
         if "it becomes your choice of" in text:
-            return FORM.findall(text)
+            return [size + rest for size, rest in FORM.findall(text)]
     raise Unsupported("a choice of form that no card's Oracle text words")
 
 

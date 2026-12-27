@@ -311,7 +311,7 @@ impl Effects {
                 player: Players::You,
                 max,
                 ..
-            } => e.free_casts = max.spells.into(),
+            } => e.free_casts = max.expected().into(),
             _ => {}
         }
         e

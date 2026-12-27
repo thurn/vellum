@@ -10624,5 +10624,13 @@
       "amount",
       "owner"
     ]
+  },
+  "Shimian Specter": {
+    "reason": "wording",
+    "note": "The card's controller makes the choice either way: \"you choose a nonland card from it\" is rendered as \"choose a nonland card in that player's hand\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

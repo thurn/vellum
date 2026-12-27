@@ -362,7 +362,15 @@ impl Scope<'_> {
             }
             match self.face.excepts[forms[i].index()].0 {
                 [CopyChange::PowerToughness(..)]
-                | [CopyChange::PowerToughness(..), CopyChange::AddKeywords(_)] => {}
+                | [
+                    CopyChange::PowerToughness(..),
+                    CopyChange::AddKeywords(_) | CopyChange::AddSubtype(_),
+                ]
+                | [
+                    CopyChange::PowerToughness(..),
+                    CopyChange::AddSubtype(_),
+                    CopyChange::AddKeywords(_),
+                ] => {}
                 _ => return Err(Malformed::Copy),
             }
             i += 1;
