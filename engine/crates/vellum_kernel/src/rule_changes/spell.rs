@@ -366,6 +366,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::HasForetell
@@ -501,7 +502,8 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX => true,
+        | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana => true,
         Filter::Stat {
             stat: Stat::ManaValue,
             cmp,

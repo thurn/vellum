@@ -575,6 +575,7 @@ fn verdict(
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers

@@ -289,7 +289,13 @@ impl Ctx {
                 return Some("that spell's".to_owned());
             }
             (spec.kind == TargetKind::Permanent).then_some(spec.filter)?
-        } else if objects == Objects::TriggeredOn && self.dealing {
+        } else if objects == Objects::TriggeredOn
+            && self.dealing
+            && !matches!(
+                self.trigger?.event,
+                crate::TriggerEvent::Casts | crate::TriggerEvent::CastsFrom(_)
+            )
+        {
             // Only where this object deals damage: "that spell's mana value" says more.
             if let Subject::A(filter) | Subject::Another(filter) = self.trigger?.subject {
                 filter

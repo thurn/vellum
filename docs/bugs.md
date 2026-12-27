@@ -21,6 +21,14 @@ was not found and fixed in the same session. Newest first.
   the crate before a change lands; why both reached the branch is not
   established.
 
+- An ability of a creature that had died, naming "each creature it blocked this
+  combat", named no creature. `Objects::BlockedEarlierBy(This)` looked the
+  blocker up as a current object, and a dead blocker is none. It now reads the
+  blocks of the ability's source as it last existed. Guard:
+  `Cathedral Membrane`'s scenario, in which it dies blocking. No type tells a
+  reference that needs a current object from one that needs last known
+  information. The fault was found before it landed.
+
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
@@ -65,6 +73,12 @@ was not found and fixed in the same session. Newest first.
   number. The ability now carries it (CR 608.2h). No card had read the number
   before. Guard: `the_ability_counts_what_a_creature_that_has_left_devoured` in
   the same file.
+
+- Curse of the Pierced Heart's damage to one of several identical planeswalker
+  tokens would have been marked on the whole stack of them. The new damage
+  choice did not split the chosen token from its stack. It splits it now. Guard:
+  none; only the large game layout stacks tokens, and no card here makes stacked
+  planeswalker tokens.
 
 - Curse of the Pierced Heart's damage to one of several identical planeswalker
   tokens would have been marked on the whole stack of them. The new damage

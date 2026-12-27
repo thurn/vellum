@@ -81,6 +81,7 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
+            | Filter::HasPhyrexianMana
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::HasForetell

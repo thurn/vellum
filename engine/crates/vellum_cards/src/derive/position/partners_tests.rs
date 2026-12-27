@@ -74,6 +74,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::ManaCostHasX
+        | Filter::HasPhyrexianMana
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility

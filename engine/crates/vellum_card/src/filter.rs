@@ -249,10 +249,10 @@ pub enum Filter {
     /// [CR 202.1a]: https://yawgatog.com/resources/magic-rules/#R2021a
     /// [CR 202.1b]: https://yawgatog.com/resources/magic-rules/#R2021b
     ManaCostIs(&'static [crate::mana::ManaCost]),
-    /// "With {X} in its mana cost"
-    /// ([CR 107.3](https://yawgatog.com/resources/magic-rules/#R1073)): read of the printed
-    /// mana cost, whatever value X was given.
+    /// "With {X} in its mana cost" (see CR 107.3): read of the printed cost, whatever X was.
     ManaCostHasX,
+    /// "With {H} in its mana cost": a Phyrexian mana symbol (see CR 107.4f), however it was paid.
+    HasPhyrexianMana,
     Not(&'static Filter),
     All(&'static [Filter]),
     AnyOf(&'static [Filter]),
