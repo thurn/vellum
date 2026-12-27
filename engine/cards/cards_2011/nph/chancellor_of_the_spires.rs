@@ -8,6 +8,7 @@
 //! When this creature enters, you may cast target instant or sorcery card from an opponent's
 //! graveyard without paying its mana cost.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

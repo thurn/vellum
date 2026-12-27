@@ -7,6 +7,7 @@
 //! When this creature enters, create X 1/1 red Phyrexian Goblin creature tokens with haste, where X
 //! is the number of creatures you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

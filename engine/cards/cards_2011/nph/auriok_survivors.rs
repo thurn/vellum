@@ -5,6 +5,7 @@
 //! When this creature enters, you may return target Equipment card from your graveyard to the
 //! battlefield. If you do, you may attach it to this creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

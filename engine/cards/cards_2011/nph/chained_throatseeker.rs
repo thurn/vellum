@@ -6,6 +6,7 @@
 //! the form of poison counters.)
 //! This creature can't attack unless defending player is poisoned.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

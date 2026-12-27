@@ -10569,5 +10569,17 @@
     "card": "Abuna Acolyte",
     "scenario": "generated 42: activate ability 1 on the battlefield then deal 2 damage to each creature",
     "gap": "Both activated abilities have the same cost, {T}, and the exporter picks XMage's ability by its cost, so it activates the first one and prevents 1 damage instead of 2."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hex Parasite",
+    "scenario": "generated 36: pay exactly for ability 0 on the battlefield",
+    "gap": "The exporter cannot find the ability to activate when its cost is {X}{B/P} and the board holds exactly that payment."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hex Parasite",
+    "scenario": "generated 36: pay exactly for ability 0 on the battlefield",
+    "gap": "The harness does not get Forge to activate the {X}{B/P} ability when the board holds exactly that payment."
   }
 ]

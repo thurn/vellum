@@ -8,6 +8,7 @@
 //! Whenever this creature deals combat damage to a player, you may sacrifice it. If you do, that
 //! player discards a card for each poison counter they have.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
