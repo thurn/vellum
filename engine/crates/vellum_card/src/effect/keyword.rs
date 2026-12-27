@@ -7,6 +7,7 @@
 mod created;
 mod does;
 pub(super) mod each_player;
+mod malformed;
 mod next_resolve;
 mod placed;
 mod started;
@@ -455,9 +456,21 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.99a]: https://yawgatog.com/resources/magic-rules/#R70299a
     Cipher,
+    /// Aura swap's instruction ([CR 702.65a]): "You may exchange this permanent with an Aura card
+    /// in your hand." The Aura card enters attached to what this permanent was attached to as this
+    /// permanent returns to its owner's hand. "If either half of the exchange can’t be completed,
+    /// the ability has no effect" ([CR 702.65b]). The outcome is the Aura that entered. Arcanum
+    /// Wings.
+    ///
+    /// [CR 702.65a]: https://yawgatog.com/resources/magic-rules/#R70265a
+    /// [CR 702.65b]: https://yawgatog.com/resources/magic-rules/#R70265b
+    AuraSwap,
 }
 
 impl KeywordEffect {
+    /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
+    pub const AURA_CARD: Filter = Filter::Subtype(crate::Subtype::Aura);
+
     /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
     pub const fn asks(&self) -> bool {
         match self {
@@ -466,6 +479,7 @@ impl KeywordEffect {
             // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
             // Populate: which token to copy. Pair: whether and with which. A Role: which of several to
             // keep. Behold: which card or permanent. A wish: which card, if any.
+            // Aura swap: which Aura card, if any.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -475,6 +489,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Cipher
+            | KeywordEffect::AuraSwap
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -634,6 +649,11 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Cipher => Operands::NONE,
+            KeywordEffect::AuraSwap => Operands {
+                players: Some(&Players::You),
+                filter: Some(&KeywordEffect::AURA_CARD),
+                ..Operands::NONE
+            },
             KeywordEffect::WishOntoLibrary { filter } => Operands {
                 players: Some(&Players::You),
                 filter: Some(filter),
@@ -694,6 +714,7 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishOntoLibrary { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::AuraSwap
             | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::PairedWith(_)
@@ -741,92 +762,6 @@ impl KeywordEffect {
                 | NextTime::KeepTapped(..)
                 | NextTime::TapAndSkipUntapOf { .. },
             ) => None,
-        }
-    }
-
-    /// What the definition check asks of the entry alone, apart from its operands
-    /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
-    /// incubate, investigate and attached creation ask nothing more. The next spell is given one
-    /// keyword that pays with objects, or costs less by a number the engine has a rule for.
-    pub const fn check(&self) -> Result<(), crate::Malformed> {
-        match self {
-            // A permanent has one controller.
-            KeywordEffect::ReturnFaceDownUnder(
-                _,
-                Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
-            ) => Err(crate::Malformed::Under),
-            KeywordEffect::Bolster { .. }
-            | KeywordEffect::Blight { .. }
-            | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::PairedWith(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::Connive { .. }
-            | KeywordEffect::Learn(_)
-            | KeywordEffect::Clash { .. }
-            | KeywordEffect::Fabricate { .. }
-            | KeywordEffect::Endure { .. }
-            | KeywordEffect::Exploit
-            | KeywordEffect::Populate { .. }
-            | KeywordEffect::Investigate { .. }
-            | KeywordEffect::InvestigateTimes { .. }
-            | KeywordEffect::Incubate { .. }
-            | KeywordEffect::CreateAttached { .. }
-            | KeywordEffect::Echo
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Pair { .. }
-            | KeywordEffect::Champion { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::IgnoreThis
-            | KeywordEffect::Unsuspect(_)
-            | KeywordEffect::RepeatDamageWatch(_, _)
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::Harness
-            | KeywordEffect::Cipher
-            | KeywordEffect::GainSuspend(_)
-            | KeywordEffect::GainInExile(_)
-            | KeywordEffect::GrantSpellAbility(_)
-            | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::CantBeCountered(_)
-            | KeywordEffect::MoveAllCounters { .. }
-            | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::DestroyThenDamageByPower { .. }
-            // The check reads more of these two (`check::Scope::{check_keyword, turn_with_rule}`).
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::ExtraTurn(_)
-            | KeywordEffect::Ante(_)
-            | KeywordEffect::Players(_)
-            | KeywordEffect::NextTime(_)
-            | KeywordEffect::Behold { .. }
-            | KeywordEffect::WishOntoLibrary { .. }
-            | KeywordEffect::CollectEvidenceX(_)
-            | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
-            KeywordEffect::NextResolveToHand { spells, from, .. } => {
-                next_resolve::check(spells, *from)
-            }
-            KeywordEffect::ChooseRandomNumber { min, max } => {
-                if *min <= *max {
-                    Ok(())
-                } else {
-                    Err(crate::Malformed::NotYet("a random choice among no numbers"))
-                }
-            }
-            KeywordEffect::NextSpellHas(..) | KeywordEffect::NextSpellCostsLess(..) => {
-                if self.started_rule().is_some() {
-                    Ok(())
-                } else {
-                    Err(crate::Malformed::Rules)
-                }
-            }
         }
     }
 }

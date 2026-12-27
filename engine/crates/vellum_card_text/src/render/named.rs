@@ -21,7 +21,7 @@ const CLOSE: char = '\u{E001}';
 const FIRST: u32 = 0xE100;
 
 /// How a card's text refers to itself besides its name: "this creature" (CR 201.5).
-const SELF_WORDS: [&str; 16] = [
+const SELF_WORDS: [&str; 17] = [
     "artifact",
     "battle",
     "creature",
@@ -32,6 +32,7 @@ const SELF_WORDS: [&str; 16] = [
     "spell",
     "card",
     "equipment",
+    "fortification",
     "aura",
     "vehicle",
     "spacecraft",
@@ -520,6 +521,9 @@ impl Ctx {
             Attached::Equipment => {
                 matches!(noun, ReferenceNoun::Permanent | ReferenceNoun::Creature)
             }
+            Attached::Fortification => {
+                matches!(noun, ReferenceNoun::Permanent | ReferenceNoun::Land)
+            }
             Attached::Neither => true,
         }
     }
@@ -662,7 +666,7 @@ fn words_at(text: &str, at: usize, names: &[String]) -> Option<Words> {
     match word {
         "it" | "its" => found(word.len(), Kind::Pronoun, false),
         "them" | "they" => found(word.len(), Kind::Pronoun, true),
-        "enchanted" | "equipped" => {
+        "enchanted" | "equipped" | "fortified" => {
             let noun = word_of(after?);
             noun_named(noun)?;
             found(word.len() + 1 + noun.len(), Kind::Attached, false)

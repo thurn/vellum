@@ -465,6 +465,8 @@ enum Attached {
     /// An Equipment: "equipped creature"
     /// ([CR 301.5a](https://yawgatog.com/resources/magic-rules/#R3015a)).
     Equipment,
+    /// A Fortification: "fortified land" (see CR 301.6).
+    Fortification,
     Neither,
 }
 
@@ -540,6 +542,8 @@ impl Ctx {
             Attached::Aura { noun, card }
         } else if subtypes.contains(Subtype::Equipment) {
             Attached::Equipment
+        } else if subtypes.contains(Subtype::Fortification) {
+            Attached::Fortification
         } else {
             Attached::Neither
         };
@@ -753,6 +757,7 @@ fn self_reference(face: &Face, name: &str) -> String {
     for (subtype, noun) in [
         (Subtype::Aura, "Aura"),
         (Subtype::Equipment, "Equipment"),
+        (Subtype::Fortification, "Fortification"),
         (Subtype::Vehicle, "Vehicle"),
         (Subtype::Spacecraft, "Spacecraft"),
         (Subtype::Case, "Case"),

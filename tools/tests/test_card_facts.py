@@ -387,6 +387,8 @@ def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
             )
         )
         assert hidden_pick_directly(direct, "Gadget")
+    swap = gadget(ability(0, "Activated", does("AuraSwap")))
+    assert hidden_pick_directly(swap, "Gadget")
     reveal = gadget(ability(0, "Triggered", does("Dig", count=4, take="MayReveal")))
     assert reveal.may_choose("Gadget") == (True, "addTarget")
     assert reveal.takes("Gadget") is None
@@ -776,3 +778,29 @@ def test_a_graveyard_keyword_with_more_than_mana_is_written_after_a_dash() -> No
     assert xmage_costs.ability_text(cards, "Gadget", "Own", 0) == "Eternalize {4}{U}"
     text = xmage_costs.ability_text(cards, "Gadget", "Own", 1)
     assert text == "Eternalize &mdash; {3}{U}"
+
+
+def test_a_keyword_of_a_name_and_a_mana_cost_is_named_by_both() -> None:
+    # Darksteel Garrison attaches itself as an Equipment does, and Tolaria West discards itself as
+    # a card with cycling does: neither is called equip or cycling.
+    attach: Json = {"kind": "Attach", "objects": "This"}
+    discard: Json = {"action": "Discard", "of": "This"}
+    fortify = ability(
+        0,
+        "Activated",
+        mana_keyword="Fortify",
+        cost={"mana": "{3}"},
+        instructions=[attach],
+    )
+    transmute = ability(
+        1,
+        "Activated",
+        mana_keyword="Transmute",
+        cost={"mana": "{1}{U}{U}", "parts": [discard]},
+    )
+    swap = ability(2, "Activated", mana_keyword="Aura swap", cost={"mana": "{2}{U}"})
+    cards = Cards({"Gadget": card(fortify, transmute, swap)}, {})
+    texts = [xmage_costs.ability_text(cards, "Gadget", "Own", i) for i in range(3)]
+    assert texts == ["Fortify {3}", "Transmute {1}{U}{U}", "Aura swap {2}{U}"]
+    selectors = [ability_selector(cards, "Gadget", "Own", i) for i in range(3)]
+    assert selectors == ["Fortify", "Transmute", "Aura swap"]

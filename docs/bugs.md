@@ -94,6 +94,16 @@ was not found and fixed in the same session. Newest first.
   `a_creature_taps_for_the_mana_or_as_one_of_the_pair` in `tap_sharing_type.rs`
   in `vellum_rules_tests`. The fault was found before it landed.
 
+- An ability that read the mana value of its own source read 0 once that source
+  had left the battlefield, unless the source had been a spell. No card in the
+  repository showed it: the first two were `Fleshwrither`, which its own cost
+  sacrifices, and `Drift of Phantasms`, which its own cost discards.
+  `Amount::ManaValue(Objects::This)` now reads the source's last known
+  information (CR 608.2h) as its power and toughness did. Guard: the scenarios
+  of those two cards in `swaps_and_mana_value_searches.rs` in `vellum_cards`,
+  whose mana values are 4 and 3. No type stops a new amount from leaving out a
+  source that has left.
+
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The
   delayed ability asked what its carried creatures had blocked through the

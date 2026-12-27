@@ -257,7 +257,10 @@ impl Ctx {
             Attached::Aura { card: true, .. } if objects == Objects::AttachedTo => {
                 format!("{named} card")
             }
-            Attached::Aura { .. } | Attached::Equipment | Attached::Neither => named,
+            Attached::Aura { .. }
+            | Attached::Equipment
+            | Attached::Fortification
+            | Attached::Neither => named,
         }
     }
 }

@@ -75,6 +75,19 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(0, read)
     }
 
+    /// The mana value the source last had: of the spell it was, or else of the permanent or card
+    /// it was ([`Scene::departed_this`]).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn departed_this_mana_value(&self) -> i64 {
+        let spell = (self.subject.of.source).and_then(|source| self.s.departed_spell(source));
+        if let Some(spell) = spell {
+            return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
+                .unwrap_or(i64::MAX);
+        }
+        self.departed_this(|row| known_mana_value(self.t, row))
+    }
+
     /// The counters of `kind` that the source last had: as an instruction of this effect took it
     /// out of exile, or on the battlefield (see [CR 608.2h]): "if it's no longer in that zone ...
     /// the effect uses the object's last known information."

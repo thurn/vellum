@@ -121,6 +121,9 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
             return line
     if keyword is not None and keyword.startswith("Plot "):
         return plot_selector(keyword.removeprefix("Plot "))
+    if ability.get("mana_keyword"):
+        # Forge describes these by the whole name, "Aura swap {2}{U}".
+        return cast(str, ability["mana_keyword"])
     if keyword is not None:
         # Forge's description of a keyword ability names the keyword.
         return keyword.split(" ")[0].capitalize()

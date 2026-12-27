@@ -9,7 +9,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
-    /// "Enchanted creature", "equipped creature"
+    /// "Enchanted creature", "equipped creature", "fortified land"
     /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): "The object or
     /// player an Aura is attached to is called enchanted."
     pub(in crate::render) fn attached_to(&self) -> String {
@@ -31,6 +31,7 @@ impl Ctx {
                 format!("enchanted {noun}")
             }
             Attached::Equipment => "equipped creature".to_owned(),
+            Attached::Fortification => "fortified land".to_owned(),
             Attached::Neither => "the permanent it's attached to".to_owned(),
         }
     }

@@ -257,6 +257,7 @@ impl Ctx {
             });
         }
         self.cycling_line(ability, reminder)
+            .or_else(|| self.mana_keyword_line(ability, reminder))
     }
 
     /// "Affinity for artifacts (This spell costs {1} less to cast for each artifact you
@@ -397,6 +398,47 @@ fn counter_keyword_line(ability: &Ability, reminder: bool) -> Option<String> {
         });
     }
     None
+}
+
+impl Ctx {
+    /// The lines of the keywords whose whole text is the keyword and a mana cost: fortify (CR
+    /// 702.67a), aura swap (CR 702.65a), transmute (CR 702.53a) and transfigure (CR 702.71a), with
+    /// Oracle's reminder text.
+    fn mana_keyword_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+        let mana = mana_text(ability.cost().mana);
+        let (keyword, means) = if ability.is_fortify() {
+            let means = format!(
+                "{mana}: Attach to target land you control. Fortify only as a sorcery. This card \
+                 enters unattached and stays on the battlefield if the land leaves."
+            );
+            ("Fortify", means)
+        } else if ability.is_aura_swap() {
+            let means = format!("{mana}: Exchange this Aura with an Aura card in your hand.");
+            ("Aura swap", means)
+        } else if ability.is_transmute() {
+            let means = format!(
+                "{mana}, Discard this card: Search your library for a card with the same mana \
+                 value as this card, reveal it, put it into your hand, then shuffle. Transmute \
+                 only as a sorcery."
+            );
+            ("Transmute", means)
+        } else if ability.is_transfigure() {
+            let this = self.this_word();
+            let means = format!(
+                "{mana}, Sacrifice {this}: Search your library for a creature card with the same \
+                 mana value as {this}, put that card onto the battlefield, then shuffle. \
+                 Transfigure only as a sorcery."
+            );
+            ("Transfigure", means)
+        } else {
+            return None;
+        };
+        Some(if reminder {
+            format!("{keyword} {mana} ({means})")
+        } else {
+            format!("{keyword} {mana}")
+        })
+    }
 }
 
 /// "Any player may pay {2} for that player to ignore this effect until end of turn." (CR 116.2d).

@@ -224,8 +224,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Remembers a departing card, in exile say, that the cost of a spell or an activated ability
-    /// chose, a card about to be discarded for that cost, or a card that its own scavenge ability
-    /// exiles from a graveyard, for the spell or ability to read as it resolves (see
+    /// chose, a card about to be discarded for that cost, or a card that its own scavenge or
+    /// transmute ability moves as a cost ([`vellum_card::Ability::reads_its_moved_card`]), for the spell or ability to read as it resolves (see
     /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
     /// information." A permanent's row is written as it leaves the battlefield (`vellum_rules`'
     /// `look_back`).
@@ -239,7 +239,8 @@ impl<L: Layout> State<L> {
             && self.stack().iter().any(|entry| {
                 entry.paid() == card
                     || (entry.source() == card
-                        && (entry.ability_in(t)).is_some_and(vellum_card::Ability::is_scavenge))
+                        && (entry.ability_in(t))
+                            .is_some_and(vellum_card::Ability::reads_its_moved_card))
             })
         {
             self.record_source(t, slot, self.keywords(t, slot))?;

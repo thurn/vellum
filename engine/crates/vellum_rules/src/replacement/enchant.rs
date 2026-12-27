@@ -281,7 +281,7 @@ pub(crate) fn may_enter_attached_to<L: Layout>(
 /// What the object in `slot` is, entering the battlefield as `entry` says, and which of the
 /// permanents `among` it may be attached to, asked of it as it would exist on the battlefield
 /// ([`layers::entered`]): those its enchant abilities allow for an Aura, and those it may equip
-/// for an Equipment. Protection forbids both (see CR 702.16c).
+/// for an Equipment, or fortify for a Fortification. Protection forbids them all (see CR 702.16c).
 ///
 /// [`Full`] if the copy ran out of room.
 #[cold]
@@ -300,7 +300,7 @@ pub(crate) fn may_enter_attached<L: Layout>(
         if is(Subtype::Aura) {
             let hosts = among.filter(|host| attach::may_enchant(copy, t, slot, host));
             (Attaches::Aura, hosts)
-        } else if is(Subtype::Equipment) {
+        } else if is(Subtype::Equipment) || is(Subtype::Fortification) {
             let hosts = among.filter(|host| attach::may_equip_in(copy, t, slot, host));
             (Attaches::Equipment, hosts)
         } else {

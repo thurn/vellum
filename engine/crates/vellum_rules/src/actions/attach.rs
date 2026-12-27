@@ -1,6 +1,6 @@
 //! Attach ([CR 701.3](https://yawgatog.com/resources/magic-rules/#R7013)).
 //!
-//! Implements: CR 301.5c, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
+//! Implements: CR 301.5c, CR 301.6, CR 303.4d, CR 701.3, CR 702.5a, CR 702.5c, CR 702.6e, CR 702.16c, CR 702.16d, CR 702.103b, CR 702.151b
 
 use vellum_card::{AbilityKind, ObjectAbility, Objects, TargetKind, TargetSpec};
 use vellum_kernel::event::Event;
@@ -230,6 +230,14 @@ fn enchantable<L: Layout>(
 ///
 /// An Equipment that "can be attached only to" some creatures may be attached to no other
 /// ([`rule_change::may_be_attached_to`]).
+///
+/// A Fortification is asked the same of a land ([CR 301.6]): "A Fortification can be attached to a
+/// land. It can’t legally be attached to an object that isn’t a land. ... Rules 301.5a–f apply to
+/// Fortifications in relation to lands just as they apply to Equipment in relation to creatures,
+/// with one clarification relating to rule 301.5c: a Fortification that’s also a creature (not a
+/// land) can’t fortify a land."
+///
+/// [CR 301.6]: https://yawgatog.com/resources/magic-rules/#R3016
 pub(crate) fn may_equip_in<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -249,11 +257,12 @@ fn may_equip_one_of<L: Layout>(
     types: Types,
 ) -> bool {
     let (gear, permanent) = (s.derived(equipment), s.derived(host));
-    let is_equipment = t.subtypes().has(Subtype::Equipment).of(gear.subtypes);
-    is_equipment
+    let is = |subtype| t.subtypes().has(subtype).of(gear.subtypes);
+    let hosts = permanent.types.intersects(types) && is(Subtype::Equipment)
+        || permanent.types.contains(Types::LAND) && is(Subtype::Fortification);
+    hosts
         && equipment != host
         && (!gear.types.contains(Types::CREATURE) || reconfigures(s, t, equipment))
-        && permanent.types.intersects(types)
         && !protection::protected(s, t, host, equipment)
         && rule_change::may_be_attached_to(s, t, equipment, host)
 }
