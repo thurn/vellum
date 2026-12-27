@@ -614,13 +614,14 @@ def test_payment_uses_the_recorded_color_of_a_dual_land() -> None:
         },
         {"Serpent's Pass": "{T}: Add {U} or {B}."},
     )
-    mana: list[Json] = [
-        {"source": source, "color": color, "amount": 1, "restricted": False}
-        for source, color in [
-            ("Serpent's Pass", "Blue"),
-            ("Rakdos Carnarium", "Black"),
-            ("Rakdos Carnarium", "Red"),
-        ]
+
+    def produced(source: str, color: str) -> Json:
+        return {"source": source, "color": color, "amount": 1, "restricted": False}
+
+    mana = [
+        produced("Serpent's Pass", "Blue"),
+        produced("Rakdos Carnarium", "Black"),
+        produced("Rakdos Carnarium", "Red"),
     ]
     at = "1, PhaseStep.PRECOMBAT_MAIN"
     lines = Payments(cards).pay(

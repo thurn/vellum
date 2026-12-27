@@ -9,7 +9,7 @@ use vellum_card::definition::Shape as CardShape;
 use vellum_card::{
     Ability, AbilityKind, Amount, BasicLandTypes, Behavior, CardDef, CastingOption, ChoiceEffect,
     Condition, Effect, Face, FaceIx, Filter, Governed, ManaColor, ManaCost, ManaSet, Modification,
-    Objects, TargetSpec, TriggerEvent, Words,
+    Objects, StackEffect, TargetSpec, TriggerEvent, Words,
 };
 use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
@@ -779,9 +779,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                 });
             }
         }
-        Effect::OnStack(vellum_card::StackEffect::ChangeTargets { how, .. }) => {
-            out.change = Some(variant(&how));
-        }
+        Effect::OnStack(StackEffect::ChangeTargets { how, .. }) => out.change = Some(variant(&how)),
         Effect::KeepByTypeSacrificeRest { types, .. } => out.keep_categories = Some(types.len()),
         Effect::MayCast { face, .. } if face != vellum_card::CastFace::Up => {
             out.cast_face = Some(variant(&face));

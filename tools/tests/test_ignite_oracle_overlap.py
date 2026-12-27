@@ -191,7 +191,7 @@ def test_a_database_fault_leaves_only_the_affected_engine_incomplete(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     _, results = random_scenarios(monkeypatch, tmp_path, 2, set())
-    problem = "XMage could not load its card database"
+    problem: str = "XMage could not load its card database"
 
     def unavailable(*_args: object) -> dict[str, object]:
         raise oracles.StepFailed(problem)

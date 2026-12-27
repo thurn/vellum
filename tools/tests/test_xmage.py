@@ -3680,11 +3680,11 @@ def test_a_setup_permanent_choosing_a_player_is_unsupported() -> None:
     writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.cards.oracle["Stuffy Doll"] = "As Stuffy Doll enters, choose a player."
     with pytest.raises(card_facts.Unsupported, match="Stuffy Doll"):
-        xmage_guards.refuse_setup_player_choice(writer, {"card": "Stuffy Doll"})
+        xmage_guards.refuse_setup_choice(writer, {"card": "Stuffy Doll"})
     writer.cards.oracle["Invasion"] = (
         "As a Siege enters, choose an opponent to protect it."
     )
-    xmage_guards.refuse_setup_player_choice(writer, {"card": "Invasion"})
+    xmage_guards.refuse_setup_choice(writer, {"card": "Invasion"})
 
 
 def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
