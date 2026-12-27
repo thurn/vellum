@@ -328,7 +328,8 @@ def prune_oracle_cds(
 ) -> list[Entry]:
     """Remove old generated Forge and XMage class-data sharing archives directly under
     `oracles/cds`, keeping the `keep` newest per engine. Coordinated with oracle runs via
-    `oracles/oracles.lock`, skipping immediately if busy, and never following symlinks."""
+    `oracles/oracles.lock`, skipping immediately if busy, and never following symlinks.
+    """
     oracles_dir = root / "oracles"
     cds_dir = oracles_dir / "cds"
     lock = oracles_dir / "oracles.lock"
