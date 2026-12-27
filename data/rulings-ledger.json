@@ -9102,6 +9102,32 @@
       ]
     }
   ],
+  "Induced Amnesia": [
+    {
+      "published_at": "2018-01-19",
+      "hash": "df3e605d4379",
+      "scenario": [
+        "Induced Amnesia returned to hand leaves the cards exiled for good"
+      ]
+    },
+    {
+      "published_at": "2018-01-19",
+      "hash": "5006afa7cd9e",
+      "covered": "KeywordEffect::ExileFaceDownLinked"
+    },
+    {
+      "published_at": "2018-01-19",
+      "hash": "9b978f64d0c4",
+      "scenario": [
+        "Induced Amnesia destroyed before its ability resolves keeps the hand exiled"
+      ]
+    },
+    {
+      "published_at": "2018-01-19",
+      "hash": "09756c2eaf5a",
+      "untestable": "Describes the story spotlight symbol, which has no effect on gameplay."
+    }
+  ],
   "Innocent Bystander": [
     {
       "published_at": "2024-02-02",

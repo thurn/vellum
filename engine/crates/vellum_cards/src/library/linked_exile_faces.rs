@@ -1,5 +1,6 @@
 //! Abilities linked to the cards one permanent exiled ([CR 607.2a]) that both faces of a
-//! transforming card read: Azor's Gateway and Profane Procession.
+//! transforming card read: Azor's Gateway and Profane Procession. Also the cards that Induced
+//! Amnesia exiles face down with one ability and returns with another.
 //!
 //! [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
 
@@ -18,6 +19,9 @@ const BOLT: &str = names::LIGHTNING_BOLT;
 const COUNTERSPELL: &str = names::COUNTERSPELL;
 const DIVINATION: &str = names::DIVINATION;
 const WRATH: &str = names::WRATH_OF_GOD;
+const AMNESIA: &str = names::INDUCED_AMNESIA;
+const DISENCHANT: &str = names::DISENCHANT;
+const BOOMERANG: &str = names::BOOMERANG;
 const FOREST: &str = names::FOREST;
 const PLAINS: &str = names::PLAINS;
 const ISLAND: &str = names::ISLAND;
@@ -144,5 +148,68 @@ pub const THREE_CARDS: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(GATEWAY, FIVE_MANA_VALUES), (PROCESSION, THREE_CARDS)];
+/// "Exiles all cards from their hand face down, then draws that many cards", and the cards'
+/// return when Induced Amnesia is put into a graveyard.
+pub const HAND_FOR_HAND: &[Scenario] = &[
+    Scenario::new("Induced Amnesia trades a hand for new cards and gives it back when destroyed")
+        .interaction(&[DISENCHANT, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, PLAINS, PLAINS])
+        .hand(P0, &[AMNESIA, DISENCHANT])
+        .hand(P1, &[BOLT, BOLT])
+        .library(P1, &[FOREST; 4])
+        .actions(&[
+            ME.casts(AMNESIA),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has_cards(Zone::Exile, 2),
+            THEM.has_cards(Zone::Hand, 2),
+            THEM.has(Zone::Hand, BOLT, 0),
+            ME.casts(DISENCHANT),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Hand, BOLT, 2),
+            THEM.has_cards(Zone::Hand, 4),
+            THEM.has_cards(Zone::Exile, 0),
+        ]),
+    Scenario::new("Induced Amnesia destroyed before its ability resolves keeps the hand exiled")
+        .interaction(&[DISENCHANT, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, PLAINS, PLAINS])
+        .hand(P0, &[AMNESIA, DISENCHANT])
+        .hand(P1, &[BOLT, BOLT])
+        .library(P1, &[FOREST; 4])
+        .actions(&[
+            ME.casts(AMNESIA),
+            Resolve,
+            ME.targets_player(THEM),
+            ME.casts(DISENCHANT),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.has_cards(Zone::Exile, 2),
+            THEM.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("Induced Amnesia returned to hand leaves the cards exiled for good")
+        .interaction(&[BOOMERANG, BOLT])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[AMNESIA, BOOMERANG])
+        .hand(P1, &[BOLT])
+        .library(P1, &[FOREST; 4])
+        .actions(&[
+            ME.casts(AMNESIA),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            ME.casts(BOOMERANG),
+            ME.targets(AMNESIA),
+            Resolve,
+            ME.has(Zone::Hand, AMNESIA, 1),
+            THEM.has_cards(Zone::Exile, 1),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (GATEWAY, FIVE_MANA_VALUES),
+    (PROCESSION, THREE_CARDS),
+    (AMNESIA, HAND_FOR_HAND),
+];
