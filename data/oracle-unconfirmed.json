@@ -2601,5 +2601,40 @@
       "value of {X} is treated as 0, even if the value of X is defined ",
       "somewhere within its text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Anafenza, the Foremost",
+    "scenario": "Anafenza exiles an animated land that dies as a creature",
+    "kind": "unproven",
+    "reason": [
+      "Forge puts the animated Mutavault into its owner's graveyard instead ",
+      "of exiling it, even though Mutavault was a nontoken creature on the ",
+      "battlefield when it died. Vellum and XMage both exile it."
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Anafenza, the Foremost",
+    "scenario": [
+      "Anafenza lets a creature card that is not a creature on the ",
+      "battlefield go to the graveyard"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge exiles Grizzly Bears even though One with the Stars made it an ",
+      "enchantment and not a creature on the battlefield when it was ",
+      "destroyed. Vellum and XMage both put it into its owner's graveyard."
+    ],
+    "cr": [
+      "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The ",
+      "term dies means 'is put into a graveyard from the battlefield.'\""
+    ]
   }
 ]

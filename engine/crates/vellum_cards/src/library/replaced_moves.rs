@@ -662,10 +662,129 @@ pub const DISCARDED_TO_LIBRARY_TOP: &[Scenario] = &[
         ]),
 ];
 
+const ANAFENZA: &str = names::ANAFENZA_THE_FOREMOST;
+
+/// "If a nontoken creature an opponent owns would die or a creature card not on the battlefield
+/// would be put into an opponent's graveyard, exile that card instead." (CR 614.1a, CR 700.4.)
+pub const GRAVEYARD_BY_ZONE: &[Scenario] = &[
+    Scenario::new("Anafenza exiles a stolen attacker owned by an opponent when it dies")
+        .interaction(&[names::ACT_OF_TREASON, names::MURDER])
+        .battlefield(P0, &[ANAFENZA, names::MOUNTAIN, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::ACT_OF_TREASON, names::MURDER])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(names::ACT_OF_TREASON),
+            ME.targets(BEARS),
+            Resolve,
+            ME.passes(),
+            ME.passes(),
+            ME.attacks_with(ANAFENZA),
+            ME.attacks_with(BEARS),
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 1),
+            ME.casts(names::MURDER),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+        ]),
+    Scenario::new("Anafenza exiles nontoken creatures of both opponents in a three-player game")
+        .seats(3)
+        .interaction(&[names::MURDER])
+        .battlefield(P0, &[ANAFENZA, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::MURDER, names::MURDER])
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[WOLF])
+        .actions(&[
+            ME.casts(names::MURDER),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(names::MURDER),
+            ME.targets(WOLF),
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+            Player(P2).has(Zone::Exile, WOLF, 1),
+            Player(P2).has(Zone::Graveyard, WOLF, 0),
+        ]),
+    Scenario::new("Anafenza lets an opponent's creature token die to the graveyard")
+        .interaction(&[names::RAISE_THE_ALARM, names::MURDER])
+        .battlefield(P0, &[ANAFENZA, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::MURDER])
+        .battlefield(P1, &[names::PLAINS, names::PLAINS])
+        .hand(P1, &[names::RAISE_THE_ALARM])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(names::RAISE_THE_ALARM),
+            Resolve,
+            THEM.passes(),
+            ME.casts(names::MURDER),
+            ME.targets("Soldier Token"),
+            THEM.controls("Soldier Token", 1),
+            THEM.has(Zone::Exile, "Soldier Token", 0),
+        ]),
+    Scenario::new("Anafenza exiles an opponent's discarded creature card")
+        .interaction(&[names::THOUGHTSEIZE])
+        .battlefield(P0, &[ANAFENZA, SWAMP])
+        .hand(P0, &[names::THOUGHTSEIZE])
+        .hand(P1, &[BEARS])
+        .actions(&[
+            ME.casts(names::THOUGHTSEIZE),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 0),
+        ]),
+    Scenario::new("Anafenza lets a milled land go to an opponent's graveyard")
+        .interaction(&[names::TOME_SCOUR])
+        .battlefield(P0, &[ANAFENZA, ISLAND])
+        .hand(P0, &[names::TOME_SCOUR])
+        .library(P1, &[FOREST, FOREST, FOREST, FOREST, FOREST])
+        .actions(&[
+            ME.casts(names::TOME_SCOUR),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, FOREST, 5),
+            THEM.has(Zone::Exile, FOREST, 0),
+        ]),
+    Scenario::new("Anafenza exiles an animated land that dies as a creature")
+        .interaction(&[names::MUTAVAULT, names::MURDER])
+        .battlefield(P0, &[ANAFENZA, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[names::MURDER])
+        .battlefield(P1, &[names::MUTAVAULT, ISLAND])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.activates(names::MUTAVAULT, 1),
+            Resolve,
+            THEM.passes(),
+            ME.casts(names::MURDER),
+            ME.targets(names::MUTAVAULT),
+            Resolve,
+            THEM.has(Zone::Exile, names::MUTAVAULT, 1),
+            THEM.has(Zone::Graveyard, names::MUTAVAULT, 0),
+        ]),
+    Scenario::new("Anafenza lets a creature card that is not a creature on the battlefield go to the graveyard")
+        .interaction(&[names::ONE_WITH_THE_STARS, names::NATURALIZE])
+        .battlefield(P0, &[ANAFENZA, ISLAND, ISLAND, ISLAND, ISLAND, FOREST, FOREST])
+        .hand(P0, &[names::ONE_WITH_THE_STARS, names::NATURALIZE])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(names::ONE_WITH_THE_STARS),
+            ME.targets(BEARS),
+            Resolve,
+            ME.casts(names::NATURALIZE),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.has(Zone::Exile, BEARS, 0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BANNER, CHOSEN_TYPE_COUNTERS),
     (FOG_BANK, NO_COMBAT_DAMAGE),
     (ZEGANA, GREATEST_POWER_COUNTERS),
     (LIEGE, DISCARDED_BY_OPPONENT),
     (ACADEMY, DISCARDED_TO_LIBRARY_TOP),
+    (ANAFENZA, GRAVEYARD_BY_ZONE),
 ];

@@ -29,21 +29,17 @@ impl Ctx {
         instead: Zone,
         counter: Option<(CounterKind, u8)>,
     ) -> String {
+        // "If a nontoken creature an opponent owns would die or a creature card not on the
+        // battlefield would be put into an opponent's graveyard, exile that card instead"
+        // (Anafenza, the Foremost).
+        if is_opponents_nontoken_creature_exiled(objects, zone, instead, counter) {
+            return "if a nontoken creature an opponent owns would die or a creature card not on \
+                    the battlefield would be put into an opponent's graveyard, exile that card \
+                    instead"
+                .to_owned();
+        }
         // A card (not a token) owned by an opponent is put into "an opponent's graveyard", as the Leylines say.
-        let opponents_graveyard = zone == Zone::Graveyard
-            && matches!(
-                objects,
-                Filter::Owned(&Players::EachOpponent)
-                    | Filter::All(
-                        &[
-                            Filter::Owned(&Players::EachOpponent),
-                            Filter::Not(&Filter::Token)
-                        ] | &[
-                            Filter::Not(&Filter::Token),
-                            Filter::Owned(&Players::EachOpponent)
-                        ]
-                    )
-            );
+        let opponents_graveyard = zone == Zone::Graveyard && is_opponents_card(objects);
         // "If a card you didn't control would be put into an opponent's graveyard" (Valgavoth,
         // Terror Eater).
         let not_controlled = zone == Zone::Graveyard
@@ -139,4 +135,39 @@ impl Ctx {
         };
         format!("if {what} would be put into {place}{from}, {instead}")
     }
+}
+
+fn is_opponents_card(objects: Filter) -> bool {
+    matches!(
+        objects,
+        Filter::Owned(&Players::EachOpponent)
+            | Filter::All(
+                &[
+                    Filter::Owned(&Players::EachOpponent),
+                    Filter::Not(&Filter::Token)
+                ] | &[
+                    Filter::Not(&Filter::Token),
+                    Filter::Owned(&Players::EachOpponent)
+                ]
+            )
+    )
+}
+
+fn is_opponents_nontoken_creature_exiled(
+    objects: Filter,
+    zone: Zone,
+    instead: Zone,
+    counter: Option<(CounterKind, u8)>,
+) -> bool {
+    zone == Zone::Graveyard
+        && instead == Zone::Exile
+        && counter.is_none()
+        && matches!(
+            objects,
+            Filter::All(&[
+                Filter::Types(crate::Types::CREATURE),
+                Filter::Not(&Filter::Token),
+                Filter::Owned(&Players::EachOpponent),
+            ])
+        )
 }
