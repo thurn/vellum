@@ -570,7 +570,6 @@ impl Ctx {
             | TriggerEvent::Fights
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage
-            | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::IsDealtDamage {
@@ -581,6 +580,7 @@ impl Ctx {
                 to: DamageTaker::PermanentBySource,
                 dealing: crate::Dealing::Combat,
             } => "that creature",
+            TriggerEvent::BecomesBlocked { by: Some(_) } if !trigger.batched => "that creature",
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase
@@ -616,7 +616,7 @@ impl Ctx {
                 ..
             }
             // "Whenever this creature becomes blocked, it gets +1/+1": the attacker itself.
-            | TriggerEvent::BecomesBlocked { by: None }
+            | TriggerEvent::BecomesBlocked { .. }
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn => "it",
@@ -733,6 +733,9 @@ impl Ctx {
             TriggerEvent::AttacksAndIsntBlocked => "attacks and isn't blocked".to_owned(),
             TriggerEvent::Blocks { what: Some(what) } => self.blocks_what(what),
             TriggerEvent::Blocks { what: None } => "blocks".to_owned(),
+            TriggerEvent::BecomesBlocked { by: Some(by) } if trigger.batched => {
+                self.blocked_by_one_or_more(*by)
+            }
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 self.blocked_by("blocks or becomes blocked", by)

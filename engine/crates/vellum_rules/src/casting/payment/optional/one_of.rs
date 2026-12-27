@@ -45,7 +45,7 @@ fn able<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat, cost: &Cost) -> Bitbo
         return Bitboard::EMPTY;
     };
     if *action == CostAction::Sacrifice {
-        return super::sacrificed_by(run, player, chosen);
+        return super::sacrificing::sacrificed_by(run, player, chosen);
     }
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);

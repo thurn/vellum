@@ -58,8 +58,8 @@ def collects_x(exporter: Exporter, card: str | None) -> bool:
 
 
 def permanents_paid(exporter: Exporter, card: str | None, action: str) -> int:
-    """How many permanents resolving `card` offers to tap or sacrifice, as `action` says ("you
-    may tap two untapped creatures and/or Treasures you control"), or 0. Vellum asks for them one
+    """How many permanents resolving `card` offers to tap, sacrifice or return, as `action` says
+    ("you may tap two untapped creatures and/or Treasures you control"), or 0. Vellum asks for them one
     pick at a time, the first of which may decline, and XMage's `DoIfCostPaid` asks a yes or no
     and then for each."""
     if card is None:
@@ -130,7 +130,11 @@ def answered(
     """Whether the answer is a pick of evidence collected as `source` resolves, a pick
     already begun included, or of permanents to tap or sacrifice, and if so queues it
     ([`answer`], [`tap_answer`])."""
-    offered = {"tap-cost": "Tap", "may-sacrifice": "Sacrifice"}.get(str(purpose))
+    offered = {
+        "tap-cost": "Tap",
+        "may-sacrifice": "Sacrifice",
+        "return-to-hand-cost": "ReturnToHand",
+    }.get(str(purpose))
     if offered and (count := permanents_paid(exporter, source, offered)):
         tap_answer(exporter, who, p, card, count)
         return True

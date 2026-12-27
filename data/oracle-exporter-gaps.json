@@ -9675,5 +9675,11 @@
     "card": "Bruna, Light of Alabaster",
     "scenario": "generated 11: attack on the battlefield with an Aura controlled by each player",
     "gap": "XMage asks a yes or no question before each Aura (\"Attach an Aura from the battlefield?\", then the hand, then the graveyard) and the script answers only Vellum's picks, so its test player moves no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bane of Bala Ged",
+    "scenario": "A defending player with one permanent exiles it",
+    "gap": "Vellum takes the only permanent unasked. XMage still asks the defending player for a target, which the script does not queue."
   }
 ]

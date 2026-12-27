@@ -462,11 +462,13 @@ def chooses_to_counter(cards: Cards, source: str) -> bool:
 
 def chooses_to_exile(cards: Cards, source: str) -> bool:
     """Whether resolving `source` chooses any number of permanents it then exiles, "Exile any
-    number of creatures you control", in a class of XMage's that asks for them as targets.
+    number of creatures you control", in a class of XMage's that asks for them as targets, of
+    its controller or, as Bane of Bala Ged's does, of the defending player.
     """
     kinds = [i["kind"] for i in cards.instructions(source)]
-    return ("ChooseCards", "Exile") in zip(kinds, kinds[1:]) and xmage_classes.uses(
-        source, "controller.chooseTarget("
+    return ("ChooseCards", "Exile") in zip(kinds, kinds[1:]) and any(
+        xmage_classes.uses(source, f"{player}.chooseTarget(")
+        for player in ("controller", "defendingPlayer")
     )
 
 

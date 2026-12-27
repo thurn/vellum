@@ -10,6 +10,13 @@ use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "Becomes blocked by one or more colorless creatures"
+    /// ([`Trigger::becomes_blocked_by_one_or_more`]).
+    pub(super) fn blocked_by_one_or_more(&mut self, by: crate::Filter) -> String {
+        let creatures = (self.noun(by, Kind::Permanent)).phrase_joined(Kind::Permanent, true, "or");
+        format!("becomes blocked by one or more {creatures}")
+    }
+
     /// "Whenever a white instant or sorcery spell causes `who` to gain life"
     /// ([`TriggerEvent::GainsLifeFromSpell`]).
     pub(super) fn life_from_spell_text(&mut self, filter: &Filter, who: &str) -> String {

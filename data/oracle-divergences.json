@@ -11509,5 +11509,26 @@
       "just before the player announces that they are playing the card (see ",
       "rule 601.2).\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hedron Blade",
+    "scenario": [
+      "The creature that was blocked keeps deathtouch after the Blade moves"
+    ],
+    "reason": [
+      "The trigger grants deathtouch with GainAbilityAttachedEffect, which ",
+      "takes whatever the Equipment is attached to as the ability resolves. ",
+      "The ability's 'it' is the creature that became blocked, so after the ",
+      "Blade moves XMage gives deathtouch to the wrong creature."
+    ],
+    "code": "Mage.Sets/src/mage/cards/h/HedronBlade.java#HedronBlade",
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
   }
 ]
