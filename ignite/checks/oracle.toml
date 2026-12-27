@@ -213,9 +213,17 @@ digest_inputs = [
   # in functions finds them (tools/tests/test_ignite_inputs.py).
   # Inputs of `engine-scenario`: they reach XMage and Forge only through `vellum_scenario dump`,
   # whose exported Java method and Forge JSON are hashed into each check's `digest`.
+  # Mirror the product's compile inputs so unrelated engine edits keep the listing.
   "Cargo.toml",
   "Cargo.lock",
-  "engine/**",
+  "engine/.cargo/config.toml",
+  "engine/crates/vellum_cli_main/Cargo.toml",
+  "crate-lib:vellum_cards",
+  "crate-lib:vellum_scenario",
+  "crate-lib:vellum_card_build",
+  "crate-lib:vellum_workspace_hack",
+  # The Python listing also reads the card paths, including new and removed files.
+  "engine/cards/*/*/*.rs",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/save-breaks.json",
@@ -409,7 +417,14 @@ digest_inputs = [
   "tools/src/vellum_tools/moved_counters.py",
   "Cargo.toml",
   "Cargo.lock",
-  "engine/**",
+  "engine/.cargo/config.toml",
+  "engine/crates/vellum_cli_main/Cargo.toml",
+  "crate-lib:vellum_cards",
+  "crate-lib:vellum_scenario",
+  "crate-lib:vellum_card_build",
+  "crate-lib:vellum_workspace_hack",
+  # The Python listing also reads the card paths, including new and removed files.
+  "engine/cards/*/*/*.rs",
   "data/card-store.tsv",
   "data/catalogs.json",
   "data/save-breaks.json",

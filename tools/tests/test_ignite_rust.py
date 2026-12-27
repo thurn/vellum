@@ -587,9 +587,13 @@ def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
 def test_a_change_to_one_cards_generated_scenarios_changes_only_its_digest() -> None:
     named: dict[str, str | None] = {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
     before = card_scenarios.listing(named, sources("bend"), CARD_FILES)
-    after = card_scenarios.listing(named, sources("bend again"), CARD_FILES)
-    assert before[0].digest == after[0].digest
-    assert before[1].digest != after[1].digest
+    unchanged = card_scenarios.listing(named, sources("bend"), CARD_FILES)
+    assert unchanged == before
+
+    changed = card_scenarios.listing(named, sources("bend again"), CARD_FILES)
+    assert before[0] == changed[0]
+    assert before[1].inputs == changed[1].inputs == [BEND, BOLT]
+    assert before[1].digest != changed[1].digest
 
 
 def test_the_names_are_the_checks_of_the_whole_listing_without_digests(

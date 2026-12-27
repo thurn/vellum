@@ -227,6 +227,21 @@ def test_the_oracle_family_hashes_only_its_run_modules_whole() -> None:
         assert modules == set(oracle.RUN_MODULES), name
 
 
+def test_oracle_listing_inputs_follow_the_scenario_build() -> None:
+    rust = tomllib.loads((REPO / "ignite/checks/rust.toml").read_text())
+    scenario = rust["product"]["engine-scenario"]["inputs"]
+    families = tomllib.loads((REPO / "ignite/checks/oracle.toml").read_text())["family"]
+    for name in ("oracle", "oracle-nightly"):
+        digests = families[name]["digest_inputs"]
+        assert set(scenario).issubset(digests), name
+        assert read_by("engine/cards/cards_1993/lea/lightning_bolt.rs", digests), name
+        assert read_by("engine/crates/vellum_cards/src/derive/plan.rs", digests), name
+        assert read_by("docs/sample-decks/example.txt", digests), name
+        assert not read_by("engine/crates/vellum_cards/tests/main.rs", digests), name
+        assert not read_by("engine/crates/vellum_bench/count-gate.toml", digests), name
+        assert not read_by("engine/crates/vellum_cli_main/src/main.rs", digests), name
+
+
 def test_every_oracle_harness_file_belongs_to_one_engine() -> None:
     """Each engine's checks hash only that engine's harness files, so a harness file that
     `SIDE_GLOBS` matches but no engine names would change no digest when edited."""

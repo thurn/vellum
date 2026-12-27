@@ -4650,5 +4650,10 @@
     "label": "Builds use Rust 1.101.0 instead of 1.98.1. An `engine-scenario` build after an edit to `vellum_card` takes 6.7% less CPU time (4,073 CPU-seconds against 4,363 over eight pairs, both compilers building at the same moment in one cloud container without an incremental cache).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Oracle listings can keep their scenario inventory across engine test, benchmark and CLI-only edits. Their digest inputs follow the scenario product's compile inputs and still cover the card paths and runtime data the listings use. This avoids asking for the scenario binary again when an unrelated edit on staging would previously have expired the listing.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
