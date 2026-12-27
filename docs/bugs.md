@@ -30,6 +30,7 @@ was not found and fixed in the same session. Newest first.
   `has_flashback` now asks both times for the permission casting would use.
   Guard: none beyond that shared lookup; no card here casts such a spell by a
   second graveyard cost.
+
 - Seasoned Pyromancer made only one Elemental when a player discarded Darksteel
   Colossus and another nonland card. The discard count skipped the Colossus
   because it had shuffled into the library. The engine now keeps the revealed
@@ -44,6 +45,7 @@ was not found and fixed in the same session. Newest first.
   filter may name and refused the new one. Guard: `just set check` plays the
   card's generated runs, which fail on a table refusal. The two lists are still
   separate.
+
 - Under an effect that kept a player from searching their library, "search your
   library and/or graveyard" still asked which of the two to search, and choosing
   the library shuffled it although it had not been searched. The same question
