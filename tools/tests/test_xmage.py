@@ -1623,6 +1623,44 @@ def test_resolving_mana_colors_export_as_one_distribution(
     assert export.body == [f"setChoiceAmount(playerA, {amounts});"]
 
 
+def test_copies_with_like_targets_go_on_the_stack_in_any_order() -> None:
+    # XMage asks the order of any two copies, and Vellum only where their targets differ.
+    source: str = "Copier"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {source: {"faces": [{"name": source, "abilities": []}]}},
+    }
+
+    def queued(copies: int) -> list[str]:
+        answer: card_facts.Json = {"player": 0, "kind": "ChooseObject"}
+        answer |= {"purpose": "copy-target-order"}
+        answer |= {"pick": {"pick": "Card", "card": "Soldier Token"}}
+        forced: list[card_facts.Json] = [dict(answer) for _ in range(copies)]
+        export = xmage_java.Export(card=source, scenario="copies", method="copies")
+        writer = xmage.Exporter(entry, fixture_faces(), export)
+        position = xmage.Position(
+            turn=1,
+            step="PrecombatMain",
+            decider=0,
+            kind="Priority",
+            purpose="priority",
+            stack=[{"name": source}],
+            flips=[],
+            taps=[],
+            forced=forced,
+            flashback=[],
+            face_down=[],
+            creatures=[0, 0],
+        )
+        for given in forced:
+            writer.forced(given, position)
+        return export.body
+
+    assert queued(1) == []
+    assert queued(3) == ["setChoice(playerA, TestPlayer.CHOICE_SKIP);"]
+
+
 def test_untap_shortcut_is_optional_before_explicit_land_picks() -> None:
     # XMage asks to untap all only when tapped lands <= the limit. With three tapped
     # lands and a limit of two, a mandatory No consumes the first land choice.

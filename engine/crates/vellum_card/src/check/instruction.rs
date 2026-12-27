@@ -2,7 +2,7 @@
 
 mod stack_targets;
 
-use self::stack_targets::{change_targets_ok, targets_a_spell};
+use self::stack_targets::{change_targets_ok, each_it_could_target, targets_a_spell};
 use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
@@ -91,7 +91,7 @@ impl Scope<'_> {
             // The copy is of the spell that made the ability trigger.
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
                 if matches!(of, Objects::TriggeredOn)
-                    && matches!(to, Objects::This | Objects::Those)
+                    && (matches!(to, Objects::This | Objects::Those) || each_it_could_target(*to))
                 {
                     Ok(())
                 } else {

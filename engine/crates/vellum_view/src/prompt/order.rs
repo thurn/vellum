@@ -1,6 +1,7 @@
 //! The order shape: things put in an order, which the player changes by moving one at a time.
 //!
-//! Its one purpose is the order of a player's waiting triggered abilities
+//! It orders the copies of one spell that each have a target of their own, each named by its target
+//! ([`Purpose::CopyTargetOrder`]), and a player's waiting triggered abilities
 //! ([CR 603.3b](https://yawgatog.com/resources/magic-rules/#R6033b): "each player, in APNAP
 //! order, puts each triggered ability they control with a trigger condition that isn't
 //! another ability triggering on the stack in any order they choose"). The prompt lists them as they will resolve, first
@@ -14,11 +15,13 @@
 use vellum_engine::card::{Part, Purpose};
 use vellum_engine::layout::Queue as _;
 use vellum_engine::sorting;
-use vellum_engine::{Candidates, Choice, Decision, GameTable, Layout, Opt, State};
+use vellum_engine::{
+    Candidates, Choice, Decision, GameTable, Layout, Opt, SlotId as _, State, interchangeable,
+};
 use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Table, Want};
-use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody};
+use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody, held};
 use crate::protocol::ObjectId;
 use crate::protocol::{Candidate, DecisionView};
 use crate::script::Subject;
@@ -26,18 +29,53 @@ use crate::script::Subject;
 /// The state of a prompt of the order shape.
 #[derive(Clone, Debug)]
 pub struct Order {
-    /// The waiting triggers as they will resolve, the first first: each by the index of its
-    /// candidate in the open decision.
+    /// The waiting triggers or copies as they will resolve, the first first: each by the index of
+    /// its candidate in the open decision.
     items: Vec<u16>,
-    /// What names each candidate's trigger in the decisions after the first, as the indexes
-    /// shift: the slot of its source and which of the source's abilities it is.
-    named: Vec<(Option<ObjectId>, u8)>,
+    named: Named,
     confirm: Msg,
+}
+
+/// What names each candidate in the decisions after the first, as the indexes shift.
+#[derive(Clone, Debug)]
+enum Named {
+    /// A waiting trigger: the slot of its source and which of the source's abilities it is.
+    Triggers(Vec<(Option<ObjectId>, u8)>),
+    /// A copy of a spell: the permanent it targets, and the index of the first candidate that is
+    /// interchangeable with it.
+    Targets(Vec<(ObjectId, usize)>),
 }
 
 impl Order {
     /// The state the order prompt of `decision`, the open decision on `table`, opens in.
     pub fn open<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Option<Order> {
+        if decision.prompt.is(Purpose::CopyTargetOrder) {
+            let targets = held::offered(decision);
+            // In the order they entered the battlefield, until the player moves one.
+            let place = |slot: ObjectId| {
+                (table.shown.battlefield().iter()).position(|&other| ObjectId::of(other) == slot)
+            };
+            let mut items: Vec<u16> = (0..targets.len())
+                .map(|i| u16::try_from(i).expect("a choice names its candidate"))
+                .collect();
+            sorting::by_key(&mut items, |&i| place(targets[usize::from(i)]));
+            let slots: Vec<_> = (targets.iter())
+                .map(|slot| L::Slot::from_num(slot.0))
+                .collect::<Option<_>>()?;
+            let alike = |i: usize| {
+                (0..i)
+                    .find(|&j| interchangeable(table.shown, slots[i], slots[j]))
+                    .unwrap_or(i)
+            };
+            let named = (targets.iter().enumerate())
+                .map(|(i, &slot)| (slot, alike(i)))
+                .collect();
+            return Some(Order {
+                items,
+                named: Named::Targets(named),
+                confirm: decision.prompt.words.confirm.clone(),
+            });
+        }
         let named = (decision.candidates.iter())
             .map(|c| match c.option {
                 Candidate::Trigger {
@@ -48,7 +86,7 @@ impl Order {
             .collect::<Option<Vec<_>>>()?;
         Some(Order {
             items: resolving_order(table.s, table.t, table.d?),
-            named,
+            named: Named::Triggers(named),
             confirm: decision.prompt.words.confirm.clone(),
         })
     }
@@ -84,14 +122,32 @@ impl Order {
         }
     }
 
-    /// The picks that put the triggers on the stack in this order: the last to resolve, a
-    /// candidate of the open decision, then each before it by its name, up to the second. The
-    /// run waits through the targets each trigger asks for as it goes on the stack.
+    /// The picks that put the triggers or copies on the stack in this order: the last to resolve,
+    /// a candidate of the open decision, then each before it by its name, up to the second. The
+    /// run waits through the targets each trigger asks for as it goes on the stack. The targets
+    /// of a copy are fixed, and once all the permanents left are alike the engine asks no more, so
+    /// the run ends there: a pick left over would answer the next question of this kind.
     fn run(&self) -> Run {
+        let named = match &self.named {
+            Named::Targets(targets) => {
+                let target = |&item: &u16| targets[usize::from(item)];
+                let first = self.items.first().map(target).map(|(_, alike)| alike);
+                let unasked = (self.items.iter())
+                    .take_while(|&item| Some(target(item).1) == first)
+                    .count();
+                let later = (self.items.iter().skip(unasked).rev())
+                    .map(|item| Subject::Object {
+                        slot: target(item).0,
+                    })
+                    .collect();
+                return Run::new(Purpose::CopyTargetOrder, [Step::InTurn(Part::Pick, later)]);
+            }
+            Named::Triggers(named) => named,
+        };
         let mut later = self.items.iter().skip(1).rev();
         let first = later.next().map(|&item| Step::Index(item));
         let rest = later.map(|&item| {
-            let (source, ability) = self.named[usize::from(item)];
+            let (source, ability) = named[usize::from(item)];
             Step::One(Part::Pick, Want::Trigger { source, ability })
         });
         Run::new(Purpose::TriggerOrder, first.into_iter().chain(rest)).waiting()

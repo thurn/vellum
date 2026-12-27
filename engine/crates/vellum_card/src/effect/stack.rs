@@ -70,7 +70,15 @@ pub enum StackEffect {
     /// ([CR 707.10c]). The copy's targets become the permanent `to` names. No copy is made if
     /// that permanent can't be targeted by it.
     ///
+    /// Where `to` is a filter with [`Filter::CouldBeTargetedBy`], this is "copy that spell for each
+    /// other creature you control that the spell could target. Each copy targets a different one
+    /// of those creatures", as Zada, Hedron Grinder says ([CR 707.10d]): one copy for each
+    /// permanent, whose targets are all that permanent. The controller orders the copies
+    /// ([`crate::Purpose::CopyTargetOrder`]). They are made of a spell that has left the stack too,
+    /// as it last was there.
+    ///
     /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+    /// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
     CopyTargeting { of: Objects, to: Objects },
     /// "Double the value of X", of the spell its ability's trigger recorded
     /// ([`Objects::TriggeredOn`]), as Unbound Flourishing says of a permanent spell. While a

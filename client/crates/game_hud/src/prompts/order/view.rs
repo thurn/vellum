@@ -1,4 +1,5 @@
-//! The prompt shape `Order`: waiting triggered abilities put in the order they will resolve.
+//! The prompt shape `Order`: waiting triggered abilities, or copies of a spell, put in the order
+//! they will resolve.
 //! The session lists them first to last; the flat layer holds them up in a row over the shade
 //! across the tray's space, the first to resolve at the right and the last at the left, each
 //! end under the session's word for it (`words.piles`), as the web interface's `OrderRow`
@@ -102,6 +103,13 @@ fn item_face(
     words: &Words,
 ) -> (String, Option<kit_ui::input::FaceId>) {
     let candidate = candidate(on, view);
+    // A copy of a spell is told from the others by the permanent it targets, whose face it shows.
+    if let Some(Candidate::Object { slot }) = candidate.map(|candidate| &candidate.option) {
+        let target = view.and_then(|view| view.objects.iter().find(|object| object.slot == *slot));
+        let name = target.and_then(|object| object.name.clone());
+        let face = (target.zip(faces)).and_then(|(object, faces)| faces.find_object(object));
+        return (name.unwrap_or_default(), face);
+    }
     let source = candidate.and_then(|candidate| match candidate.option {
         Candidate::Trigger { source, .. } => source,
         _ => None,

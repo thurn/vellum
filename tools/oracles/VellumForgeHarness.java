@@ -6537,6 +6537,21 @@ public final class VellumForgeHarness {
         @Override
         public void orderAndPlaySimultaneousSa(List<SpellAbility> sas) {
             List<SpellAbility> remaining = new ArrayList<>(super.orderSimultaneousSa(sas));
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "copy-target-order")) {
+                List<SpellAbility> ordered = new ArrayList<>();
+                while (!remaining.isEmpty()) {
+                    ordered.add(remaining.remove(nextCopy(remaining)));
+                }
+                // The stack is frozen while an ability resolves, and what is added to it then goes
+                // on from the last added to the first (MagicStack.unfreezeStack).
+                if (getGame().getStack().isFrozen()) {
+                    Collections.reverse(ordered);
+                }
+                for (SpellAbility sa : ordered) {
+                    super.orderAndPlaySimultaneousSa(List.of(sa));
+                }
+                return;
+            }
             while (!remaining.isEmpty()) {
                 // Vellum chooses the next trigger and then its targets before ordering
                 // the rest. Put each trigger on the stack before taking another choice.
@@ -6615,6 +6630,27 @@ public final class VellumForgeHarness {
         /** Whether `host` is the effect that a card named `name` left in the command zone. */
         private static boolean madeBy(Card host, String name) {
             return host.isImmutable() && host.getEffectSource() != null && Run.named(host.getEffectSource(), name);
+        }
+
+        /**
+         * Which of the copies of one spell goes on the stack next (CR 405.3), where each copy has a
+         * target of its own: Vellum names the target. It does not ask while the targets are alike.
+         */
+        private int nextCopy(List<SpellAbility> remaining) {
+            JsonObject pick = remaining.size() < 2 ? null : run.takeFor(player, "copy-target-order");
+            if (pick == null) {
+                return 0;
+            }
+            String target = pick.get("card").getAsString();
+            for (int i = 0; i < remaining.size(); i++) {
+                for (SpellAbility part = remaining.get(i); part != null; part = part.getSubAbility()) {
+                    Card card = part.usesTargeting() ? part.getTargets().getFirstTargetedCard() : null;
+                    if (card != null && Run.named(card, target)) {
+                        return i;
+                    }
+                }
+            }
+            throw new StepFailed("No copy that targets " + target + " among " + remaining);
         }
 
         int nextTrigger(List<SpellAbility> remaining) {

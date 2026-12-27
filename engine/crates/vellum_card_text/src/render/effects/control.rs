@@ -79,9 +79,24 @@ impl Ctx {
         }
     }
 
-    /// "Copy that spell. The copy targets ~": Ivy, Gleeful Spellthief's.
+    /// "Copy that spell. The copy targets ~": Ivy, Gleeful Spellthief's. For every permanent it
+    /// could target, "copy that spell for each other creature you control that the spell could
+    /// target. Each copy targets a different one of those creatures": Zada, Hedron Grinder's.
     pub(super) fn copy_targeting(&mut self, of: Objects, to: Objects) -> String {
         let spell = self.taken_spell(of);
+        if let Objects::Other(&Objects::All { filter, .. }) | Objects::All { filter, .. } = to {
+            let creatures = matches!(
+                filter,
+                Filter::All(parts) if parts.contains(&Filter::Types(crate::Types::CREATURE))
+            );
+            let those = if creatures { "creatures" } else { "permanents" };
+            // The spell was named just before, so it is "the spell" here.
+            let each = (self.objects(to))
+                .replace("that spell could target", "that the spell could target");
+            return format!(
+                "copy {spell} for {each}. Each copy targets a different one of those {those}"
+            );
+        }
         format!("copy {spell}. The copy targets {}", self.objects(to))
     }
 

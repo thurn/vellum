@@ -2,8 +2,8 @@
 //! generator plays them after every other opening, so no scenario's number changes.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Effect, Governed, Objects, Subject, Subtype,
-    TriggerEvent, TurnStep, Words, ZoneSet,
+    Ability, AbilityKind, Amount, CardDef, Effect, FaceIx, Governed, Objects, StackEffect, Subject,
+    Subtype, TriggerEvent, TurnStep, Words, ZoneSet,
 };
 use vellum_scenario::{P0, P1, Permanent};
 use vellum_scenario_types::ME;
@@ -32,7 +32,43 @@ pub(in crate::derive) fn copy_openings(def: &'static CardDef) -> Vec<Opening> {
     if storm && front.abilities.iter().any(stops_a_block) {
         attack_past_two_blockers(def, &mut out);
     }
+    if front.abilities.iter().any(copies_for_each) {
+        copy_for_each_creature(def, &mut out);
+    }
     out
+}
+
+/// Whether the ability copies the spell that made it trigger for each permanent of a filter.
+fn copies_for_each(ability: &Ability) -> bool {
+    has_effect(ability, &|e| {
+        matches!(
+            e,
+            Effect::OnStack(StackEffect::CopyTargeting {
+                to: Objects::Other(_) | Objects::All { .. },
+                ..
+            })
+        )
+    })
+}
+
+/// "Copy that spell for each other creature you control that the spell could target": a spell
+/// aimed at the source, with two other creatures beside it and one that the opponent controls. The
+/// spell leaves a counter on each creature it resolves for.
+fn copy_for_each_creature(def: &'static CardDef, out: &mut Vec<Opening>) {
+    let spell = names::BATTLEGROWTH;
+    let mut opening = Opening::new(
+        def,
+        Place::Battlefield(FaceIx::FRONT),
+        "aim a spell at the source beside three other creatures",
+    );
+    opening.permanent(P0, props::GREEN_CREATURE.card);
+    opening.permanent(P0, props::GREEN_WHITE_CREATURE.card);
+    opening.permanent(P0, names::FOREST);
+    opening.permanent(P1, props::GREEN_CREATURE.card);
+    opening.cast(def, P0, spell);
+    opening.aim(P0, def.name);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
 }
 
 fn is_storm(ability: &Ability) -> bool {

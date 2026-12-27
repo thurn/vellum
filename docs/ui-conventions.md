@@ -3181,6 +3181,15 @@ recordings do not show them.
   you answer a prompt, and for the rest of a turn in which you chose an opponent
   yourself. An arrow to a card of an opponent not shown ends at their badge, and
   a badge is a player target.
+- **Ordering the copies of one spell.** When one effect copies a spell for each
+  of several creatures, as Zada, Hedron Grinder does, the player who makes the
+  copies puts them in order in the row that orders triggers. It is titled "Order
+  Copies", and each copy is shown as the creature it targets. The row opens with
+  the creature that entered the battlefield first at the right, over "First",
+  which is the copy that resolves first, and any item can be dragged until Done
+  is pressed. The copies then go on the stack with an arrow each. The question
+  is not asked for one copy or for creatures that are all alike, and the
+  opponent sees only the copies on the stack. No recording shows it.
 - **Ordering the copies of several spells.** When one effect copies several
   spells, the player who makes the copies picks which spell to copy next in the
   ordinary pick prompt, "Choose which to copy next.", and then chooses that

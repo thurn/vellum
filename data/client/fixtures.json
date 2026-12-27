@@ -1255,6 +1255,12 @@
       "where": ["prompt copy-order"]
     },
     {
+      "name": "choice-copy-target-order",
+      "board": "choice-copy-target-order",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt copy-target-order"]
+    },
+    {
       "name": "choice-pile-order",
       "board": "choice-pile-order",
       "until": "first chooseObject decision for seat 0",

@@ -205,6 +205,7 @@ const NUMBERED: &[&str] = &[
     "reveal-first-draw",
     "riot",
     "copy-order",
+    "copy-target-order",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

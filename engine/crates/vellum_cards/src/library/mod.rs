@@ -69,6 +69,7 @@ pub mod control_changes;
 mod copied_counters;
 mod copied_from_exile;
 pub mod copies;
+mod copies_for_each;
 mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
 pub mod cost_took;
@@ -435,6 +436,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copied_counters::BY_CARD,
     copied_from_exile::BY_CARD,
     copies::BY_CARD,
+    copies_for_each::BY_CARD,
     land_copies::BY_CARD,
     land_entry_and_sacrifice::BY_CARD,
     cost_took::BY_CARD,

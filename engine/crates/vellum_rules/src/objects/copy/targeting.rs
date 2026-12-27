@@ -1,7 +1,8 @@
-//! A copy whose targets the effect names, where [`vellum_card::StackEffect::CopyTargeting`]
-//! says "Copy that spell. The copy targets [this]".
+//! Copies whose targets the effect names, where [`vellum_card::StackEffect::CopyTargeting`]
+//! says "Copy that spell. The copy targets [this]", or "copy that spell for each other creature
+//! you control that the spell could target".
 //!
-//! Implements: none. Applies the parent module's rules to a copy with its targets given.
+//! Implements: none. Applies the parent module's rules to copies with their targets given.
 
 use vellum_card::{Amount, ModePicks, Objects};
 
@@ -14,14 +15,21 @@ use crate::layout::{Layout, Queue as _};
 use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace};
 use crate::table::{Capability, GameTable};
 
-/// The one copy of the spell `of` names, targeting the permanent `to` names, put on the stack
-/// by the ability's controller. It is the spell that made the ability trigger, as it is on the
-/// stack or else as it last was there (see CR 608.2h). The new targets must be legal
-/// ([CR 707.10c]): "If the player chooses to change some or all of the targets, the new targets
-/// must be legal." With no such permanent, or one the copy can't target, nothing is copied. The
-/// outcome is the copy.
+/// The copy of the spell `of` names for each permanent that `to` names, every target of which is
+/// that permanent, put on the stack by the ability's controller. It is the spell that made the
+/// ability trigger, as it is on the stack or else as it last was there (see CR 608.2h). The new
+/// targets must be legal ([CR 707.10c]): "If the player chooses to change some or all of the
+/// targets, the new targets must be legal." So a permanent that the copy can't target gets none:
+/// [CR 707.10d] says of a copy "for each player or object the spell or ability “could target”"
+/// that "if that player or object isn't a legal target for all instances of the word “target”,
+/// a copy isn't created for that player or object." The controller chooses the order in which
+/// several copies go on the stack ([`super::order::next_target`]). The outcome is the copies.
+///
+/// [`Objects::This`] and [`Objects::Those`] name one permanent, which in a stack of like tokens is
+/// one of them. Any other expression names every permanent, and each token of a stack.
 ///
 /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+/// [CR 707.10d]: https://yawgatog.com/resources/magic-rules/#R70710d
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -30,10 +38,7 @@ pub(crate) fn instruction<L: Layout>(
     to: Objects,
 ) -> Result<Outcome<L>, Stop> {
     let mut named = run.permanents(to);
-    let Some(becomes) = run.state().next_permanent(&mut named) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let becomes = becomes.slot();
+    let every = !matches!(to, Objects::This | Objects::Those);
     let spells = run.scene().objects(of);
     let on_stack = (run.state().stack().iter().enumerate())
         .find(|(_, entry)| (entry.spell()).is_some_and(|spell| spells.contains(spell.slot)))
@@ -84,19 +89,25 @@ pub(crate) fn instruction<L: Layout>(
             t,
             original.spell(),
         ));
-    if !legal_as_every_target(run.state(), t, &probe, modes, itself, becomes) {
-        return Ok(Outcome::NOTHING);
+    // Each target of `left` is one permanent alone: a token that is split off its stack, so that
+    // the copy acts on that one.
+    let mut left = Bitboard::EMPTY;
+    while let Some(permanent) = run.state().next_permanent(&mut named) {
+        let slot = permanent.slot();
+        if legal_as_every_target(run.state(), t, &probe, modes, itself, slot) {
+            loop {
+                let (game, _) = run.resolving();
+                let one = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+                left.insert(one);
+                if !every || one == slot {
+                    break;
+                }
+            }
+        }
+        if !every {
+            break;
+        }
     }
-    // One token of a stack of like tokens, so that the copy acts on that one alone.
-    let (game, _) = run.resolving();
-    let becomes = crate::zones::tokens::stack::split_one(game.state, game.sink, becomes)?;
-    let becomes = game.state.object_ref(becomes);
-    for i in 0..probe.targets.len() {
-        let spec = probe.targets.as_slice()[i].spec();
-        probe.targets.as_mut_slice()[i] = Target::object(spec, becomes);
-    }
-    let mut retargeted = original;
-    retargeted.targets = probe.targets;
     let copies = Copies {
         count: run.scene().amount(Amount::Fixed(1))?,
         controller,
@@ -106,7 +117,27 @@ pub(crate) fn instruction<L: Layout>(
         new_targets: false,
     };
     let mut made = Bitboard::EMPTY;
-    copies.make(run, &retargeted, what, modes, &shares, &mut made)?;
+    let mut entry = original;
+    // Past the cap a player asked for each would never finish, so permanents that are alike have
+    // their copies made together.
+    let apart = u64::from(left.count()) <= super::TARGETED_BATCH_CAP;
+    while !left.is_empty() {
+        let next = super::order::next_target(run, controller, left)?;
+        let mut together = if apart {
+            Bitboard::single(next)
+        } else {
+            left.filter(|slot| crate::engine::interchangeable(run.state(), slot, next))
+        };
+        left &= !together;
+        while let Some(becomes) = together.min(|slot| slot) {
+            together.remove(becomes);
+            let becomes = run.state().object_ref(becomes);
+            for target in entry.targets.as_mut_slice() {
+                *target = Target::object(target.spec(), becomes);
+            }
+            copies.make(run, &entry, what, modes, &shares, &mut made)?;
+        }
+    }
     Ok(Outcome::acted_on(run.state(), made))
 }
 

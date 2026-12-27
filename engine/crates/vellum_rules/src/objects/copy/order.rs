@@ -1,5 +1,6 @@
-//! The order in which the copies of several spells, made together, go on the stack: "copy each of
-//! those spells twice".
+//! The order in which copies made together go on the stack: those of several spells ("copy each of
+//! those spells twice"), and those of one spell that each have a target of their own ("copy that
+//! spell for each other creature you control that the spell could target").
 //!
 //! Implements: none. The parent module declares the copying of spells (see CR 405.3).
 
@@ -10,6 +11,7 @@ use super::{Copies, TARGETED_BATCH_CAP};
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 use crate::query::Copiable;
@@ -110,6 +112,40 @@ pub(super) fn make<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// The permanent among `left` that the next copy of a spell targets, where the effect makes one
+/// copy for each. `controller` chooses the order in which the copies go on the stack (see
+/// CR 405.3), so the first permanent taken is the target of the copy that resolves last. While
+/// every permanent left is interchangeable, their order changes nothing and is not asked: the
+/// copies then resolve in the order the permanents entered the battlefield.
+///
+/// The candidates are every permanent left, interchangeable ones too, so that the player arranges
+/// all the copies at once.
+#[cold]
+#[inline(never)]
+pub(super) fn next_target<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    controller: Seat,
+    left: Bitboard<L::Slot>,
+) -> Result<L::Slot, Stop> {
+    let candidates = if crate::engine::collapse(run.state(), left).count() < 2 {
+        (run.state().battlefield().iter().rev().copied())
+            .find(|&slot| left.contains(slot))
+            .map_or(left, Bitboard::single)
+    } else {
+        left
+    };
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::CopyTargetOrder).most(1);
+    choices::pick_prepared(
+        game,
+        resolution,
+        controller,
+        candidates,
+        prompt,
+        Bitboard::EMPTY,
+    )
 }
 
 impl<L: Layout> Copies<L> {
