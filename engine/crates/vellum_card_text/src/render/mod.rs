@@ -34,6 +34,7 @@ mod ante;
 mod arrival;
 mod assigns;
 mod attached;
+mod attached_creature;
 mod attack_keywords;
 mod aura_hosts;
 mod auras;

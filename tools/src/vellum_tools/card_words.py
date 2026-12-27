@@ -179,7 +179,16 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bbushido (\d+)\b",
         r"whenever ~ blocks or becomes blocked, it gets +\1/+\1 until end of turn",
     ),
-    # Twice a count is two damage for each one counted.
+    # Damage equal to an amount names its target before or after the amount.
+    (
+        r"\bdamage (to target [\w ]+?) equal to (twice the number of times it was kicked)\b",
+        r"damage equal to \2 \1",
+    ),
+    # Twice a count is two damage for each one counted, or two life.
+    (
+        r"\bgain 2 life for each time it was kicked\b",
+        "gain life equal to twice the number of times it was kicked",
+    ),
     (
         r"\bdamage equal to twice the number of (\w+?)s\b",
         r"2 damage for each \1",
@@ -546,7 +555,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     (r"\bcast the exiled card\b", "cast it"),
     # A permanent other than the source is "another" one (Blizzard Strix).
-    (r"\btarget (permanent|creature) other than ~", r"another target \1"),
+    (
+        r"\btarget ((?:nonland )?(?:permanent|creature)) other than ~",
+        r"another target \1",
+    ),
     # A creature you had enter is one that entered under your control, whether or not it is
     # still there (Zhalfirin Decoy).
     (

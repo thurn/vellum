@@ -12,7 +12,8 @@ use crate::trigger::{Subject, Trigger};
 
 impl Ctx {
     /// "When enchanted artifact is put into a graveyard": an Aura's permanent that need not be
-    /// a creature (see CR 700.4).
+    /// a creature (see CR 700.4). A land that the Aura itself makes a creature "dies",
+    /// while Tezzeret's Touch still says its artifact is put into a graveyard.
     pub(super) fn host_is_put_into_graveyard(&self, trigger: &Trigger) -> bool {
         matches!(trigger.subject, Subject::AttachedTo)
             && matches!(
@@ -22,6 +23,21 @@ impl Ctx {
                     ..
                 }
             )
+            && !(matches!(self.attached, Attached::Aura { noun: "land", .. })
+                && self.host_is_made_a_creature())
+    }
+
+    /// Whether a static ability of the card always makes what it is attached to a creature.
+    fn host_is_made_a_creature(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                ability.layer().is_some_and(|layer| {
+                    layer.affected == Objects::AttachedTo
+                        && layer.condition.is_none()
+                        && (layer.modifications).contains(&Modification::AddTypes(Types::CREATURE))
+                })
+            })
+        })
     }
 
     /// "Enchanted creature gets +2/+2 and has flying": the bonus of an Aura whose other ability

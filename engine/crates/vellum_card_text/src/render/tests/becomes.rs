@@ -341,3 +341,63 @@ fn an_enchantment_that_becomes_a_creature_gains_its_size_last() {
         "{said}"
     );
 }
+
+/// Corrupted Zendikon: the land it makes a creature is still a land, and it "dies".
+#[test]
+fn an_aura_that_makes_its_land_a_creature_says_so_and_the_land_dies() {
+    use crate::effect::build::{return_to_hand, that_card};
+    use crate::{Colors, Subject, Subtype, Subtypes, Trigger, TriggerEvent};
+    static DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::AttachedTo);
+    static AURA: [Ability; 3] = [
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::LAND))),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[
+                Modification::AddTypes(Types::CREATURE),
+                BASE,
+                Modification::SetColors(Colors::BLACK),
+                Modification::AddSubtype(Subtype::Ooze),
+            ],
+        }),
+        Ability::triggered(&DIES).effect(&return_to_hand(that_card())),
+    ];
+    let face = Box::leak(Box::new([Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
+        .abilities(&AURA)]));
+    let said = render(Box::leak(Box::new(one_face("Test Card", face))));
+    assert!(
+        said.starts_with(
+            "Enchant land\nEnchanted land is a 3/3 black Ooze creature. It's still a land.\n\
+             When enchanted land dies, "
+        ),
+        "{said}"
+    );
+}
+
+/// Tezzeret's Touch: an artifact made a creature is still "put into a graveyard".
+#[test]
+fn an_artifact_made_a_creature_is_still_put_into_a_graveyard() {
+    use crate::effect::build::{return_to_hand, that_card};
+    use crate::{Subject, Subtype, Subtypes, Trigger, TriggerEvent};
+    static DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::AttachedTo);
+    static AURA: [Ability; 3] = [
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ARTIFACT))),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[Modification::AddTypes(Types::CREATURE), BASE],
+        }),
+        Ability::triggered(&DIES).effect(&return_to_hand(that_card())),
+    ];
+    let face = Box::leak(Box::new([Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
+        .abilities(&AURA)]));
+    let said = render(Box::leak(Box::new(one_face("Test Card", face))));
+    assert!(
+        said.contains("When enchanted artifact is put into a graveyard, "),
+        "{said}"
+    );
+}

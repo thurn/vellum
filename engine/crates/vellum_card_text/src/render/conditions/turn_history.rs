@@ -201,7 +201,8 @@ impl Ctx {
     }
 
     /// "A Bird entered the battlefield under your control this turn", "another creature
-    /// entered ..." ([`crate::Condition::EnteredThisTurnUnder`]).
+    /// entered ..." ([`crate::Condition::EnteredThisTurnUnder`]). Of opponents it asks whether
+    /// any one of them had it, so it is said of "an opponent".
     pub(super) fn entered_under(
         &mut self,
         players: Players,
@@ -210,6 +211,19 @@ impl Ctx {
         positive: bool,
     ) -> String {
         let noun = self.noun(filter, Kind::Permanent);
+        if players == Players::EachOpponent {
+            let who = if positive {
+                "an opponent"
+            } else {
+                "no opponent"
+            };
+            let what = if another {
+                format!("another {}", noun.singular(Kind::Permanent))
+            } else {
+                noun.indefinite(Kind::Permanent)
+            };
+            return format!("{who} had {what} enter the battlefield under their control this turn");
+        }
         let what = match (positive, another) {
             (true, false) => noun.indefinite(Kind::Permanent),
             (true, true) => format!("another {}", noun.singular(Kind::Permanent)),
