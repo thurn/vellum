@@ -648,6 +648,13 @@ impl crate::RuleChange {
                 creatures.walk(visit);
                 cost.walk(visit);
             }
+            Governed::OfPermanents {
+                permanents: objects,
+                rule: crate::PermanentRule::AttachedOnlyTo(hosts),
+            } => {
+                objects.walk(visit);
+                hosts.walk(visit);
+            }
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::ActivateAbilitiesOf(objects)
             | Governed::Attack(objects)

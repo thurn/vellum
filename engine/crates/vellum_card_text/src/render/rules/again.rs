@@ -8,6 +8,7 @@ use crate::continuous::{
 };
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// How long a rule change that says it last lasts: "Its activated abilities can't be activated
 /// this turn", and otherwise the usual suffix.
@@ -33,6 +34,22 @@ pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
                 rule: PermanentRule::CantGetAnyCounters,
                 ..
             }
+    )
+}
+
+/// Whether an effect that starts `what` for the turn says "this turn" after all the rest: "Permanents
+/// you control can't be the targets of blue or black spells your opponents control this turn."
+pub(in super::super) const fn says_this_turn_last(what: Governed) -> bool {
+    matches!(
+        what,
+        Governed::PreventDamage { .. }
+            | Governed::BeAttackedWithPlaneswalkers
+            | Governed::Block(Objects::Target(_))
+            | Governed::CantBeTargetedByOpponentsSpells { .. }
+            | Governed::Counter(Objects::All {
+                zone: Zone::Stack,
+                ..
+            })
     )
 }
 
@@ -157,6 +174,14 @@ impl Ctx {
                 format!(
                     "{who} may activate the loyalty abilities of {of} twice each turn rather than \
                      only once"
+                )
+            }
+            PermanentRule::AttachedOnlyTo(hosts) => {
+                let host = self.noun(*hosts, Kind::Permanent).singular(Kind::Permanent);
+                format!(
+                    "{} can be attached only to {}",
+                    self.objects(permanents),
+                    super::super::words::with_article(&host)
                 )
             }
             PermanentRule::CantGetCounters(kind) => format!(

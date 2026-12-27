@@ -35,8 +35,8 @@ impl Governed {
     /// The permanents this is about, where it says that a set of them can't attack, can't block,
     /// can't be blocked, can block more creatures, attacks or blocks if able or doesn't untap in its controllers' untap steps, as
     /// "Islands don't untap during their controllers' untap steps" does, or that a player may
-    /// activate the loyalty abilities of a set of them twice. Which permanents those are is read
-    /// as the rule is applied, never as it begins.
+    /// activate the loyalty abilities of a set of them twice, or that some spells can't target them.
+    /// Which permanents those are is read as the rule is applied, never as it begins.
     pub const fn group(&self) -> Option<Group> {
         let (Governed::Block(objects)
         | Governed::BeBlocked(objects)
@@ -48,7 +48,8 @@ impl Governed {
         | Governed::OfPermanents {
             permanents: objects,
             rule: PermanentRule::ActivateLoyaltyTwice,
-        }) = *self
+        }
+        | Governed::CantBeTargetedByOpponentsSpells { objects, .. }) = *self
         else {
             return None;
         };

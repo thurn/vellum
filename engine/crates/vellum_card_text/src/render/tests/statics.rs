@@ -1,6 +1,6 @@
 //! Static abilities with a condition, and what several permanents are at once.
 
-use crate::continuous::{Governed, LayerSpec, Modification, RuleChange, When};
+use crate::continuous::{Governed, LayerSpec, Modification, PermanentRule, RuleChange, When};
 use crate::definition::{CardDef, Face, card};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::Zone;
@@ -115,5 +115,25 @@ fn a_conditional_ban_on_countering_says_if_and_a_source_ban_names_spells_and_sou
     assert_eq!(
         render_ability(&NONGREEN),
         "This permanent can't be the target of nongreen spells or abilities from nongreen sources."
+    );
+}
+
+/// Gate Smasher names what it can be attached to.
+#[test]
+fn a_limit_on_what_an_equipment_can_be_attached_to_names_the_creatures() {
+    static LIMITED: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::OfPermanents {
+            permanents: Objects::This,
+            rule: PermanentRule::AttachedOnlyTo(&Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                vellum_card::prelude::toughness_at_least(4),
+            ])),
+        },
+        when: When::AsUsual,
+    });
+    assert_eq!(
+        render_ability(&LIMITED),
+        "This permanent can be attached only to a creature with toughness 4 or greater."
     );
 }

@@ -320,17 +320,7 @@ impl Ctx {
         ) {
             return vec![self.started_change(rule)];
         }
-        if matches!(
-            rule.what,
-            Governed::PreventDamage { .. }
-                | Governed::BeAttackedWithPlaneswalkers
-                | Governed::Block(Objects::Target(_))
-                | Governed::Counter(Objects::All {
-                    zone: Zone::Stack,
-                    ..
-                })
-        ) && duration == Duration::EndOfTurn
-        {
+        if super::rules::again::says_this_turn_last(rule.what) && duration == Duration::EndOfTurn {
             return vec![format!("{} this turn", self.rule_change(rule))];
         }
         if duration == Duration::EndOfTurn

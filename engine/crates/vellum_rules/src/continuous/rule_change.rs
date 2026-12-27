@@ -91,7 +91,8 @@ pub(crate) use opponent_rules::{
 };
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter,
-    entering_cant_get_counters, loyalty_again, permanent_cant_get_counters, too_new_to_tap,
+    entering_cant_get_counters, loyalty_again, may_be_attached_to, permanent_cant_get_counters,
+    too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{

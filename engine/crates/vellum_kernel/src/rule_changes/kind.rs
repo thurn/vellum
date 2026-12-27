@@ -612,6 +612,10 @@ pub enum RuleKind {
     ///
     /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
     CantBeRegenerated,
+    /// The Equipment with this ability can be attached only to the creatures a filter accepts (see
+    /// CR 701.3b). Only a static ability makes it. Asked as the Equipment would be attached to
+    /// something, and by the state-based actions while it is (see CR 704.5n).
+    AttachesOnlyTo,
 }
 
 impl RuleKind {
@@ -619,5 +623,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantBeRegenerated as usize + 1;
+    pub(super) const COUNT: usize = Self::AttachesOnlyTo as usize + 1;
 }

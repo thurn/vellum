@@ -9,6 +9,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Subtype, Types};
+use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -225,6 +226,9 @@ fn enchantable<L: Layout>(
 ///
 /// [CR 702.16d](https://yawgatog.com/resources/magic-rules/#R70216d): "A permanent with
 /// protection can’t be equipped by Equipment that have the stated quality".
+///
+/// An Equipment that "can be attached only to" some creatures may be attached to no other
+/// ([`rule_change::may_be_attached_to`]).
 pub(crate) fn may_equip_in<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -250,6 +254,7 @@ fn may_equip_one_of<L: Layout>(
         && (!gear.types.contains(Types::CREATURE) || reconfigures(s, t, equipment))
         && permanent.types.intersects(types)
         && !protection::protected(s, t, host, equipment)
+        && rule_change::may_be_attached_to(s, t, equipment, host)
 }
 
 /// Whether the Equipment in `equipment` may stay attached to the permanent in `host`: it may

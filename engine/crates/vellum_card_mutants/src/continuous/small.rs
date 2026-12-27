@@ -615,6 +615,13 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
                 )
             })
             .collect(),
+        PermanentRule::AttachedOnlyTo(hosts) => (filters(*hosts).into_iter())
+            .map(|(name, hosts)| {
+                let rule = PermanentRule::AttachedOnlyTo(leak(hosts));
+                let name = format!("attached only to {name}");
+                (name, Governed::OfPermanents { permanents, rule })
+            })
+            .collect(),
         PermanentRule::ActivateAsThoughHasty
         | PermanentRule::ActivateLoyaltyTwice
         | PermanentRule::LethalDamageByPower
