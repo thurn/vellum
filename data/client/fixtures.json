@@ -1059,6 +1059,33 @@
       "where": ["stack Counterspell", "targeted spell on the stack"]
     },
     {
+      "name": "spell-mastery-target",
+      "board": "spell-mastery-target",
+      "until": "first target decision for seat 0",
+      "clicks": ["Hill Giant"]
+    },
+    {
+      "name": "spell-mastery-pay",
+      "board": "spell-mastery",
+      "until": "first yesNo decision for seat 0",
+      "where": ["resolving Calculated Dismissal"],
+      "clicks": ["press option 0"]
+    },
+    {
+      "name": "spell-mastery-decline",
+      "board": "spell-mastery",
+      "until": "first yesNo decision for seat 0",
+      "where": ["resolving Calculated Dismissal"],
+      "clicks": ["press option 1"]
+    },
+    {
+      "name": "spell-mastery-scry",
+      "board": "spell-mastery",
+      "until": "first chooseUpTo decision for seat 1",
+      "where": ["resolving Calculated Dismissal"],
+      "clicks": ["Forest", "press confirm"]
+    },
+    {
       "name": "counterspell-targets",
       "board": "counterspell-targets",
       "until": "first target decision for seat 0"

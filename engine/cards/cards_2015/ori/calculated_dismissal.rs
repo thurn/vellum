@@ -7,7 +7,7 @@
 //! (To scry 2, look at the top two cards of your library, then put any number of them on the bottom
 //! and the rest on top in any order.)
 // End of the generated card header.
-// Provisional (unread 8f2614dacc0c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8f2614dacc0c, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

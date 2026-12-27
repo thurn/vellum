@@ -6,7 +6,7 @@
 //! Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, Fiery
 //! Impulse deals 3 damage instead.
 // End of the generated card header.
-// Provisional (unread 31529c1a1d97, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 31529c1a1d97, proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
