@@ -11,7 +11,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 
-use super::{Kind, Trees, choice, disk, volume_space};
+use super::{Kind, Trees, choice, volume_space};
 
 /// Returns true when build cores are queued or saturated so speculative prebuilds should be
 /// skipped. Idle prebuilds also yield whenever any Ignite command holds a core or outside load
@@ -115,7 +115,8 @@ impl Trees {
 
 /// Measuring all existing outputs can take longer than a heartbeat. Run one scan at a
 /// time and reuse its result between scans. Builds measure individual trees separately
-/// when enforcing the ceiling.
+/// when enforcing the ceiling. The scan also finds how much of the volume other files use, and
+/// clears free trees when that leaves too little room for them all.
 #[derive(Default)]
 pub(crate) struct LargestTree {
     next_scan: Option<Timestamp>,
@@ -142,12 +143,11 @@ impl LargestTree {
             if thread::Builder::new()
                 .name("measure-largest-tree".to_owned())
                 .spawn(move || {
-                    let largest = trees.build_directories().ok().and_then(|trees| {
-                        trees.iter().try_fold(0, |largest, dirs| {
-                            disk::size(dirs).ok().map(|bytes| largest.max(bytes))
-                        })
-                    });
+                    let largest = trees.measure_volume();
                     let _ = send.send(largest);
+                    if let Err(error) = trees.clear_trees_that_do_not_fit() {
+                        eprintln!("ignite: cannot clear a tree from the full volume: {error}");
+                    }
                 })
                 .is_ok()
             {

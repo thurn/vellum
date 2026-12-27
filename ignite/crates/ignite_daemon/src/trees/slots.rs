@@ -25,6 +25,7 @@ mod evict;
 mod freeze;
 mod occupancy;
 mod reclaim;
+mod shared_volume;
 mod sizing;
 
 pub(super) use cleanup::CLOUD_HEADROOM_BYTES;
@@ -34,6 +35,7 @@ pub(super) use occupancy::describe_occupant;
 
 pub(crate) use commands::{CommandOwner, SharedCommandLock};
 pub(crate) use freeze::{FreezeNotice, hub_freeze_notice};
+pub(crate) use shared_volume::VolumeUse;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct BuildSlots {
@@ -55,6 +57,8 @@ pub(super) struct BuildSpace {
     /// The last measurement of each tree's outputs. A finished build replaces it and a cleanup
     /// removes it.
     sizes: BTreeMap<TreeId, Arc<sizing::Sizing>>,
+    /// What the volume holds besides the trees, once their outputs have been measured.
+    volume_use: Option<VolumeUse>,
     reclaiming: bool,
     /// When a build first put off cleaning an over-ceiling tree because the tree was busy.
     deferred: BTreeMap<TreeId, Timestamp>,
@@ -110,14 +114,6 @@ pub(crate) fn slot_count(settings: &TreeSettings, disk: Option<DiskSpace>) -> u3
         Some(TreeSpace::Automatic(_)) | None => disk.map_or(0, |disk| disk.total),
     };
     u32::try_from((space / ceiling_bytes(settings)).max(1)).unwrap_or(u32::MAX)
-}
-
-fn configured_slots(root: &Path, settings: &TreeSettings) -> u32 {
-    let disk = match settings.tree_space_gb {
-        Some(TreeSpace::Gigabytes(_)) => None,
-        _ => volume_space(root),
-    };
-    slot_count(settings, disk)
 }
 
 /// The slots ticket and idle trees may hold; the rest stay for the machine's `landing` trees,
@@ -363,13 +359,6 @@ impl Trees {
         u32::from(fits)
     }
 
-    fn configured_slots(&self, locked: &Locked) -> u32 {
-        let root = self.root_in(&locked.db);
-        let settings =
-            crate::fleet_notice::read(&locked.db).map_or_else(TreeSettings::default, |n| n.trees);
-        configured_slots(&root, &settings)
-    }
-
     /// Idle work can adopt a warm landing tree only if doing so keeps its slot within the
     /// ordinary limit. Cold idle leases are checked when they first ask to build.
     pub(super) fn idle_can_take_slot(&self, locked: &Locked, rows: &[rows::Tree]) -> bool {
@@ -464,8 +453,7 @@ impl Trees {
         evict: bool,
         spare: &BTreeSet<String>,
     ) -> Result<Option<BuildSlot>> {
-        let (root, settings) = self.build_volume();
-        let total = configured_slots(&root, &settings);
+        let total = self.configured_slots(&self.lock());
         self.take_slot_sparing(tree, outputs, evict, total, spare)
     }
 

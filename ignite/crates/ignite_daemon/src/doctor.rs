@@ -727,6 +727,8 @@ impl Verb for DoctorVerb {
         ));
         findings.extend(self.emergency.as_ref().and_then(|e| e.finding()));
         findings.extend(scanning::finding());
+        let managed = self.managed_trees.as_ref();
+        findings.extend(managed.and_then(trees::overcommit_finding));
         findings.extend(trees::damage_finding(&crate::trees::damaged_deletions()));
         findings.extend(
             ignite_os::Native

@@ -427,6 +427,7 @@ fn low_disk_and_missing_tools_are_reported() {
 }
 
 mod families;
+mod tree_space;
 
 #[test]
 fn status_shows_the_sections_its_flags_ask_for() {

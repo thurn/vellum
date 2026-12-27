@@ -87,8 +87,8 @@ pub(crate) use seed_pack::{OutsideCleanup, OutsideReclaim};
 pub(crate) use seed_pack::{behind_its_mirror, running};
 pub use setup::Unfinished;
 pub(crate) use slots::{
-    BuildSlot, BuildSlots, CommandOwner, SharedCommandLock, TreeBuildControl, caller_processes,
-    ceiling_bytes, command_lock, hub_freeze_notice, slot_count, volume_space,
+    BuildSlot, BuildSlots, CommandOwner, SharedCommandLock, TreeBuildControl, VolumeUse,
+    caller_processes, ceiling_bytes, command_lock, hub_freeze_notice, slot_count, volume_space,
 };
 use wait::Slot;
 pub use wait::Waiter;

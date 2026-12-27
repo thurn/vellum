@@ -8,6 +8,7 @@ use super::*;
 
 mod cloud_cleanup;
 mod reserved;
+mod shared_volume;
 mod sizing;
 mod verification;
 

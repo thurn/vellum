@@ -7,12 +7,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ignite_core::capacity::BYTES_PER_GB;
-use ignite_core::fleet::TreeSettings;
+use ignite_core::fleet::{TreeSettings, TreeSpace};
 use ignite_core::ids::Commit;
 use ignite_core::traits::Result;
 use ignite_os::system::DiskSpace;
 
-use crate::trees::{BuildSlots, ceiling_bytes, slot_count};
+use crate::trees::{BuildSlots, Trees, VolumeUse, ceiling_bytes, slot_count};
 
 use super::{DoctorInput, Finding, Host, StatusSection};
 
@@ -390,6 +390,38 @@ pub(super) fn damage_finding(paths: &[PathBuf]) -> Option<Finding> {
         ),
         "check the kernel log for filesystem errors, repair the filesystem (xfs_repair, fsck or \
          chkdsk) and restart the daemon",
+    ))
+}
+
+/// A warning when the configured tree space and the files outside the trees need more than the
+/// whole volume. `None` until the daemon has measured the trees, minutes after it starts.
+pub(super) fn overcommit_finding(trees: &Trees) -> Option<Finding> {
+    let (_, settings) = trees.build_volume();
+    overcommit(&settings, &trees.volume_use()?)
+}
+
+pub(super) fn overcommit(settings: &TreeSettings, volume: &VolumeUse) -> Option<Finding> {
+    let Some(TreeSpace::Gigabytes(space)) = settings.tree_space_gb else {
+        return None;
+    };
+    let room = volume.room() / BYTES_PER_GB;
+    if u64::from(space) * BYTES_PER_GB <= volume.room() {
+        return None;
+    }
+    Some(Finding::warning(
+        "tree space",
+        format!(
+            "tree-space-gb is {space}, but other files use {} GB of the {} GB volume holding {}, \
+             which leaves {room} GB for trees.",
+            volume.outside / BYTES_PER_GB,
+            volume.total / BYTES_PER_GB,
+            volume.root.display()
+        ),
+        format!(
+            "delete files outside the trees, or run `ignite fleet machine <name> --tree-space-gb \
+             {}`",
+            room.max(1)
+        ),
     ))
 }
 

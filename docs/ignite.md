@@ -1496,6 +1496,14 @@ Rules for trees:
   while its build directories exist. Documentation and Python work can use a
   tree without taking a build slot. A build product with only path inputs can
   declare `compiles = true` to take a slot for its output directories.
+- A tree space given in GB is for a volume that also holds other files. About
+  every 15 minutes the daemon measures the trees' build outputs and takes the
+  rest of the volume's used space as other files. When those leave less room
+  than the configured tree space, the machine has only the slots that fit in the
+  room left, at least one. If more trees than that hold outputs, the daemon
+  clears free trees, the least recently used first, and `ignite doctor` warns
+  with the space that would fit. The first measurement ends some minutes after
+  the daemon starts, and until then the configured slots apply.
 - On a machine with at least six build slots, one slot is reserved for each
   landing tree, at least two and at most half of the slots. With two to five
   slots, one is reserved. Ticket trees and idle work can occupy the rest. Tip
