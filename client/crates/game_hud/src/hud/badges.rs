@@ -292,6 +292,14 @@ pub fn faces(input: &HudIn<'_>) -> impl Iterator<Item = FaceId> {
 /// and dungeon after them.
 #[must_use]
 pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
+    // On phones a held-up card browser (such as Scry) shades the table and uses the bottom-left
+    // strip where stacked viewer badges (such as a dungeon's venture marker) sit.
+    if input.profile.data().hud.floating_prompt.is_some()
+        && !input.browser_hidden
+        && input.prompt.is_some_and(crate::prompts::holds_up)
+    {
+        return None;
+    }
     let mut badges: Vec<Element> = Vec::new();
     for side in input.sides() {
         let held = SHOWN

@@ -450,7 +450,12 @@ pub(super) fn fit(
     let narrowed = (slot == 0)
         .then(|| clear_of_orb(slots, placed, buttons_only))
         .flatten();
-    if slot >= 7 && !buttons_only {
+    let stepper_piles = (slot == 0 && !buttons_only)
+        .then(|| clear_of_piles(slots, placed))
+        .flatten();
+    if let Some(trimmed) = stepper_piles {
+        narrow_amount(slots, more, original_width - trimmed.width);
+    } else if slot >= 7 && !buttons_only {
         // A payment stepper narrows its amount button to the room beside the cards.
         narrow_amount(slots, more, original_width - placed.width);
     } else if slot >= 7 || narrowed.is_some() {
@@ -464,7 +469,7 @@ pub(super) fn fit(
     } else if buttons_only {
         more.style.max_width = Some(placed.width);
     }
-    let placed = narrowed.unwrap_or(placed);
+    let placed = stepper_piles.or(narrowed).unwrap_or(placed);
     // The controls that a prompt places after these, such as a division's steppers, keep clear of them.
     if let Some(scene) = slots.scene {
         scene.register_prompt_stack(placed);
@@ -489,6 +494,31 @@ fn clear_of_orb(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option
     let width = right - orb_right - slots.metrics.gap;
     (buttons_only && crosses && width >= slots.metrics.button_min_width).then_some(Rect {
         x: right - width,
+        width,
+        ..placed
+    })
+}
+
+/// Narrows a stepper in slot 0 when its left edge crosses a zone pile (such as the viewer's
+/// graveyard on a narrow phone at large text scale).
+fn clear_of_piles(slots: &PromptSlots, placed: Rect) -> Option<Rect> {
+    let scene = slots.scene?;
+    let obstacle_right = scene
+        .group(Group::Piles)
+        .into_iter()
+        .filter(|pile| {
+            placed.y < pile.bottom()
+                && pile.y < placed.bottom()
+                && placed.x < pile.right()
+                && pile.x < placed.right()
+        })
+        .map(Rect::right)
+        .reduce(f32::max)?;
+    let right = placed.right();
+    let left = obstacle_right + slots.metrics.gap;
+    let width = right - left;
+    (width > 0.0 && left > placed.x).then_some(Rect {
+        x: left,
         width,
         ..placed
     })
