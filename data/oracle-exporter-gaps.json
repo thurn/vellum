@@ -11193,5 +11193,77 @@
     "card": "Giantbaiting",
     "scenario": "generated 18: cast with options 1 from hand with two red creatures to tap",
     "gap": "The spell and its conspire copy each delay a trigger that exiles one Giant Warrior token. The harness picks a trigger by the name of its token, which both tokens share, so it matches neither trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bloom Tender",
+    "scenario": "generated 2: cast Wetland Sambar paying beside Island",
+    "gap": "Forge's mana ability adds one mana of each color among your permanents through a special product, which the script cannot match to the color the trace recorded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Springjack Pasture",
+    "scenario": "generated 10: activate ability 2 on the battlefield with filter partners",
+    "gap": "The script cannot name XMage's ability that sacrifices X Goats as a cost, so XMage finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 27: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 27: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 48: activate ability 0 on the battlefield with filter partners",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 48: activate ability 0 on the battlefield with filter partners",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hallowed Burial",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage moves each creature to its owner's library without asking the owner to order them (CR 401.4), so the script's ordering answer is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hallowed Burial",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge asks only the spell's controller to order the cards (CR 401.4 gives it to each owner), so the script's ordering answer for the other player finds no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Swirling Spriggan",
+    "scenario": "Swirling Spriggan makes a creature two colors",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Swirling Spriggan",
+    "scenario": "Swirling Spriggan makes a creature two colors",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 115: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Swirling Spriggan",
+    "scenario": "generated 115: pay exactly for ability 0 on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
   }
 ]
