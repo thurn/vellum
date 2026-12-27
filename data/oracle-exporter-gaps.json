@@ -11367,5 +11367,11 @@
     "card": "Tyrannize",
     "scenario": "generated 10: cast from hand",
     "gap": "Forge discards the whole hand without asking for the cards one at a time, which Vellum does, so the harness cannot use those answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Everbark Shaman",
+    "scenario": "generated 3: activate ability 0 on the battlefield with graveyard payment",
+    "gap": "The script that pays for exiling a Treefolk card from the graveyard names a target, and XMage counts its targets differently."
   }
 ]
