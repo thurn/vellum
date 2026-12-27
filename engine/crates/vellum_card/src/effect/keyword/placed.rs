@@ -21,6 +21,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit

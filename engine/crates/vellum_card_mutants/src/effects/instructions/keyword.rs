@@ -1,11 +1,13 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
-use vellum_card::prelude::may;
+use vellum_card::prelude::{may, onto_battlefield_under, put_onto_battlefield};
 use vellum_card::{
     Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, NextTime, Objects, Players, Zone,
 };
 
-use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
+use super::super::super::operands::{
+    amounts, chooser, objects_in, player_count, players, single_in,
+};
 use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
 
@@ -178,6 +180,27 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let down = |o| Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(o)));
             for (name, objects) in objects_in(objects, &down) {
                 add(Kind::EffectObjects, name, down(objects));
+            }
+        }
+        KeywordEffect::ReturnFaceDownUnder(objects, under) => {
+            let down = |objects, under| {
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDownUnder(objects, under)))
+            };
+            add(
+                Kind::PutController,
+                "under owners".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(objects))),
+            );
+            for (name, changed) in single_in(under, |under| down(objects, under)) {
+                add(Kind::PutController, name, changed);
+            }
+            add(
+                Kind::Keyword,
+                "return face up".to_owned(),
+                put_onto_battlefield(leak(onto_battlefield_under(objects, under))),
+            );
+            for (name, objects) in objects_in(objects, &|o| down(o, under)) {
+                add(Kind::EffectObjects, name, down(objects, under));
             }
         }
         KeywordEffect::BecomeRenowned(objects) => {

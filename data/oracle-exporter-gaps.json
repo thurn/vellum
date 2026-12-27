@@ -9645,5 +9645,17 @@
     "card": "Living Lore",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ashcloud Phoenix",
+    "scenario": "Two Ashcloud Phoenixes that die together both return",
+    "gap": "The script finds which of two same-named triggers to order by looking up the permanent the game started with on the battlefield (setupPermanent in VellumScenarioTest.java). Both permanents have died by the time their triggers are ordered, so the lookup finds none and the script fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hooded Hydra",
+    "scenario": "Two Hooded Hydras that die together each count their own counters",
+    "gap": "The script finds which of two same-named triggers to order by looking up the permanent the game started with on the battlefield (setupPermanent in VellumScenarioTest.java). Both permanents have died by the time their triggers are ordered, so the lookup finds none and the script fails."
   }
 ]

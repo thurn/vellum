@@ -72,6 +72,7 @@ impl Ctx {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::ReturnFaceDown(_)
+            | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }

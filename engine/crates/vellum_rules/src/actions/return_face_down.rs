@@ -2,11 +2,13 @@
 //!
 //! Implements: none. Puts cards onto the battlefield face down as the manifest module does.
 
-use vellum_card::Objects;
+use vellum_card::{Objects, Players};
 
 use super::manifest;
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Stop};
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Entry, Reason};
@@ -34,30 +36,71 @@ pub(crate) fn instruction<L: Layout>(
         let s = &*game.state;
         // A card in a shared graveyard has no owner until someone takes it.
         let theirs = cards.filter(|slot| s.object(slot).owner().unwrap_or(taker) == owner);
-        let theirs = manifest::allowed(game, theirs, owner, FaceIx::DOWN)?;
-        if theirs.is_empty() {
-            continue;
-        }
-        let entry = Entry {
-            controller: Some(owner),
-            face: FaceIx::DOWN,
-            ..Entry::default()
-        };
-        event::move_batch_by(
-            game.state,
-            game.table,
-            game.sink,
-            taker,
-            theirs,
-            Zone::Battlefield,
-            Reason::Effect,
-            entry,
-        )?;
-        returned |= theirs.filter(|slot| {
-            let object = game.state.object(slot);
-            object.zone() == Zone::Battlefield && object.face().is_face_down()
-        });
+        returned |= enter(game, theirs, taker, owner)?;
     }
+    settle(run, returned)
+}
+
+/// [`vellum_card::KeywordEffect::ReturnFaceDownUnder`]: "return [cards] to the battlefield face
+/// down under your control". Each enters as [`instruction`] says, under the control of the one
+/// player named (see CR 110.2a) and not of its owner: whoever controlled a creature as it died
+/// controls the ability that triggered (see CR 603.3a), so they get the permanent even when the
+/// card went to another player's graveyard.
+pub(crate) fn under<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    controller: Players,
+) -> Result<Outcome<L>, Stop> {
+    let Some(controller) = run.scene().players(controller).sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let cards = run.elsewhere_than(objects, Zone::Battlefield);
+    let taker = run.taker();
+    let returned = enter(run.game(), cards, taker, controller)?;
+    settle(run, returned)
+}
+
+/// Puts those of `cards` that no rule keeps off the battlefield onto it face down, all at once,
+/// under `controller`'s control, as `taker` carries the instruction out. Returns the permanents
+/// that are there face down.
+fn enter<L: Layout>(
+    game: &mut Game<'_, L>,
+    cards: Bitboard<L::Slot>,
+    taker: Seat,
+    controller: Seat,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let cards = manifest::allowed(game, cards, controller, FaceIx::DOWN)?;
+    if cards.is_empty() {
+        return Ok(Bitboard::EMPTY);
+    }
+    let entry = Entry {
+        controller: Some(controller),
+        face: FaceIx::DOWN,
+        ..Entry::default()
+    };
+    event::move_batch_by(
+        game.state,
+        game.table,
+        game.sink,
+        taker,
+        cards,
+        Zone::Battlefield,
+        Reason::Effect,
+        entry,
+    )?;
+    Ok(cards.filter(|slot| {
+        let object = game.state.object(slot);
+        object.zone() == Zone::Battlefield && object.face().is_face_down()
+    }))
+}
+
+/// Has each permanent `returned` remember that an effect turned it face down, and names them as
+/// the outcome.
+fn settle<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    returned: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
     for &slot in game.state.in_game_order(game.table, returned)?.iter() {
         game.state.remember(slot, Memo::TurnedFaceDown)?;
     }
