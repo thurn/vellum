@@ -470,7 +470,7 @@ impl Ctx {
             // "Each Aura and Equipment attached to it": the affected creature was just named.
             Filter::AttachedTo(Objects::AttachedTo) => noun.suffix("attached to it".to_owned()),
             Filter::AttachedTo(objects) => {
-                let host = self.objects(*objects);
+                let host = self.host(*objects);
                 noun.suffix(format!("attached to {host}"));
             }
             Filter::AttachedToPlayer(players) => {

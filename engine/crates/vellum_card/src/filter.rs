@@ -181,7 +181,7 @@ pub enum Filter {
     /// "each Aura and Equipment attached to it" counts what is attached to the enchanted
     /// creature, itself among them. A static ability's amount reads it as its layer applies,
     /// and the instructions of a resolving spell or ability as they read [`Filter::OneOf`]
-    /// ([`Filter::compares_names`]).
+    /// ([`Filter::compares_names`]). [`crate::Objects::All`] is any one host: "to a creature".
     ///
     /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
     AttachedTo(&'static crate::Objects),

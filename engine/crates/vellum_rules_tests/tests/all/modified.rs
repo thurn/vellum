@@ -8,8 +8,9 @@
 use vellum_card::effect::build::permanents;
 use vellum_card::words::ColorWords;
 use vellum_card::{
-    Ability, CardDef, Colors, CounterKind, Face, Filter, Keywords, LayerSpec, ManaCost,
-    Modification, Players, Subtype, Subtypes, Supertypes, Types, Words,
+    Ability, Amount, CardDef, Colors, Comparison, Condition, CounterKind, Face, Filter, Keywords,
+    LayerSpec, ManaCost, Modification, Objects, Players, Subtype, Subtypes, Supertypes, Types,
+    Words,
 };
 use vellum_kernel::filter::Evaluate;
 
@@ -18,6 +19,7 @@ use super::cast::Game;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::zones::counters;
 use crate::facade::{CardTable, Decklist, Profile};
 
@@ -127,8 +129,61 @@ static PAINT: CardDef = card(
         })]),
 );
 
+/// "Aura you control that's attached to a creature".
+const YOUR_AURA_ON_A_CREATURE: Filter = Filter::All(&[
+    Filter::Subtype(Subtype::Aura),
+    Filter::Whose(&Players::You),
+    Filter::AttachedTo(&permanents(Filter::Types(Types::CREATURE))),
+]);
+
+/// "This creature gets +1/+1 for each Aura you control that's attached to a creature and has
+/// trample as long as there are two or more."
+static WEAVER: CardDef = card(
+    "Test Modified Weaver",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::plus_pt_by(
+                    &Amount::Count(&permanents(YOUR_AURA_ON_A_CREATURE)),
+                    &Amount::Count(&permanents(YOUR_AURA_ON_A_CREATURE)),
+                )],
+            }),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    Amount::Count(&permanents(YOUR_AURA_ON_A_CREATURE)),
+                    Comparison::AtLeast,
+                    Amount::Fixed(2),
+                )),
+                modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
+            }),
+        ]),
+);
+
+/// "All lands are creatures that are still lands."
+static WAKER: CardDef = card(
+    "Test Modified Waker",
+    &Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Types(Types::LAND)),
+            condition: None,
+            modifications: &[
+                Modification::AddTypes(Types::CREATURE),
+                Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1)),
+            ],
+        })]),
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &GOLEM, &GEAR, &TRINKET, &AURA, &TRAMPLER, &PAINT, &RELIC, &CURATOR,
+    &LAND, &BEAR, &GOLEM, &GEAR, &TRINKET, &AURA, &TRAMPLER, &PAINT, &RELIC, &CURATOR, &WEAVER,
+    &WAKER,
 ]);
 
 const DECK: &Decklist = &[
@@ -142,6 +197,8 @@ const DECK: &Decklist = &[
     (1, PAINT.name),
     (1, RELIC.name),
     (1, CURATOR.name),
+    (1, WEAVER.name),
+    (1, WAKER.name),
 ];
 
 fn game() -> Game {
@@ -267,6 +324,49 @@ fn your_aura_on_an_opponents_creature_is_an_aura_you_control() {
     // See CR 303.4e: the Aura's controller need not be the creature's.
     assert!(passes(&g, Filter::EnchantedByYou, theirs));
     assert!(!passes(&g, Filter::Enchanted { ours: true }, theirs));
+}
+
+/// "Each Aura you control that's attached to a creature" asks two permanents: who controls the Aura
+/// and whether its host is a creature. Both are results of the layers, so a change of control of
+/// the Aura and a land that stops being a creature change the count at once.
+#[test]
+fn auras_attached_to_creatures_are_counted_by_their_host_and_their_own_controller() {
+    let mut g = game();
+    let weaver = put(&mut g, true, WEAVER.name);
+    let theirs = put(&mut g, false, BEAR.name);
+    let land = put(&mut g, true, LAND.name);
+    refresh(&mut g);
+    let size = |g: &Game| (g.s.power(&g.t, weaver), g.s.toughness(&g.t, weaver));
+    let tramples = |g: &Game| g.s.keywords(&g.t, weaver).matches(Keywords::TRAMPLE);
+    assert_eq!(size(&g), (1, 1));
+    // An Aura that is attached to nothing yet, then to an opponent's creature.
+    let first = put(&mut g, true, AURA.name);
+    refresh(&mut g);
+    assert_eq!(size(&g), (1, 1));
+    attach(&mut g, first, theirs);
+    assert_eq!(size(&g), (2, 2));
+    // An Equipment is no Aura.
+    let gear = put(&mut g, true, GEAR.name);
+    attach(&mut g, gear, weaver);
+    assert_eq!(size(&g), (2, 2));
+    // An Aura on a land counts only while the land is a creature.
+    let second = put(&mut g, true, AURA.name);
+    attach(&mut g, second, land);
+    assert_eq!(size(&g), (2, 2));
+    assert!(!tramples(&g));
+    let waker = put(&mut g, true, WAKER.name);
+    refresh(&mut g);
+    assert_eq!(size(&g), (3, 3));
+    assert!(tramples(&g));
+    g.s.move_object(&mut Sink::off(), waker, Zone::Graveyard, Place::Top)
+        .unwrap();
+    refresh(&mut g);
+    assert_eq!(size(&g), (2, 2));
+    assert!(!tramples(&g));
+    // An opponent takes the Aura, which stays attached to the same creature.
+    g.s.board().set_controller(first, g.them);
+    refresh(&mut g);
+    assert_eq!(size(&g), (1, 1));
 }
 
 #[test]

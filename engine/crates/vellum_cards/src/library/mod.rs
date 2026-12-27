@@ -17,6 +17,7 @@ pub mod amounts;
 pub mod announced_costs;
 mod ante;
 mod attach_and_instruct;
+mod attached_auras;
 pub mod attached_bans;
 mod attached_combat_rules;
 mod attack_history;
@@ -306,6 +307,7 @@ mod standing_reads;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
+mod successive_types;
 pub mod summons;
 mod survival_instructions;
 mod taken_and_handed_over;
@@ -569,7 +571,9 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     kept_and_restricted::BY_CARD,
     kept_objects::BY_CARD,
     kicked_spells::BY_CARD,
+    attached_auras::BY_CARD,
     layer_amounts::BY_CARD,
+    successive_types::BY_CARD,
     layer_conditions::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,

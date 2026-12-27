@@ -5,12 +5,15 @@
 
 use vellum_card::Filter;
 
+use super::attached_to_a;
+
 /// Whether `filter` asks if a permanent is tapped.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn mentions_tapped(filter: Filter) -> bool {
     match filter {
         Filter::Tapped => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_tapped(*filter),
+        Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_tapped),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_tapped(filter))
         }
@@ -114,7 +117,6 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
-        | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -133,6 +135,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_) => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_attacking(*filter),
+        Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_attacking),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_attacking(filter))
         }
@@ -233,7 +236,6 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
-        | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -248,11 +250,13 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
 /// Whether `filter` asks which creatures are in a block with one, which are blocking, or which
 /// attackers are unblocked.
 pub(super) fn mentions_block(filter: Filter) -> bool {
-    let mut found = filter.reads_block();
+    let mut found = false;
     filter.walk(&mut |node| {
         found |= matches!(
             node,
-            vellum_card::Node::Filter(Filter::Unblocked | Filter::Blocking)
+            vellum_card::Node::Filter(
+                Filter::InCombatWith(..) | Filter::Unblocked | Filter::Blocking
+            )
         );
     });
     found
@@ -273,6 +277,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {
         Filter::WithCounter(_) | Filter::Modified => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => mentions_counter(*filter),
+        Filter::AttachedTo(_) => attached_to_a(filter).is_some_and(mentions_counter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().any(|&filter| mentions_counter(filter))
         }
@@ -360,7 +365,6 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
-        | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
