@@ -9645,5 +9645,23 @@
     "card": "Living Lore",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage's LivingLoreExileEffect asks its controller to choose a card even when their graveyard holds no instant or sorcery card, and its test player fails without a scripted target. Vellum asks nothing, so the script has no answer to queue."
+  },
+  {
+    "oracle": "forge",
+    "card": "Infinite Obliteration",
+    "scenario": "Infinite Obliteration exiles matching creatures from target opponent's graveyard, hand, and library",
+    "gap": "The Forge harness does not consume the scripted search pick for the combined graveyard, hand, and library search and advances until the game ends before step 4. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Infinite Obliteration",
+    "scenario": "Infinite Obliteration can choose zero matching cards",
+    "gap": "The Forge harness does not consume the scripted Done answer for the combined graveyard, hand, and library search and advances until the game ends before step 4. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Infinite Obliteration",
+    "scenario": "Infinite Obliteration can target an opponent other than the next seat",
+    "gap": "The Forge harness does not consume the scripted search pick for the combined graveyard, hand, and library search and advances until the game ends before step 4. XMage plays the scenario."
   }
 ]

@@ -10170,5 +10170,28 @@
       "other"
     ],
     "extra": []
+  },
+  "Nightsnare": {
+    "reason": "wording",
+    "note": "\"They discard it\" and \"otherwise\" mean the same as \"that player discards that card\" and \"if you don't\".",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Nissa's Pilgrimage": {
+    "reason": "wording",
+    "note": "Both describe searching for up to two basic Forests (three with spell mastery), revealing them, putting one onto the battlefield tapped and the rest into hand, and shuffling.",
+    "missing": [
+      "2",
+      "rest"
+    ],
+    "extra": [
+      "1",
+      "other"
+    ],
+    "order": "reveal, shuffle -> reveal, shuffle, reveal, shuffle"
   }
 }
