@@ -7,6 +7,7 @@
 //! When a creature is put into an opponent's graveyard from the battlefield, if this card is in
 //! your graveyard, exile this card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Bridge from Below

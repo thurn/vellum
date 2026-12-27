@@ -5,6 +5,7 @@
 //! {W}, Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you
 //! control this turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

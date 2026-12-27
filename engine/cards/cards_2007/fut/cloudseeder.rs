@@ -6,6 +6,7 @@
 //! {U}, {T}, Discard a card: Create a 1/1 blue Faerie creature token named Cloud Sprite. It has
 //! flying and "This token can block only creatures with flying."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static CLOUD_SPRITE: CardDef = unprinted_token(

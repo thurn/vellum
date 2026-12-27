@@ -7,6 +7,7 @@
 //! When this creature dies, if it had no time counters on it, you may search your library for an
 //! enchantment card, put it onto the battlefield, then shuffle.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

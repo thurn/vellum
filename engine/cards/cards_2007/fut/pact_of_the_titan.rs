@@ -5,6 +5,7 @@
 //! Create a 4/4 red Giant creature token.
 //! At the beginning of your next upkeep, pay {4}{R}. If you don't, you lose the game.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Pact of the Titan

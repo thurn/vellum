@@ -7,6 +7,7 @@
 //! remove a time counter from it. When the last is removed, sacrifice it.)
 //! If this creature was kicked, it enters with three additional time counters on it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

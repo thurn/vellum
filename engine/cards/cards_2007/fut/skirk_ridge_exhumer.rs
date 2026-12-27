@@ -5,6 +5,7 @@
 //! {B}, {T}, Discard a card: Create a 1/1 black Zombie Goblin creature token named Festering
 //! Goblin. It has "When this token dies, target creature gets -1/-1 until end of turn."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static FESTERING_GOBLIN: CardDef = unprinted_token(
