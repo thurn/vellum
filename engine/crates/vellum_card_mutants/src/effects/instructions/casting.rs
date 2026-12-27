@@ -68,6 +68,16 @@ pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, Stri
             }
         }
     }
+    // "For each other creature you control that the spell could target": other permanents. A copy
+    // for one permanent is only omitted.
+    if let StackEffect::CopyTargeting { of, to } = instruction
+        && !matches!(to, Objects::This | Objects::Those)
+    {
+        let copy = |to| Effect::OnStack(StackEffect::CopyTargeting { of, to });
+        for (name, other) in objects_in(to, &copy) {
+            found.push((name, copy(other)));
+        }
+    }
     if found.is_empty() {
         add(
             Kind::SequenceStep,

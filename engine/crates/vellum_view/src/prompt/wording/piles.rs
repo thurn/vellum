@@ -35,7 +35,9 @@ pub fn pile_word(purpose: Purpose, place: Place) -> Msg {
 /// library. Scry and surveil name their piles instead (`pile_word`).
 pub fn end_words(prompt: &Prompt) -> Option<[Msg; 2]> {
     match prompt.purpose {
-        Purpose::TriggerOrder => Some([Msg::prompt_pile_last(), Msg::prompt_pile_first()]),
+        Purpose::TriggerOrder | Purpose::CopyTargetOrder => {
+            Some([Msg::prompt_pile_last(), Msg::prompt_pile_first()])
+        }
         Purpose::Scry | Purpose::Surveil => None,
         purpose
             if matches!(purpose.shape(), Shape::Split)

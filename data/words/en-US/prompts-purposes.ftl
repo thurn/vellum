@@ -15,6 +15,11 @@ prompt-trigger-order =
     .title = Order Triggers
     .subtitle = Drag triggers to choose resolution order
 
+# Composed: from `prompt-trigger-order`. The recordings show no copies put in an order.
+prompt-copy-target-order =
+    .title = Order Copies
+    .subtitle = Drag copies to choose resolution order
+
 # Arena: IHPV6yRaFlk 19:58.0, E5Hzcz9AWLk 9:03.0 and 27:23.5 ("Scry", over "Drag cards to put them
 # on the top or bottom of your library."), a library sorting screen.
 prompt-scry =

@@ -246,6 +246,10 @@ def queue_answer(
         if card is not None and exporter.cards.shapes.get(card) == "Meld":
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
         return
+    if action.get("purpose", p.purpose) == "copy-target-order":
+        raise Unsupported(
+            "the order of copies, which XMage's question names by the random ids of their targets"
+        )
     source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
     if action.get("purpose", p.purpose) == "look" and puts_one_looked_at(
         exporter, who, source or "", (kind, what), card

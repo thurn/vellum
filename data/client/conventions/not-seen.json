@@ -261,6 +261,11 @@
       "at": "end",
       "shows": "text \"Choose which to copy next.\""
     },
+    "Ordering the copies of one spell": {
+      "recording": "choice-copy-target-order",
+      "at": "end",
+      "shows": "text \"Order Copies\""
+    },
     "Arranging a melded or merged permanent's cards": {
       "recording": "choice-pile-order",
       "at": "end",

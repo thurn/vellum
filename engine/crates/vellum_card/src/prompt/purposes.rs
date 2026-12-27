@@ -749,4 +749,8 @@ purposes! {
     /// Of several spells copied at the same time, the one whose copy goes on the stack next, under
     /// the copies made after it (see CR 405.3). Asked while two or more are left to copy.
     CopyOrder = "copy-order" => Pick,
+    /// The order in which the copies of one spell go on the stack, where each copy has a target of
+    /// its own (see CR 405.3). The candidates are the permanents that still need their copy. The
+    /// first taken is the target of the copy that goes on the stack first and so resolves last.
+    CopyTargetOrder = "copy-target-order" => Order,
 }

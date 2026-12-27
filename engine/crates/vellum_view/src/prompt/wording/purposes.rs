@@ -38,6 +38,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_trigger_order_subtitle(),
                 ..Said::arranges(Msg::prompt_trigger_order_title())
             },
+            Purpose::CopyTargetOrder => Said {
+                subtitle: Msg::prompt_copy_target_order_subtitle(),
+                ..Said::arranges(Msg::prompt_copy_target_order_title())
+            },
             Purpose::Scry => Said {
                 subtitle: Msg::prompt_scry_subtitle(),
                 ..Said::arranges(Msg::prompt_scry_title())

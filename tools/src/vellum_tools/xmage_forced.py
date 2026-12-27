@@ -106,6 +106,14 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             answer, p, cast("str | None", answer.get("keep_by_type_source"))
         )
         return
+    if answer.get("purpose") == "copy-target-order":
+        # Vellum doesn't ask the order of copies whose targets are alike. XMage asks it of any
+        # two copies, and puts the rest on the stack in any order when the question is skipped.
+        copies = [a for a in p.forced if a.get("purpose") == "copy-target-order"]
+        if len(copies) > 1 and answer is copies[0]:
+            who = exporter.player(answer["player"])
+            exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        return
     kind = answer["kind"]
     if kind == "Target":
         # The open decision at p may target a different copy after this forced pick.

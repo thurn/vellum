@@ -40,6 +40,7 @@ mod clicks;
 mod closing;
 mod commander_start;
 mod controlled;
+mod copy_order;
 mod copy_saves;
 mod corpus;
 mod cost_replay;

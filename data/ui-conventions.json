@@ -5854,6 +5854,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Ordering the copies of one spell",
+      "rule": "When one effect copies a spell for each of several creatures, as Zada, Hedron Grinder does, the player who makes the copies puts them in order in the row that orders triggers. It is titled \"Order Copies\", and each copy is shown as the creature it targets. The row opens with the creature that entered the battlefield first at the right, over \"First\", which is the copy that resolves first, and any item can be dragged until Done is pressed. The copies then go on the stack with an arrow each. The question is not asked for one copy or for creatures that are all alike, and the opponent sees only the copies on the stack. No recording shows it."
+    },
+    {
+      "kind": "not-seen",
       "name": "Ordering the copies of several spells",
       "rule": "When one effect copies several spells, the player who makes the copies picks which spell to copy next in the ordinary pick prompt, \"Choose which to copy next.\", and then chooses that copy's targets. Each copy goes on the stack over the one before, so the last one made resolves first. The question ends once one spell is left to copy. The recordings show copies of only one spell at a time."
     },

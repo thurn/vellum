@@ -1,6 +1,8 @@
 //! Which targets an instruction about a spell or ability on the stack may name.
 
+use crate::Filter;
 use crate::effect::Objects;
+use crate::ids::Zone;
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
 /// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, and
@@ -44,4 +46,24 @@ pub(super) const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> b
     };
     let targets = ability.targets();
     n.index() < targets.len() && targets[n.index()].kind.spells()
+}
+
+/// Whether `to` is every permanent of a filter that says the triggering spell could target it:
+/// "each other creature you control that the spell could target".
+pub(super) const fn each_it_could_target(to: Objects) -> bool {
+    let (Objects::Other(&Objects::All { zone, filter }) | Objects::All { zone, filter }) = to
+    else {
+        return false;
+    };
+    let (Zone::Battlefield, Filter::All(parts)) = (zone, filter) else {
+        return false;
+    };
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(parts[i], Filter::CouldBeTargetedBy(&Objects::TriggeredOn)) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }

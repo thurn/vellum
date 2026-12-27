@@ -238,6 +238,7 @@ impl ChosenKind {
             | Purpose::EnterOrder
             | Purpose::PileOrder
             | Purpose::CopyOrder
+            | Purpose::CopyTargetOrder
             | Purpose::Replace
             | Purpose::Wish
             | Purpose::Companion
