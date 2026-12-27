@@ -39,9 +39,7 @@ def forge_purpose(oracle: Mapping[str, str], purpose: object, position: Json) ->
     """The purpose a step has for Forge: a kind of counter that an effect may remove one of is
     asked of the player, and any other removal of any kind is chosen by Forge's AI."""
     if purpose == "copy-order":
-        raise Unsupported(
-            "a choice of the order in which spell copies go on the stack"
-        )
+        raise Unsupported("a choice of the order in which spell copies go on the stack")
     stack = cast(list[Json], position.get("stack", []))
     if purpose != "remove-counter-kind" or not stack:
         return purpose
