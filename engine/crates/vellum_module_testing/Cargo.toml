@@ -1,0 +1,20 @@
+[package]
+name = "vellum_module_testing"
+version = "0.1.0"
+description = "Deterministic position fixtures for module rules tests"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Arrange a test position with the same layout and format as the game.
+vellum_kernel = { path = "../vellum_kernel" }
+
+[dev-dependencies]
+# Define a synthetic card for the multiplayer layout test.
+vellum_card = { path = "../vellum_card" }
+# Match the engine workspace's features in a standalone test build.
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

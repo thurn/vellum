@@ -30,6 +30,8 @@ members = [
     "client/crates/vellum_setup",
     "client/crates/vellum_assets",
     "client/crates/vellum_host",
+    "client/crates/vellum_module_client",
+    "client/crates/vellum_module_client_testing",
     "client/crates/vellum_pad",
     "client/crates/vellum_gamepad",
     "client/crates/vellum_dialog",
@@ -80,6 +82,8 @@ vellum_messages = { path = "engine/crates/vellum_messages", features = ["serde"]
 # The formatter that turns those messages into the player's text, in place of the client's own
 # English strings.
 vellum_words = { path = "engine/crates/vellum_words" }
+# The viewer-facing table contributions a module can register.
+vellum_module_client = { path = "client/crates/vellum_module_client" }
 # Stores a bounded track without initializing or cloning its unused segment slots.
 arrayvec = "0.7.8"
 # Lets the renderer upload draw records as bytes without hand-written unsafe casts.

@@ -1,0 +1,22 @@
+[package]
+name = "vellum_module_client"
+version = "0.1.0"
+description = "Static registration of a module's client table contributions"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# Reuse the same identifier as the rules registration.
+vellum_module = { path = "../../../engine/crates/vellum_module" }
+vellum_protocol.workspace = true
+vellum_messages.workspace = true
+
+[dev-dependencies]
+# Match the shared client's features in a standalone test build.
+client_workspace_hack.workspace = true
+vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
+vellum_protocol = { workspace = true, features = ["testing"] }

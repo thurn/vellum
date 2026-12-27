@@ -8570,6 +8570,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_module_client"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "vellum_card_store",
+ "vellum_messages",
+ "vellum_module",
+ "vellum_protocol",
+]
+
+[[package]]
+name = "vellum_module_client_testing"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "vellum_card_store",
+ "vellum_module_client",
+ "vellum_protocol",
+ "vellum_words",
+]
+
+[[package]]
+name = "vellum_module_testing"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_kernel",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_net"
 version = "0.1.0"
 dependencies = [

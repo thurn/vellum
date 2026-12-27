@@ -1,0 +1,22 @@
+[package]
+name = "vellum_module_client_testing"
+version = "0.1.0"
+description = "In-memory view and message fixtures for module client tests"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+vellum_module_client.workspace = true
+# Format a message in isolation with the same wording as the client.
+vellum_words.workspace = true
+
+[dev-dependencies]
+# Match the shared client's features in a standalone test build.
+client_workspace_hack.workspace = true
+vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
+vellum_protocol = { workspace = true, features = ["testing"] }
+vellum_words = { workspace = true, features = ["pseudo"] }

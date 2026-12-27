@@ -4,7 +4,7 @@ This adds to the root `AGENTS.md`. Each directory here is one module: a format,
 a set of cards, a screen or another extension that the rest of the repository
 does not depend on. [`docs/modules.md`](../docs/modules.md) is the design and
 gives the reasons for these rules. It also says which parts of the API, the
-commands and the checks named below are built. At first none are.
+commands and the checks named below are built.
 
 ## The rule
 
@@ -33,7 +33,8 @@ Never copy core code into a module to get around the boundary.
   contributor runs `just module check <id>`, which doesn't need Ignite, and
   opens a pull request.
 - Use the API crates for your crate's role. Only tests may depend on
-  `vellum_module_testing` and `vellum_module_client_testing`. Leave `needs`
+  `vellum_module_testing` and `vellum_module_client_testing`. Use their in-memory
+  fixtures for positions, player views and message formatting. Leave `needs`
   empty. A dependency on another module would rebuild yours when it changed.
   Each new rules dependency needs a separate review. A third-party crate needs a
   license compatible with Apache 2.0 and a comment in `Cargo.toml` explaining

@@ -131,15 +131,14 @@ A module is written against these crates and no others from this repository:
   such code may call. The hook trait is one of these: `vellum_rules` defines it,
   because the rules call it. *Designed, not built.*
 - **`vellum_module_client`** (`client/crates/vellum_module_client`), for the
-  `client` crate. It defines the registration of screens and table places, and
-  re-exports the toolkit's elements, the `Feature` trait and the Amethyst
-  controls. It also gives a module's code its **context**: the calls that start
-  a game, read and write the module's progress, download its assets and read the
-  player's decks.
+  `client` crate. It defines the registration of seat badges and object labels
+  and re-exports the protocol view and message types they use. Screen
+  registration and context are planned.
 
-`vellum_module_testing` supplies small positions and save samples.
-`vellum_module_client_testing` supplies examples of player views and UI data. A
-test can check the result of one decision or one view in memory.
+`vellum_module_testing` deals a deterministic test position from a game table
+and puts the first player in their first main phase. Save samples are planned.
+`vellum_module_client_testing` builds idle views from life totals in viewer
+order and formats typed messages in English. Both helpers run in memory.
 
 Re-export existing engine operations by name. Narrow an interface when it
 protects a specific invariant, such as a player's hidden information. A glob
@@ -479,6 +478,11 @@ What a place shows comes from the player's view of the game. The `rules` crate
 turns the module's state into a small value for each viewer, `PlayerView`
 carries it under the module's id, and the `client` crate draws it. As with core
 features, the client keeps no copy of the game.
+
+Declare the table contributions in a static `ClientRegistration`. It has an
+optional seat badge provider and an optional object label provider. Each reads
+one viewer's `PlayerView` and uses that view's seat or object identifiers. A
+registration with neither provider adds nothing to the table.
 
 ### The canvas
 
