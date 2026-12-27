@@ -7,7 +7,7 @@ use super::{Ctx, how_many, whole_zone, zone_name};
 
 impl Ctx {
     /// "The greatest [amount] among [players]", or "the least" for [`Amount::Fewest`]. A life
-    /// total is "the highest life total among all players".
+    /// total is "the highest life total among all players", or "among your opponents".
     pub(in crate::render) fn among_players(
         &mut self,
         amount: Amount,
@@ -16,6 +16,9 @@ impl Ctx {
     ) -> String {
         if amount == Amount::Most(Players::EachPlayer, &Amount::Life(Players::You)) {
             return "the highest life total among all players".to_owned();
+        }
+        if amount == Amount::Most(Players::EachOpponent, &Amount::Life(Players::You)) {
+            return "the highest life total among your opponents".to_owned();
         }
         let most = if matches!(amount, Amount::Most(..)) {
             "greatest"

@@ -40,6 +40,20 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTargetOfSpellOf(filter), subject)
     }
 
+    /// "Whenever [subject] becomes the target of a [filter] spell, [subject] ..."
+    /// ([`TriggerEvent::BecomesTargetOfSpellPermanentOf`]). An effect names the permanent
+    /// targeted ("that creature") as [`crate::Objects::TriggeredOn`], and the player is the
+    /// spell's controller. Wild Defiance's "an instant or sorcery spell".
+    pub const fn permanent_becomes_target_of_spell(
+        subject: Subject,
+        filter: &'static Filter,
+    ) -> Trigger {
+        Trigger::of(
+            TriggerEvent::BecomesTargetOfSpellPermanentOf(filter),
+            subject,
+        )
+    }
+
     /// "Whenever [subject] becomes the target of an ability of a [source]"
     /// ([`TriggerEvent::BecomesTargetOfAbilityOf`]). `source` is asked of the object whose
     /// ability targeted, while it is still where the ability came from.

@@ -294,6 +294,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::BecomesTargetOfSpellOf(_)
+            | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility

@@ -52,6 +52,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
 ) -> Characteristics {
     fn of(amount: &Amount) -> Characteristics {
         match *amount {
+            // Whose opponents are asked for "the highest life total among your opponents".
+            _ if vellum_kernel::query::reads_opponents_life(amount) => Characteristics::CONTROLLER,
             Amount::Distinct(vellum_card::Quality::CardType, objects) => {
                 match GraveyardScope::of(objects) {
                     Some(

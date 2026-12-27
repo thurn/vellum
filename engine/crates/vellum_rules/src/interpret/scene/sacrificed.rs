@@ -3,7 +3,7 @@
 //! Implements: none. Reads for later instructions what `scene.rs` keeps under CR 608.2h.
 //! It also finds the card that a cost sacrificed, by the rule `scene.rs` finds a moved source by.
 
-use vellum_card::{Amount, CounterKind, Objects, Types, Zone};
+use vellum_card::{Amount, CounterKind, Filter, Objects, Types, Zone};
 use vellum_kernel::Number as _;
 
 use super::Scene;
@@ -21,8 +21,8 @@ pub(crate) struct Sacrificed<L: Layout> {
     power: i64,
     toughness: i64,
     mana_value: i64,
-    /// Every card type one or more of them had.
-    types: Types,
+    /// The card types each of them had.
+    types: Vec<Types>,
     /// How many counters of each kind were on them, a row for each permanent and kind.
     counters: Vec<(CounterKind, i64)>,
 }
@@ -45,8 +45,9 @@ impl<L: Layout> Scene<'_, L> {
             mana_value: total(&|slot| {
                 i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
             }),
-            types: slots.fold(Types::NONE, |all, slot| {
-                all.union(self.s.types(self.t, slot))
+            types: slots.fold(Vec::new(), |mut all, slot| {
+                all.push(self.s.types(self.t, slot));
+                all
             }),
             counters: slots.fold(Vec::new(), |mut all, slot| {
                 let held = self.s.counters(slot);
@@ -87,7 +88,28 @@ impl<L: Layout> Scene<'_, L> {
     /// The card types that what the last instruction to sacrifice anything sacrificed had before
     /// the sacrifice (see CR 608.2h), or none when nothing was sacrificed.
     pub(in crate::interpret) fn sacrificed_types(&self) -> Types {
-        (self.registers.sacrificed.as_ref()).map_or(Types::NONE, |kept| kept.types)
+        (self.registers.sacrificed.as_ref()).map_or(Types::NONE, |kept| {
+            (kept.types.iter()).fold(Types::NONE, |all, &types| all.union(types))
+        })
+    }
+
+    /// Whether each permanent that the last instruction to sacrifice anything sacrificed passes
+    /// `filter`: "if a nonland permanent is sacrificed this way". Its card types are those it had
+    /// before the sacrifice (see CR 608.2h), so a double-faced card sacrificed as a land is one
+    /// although its front face in the graveyard is not. Anything else is asked of what it became.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn sacrificed_are(&self, filter: Filter) -> bool {
+        let Some(kept) = self.registers.sacrificed.as_ref() else {
+            return false;
+        };
+        if let Filter::Types(kind) = filter {
+            return kept.types.iter().all(|types| types.intersects(kind));
+        }
+        if let Filter::Not(&Filter::Types(kind)) = filter {
+            return kept.types.iter().all(|types| !types.intersects(kind));
+        }
+        !kept.objects.is_empty() && self.passing(kept.objects, filter) == kept.objects
     }
 
     /// `amount`, a number of [`vellum_card::Objects::Sacrificed`], as it was before the sacrifice (see

@@ -241,6 +241,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::BecomesTargetOfSpellOrAbility
         // Any spell, whatever its kind.
         | Event::BecomesTargetOfSpellOf(_) => Event::BecomesTargetOfSpell,
+        // Any spell, whatever its kind, with the permanent still the one recorded.
+        Event::BecomesTargetOfSpellPermanentOf(_) => Event::BecomesTargetOfSpellPermanent,
         Event::BecomesTargetOfSpell
         | Event::BecomesTargetOfSpellPermanent
         | Event::Mutates

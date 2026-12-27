@@ -107,6 +107,7 @@ pub enum TargetedTrigger {
     BecomesTargetOfSpell,
     BecomesTargetOfSpellPermanent,
     BecomesTargetOfSpellOf(&'static Filter),
+    BecomesTargetOfSpellPermanentOf(&'static Filter),
     BecomesTargetOfAbilityOf(&'static Filter),
     BecomesTargetOfSpellOrAbility,
     BecomesTargetOfBackupAbility,
@@ -436,6 +437,9 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::BecomesTargetOfSpellOf(filter) => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpellOf(filter))
+            }
+            TriggerEvent::BecomesTargetOfSpellPermanentOf(filter) => {
+                Self::Targeted(TargetedTrigger::BecomesTargetOfSpellPermanentOf(filter))
             }
             TriggerEvent::BecomesTargetOfAbilityOf(filter) => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfAbilityOf(filter))

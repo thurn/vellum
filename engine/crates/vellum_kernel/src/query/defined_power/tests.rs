@@ -259,3 +259,27 @@ fn creature_with_power(amount: &'static Amount) -> &'static CardDef {
         tokens: &[],
     }))
 }
+
+/// "Half the highest life total among your opponents, rounded up" reads the opponents of the
+/// card's owner alone, and a life total below zero gives a size below zero (see CR 107.1b).
+#[test]
+fn half_the_highest_life_among_opponents_may_be_negative() {
+    static HIGHEST: Amount = Amount::Most(Players::EachOpponent, &Amount::Life(Players::You));
+    let half = |round_up| Amount::Half {
+        of: &HIGHEST,
+        round_up,
+    };
+    let deck: &[(u8, &str)] = &[(60, "Test Huge Power")];
+    let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [deck, deck]).unwrap();
+    let mut s = State::<Small>::new(&t, 1, Profile::EXACT).unwrap().widen();
+    for (life, up, down) in [(13, 7, 6), (12, 6, 6), (-3, -1, -2)] {
+        s.board().set_life(Seat::P1, life.into());
+        assert_eq!(s.signed_definition(&half(true), Some(Seat::P0)), Some(up));
+        assert_eq!(
+            s.signed_definition(&half(false), Some(Seat::P0)),
+            Some(down)
+        );
+    }
+    // The other player's opponent still has 20 life.
+    assert_eq!(s.signed_definition(&half(true), Some(Seat::P1)), Some(10));
+}

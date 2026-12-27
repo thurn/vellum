@@ -83,11 +83,11 @@ pub(super) fn targeted<L: Layout>(
     }
     let zero = L::Count::ZERO;
     match (kind, spell) {
-        (TargetedTrigger::BecomesTarget, _) => Some(info(Some(object), controller, zero)),
         (
             TargetedTrigger::BecomesTargetOfSpell
             | TargetedTrigger::BecomesTargetOfSpellPermanent
-            | TargetedTrigger::BecomesTargetOfSpellOf(_),
+            | TargetedTrigger::BecomesTargetOfSpellOf(_)
+            | TargetedTrigger::BecomesTargetOfSpellPermanentOf(_),
             None,
         )
         | (
@@ -99,14 +99,17 @@ pub(super) fn targeted<L: Layout>(
             ability_source_matches(s, t, place, filter, you, &words())
                 .then(|| info(Some(object), controller, zero))
         }
-        (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
-            Some(info(Some(object), controller, zero))
-        }
-        (TargetedTrigger::BecomesTargetOfSpellOf(filter), Some(spell))
-            if !filter.matches(s, t, spell.slot, you, &words()) =>
-        {
-            None
-        }
+        (
+            TargetedTrigger::BecomesTargetOfSpellOf(filter)
+            | TargetedTrigger::BecomesTargetOfSpellPermanentOf(filter),
+            Some(spell),
+        ) if !filter.matches(s, t, spell.slot, you, &words()) => None,
+        (TargetedTrigger::BecomesTarget, _)
+        | (
+            TargetedTrigger::BecomesTargetOfSpellPermanent
+            | TargetedTrigger::BecomesTargetOfSpellPermanentOf(_),
+            Some(_),
+        ) => Some(info(Some(object), controller, zero)),
         (_, Some(spell)) => Some(info(Some(spell), controller, zero)),
         (TargetedTrigger::BecomesTargetOfBackupAbility, None) if !is_backup(s, t, place) => None,
         // An ability is no object: the trigger records its place on the stack.

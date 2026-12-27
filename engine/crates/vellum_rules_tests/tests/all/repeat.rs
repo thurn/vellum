@@ -3,8 +3,9 @@
 
 use vellum_card::ManaCost;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Condition, Effect, Face, Filter, Players, Types, may_repeat,
-    put_into_graveyard, repeat_while, return_to_hand, reveal, those, top_of_library, you,
+    Ability, Amount, CardDef, Condition, Effect, Face, Filter, Players, Types, cards_in,
+    choose_at_random, may_repeat, put_into_graveyard, repeat_while, return_to_hand, reveal, those,
+    top_of_library, you,
 };
 
 use super::LAND;
@@ -70,7 +71,12 @@ static DIGGER: CardDef = spell!("Test Digger", 0, WHILE_LANDS);
 static TWO: CardDef = spell!("Test Two", 2, Effect::NOTHING);
 static THREE: CardDef = spell!("Test Three", 3, Effect::NOTHING);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &REPEATER, &DIGGER, &TWO, &THREE]);
+/// "Choose a card in your graveyard at random. If you do, repeat this process."
+static CHOICE: Effect = choose_at_random(cards_in(Zone::Graveyard, &Players::You, Filter::Any));
+static FOREVER: Effect = repeat_while(you(), &CHOICE, &Condition::Did);
+static CHOOSER: CardDef = spell!("Test Chooser", 0, FOREVER);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &REPEATER, &DIGGER, &CHOOSER, &TWO, &THREE]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -78,6 +84,7 @@ const DECK: &Decklist = &[
     (8, "Test Three"),
     (1, "Test Repeater"),
     (1, "Test Digger"),
+    (1, "Test Chooser"),
 ];
 
 /// Lands alone, with which a repeat loses no life however long it goes on.
@@ -307,4 +314,30 @@ fn a_process_repeated_while_a_condition_holds_is_not_asked_about() {
     }
     assert_eq!(g.s.object(two).zone(), Zone::Library);
     assert!(g.s.knows(g.them, two), "the spell was revealed");
+}
+
+/// See CR 104.4b: "If a game ... somehow enters a "loop" of mandatory actions, repeating a sequence
+/// of events with no way to stop, the game is a draw." Each random choice moves the random
+/// stream on, which is no change to the game.
+#[test]
+fn a_mandatory_process_that_changes_nothing_draws_the_game() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let spell = g.give(me, CHOOSER.name, Zone::Hand);
+    g.give(me, TWO.name, Zone::Graveyard);
+    g.give(me, THREE.name, Zone::Graveyard);
+    cast_and_resolve(&mut g, spell);
+
+    assert_eq!(g.s.outcome(), Some(Outcome::Draw));
+}
+
+/// With an empty graveyard no pass can begin, so the process ends and the game goes on.
+#[test]
+fn a_mandatory_process_with_nothing_to_choose_ends() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let spell = g.give(me, CHOOSER.name, Zone::Hand);
+    cast_and_resolve(&mut g, spell);
+
+    assert_eq!(g.s.outcome(), None);
 }
