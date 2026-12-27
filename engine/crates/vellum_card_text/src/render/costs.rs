@@ -622,7 +622,7 @@ impl Ctx {
                 counted(n, &format!("{kind}counter"), &format!("{kind}counters")),
                 n == 1,
             ),
-            Measure::ExactlyX => (format!("X {kind}counters"), false),
+            Measure::ExactlyX => (format!("{} {kind}counters", self.x_among()), false),
             _ => return None,
         };
         let permanents = self.noun(chosen.filter, Kind::Permanent);

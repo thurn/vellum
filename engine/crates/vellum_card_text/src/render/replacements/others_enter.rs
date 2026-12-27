@@ -7,6 +7,7 @@ use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::replacement_destination;
 use crate::ability::Ability;
+use crate::characteristics::Subtype;
 use crate::continuous::{Duration, Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Objects, Players};
@@ -26,6 +27,10 @@ impl Ctx {
     ) -> String {
         if let Rewrite::EntersWithCounters(kind, n) = rewrite {
             let clause = self.each_enters_with_counters(objects, kind, *n);
+            // "This turn, each creature you control enters with ...".
+            if duration == Duration::EndOfTurn {
+                return format!("this turn, {clause}");
+            }
             return format!("{prefix}{clause}");
         }
         if let Rewrite::ToZone(instead) = rewrite {
@@ -96,6 +101,27 @@ impl Ctx {
         n: Amount,
     ) -> String {
         self.others_entering(objects, kind, n, "or")
+    }
+
+    /// "Each other creature you control enters with a number of additional +1/+1 counters on it
+    /// equal to this creature's power and as a Mutant in addition to its other types"
+    /// ([`Rewrite::EntersWithCountersAs`]).
+    pub(super) fn others_enter_as(
+        &mut self,
+        objects: Filter,
+        kind: CounterKind,
+        n: Amount,
+        subtype: Subtype,
+    ) -> String {
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).phrase_joined(noun, false, "or");
+        let amount = self.amount(n);
+        let name = kind.name();
+        let subtype = with_article(subtype.name());
+        format!(
+            "each other {what} enters with a number of additional {name} counters on it equal to \
+             {amount} and as {subtype} in addition to its other types"
+        )
     }
 
     /// "Each creature you control enters with an additional +1/+1 counter on it", as an effect that

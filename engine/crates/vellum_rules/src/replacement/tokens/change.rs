@@ -125,6 +125,7 @@ impl Change {
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersTappedUnlessPayLife(_)
             | Rewrite::EntersWithCounters(..)
+            | Rewrite::EntersWithCountersAs(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
             | Rewrite::ExileAndTakeTurn

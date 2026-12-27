@@ -4426,12 +4426,11 @@
       "2",
       "choice",
       "controlled",
-      "same"
+      "player"
     ],
     "extra": [
       "among",
       "another",
-      "control",
       "controller",
       "permanent"
     ]
@@ -7722,15 +7721,6 @@
       "you"
     ],
     "extra": []
-  },
-  "Combine Guildmage": {
-    "reason": "wording",
-    "note": "\"Until end of turn\" at the end of the sentence is the same duration as \"this turn\" at its start.",
-    "missing": [],
-    "extra": [
-      "end",
-      "until"
-    ]
   },
   "Guardian Project": {
     "reason": "wording",

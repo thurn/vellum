@@ -210,7 +210,16 @@ impl Ctx {
             } else {
                 "that player"
             };
-            format!("{named} {who} controls")
+            // "Onto another target creature with the same controller": of a first permanent
+            // that the text says nothing of the controller of.
+            let unsaid = (self.targets.get(usize::from(of))).is_some_and(|first| {
+                first.kind == TargetKind::Permanent && first.filter == spec.filter
+            });
+            if unsaid && spec.distinct {
+                format!("{named} with the same controller")
+            } else {
+                format!("{named} {who} controls")
+            }
         } else if let Some(of) = spec.attached_to_target {
             format!("{named} attached to that {}", self.host_noun(of))
         } else if spec.shares_card_type_with.is_some() {

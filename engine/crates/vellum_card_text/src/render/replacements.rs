@@ -216,6 +216,11 @@ impl Ctx {
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.others_enter_with_counters(*objects, kind, *n)]
             }
+            (Replaced::Enters { objects, .. }, Rewrite::EntersWithCountersAs(kind, n, subtype)) => {
+                vec![self.others_enter_as(*objects, kind, *n, subtype)]
+            }
+            // The definition check refuses it of anything but other permanents entering.
+            (_, Rewrite::EntersWithCountersAs(..)) => Vec::new(),
             (Replaced::ThisTurnedFaceUp, Rewrite::EntersWithCounters(kind, n)) => {
                 vec![self.turned_up_with_counters(&this, kind, *n)]
             }

@@ -26,7 +26,7 @@ pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
-pub(crate) use others::enters_with_additional;
+pub(crate) use others::{enters_with_additional, gained_types};
 
 use vellum_card::{Amount, ChosenKind, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
@@ -438,6 +438,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::TransformAndSetLifeOrLose(_)
             | Rewrite::LoseThatMuchLife
             | Rewrite::OneThenChangeRule
+            // What other permanents enter with: [`others`] reads it.
+            | Rewrite::EntersWithCountersAs(..)
             | Rewrite::MayCreateCopiesOf(_) => continue,
         }
         crate::coverage::hit(ability);
