@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::LordOfThePit
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
             sacrifice_another(you(), creature()),
-            if_then(
-                Condition::Not(&Condition::Did),
-                &deal_damage_to(you(), 7),
-            ),
+            if_then(Condition::Not(&Condition::Did), &deal_damage_to(you(), 7)),
         ])),
     ])
     .card();
