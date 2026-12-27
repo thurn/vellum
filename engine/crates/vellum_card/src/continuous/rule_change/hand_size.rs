@@ -19,4 +19,10 @@ pub enum HandSize {
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     SevenMinus(&'static Amount),
+    /// "Your maximum hand size is equal to [amount]": the maximum is set to the amount, never
+    /// below 0 (see [CR 107.1b]), read for the controller of the ability that says it each time
+    /// the hand size is asked for. Only a static ability says it. Midnight Oil.
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    SetTo(&'static Amount),
 }

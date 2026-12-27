@@ -150,6 +150,15 @@ pub(super) fn maximum_hand_size(size: vellum_card::HandSize) -> Neighbours<Gover
                 )
             })
             .collect(),
+        vellum_card::HandSize::SetTo(amount) => crate::operands::amounts(*amount)
+            .into_iter()
+            .map(|(name, amount)| {
+                (
+                    format!("set hand size to {name}"),
+                    Governed::MaximumHandSize(vellum_card::HandSize::SetTo(leak(amount))),
+                )
+            })
+            .collect(),
         vellum_card::HandSize::SevenMinus(amount) => crate::operands::amounts(*amount)
             .into_iter()
             .map(|(name, amount)| {

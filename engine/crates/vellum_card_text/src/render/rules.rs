@@ -182,10 +182,10 @@ impl Ctx {
                 } else {
                     noun.plural(Kind::Permanent)
                 };
-                let who = if rule.players == Players::EachPlayer {
-                    "players".to_owned()
-                } else {
-                    who
+                let who = match rule.players {
+                    Players::EachPlayer => "players".to_owned(),
+                    Players::EachOpponent => "your opponents".to_owned(),
+                    _ => who,
                 };
                 return format!(
                     "{who} can't untap more than {} {name} during their untap steps",
@@ -436,6 +436,7 @@ impl Ctx {
                         let verb = if n < 0 { "reduced" } else { "increased" };
                         format!("{verb} by {}", number(n.unsigned_abs()))
                     }
+                    HandSize::SetTo(&amount) => format!("equal to {}", self.amount(amount)),
                     HandSize::SevenMinus(&amount) => {
                         format!("equal to seven minus {}", self.amount(amount))
                     }

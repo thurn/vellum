@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Two different limits on untapping, as "one nonbasic land" beside "two
+  permanents", were settled one at a time, so a player could fill the second
+  with two nonbasic lands and then untap only one of them (CR 502.3). Every
+  limit now applies to each pick in `turn/untap_limit.rs`, and the player is
+  asked for one permanent at a time while some combination would break a limit.
+  Guard: "the emblem and a nonbasic land limit still untap two permanents" in
+  `engine/crates/vellum_cards/src/library/hand_limits_and_untap_emblem.rs`.
+
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
   `record_paid` until after the card moved to exile, so `entry.paid()` pointed

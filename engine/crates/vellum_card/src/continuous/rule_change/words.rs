@@ -669,6 +669,9 @@ impl RuleChange {
             (Governed::MaximumHandSize(HandSize::Plus(n)), _) => {
                 format!("with a maximum hand size adjusted by {n:+}")
             }
+            (Governed::MaximumHandSize(HandSize::SetTo(_)), _) => {
+                "with a maximum hand size equal to a count".to_owned()
+            }
             (Governed::MaximumHandSize(HandSize::SevenMinus(_)), _) => {
                 "with a maximum hand size of seven minus a count".to_owned()
             }

@@ -106,13 +106,14 @@ impl Scope<'_> {
     }
 
     /// A maximum hand size is changed as usual, never forbidden. "Seven minus [amount]"
-    /// ([`HandSize::SevenMinus`]) is read each time the size is asked for, so it needs the
+    /// ([`HandSize::SevenMinus`]) and "equal to [amount]" ([`HandSize::SetTo`]) are read each
+    /// time the size is asked for, so they need the
     /// permanent of a static ability to count for, and an amount that no resolution holds.
     const fn hand_size(self, size: HandSize, when: When) -> Checked {
         if !matches!(when, When::AsUsual) {
             return Err(Malformed::Rules);
         }
-        let HandSize::SevenMinus(amount) = size else {
+        let (HandSize::SevenMinus(amount) | HandSize::SetTo(amount)) = size else {
             return Ok(());
         };
         if !matches!(self.ability.kind(), crate::AbilityKind::Static) || amount.needs_a_resolution()

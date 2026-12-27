@@ -2,18 +2,19 @@
 //! than one nonbasic land during their untap steps." says ([`RuleKind::UntapLimit`], see
 //! [CR 502.3]): "the active player determines which permanents they control will untap." and
 //! "effects can keep one or more of a player’s permanents from untapping." The player picks as
-//! many as the limit allows ([`Pending::LimitUntap`]) and the others stay tapped. Untapping
-//! fewer is no option, because the choice is only which ones the limit keeps tapped.
+//! many as the limits allow ([`Pending::LimitUntap`]) and the others stay tapped. Untapping
+//! fewer is no option, because the choice is only which ones the limits keep tapped.
 //!
-//! Each limit is asked about in turn, of the permanents that the answers so far let untap, so
-//! two of one card allow no more and no fewer than one does. No player receives priority while
-//! it is asked (see CR 502.4).
+//! Every limit applies at once: each pick is offered only the permanents that no limit is full
+//! for, so two of one card allow no more and no fewer than one does, and a limit on nonbasic
+//! lands beside one on all permanents never costs the player a pick. The limits are those of
+//! permanents and of emblems. No player receives priority while it is asked (see CR 502.4).
 //!
 //! Implements: none. Asks the choice of CR 502.3, which the `untap` module declares.
 //!
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 
-use vellum_card::Governed;
+use vellum_card::{Governed, Words};
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::untap_choice;
@@ -28,13 +29,6 @@ use crate::replacement::event::Sink;
 use crate::scratch::Scratch;
 use crate::state::{Pending, State};
 use crate::table::GameTable;
-
-/// The permanents that would untap and that one limit is about, more than it allows, and the
-/// number it allows.
-struct Over<L: Layout> {
-    permanents: Bitboard<L::Slot>,
-    limit: u8,
-}
 
 /// The permanents that stay tapped once every limit is settled, `kept` among them, or `None` if
 /// it opened a question. A player with no more permanents than a limit allows, or whose
@@ -52,8 +46,7 @@ pub(super) fn settle<L: Layout>(
     settle_limits(s, t, sink, kept, Bitboard::EMPTY)
 }
 
-/// [`settle`] in a game with a limit, with `picked` the permanents chosen so far to untap under
-/// the first limit that is still exceeded.
+/// [`settle`] in a game with a limit, with `picked` the permanents chosen so far to untap.
 #[cold]
 #[inline(never)]
 fn settle_limits<L: Layout>(
@@ -63,59 +56,150 @@ fn settle_limits<L: Layout>(
     mut kept: Bitboard<L::Slot>,
     mut picked: Bitboard<L::Slot>,
 ) -> Result<Option<Bitboard<L::Slot>>, Full> {
-    while let Some(over) = exceeded(s, t, kept) {
-        if s.has_stacks() && part_stacks(s, sink, &over, &mut kept)? {
+    loop {
+        let room = room(s, t, kept, picked);
+        if room.over.is_empty() {
+            return Ok(Some(kept));
+        }
+        if s.has_stacks() && part_stacks(s, sink, &room, &mut kept)? {
             continue;
         }
-        // Alike permanents need no question: any of them untap.
-        while picked.count() < u32::from(over.limit) {
-            let left = over.permanents & !picked;
-            let offered = crate::engine::collapse(s, left);
-            if offered.count() > 1 {
-                s.ask(Pending::LimitUntap { kept, picked });
-                return Ok(None);
-            }
-            picked |= offered;
+        let open = room.over & !picked & !room.full;
+        if open.is_empty() {
+            return Ok(Some(kept | (room.over & !picked)));
         }
-        kept |= over.permanents & !picked;
-        picked = Bitboard::EMPTY;
+        // A permanent that fewer would untap without is in every choice: it untaps unasked.
+        let most = fill(s, t, kept, picked, Bitboard::EMPTY).count();
+        let forced = open.filter(|slot| {
+            let mut without = Bitboard::EMPTY;
+            without.insert(slot);
+            fill(s, t, kept, picked, without).count() < most
+        });
+        if !forced.is_empty() {
+            picked |= forced;
+            continue;
+        }
+        // Alike permanents need no question: any of them untaps.
+        let offered = crate::engine::collapse(s, open);
+        if offered.count() > 1 {
+            s.ask(Pending::LimitUntap { kept, picked });
+            return Ok(None);
+        }
+        picked |= offered;
     }
-    Ok(Some(kept))
 }
 
-/// The first limit in battlefield order on more of the active player's permanents than it
-/// allows, of those that would untap and are not in `kept`.
-fn exceeded<L: Layout>(s: &State<L>, t: &GameTable, kept: Bitboard<L::Slot>) -> Option<Over<L>> {
+/// What the limits on the active player leave room for.
+struct Room<L: Layout> {
+    /// The permanents a limit is about that more would untap under than it allows.
+    over: Bitboard<L::Slot>,
+    /// Those of a limit that the picks so far have filled.
+    full: Bitboard<L::Slot>,
+    /// The most any of those limits allows.
+    most: u8,
+}
+
+/// Calls `visit` with the permanents that each limit on the active player is about, of those
+/// that would untap and are not in `kept`, and the number it allows.
+fn each_limit<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kept: Bitboard<L::Slot>,
+    visit: &mut dyn FnMut(Bitboard<L::Slot>, u8),
+) {
     let active = s.turn().active();
     let untapping = untap_choice::untapping(s, t) & !kept;
-    rule_change::makers(s, t, RuleKind::UntapLimit).find_map(|(maker, id, you)| {
+    rule_change::each_maker(s, t, RuleKind::UntapLimit, &mut |maker, id, you| {
         let rule = t.rule(id);
         let Governed::UntapAtMost { permanents, limit } = rule.what else {
             unreachable!("a rule change of the kind that limits untapping");
         };
         if !filter::is_for(&rule.players, active, you) {
-            return None;
+            return;
         }
-        let words = s.words_of(maker);
-        let permanents = untapping.filter(|slot| permanents.matches(s, t, slot, you, &words));
-        (s.count_objects(permanents) > u64::from(limit)).then_some(Over { permanents, limit })
-    })
+        let words = maker.map_or(Words::NONE, |maker| s.words_of(maker));
+        let about = untapping.filter(|slot| permanents.matches(s, t, slot, you, &words));
+        visit(about, limit);
+    });
 }
 
-/// Splits each stack of identical tokens in `over` into single tokens, at most as many as the
-/// limit, and keeps the rest of the stack tapped: they are alike, so no choice needs more. Then
+/// The [`Room`] left once `picked` untap.
+fn room<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kept: Bitboard<L::Slot>,
+    picked: Bitboard<L::Slot>,
+) -> Room<L> {
+    let mut room: Room<L> = Room {
+        over: Bitboard::EMPTY,
+        full: Bitboard::EMPTY,
+        most: 0,
+    };
+    each_limit(s, t, kept, &mut |about, limit| {
+        if s.count_objects(about) > u64::from(limit) {
+            room.over |= about;
+            room.most = room.most.max(limit);
+            if s.count_objects(about & picked) >= u64::from(limit) {
+                room.full |= about;
+            }
+        }
+    });
+    room
+}
+
+/// `picked` and then each other permanent, none of `without`, that the limits have room for, in
+/// battlefield order. Limits of which each two are apart or one within the other, as those of
+/// one card or one on every permanent beside one on some, let this many untap however the
+/// permanents are chosen.
+fn fill<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kept: Bitboard<L::Slot>,
+    mut picked: Bitboard<L::Slot>,
+    without: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    loop {
+        let room = room(s, t, kept, picked);
+        let open = room.over & !picked & !room.full & !without;
+        let Some(slot) = open.min(|slot| slot) else {
+            return picked;
+        };
+        picked.insert(slot);
+    }
+}
+
+/// Whether any `picks` of `open` may untap beside `picked`. Where they may not, as two nonbasic
+/// lands under a limit on those of one, the player is asked for one permanent at a time.
+fn any_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kept: Bitboard<L::Slot>,
+    picked: Bitboard<L::Slot>,
+    open: Bitboard<L::Slot>,
+    picks: u64,
+) -> bool {
+    let mut any = true;
+    each_limit(s, t, kept, &mut |about, limit| {
+        let room = u64::from(limit).saturating_sub(s.count_objects(about & picked));
+        any &= s.count_objects(about & open).min(picks) <= room;
+    });
+    any
+}
+
+/// Splits each stack of identical tokens that a limit is about into single tokens, at most as
+/// many as any limit allows, and keeps the rest of the stack tapped: they are alike, so no choice needs more. Then
 /// each permanent of a limit is one object. Returns whether there was a stack.
 fn part_stacks<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
-    over: &Over<L>,
+    room: &Room<L>,
     kept: &mut Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
-    let stacks = over.permanents.filter(|slot| s.multiplicity(slot) > 1);
+    let stacks = room.over.filter(|slot| s.multiplicity(slot) > 1);
     let mut left = stacks;
     while let Some(slot) = left.min(|slot| slot) {
         left.remove(slot);
-        for _ in 0..over.limit {
+        for _ in 0..room.most {
             if s.multiplicity(slot) > 1 {
                 s.split_token_stack(sink, slot, 1)?;
             }
@@ -127,28 +211,36 @@ fn part_stacks<L: Layout>(
     Ok(!stacks.is_empty())
 }
 
-/// The question of [`Pending::LimitUntap`]: the active player picks one more permanent to untap.
-/// The prompt's most is the limit, those picked so far among them, and there is no end to pick.
+/// The question of [`Pending::LimitUntap`]: the active player picks a permanent to untap. The
+/// prompt's most is how many more the player may choose together: all that are left to pick, or
+/// one while some such choice would break a limit. There is no end to pick.
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     kept: Bitboard<L::Slot>,
     picked: Bitboard<L::Slot>,
 ) -> Result<Decision<L>, Full> {
-    let over = exceeded(s, t, kept).expect("a limit that is exceeded");
-    let left = crate::engine::collapse(s, over.permanents & !picked);
+    let now = room(s, t, kept, picked);
+    let open = now.over & !picked & !now.full;
+    let left = crate::engine::collapse(s, open);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     Candidates::<L>::extend_options(&mut list, left, |out, slot| out.push(Opt::Object(slot)))?;
+    let picks = fill(s, t, kept, picked, Bitboard::EMPTY).count() - picked.count();
+    let picks = if any_of(s, t, kept, picked, open, u64::from(picks)) {
+        u16::try_from(picks).unwrap_or(u16::MAX)
+    } else {
+        1
+    };
     Ok(Decision::options(
         s.turn().active(),
         DecisionKind::ChooseUpTo,
         list,
-        Prompt::new(Purpose::Untap).most(u16::from(over.limit)),
+        Prompt::new(Purpose::Untap).most(picks),
     ))
 }
 
 /// Answers [`Pending::LimitUntap`] with `slot`, which untaps. The question is asked again while
-/// a limit leaves something to choose, and then the untap step goes on.
+/// the limits leave something to choose, and then the untap step goes on.
 pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

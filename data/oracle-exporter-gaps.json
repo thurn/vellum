@@ -8962,5 +8962,23 @@
     "card": "Godsend",
     "scenario": "Godsend exiles one of two blockers and stops opponents casting its name",
     "gap": "XMage's `GodsendTriggeredAbility` asks for a target as it goes on the stack when there are two creatures or more. The exporter answers the choice only as the ability resolves, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dovin Baan",
+    "scenario": "each opponent chooses two of their own permanents under the emblem",
+    "gap": "In this three-player game XMage reports the third player's Elvish Mystic untapped after the second player's untap step, where only the second player's permanents may untap. The other players' picks are not compared."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dovin Baan",
+    "scenario": "the emblem asks nothing of an opponent with two tapped permanents",
+    "gap": "XMage's RestrictionUntapNotMoreThanEffect asks its player to pick each permanent to untap even when no more are tapped than the limit allows. Vellum asks nothing, so XMage's picks have no answer to take."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dovin Baan",
+    "scenario": "the emblem and a nonbasic land limit still untap two permanents",
+    "gap": "XMage's RestrictionUntapNotMoreThanEffect asks for each pick, the forced ones among them. Vellum takes a permanent that is in every choice unasked, so XMage's pick of it has no answer to take."
   }
 ]
