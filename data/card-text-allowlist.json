@@ -12252,5 +12252,15 @@
     "extra": [
       "owner"
     ]
+  },
+  "Chaotic Backlash": {
+    "reason": "wording",
+    "note": "\"Damage equal to twice the number of permanents\" and \"2 damage for each permanent\" are the same amount, dealt at once by one instruction to the target player.",
+    "missing": [
+      "twice"
+    ],
+    "extra": [
+      "2"
+    ]
   }
 }

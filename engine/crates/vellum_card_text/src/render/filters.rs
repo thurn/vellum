@@ -18,6 +18,7 @@ mod adventure;
 mod alternatives;
 mod attached_to;
 mod card_types;
+mod colored;
 mod combat;
 mod counters;
 pub(super) use combat::are_blocking;
@@ -601,6 +602,7 @@ impl Ctx {
             Filter::All(filters) => {
                 if self.said_as_one(noun, filters, kind)
                     || self.add_all_with_subtype_union(noun, filters, kind)
+                    || self.add_both_colors(noun, filters, kind)
                 {
                     return;
                 }

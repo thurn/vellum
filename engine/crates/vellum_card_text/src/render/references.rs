@@ -273,8 +273,10 @@ impl Ctx {
                 players,
                 filter,
             } => {
-                let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                format!("{noun} {}", self.controls(*players, true))
+                let mut noun = self.noun(filter, Kind::Permanent);
+                noun.count_either_color(filter, &self.words);
+                let several = noun.plural(Kind::Permanent);
+                format!("{several} {}", self.controls(*players, true))
             }
             Objects::InZoneOf {
                 zone,

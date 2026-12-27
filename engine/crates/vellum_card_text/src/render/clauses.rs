@@ -52,6 +52,9 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
+        if let Some(clauses) = self.spent_mana_said_last(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.checked_before_moving(condition, then, otherwise) {
             return clauses;
         }
