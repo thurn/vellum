@@ -101,6 +101,7 @@ was not found and fixed in the same session. Newest first.
   tries each such pair. Guard:
   `a_creature_taps_for_the_mana_or_as_one_of_the_pair` in `tap_sharing_type.rs`
   in `vellum_rules_tests`. The fault was found before it landed.
+
 - The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
   won the clash. "Those creatures" names what the instruction before acted on,
   and the clash, which acts on no object, replaced the two tokens with nothing.
