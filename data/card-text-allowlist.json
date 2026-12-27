@@ -9540,5 +9540,21 @@
       "total"
     ],
     "extra": []
+  },
+  "Nissa, Nature's Artisan": {
+    "reason": "wording",
+    "note": "The maximum count of two matches the two revealed cards, so putting two land cards onto the battlefield and the rest into your hand puts all land cards among them onto the battlefield and the rest into your hand.",
+    "missing": [],
+    "extra": [
+      "2"
+    ]
+  },
+  "Saheeli Rai": {
+    "reason": "wording",
+    "note": "In planeswalker text, \"Saheeli\" refers to Saheeli Rai itself, the same as the Oracle text's self-reference.",
+    "missing": [],
+    "extra": [
+      "saheeli"
+    ]
   }
 }
