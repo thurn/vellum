@@ -163,6 +163,12 @@ impl Ctx {
                 let noun = self.noun(filter, card).singular(card);
                 format!("{noun} {}", self.put_into_graveyard_this_way())
             }
+            // "For each card returned to your hand this way": those of the cards the return
+            // before moved that are yours and in a hand.
+            Objects::Matching(
+                &Objects::Those,
+                Filter::All(&[Filter::InZone(Zone::Hand), Filter::Owned(&Players::You)]),
+            ) => "card returned to your hand this way".to_owned(),
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
                 let how = self

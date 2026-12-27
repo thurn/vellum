@@ -168,12 +168,20 @@ impl Ctx {
             Condition::Compare(crate::Amount::Counters(Objects::This, _), ..)
         );
         let named_target = self.destroyed_target_in_graveyard(condition, previous);
+        let destroyed = self.was_destroyed(condition, previous);
         let condition = match &named_target {
             _ if greatest => "no other creature has greater power".to_owned(),
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
             None => of_changed
                 .or(total)
                 .unwrap_or_else(|| self.condition_after(condition, previous)),
+        };
+        let (condition, named_target) = match destroyed {
+            Some((target, words)) => (words, Some((target, "its".to_owned()))),
+            None => (
+                condition,
+                named_target.map(|(target, name)| (target, format!("{name}'s"))),
+            ),
         };
         self.state_you |= state_you;
         let saved_it = self.this_is_it;

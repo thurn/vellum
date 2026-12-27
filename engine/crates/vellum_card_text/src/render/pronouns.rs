@@ -246,6 +246,15 @@ impl Ctx {
         if objects == Objects::TriggeredOn && self.triggered_noun() == "that source" {
             return Some("that source's".to_owned());
         }
+        // "If a creature is destroyed this way, you gain life equal to its toughness": the
+        // condition has just spoken of the one target, so "its" is it though "you" act.
+        if let (Objects::Target(n), Some((target, possessive))) =
+            (objects, &self.named_condition_target)
+            && n == *target
+            && possessive == "its"
+        {
+            return Some(possessive.clone());
+        }
         if !self.by_kind {
             return None;
         }

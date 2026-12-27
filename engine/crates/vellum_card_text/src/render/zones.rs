@@ -725,6 +725,15 @@ impl Ctx {
             })
     }
 
+    /// Whether `objects` is what was chosen for "any number of target" permanents.
+    pub(super) fn any_number_of_targets(&self, objects: Objects) -> bool {
+        let Objects::Target(spec) = objects else {
+            return false;
+        };
+        (self.targets.get(spec.index()))
+            .is_some_and(|spec| spec.count == u8::MAX && !spec.up_to_x && !spec.up_to_carried)
+    }
+
     /// Whether `objects` is permanents you control, which Oracle text returns to "their
     /// owner's hand": "all creatures you control", "two target lands you control".
     pub(super) fn all_you_control(&self, objects: Objects) -> bool {

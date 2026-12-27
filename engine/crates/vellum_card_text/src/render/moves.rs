@@ -372,7 +372,12 @@ impl Ctx {
         // "Return target card from an opponent's graveyard to their hand."
         let to = if self.opponents_graveyard_target(objects) {
             "their hand".to_owned()
-        } else if self.is_plural(objects) && self.all_you_control(objects) {
+        } else if self.is_plural(objects)
+            && self.all_you_control(objects)
+            // "Return any number of target ... permanents you control to their owners'
+            // hands": only a fixed or bounded choice is said with "their owner's hand".
+            && !self.any_number_of_targets(objects)
+        {
             "their owner's hand".to_owned()
         } else if self.opponents_graveyard_targets(objects) {
             "their hand".to_owned()

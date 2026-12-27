@@ -78,10 +78,10 @@ impl Ctx {
             }
             Objects::This if self.this_possessive_is_its() => "its".to_owned(),
             Objects::Target(n)
-                if let Some((target, name)) = &self.named_condition_target
+                if let Some((target, possessive)) = &self.named_condition_target
                     && n == *target =>
             {
-                format!("{name}'s")
+                possessive.clone()
             }
             Objects::Target(n) => match self.target(n) {
                 Some(phrase) => format!("{phrase}'s"),

@@ -100,6 +100,7 @@ pub struct Wording {
     duration_first: bool,
     short_name: bool,
     if_you_pay: bool,
+    if_destroyed: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -124,6 +125,7 @@ impl Wording {
             duration_first: false,
             short_name: false,
             if_you_pay: false,
+            if_destroyed: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -155,6 +157,21 @@ impl Wording {
     /// Whether the text asks "if you pay" ([`Wording::says_if_you_pay`]).
     pub const fn asks_if_you_pay(&self) -> bool {
         self.if_you_pay
+    }
+
+    /// The text asks "if a creature is destroyed this way" after destroying its target, where
+    /// it usually asks "if you do".
+    #[must_use]
+    pub const fn says_if_destroyed(self) -> Wording {
+        Wording {
+            if_destroyed: true,
+            ..self
+        }
+    }
+
+    /// Whether the text asks "if ... is destroyed this way" ([`Wording::says_if_destroyed`]).
+    pub const fn asks_if_destroyed(&self) -> bool {
+        self.if_destroyed
     }
 
     /// The text names "you" where the controller carries out an instruction, as "you draw a

@@ -97,6 +97,38 @@ impl Ctx {
         Some((target, format!("that {}", noun.singular(Kind::Permanent))))
     }
 
+    /// "If a creature is destroyed this way": whether the destroy instruction just before,
+    /// optional or not, destroyed the one permanent it targeted. Returns that target, which
+    /// what follows calls "it", and the words of the condition.
+    pub(in crate::render) fn was_destroyed(
+        &self,
+        condition: Condition,
+        previous: Option<&Effect>,
+    ) -> Option<(SpecIx, String)> {
+        let asks = self.wording.is_some_and(|wording| wording.asks_if_destroyed());
+        if condition != Condition::Did || !asks {
+            return None;
+        }
+        let previous = previous?;
+        let previous = if let Effect::May { effect, .. } = previous {
+            *effect
+        } else {
+            previous
+        };
+        let Effect::Destroy {
+            objects: Objects::Target(target),
+            ..
+        } = *previous
+        else {
+            return None;
+        };
+        if self.targets.get(target.index())?.several() {
+            return None;
+        }
+        let destroyed = self.destroyed_target.as_deref()?;
+        Some((target, format!("{destroyed} is destroyed this way")))
+    }
+
     /// A condition about the controller of the permanent just put onto the battlefield.
     pub(in crate::render) fn condition_after(
         &mut self,

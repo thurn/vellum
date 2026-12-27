@@ -38,6 +38,7 @@ mod playable;
 mod playable_forms;
 mod props;
 mod render;
+mod returned_elsewhere;
 mod slot_order;
 
 mod store;

@@ -10847,5 +10847,23 @@
       "at the time the original event would have happened; the rest of the ",
       "effect takes place immediately afterward.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Paradoxical Outcome",
+    "scenario": "Paradoxical Outcome draws nothing for a stolen permanent",
+    "reason": [
+      "XMage draws for every chosen target, though a permanent its controller ",
+      "does not own goes to its owner's hand"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/ParadoxicalOutcome.java",
+      "#ParadoxicalOutcomeEffect.apply"
+    ],
+    "cr": [
+      "CR 400.3 (https://yawgatog.com/resources/magic-rules/#R4003): \"If an ",
+      "object would go to any library, graveyard, or hand other than its ",
+      "owner's, it goes to its owner's corresponding zone.\""
+    ]
   }
 ]
