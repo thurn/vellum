@@ -15,12 +15,14 @@ use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
 mod colors;
+mod destroyed;
 mod graveyard;
 mod kinds;
 mod own;
 mod piles;
 
 use crate::actions::reveal::reveal;
+use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous;
@@ -122,6 +124,10 @@ pub(super) fn instruction<L: Layout>(
             graveyard::keep_and_exile_rest(run, players, keep)
         }
         ChoiceEffect::ExileOneOfOwn { player, zones } => own::exile_one(run, player, zones),
+        ChoiceEffect::RevealForDestroyed { matching } => destroyed::reveal_for_each(run, matching),
+        ChoiceEffect::SacrificeByFilters { players, filters } => {
+            sacrifice::by_filters(run, players, filters)
+        }
     }
 }
 

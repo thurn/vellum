@@ -82,6 +82,38 @@ impl Ctx {
         format!("{verb} {}", list(&what, "or"))
     }
 
+    /// "For each permanent destroyed this way, its controller reveals cards ..."
+    /// ([`ChoiceEffect::RevealForDestroyed`]).
+    fn reveals_for_destroyed(&mut self, matching: Filter) -> String {
+        let kind = Kind::Card(None);
+        let card = with_article(&self.noun(matching, kind).singular(kind));
+        format!(
+            "for each permanent destroyed this way, its controller reveals cards from the top of \
+             their library until {card} is revealed and exiles that card. Those players put the \
+             exiled cards onto the battlefield, then shuffle"
+        )
+    }
+
+    /// "Each opponent sacrifices an artifact creature and a nonartifact creature of their
+    /// choice" ([`ChoiceEffect::SacrificeByFilters`]).
+    fn sacrifices_by_filters(&mut self, players: Players, filters: &[Filter]) -> String {
+        self.sacrificers = Some(players);
+        let verb = ("sacrifice", "sacrifices");
+        self.clause(players, verb, |c| {
+            let kind = Kind::Permanent;
+            let each: Vec<String> = filters
+                .iter()
+                .map(|&filter| c.noun(filter, kind).indefinite(kind))
+                .collect();
+            let whose = if players == Players::You {
+                "your"
+            } else {
+                "their"
+            };
+            format!("{} of {whose} choice", list(&each, "and"))
+        })
+    }
+
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
     /// nonbasic land that player controls", or "create your choice of a Blood token, a Clue token,
     /// or a Food token".
@@ -181,6 +213,10 @@ impl Ctx {
             } => self.flip_pair(both_heads, both_tails),
             &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => self.keeps(players, keep),
             &ChoiceEffect::ExileOneOfOwn { player, zones } => self.exiles_own(player, zones),
+            &ChoiceEffect::RevealForDestroyed { matching } => self.reveals_for_destroyed(matching),
+            &ChoiceEffect::SacrificeByFilters { players, filters } => {
+                self.sacrifices_by_filters(players, filters)
+            }
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

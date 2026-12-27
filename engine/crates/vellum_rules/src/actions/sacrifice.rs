@@ -303,6 +303,91 @@ pub(crate) fn chosen_instruction<L: Layout>(
     Ok(carry_out(run, permanents)?)
 }
 
+/// [`ChoiceEffect::SacrificeByFilters`](vellum_card::ChoiceEffect::SacrificeByFilters): each
+/// player, in turn order, chooses one permanent they control for each filter, no permanent for
+/// two, as many filters as can be met (see CR 701.21a). All are then sacrificed at once. The
+/// outcome is the permanents that left the battlefield.
+///
+/// Out of line: a game without a card that says this never comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn by_filters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    filters: &'static [Filter],
+) -> Result<Outcome<L>, Stop> {
+    let mut chosen = Bitboard::EMPTY;
+    let mut unable = PlayerSet::NOBODY;
+    for player in run.in_turn_order(players) {
+        let mut sets: Vec<Bitboard<L::Slot>> = filters
+            .iter()
+            .map(|&filter| candidates(run, player, filter, false))
+            .collect();
+        if sets.iter().all(|set| set.is_empty()) {
+            unable.insert(player);
+            continue;
+        }
+        for (i, &filter) in filters.iter().enumerate() {
+            let state = run.state();
+            let most = most_met(state, &sets[i..], None);
+            let rest = &sets[i + 1..];
+            // Those this filter can take and still leave as many of the others met.
+            let offered = sets[i].filter(|slot| most_met(state, rest, Some(slot)) + 1 == most);
+            let Some(first) = offered.sorted(|slot| slot).into_iter().next() else {
+                continue;
+            };
+            let slot = if state.count_objects(offered) == 1 {
+                first
+            } else {
+                let (game, resolution) = run.resolving();
+                let prompt = Prompt::new(Purpose::Sacrifice).most(1);
+                resolution.described_by(filter, |resolution| {
+                    choices::pick(game, resolution, player, offered, prompt)
+                })?
+            };
+            let (game, _) = run.resolving();
+            // One token of a stack is one permanent, and the others remain eligible.
+            let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+            if picked == slot {
+                for set in &mut sets {
+                    set.remove(slot);
+                }
+            }
+            chosen.insert(picked);
+        }
+    }
+    run.keep_unable(unable);
+    let permanents = run.state().permanents_in(chosen);
+    if permanents.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    Ok(carry_out(run, permanents)?)
+}
+
+/// How many of `sets` can be met at once with no permanent meeting two, once one permanent of
+/// `taken` is used: the least, over every group of the sets, of the sets outside the group and
+/// the permanents in it (Hall's theorem). Each token of a stack counts.
+#[cold]
+fn most_met<L: Layout>(
+    state: &crate::state::State<L>,
+    sets: &[Bitboard<L::Slot>],
+    taken: Option<L::Slot>,
+) -> u64 {
+    let n = sets.len() as u64;
+    (0..1_u32 << sets.len()).fold(n, |least, group| {
+        let mut union = Bitboard::EMPTY;
+        let mut inside = 0;
+        for (i, &set) in sets.iter().enumerate() {
+            if group & (1 << i) != 0 {
+                union |= set;
+                inside += 1;
+            }
+        }
+        let used = u64::from(taken.is_some_and(|slot| union.contains(slot)));
+        least.min((n - inside).saturating_add(state.count_objects(union) - used))
+    })
+}
+
 /// Selects the largest payable number of distinct types before moving any permanents.
 /// A permanent may satisfy any one of its types (see [CR 205.2b]): "Some objects have more
 /// than one card type (for example, an artifact creature)."

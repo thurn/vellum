@@ -96,6 +96,36 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        ChoiceEffect::RevealForDestroyed { matching } => {
+            let build = |matching| Effect::Choice(ChoiceEffect::RevealForDestroyed { matching });
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(matching, Scope::Card, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
+        // By other players, and with each filter changed in turn.
+        ChoiceEffect::SacrificeByFilters { players, filters } => {
+            let build = |players, filters| {
+                Effect::Choice(ChoiceEffect::SacrificeByFilters { players, filters })
+            };
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, filters));
+            for (i, &filter) in filters.iter().enumerate() {
+                let with = |changed| {
+                    let mut filters = filters.to_vec();
+                    filters[i] = changed;
+                    build(players, leak_slice(filters))
+                };
+                let valid = |changed: Filter| accepted(with(changed));
+                for (name, changed) in filters_matching(filter, Scope::Battlefield, &valid) {
+                    add(Kind::SearchFilter, name, with(changed));
+                }
+            }
+        }
         ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
             let build =
                 |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among });

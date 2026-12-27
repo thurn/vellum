@@ -114,7 +114,10 @@ pub(crate) fn into_instruction<L: Layout>(
 }
 
 #[inline]
-fn shuffle_for_players<L: Layout>(run: &mut Run<'_, '_, L>, who: PlayerSet) -> Result<u32, Full> {
+pub(crate) fn shuffle_for_players<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    who: PlayerSet,
+) -> Result<u32, Full> {
     let libraries = run.state().zone_owners(Zone::Library).count();
     let libraries = usize::try_from(libraries).unwrap_or(usize::MAX);
     let mut shuffled = 0;

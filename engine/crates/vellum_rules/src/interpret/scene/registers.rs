@@ -73,6 +73,10 @@ pub(crate) struct Registers<L: Layout> {
     /// How many permanents the destroy instructions of this resolution destroyed, each token of a
     /// stack counted ([`vellum_card::Amount::DestroyedThisWay`]). Zero unless `ReadsDestroyed`.
     pub(crate) destroyed_count: i64,
+    /// For each permanent the destroy instructions of this resolution destroyed, the player who
+    /// controlled it as it left and how many it stood for, read by
+    /// [`vellum_card::ChoiceEffect::RevealForDestroyed`]. Empty unless `ReadsDestroyed`.
+    pub(crate) destroyed_by: Vec<(vellum_card::Seat, u64)>,
     /// The permanents whose abilities the last counter instruction countered
     /// ([`vellum_card::Objects::CounteredSources`]).
     pub(crate) countered_sources: Bitboard<L::Slot>,
@@ -144,6 +148,7 @@ impl<L: Layout> Default for Registers<L> {
             destroyed: Bitboard::EMPTY,
             destroyed_refs: Vec::new(),
             destroyed_count: 0,
+            destroyed_by: Vec::new(),
             countered_sources: Bitboard::EMPTY,
             tapped: Vec::new(),
             milled: Vec::new(),
@@ -178,6 +183,9 @@ impl<L: Layout> Registers<L> {
         });
         for &(object, tokens) in refs {
             if !s.is_current(object) {
+                if let Some(row) = s.last_known(object) {
+                    self.destroyed_by.push((row.derived.controller, tokens));
+                }
                 self.destroyed_refs.push(object);
                 let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
                 self.destroyed_count = self.destroyed_count.saturating_add(tokens);

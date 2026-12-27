@@ -39,6 +39,13 @@ was not found and fixed in the same session. Newest first.
   `Copiable::mana_cost`, which combines them. Guard:
   `a_discarded_split_cards_mana_value_is_that_of_both_halves` in
   `vellum_rules_tests/tests/all/paid.rs`.
+- "Each opponent sacrifices an artifact creature and a nonartifact creature",
+  while it was being written, listed only the first of its two filters among the
+  instruction's operands, so a later card whose second filter needed a
+  capability, such as matching names, would not have had it turned on. It now
+  lists both, and the card check allows exactly two filters. Guard: the existing
+  debug check that panics when a question reads a filter `Effect::operands`
+  leaves out, which the card's own scenarios reach.
 
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred

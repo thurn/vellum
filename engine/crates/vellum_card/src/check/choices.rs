@@ -48,7 +48,16 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
-        | ChoiceEffect::FlipPair { .. } => Ok(()),
+        | ChoiceEffect::FlipPair { .. }
+        | ChoiceEffect::RevealForDestroyed { .. } => Ok(()),
+        // One filter is `Effect::SacrificeChosen`, and the walk reads two.
+        ChoiceEffect::SacrificeByFilters { filters, .. } => {
+            if filters.len() == 2 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
             if *keep > 0 {

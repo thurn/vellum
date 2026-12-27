@@ -557,6 +557,19 @@ impl Effect {
                 | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
                 | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => Operands::of_players(players).filter(Some(among)),
+            // What was destroyed is read as the cards put into a graveyard this way are, which
+            // makes the engine keep it.
+            Effect::Choice(ChoiceEffect::RevealForDestroyed { matching }) =>
+                Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching)),
+            Effect::Choice(ChoiceEffect::SacrificeByFilters {
+                players, filters, ..
+            }) => match filters {
+                [first, second, ..] => Operands {
+                    also: Some(second),
+                    ..Operands::of_players(players).filter(Some(first))
+                },
+                _ => Operands::of_players(players).filter(filters.first()),
+            },
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }
                 | ChoiceEffect::ExileOneOfOwn {

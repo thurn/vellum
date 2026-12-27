@@ -102,6 +102,7 @@ mod delved_keywords;
 pub mod departed_values;
 pub mod designations;
 mod destroyed_power;
+mod destroyed_reveals;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
@@ -526,6 +527,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     your_cards_exiled::BY_CARD,
     delved_keywords::BY_CARD,
     exiled_by_type::BY_CARD,
+    destroyed_reveals::BY_CARD,
     processing::BY_CARD,
     expend::BY_CARD,
     exploring::BY_CARD,

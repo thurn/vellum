@@ -273,4 +273,27 @@ pub enum ChoiceEffect {
         to: Objects,
         kind: CounterKind,
     },
+    /// "For each permanent destroyed this way, its controller reveals cards from the top of their
+    /// library until [a `matching` card] is revealed and exiles that card. Those players put the
+    /// exiled cards onto the battlefield, then shuffle." It follows the instruction that destroys
+    /// and consumes what was destroyed, tokens included: each destroyed permanent contributes one
+    /// reveal sequence from the top of the library of the player who controlled it as it left.
+    /// An indestructible permanent or an illegal target contributes nothing. In turn order
+    /// ([CR 101.4]), each player exiles one distinct matching card for each of their permanents,
+    /// continuing past the cards already revealed. All of them enter at once, and then each player who revealed shuffles. Indomitable Creativity.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    RevealForDestroyed { matching: Filter },
+    /// "Each opponent sacrifices an artifact creature and a nonartifact creature of their
+    /// choice": each of `players`, in turn order ([CR 101.4]), chooses one distinct permanent
+    /// they control for each of `filters` that one is left for, and then every chosen permanent
+    /// is sacrificed in one event ([CR 701.21a]). A player with nothing for one filter still
+    /// sacrifices for the others. Perilous Predicament.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    SacrificeByFilters {
+        players: Players,
+        filters: &'static [Filter],
+    },
 }
