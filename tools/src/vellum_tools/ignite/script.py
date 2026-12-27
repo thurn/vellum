@@ -34,7 +34,7 @@ The families:
 
 - `script-fixtures`: each fixture's recording, from its human's seat. The listing names the
   card files of a fixed deck when it can account for their catalog dependencies. Other fixtures
-  read the full registry. Both run through the same `script-check` command as the moments.
+  read the full registry. Each check keys and plays its own fixture definition.
 """
 
 from __future__ import annotations
@@ -46,6 +46,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
@@ -435,22 +436,45 @@ def fixed_fixture_cards(
     return fixed
 
 
+def unique_fields(fields: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(fields)
+    if len(result) != len(fields):
+        raise ValueError("duplicate field in fixture definitions")
+    return result
+
+
+def fixture_definitions(root: Path) -> list[dict[str, Any]]:
+    # Check duplicate JSON fields before re-encoding rows for the Rust decoder.
+    return json.loads(
+        (root / FIXTURES).read_text(encoding="utf-8"), object_pairs_hook=unique_fields
+    )["fixtures"]
+
+
+def fixture_check_name(fixture: dict[str, Any]) -> str:
+    # A game is seen from the seat its `until` stop names, seat 0 by default.
+    seat = re.search(r"seat (\d+)", fixture.get("until") or "")
+    view = SEATS[1] if seat and seat[1] != "0" else SEATS[0]
+    return f"{FIXTURE_FAMILY}:fixtures/{fixture['name']}/{view}"
+
+
 def fixture_checks(root: Path) -> list[dict[str, Any]]:
     """List each recording from its human's seat, without building the CLI."""
-    fixtures = json.loads((root / FIXTURES).read_text())["fixtures"]
+    fixtures = fixture_definitions(root)
     fixed = fixed_fixture_cards(root, fixtures)
+    counts = Counter(fixture["name"] for fixture in fixtures)
     out: list[dict[str, Any]] = []
     for fixture in fixtures:
-        # A game is seen from the seat its `until` stop names, seat 0 by default.
-        seat = re.search(r"seat (\d+)", fixture.get("until") or "")
-        view = SEATS[1] if seat and seat[1] != "0" else SEATS[0]
         name = fixture["name"]
-        check = {"check": f"{FIXTURE_FAMILY}:fixtures/{name}/{view}"}
-        if name in fixed:
+        check: dict[str, Any] = {"check": fixture_check_name(fixture)}
+        if counts[name] == 1:
             check["digest"] = hashlib.sha256(
                 json.dumps(fixture, sort_keys=True).encode()
             ).hexdigest()
-        out.append({**check, "inputs": [FIXTURES, *fixed.get(name, [CARDS])]})
+            check["inputs"] = fixed.get(name, [CARDS])
+        else:
+            # The CLI can record multiple definitions with the same name and seat.
+            check["inputs"] = [FIXTURES, CARDS]
+        out.append(check)
     return out
 
 
@@ -524,11 +548,22 @@ def run_script(
         return
     with tempfile.TemporaryDirectory() as scratch:
         scratch_results = Path(scratch) / "results.jsonl"
+        definitions = root / FIXTURES
+        if family == FIXTURE_FAMILY:
+            # A fixture's replay reads only the definition that its check keys.
+            selected = set(names)
+            fixtures = [
+                fixture
+                for fixture in fixture_definitions(root)
+                if fixture_check_name(fixture) in selected
+            ]
+            definitions = Path(scratch) / "fixtures.json"
+            definitions.write_text(json.dumps({"fixtures": fixtures}), encoding="utf-8")
         done = subprocess.run(
             [
                 str(binary(root)),
                 "script-check",
-                str(root / FIXTURES),
+                str(definitions),
                 *[n.removeprefix(f"{family}:") for n in names],
             ],
             cwd=root / "engine",

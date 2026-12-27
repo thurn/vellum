@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Editing one fixture keeps cached script results for the other fixture definitions, so rechecks that only need those results skip the engine CLI build.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "`ignite run -- just count-gate` defaults to a two-hour limit in the batch class, so a slow count no longer costs a worker its session and a repeated run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

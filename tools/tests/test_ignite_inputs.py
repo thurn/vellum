@@ -283,6 +283,19 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     assert not any(p.fullmatch("tools/worker/intake/src/index.ts") for p in paths)
 
 
+def test_fixture_definitions_key_discovery_and_individual_replays() -> None:
+    checks = REPO / "ignite/checks"
+    family = tomllib.loads((checks / "script.toml").read_text())["family"]
+    fixture = family["script-fixtures"]
+    product = tomllib.loads((checks / "rust.toml").read_text())["product"]["engine-cli"]
+    path = "data/client/fixtures.json"
+    assert fixture["list_needs"] == ["python-env"] and "engine-cli" in fixture["needs"]
+    assert path in fixture["digest_inputs"]
+    assert not any(
+        pattern(rule).fullmatch(path) for rule in fixture["inputs"] + product["inputs"]
+    )
+
+
 def test_scenario_names_are_checked_on_linux_without_a_native_client() -> None:
     config = tomllib.loads((REPO / "ignite.toml").read_text())
     families = tomllib.loads((REPO / "ignite/checks/client.toml").read_text())["family"]

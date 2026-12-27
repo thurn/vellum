@@ -159,12 +159,11 @@ needs = ["engine-cli", "python-env"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.script list script-fixtures"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.script run script-fixtures {checks}"
-# A fixed deck's listing puts its exact card paths back into the check key. Shared rules,
-# registry configuration and runtime data still come from the full product. An open fixture
-# prints no digest and continues to inherit the full product's inputs.
-digest_inputs = ["engine/cards/*/*/*.rs"]
+# The fixture's digest covers its definition. Its own inputs name the exact card paths for a
+# fixed deck or the whole card registry for an open fixture. Shared engine inputs still come
+# from the product. A change to any fixture definition relists the family.
+digest_inputs = ["data/client/fixtures.json", "engine/cards/*/*/*.rs"]
 inputs = [
-  "data/client/fixtures.json",
   "docs/sample-decks",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/ignite/script.py",
