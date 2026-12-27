@@ -16,9 +16,9 @@ if TYPE_CHECKING:
 
 def pays_with(exporter: Exporter, card: str | None, action: str, measure: str) -> bool:
     """Whether an activated ability of `card` has a cost part that does `action` to as many
-    objects as `measure` says."""
+    objects as `measure` says. Craft's materials are no such part (`xmage_craft`)."""
     return card is not None and any(
-        part["action"] == action and part.get(measure)
+        part["action"] == action and part.get("of") != "Materials" and part.get(measure)
         for ability in exporter.cards.abilities(card)
         for part in cast(
             list[Json], cast(Json, ability.get("cost") or {}).get("parts", [])
@@ -51,8 +51,9 @@ def picked_from(exporter: Exporter, step: int) -> int:
 
 
 def exile(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
-    """Queues one of Vellum's picks of artifacts with total mana value X, or nothing for the Done
-    that ends them. Vellum ends them itself where no other artifact could be added, so each pick
+    """Queues one of Vellum's picks of artifacts with total mana value X or of one or more cards
+    in a graveyard, or nothing for the Done that ends them. Vellum ends them itself where no other
+    object could be added, so each pick
     is followed by an end that XMage may not ask for, in place of the one after the pick before.
     """
     if card is None:
@@ -79,7 +80,9 @@ def answered(
     X can only be 0, as XMage does where the graveyard has no such card. So is the X of "remove X
     +1/+1 counters from among creatures you control", where no creature has a counter. XMage asks for no X of
     "exile one or more other artifacts you control with total mana value X": its cost takes
-    artifacts until it is told to stop, and checks that they come to the target's mana value.
+    artifacts until it is told to stop, and checks that they come to the target's mana value. It
+    asks for no X of "exile one or more creature cards from your graveyard" either, a target of
+    the cost that takes cards until it is told to stop.
     """
     pick = cast(Json, action["pick"])
     if (
@@ -98,6 +101,9 @@ def answered(
         if purpose == "exile-cost":
             exile(exporter, who, p, cast("str | None", pick.get("card")))
             return True
+    if purpose == "exile-cost" and pays_with(exporter, source, "Exile", "at_least"):
+        exile(exporter, who, p, cast("str | None", pick.get("card")))
+        return True
     if purpose != "sacrifice" or not pays_with(
         exporter, source, "Sacrifice", "at_least"
     ):

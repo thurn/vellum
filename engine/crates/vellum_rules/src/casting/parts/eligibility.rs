@@ -335,6 +335,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_)
             | Measure::ExactlyX
             | Measure::CardTypes(_)
+            | Measure::AtLeast(_)
             | Measure::TotalManaValue(_)
             | Measure::TotalManaValueX,
         ) => Purpose::ExileCost,

@@ -2181,5 +2181,28 @@
       "graveyard, and abilities that trigger when an object that all players ",
       "can see is put into a hand or library.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Corpseweft",
+    "scenario": [
+      "with no creature card in its player's graveyard the cost can't be paid"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "Forge's CostExile.canPay works out how many cards the cost exiles ",
+      "while X is not announced yet, which gives 0, so it lists the ability ",
+      "as playable to a player with no creature card in the graveyard. The ",
+      "least X the ability allows is 1, which that player can't exile, so the ",
+      "activation can't be completed."
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
   }
 ]

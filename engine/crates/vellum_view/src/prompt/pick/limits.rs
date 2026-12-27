@@ -27,8 +27,8 @@ pub(super) fn ends<L: Layout>(
     (at_least, ended || at_least.is_some())
 }
 
-/// The least that "sacrifice one or more artifacts" or craft's "exile one or more Dinosaurs"
-/// takes, where the prompt pays such a part of a cost ([`Measure::AtLeast`]).
+/// The least that "sacrifice one or more artifacts", "exile one or more creature cards from your
+/// graveyard" or craft's "exile one or more Dinosaurs" takes, where the prompt pays such a part of a cost ([`Measure::AtLeast`]).
 fn takes_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u16> {
     if !matches!(purpose, Purpose::Sacrifice | Purpose::ExileCost) {
         return None;

@@ -43,8 +43,9 @@ pub enum Measure {
     /// types among them." A card of two types counts for both
     /// (see [CR 205.2b](https://yawgatog.com/resources/magic-rules/#R2052b)).
     CardTypes(u8),
-    /// This many or more, as Altar of the Wretched's craft materials "one or more creatures"
-    /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
+    /// This many or more, as Altar of the Wretched's craft materials "one or more creatures",
+    /// Radiant Lotus's "Sacrifice one or more artifacts" and Corpseweft's "Exile one or more
+    /// creature cards from your graveyard". An effect of an activated ability
     /// reads how many its player took as the count of [`Objects::Paid`]. As "any number", none
     /// included, it is 0 ([`CostPart::sacrifice_any_number`],
     /// [`CostPart::sacrifice_any_number_of_others`]).
@@ -151,6 +152,23 @@ impl CostPart {
                 filter,
                 other: true,
                 measure: Measure::AtLeast(0),
+            },
+        )
+    }
+
+    /// "Exile N or more [filter]s from your graveyard", as many as the player likes, exiled
+    /// together: Corpseweft's "Exile one or more creature cards from your graveyard". The effect
+    /// counts them as [`crate::Amount::Count`] of [`Objects::Paid`]. Only an activated ability's
+    /// cost has it.
+    pub const fn exile_at_least_from_graveyard(filter: Filter, n: u8) -> CostPart {
+        assert!(n > 0, "a cost of one or more takes at least one");
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::AtLeast(n),
             },
         )
     }

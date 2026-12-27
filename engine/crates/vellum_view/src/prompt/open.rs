@@ -144,8 +144,9 @@ pub fn prompt_view<L: Layout>(
         }),
         ..words
     };
-    if materials {
-        materials::word(&mut view, obs, d, what);
+    let any_number = materials::any_number_of_cards(obs.shown(), t, d);
+    if materials || any_number.is_some() {
+        materials::word(&mut view, obs, d, any_number.as_deref().or(what));
     }
     if let vellum_engine::Candidates::NumberRange(max) = d.candidates {
         view.body = ShapeBody::Number {

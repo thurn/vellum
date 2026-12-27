@@ -239,6 +239,9 @@ impl Ctx {
     pub(in crate::render) fn tallied(&mut self, objects: Objects) -> String {
         if let Some(cards) = self.types_or_adventures(objects) {
             cards
+        } else if objects == Objects::Paid(crate::CostAction::Exile) {
+            // What the ability's own cost took is counted only where it takes "one or more".
+            "cards exiled this way".to_owned()
         } else if let Objects::All {
             zone: Zone::Battlefield,
             filter,

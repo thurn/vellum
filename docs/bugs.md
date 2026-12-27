@@ -68,6 +68,14 @@ was not found and fixed in the same session. Newest first.
   already illegal, though CR 115.7d lets an illegal target stay unchanged. Only
   a target that is still there now holds the first one back. Guard: the
   Lithoform Engine scenario in `library/target_and_creatures.rs`.
+- A player who paid "exile one or more creature cards from your graveyard" with
+  cards that were all alike, such as three Grizzly Bears, was not asked for the
+  first one. The engine offers one of several interchangeable cards, saw a
+  decision with one answer and took it, so the prompt opened with one card
+  already spent, and submitting none exiled one. "Sacrifice one or more" and
+  craft had the same fault. A human is now asked whenever several such objects
+  are left (`any_number_alike`). Guard: the session test
+  `cards_just_alike_are_each_a_pick_of_their_own`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
   that effect after the player left the game. It changed nothing anyone could
@@ -10212,6 +10220,7 @@ was not found and fixed in the same session. Newest first.
   chosen. draw. color is chosen. checks the draw. checks the draw.
   chosen. checks the draw. color is chosen. chosen. draw. color is chosen.
   checks the draw. checks the draw.
+  draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

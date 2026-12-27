@@ -169,7 +169,8 @@ pub(super) fn pay_with_object<L: Layout>(
 }
 
 /// Applies an answer to a part paid with one or more objects, as many as its player likes, as
-/// "sacrifice one or more artifacts" and craft's "one or more Dinosaurs" are
+/// "sacrifice one or more artifacts", "exile one or more creature cards from your graveyard" and
+/// craft's "one or more Dinosaurs" are
 /// ([`Measure::AtLeast`]): `picked` joins those chosen, and with no pick, or nothing left to
 /// pick, all of them pay the part at once ([CR 601.2h]): "The player pays the total cost." An
 /// effect that counts them reads the number as the X of the ability's entry, which has no other
@@ -188,6 +189,7 @@ fn pay_at_least<L: Layout>(
 ) -> Result<(), Full> {
     let what = part_being_paid(t, top(s), &c);
     let mut paying = step(&c);
+    let part = part_at(t, top(s), paying.part);
     if let Some(slot) = picked {
         // A graveyard card, which craft's materials may be, is one object already.
         let slot = if s.object(slot).on_battlefield() {
@@ -195,7 +197,12 @@ fn pay_at_least<L: Layout>(
         } else {
             slot
         };
-        paying.chosen.insert(slot);
+        // Materials come from the battlefield too, so they are taken in no order.
+        if what.1.zone == Zone::Graveyard && !materials::is_materials(part) {
+            remember_cost_pick(s.graveyard(c.player), &mut paying, slot);
+        } else {
+            paying.chosen.insert(slot);
+        }
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
         if paying.left > 0 || !choices(s, t, top(s), &c)?.is_empty() {
@@ -203,7 +210,6 @@ fn pay_at_least<L: Layout>(
             return Ok(());
         }
     }
-    let part = part_at(t, top(s), paying.part);
     if materials::is_materials(part) {
         let source = top(s).object().expect("a craft ability's source");
         materials::pay(s, t, sink, c.player, source, paying.chosen)?;

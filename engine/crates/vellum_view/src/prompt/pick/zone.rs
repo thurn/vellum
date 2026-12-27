@@ -10,6 +10,7 @@ use std::collections::VecDeque;
 use vellum_engine::sorting;
 
 use vellum_engine::card::{Measure, Place, Purpose};
+use vellum_engine::filter::Evaluate as _;
 use vellum_engine::state::Pending;
 use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
@@ -17,7 +18,7 @@ use vellum_messages::Msg;
 use super::{Objects, Opens, Tabs, card, evidence::Evidence, object};
 use crate::prompt::held::{Table, offered};
 use crate::prompt::{Lies, ObjectId, PartName};
-use crate::protocol::{Candidate, DecisionView, ObjectView, Side, ZoneName};
+use crate::protocol::{DecisionView, ObjectView, Side, ZoneName};
 use crate::script::Subject;
 
 /// Lay out targets in piles, where the table shows only the top card or no cards.
@@ -77,7 +78,7 @@ impl Objects {
         );
         let (opens, takes) =
             zone_picks(table, prompt, &cards, &offered, exile_cost && in_graveyard)?;
-        let ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
+        let (at_least, ends) = super::limits::ends(table, purpose, decision);
         let all = u16::try_from(takes.len()).unwrap_or(u16::MAX);
         // A cost that asks for card types among the cards takes any number of them.
         let types_need = types_asked(table).filter(|_| exile_cost && in_graveyard);
@@ -138,10 +139,10 @@ impl Objects {
             tabs,
             type_picks,
             types_need,
-            least: if ends || opens == Opens::Whether {
-                0
-            } else {
-                most
+            least: match at_least {
+                Some(least) => least.min(most),
+                None if ends || opens == Opens::Whether => 0,
+                None => most,
             },
             most,
             picked: opens_picked(purpose, lone, &takes),
@@ -193,8 +194,8 @@ fn zone_picks<L: Layout>(
             Opens::Instead(cards.iter().copied().filter(about).map(card).collect()),
             cards.to_vec(),
         ),
-        // A cost takes any of a graveyard's cards, whichever the engine offers first.
-        PartName::Pick if graveyard_cost => (Opens::Picks, cards.to_vec()),
+        // A cost takes any of a graveyard's cards it accepts, whichever the engine offers first.
+        PartName::Pick if graveyard_cost => (Opens::Picks, accepted(table, cards)),
         PartName::Pick => (Opens::Picks, table.takes(cards, offered)),
         _ => return None,
     };
@@ -205,6 +206,23 @@ fn zone_picks<L: Layout>(
         _ => takes,
     };
     Some((opens, takes))
+}
+
+/// Those of `cards`, a graveyard's, that the cost being paid accepts: the creature cards for
+/// "Exile one or more creature cards from your graveyard".
+fn accepted<L: Layout>(table: &Table<'_, L>, cards: &[ObjectId]) -> Vec<ObjectId> {
+    let (Some((_, chosen, words)), Some(d)) = (
+        vellum_engine::chosen_cost_being_paid(table.shown, table.t),
+        table.d,
+    ) else {
+        return cards.to_vec();
+    };
+    let accepts = |slot: &ObjectId| {
+        L::Slot::from_num(slot.0).is_some_and(|slot| {
+            (chosen.filter).matches(table.shown, table.t, slot, d.player, &words)
+        })
+    };
+    cards.iter().copied().filter(accepts).collect()
 }
 
 /// The cards shown in the chooser. The player's own hand stays on the table.

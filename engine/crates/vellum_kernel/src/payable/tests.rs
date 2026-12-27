@@ -628,6 +628,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Loyalty(1),
         CostPart::exile_x_from_graveyard(Filter::Any),
         CostPart::sacrifice_at_least(CREATURE, 1),
+        CostPart::exile_at_least_from_graveyard(CREATURE, 1),
     ] {
         assert!(activation(&part) && !spell(&part));
     }
@@ -709,6 +710,7 @@ fn an_ability_asks_what_kind_of_card_one_discard_took() {
 }
 
 const SACRIFICED: Objects = Objects::Paid(CostAction::Sacrifice);
+static EXILE_ONE_OR_MORE: &[CostPart] = &[CostPart::exile_at_least_from_graveyard(CREATURE, 1)];
 const ONE_OR_MORE: Cost = Cost::of_parts(&[CostPart::sacrifice_at_least(CREATURE, 1)]);
 
 const fn gains(amount: Amount) -> Effect {
@@ -718,21 +720,27 @@ const fn gains(amount: Amount) -> Effect {
     }
 }
 
-/// Of a cost that sacrifices any number of permanents, only how many is kept, and it is kept as
+/// Of a cost that sacrifices or exiles any number of objects, only how many is kept, and it is kept as
 /// the ability's X, so the cost has none of its own.
 #[test]
 fn an_ability_reads_how_many_a_cost_of_any_number_took_and_nothing_else() {
     const COUNT: Amount = Amount::Count(&SACRIFICED);
     const POWER: Amount = Amount::Power(SACRIFICED);
+    const EXILED: Amount = Amount::Count(&Objects::Paid(CostAction::Exile));
     static COUNTS: Effect = gains(COUNT);
     static POWERS: Effect = gains(POWER);
     static BOTH: Effect = gains(Amount::Sum(&COUNT, &POWER));
+    static EXILES: Effect = gains(EXILED);
     let of = |cost, effect| ability(&activated(cost).effect(effect));
     assert_eq!(of(ONE_OR_MORE, &COUNTS), Ok(()));
     assert_eq!(of(ONE_OR_MORE, &POWERS), Err(Unpayable::Named));
     assert_eq!(of(ONE_OR_MORE, &BOTH), Err(Unpayable::Named));
     let with_x = Cost::of(vellum_card::mana("{X}"), ONE_OR_MORE.parts());
     assert_eq!(of(with_x, &COUNTS), Err(Unpayable::Named));
+    // Cards exiled from a graveyard are counted the same way, by the action that took them.
+    let graveyard = Cost::of_parts(EXILE_ONE_OR_MORE);
+    assert_eq!(of(graveyard, &EXILES), Ok(()));
+    assert_eq!(of(graveyard, &COUNTS), Err(Unpayable::Named));
     // One sacrificed creature is kept itself, and nothing counts it.
     let one = Cost::of_parts(&[SACRIFICE_A_CREATURE]);
     assert_eq!(of(one, &POWERS), Ok(()));
