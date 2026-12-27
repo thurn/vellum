@@ -12704,5 +12704,48 @@
       "1",
       "more"
     ]
+  },
+  "Academy Researchers": {
+    "reason": "wording",
+    "note": "The renderer says you may choose an Aura card in your hand and return it under its owner's control attached to this creature. A card in your hand is yours, so this is putting it onto the battlefield under your control.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Luminesce": {
+    "reason": "wording",
+    "note": "\"Damage that black sources and red sources would deal\" and \"damage that would be dealt by black or red sources\" are the same damage.",
+    "missing": [
+      "deal"
+    ],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal -> "
+  },
+  "Scalpelexis": {
+    "reason": "wording",
+    "note": "The renderer says to exile the top four cards of that player's library, the same cards that player would exile, and repeats while two or more of them share a name.",
+    "missing": [],
+    "extra": [
+      "1",
+      "another"
+    ]
+  },
+  "Upwelling": {
+    "reason": "wording",
+    "note": "The renderer names each of the six kinds of mana in turn, which together are all unspent mana, for each player.",
+    "missing": [],
+    "extra": [
+      "black",
+      "blue",
+      "colorless",
+      "green",
+      "red",
+      "white"
+    ],
+    "order": "lose -> lose, lose, lose, lose, lose, lose"
   }
 }

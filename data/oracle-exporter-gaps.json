@@ -11549,5 +11549,17 @@
     "card": "Gather Specimens",
     "scenario": "a player with two opposing Gather Specimens chooses who takes the creature first",
     "gap": "The script names the replacement effect to apply by its card, and both effects are of a card with that name. XMage takes the other one first, so the creature ends with the other player."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sunken Hope",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "XMage asks the player whose upkeep it is to choose which of their creatures to return, and our script gives no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sunken Hope",
+    "scenario": "Sunken Hope returns a creature of the player whose upkeep it is",
+    "gap": "XMage asks the player whose upkeep it is to choose which of their creatures to return, and our script gives no answer for that choice."
   }
 ]
