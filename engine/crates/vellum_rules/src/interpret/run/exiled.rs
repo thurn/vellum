@@ -89,13 +89,16 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// Records that `player` chose the card name `value` in this resolution
-    /// ([`vellum_card::Objects::RevealedAsNamed`]).
+    /// ([`vellum_card::Objects::RevealedAsNamed`]), in a game with a card that reads what was
+    /// revealed: in any other, the list would only allocate.
     pub(crate) fn note_named(
         &mut self,
         player: Seat,
         value: vellum_kernel::chosen::ChosenValue<L>,
     ) {
-        self.registers.named.push((player, value));
+        if self.game.table.can(Capability::ReadsRevealed) {
+            self.registers.named.push((player, value));
+        }
     }
 
     /// Records that `player` revealed `cards` in this resolution, for the instructions after the

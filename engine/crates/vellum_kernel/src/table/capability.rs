@@ -203,8 +203,9 @@ with_first_capabilities! {
     /// or a cost of mana to pay rather than their mana cost, so casting offers that way.
     KeyedCostRule = 145,
     /// An instruction reads which cards each player revealed earlier in the same resolution
-    /// ([`vellum_card::Objects::RevealedBy`]), so an instruction that reveals cards notes who
-    /// revealed each.
+    /// ([`vellum_card::Objects::RevealedBy`], [`vellum_card::Objects::RevealedAsNamed`]), so an
+    /// instruction that reveals cards notes who revealed each, and one that chooses a card name
+    /// notes who chose it.
     ReadsRevealed = 146,
     /// A face says "If ..., you may cast this spell as though it had flash", so the priority
     /// decision reads the face's condition before it holds the spell to sorcery timing.

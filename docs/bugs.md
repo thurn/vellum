@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Each rollout that resolved Cabal Therapy allocated on the heap. Every choice
+  of a card name was added to a list of the names chosen in the resolution,
+  which only Conundrum Sphinx's "has the name they chose" reads. The list is now
+  kept only in a game with a card that reads what was revealed
+  (`Capability::ReadsRevealed`), as the list of revealed cards already was.
+  Guard: `engine/crates/vellum_bench/tests/allocations.rs`, whose Deadguy Ale
+  against Doomsday rollouts must allocate nothing. No type stops a new list in
+  `Registers` from being filled in a game that never reads it. The list was
+  added in 152241a884.
+
 - While `Agonizing Memories` was being written, its caster was asked to order
   two cards the engine thought they no longer knew. A card put from a hand into
   a library unrevealed is forgotten, with the rest of that hand, by everyone but
