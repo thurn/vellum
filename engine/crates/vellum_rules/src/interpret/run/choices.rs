@@ -16,6 +16,7 @@ use vellum_kernel::reference::Permanent;
 
 mod colors;
 mod destroyed;
+mod divided;
 mod graveyard;
 mod kinds;
 mod own;
@@ -136,6 +137,12 @@ pub(super) fn instruction<L: Layout>(
         }
         ChoiceEffect::ExileOneOfOwn { player, zones } => own::exile_one(run, player, zones),
         ChoiceEffect::RevealForDestroyed { matching } => destroyed::reveal_for_each(run, matching),
+        ChoiceEffect::DealDividedDamage {
+            from,
+            among,
+            chooser,
+            amount,
+        } => divided::deal(run, (from, among), chooser, amount),
         ChoiceEffect::SacrificeByFilters { players, filters } => {
             sacrifice::by_filters(run, players, filters)
         }

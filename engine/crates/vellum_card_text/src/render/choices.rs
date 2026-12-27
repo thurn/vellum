@@ -306,6 +306,21 @@ impl Ctx {
                 among,
                 types,
             } => self.choose_by_type(players, choose_from, among, types),
+            &ChoiceEffect::DealDividedDamage {
+                from,
+                among,
+                chooser,
+                amount,
+            } => {
+                let from = self.objects(from);
+                let amount = self.amount(amount);
+                let chooser = self.player(chooser);
+                let among = self.objects(among);
+                format!(
+                    "{from} deals damage equal to {amount} divided as {chooser} chooses among \
+                     any number of {among}"
+                )
+            }
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

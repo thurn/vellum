@@ -32,9 +32,22 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
     None
 }
 
-/// The operands of a choice that ends in a sacrifice and reads two filters:
-/// [`ChoiceEffect::SacrificeByFilters`] and [`ChoiceEffect::ChooseByTypeSacrificeRest`].
-pub(super) const fn sacrificed(choice: &ChoiceEffect) -> Operands<'_> {
+/// The operands of a choice that holds more than one list of them reads: one that ends in a
+/// sacrifice and reads two filters, [`ChoiceEffect::SacrificeByFilters`] and
+/// [`ChoiceEffect::ChooseByTypeSacrificeRest`], or [`ChoiceEffect::DealDividedDamage`].
+pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
+    if let ChoiceEffect::DealDividedDamage {
+        from,
+        among,
+        chooser,
+        amount,
+    } = choice
+    {
+        return Operands {
+            to: Some(among),
+            ..Operands::of_players(chooser).objects(from).amount(amount)
+        };
+    }
     if let ChoiceEffect::ChooseByTypeSacrificeRest {
         players,
         choose_from,

@@ -4937,6 +4937,11 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options, Card cardToShow, Map<String, Object> params) {
+            // Forge's script makes damage divided on resolution optional where the card does not,
+            // as Master of the Wild Hunt's, so it is always dealt.
+            if (sa != null && sa.hasParam("DividerOnResolution")) {
+                return true;
+            }
             // "You may search your library and/or graveyard": Forge asks of the library, then of the
             // graveyard, then whether to search at all. Vellum's one answer is 0 for the library, 1 for
             // the graveyard and 2 for both, and `takeSearchZone` takes it as the search begins.
@@ -6575,9 +6580,36 @@ public final class VellumForgeHarness {
             }
         }
 
+        private Map<Card, Integer> divideOnResolution(CardCollectionView recipients, int damage) {
+            List<Card> ordered = new ArrayList<>(recipients);
+            ordered.sort(java.util.Comparator.comparingLong(Card::getGameTimestamp)
+                    .thenComparingInt(c -> c.getController().getCardsIn(ZoneType.Battlefield).indexOf(c)));
+            Map<Card, Integer> assigned = new LinkedHashMap<>();
+            for (int i = 0; i < ordered.size() && damage > 0; i++) {
+                int share = damage;
+                if (i < ordered.size() - 1) {
+                    JsonObject pick = run.take(player, Set.of("DivideDamage"), "divide damage");
+                    if (pick == null) {
+                        throw new StepFailed("unscripted divided damage share for " + ordered.get(i));
+                    }
+                    share = pick.get("n").getAsInt();
+                }
+                if (share > 0) {
+                    assigned.put(ordered.get(i), share);
+                    damage -= share;
+                }
+            }
+            return assigned;
+        }
+
         @Override
         public Map<Card, Integer> assignCombatDamage(Card attacker, CardCollectionView blockers,
                 CardCollectionView remaining, int damage, GameEntity defender, boolean overrideOrder) {
+            // Forge also asks this for damage divided as an ability resolves
+            // (DividerOnResolution$), which Vellum asks as a share for each creature but the last.
+            if (run.isAnswer(run.peekPastAsserts(), player, Set.of("DivideDamage"))) {
+                return divideOnResolution(blockers, damage);
+            }
             if (blockers.size() < 2 || getGame().getCombat() == null
                     || !run.isAnswer(run.peekPastAsserts(), player, DAMAGE_DIVISION)) {
                 return super.assignCombatDamage(attacker, blockers, remaining, damage, defender, overrideOrder);

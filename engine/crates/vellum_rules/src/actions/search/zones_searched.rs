@@ -121,9 +121,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::MayEnterInsteadOfHandIf(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle
-        | Found::KeepWithoutShuffle => unreachable!("library search only"),
-        Found::DifferentNamesOpponentShuffle { .. }
+        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
+        Found::KeepWithoutShuffle
+        | Found::DifferentNamesOpponentShuffle { .. }
         | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldAttachedToPlayer(_)
         | Found::ToHand
@@ -191,8 +191,10 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::MayEnterInsteadOfHandIf(_)
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle
-        | Found::KeepWithoutShuffle => unreachable!("library search only"),
+        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
+        // The cards stay where they were found, and the instructions after move them and
+        // shuffle, as Sphinx Ambassador's "Then that player shuffles" does.
+        Found::KeepWithoutShuffle => {}
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
         Found::Exile | Found::ExileAll => {
             zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?;
@@ -243,7 +245,10 @@ pub(crate) fn zones_instruction<L: Layout>(
     }
     // "If you search your library this way, shuffle": a player who chose the library and can't
     // search it has not searched it (see CR 609.3).
-    if zones.contains(&Zone::Library) && !(either && cant_search_library) {
+    if zones.contains(&Zone::Library)
+        && !(either && cant_search_library)
+        && found != Found::KeepWithoutShuffle
+    {
         shuffle::shuffle(game, owner)?;
     }
     run.keep_found(cards);

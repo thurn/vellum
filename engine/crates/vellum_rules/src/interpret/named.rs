@@ -26,6 +26,7 @@ use crate::ids::Seat;
 use crate::interpret::catalog::card_type_passes;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
+use crate::state::Zone;
 use crate::table::GameTable;
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES};
 use vellum_kernel::event::Event;
@@ -124,7 +125,9 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 201.2a]): "Two or more objects have the same name if they have at least one name in
     /// common". A milled card is read where it went if that zone is public (see [CR 701.17c]):
     /// "An effect that refers to a milled card can find that card in the zone it moved to from
-    /// the library, as long as that zone is a public zone." "Another card" is no card's name.
+    /// the library, as long as that zone is a public zone." The card an effect is being done for
+    /// ([`Objects::Each`]) is also read while it is still in a library: a search found it and left
+    /// it there, as Sphinx Ambassador's does. "Another card" is no card's name.
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 701.17c]: https://yawgatog.com/resources/magic-rules/#R70117c
@@ -139,7 +142,9 @@ impl<L: Layout> Scene<'_, L> {
             return false;
         };
         self.objects(names).any(|slot| {
-            self.s.object(slot).zone().is_public() && self.s.copiable(slot).has_name(self.t, name)
+            let zone = self.s.object(slot).zone();
+            (zone.is_public() || names == Objects::Each && zone == Zone::Library)
+                && self.s.copiable(slot).has_name(self.t, name)
         })
     }
 

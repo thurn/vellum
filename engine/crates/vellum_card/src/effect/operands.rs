@@ -554,8 +554,9 @@ impl Effect {
                 Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching)),
             Effect::Choice(
                 c @ (ChoiceEffect::SacrificeByFilters { .. }
-                | ChoiceEffect::ChooseByTypeSacrificeRest { .. }),
-            ) => chosen::sacrificed(c),
+                | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+                | ChoiceEffect::DealDividedDamage { .. }),
+            ) => chosen::held(c),
             Effect::Choice(
                 ChoiceEffect::KeepInGraveyardExileRest { players, .. }
                 | ChoiceEffect::SacrificeInChosenOrder { players, .. }

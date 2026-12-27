@@ -10,7 +10,7 @@
 //! to those of cards it accepts as printed and "another card" ("a nonland card name"), or
 //! restricts card types ("artifact or land").
 
-use super::{Objects, Players, Recipients};
+use super::{Amount, Objects, Players, Recipients};
 use crate::Types;
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
@@ -364,6 +364,20 @@ pub enum ChoiceEffect {
     SacrificeInChosenOrder {
         players: Players,
         filters: &'static [Filter],
+    },
+    /// "That creature deals damage equal to its power divided as its controller chooses among
+    /// any number of those Wolves": `from` deals `amount` damage, divided among the permanents
+    /// of `among`, as `chooser` says when the instruction is followed (see [CR 608.2d]). Nothing
+    /// is targeted, so this is no division made as the ability is put on the stack. Each of
+    /// `among` may be given none, and all of the damage is dealt at once. With one permanent
+    /// there, or no damage, nobody is asked. Master of the Wild Hunt.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    DealDividedDamage {
+        from: Objects,
+        among: Objects,
+        chooser: Players,
+        amount: Amount,
     },
 }
 

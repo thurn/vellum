@@ -12371,5 +12371,43 @@
       "have any characteristics not defined by the spell or ability that ",
       "created it.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx Ambassador",
+    "scenario": [
+      "generated 50: stay back while another creature hits on the battlefield"
+    ],
+    "reason": [
+      "XMage offers only the names of cards that player owns, where any card ",
+      "name may be chosen."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SphinxAmbassador.java#apply",
+    "cr": [
+      "CR 201.4 (https://yawgatog.com/resources/magic-rules/#R2014): \"If an ",
+      "effect instructs a player to choose a card name, the player must ",
+      "choose the name of a card in the Oracle card reference. (See rule ",
+      "108.1.) A player may not choose the name of a token unless it's also ",
+      "the name of a card.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx Ambassador",
+    "scenario": [
+      "generated 53: stay back while another creature hits on the battlefield"
+    ],
+    "reason": [
+      "XMage offers only the names of cards that player owns, where any card ",
+      "name may be chosen."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/SphinxAmbassador.java#apply",
+    "cr": [
+      "CR 201.4 (https://yawgatog.com/resources/magic-rules/#R2014): \"If an ",
+      "effect instructs a player to choose a card name, the player must ",
+      "choose the name of a card in the Oracle card reference. (See rule ",
+      "108.1.) A player may not choose the name of a token unless it's also ",
+      "the name of a card.\""
+    ]
   }
 ]

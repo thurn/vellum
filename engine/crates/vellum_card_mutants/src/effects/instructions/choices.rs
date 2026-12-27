@@ -117,6 +117,23 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(changed));
             }
         }
+        // Divided as the ability's controller says instead.
+        ChoiceEffect::DealDividedDamage {
+            from,
+            among,
+            chooser,
+            amount,
+        } => {
+            if chooser != Players::You {
+                let changed = ChoiceEffect::DealDividedDamage {
+                    from,
+                    among,
+                    chooser: Players::You,
+                    amount,
+                };
+                add(Kind::EffectPlayers, "you".to_owned(), Effect::Choice(changed));
+            }
+        }
         ChoiceEffect::ChooseByTypeSacrificeRest {
             players,
             choose_from,

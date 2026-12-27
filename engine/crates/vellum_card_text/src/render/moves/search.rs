@@ -276,10 +276,14 @@ impl Ctx {
                 let zones = list(&names, "and");
                 return cards.replacen(" library for ", &format!(" {zones} for "), 1);
             }
+            // Nothing is said of the cards found: the instructions after move them and shuffle.
+            if found == Found::KeepWithoutShuffle {
+                let zones = list(&names, "and");
+                return format!("{whose} {zones} for {cards}");
+            }
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
-                | Found::KeepWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentSplitToHand
                 | Found::DifferentNamesOntoBattlefieldTapped
@@ -296,7 +300,9 @@ impl Ctx {
                 | Found::MayEnterInsteadOfHandIf(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
-                Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),
+                Found::DifferentNamesOpponentShuffle { .. } | Found::KeepWithoutShuffle => {
+                    unreachable!("worded above")
+                }
                 Found::OneOfEach(to) => {
                     let place = c.put_to(searcher, to);
                     format!("{} {it} {place}", c.verb("put", "puts"))
@@ -377,7 +383,10 @@ impl Ctx {
         let mut clauses = vec![search];
         if library
             && !own
-            && !matches!(found, Found::DifferentNamesOpponentShuffle { .. })
+            && !matches!(
+                found,
+                Found::DifferentNamesOpponentShuffle { .. } | Found::KeepWithoutShuffle
+            )
             && !matches!(
                 found,
                 Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle
