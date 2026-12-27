@@ -9615,5 +9615,14 @@
       "long"
     ],
     "extra": []
+  },
+  "Distended Mindbender": {
+    "reason": "wording",
+    "note": "The renderer names the two picks as from among that player's hand and says the owners of those cards discard them; the revealed hand is the target opponent's, who owns both cards and discards them together.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

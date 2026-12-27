@@ -73,6 +73,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Collective Defiance",
+    "scenario": "generated 15: cast from hand",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Collective Defiance",
+    "scenario": "generated 17: cast from hand with a shield counter",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
     "card": "Falling Star",
     "scenario": "The flip hits two neighbors, killing one and tapping the other",
     "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
