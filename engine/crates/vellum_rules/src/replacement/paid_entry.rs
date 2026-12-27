@@ -24,12 +24,13 @@ use vellum_kernel::query::Copiable;
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::card::{
-    AbilityIx, Chosen, CostAction, CostPart, Measure, Part, Prompt, Replaced, Rewrite,
+    AbilityIx, Chosen, CostAction, CostPart, Measure, Part, Prompt, Purpose, Replaced, Rewrite,
 };
 use crate::casting::parts;
 use crate::continuous::layers;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::fixed::Full;
+use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
@@ -244,4 +245,50 @@ fn declined<L: Layout>(
         ..m
     };
     super::moving(s, t, sink, instead).map(Some)
+}
+
+/// A land put onto the battlefield asks through the record of answers (see CR 614.12a).
+/// The caller already checked the ability as it would exist on the battlefield (see
+/// CR 614.12). Losing abilities only in the graveyard does not prevent payment.
+/// Pay before the next choice in the batch so the same life cannot be spent twice
+/// (see CR 119.4, "the payment is subtracted from their life total").
+#[cold]
+#[inline(never)]
+pub(super) fn pay_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+    player: Seat,
+    amount: u8,
+) -> Result<bool, Full> {
+    let pay = match entry.pay_life {
+        Some(paid) => paid,
+        None => {
+            let Some(n) = super::life_to_enter(s, t, slot, entry)? else {
+                return Ok(false);
+            };
+            if !life::can_pay(s, t, player, n) {
+                return Ok(false);
+            }
+            // Outside a run that can pause the first option is taken. Never spend
+            // life without the controller's consent.
+            let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+            options.push(Opt::No)?;
+            options.push(Opt::Yes)?;
+            let prompt = Prompt::new(Purpose::PayLife).count(u16::from(n));
+            let d = Decision::options(player, DecisionKind::YesNo, options, prompt)
+                .about(Bitboard::single(slot));
+            d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes)
+        }
+    };
+    if pay {
+        // The land's own replacement causes the loss, not the spell that put it here.
+        sink.enter_source(|| s.object_ref(slot));
+        let lost = life::pay(&mut Game::new(s, t, sink), player, L::Life::from(amount));
+        sink.leave();
+        lost?;
+    }
+    Ok(pay)
 }

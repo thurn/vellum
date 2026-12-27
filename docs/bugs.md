@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A fetched Steam Vents entered tapped without asking its controller to pay two
+  life. Only playing a land asked, and the engine treated a missing answer as a
+  refusal. The entry replacement now asks when no answer came with the land and
+  charges each payment before asking about the next land. Test entry choices
+  both on a normal play and when an effect moves several cards at once. The
+  Steam Vents scenarios cover searches, returns and insufficient life.
+
 - Each rollout that resolved Cabal Therapy allocated on the heap. Every choice
   of a card name was added to a list of the names chosen in the resolution,
   which only Conundrum Sphinx's "has the name they chose" reads. The list is now

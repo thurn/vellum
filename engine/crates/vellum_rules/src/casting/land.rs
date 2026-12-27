@@ -565,7 +565,7 @@ pub(crate) fn enter_played<L: Layout>(
     let objects = Bitboard::single(slot);
     let changed = use_permanents_permission(s, t, slot, asked.face)?;
     let mut entry = Entry {
-        pay_life: asked.pay_life,
+        pay_life: Some(asked.pay_life),
         cost_paid: true,
         changed,
         ..played(s, slot, asked.face)
@@ -770,7 +770,9 @@ pub(crate) fn play_during_resolution<L: Layout>(
     {
         let pay = crate::card::Prompt::new(crate::card::Purpose::PayLife).count(u16::from(life));
         let about = Bitboard::single(slot);
-        entry.pay_life = crate::interpret::choices::yes_no(game, resolution, player, pay, about)?;
+        entry.pay_life = Some(crate::interpret::choices::yes_no(
+            game, resolution, player, pay, about,
+        )?);
     }
     game.state.count_land_played(player);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);

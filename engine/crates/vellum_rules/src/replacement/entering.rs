@@ -6,9 +6,8 @@
 //! An entering object meets them in this order, each read for it as it would exist there: the
 //! choice of a permanent to enter as a copy of ([`copy_to_enter`]), the static abilities of
 //! permanents already on the battlefield that send it elsewhere ([`entering_destinations`]),
-//! then its own abilities that change how it enters ([`entering`]). Whatever puts it onto the
-//! battlefield asks the life an "unless you pay N life" ability wants ([`life_to_enter`]) and
-//! the kind of value it chooses ([`chosen_to_enter`]) before the move.
+//! then its own abilities that change how it enters ([`entering`]). A land being played can bring its
+//! controller's answer to a life payment ([`life_to_enter`]) or a choice ([`chosen_to_enter`]).
 //!
 //! Implements: CR 614.12, CR 702.44a, CR 702.44b, CR 702.150a
 //!
@@ -44,7 +43,6 @@ use crate::continuous::layers;
 use crate::decision::Opt;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
-use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
@@ -171,7 +169,6 @@ pub(super) fn entering<L: Layout>(
     let face = values.face(t);
     // Found at the first replacement of entering: most permanents have none.
     let mut lost = None;
-    let mut pays_life = false;
     // The ability by which it enters with fewer loyalty counters, and how many fewer.
     let mut compleated = None;
     for (ability, n) in face.abilities.iter().zip(0..) {
@@ -229,11 +226,8 @@ pub(super) fn entering<L: Layout>(
                     entry.enters_with(kind, count.into())?;
                 }
             }
-            Rewrite::EntersTappedUnlessPayLife(_) => {
-                pays_life = entry.pay_life;
-                if !entry.pay_life {
-                    entry.tapped = true;
-                }
+            Rewrite::EntersTappedUnlessPayLife(life) => {
+                entry.tapped |= !super::paid_entry::pay_life(s, t, sink, slot, entry, controller, life)?;
             }
             // CR 614.1c: "Effects that read '[This permanent] enters with . . . ,' ... are
             // replacement effects." X is its spell's, which a permanent that was not cast
@@ -462,8 +456,6 @@ pub(super) fn entering<L: Layout>(
         }
         crate::coverage::hit(ability);
     }
-    // Life is paid only to an ability that applied.
-    entry.pay_life = pays_life;
     if face.loyalty.is_some() || face.loyalty_x {
         // A starting loyalty of 0 is no counter at all (see CR 306.5b).
         let count = starting_loyalty(t, values, face, entry.x);
@@ -638,41 +630,6 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             None
         }
     })
-}
-
-/// Pays the life an "unless you pay N life" entering replacement asks for
-/// (see [CR 119.4]): "If a player pays life, the payment is subtracted from their life total; in
-/// other words, the player loses that much life."
-///
-/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face the permanent enters with (see CR 614.12)"
-)]
-pub(crate) fn pay_life_to_enter<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    entry: Entry<L>,
-) -> Result<(), Full> {
-    let copied = selected_copy(sink, slot);
-    let values = entering_values(s, t, slot, entry, copied);
-    let player = entering_player(s, slot, entry.controller);
-    if let Some((ability, n)) = life_asked(values.face(t))
-        && (copied.is_some() || s.has_ability(slot, ability))
-    {
-        // The life is lost to the permanent's own replacement effect ([CR 614.1c]: "Effects
-        // that read ... "As [this permanent] enters . . . ," ... are replacement effects."),
-        // not to whatever puts the permanent onto the battlefield.
-        //
-        // [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
-        sink.enter_source(|| s.object_ref(slot));
-        let lost = life::pay(&mut Game::new(s, t, sink), player, L::Life::from(n));
-        sink.leave();
-        lost?;
-    }
-    Ok(())
 }
 
 /// The life an entering replacement of the object in `slot` asks for as it enters as
