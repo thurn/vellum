@@ -448,6 +448,37 @@ kinds! {
         ///
         /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
         PlaneswalkerLoyaltyActivations = "loyalty abilities of planeswalkers activated this turn" => None,
+        /// The times the player searched their own library this turn (see [CR 701.23a]): "To
+        /// search for a card in a zone, look at all cards in that zone (even if it's a hidden
+        /// zone) and find a card that matches the given description." One that found nothing
+        /// counts. Archive Trap's "if an opponent searched their library this turn" reads it
+        /// (`vellum_card`'s `Tally::SearchedLibrary`).
+        ///
+        /// [CR 701.23a]: https://yawgatog.com/resources/magic-rules/#R70123a
+        LibrarySearches = "times they searched their library this turn" => None,
+        /// The noncreature permanents of the player's that a spell or ability of an opponent's
+        /// destroyed this turn (see [CR 701.8b]): "The only ways a permanent can be destroyed are
+        /// as a result of an effect that uses the word “destroy” or as a result of the state-based
+        /// actions". Cobra Trap reads it (`vellum_card`'s `Tally::NoncreatureDestroyedByOpponent`).
+        ///
+        /// [CR 701.8b]: https://yawgatog.com/resources/magic-rules/#R7018b
+        NoncreaturesDestroyedByOpponents = "noncreature permanents of theirs opponents destroyed this turn" => None,
+        /// The creature spells the player cast this turn that a spell or ability of an opponent's
+        /// countered (see [CR 701.6a]): "To counter a spell or ability means to cancel it, removing
+        /// it from the stack." Summoning Trap reads it (`vellum_card`'s
+        /// `Tally::CreatureSpellCounteredByOpponent`).
+        ///
+        /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+        CreatureSpellsCounteredByOpponents = "creature spells of theirs opponents countered this turn" => None,
+        /// The creatures that dealt the player damage this turn, each once (see [CR 120.1]): "An
+        /// object that deals damage is the source of that damage." Which they were is a record of
+        /// the Effects store ([`State::note_damage_to_player`]), kept with
+        /// [`Capability::CountsCreatureDealers`]. Inferno Trap's "if you've been dealt damage by two
+        /// or more creatures this turn" reads it (`vellum_card`'s
+        /// `Tally::DistinctCreaturesDealtDamageTo`).
+        ///
+        /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+        CreaturesDealingDamage = "creatures that dealt them damage this turn" => None,
     }
 }
 

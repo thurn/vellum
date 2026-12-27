@@ -20,7 +20,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, Reason};
 use crate::resolution::Resolution;
-use crate::state::{Zone, ZoneKey};
+use crate::state::{Count, Zone, ZoneKey};
 use crate::table::Capability;
 use crate::zones;
 use crate::zones::library;
@@ -133,7 +133,9 @@ fn within<S: SlotId>(library: Bitboard<S>, portion: Option<Bitboard<S>>) -> Bitb
 /// search of another player's library is no search of one's own, as Archivist of Oghma's
 /// ruling says: "If an opponent searches your library or another opponent's library,
 /// Archivist of Oghma's ability won't trigger." The shared library of the shared-deck format
-/// is every player's own. One test in a game whose cards listen for no act.
+/// is every player's own. The search is counted for the turn where a card asks whether there was
+/// one ([`vellum_card::Tally::SearchedLibrary`]). One load of the table and one test in a game
+/// whose cards do neither.
 ///
 /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
 #[inline]
@@ -142,7 +144,11 @@ pub(super) fn searched<L: Layout>(
     player: Seat,
     owner: Seat,
 ) -> Result<(), Full> {
-    if player == owner && game.table.listens_anywhere().hears(EventKind::Acted) {
+    if player != owner {
+        return Ok(());
+    }
+    (game.state).count(game.table, Count::LibrarySearches, player)?;
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(game.state, game.table, player, Act::SearchOwnLibrary)?;
     }
     Ok(())

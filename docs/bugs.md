@@ -52,6 +52,10 @@ was not found and fixed in the same session. Newest first.
   definitions now create the kinds together, and a rules-library scenario checks
   that Mascot Exhibition triggers only one draw.
 
+- Marneus Calgar drew a card for every kind of token in one instruction. Card
+  definitions now create the kinds together, and a rules-library scenario checks
+  that Mascot Exhibition triggers only one draw.
+
 - A shield from a spell for "creatures other than target creature" prevented
   nothing. It was recorded by the ability's index, which a spell's stack entry
   does not have, so it returned without starting a shield. It now finds the
@@ -102,6 +106,14 @@ was not found and fixed in the same session. Newest first.
   did nothing. `delayed_triggers::instruction` now creates no such ability.
   Guard: the card scenario "Phytotitan exiled before its death trigger resolves
   waits for no upkeep".
+
+- While Inferno Trap was being written, five identical tokens whose abilities
+  each dealt a player 1 damage counted as one creature that dealt them damage.
+  The note of a source's damage said only whether it had dealt some as a
+  creature, and a stack of tokens is one source whose abilities may resolve one
+  at a time. The note now says how many of its tokens did. Guard:
+  `tokens_of_a_stack_that_deal_damage_one_at_a_time_are_each_a_creature` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/stacks/sources.rs`.
 
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed

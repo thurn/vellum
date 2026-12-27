@@ -79,6 +79,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\byou've cycled or discarded\b", "you've discarded"),
     # A life total that becomes equal to a number becomes that number.
     (r"\blife total becomes equal to\b", "life total becomes"),
+    # An alternative cost of {0} is paid with nothing. A definition says it as one of no mana, which
+    # the renderer words as other cards print it (Fierce Guardianship).
+    (
+        r"\bpay \{0\} rather than pay ~'s mana cost\b",
+        "cast ~ without paying its mana cost",
+    ),
     # Discarding your hand discards every card in it.
     (r"\bdiscard all the cards in your hand\b", "discard your hand"),
     # One life per card in hand is life equal to the size of that hand.

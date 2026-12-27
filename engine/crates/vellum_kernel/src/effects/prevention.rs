@@ -412,12 +412,13 @@ impl<L: Layout> Relayout for Payload<L> {
                 slot: slot(source.slot),
                 incarnation: source.incarnation,
             }),
-            Payload::DamageToPlayer(source, amount) => Payload::DamageToPlayer(
+            Payload::DamageToPlayer(source, amount, creatures) => Payload::DamageToPlayer(
                 ObjectRef {
                     slot: slot(source.slot),
                     incarnation: source.incarnation,
                 },
                 number(amount),
+                number(creatures),
             ),
             Payload::DamageBy(source, amount) => Payload::DamageBy(
                 ObjectRef {

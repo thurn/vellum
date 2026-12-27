@@ -59,6 +59,52 @@ fn creatures_that_entered_render_as_oracle_clauses() {
     );
 }
 
+/// Archive Trap, Cobra Trap, Summoning Trap and Inferno Trap.
+#[test]
+fn what_the_traps_ask_of_the_turn_renders_as_oracle_clauses() {
+    const fn free_if(players: Players, tally: Tally, n: u8) -> Condition {
+        Condition::Compare(
+            Amount::Tally(players, tally, Span::ThisTurn),
+            Comparison::AtLeast,
+            Amount::Fixed(n),
+        )
+    }
+    static SEARCHED: Effect = if_then(
+        free_if(Players::EachOpponent, Tally::SearchedLibrary, 1),
+        &draw(you(), 1),
+    );
+    static DESTROYED: Effect = if_then(
+        free_if(Players::You, Tally::NoncreatureDestroyedByOpponent, 1),
+        &draw(you(), 1),
+    );
+    static COUNTERED: Effect = if_then(
+        free_if(Players::You, Tally::CreatureSpellCounteredByOpponent, 1),
+        &draw(you(), 1),
+    );
+    static DAMAGED: Effect = if_then(
+        free_if(Players::You, Tally::DistinctCreaturesDealtDamageTo, 2),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&SEARCHED),
+        "If an opponent searched their library this turn, draw a card."
+    );
+    assert_eq!(
+        render(&DESTROYED),
+        "If a noncreature permanent under your control was destroyed this turn by a spell or \
+         ability an opponent controlled, draw a card."
+    );
+    assert_eq!(
+        render(&COUNTERED),
+        "If a creature spell you cast this turn was countered by a spell or ability an opponent \
+         controlled, draw a card."
+    );
+    assert_eq!(
+        render(&DAMAGED),
+        "If you've been dealt damage by two or more creatures this turn, draw a card."
+    );
+}
+
 /// Rhino, Barreling Brute, and the same question negated and asked of an opponent.
 #[test]
 fn a_kind_of_spell_cast_this_turn_renders_as_an_oracle_clause() {

@@ -200,3 +200,44 @@ fn a_shared_shield_prevents_damage_to_one_token_after_another() {
     };
     assert_eq!([dealt(0), dealt(1), dealt(2)], [1, 1, 3]);
 }
+
+/// Reads how many creatures dealt a player damage this turn.
+pub(super) static DEALER_COUNTER: CardDef = CardDef {
+    name: "Dealer Counter",
+    faces: &[Face {
+        abilities: &[
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
+                &Effect::GainLife {
+                    player: you(),
+                    amount: Amount::Tally(
+                        Players::EachPlayer,
+                        Tally::DistinctCreaturesDealtDamageTo,
+                        vellum_card::Span::ThisTurn,
+                    ),
+                },
+            ),
+        ],
+        ..SOURCE_COUNTER.faces[0]
+    }],
+    ..SOURCE_COUNTER
+};
+
+#[test]
+fn tokens_of_a_stack_that_deal_damage_one_at_a_time_are_each_a_creature() {
+    let mut g = LargeGame::new(1);
+    let (a, defender) = (g.attacker, g.defender());
+    let stack = g.put_token_stack(a, &SOLDIER, 5);
+    let source = g.s.object_ref(stack);
+    let to = crate::facade::replacement::event::Recipient::Player(defender);
+    let mut sink = crate::facade::replacement::event::Sink::off();
+    // Each of five triggers of the five tokens deals 1, and then all of them deal 1 again.
+    let counted = [1_u8, 1, 1, 1, 1, 5].map(|amount| {
+        crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut sink).unwrap();
+        let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut sink);
+        crate::facade::combat::damage::deal(&mut game, source, to, amount.into(), false).unwrap();
+        let count = Count::CreaturesDealingDamage;
+        (g.s).counted(&g.t, count, vellum_card::Span::ThisTurn, defender)
+    });
+    assert_eq!(counted, [1, 2, 3, 4, 5, 5]);
+    g.s.check_invariants(&g.t).unwrap();
+}

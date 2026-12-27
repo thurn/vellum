@@ -2,17 +2,20 @@
 //!
 //! Implements: CR 701.6
 
-use vellum_card::{Act, Objects};
+use vellum_card::{Act, Filter, Objects, Span, Types, Words};
 
 use crate::bitboard::Bitboard;
 use crate::casting;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Reason};
-use crate::state::{ObjectRef, StackEntry, State, Zone};
+use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
+use crate::table::GameTable;
+use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::reference::Spell;
 use vellum_kernel::stacks::TriggerBatch as _;
 
@@ -50,7 +53,9 @@ pub fn counter<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>, to: Zone) -> 
 /// spell's or ability's controller did it, which "whenever a spell or ability you control
 /// counters a spell" ([`Act::CountersSpell`]) triggers on once for each spell (see [CR 603.2c]):
 /// "An ability triggers only once each time its trigger event occurs." A game with no card that
-/// listens for acts pays one test for each spell countered.
+/// listens for acts pays one test for each spell countered. A creature spell is counted too for
+/// the player who cast it, in a game with a card that asks
+/// ([`vellum_card::Tally::CreatureSpellCounteredByOpponent`]).
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 pub(crate) fn counter_by<L: Layout>(
@@ -60,11 +65,44 @@ pub(crate) fn counter_by<L: Layout>(
 ) -> Result<bool, Full> {
     let you = run.you();
     let game = run.game();
+    let asked = (game.table).tally_place(Count::CreatureSpellsCounteredByOpponents, Span::ThisTurn);
+    // Read before the spell leaves the stack, which ends what it was.
+    let thwarted = if asked.is_some() {
+        creature_spell_caster(game.state, game.table, spell, you)
+    } else {
+        None
+    };
     let countered = counter(game, spell, to)?;
+    if countered && let Some(caster) = thwarted {
+        let count = Count::CreatureSpellsCounteredByOpponents;
+        game.state.count(game.table, count, caster)?;
+    }
     if countered && game.table.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(game.state, game.table, you, Act::CountersSpell)?;
     }
     Ok(countered)
+}
+
+/// The player who cast `spell`, if it is a creature spell and `by`, who controls what is about to
+/// counter it, is an opponent of theirs. None for a copy of a spell, which was not cast (see
+/// CR 707.10), though a copy of a card that was cast remembers that it was (see CR 707.12). A
+/// spell that another player has taken was still cast by the player it was taken from.
+#[cold]
+#[inline(never)]
+fn creature_spell_caster<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: Spell<L>,
+    by: Seat,
+) -> Option<Seat> {
+    s.current(spell)?;
+    let slot = spell.slot();
+    let cast = !s.object(slot).is_token() || s.was_cast(slot);
+    let caster = (s.spell_taken_from(slot)).unwrap_or_else(|| s.controller(slot));
+    (cast
+        && s.opponents_of(caster).contains(by)
+        && Filter::Types(Types::CREATURE).matches(s, t, slot, caster, &Words::NONE))
+    .then_some(caster)
 }
 
 /// Counters the activated or triggered ability at `place` on the stack (CR 701.6a). Its

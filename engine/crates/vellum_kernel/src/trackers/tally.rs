@@ -56,6 +56,12 @@ impl Count {
             // The definition check refuses a kind but +1/+1.
             Tally::PutCounterOnCreature(_) => Some(Count::PlusOnePutOnCreatures),
             Tally::PlusOnePlacedOnOwnCreatures => Some(Count::PlusOnePutOnOwnCreatures),
+            Tally::SearchedLibrary => Some(Count::LibrarySearches),
+            Tally::NoncreatureDestroyedByOpponent => Some(Count::NoncreaturesDestroyedByOpponents),
+            Tally::CreatureSpellCounteredByOpponent => {
+                Some(Count::CreatureSpellsCounteredByOpponents)
+            }
+            Tally::DistinctCreaturesDealtDamageTo => Some(Count::CreaturesDealingDamage),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -137,6 +143,10 @@ impl TurnFlag {
             | Tally::DamageTaken
             | Tally::PutCounterOnCreature(_)
             | Tally::PlusOnePlacedOnOwnCreatures
+            | Tally::SearchedLibrary
+            | Tally::NoncreatureDestroyedByOpponent
+            | Tally::CreatureSpellCounteredByOpponent
+            | Tally::DistinctCreaturesDealtDamageTo
             | Tally::ZoneMoves(_)
             | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_)

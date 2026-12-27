@@ -79,7 +79,9 @@ impl<L: Layout> Continuous<L> {
             }
             Continuous::NextDraw(_, instead) => Payload::NextDraw(instead),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
-            Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),
+            Continuous::DamageToPlayer(_, source, n, creatures) => {
+                Payload::DamageToPlayer(source, n, creatures)
+            }
             Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),

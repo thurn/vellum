@@ -10800,5 +10800,24 @@
     "card": "Narset, Enlightened Master",
     "scenario": "only noncreature spells are cast, at their usual times, until end of turn",
     "gap": "The script casts an exiled sorcery in the second main phase of the turn Narset attacked, and Forge offers no castable spell for it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archive Trap",
+    "scenario": "An opponent who searched their library makes the Trap free",
+    "gap": "The exporter names the alternative cost \"Cast without paying its mana cost\", because the definition holds a cost of no mana. XMage lists it as \"Cast with alternative cost: {0}\", so the script finds no such cost. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoning Trap",
+    "scenario": "An opponent who countered your creature spell makes the Trap free",
+    "gap": "The exporter names the alternative cost \"Cast without paying its mana cost\", because the definition holds a cost of no mana. XMage lists it as \"Cast with alternative cost: {0}\", so the script finds no such cost."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoning Trap",
+    "scenario": "generated 22: cast from hand with one creature among the top six cards",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose a creature from the top seven cards."
   }
 ]

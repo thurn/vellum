@@ -53,7 +53,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
                 } else if let Payload::DamageSource(source)
-                | Payload::DamageToPlayer(source, _)
+                | Payload::DamageToPlayer(source, ..)
                 | Payload::DamageBy(source, _) = entry.payload
                 {
                     Some(source)
@@ -111,7 +111,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::ReplacingAbout(.., x) => {
                     fits_number::<M::Count>("the X of a permanent", x.to_i64())?;
                 }
-                Payload::DamageToPlayer(_, amount) => {
+                Payload::DamageToPlayer(_, amount, creatures) => {
+                    fits_number::<M::Count>("creatures that dealt damage", creatures.to_i64())?;
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
                 Payload::DamageBy(_, amount) => {
