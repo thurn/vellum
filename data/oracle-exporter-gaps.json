@@ -9340,5 +9340,11 @@
     "card": "Liliana of the Dark Realms",
     "scenario": "generated 87: act on another permanent on the battlefield and on to the next upkeep",
     "gap": "XMage asks a yes or no question for +X/+X against -X/-X. The exporter answers Vellum's choice of a branch, which XMage's test player does not read as either answer, so XMage always gives -X/-X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Axebane Guardian",
+    "scenario": "generated 5: spend White mana on the battlefield",
+    "gap": "XMage's test player can't activate the spell it should pay for with the Guardian's mana in any combination of colors: it reports that it can't find the ability to cast Abu Ja'far."
   }
 ]

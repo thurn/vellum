@@ -9837,5 +9837,25 @@
     "extra": [
       "-1/-1"
     ]
+  },
+  "Death's Presence": {
+    "reason": "wording",
+    "note": "\"A number of +1/+1 counters equal to that creature's power\" is the same count as \"X +1/+1 counters, where X is the power of the creature that died\".",
+    "missing": [
+      "died"
+    ],
+    "extra": []
+  },
+  "Ultimate Price": {
+    "reason": "wording",
+    "note": "A monocolored creature is one that is exactly one color.",
+    "missing": [
+      "monocolored"
+    ],
+    "extra": [
+      "1",
+      "color",
+      "exactly"
+    ]
   }
 }
