@@ -146,6 +146,14 @@ def covers(counted: Json, moved: Json) -> bool:
     return wanted == ["Permanent"] or wanted == moved.get("type_filters")
 
 
+def how_many(cause: object) -> str:
+    """The count of everything the instruction before took. A destroy's own count is of
+    cards, which is two for a mutated or melded creature, so it is not read."""
+    if cause == "Destroyed":
+        return "Amount::DestroyedThisWay"
+    return "Amount::ThatMany"
+
+
 def this_way(node: Node, build: Build) -> str:
     kind = "qty:FilteredTrackedSetSize"
     cause = node.take("caused_by")
@@ -172,7 +180,7 @@ def this_way(node: Node, build: Build) -> str:
             raise reject(f"{kind}.filter", "both name a controller")
         if covers(counted, entry):
             if controller is None:
-                return "Amount::ThatMany"
+                return how_many(cause)
             if controller == "You":
                 return "Amount::ThoseOf(Players::You)"
         raise reject(f"{kind}.filter", "narrower than what was destroyed or exiled")
