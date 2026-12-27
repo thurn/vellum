@@ -5,6 +5,7 @@
 //! {G}, {T}, Discard a card: Create a 1/1 green Elf Druid creature token named Llanowar Elves. It
 //! has "{T}: Add {G}."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Llanowar Mentor

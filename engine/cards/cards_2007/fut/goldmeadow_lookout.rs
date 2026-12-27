@@ -5,6 +5,7 @@
 //! {W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow
 //! Harrier. It has "{W}, {T}: Tap target creature."
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static GOLDMEADOW_HARRIER: CardDef = unprinted_token(

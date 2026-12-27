@@ -5,6 +5,7 @@
 //! Destroy target nonblack creature.
 //! At the beginning of your next upkeep, pay {2}{B}. If you don't, you lose the game.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 pub static CARD: CardDef = Printed::SlaughterPact
