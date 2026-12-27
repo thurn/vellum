@@ -2,6 +2,7 @@
 //! instead.
 
 use crate::Amount;
+use crate::Subtype;
 use crate::characteristics::Keywords;
 use crate::continuous::Duration;
 use crate::cost::CostPart;
