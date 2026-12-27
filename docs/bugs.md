@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   effect can move. A scenario checks for two Elementals, and the `discarded_by`
   tests compare the types of two players' discards across a shared library
   shuffle.
+
 - A game with a card that targets "player who lost life this turn" (Rix Maadi
   Guildmage) could not start. The target was accepted by the definition check,
   but the card table's `reads_players_of` keeps its own list of the players a
