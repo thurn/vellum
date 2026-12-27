@@ -183,6 +183,8 @@ pub enum Found {
     /// holds, the searcher may put the card onto the battlefield tapped, and otherwise (or if
     /// declined) it goes to its owner's hand. A search for one card in one library alone.
     /// Ruin in Their Wake.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     MayEnterTappedIfElseHand(&'static Condition),
     /// "Exile them. That player shuffles, then draws a card for each card exiled from their
     /// hand this way": the cards found are exiled, and the number of the search is how many
