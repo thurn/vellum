@@ -34,7 +34,10 @@ pub static CARD: CardDef = Printed::Firespout
             ),
             if_then(
                 GREEN,
-                &three_to(Filter::All(&[creature(), Filter::Keywords(Keywords::FLYING)])),
+                &three_to(Filter::All(&[
+                    creature(),
+                    Filter::Keywords(Keywords::FLYING),
+                ])),
             ),
         ]),
     ))])
