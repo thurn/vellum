@@ -7,8 +7,8 @@
 
 use vellum_engine::card::Words;
 use vellum_engine::event::{Cause as Tag, Event, StackIx, Tagged};
-use vellum_engine::state::StackEntry;
-use vellum_engine::{GameTable, Layout, Seat, SlotId as _};
+use vellum_engine::state::{ObjectRef, StackEntry};
+use vellum_engine::{GameTable, Large, Layout, Relayout, Seat, SlotId as _};
 
 use super::Subject;
 use crate::protocol::ObjectId;
@@ -85,6 +85,8 @@ pub enum Move {
     Departure {
         id: u32,
         cause: Cause,
+        /// A fixed change to the power and toughness of the same permanent.
+        source_stats: Option<(ObjectId, i8, i8)>,
     },
 }
 
@@ -139,6 +141,8 @@ pub struct Said {
     /// The entry a [`Event::StackArrival`] puts on the stack or a [`Event::StackDeparture`]
     /// takes off it.
     pub moved: Option<Subject>,
+    /// What the departing ability would add to its source if it resolves.
+    pub(crate) source_stats: Option<(ObjectRef<Large>, i8, i8)>,
     /// It happened as one event of the rules with the engine event before it
     /// ([`vellum_engine::event::Tag`]'s `together`).
     pub together: bool,
@@ -165,6 +169,9 @@ pub struct Names {
     abilities: u32,
     /// Each special action the stack holds while its cost is paid, and who takes it.
     actions: Vec<(Subject, Seat)>,
+    /// A departure names only a stack position. Keep the source and its fixed bonus
+    /// from arrival, even if a player gets priority between the two events.
+    modifiers: Vec<(Subject, ObjectRef<Large>, i8, i8)>,
 }
 
 impl Names {
@@ -182,6 +189,7 @@ impl Names {
     pub fn forget_stack(&mut self) {
         self.stack.clear();
         self.actions.clear();
+        self.modifiers.clear();
     }
 
     /// The entries by name, bottom first.
@@ -208,6 +216,9 @@ impl Names {
                         .is_some_and(vellum_card::Ability::is_special_action)
                     {
                         self.actions.push((name, entry.controller()));
+                    }
+                    if let Some((source, power, toughness)) = source_stats(t, entry) {
+                        self.modifiers.push((name, source, power, toughness));
                     }
                     Some(name)
                 }
@@ -240,7 +251,13 @@ impl Names {
             if action && leaves.is_some() {
                 self.actions.retain(|&(action, _)| Some(action) != leaves);
             }
+            let source_stats = leaves.and_then(|left| {
+                let at = self.modifiers.iter().position(|m| m.0 == left)?;
+                let (_, source, power, toughness) = self.modifiers.swap_remove(at);
+                Some((source, power, toughness))
+            });
             said.push(Said {
+                source_stats,
                 cause,
                 moved: moved.filter(|_| !action),
                 together: tagged.tag.together,
@@ -285,7 +302,31 @@ impl Names {
         self.stack.truncate(kept);
         let stack = &self.stack;
         self.actions.retain(|(action, _)| stack.contains(action));
+        self.modifiers.retain(|m| stack.contains(&m.0));
     }
+}
+
+/// A single fixed change to this permanent, such as prowess ([CR 702.108a]):
+/// "this creature gets +1/+1 until end of turn." The script checks the actual
+/// change in the view before showing it with the ability.
+///
+/// [CR 702.108a]: https://yawgatog.com/resources/magic-rules/#R702108a
+fn source_stats<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<(ObjectRef<Large>, i8, i8)> {
+    use vellum_card::{Behavior, Duration, Effect, Modification, Objects};
+
+    let source = entry.source()?;
+    let Behavior::Data(Effect::Modify {
+        objects: Objects::This,
+        modifications: [Modification::ModifyPt(power, toughness)],
+        duration: Duration::EndOfTurn,
+    }) = entry.ability_in(t)?.body()
+    else {
+        return None;
+    };
+    Some((source.relayout(), *power, *toughness))
 }
 
 /// The spell whose card the first of `events` moves to the stack, to the place `place` just

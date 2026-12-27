@@ -439,6 +439,7 @@ fn a_trigger_that_already_resolved_still_emerges_before_its_source_leaves() {
                 1,
                 Move::Departure {
                     id: 1,
+                    source_stats: None,
                     cause: Cause::Effect {
                         entry: Some(Subject::Ability { id: 1 }),
                     },
