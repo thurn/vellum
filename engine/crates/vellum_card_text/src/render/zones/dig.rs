@@ -594,8 +594,6 @@ impl Ctx {
         clauses
     }
 
-
-
     /// "Choose any number of artifact and/or land cards revealed this way. Put all nonland cards
     /// chosen this way onto the battlefield, then put all land cards chosen this way onto the
     /// battlefield tapped, then put the rest on the bottom of your library in a random order."
@@ -756,4 +754,3 @@ impl Ctx {
         })
     }
 }
-
