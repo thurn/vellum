@@ -9697,7 +9697,12 @@ running interface checks with 7.8 to 9.1 GB free. The container deletes its larg
 deletes the ones used longest ago. The caches of the five products that an
 engine change builds take 19 GB, which does not fit beside the unpacked pack, so
 the caches used longest ago were always the ones the next build of a check
-needed. If that leaves less free
+needed. The 10 GB is restored from replaced outputs and caches alone. Compiled
+profiles are deleted only while less than 5 GB is free, or less than the build's
+measured growth, and the `target/debug` that the engine and client builds share
+goes last. Until December 27, 2026 a Codex container with 5 to 10 GB free deleted
+all 14 GB of it, and the next build spent 1,000 to 2,500 CPU-seconds writing it
+back. If that leaves less free
 space than the build's measured growth, `[pool.cloud] reclaim.<product>` lets
 the daemon discard separately managed compiler output directories while holding
 the exclusive tree command lock. The daemon checks free space on the checkout's

@@ -218,7 +218,14 @@ impl BuildManager {
             .path(tree)
             .ok_or_else(|| Error::NotFound(format!("build tree {tree}")))?;
         self.reclaim_before_prepare(trees, tree, &path, outputs, own);
-        trees.prepare_build(tree, ceiling_bytes(&settings), self.probe(), stopped)?;
+        let growth = self.measured_growth(own);
+        trees.prepare_build(
+            tree,
+            ceiling_bytes(&settings),
+            growth,
+            self.probe(),
+            stopped,
+        )?;
         self.wait_for_room(
             Some((trees, outputs)),
             tree,

@@ -45,7 +45,7 @@ fn cleanup_deletes_replaced_incremental_sessions_before_any_whole_cache() {
         300,
         &BTreeSet::new(),
         Size::Logical,
-        CleanupMode::Headroom,
+        CleanupMode::Headroom { keep: 0 },
         || -> io::Result<()> { panic!("deleting old sessions invalidated recorded builds") },
         |stage, bytes| stages.push((stage, bytes)),
     )
@@ -114,7 +114,7 @@ fn a_container_deletes_its_largest_incremental_caches_and_keeps_older_small_ones
         250,
         &BTreeSet::new(),
         Size::Logical,
-        CleanupMode::Headroom,
+        CleanupMode::Headroom { keep: 0 },
         || -> io::Result<()> { panic!("trimming incremental caches invalidated recorded builds") },
         |stage, bytes| stages.push((stage, bytes)),
     )

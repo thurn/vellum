@@ -272,6 +272,7 @@ fn the_watchdog_follows_the_managed_run_blocking_tree_cleanup() {
             trees.prepare_build(
                 &lease.tree,
                 10,
+                0,
                 &crate::build::NativeRoom,
                 &crate::steps::stop_requested,
             )

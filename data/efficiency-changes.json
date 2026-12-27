@@ -4595,5 +4595,10 @@
     "label": "Cloud landings poll fleet verification every five seconds and recheck changed inputs without waiting for the old verdict.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Cloud containers keep the shared `target/debug` when 5 GB is free for the next build, instead of deleting it to restore 10 GB and compiling it again.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

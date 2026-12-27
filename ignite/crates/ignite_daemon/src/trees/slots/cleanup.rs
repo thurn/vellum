@@ -31,11 +31,13 @@ const CHECKOUT_CLEANUP_WAIT_SECONDS: u64 = 30;
 impl Trees {
     /// Clean only when the recorded build exceeded the ceiling, or when a single-tree checkout
     /// is below its disk headroom threshold. On restart (or after a seed) get a baseline from
-    /// this tree before writing more output to it.
+    /// this tree before writing more output to it. `growth` is what recent builds of the product
+    /// added to the disk, or 0 when too few were measured.
     pub(crate) fn prepare_build(
         &self,
         tree: &TreeId,
         ceiling: u64,
+        growth: u64,
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
@@ -44,7 +46,7 @@ impl Trees {
                 tree,
                 ceiling,
                 probe.available(&self.inner.config.repo),
-                self.inner.config.checkout_headroom,
+                (self.inner.config.checkout_headroom, growth),
                 probe,
                 stopped,
             );
@@ -69,6 +71,10 @@ impl Trees {
     /// cleanup again immediately. If the volume's free space cannot be read, falls back to the
     /// nominal `ceiling`.
     ///
+    /// Only replaced outputs and incremental caches go for the full headroom. Whole profiles go
+    /// while less than half of it is free, or less than the build's measured `growth`
+    /// ([`CheckoutRoom::builds_deficit`]), because the next build has to compile them again.
+    ///
     /// While another command uses the tree, only incremental caches that no build is using go,
     /// and the build then starts if half of `headroom` is free ([`CheckoutRoom::fits_busy`]).
     /// A cleanup that waited for the tree to be idle held the next build of a cloud gate for as
@@ -80,7 +86,7 @@ impl Trees {
         tree: &TreeId,
         ceiling: u64,
         available: Option<u64>,
-        headroom: u64,
+        (headroom, growth): (u64, u64),
         probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
@@ -105,8 +111,13 @@ impl Trees {
             ceiling,
             false,
             disk::Size::Logical,
-            disk::CleanupMode::Headroom,
-            Some(CheckoutRoom { free, headroom }),
+            // `CheckoutRoom::mode` sets `keep` once the outputs are measured.
+            disk::CleanupMode::Headroom { keep: 0 },
+            Some(CheckoutRoom {
+                free,
+                headroom,
+                growth,
+            }),
             probe,
             stopped,
         )
@@ -182,6 +193,7 @@ impl Trees {
         // fallback when available space says the machine is under disk pressure.
         let bytes = measured.bytes(size);
         let limit = room.map_or(ceiling, |room| bytes.saturating_sub(room.deficit()));
+        let mode = room.map_or(mode, |room| room.mode(bytes));
         if bytes <= limit {
             self.lock().build_space.deferred.remove(tree);
             return Ok(());
@@ -220,7 +232,7 @@ impl Trees {
             return Ok(());
         }
         let step_label = match mode {
-            disk::CleanupMode::Headroom => format!("cleaning {tree} under disk pressure"),
+            disk::CleanupMode::Headroom { .. } => format!("cleaning {tree} under disk pressure"),
             disk::CleanupMode::Routine
             | disk::CleanupMode::KeepBuilds { .. }
             | disk::CleanupMode::DiskPressure => {
@@ -229,7 +241,7 @@ impl Trees {
         };
         let _step = crate::steps::during(step_label);
         let reason = match mode {
-            disk::CleanupMode::Headroom => "to restore disk headroom",
+            disk::CleanupMode::Headroom { .. } => "to restore disk headroom",
             disk::CleanupMode::Routine
             | disk::CleanupMode::KeepBuilds { .. }
             | disk::CleanupMode::DiskPressure => "to enforce the build ceiling",
@@ -526,6 +538,8 @@ impl Trees {
 struct CheckoutRoom {
     free: u64,
     headroom: u64,
+    /// The most that recent builds of the product added, or 0 when too few were measured.
+    growth: u64,
 }
 
 impl CheckoutRoom {
@@ -533,6 +547,22 @@ impl CheckoutRoom {
     fn deficit(self) -> u64 {
         let target = self.headroom.saturating_add(self.headroom / 5);
         target.saturating_sub(self.free)
+    }
+
+    /// How to clean outputs that take `bytes`.
+    fn mode(self, bytes: u64) -> disk::CleanupMode {
+        disk::CleanupMode::Headroom {
+            keep: bytes.saturating_sub(self.builds_deficit()),
+        }
+    }
+
+    /// The bytes worth deleting compiled builds for: what is missing to have half the headroom
+    /// free ([`Self::fits_busy`]) and to admit the build, which is refused with less free than
+    /// its measured growth.
+    fn builds_deficit(self) -> u64 {
+        (self.headroom / 2)
+            .max(self.growth)
+            .saturating_sub(self.free)
     }
 
     /// Whether a build may start in a busy tree after `released` bytes were deleted. Half the

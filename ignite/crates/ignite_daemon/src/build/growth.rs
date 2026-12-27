@@ -227,6 +227,14 @@ impl BuildManager {
         estimate(samples, cold, fallback)
     }
 
+    /// The largest recent growth of `own`'s product, or 0 with too few measurements.
+    pub(super) fn measured_growth(&self, own: Option<&FlightKey>) -> u64 {
+        let (present, most) = self.build_basis(own);
+        Self::estimate(&lock(&self.state), own, present, None, (0, most))
+            .measured
+            .unwrap_or(0)
+    }
+
     /// What the outputs of `warm`, a build over present outputs, hold, when its product has too
     /// few measurements for an estimate without the [`warm_fallback`].
     pub(super) fn held_for_fallback(&self, warm: Option<&FlightKey>) -> Option<u64> {

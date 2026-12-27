@@ -182,6 +182,7 @@ impl Builds for CleanupBuild {
         let stopped = self.0.prepare_build(
             tree,
             10,
+            0,
             &crate::build::NativeRoom,
             &crate::steps::stop_requested,
         );

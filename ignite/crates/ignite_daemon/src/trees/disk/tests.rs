@@ -586,7 +586,7 @@ fn deleting_hard_linked_artifacts_does_not_end_profile_cleanup_early() {
         150,
         &BTreeSet::new(),
         Size::Logical,
-        CleanupMode::Headroom,
+        CleanupMode::Headroom { keep: 150 },
         || Ok::<_, io::Error>(()),
         |stage, bytes| stages.push((stage, bytes)),
     )
@@ -610,7 +610,7 @@ fn an_untraced_cleanup_keeps_a_shared_debug_profile_over_a_newer_release_one() {
         150,
         &BTreeSet::new(),
         Size::Logical,
-        CleanupMode::Headroom,
+        CleanupMode::Headroom { keep: 150 },
         || Ok::<_, io::Error>(()),
         |stage, bytes| stages.push((stage, bytes)),
     )
@@ -762,7 +762,7 @@ fn headroom_mode_cleans_down_to_the_exact_target_without_extra_margin() {
         150,
         &BTreeSet::new(),
         Size::Logical,
-        CleanupMode::Headroom,
+        CleanupMode::Headroom { keep: 150 },
         || -> io::Result<()> { panic!("trimming incremental caches invalidated recorded builds") },
         |stage, bytes| stages.push((stage, bytes)),
     )

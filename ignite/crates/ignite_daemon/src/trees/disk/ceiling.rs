@@ -310,8 +310,16 @@ pub(in crate::trees) enum CleanupMode {
     Routine,
     DiskPressure,
     /// Clean down to `ceiling` exactly, used when a single-tree checkout derives its target
-    /// size directly from the disk headroom deficit.
-    Headroom,
+    /// size directly from the disk headroom deficit. The passes that make a build compile
+    /// again run only while the tree is over `keep` bytes, and stop once it is not.
+    ///
+    /// A container's shared `target/debug` holds about 14 GB of its 32 GB disk, so restoring the
+    /// last few gigabytes of headroom used to delete all of it. The next build wrote the same
+    /// bytes back: on December 27, 2026 one landing's `rust-tests` build then took 2,444
+    /// CPU-seconds, and the disk was as full as before.
+    Headroom {
+        keep: u64,
+    },
     /// As `Routine`, but a tree of at most `hard` bytes keeps its recorded builds: only the
     /// passes that no build has to compile again for are run (see `Trees::builds_in_use`).
     KeepBuilds {
@@ -338,13 +346,13 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
     let target = match mode {
         CleanupMode::Routine | CleanupMode::KeepBuilds { .. } => ceiling.saturating_sub(1),
         CleanupMode::DiskPressure => (ceiling - ceiling / 5).saturating_sub(1),
-        CleanupMode::Headroom => ceiling,
+        CleanupMode::Headroom { .. } => ceiling,
     };
     let eviction = match mode {
         CleanupMode::Routine | CleanupMode::KeepBuilds { .. } | CleanupMode::DiskPressure => {
             Eviction::Oldest
         }
-        CleanupMode::Headroom => Eviction::Largest,
+        CleanupMode::Headroom { .. } => Eviction::Largest,
     };
     // Keep recorded builds when only replaced outputs or incremental caches are removed.
     let mut invalidated = false;
@@ -373,9 +381,10 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
             pass,
             Pass::Removed | Pass::Replaced | Pass::Sessions | Pass::Incremental
         );
-        let enough = match mode {
-            CleanupMode::KeepBuilds { hard } if !keeps_builds => hard.max(target),
-            _ => target,
+        let (enough, target) = match mode {
+            CleanupMode::KeepBuilds { hard } if !keeps_builds => (hard.max(target), target),
+            CleanupMode::Headroom { keep } if !keeps_builds => (keep.max(target), keep.max(target)),
+            _ => (target, target),
         };
         if before <= enough {
             break;
