@@ -10190,6 +10190,7 @@ was not found and fixed in the same session. Newest first.
   the draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw. color is
   chosen. checks the draw. color is chosen.
+  draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
@@ -10326,6 +10327,7 @@ was not found and fixed in the same session. Newest first.
   the question has its purpose. Guard: "One creature gives as many of the X
   counters as it has" and "A creature sacrificed for the mana gives none of the
   X counters" in `engine/crates/vellum_cards/src/library/counter_costs.rs`.
+
 - In the shared-deck format, "each opponent who didn't discard a nonland card
   this way loses 3 life" (Kroxa, Titan of Death's Hunger) took the life from an
   opponent who had discarded a nonland card. `Players::DidntDiscard` asked who
