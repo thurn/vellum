@@ -230,6 +230,12 @@ prompt-behold-whether =
     .title = Behold { $what }?
     .yes = Behold
 
+# Composed as Behold above for an additional cost paid only from hand.
+prompt-reveal-cost =
+    .title = Reveal { $what }?
+    .yes = Reveal
+    .pick = Reveal { $what }.
+
 # Composed: the cost as Oracle text says it, each pick taking one counter. `$what` is the counters
 # and the permanents they come from ("two +1/+1 counters from among artifacts").
 prompt-remove-counters-among =

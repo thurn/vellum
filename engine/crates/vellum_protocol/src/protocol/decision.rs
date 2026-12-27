@@ -69,6 +69,8 @@ pub enum CastingName {
     /// An optional additional cost that beholds something, as Osseous Exhale's "you may behold
     /// a Dragon".
     Behold,
+    /// Reveal one card from hand without a battlefield alternative.
+    Reveal,
     /// From the graveyard by an ability of the card that no keyword names, with the additional
     /// cost it asks for, as Alien Symbiosis is cast "by discarding a card".
     FromGraveyard,

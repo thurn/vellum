@@ -471,7 +471,17 @@ impl<'a> Builder<'a> {
             &GameEvent::LibraryCardPlacedOnTop { player, slot } => {
                 self.place_on_library(player, slot, cause);
             }
-            &GameEvent::Reveal { player, slot } => self.reveal(i, player, slot, cause),
+            &GameEvent::Reveal { player, slot } => {
+                // A card revealed to pay for a spell points back to that spell.
+                let by = match said {
+                    Cause::Player {
+                        entry: Some(spell @ Subject::Object { .. }),
+                        ..
+                    } => Some(spell),
+                    _ => cause,
+                };
+                self.reveal(i, player, slot, by);
+            }
             &GameEvent::Mana {
                 player,
                 source,

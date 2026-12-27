@@ -254,6 +254,154 @@ fn both_players_see_the_side_a_siege_took() {
     }
 }
 
+/// Declining the reveal still casts the spell. A Dragon on the table alone skips the offer.
+#[test]
+fn the_ordinary_cast_is_available_with_or_without_a_dragon_in_hand() {
+    use vellum_cards::names::FOUL_TONGUE_INVOCATION;
+    const HANDS: &[&[&str]] = &[
+        &[FOUL_TONGUE_INVOCATION, ISLAND],
+        &[FOUL_TONGUE_INVOCATION, SHIVAN_DRAGON],
+    ];
+    for &hand in HANDS {
+        let mut play = play_attacked(&attacked(hand, &[SWAMP, SWAMP, SWAMP, DRAGON_HATCHLING]));
+        let spell = play.named(FOUL_TONGUE_INVOCATION, ZoneName::Hand, Side::YOU)[0];
+        play.on(spell);
+        if hand.contains(&SHIVAN_DRAGON) {
+            press(&mut play, "Decline");
+        }
+        assert!(play.decision().prompt.is(Purpose::Target));
+        assert_eq!(
+            play.named(FOUL_TONGUE_INVOCATION, ZoneName::Stack, Side::YOU)
+                .len(),
+            1
+        );
+    }
+}
+
+/// A Dragon on the table already grants the bonus, but cannot pay the reveal cost.
+#[test]
+fn a_reveal_cost_asks_for_the_only_dragon_in_hand() {
+    use vellum_cards::names::FOUL_TONGUE_INVOCATION;
+    use vellum_session::prompt::Click;
+    use vellum_session::script::Subject;
+
+    let board = attacked(
+        &[FOUL_TONGUE_INVOCATION, SHIVAN_DRAGON, ISLAND],
+        &[SWAMP, SWAMP, SWAMP, DRAGON_HATCHLING],
+    );
+    let mut play = play_attacked(&board);
+    let spell = play.named(FOUL_TONGUE_INVOCATION, ZoneName::Hand, Side::YOU)[0];
+    play.on(spell);
+    assert_eq!(
+        asked(&play),
+        (
+            "Reveal a Dragon card?".to_owned(),
+            vec!["Reveal".to_owned(), "Decline".to_owned()]
+        )
+    );
+    press(&mut play, "Reveal");
+    play.click(Click::On {
+        on: Subject::Player {
+            player: Side::OPPONENT,
+        },
+    });
+    if play.decision().prompt.is(Purpose::Target) {
+        play.press(ButtonId::Confirm);
+    }
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::Choose), "{:?}", asked(&play));
+    assert_eq!(english(&prompt.title), "Reveal a Dragon card.");
+    assert_eq!(prompt.marks.len(), 1);
+    assert!(matches!(&prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty()));
+    let dragon = play.named(SHIVAN_DRAGON, ZoneName::Hand, Side::YOU)[0];
+    assert!(play.on(dragon).is_some());
+    assert!(
+        play.decision()
+            .prompt
+            .buttons
+            .iter()
+            .any(|b| b.id == ButtonId::Cancel)
+    );
+    let opponent = play.game.opponent_view();
+    assert!(
+        !opponent
+            .objects
+            .iter()
+            .any(|o| o.name.as_deref() == Some(SHIVAN_DRAGON))
+    );
+    play.view = play.game.cancel().unwrap();
+    assert!(play.view.stack.is_empty());
+    assert_eq!(
+        play.named(FOUL_TONGUE_INVOCATION, ZoneName::Hand, Side::YOU)
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn only_the_paid_dragon_is_shown_to_the_opponent() {
+    use vellum_cards::names::FOUL_TONGUE_INVOCATION;
+    use vellum_scenario::prelude::{ME, THEM};
+    use vellum_session::script::Subject;
+
+    const BOARD: Scenario = Scenario::new("One Dragon revealed, one kept private")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SWAMP; 3])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .hand(
+            P0,
+            &[FOUL_TONGUE_INVOCATION, DRAGON_HATCHLING, SHIVAN_DRAGON],
+        )
+        .library(P0, &[ISLAND; 6])
+        .library(P1, &[ISLAND; 6])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: FOUL_TONGUE_INVOCATION,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.targets_player(THEM),
+            ME.picks(SHIVAN_DRAGON),
+            Resolve,
+        ]);
+    let frames = views(&BOARD, |_, _, _| {});
+    for seat in [0, 1] {
+        let mut shown = Vec::new();
+        for frame in &frames {
+            let view = &frame[seat];
+            if seat == 1 {
+                assert!(
+                    !view
+                        .objects
+                        .iter()
+                        .any(|o| o.name.as_deref() == Some(DRAGON_HATCHLING))
+                );
+            }
+            for step in view
+                .script
+                .iter()
+                .flat_map(|script| script.beats.iter().flatten())
+            {
+                if let Act::Showcase { object } = &step.act {
+                    shown.push(object.name.as_deref());
+                    let spell = view
+                        .objects
+                        .iter()
+                        .find(|o| o.name.as_deref() == Some(FOUL_TONGUE_INVOCATION))
+                        .expect("the revealed card's spell");
+                    assert_eq!(step.cause, Some(Subject::Object { slot: spell.slot }));
+                }
+            }
+        }
+        if seat == 0 {
+            assert!(shown.is_empty());
+        } else {
+            assert_eq!(shown, [Some(SHIVAN_DRAGON)]);
+        }
+    }
+}
+
 #[test]
 fn cancelling_a_reveal_cost_keeps_both_matching_cards_hidden() {
     use vellum_cards::names::{CHAMPION_OF_DUSK, MISTWALKER, SADISTIC_SKYMARCHER};

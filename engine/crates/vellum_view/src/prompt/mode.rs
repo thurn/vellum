@@ -46,7 +46,7 @@ pub struct Mode {
     spree: bool,
     selection: Option<ModeSelection>,
     displays: Vec<WayDisplay>,
-    /// It is a yes or no written over the table, not a chooser: whether to behold.
+    /// It is a yes or no written over the table, not a chooser: whether to behold or reveal.
     question: bool,
 }
 
@@ -434,10 +434,10 @@ impl Mode {
         }
     }
 
-    /// The choice of whether to behold as the card in `slot` is cast, where that is all that
+    /// The choice of whether to behold or reveal as the card in `slot` is cast, where that is all that
     /// tells its two ways apart, and its question: "Behold a Dragon?" with "Behold" and
     /// "Decline" (`SsXhLYvN2gk` 21:09.5). None for any other ways.
-    pub(super) fn whether_to_behold(
+    pub(super) fn whether_to_behold_or_reveal(
         offered: &[Offered],
         slot: ObjectId,
         ways: &[Way],
@@ -453,14 +453,27 @@ impl Mode {
             return None;
         };
         let (one, other) = (cast(one)?, cast(other)?);
-        let ((plain, _), (beholds, costs)) = if one.1.len() < other.1.len() {
+        let ((plain, _), (paid, costs)) = if one.1.len() < other.1.len() {
             (one, other)
         } else {
             (other, one)
         };
-        let is_behold = |cost: &&CastingCost| cost.kind == CastingName::Behold;
-        let what = &costs.iter().find(is_behold)?.mana;
-        let others = costs.iter().filter(|cost| !is_behold(cost));
+        let optional = costs
+            .iter()
+            .find(|cost| matches!(cost.kind, CastingName::Behold | CastingName::Reveal))?;
+        let what = optional.mana.as_str();
+        let (title, yes) = if optional.kind == CastingName::Reveal {
+            (
+                Msg::prompt_reveal_cost_title(what),
+                Msg::prompt_reveal_cost_yes(),
+            )
+        } else {
+            (
+                Msg::prompt_behold_whether_title(what),
+                Msg::prompt_behold_whether_yes(),
+            )
+        };
+        let others = costs.iter().filter(|cost| *cost != optional);
         let plain_costs = offered[usize::from(plain)].casting.iter().flatten();
         if !others.eq(plain_costs) {
             return None;
@@ -478,11 +491,11 @@ impl Mode {
             piles: Vec::new(),
             question: true,
             buttons: vec![
-                answer(beholds, Msg::prompt_behold_whether_yes(), true),
+                answer(paid, yes, true),
                 answer(plain, Msg::prompt_decline(), false),
             ],
         };
-        Some((Msg::prompt_behold_whether_title(what.as_str()), mode))
+        Some((title, mode))
     }
 
     /// A payment choice returns to the cost with one of the permanent's roles selected.
