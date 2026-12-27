@@ -51,7 +51,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipUntilLoss
         | ChoiceEffect::FlipCoinForEach { .. }
         | ChoiceEffect::FlipPair { .. }
-        | ChoiceEffect::RevealForDestroyed { .. } => Ok(()),
+        | ChoiceEffect::RevealForDestroyed { .. }
+        | ChoiceEffect::ChooseByTypeSacrificeRest { .. } => Ok(()),
         // One filter is `Effect::SacrificeChosen`, and the walk reads two.
         ChoiceEffect::SacrificeByFilters { filters, .. } => {
             if filters.len() == 2 {

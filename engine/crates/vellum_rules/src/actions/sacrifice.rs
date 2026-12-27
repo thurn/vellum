@@ -494,8 +494,21 @@ pub(crate) fn by_type<L: Layout>(
     keep_instruction(run, players, among, (types, chosen_by_you), None)
 }
 
-/// Each player chooses in turn order, then sacrifices everything else in their pool
-/// simultaneously (see [CR 101.4]): "the active player ... makes any choices required,
+/// [`keep_from`] where what may be chosen is what is sacrificed if unchosen.
+#[cold]
+#[inline(never)]
+pub(crate) fn keep_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    among: Filter,
+    choices: (&[Types], bool),
+    limit: Option<u8>,
+) -> Result<Outcome<L>, Stop> {
+    keep_from(run, players, (among, among), choices, limit)
+}
+
+/// Each player chooses in turn order from those of their permanents `choose_from` accepts, then
+/// sacrifices every unchosen permanent `among` accepts, simultaneously (see [CR 101.4]): "the active player ... makes any choices required,
 /// then the next player in turn order ... Then the actions happen simultaneously."
 /// One permanent can qualify for several categories (see [CR 205.2b]): "Such objects satisfy
 /// the criteria for any effect that applies to any of their card types."
@@ -509,10 +522,10 @@ pub(crate) fn by_type<L: Layout>(
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
 #[cold]
 #[inline(never)]
-pub(crate) fn keep_instruction<L: Layout>(
+pub(crate) fn keep_from<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
-    among: Filter,
+    (choose_from, among): (Filter, Filter),
     (types, chosen_by_you): (&[Types], bool),
     limit: Option<u8>,
 ) -> Result<Outcome<L>, Stop> {
@@ -532,7 +545,9 @@ pub(crate) fn keep_instruction<L: Layout>(
             .state()
             .in_zone(Zone::Battlefield)
             .filter(|slot| run.state().controller(slot) == player);
-        let mut pool = run.scene().passing(ours, among);
+        // Both are read before any pick. A token a pick splits from its stack is kept.
+        let mut pool = run.scene().passing(ours, choose_from);
+        let sacrificeable = run.scene().passing(ours, among);
         let chooser = if chosen_by_you { run.you() } else { player };
         let (game, resolution) = run.resolving();
         let mut keep = Bitboard::EMPTY;
@@ -559,7 +574,7 @@ pub(crate) fn keep_instruction<L: Layout>(
                 keep.insert(kept);
             }
         }
-        to_sacrifice |= pool & !keep;
+        to_sacrifice |= sacrificeable & !keep;
     }
     let permanents = run.state().permanents_in(to_sacrifice);
     if permanents.is_empty() {

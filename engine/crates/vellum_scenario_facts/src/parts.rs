@@ -2,11 +2,11 @@
 
 use serde::Serialize;
 use serde_json::Value;
-use vellum_card::{Ability, Face, GrantedKeyword, Taken};
+use vellum_card::{Ability, ChoiceEffect, Face, GrantedKeyword, Taken};
 
 use super::{
-    CastingFacts, CastingOption, CostFacts, ManaColor, ManaCost, ManaFacts, ManaSet, TargetFacts,
-    TargetSpec, cost_facts, part_facts, variant,
+    CastingFacts, CastingOption, CostFacts, Instruction, ManaColor, ManaCost, ManaFacts, ManaSet,
+    TargetFacts, TargetSpec, cost_facts, part_facts, variant,
 };
 
 /// `None` for a cost of nothing.
@@ -228,4 +228,11 @@ pub(super) fn mode_targets(ability: &Ability) -> Vec<Vec<TargetFacts>> {
         .iter()
         .map(|mode| mode.targets.iter().map(target_facts).collect())
         .collect()
+}
+
+/// How many permanents each player keeps under a [`ChoiceEffect::ChooseByTypeSacrificeRest`].
+pub(crate) fn kept(choice: &ChoiceEffect, out: &mut Instruction) {
+    if let ChoiceEffect::ChooseByTypeSacrificeRest { types, .. } = choice {
+        out.keep_categories = Some(types.len());
+    }
 }

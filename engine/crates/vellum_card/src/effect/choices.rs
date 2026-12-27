@@ -11,6 +11,7 @@
 //! restricts card types ("artifact or land").
 
 use super::{Objects, Players, Recipients};
+use crate::Types;
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
@@ -327,6 +328,17 @@ pub enum ChoiceEffect {
     SacrificeByFilters {
         players: Players,
         filters: &'static [Filter],
+    },
+    /// "For each player, you choose from among the permanents that player controls an artifact
+    /// and a creature. Then each player sacrifices all other nonland permanents they control":
+    /// the controller of the effect keeps one of each player's permanents `choose_from` accepts
+    /// per type in `types`, and the unchosen permanents `among` accepts are sacrificed. Tragic
+    /// Arrogance.
+    ChooseByTypeSacrificeRest {
+        players: Players,
+        choose_from: Filter,
+        among: Filter,
+        types: &'static [Types],
     },
 }
 

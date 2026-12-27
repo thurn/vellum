@@ -1,6 +1,8 @@
-//! The filter of the objects a cost asks a player to choose.
+//! The filters of the objects a cost or an instruction asks a player to choose.
 
+use super::Operands;
 use crate::cost::{Chosen, Cost, CostPart};
+use crate::effect::ChoiceEffect;
 use crate::filter::Filter;
 
 /// The filter of the objects a cost is paid with, where it is such a cost: what an
@@ -28,4 +30,31 @@ const fn chosen_among(costs: &[Cost]) -> Option<&Filter> {
         i += 1;
     }
     None
+}
+
+/// The operands of a choice that ends in a sacrifice and reads two filters:
+/// [`ChoiceEffect::SacrificeByFilters`] and [`ChoiceEffect::ChooseByTypeSacrificeRest`].
+pub(super) const fn sacrificed(choice: &ChoiceEffect) -> Operands<'_> {
+    if let ChoiceEffect::ChooseByTypeSacrificeRest {
+        players,
+        choose_from,
+        among,
+        ..
+    } = choice
+    {
+        return Operands {
+            also: Some(choose_from),
+            ..Operands::of_players(players).filter(Some(among))
+        };
+    }
+    let ChoiceEffect::SacrificeByFilters { players, filters } = choice else {
+        return Operands::NONE;
+    };
+    match filters {
+        [first, second, ..] => Operands {
+            also: Some(second),
+            ..Operands::of_players(players).filter(Some(first))
+        },
+        _ => Operands::of_players(players).filter(filters.first()),
+    }
 }

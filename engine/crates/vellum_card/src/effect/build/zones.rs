@@ -195,6 +195,25 @@ pub const fn keep_by_type_chosen_by_you_sacrifice_rest(
     }
 }
 
+/// [`ChoiceEffect::ChooseByTypeSacrificeRest`](crate::ChoiceEffect::ChooseByTypeSacrificeRest): the controller of the effect chooses, for each of
+/// `players`, one permanent per category from among those that player controls and
+/// `choose_from` accepts. Each player then sacrifices the unchosen permanents `among` accepts,
+/// so a permanent only `choose_from` accepts may be chosen and is never sacrificed. Tragic
+/// Arrogance.
+pub const fn choose_by_type_sacrifice_rest(
+    players: Players,
+    choose_from: Filter,
+    among: Filter,
+    types: &'static [Types],
+) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ChooseByTypeSacrificeRest {
+        players,
+        choose_from,
+        among,
+        types,
+    })
+}
+
 /// [`Effect::ReturnToHand`]: "return [objects] to their owners' hands".
 pub const fn return_to_hand(objects: Objects) -> Effect {
     Effect::ReturnToHand(objects)

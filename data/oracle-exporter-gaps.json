@@ -9902,5 +9902,33 @@
     "card": "Narset Transcendent",
     "scenario": "Narset puts a noncreature, nonland card from the top into her controller's hand",
     "gap": "XMage asks only whether to reveal the looked-at card, but the exporter also queues that card as a choice, which XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "You choose for three players, and unchosen lands survive",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "An unchosen stolen artifact goes to its owner's graveyard",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "Only the chosen token of two alike survives",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tragic Arrogance",
+    "scenario": "generated 1: cast from hand",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for each permanent kept by Tragic Arrogance as a target, and the exporter queues the scripted pick as a choice. Forge plays the scenario successfully."
   }
 ]
