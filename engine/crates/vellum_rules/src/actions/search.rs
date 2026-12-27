@@ -436,6 +436,9 @@ pub(crate) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let mut described = Described::of(run, player, filter, x);
         described.two = found == Found::DifferentNamesOpponentSplitToHand;
+        if found == Found::KeepWithoutShuffle {
+            described.kept = run.scene().objects(Objects::Those);
+        }
         let (game, resolution) = run.resolving();
         let cards = library_picks(
             game,

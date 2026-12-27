@@ -19,6 +19,9 @@ pub(super) struct Described<L: Layout> {
     /// For a filter that compares names with other objects ([`Filter::compares_names`]), which
     /// only the resolution can read: the cards it accepted as the search began.
     named: Option<Bitboard<L::Slot>>,
+    /// Cards of the library that earlier searches of the same instruction found and left there
+    /// ([`Found::KeepWithoutShuffle`](vellum_card::Found::KeepWithoutShuffle)). None is found again.
+    pub(super) kept: Bitboard<L::Slot>,
     /// Whether the search finds exactly two cards with different names, or none.
     pub(super) two: bool,
 }
@@ -29,6 +32,7 @@ impl<L: Layout> Described<L> {
         Described {
             x: Some(x),
             named: None,
+            kept: Bitboard::EMPTY,
             two: false,
         }
     }
@@ -42,6 +46,7 @@ impl<L: Layout> Described<L> {
         Described {
             x,
             named,
+            kept: Bitboard::EMPTY,
             two: false,
         }
     }
@@ -55,6 +60,7 @@ impl<L: Layout> Described<L> {
         player: Seat,
         words: &Words,
     ) -> Bitboard<L::Slot> {
+        let library = library & !self.kept;
         if let Some(named) = self.named {
             return named & library;
         }

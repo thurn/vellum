@@ -100,9 +100,9 @@ fn started<L: Layout>(
                 continue;
             }
             if matches!(rule.what, Governed::AttacksPlayerIfAble(_))
-                && rule.players == Players::ThatPlayer
+                && matches!(rule.players, Players::ThatPlayer | Players::You)
             {
-                combat_rules::must_attack_that_player(run, rule, permanent, duration)?;
+                combat_rules::must_attack_named_player(run, rule, permanent, duration)?;
                 continue;
             }
             let (game, resolution) = run.resolving();

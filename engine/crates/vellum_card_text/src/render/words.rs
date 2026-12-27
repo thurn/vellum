@@ -9,12 +9,10 @@ use crate::mana::{ManaColor, ManaCost, ManaSet};
 pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
 use crate::trigger::Trigger;
 
-/// A spending restriction follows the effect, leaving the mana symbols before the colon intact.
-pub(super) fn x_spending_restriction(cost: &crate::cost::Cost, text: &mut String) {
-    use std::fmt::Write as _;
-    if let Some(color) = cost.spend_only_on_x() {
-        let _ = write!(text, " Spend only {} mana on X.", mana_color(color));
-    }
+/// "Spend only black mana on X." It follows an ability's effect, leaving the mana symbols before the
+/// colon intact, and is a paragraph of its own above a spell's effect.
+pub(super) fn x_spending_restriction(color: ManaColor) -> String {
+    format!("Spend only {} mana on X.", mana_color(color))
 }
 
 /// The name of a zone each player has one of: "library", "hand"

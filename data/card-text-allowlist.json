@@ -12261,5 +12261,15 @@
       "end",
       "until"
     ]
+  },
+  "Doubling Chant": {
+    "reason": "wording",
+    "note": "\"Put those cards onto the battlefield\" and the renderer's \"under its owner's control\" are the same, since a player searches their own library for cards that they own.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }

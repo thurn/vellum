@@ -56,7 +56,13 @@ fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
                     _ => None,
                 })
                 .sum();
-            symbols(face.cost) + kicker + most_mode_mana(face, symbols)
+            // Enough of the only kind that may pay for X to announce a nonzero X.
+            let x = if face.x_mana() == Some(color) {
+                u16::from(face.cost.x)
+            } else {
+                0
+            };
+            symbols(face.cost) + x + kicker + most_mode_mana(face, symbols)
         });
         printed
             .chain(escape.map(|cost| u16::from(cost.symbols[color.index()])))

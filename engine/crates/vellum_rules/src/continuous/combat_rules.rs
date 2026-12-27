@@ -10,45 +10,25 @@
 //!
 //! Implements: none. Reads combat rule changes for the declarations that obey them.
 
-use vellum_card::{AbilityKind, Governed, Keywords, ManaCost, Objects, RuleChange, Words};
-use vellum_kernel::reference::Permanent;
+use vellum_card::{AbilityKind, Governed, Keywords, ManaCost, Objects, Words};
 
 use super::rule_change::{
     groups, maker_of, object_rules, own_condition_holds, restricted_by_an_effect,
 };
 
 mod blocked_by;
+mod named_player;
 mod reach;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, Continuous, Duration, RuleId, RuleKind, Rules, State, Subject};
+use crate::state::{AttackTarget, RuleId, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
+pub(crate) use named_player::must_attack_named_player;
 pub(crate) use reach::reaches;
-
-/// Starts a requirement to attack the player named during resolution (see [CR 508.1d]):
-/// "If the number of requirements that are being obeyed is fewer than the maximum possible
-/// number of requirements that could be obeyed without disobeying any restrictions, the
-/// declaration of attackers is illegal." The store keeps the seat with the affected creature.
-pub(super) fn must_attack_that_player<L: Layout>(
-    run: &mut crate::interpret::Run<'_, '_, L>,
-    rule: &'static RuleChange,
-    permanent: Permanent<L>,
-    duration: Duration,
-) -> Result<(), Full> {
-    let player = run.scene().that_player();
-    let (game, resolution) = run.resolving();
-    let id = game
-        .table
-        .rule_id(rule)
-        .expect("a rule change its ability names");
-    let seat = u32::try_from(player.index()).expect("a seat index fits in u32");
-    let change = Continuous::RuleBy(Subject::Object(permanent.into()), id, seat);
-    super::start(game, resolution, change, duration)
-}
 
 /// The combat requirements and restrictions in force about the creature in `slot`
 /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`]), which the declarations of attackers and blockers

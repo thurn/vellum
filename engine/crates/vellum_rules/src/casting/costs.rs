@@ -35,6 +35,7 @@ mod options;
 mod payability;
 mod picks;
 mod reductions;
+mod restricted_x;
 mod x_range;
 pub use activations::{activation_costs_nothing, activation_mana};
 pub(super) use activations::{
@@ -51,6 +52,7 @@ pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
+pub(super) use restricted_x::symbols_of_x;
 pub(crate) use x_range::{spell_least_x, within_x_max, x_range_start};
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
@@ -394,6 +396,10 @@ fn raised_by_symbol<L: Layout>(
             } else {
                 cost.generic -= L::Mana::from(c.substituted);
             }
+            // Convoke's creatures may have paid for symbols that X reserved.
+            if t.can(Capability::SpendOnlyOnX) && face.x_mana().is_some() {
+                restricted_x::reserve::<L>(face, entry.x.to_u64(), &mut cost)?;
+            }
             less_symbols_paid::<L>(&mut cost, c);
             cost
         }
@@ -416,7 +422,7 @@ fn raised_by_symbol<L: Layout>(
             let mut cost = fit_cost::<L>(cost)?;
             less_symbols_paid::<L>(&mut cost, c);
             if t.can(Capability::SpendOnlyOnX) && !c.pays_nothing() {
-                activations::restrict_x(&mut cost, a, entry.x.to_u64(), reduction)?;
+                activations::restrict_x(&mut cost, a.cost(), entry.x.to_u64(), reduction)?;
             }
             cost
         }

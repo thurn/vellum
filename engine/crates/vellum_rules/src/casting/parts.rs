@@ -376,7 +376,9 @@ fn spell_parts_payable<L: Layout>(
             // ([`super::x_options`]).
             CostPart::LifeX
             // The total mana already includes this amount (see CR 601.2f).
-            | CostPart::ManaForOthersInGraveyard(_) => true,
+            | CostPart::ManaForOthersInGraveyard(_)
+            // The total mana says it for the X announced later ([`super::costs`]).
+            | CostPart::SpendOnlyOnX(_) => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 face.cost_parts(costs, t.keyed_grants())
             }),
@@ -396,7 +398,6 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)

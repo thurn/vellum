@@ -35,7 +35,7 @@ use crate::state::{
 use crate::table::GameTable;
 
 use super::color_for_life::{self, pays_none, prompt};
-use super::costs::{Payability, as_mana_pays, total_cost};
+use super::costs::{Payability, as_mana_pays, symbols_of_x, total_cost};
 use super::owed;
 use super::steps::top;
 
@@ -330,7 +330,9 @@ fn numbers<L: Layout>(
     let offers = offers_of_entry(s, t, entry);
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for n in 0..=most(offers.0[color.index()], cost.symbols_of(color)) {
+    let of_x = symbols_of_x(s, t, entry, c, color)?;
+    let symbols = cost.symbols_of(color).saturating_sub(of_x.into());
+    for n in 0..=most(offers.0[color.index()], symbols) {
         let Some(chosen) = owing(s, t, entry, c, n) else {
             break;
         };

@@ -674,7 +674,8 @@ fn casting_capabilities(face: &Face) -> Capabilities {
 
     let searching = face.permits_cast_while_searching();
     let mut found = Capabilities::when(searching, Capability::CastWhileSearching)
-        | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana);
+        | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana)
+        | Capabilities::when(face.x_mana().is_some(), Capability::SpendOnlyOnX);
     if face
         .additional_cost
         .iter()

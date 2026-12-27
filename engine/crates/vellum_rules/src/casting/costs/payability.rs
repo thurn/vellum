@@ -193,10 +193,12 @@ impl<L: Layout> Payability<L> {
         } else {
             mana::life_symbols(s, t, c.player, cost.phyrexian())
         };
+        let of_x = super::symbols_of_x(s, t, entry, c, color)?;
         for phyrexian in 0..=others {
             let left = cost.paying_life(phyrexian);
             let beside = beside + 2 * u64::from(phyrexian);
-            for n in 0..=color_for_life::most(s, t, c.player, left.symbols_of(color), beside) {
+            let payable = left.symbols_of(color).saturating_sub(of_x.into());
+            for n in 0..=color_for_life::most(s, t, c.player, payable, beside) {
                 let chosen = if phyrexian > 0 {
                     c.with_phyrexian_life(phyrexian)
                 } else {
