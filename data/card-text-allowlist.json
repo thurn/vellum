@@ -10986,5 +10986,21 @@
     "extra": [
       "x"
     ]
+  },
+  "Call to the Kindred": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"If you do\": looking, putting a creature card onto the battlefield and putting the rest on the bottom all happen only if the player chooses to look.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": []
+  },
+  "Curse of Echoes": {
+    "reason": "wording",
+    "note": "The renderer says \"for each other player, that player may copy\" and \"new targets for the copy\"; each player controls the copy they make.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
   }
 }
