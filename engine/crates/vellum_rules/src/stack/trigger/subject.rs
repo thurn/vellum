@@ -288,15 +288,20 @@ impl<L: Layout> MatchSubject<'_, L> {
 
     /// [`MatchSubject::matches`] for a permanent about to leave the battlefield, which a filter
     /// may ask to be one the source dealt damage to this turn
-    /// ([`Filter::DealtDamageByThisThisTurn`]), or one in a block with the source
+    /// ([`Filter::DealtDamageByThisThisTurn`]), or what the source is attached to did
+    /// ([`Filter::DEALT_DAMAGE_BY_HOST`]), or one in a block with the source
     /// ([`Filter::InCombatWith`]). One AND each in a game with no such card.
     #[inline]
     pub(super) fn matches_dying(&self, left: ObjectRef<L>, words: &Words) -> bool {
         if self.table.can(Capability::ReadsDamagedBy)
             && let Some(filter) = self.filter()
-            && filter.reads_damaged_by()
+            && (filter.reads_damaged_by() || filter.reads_damaged_by_host())
         {
-            return self.matches_by_source(left, filter, words);
+            return if filter.reads_damaged_by_host() {
+                self.matches_by_host(left, filter, words)
+            } else {
+                self.matches_by_source(left, filter, words)
+            };
         }
         if self.table.can(Capability::ReadsBlocks)
             && let Some(filter) = self.filter()
@@ -328,6 +333,21 @@ impl<L: Layout> MatchSubject<'_, L> {
         })
     }
 
+    /// [`MatchSubject::matches_by_source`] for a filter that asks what the permanent that the source
+    /// is attached to dealt damage to. Which permanent that is, is read before anything of the event
+    /// leaves, so both creatures may die at once (see CR 603.10a). Nothing passes while the source
+    /// is attached to nothing.
+    #[cold]
+    #[inline(never)]
+    fn matches_by_host(&self, object: ObjectRef<L>, filter: &Filter, words: &Words) -> bool {
+        self.source
+            .zip(self.attached_host())
+            .is_some_and(|(source, host)| {
+                let x = crate::filter::source_as_x(host);
+                self.matches_with(object, filter, words, (source, x))
+            })
+    }
+
     /// [`MatchSubject::matches_by_source`] for a filter that asks what is in a block with the
     /// source, which names the object as well as its slot ([`crate::filter::object_as_x`]).
     #[cold]
@@ -339,7 +359,8 @@ impl<L: Layout> MatchSubject<'_, L> {
         })
     }
 
-    /// Whether `object` passes `filter`, which reads the source in this slot as this X.
+    /// Whether `object` passes `filter`, which reads this X, of the ability of the source in this
+    /// slot.
     fn matches_with(
         &self,
         object: ObjectRef<L>,

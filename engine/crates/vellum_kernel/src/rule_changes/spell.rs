@@ -271,6 +271,20 @@ fn of_power_and_characteristics(filter: Filter) -> bool {
     }
 }
 
+/// Whether a filter of the spells that can't be countered asks only what the reader has of a spell
+/// on the stack: its characteristics, its power there compared with a number, and whether it was
+/// cast, which tells a spell from a copy of one.
+pub(super) fn of_a_spell_on_the_stack(filter: Filter) -> bool {
+    let accepts = |part: Filter| {
+        part == Filter::WasCast || is_of_power(&part) || of_a_spells_characteristics(part)
+    };
+    if let Filter::All(parts) = filter {
+        parts.iter().copied().all(accepts)
+    } else {
+        accepts(filter)
+    }
+}
+
 /// Whether a filter is "with power N or greater", or another comparison of power with a number.
 const fn is_of_power(filter: &Filter) -> bool {
     matches!(

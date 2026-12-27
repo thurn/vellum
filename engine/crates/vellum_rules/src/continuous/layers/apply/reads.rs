@@ -112,7 +112,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
             ) => filter_reads(filter).union(Characteristics::COLORS),
             Amount::CreatureTypesOf(Objects::Those) => Characteristics::SUBTYPES,
-            Amount::ColorsOf(Objects::AttachedTo) => Characteristics::COLORS,
+            Amount::ColorsOf(Objects::AttachedTo | Objects::Those) => Characteristics::COLORS,
             // The creatures you control, by their creature types.
             Amount::Party(vellum_card::Players::You) => Characteristics::CONTROLLER
                 .union(Characteristics::TYPES)

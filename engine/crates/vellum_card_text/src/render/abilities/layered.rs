@@ -6,7 +6,26 @@ use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::Zone;
 use crate::render::protection::SaidBy;
 use crate::render::words::keywords;
-use crate::render::words::{list, with_article};
+use crate::render::words::{list, ordinal, with_article};
+use crate::{CastNumber, Filter};
+
+/// "The first spell you cast each turn", of an ability that gives an ability to that spell alone.
+fn nth_spell_you_cast(layer: &LayerSpec) -> Option<String> {
+    let (Objects::Everywhere(Filter::All(parts)), [Modification::GrantToCards(_)]) =
+        (layer.affected, layer.modifications)
+    else {
+        return None;
+    };
+    let (yours, on_stack) = (Filter::Whose(&Players::You), Filter::InZone(Zone::Stack));
+    let mut others = (parts.iter()).filter(|&&part| part != yours && part != on_stack);
+    let (Some(Filter::SpellCastOrdinalThisTurn(CastNumber::ByCaster(n))), None) =
+        (others.next(), others.next())
+    else {
+        return None;
+    };
+    (parts.contains(&yours) && parts.contains(&on_stack))
+        .then(|| format!("the {} spell you cast each turn", ordinal(*n)))
+}
 
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
@@ -67,6 +86,8 @@ impl Ctx {
             // cards in your graveyard have dredge 2" do.
             let card = Kind::Card(Some(zone));
             (self.noun(filter, card).every(card, true), true)
+        } else if let Some(one) = nth_spell_you_cast(layer) {
+            (one, false)
         } else if let Objects::Everywhere(filter) = layer.affected
             && crate::render::filters::zone_of(filter) == Some(Zone::Stack)
             && matches!(layer.modifications, [Modification::GrantToCards(_)])

@@ -51,7 +51,9 @@ pub(super) fn passes<L: Layout>(
         Filter::SharesColorWithThis
         | Filter::HasFlashback
         | Filter::HasFreerunning
-        | Filter::Modal => false,
+        | Filter::Modal
+        // Nor is it the nth spell that anyone cast.
+        | Filter::SpellCastOrdinalThisTurn(_) => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
@@ -240,7 +242,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
-        | Filter::SpellCastOrdinalThisTurn(_)
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }

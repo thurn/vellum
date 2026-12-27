@@ -10,6 +10,15 @@ was not found and fixed in the same session. Newest first.
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
   `counting_heads_does_not_win_flips` test checks both outcomes.
+- When several identical tokens had dealt a creature damage and one of them was
+  then equipped, that token was no longer taken for a source of the damage, so
+  "whenever a creature dealt damage by equipped creature this turn dies" did not
+  trigger. Identical tokens share one slot, and equipping one moves it to a slot
+  of its own, but the damaged creature remembered only the old slot.
+  `State::split_token_stack` now has it remember both. Guard:
+  `a_token_split_off_a_stack_dealt_the_damage_the_stack_dealt` in
+  `engine/crates/vellum_kernel/src/stacks/tests.rs`. No type covers a new link
+  that names a source which may be split.
 
 - A state trigger about a planeswalker's own loyalty, such as Garruk
   Relentless's "When Garruk has two or fewer loyalty counters on him, transform

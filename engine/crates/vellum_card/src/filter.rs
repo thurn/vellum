@@ -838,8 +838,8 @@ pub enum Filter {
     CouldBeTargetedBy(&'static crate::Objects),
     /// Is an Aura that could enchant one of these: "that could enchant it" ([`could_enchant`]).
     CouldEnchant(&'static crate::Objects),
-    /// Is the nth spell cast this turn, from 1, on the stack ([`nth_cast_this_turn`]).
-    SpellCastOrdinalThisTurn(u8),
+    /// Is the nth spell cast this turn, by all or by its caster, on the stack ([`nth_cast_this_turn`]).
+    SpellCastOrdinalThisTurn(crate::CastNumber),
 }
 
 mod builders;
@@ -854,6 +854,7 @@ mod queries;
 mod source_quality;
 pub mod stat;
 
-pub use builders::{could_enchant, nth_cast_this_turn, two_colors, with_any_counter, with_counter};
+pub use builders::{could_enchant, nth_cast_by_its_caster, nth_cast_this_turn};
+pub use builders::{two_colors, with_any_counter, with_counter};
 pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};

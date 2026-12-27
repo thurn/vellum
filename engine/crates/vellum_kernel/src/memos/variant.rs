@@ -25,11 +25,11 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x)
-            | Memo::CastOrdinal(x)
             | Memo::Mutated(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::PhyrexianLife(symbols) => symbols != 0,
+            Memo::CastOrdinal(in_turn, by_caster) => !in_turn.is_zero() && !by_caster.is_zero(),
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
             | Memo::FirstEntry(_, kinds)
@@ -337,7 +337,9 @@ impl<L: Layout> Memo<L> {
             Memo::TargetedBy(player) => Memo::TargetedBy(player),
             Memo::LoyaltyExtra(player) => Memo::LoyaltyExtra(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
-            Memo::CastOrdinal(nth) => Memo::CastOrdinal(number(nth)),
+            Memo::CastOrdinal(in_turn, by_caster) => {
+                Memo::CastOrdinal(number(in_turn), number(by_caster))
+            }
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::FirstEntryLastTurn(under, kinds) => {

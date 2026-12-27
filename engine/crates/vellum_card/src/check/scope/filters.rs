@@ -3,6 +3,7 @@
 use super::super::{Checked, Malformed, Scope};
 use crate::effect::{Amount, Comparison, Players};
 use crate::filter::{Filter, Stat, StatValue};
+use crate::trigger::CastNumber;
 
 #[cfg(doc)]
 use crate::effect::Objects;
@@ -240,13 +241,23 @@ impl Scope<'_> {
             | Filter::SharesColorWith(other)
             | Filter::SharesLandTypeWith(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
+            Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(
+                crate::effect::Objects::AttachedTo,
+            )) => Err(Malformed::NotYet(
+                "a creature dealt damage by the host of this outside a \"dies\" trigger",
+            )),
             Filter::DealtDamageByMatchingThisTurn(other)
             | Filter::BlockedOrBlockedByMatchingThisTurn(other)
             | Filter::ControlledByDealtCombatDamageBy { sources: other, .. } => self.met(other),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
-            Filter::SpellCastOrdinalThisTurn(0) => Err(Malformed::NotYet(
-                "a spell cast before the first one of the turn",
+            Filter::SpellCastOrdinalThisTurn(
+                CastNumber::InTurn(0)
+                | CastNumber::ByCaster(0)
+                | CastNumber::ByCasterMatching(_)
+                | CastNumber::ByCasterAtLeast(_),
+            ) => Err(Malformed::NotYet(
+                "a spell by its number among those a filter accepts, or before the first of the turn",
             )),
             // Only amplify's entering choice passes the source it compares with.
             Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(

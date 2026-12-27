@@ -4,7 +4,7 @@
 
 use vellum_card::{Filter, Objects, Zone};
 
-use super::{Settled, read_by_the_layers, read_when};
+use super::{Settled, read_when};
 
 /// Whether the layers find the permanents a static ability affects
 /// ([`super::Unapplied::Affected`]): the permanent it is on, the one that permanent is attached to,
@@ -18,9 +18,9 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
         // It reads no keyword there that an effect gives, so layer 6 asks for none.
         Objects::Everywhere(filter) if settled == Settled::BeforeAbilities => {
-            read_by_the_layers(filter)
+            read_everywhere(filter, Settled::Some)
         }
-        Objects::Everywhere(filter) => read_when(filter, settled),
+        Objects::Everywhere(filter) => read_everywhere(filter, settled),
         Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -68,6 +68,21 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::CardsIn { .. }
         | Objects::All { .. }
         | Objects::Paid(_) => false,
+    }
+}
+
+/// Whether the layers can read `filter` of an ability that affects objects in every zone. One of
+/// spells alone may ask which spell of the turn each was: a spell keeps that number for as long as
+/// it is on the stack, so no input of the layers changes it, and no permanent has one.
+fn read_everywhere(filter: Filter, settled: Settled) -> bool {
+    if let Filter::All(parts) = filter
+        && parts.contains(&Filter::InZone(Zone::Stack))
+    {
+        (parts.iter()).all(|&part| {
+            matches!(part, Filter::SpellCastOrdinalThisTurn(_)) || read_when(part, settled)
+        })
+    } else {
+        read_when(filter, settled)
     }
 }
 

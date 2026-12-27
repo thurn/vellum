@@ -176,6 +176,13 @@ fn matches_spell<L: Layout>(
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
             value: StatValue::Number(_),
+        }
+        // The power it has on the stack: an ability that defines it works there (see CR 604.3),
+        // and an effect on creatures, which are permanents, does not reach it (see CR 109.2).
+        | Filter::Stat {
+            stat: Stat::Power,
+            value: StatValue::Number(_),
+            ..
         } => filter.matches(s, t, spell.slot(), you, words),
         Filter::Whose(_)
         | Filter::Owned(_)

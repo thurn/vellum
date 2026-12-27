@@ -145,6 +145,23 @@ fn make_token_stack_counts_one_million_in_one_large_slot() {
     assert!(!small.has_stacks());
 }
 
+/// Each token of a stack that dealt a permanent damage dealt it, so one that is split off, as one
+/// that becomes equipped is, still did, and so did those that are left.
+#[test]
+fn a_token_split_off_a_stack_dealt_the_damage_the_stack_dealt() {
+    let (t, mut s) = dealt_large();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let dealers = make_battlefield_stack(&t, &mut s, Seat::P0, 3, what);
+    let damaged = make_battlefield_stack(&t, &mut s, Seat::P1, 1, what);
+    s.remember_damaged_by(damaged, s.object_ref(dealers))
+        .unwrap();
+    let split = (s.split_token_stack(&mut Sink::recording(), dealers, 1)).unwrap();
+    for dealer in [dealers, split] {
+        let of = s.linked(crate::memos::LinkKind::Damaged, s.object_ref(dealer));
+        assert!(of.contains(damaged));
+    }
+}
+
 #[test]
 fn split_token_stack_preserves_all_stores_and_invariants() {
     let (t, mut s) = dealt_large();

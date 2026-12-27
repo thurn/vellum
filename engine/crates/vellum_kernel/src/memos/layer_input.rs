@@ -107,7 +107,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)
-            | Memo::CastOrdinal(_)
+            | Memo::CastOrdinal(..)
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::BlockedThisTurn

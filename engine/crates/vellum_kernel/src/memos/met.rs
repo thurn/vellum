@@ -46,7 +46,7 @@ impl Met {
     /// Adds the question `filter` itself asks, if it asks one, to `asked`, unless it is there.
     pub(crate) fn add_asked(filter: Filter, asked: &mut Vec<Met>) {
         // Answered from the source's identity instead ([`Memo::DamagedBy`]).
-        if filter.is_dealt_damage_by_carried() {
+        if filter.is_dealt_damage_by_carried() || filter.is_dealt_damage_by_host() {
             return;
         }
         let met = if let Filter::DealtDamageByMatchingThisTurn(by) = filter {

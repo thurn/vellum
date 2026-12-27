@@ -433,6 +433,10 @@ impl<L: Layout> State<L> {
         self.trackers.clone_slot(slot, new_slot);
         let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
         self.effects.split_damage_source(from, to)?;
+        // Each token of the stack dealt the damage that a permanent remembers it by.
+        for damaged in self.linked(crate::memos::LinkKind::Damaged, from).iter() {
+            self.remember_damaged_by(damaged, to)?;
+        }
 
         if self.keyed.contains(slot) {
             let mut any_keyed = false;

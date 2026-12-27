@@ -1,6 +1,7 @@
 //! Filters a card file writes as a function or a constant.
 
 use super::Filter;
+use crate::CastNumber;
 use crate::characteristics::{Colors, Subtype, Supertypes, Types};
 use crate::counter::CounterKind;
 use crate::words::{ColorWords, SubtypeWord};
@@ -27,7 +28,15 @@ pub const fn with_any_counter() -> Filter {
 /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
 /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
 pub const fn nth_cast_this_turn(n: u8) -> Filter {
-    Filter::SpellCastOrdinalThisTurn(n)
+    Filter::SpellCastOrdinalThisTurn(CastNumber::InTurn(n))
+}
+
+/// [`Filter::SpellCastOrdinalThisTurn`] among the spells that the same player cast: with
+/// "you control" and the stack, "the first spell you cast each turn", of 1, as Maelstrom Nexus says.
+/// Every spell that player cast this turn counts, one cast before the permanent that asks was on
+/// the battlefield too. A copy of a spell is none of them, as for [`nth_cast_this_turn`].
+pub const fn nth_cast_by_its_caster(n: u8) -> Filter {
+    Filter::SpellCastOrdinalThisTurn(CastNumber::ByCaster(n))
 }
 
 /// [`Filter::CouldEnchant`]: "that could enchant it", as Bruna, Light of Alabaster says of Aura

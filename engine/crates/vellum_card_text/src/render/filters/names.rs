@@ -2,6 +2,7 @@
 //! control", "a token you control".
 
 use super::Kind;
+use crate::CastNumber;
 use crate::characteristics::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -66,8 +67,8 @@ impl Ctx {
             self.objects(spell) + " could target"
         } else if let Filter::CouldEnchant(&hosts) = filter {
             format!("that could enchant {}", self.objects(hosts))
-        } else if let Filter::SpellCastOrdinalThisTurn(n) = filter {
-            format!("that's the {} spell cast this turn", ordinal(n))
+        } else if let Filter::SpellCastOrdinalThisTurn(number) = filter {
+            format!("that's {}", nth_spell(number))
         } else {
             "that was cast".to_owned()
         }
@@ -102,6 +103,10 @@ impl Ctx {
     pub(super) fn damaged_by(&mut self, other: Filter) -> String {
         if matches!(other, Filter::OneOf(Objects::Carried)) {
             return "by that creature".to_owned();
+        }
+        // "Dealt damage by equipped creature this turn".
+        if matches!(other, Filter::OneOf(Objects::AttachedTo)) {
+            return format!("by {} this turn", self.objects(Objects::AttachedTo));
         }
         format!("this turn by {}", self.met_earlier(other))
     }
@@ -139,5 +144,16 @@ impl Ctx {
         let last = words.pop().unwrap_or_default();
         let comma = if words.len() > 1 { "," } else { "" };
         with_article(&format!("{}{comma} or {last}", words.join(", ")))
+    }
+}
+
+/// "The second spell cast this turn", and of its caster's alone "the first spell its controller
+/// cast this turn" ([`Filter::SpellCastOrdinalThisTurn`]).
+pub(super) fn nth_spell(number: CastNumber) -> String {
+    let nth = ordinal(number.number());
+    if let CastNumber::InTurn(_) = number {
+        format!("the {nth} spell cast this turn")
+    } else {
+        format!("the {nth} spell its controller cast this turn")
     }
 }

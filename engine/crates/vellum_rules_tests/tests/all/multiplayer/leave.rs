@@ -174,6 +174,7 @@ static CARDS: CardTable = CardTable::new(&[
     &TOLLER,
     &PICKER,
     &CURSE,
+    &durations::WARNER,
 ]);
 
 const DECK: &Decklist = &[
@@ -186,6 +187,7 @@ const DECK: &Decklist = &[
     (1, "Test Toller"),
     (1, "Test Picker"),
     (1, "Test Curse"),
+    (1, "Test Warner"),
 ];
 
 /// Act of Treason's control change: "Gain control of target creature until end of turn."

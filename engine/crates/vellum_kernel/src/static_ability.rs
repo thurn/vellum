@@ -361,7 +361,7 @@ pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
         })
 }
 
-/// Whether `amount` is "its mana value" or "its creature types", said of each permanent a
+/// Whether `amount` is "its mana value", "its creature types" or "its colors", said of each permanent a
 /// static ability affects ([`read_amounts`]), or is reckoned from one of them.
 fn reads_member(amount: &Amount) -> bool {
     if let Amount::Times(_, amount)
@@ -379,6 +379,7 @@ fn reads_member(amount: &Amount) -> bool {
             amount,
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
+                | Amount::ColorsOf(Objects::Those)
                 | Amount::AttacksThisTurn(Objects::Those)
                 | Amount::Counters(Objects::Those | Objects::ExceptThose(_), _)
         ) || matches!(amount, Amount::Count(objects) if counted_for_each(objects, &|_| true).is_some())
@@ -490,9 +491,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // to: no layer changes its counters, and a change of them or of the attachment marks the
         // results stale ([`Inputs::ANY_COUNTERS`]).
         | Amount::AllCounters(Objects::AttachedTo)
-        // "For each of its colors", of that permanent: layer 5 has settled them by layer 7, and
-        // the attachment marks the results stale.
-        | Amount::ColorsOf(Objects::AttachedTo) => Ok(()),
+        // "For each of its colors", of that permanent or of each one the ability affects: layer 5
+        // has settled them by layer 7, and the attachment marks the results stale.
+        | Amount::ColorsOf(Objects::AttachedTo | Objects::Those) => Ok(()),
         // "The total power of the exiled cards used to craft it" and "the exiled creature card's
         // toughness", stale with the same input.
         Amount::Power(ref objects) | Amount::Toughness(ref objects)
