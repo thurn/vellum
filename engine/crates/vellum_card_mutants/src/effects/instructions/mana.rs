@@ -479,12 +479,13 @@ fn restrictions(
     }
     other_uses(restriction, &mut out);
     if let Some(filter) = restriction.also.ability_sources() {
-        let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
         let with_sources = |f| {
-            let also = if any_zone {
-                AlsoPays::AbilitiesOfSources(leak(f))
-            } else {
-                AlsoPays::AbilitiesOf(leak(f))
+            let also = match restriction.also {
+                AlsoPays::AbilitiesOfSources(_) => AlsoPays::AbilitiesOfSources(leak(f)),
+                AlsoPays::AbilitiesOrColorlessCost(_) => {
+                    AlsoPays::AbilitiesOrColorlessCost(leak(f))
+                }
+                _ => AlsoPays::AbilitiesOf(leak(f)),
             };
             leak(ManaRestriction {
                 also,
@@ -556,6 +557,16 @@ fn other_uses(
         if restriction.also == also {
             out.push((format!("not for {costs}"), without(AlsoPays::Nothing)));
         }
+    }
+    if let AlsoPays::AbilitiesOrColorlessCost(filter) = restriction.also {
+        out.push((
+            "not for costs with C".to_owned(),
+            without(AlsoPays::AbilitiesOf(filter)),
+        ));
+        out.push((
+            "not for abilities or costs with C".to_owned(),
+            without(AlsoPays::Nothing),
+        ));
     }
     if restriction.also == AlsoPays::EverythingButGeneric {
         out.push((

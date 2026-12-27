@@ -51,7 +51,7 @@ mod pool;
 pub(super) use pool::{add_amount, add_units, made_by, spend};
 mod snow;
 mod with_x;
-pub(crate) use with_x::{contains_x, may_pay};
+pub(crate) use with_x::{contains_x, has_colorless_symbol, may_pay};
 mod spells;
 use spells::spell_has_chosen;
 
@@ -113,8 +113,8 @@ pub struct Paying<L: Layout = Small> {
     /// Whether it activates an exhaust ability not begun yet, and one of an artifact not begun yet.
     pub(crate) exhausts: bool,
     pub(crate) begins_artifact: bool,
-    /// Whether the cost paid has an {X} symbol in it ([`AlsoPays::CostsWithX`], [`with_x`]).
-    contains_x: bool,
+    /// Which of the symbols `{X}` and `{C}` the cost paid has, a bit each ([`with_x`]).
+    symbols: u8,
     spared: Spared<L>,
     /// The card of a spell not yet on the stack, and the options it would be cast with, which
     /// say what types it would have there ([`Paying::spelled`]).
@@ -147,7 +147,7 @@ impl<L: Layout> Paying<L> {
         owes: Toll::NONE,
         exhausts: false,
         begins_artifact: false,
-        contains_x: false,
+        symbols: 0,
         spared: Spared::None,
         card_at: None,
         costs: Castings::NONE,
@@ -215,7 +215,7 @@ impl<L: Layout> Paying<L> {
             marks,
             of_colors: OfColors::of(t, marks, &|| t.def(card).face(face).defined_colors()),
             from: Some(s.object(slot).zone()),
-            contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
+            symbols: with_x::printed_symbols(t, t.def(card).face(face)),
             spared,
             card_at: Some(slot),
             ..Paying::card(card, face)
@@ -391,19 +391,6 @@ impl<L: Layout> Paying<L> {
         Paying { repeats, ..self }
     }
 
-    /// Whether restricted mana may pay any of it: a spell, an ability of a permanent some
-    /// restriction accepts, or anything at all where some restriction lets its mana pay for
-    /// everything but other spells ([`AlsoPays::Everything`]), in a game whose cards make such
-    /// mana. One AND in any other game.
-    #[inline]
-    pub(crate) fn reads_restrictions(&self, t: &GameTable) -> bool {
-        t.can(Capability::RemembersMana)
-            && (self.spell.is_some()
-                || self.abilities != 0
-                || self.contains_x
-                || pays_everything(t))
-    }
-
     /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
     /// whose source had chosen the creature type `chosen_type`
     /// ([`RememberedMana::chosen_type`]).
@@ -418,7 +405,7 @@ impl<L: Layout> Paying<L> {
         restriction: RestrictionId,
         chosen_type: u8,
     ) -> bool {
-        if self.contains_x && t.restriction(restriction).also == AlsoPays::CostsWithX {
+        if with_x::accepts_symbol_cost(self, t.restriction(restriction)) {
             return true;
         }
         let Some((card, face)) = self.spell else {

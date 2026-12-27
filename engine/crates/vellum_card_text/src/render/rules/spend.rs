@@ -231,6 +231,17 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
             );
         }
+        if let AlsoPays::AbilitiesOrColorlessCost(&abilities) = restriction.also {
+            // "Spend this mana only to cast a colorless spell, activate an ability of a colorless
+            // permanent, or pay a cost that contains {C}."
+            let permanent = self
+                .noun(abilities, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return format!(
+                "Spend this mana only to cast {spell}, activate an ability of {permanent}, \
+                 or pay a cost that contains {{C}}{rider}."
+            );
+        }
         if let Some(phrase) = match restriction.also {
             AlsoPays::EquipAbilities => Some("activate an equip ability"),
             AlsoPays::ClassLevel => Some("to gain a Class level"),

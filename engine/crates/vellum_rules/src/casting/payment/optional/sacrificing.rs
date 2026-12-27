@@ -41,7 +41,8 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
             mana::Paying::NOTHING
         } else {
             mana::Paying::NOTHING.sparing(slot, slot)
-        };
+        }
+        .with_colorless(mana::has_colorless_symbol(&mana));
         if crate::casting::color_for_life::payable(
             game.state,
             game.table,
@@ -68,7 +69,9 @@ pub(super) fn may_pay_and_sacrifice<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
-    let paying = mana::Paying::NOTHING.sparing(slot, slot);
+    let paying = mana::Paying::NOTHING
+        .sparing(slot, slot)
+        .with_colorless(mana::has_colorless_symbol(&mana));
     pay_owing(game, resolution, player, mana, paying)?;
     game.sink.note(Event::ResolutionPayment {
         player,

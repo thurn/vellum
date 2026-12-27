@@ -149,9 +149,9 @@ pub(super) fn kept_from_price<L: Layout>(
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is
 /// paying life, with an optional {T} ([`is_life_price`]), or energy with {T}
-/// ([`is_energy_price`]), or exerting the source with {T} ([`is_exert_price`]), that `player` can activate now: they have the life (see CR 119.4) or the
-/// energy (see CR 118.3), the source can be tapped if the cost says {T}, and the
-/// ability's mana is unrestricted.
+/// ([`is_energy_price`]), or exerting the source with {T} ([`is_exert_price`]), that `player` can
+/// activate now: they have the life (see CR 119.4) or the energy (see CR 118.3), and the source
+/// can be tapped if the cost says {T}. Its mana may be restricted: the pool keeps the restriction.
 pub(super) fn is_toll_mana_now<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -164,7 +164,6 @@ pub(super) fn is_toll_mana_now<L: Layout>(
         && s.controller(slot) == player
         && super::toll::can_pay(s, t, player, slot, a)
         && !a.timing().needs_priority()
-        && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))

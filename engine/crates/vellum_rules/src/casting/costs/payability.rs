@@ -115,6 +115,7 @@ impl<L: Layout> Payability<L> {
         if t.can(Capability::RemembersMana) && c.free() {
             paying = paying.for_entry(t, entry, true);
         }
+        paying = paying.or_colorless(t, &cost);
         // So are the multikicker payments that `c` tries.
         if !c.replicates.is_zero() {
             paying = paying.repeating(true);

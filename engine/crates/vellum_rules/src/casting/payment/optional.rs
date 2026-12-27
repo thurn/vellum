@@ -324,7 +324,8 @@ fn leaves_payable<L: Layout>(
     mana: vellum_card::ManaCost,
     (picked, able, n): (Bitboard<L::Slot>, Bitboard<L::Slot>, u32),
 ) -> Result<bool, Full> {
-    let pays = |gone| payable(s, t, player, mana, gone, mana::Paying::NOTHING);
+    let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&mana));
+    let pays = |gone| payable(s, t, player, mana, gone, paying);
     if able.count() < n || !pays(picked)? {
         return Ok(false);
     }
@@ -370,7 +371,8 @@ fn may_pay_with_cards<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     // Whether giving up any of them leaves the mana payable, so that each pick is free.
-    let free = payable(s, t, player, mana, able, mana::Paying::NOTHING)?;
+    let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&mana));
+    let free = payable(s, t, player, mana, able, paying)?;
     let (picks, put) = if action == CostAction::Discard {
         (Purpose::Discard, Place::Graveyard)
     } else {
@@ -436,7 +438,9 @@ fn may_pay_x<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     let none = Bitboard::EMPTY;
-    let paying = mana::Paying::NOTHING.with_x(true);
+    let paying = mana::Paying::NOTHING
+        .with_x(true)
+        .with_colorless(mana::has_colorless_symbol(&cost));
     let options = crate::casting::x_options::affordable_x_options::<L>(0, |x| {
         // A cost keeps its generic part in a byte.
         if x > at_most || u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
@@ -664,7 +668,9 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
     let none = Bitboard::EMPTY;
     let prompt = UNLESS.cost(mana).count(life.into());
     // The mana abilities leave the life the player pays with the mana (see CR 119.4).
-    let paying = mana::Paying::NOTHING.owing(life.into());
+    let paying = mana::Paying::NOTHING
+        .owing(life.into())
+        .with_colorless(mana::has_colorless_symbol(&mana));
     if !life::can_pay_total(game.state, game.table, player, amount)
         || !payable(game.state, game.table, player, mana, none, paying)?
         || !choices::yes_no(game, resolution, player, prompt, about)?
@@ -801,7 +807,7 @@ pub(crate) fn may_pay_up_to<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let none = Bitboard::EMPTY;
-    let paying = mana::Paying::NOTHING;
+    let paying = mana::Paying::NOTHING.with_colorless(mana::has_colorless_symbol(&cost));
     let mut max_affordable = 0_u8;
     for k in 1..=most {
         let Some(total) = repeated_mana_cost(cost, k) else {

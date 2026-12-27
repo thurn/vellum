@@ -180,6 +180,12 @@ pub enum AlsoPays {
     ///
     /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
     CostsWithX,
+    /// Also pays for activating an ability of a permanent matching this filter, or for any cost
+    /// containing a colorless mana symbol ([CR 106.6], [CR 107.4c]).
+    ///
+    /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+    /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
+    AbilitiesOrColorlessCost(&'static Filter),
     /// Everything, but only the colored part of a cost: "This mana can't be spent to pay generic
     /// mana costs." (Jegantha, the Wellspring). It pays colored and hybrid symbols, and a
     /// monocolored hybrid symbol such as {2/W} by its color, not by its two generic mana. A cost of
@@ -241,7 +247,9 @@ impl AlsoPays {
     /// that names them.
     pub const fn ability_sources(self) -> Option<&'static Filter> {
         match self {
-            AlsoPays::AbilitiesOf(filter) | AlsoPays::AbilitiesOfSources(filter) => Some(filter),
+            AlsoPays::AbilitiesOf(filter)
+            | AlsoPays::AbilitiesOfSources(filter)
+            | AlsoPays::AbilitiesOrColorlessCost(filter) => Some(filter),
             AlsoPays::Nothing
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
@@ -265,6 +273,7 @@ impl AlsoPays {
         match self {
             AlsoPays::AbilitiesOf(_)
             | AlsoPays::AbilitiesOfSources(_)
+            | AlsoPays::AbilitiesOrColorlessCost(_)
             | AlsoPays::EquipAbilities
             | AlsoPays::ClassLevel
             | AlsoPays::SpecialActions(_) => true,

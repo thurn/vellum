@@ -104,8 +104,10 @@ pub(super) struct ActivationPayment<L: Layout> {
     begins_artifact: bool,
     /// The permanents its cost moves, which no mana ability may ([`Paying::sparing`]).
     moved: Option<(L::Slot, L::Slot)>,
-    /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
+    /// Whether the ability's cost has `{X}` ([`Paying::with_x`]) or `{C}`
+    /// ([`Paying::with_colorless`]) in it.
     contains_x: bool,
+    contains_colorless: bool,
     /// Whether it is an ability that some mana names ([`Paying::activating`]).
     keyworded: mana::Keyworded,
     /// Whether the ability was lent with [`vellum_card::Lends::ActivatedAnyColor`], letting mana
@@ -251,6 +253,7 @@ impl<L: Layout> ActivationPayment<L> {
             begins_artifact: false,
             moved: None,
             contains_x: cost.mana.x > 0,
+            contains_colorless: mana::has_colorless_symbol(&cost.mana),
             keyworded: mana::Keyworded::of(ability),
             lent_any_color: false,
             x: 0,
@@ -286,16 +289,12 @@ impl<L: Layout> ActivationPayment<L> {
     }
 
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
-        let takes = self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some();
-        let paying = if takes {
-            Paying::activating(s, t, self.source.slot, self.keyworded)
-        } else {
-            Paying::NOTHING
-        };
+        let paying = Paying::activating(s, t, self.source.slot, self.keyworded);
         let paying = (paying.owing_all(self.owes))
             .exhausting(self.exhausts)
             .with_artifact_begun(self.begins_artifact)
             .with_x(self.contains_x)
+            .with_colorless(self.contains_colorless)
             .reading_as(self.reads)
             .setting_permanents_apart(self.untaps());
         match self.moved {

@@ -140,7 +140,9 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                      mut kept: Bitboard<L::Slot>,
                      cost: PaymentCost<L>,
                      life: u16| {
-        let paying = paying.owing(paying.owes().saturating_add(life));
+        let paying = paying
+            .owing(paying.owes().saturating_add(life))
+            .or_colorless(t, &cost);
         let cost = any_mana::left_as_paid(s, t, player, slot, face, cost);
         let pays = if no_mana {
             pays_without_spending_mana(

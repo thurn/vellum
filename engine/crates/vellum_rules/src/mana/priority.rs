@@ -149,7 +149,7 @@ pub(super) fn price_payment<L: Layout>(
     a: &Ability,
 ) -> Paying<L> {
     let toll = super::toll::Toll::of(s, t, slot, a);
-    Paying::NOTHING
+    Paying::activating(s, t, slot, super::remembered::Keyworded::No)
         .owing_all(toll)
         .activating_ability(a)
         .beginning(s, t, slot)

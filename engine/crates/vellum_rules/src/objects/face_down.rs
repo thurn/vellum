@@ -232,7 +232,7 @@ pub(crate) fn turning_up<L: Layout>(
         ActionSet::TURN_FACE_UP
     };
     let action = action.union(ways::paid_by(s, t, slot, cost)?);
-    Ok(mana::Paying::taking(t, action))
+    Ok(mana::Paying::taking(t, action).with_colorless(mana::has_colorless_symbol(&cost.mana)))
 }
 
 fn available_costs<L: Layout>(

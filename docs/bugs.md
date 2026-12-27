@@ -258,6 +258,20 @@ was not found and fixed in the same session. Newest first.
   stops the class, because the question is asked far from where the pause is
   allowed.
 
+- Mana that pays only for abilities of some permanents, such as Cultivator
+  Drone's, did not pay for one with a colored cost while its controller could
+  spend mana as though it were mana of any color. `ActivationPayment::paying`
+  named the ability's source only for a cost that takes objects. It now always
+  does. Guard:
+  `drone_pays_a_colorless_permanents_colored_cost_with_mana_of_any_color` in
+  `engine/crates/vellum_rules_tests/tests/all/colorless_restricted_mana.rs`.
+- A permanent with a life-paying restricted mana ability such as Corrupted
+  Crossroads (`{T}, Pay 1 life: Add one mana of any color. Spend this mana only to cast a spell with devoid.`)
+  was not offered as a standalone mana activation at priority, because
+  `is_toll_mana_now` in `engine/crates/vellum_rules/src/mana/raised.rs` required
+  `a.spend().is_none()` even though `mana::production` already preserves the
+  restriction. Guard: `crossroads_pool_with_restricted_and_unrestricted_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/colorless_restricted_mana.rs`.
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but
