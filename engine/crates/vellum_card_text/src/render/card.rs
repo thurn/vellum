@@ -671,9 +671,11 @@ fn enters_with_counters_if_paid(ability: &Ability, kind: CastingKind) -> bool {
 /// says ([`crate::Replacement::IF_PREVENTED`]), nor the spell ability
 /// of a permanent spell, which says nothing.
 pub(super) fn printed(ability: &Ability) -> bool {
-    // Rebound's delayed ability and enlist's reflexive trigger are each keyword's whole text.
+    // Rebound's and epic's delayed abilities and enlist's reflexive trigger are each keyword's
+    // whole text.
     let delayed = ability.trigger().is_some_and(|trigger| trigger.delayed)
         && !ability.is_rebound()
+        && !ability.is_epic()
         && !ability.is_enlist();
     let silent = ability.kind() == AbilityKind::Spell
         && says_nothing(ability.body())

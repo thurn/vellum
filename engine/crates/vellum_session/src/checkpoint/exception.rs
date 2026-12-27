@@ -40,6 +40,8 @@ impl Exception {
     pub(crate) fn of<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> Vec<Exception> {
         s.copiable(slot)
             .additions()
+            // Only a spell on the stack lacks epic, and no spell is rebuilt from these.
+            .filter(|a| !a.is_without_epic())
             .map(|a| match a.defined_value() {
                 // It names no card.
                 Some((stat, value)) => Exception {

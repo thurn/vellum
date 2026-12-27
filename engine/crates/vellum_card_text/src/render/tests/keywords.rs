@@ -352,6 +352,41 @@ fn rebound_renders_as_its_keyword_with_its_reminder() {
     assert!(SHOCK.check().is_ok());
 }
 
+/// Epic's delayed ability prints as the keyword alone, and its reminder text speaks of a new target
+/// only where the spell has one.
+#[test]
+fn epic_renders_as_its_keyword_with_its_reminder() {
+    use crate::Ability;
+    use crate::effect::build::{gain_life, target_player, you};
+    static PLAIN: CardDef = one_face(
+        "Test Epic",
+        &[Face::EMPTY.types(Types::SORCERY).abilities(&[
+            Ability::spell().effect(&gain_life(you(), 2)),
+            Ability::epic(),
+        ])],
+    );
+    static TARGETED: CardDef = one_face(
+        "Test Targeted Epic",
+        &[Face::EMPTY.types(Types::SORCERY).abilities(&[
+            Ability::spell()
+                .target(&crate::TargetSpec::player())
+                .effect(&gain_life(target_player(), 2)),
+            Ability::epic(),
+        ])],
+    );
+    const EPIC: &str = "Epic (For the rest of the game, you can't cast spells. At the beginning of \
+                        each of your upkeeps, copy this spell except for its epic ability.";
+    assert_eq!(render(&PLAIN), format!("You gain 2 life.\n{EPIC})"));
+    assert_eq!(
+        render(&TARGETED),
+        format!("Target player gains 2 life.\n{EPIC} You may choose a new target for the copy.)")
+    );
+    for card in [&PLAIN, &TARGETED] {
+        assert!(card.front().abilities[1].is_epic());
+        assert!(card.check().is_ok());
+    }
+}
+
 #[test]
 fn an_alternate_crew_cost_still_names_its_source_without_a_face() {
     use crate::prelude::{Ability, Cost, CostPart, CounterKind, Filter};

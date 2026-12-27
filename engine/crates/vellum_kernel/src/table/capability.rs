@@ -718,4 +718,15 @@ with_first_capabilities! {
     /// A card has haunt ([`vellum_card::KeywordEffect::Haunt`]), so spell resolution and leaving
     /// permanents check for it.
     Haunts = 303,
+    /// A card triggers when a permanent is destroyed by a spell or ability an opponent
+    /// controls.
+    DestroyedByOpponent = 304,
+    /// A card has a state trigger watching whether another permanent matches a condition.
+    PermanentStateTrigger = 305,
+    /// A card checks whether a permanent came under its current controller's control
+    /// this turn.
+    ReadsControlTurn = 306,
+    /// A card has epic ([`vellum_card::Ability::epic`]), so each spell that resolves looks for it
+    /// (see CR 702.50a).
+    Epic = 307,
 }

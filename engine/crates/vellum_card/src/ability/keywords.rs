@@ -2,7 +2,7 @@
 //! offspring, storm, cascade, impending, evoke, dash, warp, escape, miracle, affinity,
 //! cumulative upkeep, ward, annihilator, mobilize and encore. Those that put counters on a
 //! permanent as it enters, and count them down, are in `counters`, those that trigger as
-//! their permanent dies are in `dies`, devour and exploit are in `entry`, firebending is in
+//! their permanent dies are in `dies`, devour and exploit are in `entry`, epic is in `epic`, firebending is in
 //! `firebending`, evolve, mentor and renown are in `growth`, hideaway is in `hideaway`,
 //! champion is in `champion`, gravestorm is in `gravestorm`, and soulbond is in `soulbond`.
 //! Aura swap, fortify, transmute and transfigure are in `aura_swap`, `fortify` and `transmute`.
@@ -67,6 +67,7 @@ use crate::effect::build::nonland;
 mod counters;
 mod encore;
 mod entry;
+mod epic;
 mod equip;
 mod gift;
 pub use counters::{
@@ -78,6 +79,7 @@ pub use entry::{
     EntryKeyword, RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,
     entry_choice_of,
 };
+pub use epic::EPIC_LOCK;
 
 pub static CASCADE: Effect = Effect::Sequence(&[
     Effect::ExileUntil {

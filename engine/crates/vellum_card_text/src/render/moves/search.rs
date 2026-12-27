@@ -334,7 +334,15 @@ impl Ctx {
                 }
                 Found::ThatCardOntoBattlefield => {
                     let that = if several { "those cards" } else { "that card" };
-                    format!("{} {that} onto the battlefield", c.verb("put", "puts"))
+                    // "Search target opponent's library ... Put that card onto the battlefield under
+                    // your control": the searcher controls it, whoever owns it.
+                    let control = if own || searcher != Players::You {
+                        ""
+                    } else {
+                        " under your control"
+                    };
+                    let put = c.verb("put", "puts");
+                    format!("{put} {that} onto the battlefield{control}")
                 }
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))

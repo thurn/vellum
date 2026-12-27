@@ -87,8 +87,8 @@ impl Ctx {
         {
             return Some(umbra_armor(reminder));
         }
-        if ability.is_rebound() {
-            return Some(rebound(reminder));
+        if let Some(line) = self.upkeep_spell_line(ability, reminder) {
+            return Some(line);
         }
         if ability.kind() != AbilityKind::Activated {
             return self.mobilize(ability, reminder);
@@ -99,6 +99,34 @@ impl Ctx {
             return Some(line);
         }
         outlast(ability, reminder).or_else(|| self.activated_keyword_line(ability, reminder))
+    }
+
+    /// The keywords of a spell that comes back at its controller's upkeep: rebound and epic.
+    fn upkeep_spell_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+        if ability.is_rebound() {
+            Some(rebound(reminder))
+        } else if ability.is_epic() {
+            Some(self.epic(reminder))
+        } else {
+            None
+        }
+    }
+
+    /// Epic's whole ability (CR 702.50a), with Oracle's reminder text, which speaks of new targets
+    /// only on a card that has a target.
+    fn epic(&self, reminder: bool) -> String {
+        let mut text = "Epic".to_owned();
+        if reminder {
+            text += " (For the rest of the game, you can't cast spells. At the beginning of each \
+                     of your upkeeps, copy this spell except for its epic ability.";
+            let targets = (self.face.iter().flat_map(|face| face.abilities))
+                .any(|ability| !ability.targets().is_empty());
+            if targets {
+                text += " You may choose a new target for the copy.";
+            }
+            text += ")";
+        }
+        text
     }
 
     /// "[Spells] you cast have storm.": an emblem's triggered ability that does what storm

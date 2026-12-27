@@ -53,11 +53,14 @@ pub(crate) fn zones_instruction<L: Layout>(
     found: Found,
     either: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
+    let amount = count;
+    let count = run.scene().count_amount(amount)?;
     let (Some(searcher), Some(owner)) = (run.one(searcher), run.one(owner)) else {
         return Ok(Outcome::NOTHING);
     };
-    if count == 0 {
+    // "Search target player's library for X cards, where X is the number of cards in your hand ...
+    // Then that player shuffles" is still a search and a shuffle when X is 0.
+    if count == 0 && !matches!(amount, Amount::X | Amount::Count(_)) {
         return Ok(Outcome::NOTHING);
     }
     let you = run.you();
@@ -235,10 +238,13 @@ pub(crate) fn zones_instruction<L: Layout>(
                 zones::move_to_by(game, searcher, card, Zone::Hand, Reason::Effect)?;
             }
         }
+        // The searcher controls what they found in another player's zones (see CR 110.2a).
         Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
-            zones::put_onto_battlefield_by(game, searcher, cards)?;
+            zones::put_onto_battlefield_under(game, searcher, cards, false)?;
         }
-        Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
+        Found::OntoBattlefieldTapped => {
+            zones::put_onto_battlefield_under(game, searcher, cards, true)?;
+        }
         Found::OntoBattlefieldAttachedToThis => {
             zones::put_onto_battlefield_attached_to_source(game, resolution, searcher, cards)?;
         }

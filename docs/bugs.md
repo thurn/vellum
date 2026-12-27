@@ -134,6 +134,21 @@ was not found and fixed in the same session. Newest first.
   that only prevent damage, which that damage skips. `only_prevents` in
   `vellum_rules/src/replacement/damage/modifiers.rs` now names that list. Guard:
   the card's scenario with `Leyline of Punishment`, which the oracles also play.
+- The land or creature that `Eternal Dominion` found in an opponent's library
+  entered under that opponent's control. A search of a named player's zones put
+  each card it found onto the battlefield under its owner's control, although
+  the instruction gives it to the player searching (CR 110.2a). It now does.
+  Every earlier card with such a search looks in its own controller's zones, so
+  none was wrong. Guard: `Eternal Dominion`'s scenario, and its generated ones,
+  which XMage and Forge also play.
+
+- `Nightmare Incursion` left its target's library unshuffled when its caster
+  controlled no Swamp. A search of a named player's zones for X cards stopped
+  before the search and the shuffle when X was 0, while a search of your own
+  library already went on. Both now search and shuffle for a counted or chosen X
+  of 0. Guard: `Neverending Torment`'s scenario with an empty hand, in which
+  `Cosi's Trickster` triggers on the shuffle. The fault was found while
+  `Neverending Torment` was being written.
 
 - Each rollout that resolved Cabal Therapy allocated on the heap. Every choice
   of a card name was added to a list of the names chosen in the resolution,

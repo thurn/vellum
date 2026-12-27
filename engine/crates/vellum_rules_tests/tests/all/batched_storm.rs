@@ -52,6 +52,22 @@ static EMPTY_THE_WARRENS: CardDef = CardDef {
     tokens: &[&GOBLIN_TOKEN],
 };
 
+static EPIC_STORM: CardDef = CardDef {
+    name: "Test Epic Storm",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::SORCERY,
+        abilities: &[
+            Ability::spell().effect(&gain_life(you(), 2)),
+            Ability::storm(),
+            Ability::epic(),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static TENDRILS_OF_AGONY: CardDef = CardDef {
     name: "Test Tendrils of Agony",
     shape: Shape::Single,
@@ -146,6 +162,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &GOBLIN_TOKEN,
     &EMPTY_THE_WARRENS,
+    &EPIC_STORM,
     &TENDRILS_OF_AGONY,
     &GRAPESHOT,
     &BRAIN_FREEZE,
@@ -156,6 +173,7 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (4, "Test Empty the Warrens"),
+    (4, "Test Epic Storm"),
     (4, "Test Tendrils of Agony"),
     (4, "Test Grapeshot"),
     (4, "Test Brain Freeze"),
@@ -337,6 +355,39 @@ fn storm_empty_the_warrens_creates_twenty_thousand_stacked_tokens_in_one_slot() 
     assert!(goblins.len() <= 2);
     let total_goblins: u64 = goblins.iter().map(|&slot| s.multiplicity(slot)).sum();
     assert_eq!(total_goblins, 20_002);
+}
+
+/// Two copies on the stack are one stack entry in `Large`, but each has epic, so with the
+/// spell itself they make three delayed abilities (CR 702.50a), and each ability keeps the spell
+/// that it copies.
+#[test]
+fn batched_copies_of_an_epic_spell_each_repeat_it() {
+    let (t, mut s) = large_game();
+    let p0 = Seat::P0;
+    let spell = put_card(&t, &mut s, p0, &EPIC_STORM, Zone::Hand);
+    bump_storm_count(&t, &mut s, p0, 2);
+    let life = s.player(p0).life();
+
+    cast_from_hand(&t, &mut s, p0, spell);
+    resolve_stack(&t, &mut s);
+    s.check_invariants(&t).unwrap();
+    assert_eq!(s.player(p0).life(), life + 6);
+    assert_eq!(s.delayed().len(), 3);
+    assert_eq!(s.departed_spells().len(), 3);
+
+    let mut x = Scratch::new();
+    loop {
+        let d = decide(&t, &mut s);
+        if s.turn().number() == 3 && s.turn().step() != TurnStep::Upkeep {
+            break;
+        }
+        let pass = options(&d).position(|opt| opt == Opt::Pass).unwrap_or(0);
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(pass as u16));
+    }
+    s.check_invariants(&t).unwrap();
+    assert_eq!(s.player(p0).life(), life + 12);
+    assert_eq!(s.delayed().len(), 3);
+    assert_eq!(s.departed_spells().len(), 3);
 }
 
 #[test]
