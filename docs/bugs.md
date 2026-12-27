@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   Guard: the card's scenario "A creature with power less than your Islands can't
   block the Kraken". Nothing yet refuses a counted amount in another rule that
   cannot read it.
+- The new reference to what an enchanted Equipment is attached to still found
+  the creature after the Equipment phased out, so Artificer's Hex destroyed it.
+  Phasing keeps what a permanent is attached to, and `hosts_of` in
+  `engine/crates/vellum_rules/src/interpret/scene.rs` did not ask whether the
+  permanent it read was phased out. Guard: the scenario "an Equipment phased out
+  in response leaves the creature alive". No lint covers other reads of a
+  permanent's host.
 
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine

@@ -9,6 +9,7 @@ pub(super) const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         Objects::Matching(inner, _) => is_target_obj(*inner, target),
         Objects::This
         | Objects::AttachedTo
+        | Objects::AttachedToOf(_)
         | Objects::Those
         | Objects::LastOfThose
         | Objects::LookedAt

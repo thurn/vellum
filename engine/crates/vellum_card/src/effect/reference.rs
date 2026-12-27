@@ -36,6 +36,12 @@ pub enum Objects {
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer
     /// in that zone ... the effect uses the object's last known information."
     AttachedTo,
+    /// What each of those permanents is attached to: "that creature" of "if enchanted Equipment
+    /// is attached to a creature, destroy that creature"
+    /// ([CR 301.5](https://yawgatog.com/resources/magic-rules/#R3015)): "Some artifacts have the
+    /// subtype “Equipment.” An Equipment can be attached to a creature." Read where the inner
+    /// objects are now, so one attached to nothing names nothing.
+    AttachedToOf(&'static Objects),
     /// The permanent whose ability created this token, named in the token's own
     /// characteristic-defining ability ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)):
     /// "The ability granted to the token only looks at the Gutter Grime that created the token".
@@ -368,6 +374,7 @@ impl Objects {
         match self {
             Objects::Paid(_) => true,
             Objects::Other(objects)
+            | Objects::AttachedToOf(objects)
             | Objects::ExceptThose(objects)
             | Objects::BlockedEarlierBy(objects)
             | Objects::ExceptThoseOf(objects, _)
@@ -751,7 +758,9 @@ impl Objects {
             Objects::CardsIn { players, .. } | Objects::DrawnThisTurn(players) => {
                 players.needs_a_resolution()
             }
-            Objects::Other(objects) => objects.needs_a_resolution(),
+            Objects::Other(objects) | Objects::AttachedToOf(objects) => {
+                objects.needs_a_resolution()
+            }
         }
     }
 }

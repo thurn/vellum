@@ -213,6 +213,21 @@ impl<L: Layout> Scene<'_, L> {
         self.s.current(host).map(|host| host.reference().slot)
     }
 
+    /// What each of `objects` is attached to now (see CR 301.5). One that is phased out is
+    /// treated as though it doesn't exist (see CR 702.26b), so it has no host.
+    #[cold]
+    #[inline(never)]
+    fn hosts_of(&self, objects: Objects) -> Bitboard<L::Slot> {
+        self.objects(objects)
+            .fold(Bitboard::EMPTY, |mut hosts, slot| {
+                let object = self.s.object(slot);
+                if let Some(host) = object.attached_to().filter(|_| !object.is_phased_out()) {
+                    hosts.insert(host);
+                }
+                hosts
+            })
+    }
+
     /// "This card" in `zone` ([`Objects::ThisIn`]): the ability's source while it is there, or
     /// the new object it became by moving there ([CR 400.7f]): "It can also find the new object
     /// that each Aura enchanting it became in its owner's graveyard as a result of being put
@@ -442,6 +457,7 @@ impl<L: Layout> Scene<'_, L> {
                 None => self.departed_attached_to(),
             }
             .map_or(Bitboard::EMPTY, Bitboard::single),
+            Objects::AttachedToOf(inner) => self.hosts_of(*inner),
             Objects::Those => self.registers.outcome.objects,
             Objects::Sacrificed => self.sacrificed_objects(),
             Objects::CounteredSources => self

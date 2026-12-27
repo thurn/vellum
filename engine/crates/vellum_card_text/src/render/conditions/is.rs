@@ -49,6 +49,16 @@ impl Ctx {
         .then(|| format!("{} is attached to a creature", self.this_word()))
     }
 
+    /// "Enchanted Equipment is attached to a creature", asked of another permanent's host.
+    fn host_is_a_creature(&mut self, objects: Objects, filter: Filter) -> Option<String> {
+        match objects {
+            Objects::AttachedToOf(&inner) if filter == Filter::Types(crate::Types::CREATURE) => {
+                Some(format!("{} is attached to a creature", self.objects(inner)))
+            }
+            _ => None,
+        }
+    }
+
     /// "There is an instant card and a sorcery card in your graveyard."
     pub(super) fn same_graveyard(&mut self, conditions: &[Condition]) -> Option<String> {
         if conditions.len() < 2 {
@@ -209,6 +219,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
@@ -274,7 +285,10 @@ impl Ctx {
             };
             return format!("{it} shares a card type with {with}");
         }
-        if let Some(said) = self.equipment_on_a_creature(objects, filter) {
+        if let Some(said) = self
+            .equipment_on_a_creature(objects, filter)
+            .or_else(|| self.host_is_a_creature(objects, filter))
+        {
             return said;
         }
         if let Some(said) = (self.said_of_what_was_sacrificed(objects, filter))

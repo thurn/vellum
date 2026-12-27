@@ -62,6 +62,7 @@ impl Scope<'_> {
             | Objects::Convoked
             | Objects::WasAttachedToThis(_) => Ok(()),
             Objects::And(one, other) => both(self.objects(one), self.objects(other)),
+            Objects::AttachedToOf(inner) => self.objects(inner),
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),
             // The creature that attacks or deals damage is "this creature" there, and the object the trigger

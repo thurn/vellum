@@ -69,6 +69,7 @@ impl GraveyardScope {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair

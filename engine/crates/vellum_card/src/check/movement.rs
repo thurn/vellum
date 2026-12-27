@@ -295,6 +295,7 @@ impl Moved {
             }
             Objects::Carried | Objects::CarriedYouControl => Moved::CARRIED,
             Objects::And(one, other) => Moved::bit(one) | Moved::bit(other),
+            Objects::AttachedToOf(inner) => Moved::bit(inner),
             Objects::Target(_)
             | Objects::Those
             | Objects::Each
@@ -342,6 +343,7 @@ impl Moved {
             Objects::This => Moved::ATTACHED_TO,
             Objects::Target(_)
             | Objects::AttachedTo
+            | Objects::AttachedToOf(_)
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose
@@ -435,6 +437,7 @@ impl super::Scope<'_> {
             Objects::Target(_) => Ok(()),
             Objects::This
             | Objects::AttachedTo
+            | Objects::AttachedToOf(_)
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose

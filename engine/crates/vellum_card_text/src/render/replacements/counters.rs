@@ -161,6 +161,15 @@ impl Ctx {
                 "{this} enters with X {singular}s on it, where X is the mana value of {paid}"
             );
         }
+        // "X +1/+1 counters on it, where X is the amount of life you've gained this turn".
+        if let Amount::Tally(crate::Players::You, crate::Tally::LifeGained, crate::Span::ThisTurn) =
+            n
+        {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is the amount of life you've \
+                 gained this turn"
+            );
+        }
         // Cryptborn Horror's "X +1/+1 counters on it, where X is the total life lost by your
         // opponents this turn".
         if let Amount::Tally(

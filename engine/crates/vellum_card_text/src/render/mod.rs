@@ -490,6 +490,10 @@ fn enchanted_noun(filter: crate::Filter) -> &'static str {
     if let Some(basic) = enchanted_basic(filter) {
         return basic;
     }
+    // "Enchant Equipment".
+    if filter == crate::Filter::Subtype(Subtype::Equipment) {
+        return "Equipment";
+    }
     match enchanted_type(filter) {
         Some(Types::CREATURE) => "creature",
         Some(Types::LAND) => "land",

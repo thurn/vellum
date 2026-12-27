@@ -108,7 +108,9 @@ impl Scope<'_> {
                         crate::Players::You,
                         crate::Tally::LandsEntered
                         | crate::Tally::InstantsAndSorceriesCast
-                        | crate::Tally::CreaturesDied,
+                        | crate::Tally::CreaturesDied
+                        // "X is the amount of life you've gained this turn".
+                        | crate::Tally::LifeGained,
                         crate::Span::ThisTurn,
                     )
                     // "X +1/+1 counters, where X is the total life lost by your opponents this

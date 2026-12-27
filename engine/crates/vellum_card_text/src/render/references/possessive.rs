@@ -97,6 +97,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources

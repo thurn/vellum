@@ -70,6 +70,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Creator
+        | Objects::AttachedToOf(_)
         | Objects::ExiledWithThis
         | Objects::ChosenPermanent
         | Objects::Pair

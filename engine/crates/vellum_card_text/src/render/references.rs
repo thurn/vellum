@@ -192,7 +192,10 @@ impl Ctx {
             Objects::DiscardedBy(Players::You) => "the card you discarded".to_owned(),
             Objects::DiscardedBy(_) => "the card they discarded".to_owned(),
             Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
-            Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
+            // What an enchanted Equipment is attached to is named after the condition said so.
+            Objects::PutOntoBattlefieldWithThis | Objects::AttachedToOf(_) => {
+                "that creature".to_owned()
+            }
             Objects::Convoked => "each creature that convoked it".to_owned(),
             Objects::BlockedEarlierBy(&blockers) => {
                 let who = self.objects(blockers);
@@ -325,6 +328,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::ExiledWithThis
             | Objects::ChosenPermanent
             | Objects::Pair
@@ -428,6 +432,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::Paid(_)

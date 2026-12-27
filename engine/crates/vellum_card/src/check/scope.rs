@@ -205,6 +205,7 @@ impl Scope<'_> {
             affected @ (Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
+            | Objects::AttachedToOf(_)
             | Objects::Those
             | Objects::Each
             | Objects::LastOfThose

@@ -126,6 +126,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Creator
+            | Objects::AttachedToOf(_)
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::ChosenPermanent
