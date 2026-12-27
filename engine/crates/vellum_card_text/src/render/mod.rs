@@ -90,6 +90,7 @@ mod named;
 mod one_color;
 mod opening;
 mod paid;
+mod per_opponent;
 mod permissions;
 mod split_moves;
 mod throw;

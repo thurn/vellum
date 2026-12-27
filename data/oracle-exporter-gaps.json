@@ -10146,5 +10146,23 @@
     "card": "Rakshasa Vizier",
     "scenario": "The Vizier still counts a delved card that has left exile",
     "gap": "The exporter puts delve picks on the cast step only for escape and for a cost that forbids mana (`record_payment_pick` in `forge_payment.py`), so Forge is not told which cards an ordinary delve exiles."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sepulchral Primordial",
+    "scenario": "Sepulchral Primordial takes a creature from each opponent's graveyard",
+    "gap": "Forge asks one yes-or-no for the whole ability, so the harness cannot answer Vellum's choice of which targets to put onto the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sepulchral Primordial",
+    "scenario": "generated 9: cast from hand with exclusive partners",
+    "gap": "XMage's test player is given no target for the question XMage asks of the one opponent's graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sepulchral Primordial",
+    "scenario": "Sepulchral Primordial takes a creature from each opponent's graveyard",
+    "gap": "XMage puts every target onto the battlefield without asking, so it has no question for Vellum's choice of which targets to take, and the choice here takes them all."
   }
 ]

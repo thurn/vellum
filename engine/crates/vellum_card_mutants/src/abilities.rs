@@ -514,7 +514,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Lieutenant => changed.lieutenant(),
         _ => changed,
     };
-    if ability.least_x() > 0 && changed.cost().may_refuse_zero() {
+    if ability.least_x() > 0
+        && (changed.kind() == AbilityKind::Spell || changed.cost().may_refuse_zero())
+    {
         changed = changed.x_not_zero();
     }
     if ability.takes_x_from_cost() && changed.kind() == AbilityKind::Activated {

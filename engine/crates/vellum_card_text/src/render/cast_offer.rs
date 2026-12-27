@@ -194,7 +194,10 @@ impl Ctx {
             });
             return vec![copy, cast];
         }
-        if let Some(clauses) = self.cast_two_targets(player, cards, terms, most) {
+        if let Some(clauses) = self
+            .cast_two_targets(player, cards, terms, most)
+            .or_else(|| self.cast_one_of_each_graveyard(player, cards, terms))
+        {
             return clauses;
         }
         self.may = true;

@@ -421,7 +421,10 @@ pub(crate) fn instruction<L: Layout>(
     let count = run.scene().count_amount(amount)?;
     // A chosen or measured X limits what an instructed search can find. A count
     // of prior events can instead mean no search was instructed for this player.
-    if count == 0 && !matches!(amount, Amount::X | Amount::Count(_)) {
+    // "Search your library for up to X Forest cards, where X is the number of permanents
+    // destroyed this way" is your search, and your shuffle, even when nothing was destroyed.
+    let yours = amount == Amount::DestroyedThisWay && players == Players::You;
+    if count == 0 && !yours && !matches!(amount, Amount::X | Amount::Count(_)) {
         return Ok(Outcome::NOTHING);
     }
     let x = compared_with(run, filter)?;

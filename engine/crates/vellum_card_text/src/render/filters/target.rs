@@ -104,7 +104,9 @@ impl Ctx {
                 noun.suffix("in the ante".to_owned());
             }
             self.together(&mut noun, spec);
-            if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {
+            // A card "for each opponent" comes from that opponent's graveyard.
+            let theirs = spec.whose_carried || spec.per != PerPlayer::No;
+            if theirs && spec.kind == TargetKind::GraveyardCard {
                 noun.suffix("from that player's graveyard".to_owned());
             } else if spec.whose_carried {
                 // The player a trigger on one creature's attack or block carries is the defending
@@ -156,11 +158,14 @@ impl Ctx {
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
         let named = self.whose_targets(spec, named, of_the_dead);
-        if spec.one_each() {
-            return format!("target {named} that player controls");
-        }
         if spec.per != PerPlayer::No {
-            return format!("up to one target {named} that player controls");
+            let up_to = if spec.one_each() { "" } else { "up to one " };
+            let controls = if spec.kind == TargetKind::GraveyardCard {
+                ""
+            } else {
+                " that player controls"
+            };
+            return format!("{up_to}target {named}{controls}");
         }
         // "With a single target" (see CR 115.9a).
         let single = if spec.single_target {

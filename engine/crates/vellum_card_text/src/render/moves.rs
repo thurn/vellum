@@ -592,6 +592,9 @@ impl Ctx {
         found: Found,
     ) -> Vec<String> {
         let several = !matches!(count, Amount::Fixed(1));
+        // "Up to X Forest cards, where X is the number of permanents destroyed this way, put
+        // those cards onto the battlefield": X is explained before what becomes of them.
+        let destroyed = self.where_x && count == Amount::DestroyedThisWay;
         let optional = self.may;
         self.exiled_one = !several && exiles(found);
         // A player searches their own library, so what you find is yours.
@@ -615,7 +618,9 @@ impl Ctx {
             // which Oracle says as "up to" for more than one. The largest count already reads
             // "any number of", which needs no "up to" (see `counted`).
             // "That many" of them is "up to that many" likewise.
-            let cards = if let Some(each) = c.card_or_card_with(filter, count) {
+            let cards = if destroyed {
+                format!("up to X {many}, where X is the number of permanents destroyed this way")
+            } else if let Some(each) = c.card_or_card_with(filter, count) {
                 each
             } else if matches!(count, Amount::Carried | Amount::ThatMany)
                 // A search for cards of any kind says no "up to": "search your library for
@@ -688,7 +693,8 @@ impl Ctx {
                     format!("{put} {that} onto the battlefield")
                 }
                 Found::OntoBattlefieldTapped => {
-                    format!("{put} {it} onto the battlefield tapped")
+                    let them = if destroyed { that } else { it };
+                    format!("{put} {them} onto the battlefield tapped")
                 }
                 Found::OntoBattlefieldAttachedToThis => {
                     let this = c.objects(Objects::This);

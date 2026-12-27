@@ -28,6 +28,17 @@ was not found and fixed in the same session. Newest first.
   `Run::remember` now keeps it for what the resolving ability triggered on.
   Guard: `departed_toughness.rs` in the same directory, and the card check,
   which refuses any other number read of what an instruction has moved.
+- A search for "up to X cards, where X is the number of permanents destroyed
+  this way" neither searched nor shuffled when nothing was destroyed. The search
+  skipped a count of 0 unless the amount was X or a count of objects. Guard: the
+  scenario "Sylvan Primordial shuffles when nothing is destroyed". Nothing yet
+  makes each new amount say whether 0 still searches.
+
+- While "one target for each opponent who has one" was being written, a player
+  leaving during the choice could leave a target question with no option,
+  because the number still to choose was never lowered. The casting is now taken
+  back and begun again. Guard: the test
+  `an_opponent_leaves_while_one_target_of_each_is_chosen`.
 
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A

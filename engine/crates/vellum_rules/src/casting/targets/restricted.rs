@@ -436,6 +436,21 @@ pub(in crate::casting) fn fixed<L: Layout>(
     u8::try_from(players.count()).unwrap_or(u8::MAX)
 }
 
+/// How many of the `fixed` targets of `spec` can be chosen from `set`, its options before any is
+/// chosen. "For each opponent" requires one only of an opponent who has something legal
+/// ([`TargetSpec::one_for_each_opponent`]); every other spec requires them all.
+pub(in crate::casting) fn reachable<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    fixed: u8,
+    set: impl FnOnce() -> TargetSet<L>,
+) -> u8 {
+    if spec.per != PerPlayer::Opponent || !spec.one_each() {
+        return fixed;
+    }
+    fixed.min(u8::try_from(most(s, spec, set())).unwrap_or(u8::MAX))
+}
+
 /// Leaves in `set` the cards of a graveyard that holds at least `count` of them, or whose
 /// owner is one of `or`.
 fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: PlayerSet) {

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the casting options its parent module's rules choose (see CR 107.3).
 
-use crate::card::{CastingOption, Castings, Face, KeyedGrants};
+use crate::card::{Ability, CastingOption, Castings, Face, KeyedGrants};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -28,9 +28,22 @@ pub(crate) fn x_range_start(
 ) -> Option<u8> {
     // Most casts choose no casting option and have no additional cost.
     if costs.is_empty() && face.additional_cost.is_empty() {
-        return (face.cost.x > 0 && !free).then_some(0);
+        return (face.cost.x > 0 && !free).then(|| spell_least_x(face, costs));
     }
-    x_range_with_costs(face, costs, grants, free)
+    let start = x_range_with_costs(face, costs, grants, free);
+    if face.cost.x > 0 {
+        start.map(|start| start.max(spell_least_x(face, costs)))
+    } else {
+        start
+    }
+}
+
+/// The least X the spell's own text allows: 1 where it says "X can't be 0"
+/// ([`Ability::x_not_zero`]), and otherwise 0. A cast that announces no X for such a spell can't
+/// be made, since [CR 107.3b](https://yawgatog.com/resources/magic-rules/#R1073b) leaves 0 as
+/// "the only legal choice for X".
+pub(crate) fn spell_least_x(face: &Face, costs: Castings) -> u8 {
+    face.spell_ability_with(costs).map_or(0, Ability::least_x)
 }
 
 /// [`x_range_start`] for a cast with casting options or an additional cost.

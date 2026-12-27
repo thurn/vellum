@@ -2601,5 +2601,26 @@
       "value of {X} is treated as 0, even if the value of X is defined ",
       "somewhere within its text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sylvan Primordial",
+    "scenario": [
+      "Sylvan Primordial passes over an opponent with nothing to destroy"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage asks a target of every opponent, and destroys nothing when one ",
+      "of them has no noncreature permanent."
+    ],
+    "cr": [
+      "CR 603.3d (https://yawgatog.com/resources/magic-rules/#R6033d): \"The ",
+      "remainder of the process for putting a triggered ability on the stack ",
+      "is identical to the process for casting a spell listed in rules ",
+      "601.2c-d. If a choice is required when the triggered ability goes on ",
+      "the stack but no legal choices can be made for it, or if a rule or a ",
+      "continuous effect otherwise makes the ability illegal, the ability is ",
+      "simply removed from the stack.\""
+    ]
   }
 ]

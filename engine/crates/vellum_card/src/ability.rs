@@ -704,7 +704,8 @@ impl Ability {
         }
     }
 
-    /// "X can't be 0", of an activated ability with {X} in its cost: the player announces an X of
+    /// "X can't be 0", of a spell with {X} in its mana cost (Mind Grind) or of an activated
+    /// ability with {X} in its cost: the player announces an X of
     /// 1 or more ([CR 107.3a]): "If a spell or activated ability has a mana cost, alternative
     /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the value
     /// of X isn't defined by the text of that spell or ability, the controller of that spell or
@@ -717,9 +718,10 @@ impl Ability {
     #[must_use]
     pub const fn x_not_zero(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated) && self.cost.may_refuse_zero(),
-            "only an activated ability whose cost has {{X}} or removes a number of counters its \
-             controller announces says X can't be 0"
+            matches!(self.kind, AbilityKind::Spell)
+                || matches!(self.kind, AbilityKind::Activated) && self.cost.may_refuse_zero(),
+            "only a spell, or an activated ability whose cost has {{X}} or removes a number of \
+             counters its controller announces, says X can't be 0"
         );
         Ability {
             flags: self.flags | X_NOT_ZERO,
