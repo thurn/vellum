@@ -317,7 +317,8 @@ fn spell_for_restriction(
     let mut symbols = [0; 6];
     symbols[color.index()] = 1;
     let cost = ManaCost::new(generic, symbols);
-    if std::ptr::eq(cards, &raw const CARDS) {
+    let every_card: &CardTable = &CARDS;
+    if std::ptr::eq(cards, every_card) {
         static SORTED: std::sync::OnceLock<Vec<&'static CardDef>> = std::sync::OnceLock::new();
         static SEARCHES: crate::derive::searches::Searches<
             (ManaCost, Option<Filter>),

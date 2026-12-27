@@ -545,7 +545,9 @@ outputs = ["engine/target/clippy"]
 # `CLI_SCOPE` in paths.py). tools/tests/test_cli_build.py fails if a dev-dependency turns on a
 # feature that no normal dependency does, which would split these builds from the tests'. Inputs
 # use `crate-lib:` so edits to integration tests, benches, examples, or dev-dependencies do not
-# invalidate the binaries. The binaries land in engine/target/debug. The `test` profile builds
+# invalidate the binaries. A card edit compiles only its set crate, the registry in `vellum_cards`
+# and the program: the scenario generator and checks are in `vellum_card_checks`, which depends on
+# no set crate. The binaries land in engine/target/debug. The `test` profile builds
 # the hot engine and scenario crates at opt-level 1 (the root `Cargo.toml`): an unoptimized
 # `vellum_scenario` took 48 s to dump the scenarios, against 4.5 s.
 #

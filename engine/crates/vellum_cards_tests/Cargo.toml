@@ -1,7 +1,7 @@
 [package]
 name = "vellum_cards_tests"
 version = "0.1.0"
-description = "Unit tests for vellum_cards, compiled at opt-level 0 while vellum_cards keeps opt-level 1"
+description = "Unit tests for vellum_card_checks, compiled at opt-level 0 while it keeps opt-level 1"
 edition.workspace = true
 license.workspace = true
 publish = false
@@ -15,16 +15,12 @@ test = false
 bench = false
 doctest = false
 
-[features]
-default = ["scenarios"]
-scenarios = []
-
-# Compile the private unit tests from the same crate root as Cargo's default library
-# test target. They can still reach private items without exposing a testing API, and
-# `src/lib.rs` links the optimized `vellum_cards` library for the card registry under cfg(test).
+# Compile the private unit tests from the root of the crate `vellum_card_checks`. They can still
+# reach private items without exposing a testing API, and under cfg(test) `src/checks.rs` reads the
+# cards from the optimized `vellum_cards` library.
 [[test]]
 name = "cards_unit"
-path = "../vellum_cards/src/lib.rs"
+path = "../vellum_cards/src/checks.rs"
 
 [dev-dependencies]
 vellum_card = { path = "../vellum_card" }

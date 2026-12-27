@@ -9,7 +9,7 @@ publish = false
 autotests = false
 
 [lib]
-# `vellum_cards_tests` builds `src/lib.rs` as its `cards_unit` test target at opt-level 0.
+# The unit tests are in `vellum_cards_tests`.
 test = false
 bench = false
 
@@ -19,6 +19,9 @@ workspace = true
 [dependencies]
 # The vocabulary a card's effect data is written in.
 vellum_card = { path = "../vellum_card" }
+# The scenario generator, the rules library's scenarios and the checks that play them, whose
+# sources are in this directory (its manifest says why it is a crate of its own).
+vellum_card_checks = { path = "../vellum_card_checks", optional = true }
 # The rules text that `vellum_scenario render` prints and the tests compare.
 vellum_card_text = { path = "../vellum_card_text", optional = true }
 # The card names and the fixed decklists, re-exported here.
@@ -26,21 +29,14 @@ vellum_card_names = { path = "../vellum_card_names" }
 # The tokens and props card files share, re-exported here.
 vellum_card_shared = { path = "../vellum_card_shared" }
 vellum_engine = { path = "../vellum_engine" }
-# The scenario generator reads which faces print no abilities as the kernel does.
+# The integration tests read what a game tracks.
 vellum_kernel = { path = "../vellum_kernel", optional = true }
-# Makes the mutants that the mutation check plays a card's scenarios with.
-vellum_card_mutants = { path = "../vellum_card_mutants", optional = true }
-# The mutation command reports counts and surviving nodes to card check as JSON.
+# The scenario program prints what it finds as JSON.
 serde_json = { version = "1", optional = true }
-# Hashes what decides each card's generated scenarios for `vellum_scenario sources`. It replaces printing
-# them all, 265 MB of JSON, for Python to parse and hash.
-sha2 = { version = "0.11.1", optional = true }
 # Behind the `scenarios` feature: the scenarios' value types, all a card file's
-# scenarios name, and the runner, for the rules library's scenarios, the generators and the
-# dump binary.
+# scenarios name, and the runner, for the dump binary and the tests.
 vellum_scenario = { path = "../vellum_scenario", optional = true }
 vellum_scenario_types = { path = "../vellum_scenario_types", optional = true }
-vellum_scenario_facts = { path = "../vellum_scenario_facts", optional = true }
 
 # The set crates, `engine/cards/*`: one per group of data/set-groups.json that has a card file.
 # Cargo makes this the one list kept by hand, with the feature's below; the build script says
@@ -116,14 +112,12 @@ vellum_exhaust = { path = "../vellum_exhaust" }
 # Every card's scenarios, the `SCENARIOS` table, the generated positions and the dump binary.
 # Tests and tools turn it on; the app never does.
 scenarios = [
+    "dep:vellum_card_checks",
     "dep:vellum_card_text",
-    "dep:vellum_card_mutants",
     "dep:vellum_kernel",
     "dep:vellum_scenario",
     "dep:vellum_scenario_types",
-    "dep:vellum_scenario_facts",
     "dep:serde_json",
-    "dep:sha2",
     "cards_1993/scenarios",
     "cards_1994/scenarios",
     "cards_1995/scenarios",

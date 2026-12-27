@@ -124,7 +124,8 @@ pub(in crate::derive) fn colorless_ability_spender(
     let mut symbols = [0; 6];
     symbols[ManaColor::Colorless.index()] = 1;
     let colorless_one = ManaCost::new(0, symbols);
-    let fallback = if std::ptr::eq(cards, &raw const CARDS) {
+    let every_card: &CardTable = &CARDS;
+    let fallback = if std::ptr::eq(cards, every_card) {
         &[][..]
     } else {
         crate::derive::partner_cards()

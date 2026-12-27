@@ -8009,6 +8009,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_card_checks"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "vellum_card",
+ "vellum_card_mutants",
+ "vellum_card_names",
+ "vellum_card_shared",
+ "vellum_card_text",
+ "vellum_engine",
+ "vellum_kernel",
+ "vellum_scenario",
+ "vellum_scenario_facts",
+ "vellum_scenario_types",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_card_mutants"
 version = "0.1.0"
 dependencies = [
@@ -8130,10 +8149,9 @@ dependencies = [
  "cards_2026_q3",
  "cards_2026_q4",
  "serde_json",
- "sha2",
  "vellum_card",
  "vellum_card_build",
- "vellum_card_mutants",
+ "vellum_card_checks",
  "vellum_card_names",
  "vellum_card_shared",
  "vellum_card_text",
@@ -8142,7 +8160,6 @@ dependencies = [
  "vellum_exhaust",
  "vellum_kernel",
  "vellum_scenario",
- "vellum_scenario_facts",
  "vellum_scenario_types",
  "vellum_test_files",
  "vellum_workspace_hack",

@@ -157,6 +157,10 @@ In `vellum_session`, read and write JSON through its `json` module, since
   this keeps a card edit from rebuilding the kernel, rules, search and session
   crates. A test of another crate that needs real cards goes in its `tests/`
   directory with `vellum_cards` as a dev-dependency.
+- `vellum_cards` compiles again after every card edit, so keep it small. A
+  module under its `src/` that generates or checks scenarios belongs to the
+  crate `vellum_card_checks` (root `checks.rs`), which reads the cards through
+  `src/pool.rs`. Export its public functions in `src/supplied.rs`.
 - `just oracle <card names>` plays a card's generated, rules-library and
   hand-written scenarios against XMage and Forge. It needs `just oracle-setup`
   once per machine. Cloud workers don't build the oracles:

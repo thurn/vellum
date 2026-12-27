@@ -4550,5 +4550,10 @@
     "label": "A landing by verdict takes its turn after a recheck of over 4 minutes too, when the commits landed since change nothing that the recheck read. It was refused one for the length of that recheck, although its next pass would find the results in the cache, and went on losing passes to a moving `staging`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "An edit to a card file no longer compiles the scenario generator, the rules library's scenarios and the mutation checks again. They were in `vellum_cards`, which every card edit rebuilds, and are now the crate `vellum_card_checks`, which depends on no set crate. In a cloud container with no incremental cache, the `engine-scenario` build after an edit to one card of `cards_2023_h1` took 17 CPU-seconds and 16.5 s on the clock instead of 98 and 67. After an edit to `vellum_card` it took 170 s on the clock instead of 186, with the same CPU time.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

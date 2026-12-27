@@ -1,0 +1,30 @@
+//! What generates, plays and checks the cards' scenarios: the root of the crate
+//! `vellum_card_checks`, whose modules `vellum_cards` re-exports. It names no set crate, so an
+//! edit to a card file does not compile it again. The cards come from [`pool`].
+
+pub mod agree;
+pub mod card_check;
+pub mod crew;
+pub mod derive;
+pub mod generate;
+pub mod library;
+pub mod mutation;
+pub mod scenario_names;
+
+pub(crate) use vellum_card_names::names;
+pub(crate) use vellum_card_shared::{props, tokens};
+
+// The unit tests (`vellum_cards_tests`) compile these modules again, to reach what is private,
+// and read the cards from the optimized `vellum_cards`.
+#[cfg(not(test))]
+pub mod pool;
+#[cfg(test)]
+use vellum_cards as pool;
+
+pub(crate) use pool::{CARDS, parts_of, scenarios, written_scenarios_for};
+// Compiled here for its own tests, which `vellum_cards` has no target to run.
+#[cfg(test)]
+pub mod decks;
+
+#[cfg(test)]
+mod tests;

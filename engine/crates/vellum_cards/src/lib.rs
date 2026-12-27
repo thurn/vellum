@@ -9,23 +9,20 @@
 //! creatures with no abilities but keywords the engine has, have no file: each set crate's build
 //! writes their definitions from their records. Nothing may depend on that order: a game numbers its cards
 //! from its decklists (`GameTable`), and everything else looks a card up by name.
+//!
+//! This crate compiles again for every card file edited, so it holds only the registry and what
+//! is small. The scenario generator, the rules library's scenarios and the checks that play them
+//! are in the crate `vellum_card_checks`, whose root is `checks.rs` beside this file.
 
-pub mod agree;
-#[cfg(feature = "scenarios")]
-pub mod card_check;
-#[cfg(feature = "scenarios")]
-pub mod crew;
 pub mod decks;
 #[cfg(feature = "scenarios")]
-pub mod derive;
+mod supplied;
+
 #[cfg(feature = "scenarios")]
-pub mod generate;
+pub use supplied::{card_check, derive, generate, mutation, scenario_names};
+// These read no card, so they need no registry.
 #[cfg(feature = "scenarios")]
-pub mod library;
-#[cfg(feature = "scenarios")]
-pub mod mutation;
-#[cfg(feature = "scenarios")]
-pub mod scenario_names;
+pub use vellum_card_checks::{agree, crew, library};
 
 pub use vellum_card_shared::{designations, props, tokens};
 
@@ -33,17 +30,8 @@ pub use vellum_card_shared::{designations, props, tokens};
 /// of the card store. They live in `vellum_card_names`, which no card file is an input of.
 pub use vellum_card_names::names;
 
-// Cargo builds the library with scenarios as a dev-dependency. Unit tests need
-// private access to the modules above, but can use the library's registry
-// without compiling all the set tables and shortcuts a second time.
-#[cfg(not(test))]
 mod registry;
-#[cfg(test)]
-use vellum_cards as registry;
 
 pub use registry::{CARDS, SHORTCUTS, parts, parts_of, shortcuts};
 #[cfg(feature = "scenarios")]
 pub use registry::{scenarios, written_scenarios_for};
-
-#[cfg(test)]
-mod tests;
