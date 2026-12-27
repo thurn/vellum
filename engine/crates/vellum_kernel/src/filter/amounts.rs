@@ -208,6 +208,8 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

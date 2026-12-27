@@ -6,7 +6,7 @@
 use vellum_card::{Comparison, Filter, Stat, StatValue, Words};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Face, Types};
+use crate::card::{Face, FaceIx, Types};
 use crate::continuous::rule_change::accepts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -62,14 +62,14 @@ pub(super) fn retain_kind<L: Layout>(
                 return false;
             }
             s.card_def(t, slot)
-                .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind, x))
+                .is_some_and(|def| is_kind(s, t, slot, (face, def.face(face)), kind, x))
         } else {
             matches!(option, Opt::Pass)
         }
     });
 }
 
-/// Whether the spell `face` of the card in `slot` would be passes `kind`.
+/// Whether the spell that `face` of the card in `slot`, at `index`, would be passes `kind`.
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "every other filter the card check admits reads the face alone"
@@ -78,11 +78,11 @@ fn is_kind<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    face: &Face,
+    (index, face): (FaceIx, &Face),
     kind: Filter,
     x: u64,
 ) -> bool {
-    let is = |kind| is_kind(s, t, slot, face, kind, x);
+    let is = |kind| is_kind(s, t, slot, (index, face), kind, x);
     match kind {
         Filter::Not(inner) => !is(*inner),
         Filter::All(kinds) => kinds.iter().all(|&kind| is(kind)),
@@ -93,6 +93,14 @@ fn is_kind<L: Layout>(
             accepts(kind, face, x)
                 || face.types.intersects(Types::CREATURE.union(Types::KINDRED))
                     && s.has_subtype(t, slot, word.read(&Words::NONE))
+        }
+        // The names the spell would have: one half's of a split card, or both halves' of one cast
+        // fused, which are those the card has in a hand (see CR 709.4d).
+        Filter::SameNameAsSpellCastThisTurn => {
+            let card = s.copiable(slot);
+            let fused = index == FaceIx::FUSED;
+            let spell = if fused { card } else { card.turned(t, index) };
+            s.shares_name_with_cast(t, spell.names(t))
         }
         // "Mana value equal to 1 plus ...", of the spell the face would be. X is 0 in a spell cast
         // without paying its mana cost (see CR 107.3b), and in one not yet cast.

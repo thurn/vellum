@@ -33,9 +33,19 @@ impl Kinds {
     pub(super) const NEXT_DRAW: u32 = 1 << 18;
     pub(super) const ENTRY_CHOICE: u32 = 1 << 19;
     pub(super) const ONE_TIME: u32 = 1 << 20;
+    pub(super) const SPELL_CAST: u32 = 1 << 21;
 }
 
 impl<L: Layout> Payload<L> {
+    /// Whether an entry with it may be on the game as a whole ([`super::Affects::Game`]): a change
+    /// to mana, or a note of damage or of a spell.
+    pub(super) fn is_of_the_game(self) -> bool {
+        matches!(
+            self,
+            Payload::Mana(_) | Payload::DamageBy(..) | Payload::SpellCast(_)
+        )
+    }
+
     /// The bit of its kind in a store's [`Kinds`].
     #[inline]
     pub(super) fn kind(self) -> u32 {
@@ -63,6 +73,7 @@ impl<L: Layout> Payload<L> {
             Payload::NextDraw(_) => Kinds::NEXT_DRAW,
             Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,
             Payload::OneTime(_) => Kinds::ONE_TIME,
+            Payload::SpellCast(_) => Kinds::SPELL_CAST,
         }
     }
 }

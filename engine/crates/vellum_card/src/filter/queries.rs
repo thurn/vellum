@@ -151,6 +151,8 @@ impl Filter {
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
@@ -295,6 +297,8 @@ impl Filter {
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
@@ -420,6 +424,8 @@ impl Filter {
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
@@ -563,6 +569,8 @@ impl Filter {
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
@@ -670,6 +678,8 @@ impl Filter {
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)

@@ -295,6 +295,8 @@ impl Evaluate for Filter {
             | Filter::All(_)
             | Filter::AnyOf(_)
             | Filter::Stat { .. }
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -620,6 +622,8 @@ fn matches_printed(
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

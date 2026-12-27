@@ -180,12 +180,12 @@ pub enum LayerChange<L: Layout = Small> {
     /// changes nothing of a permanent, as [`LayerChange::GrantRetrace`] doesn't. Last, for the
     /// same reason as [`LayerChange::SetSubtype`].
     GrantJumpStart,
-    /// Layer 4: "becomes the creature type of your choice", where the choice was a type no card
-    /// of the game names ([`crate::chosen::ANOTHER`]): it has none of the game's creature types
-    /// (see [CR 205.1a]). Last, for the same reason as [`LayerChange::SetSubtype`].
+    /// Layer 4: "loses all creature types" ([`Modification::LoseCreatureTypes`]), and "becomes the
+    /// creature type of your choice" for a type no card of the game names
+    /// ([`crate::chosen::ANOTHER`], see [CR 205.1a]). Last, as [`LayerChange::SetSubtype`] is.
     ///
     /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
-    SetUnnamedCreatureType,
+    LoseCreatureTypes,
     /// Layer 6: "loses protection" ([`Modification::LoseProtection`]), removing every protection
     /// ability the permanent has then (printed or granted) in timestamp order. Last, for the same
     /// reason as [`LayerChange::SetSubtype`].
@@ -264,6 +264,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::LoseAllAbilities => LayerChange::LoseAllAbilities,
             Modification::LoseNonManaAbilities => LayerChange::LoseNonManaAbilities,
             Modification::LoseLandTypes => LayerChange::LoseLandTypes,
+            Modification::LoseCreatureTypes => LayerChange::LoseCreatureTypes,
             Modification::LoseAbility(ability) => LayerChange::LoseAbility(ability),
             Modification::LoseKeywords(keywords) => LayerChange::LoseKeywords(keywords),
             Modification::LoseProtection => LayerChange::LoseProtection,
@@ -318,7 +319,7 @@ impl<L: Layout> LayerChange<L> {
                         }
                     }
                     (ChosenKind::CreatureType, ChosenValue::CreatureType(None)) if set => {
-                        LayerChange::SetUnnamedCreatureType
+                        LayerChange::LoseCreatureTypes
                     }
                     (ChosenKind::BasicLandType, ChosenValue::BasicLandType(n)) => {
                         let (land_types, subtype) = BasicLandTypes::SUBTYPES[usize::from(n)];
@@ -418,7 +419,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
-            | LayerChange::SetUnnamedCreatureType
+            | LayerChange::LoseCreatureTypes
             | LayerChange::SetLandTypes(_)
             | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
@@ -492,7 +493,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
             | LayerChange::SetSubtype(_)
-            | LayerChange::SetUnnamedCreatureType
+            | LayerChange::LoseCreatureTypes
             | LayerChange::SetLandTypes(_)
             | LayerChange::AddKeywords(_)
             | LayerChange::Grant(..)
@@ -536,7 +537,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
             LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
             LayerChange::SetSubtype(s) => LayerChange::SetSubtype(s),
-            LayerChange::SetUnnamedCreatureType => LayerChange::SetUnnamedCreatureType,
+            LayerChange::LoseCreatureTypes => LayerChange::LoseCreatureTypes,
             LayerChange::SetLandTypes(t) => LayerChange::SetLandTypes(t),
             LayerChange::AddKeywords(k) => LayerChange::AddKeywords(k),
             LayerChange::Grant(g, words) => LayerChange::Grant(g, words),
@@ -689,7 +690,7 @@ impl<L: Layout> LayerChange<L> {
             }
             LayerChange::SetSubtype(_)
             | LayerChange::RemoveSubtype(_)
-            | LayerChange::SetUnnamedCreatureType
+            | LayerChange::LoseCreatureTypes
             | LayerChange::AddEveryCreatureType => Characteristics::SUBTYPES,
             LayerChange::SetLandTypes(_) => Characteristics::SUBTYPES
                 .union(Characteristics::ADDS_ABILITIES)
@@ -763,6 +764,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
         | Modification::LoseNonManaAbilities
+        | Modification::LoseCreatureTypes
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)

@@ -376,7 +376,7 @@ impl<L: Layout> State<L> {
             p.lands_played = 0;
         }
         self.trackers = trackers;
-        self.effects.forget_damage_sources();
+        self.effects.forget_turn_notes();
         if t.tallies().ranks_last_entries() {
             self.age_first_entries();
         }

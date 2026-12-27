@@ -697,6 +697,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
             cmp: Comparison::AtMost,
             value: StatValue::Number(_),
         }
+        | Filter::Greatest(Stat::ManaValue, _)
         // What a permanent is attached to, which no layer changes, and the host of the
         // permanent with the ability.
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
@@ -754,6 +755,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

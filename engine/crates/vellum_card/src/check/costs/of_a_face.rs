@@ -22,6 +22,8 @@ pub(super) const fn of_a_face(kind: &Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::CouldBeTargetedBy(_)
+        // Its reader compares the name the face would have with those the game noted.
+        | Filter::SameNameAsSpellCastThisTurn
         // Its reader evaluates the amount as the offer is made.
         | Filter::Stat {
             stat: crate::Stat::ManaValue,

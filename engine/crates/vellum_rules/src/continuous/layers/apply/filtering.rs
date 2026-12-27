@@ -105,6 +105,7 @@ pub(super) fn passes<L: Layout>(
             cmp: Comparison::AtMost,
             value: StatValue::Number(n),
         } => u64::try_from(n).is_ok_and(|n| s.mana_value(t, s.battlefield()[i]) <= n),
+        Filter::Greatest(Stat::ManaValue, types) => has_greatest_mana_value(s, t, types, i),
         // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
@@ -214,6 +215,8 @@ pub(super) fn passes<L: Layout>(
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
@@ -260,6 +263,28 @@ pub(super) fn passes<L: Layout>(
             unreachable!("the card table refuses a filter the layers cannot read")
         }
     }
+}
+
+/// Whether the permanent at battlefield position `i` is one of `types` that no other permanent of
+/// those types has a greater mana value than ([`Filter::Greatest`]), by the card types the layers
+/// have given so far. Mana value is of the mana cost, a copiable value that no layer after the
+/// first changes, and an X in it is 0 on the battlefield (see [CR 202.3e]). Out of line:
+/// only a game with such a card comes here.
+///
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+#[cold]
+#[inline(never)]
+fn has_greatest_mana_value<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    types: Types,
+    i: usize,
+) -> bool {
+    let rows = s.rows();
+    let value = s.mana_value(t, s.battlefield()[i]);
+    rows[i].types.intersects(types)
+        && (s.battlefield().iter().zip(rows))
+            .all(|(&other, row)| !row.types.intersects(types) || s.mana_value(t, other) <= value)
 }
 
 /// Whether the permanent at battlefield position `i` is attached to `objects`, as "Each Aura and
@@ -392,6 +417,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasPhyrexianMana
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
@@ -459,7 +485,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::CouldProduceColorless => Characteristics::ADDS_ABILITIES
             .union(Characteristics::REMOVES_ABILITIES)
             .union(Characteristics::SUBTYPES),
-        Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
+        // Which permanents are compared; their mana values are the objects' own.
+        Filter::Greatest(..) | Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => {
+            Characteristics::TYPES
+        }
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
         // See CR 700.6: any of the three makes it historic.
         Filter::Historic => Characteristics::TYPES

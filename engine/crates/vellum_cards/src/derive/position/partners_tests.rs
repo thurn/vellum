@@ -171,6 +171,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesColorWithThis
         | Filter::Commander => (false, true),
         Filter::Stat { .. }
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

@@ -635,6 +635,8 @@ pub(in crate::derive) fn printed(
         Filter::HasLevelUp => vellum_kernel::filter::prints_level_up(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

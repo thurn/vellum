@@ -632,6 +632,9 @@ impl Ctx {
                 )
             }
             Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),
+            Modification::LoseCreatureTypes => {
+                format!("{} all creature types", verb("loses", "lose"))
+            }
             Modification::LoseAbility(ix) => {
                 format!("{} {}", verb("loses", "lose"), self.own_ability(ix))
             }

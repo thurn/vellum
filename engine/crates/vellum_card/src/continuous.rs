@@ -212,13 +212,13 @@ pub enum Modification {
     /// object's card type, subtype, and/or supertype." The land stays a land and keeps its
     /// name, its supertypes, its other card types and their subtypes, and the abilities of its
     /// rules text, which only [`Modification::LoseAllAbilities`] removes, later, in layer 6. A
-    /// basic land type takes its mana ability with it ([CR 305.6]): "An object with the land
-    /// card type and a basic land type has the intrinsic ability '{T}: Add [mana symbol],'
-    /// even if the text box doesn't actually contain that text".
+    /// basic land type takes its mana ability with it ([CR 305.6]).
     ///
     /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     LoseLandTypes,
+    /// Layer 4: "loses all creature types", also those of changeling (see CR 702.73a). The rest stay.
+    LoseCreatureTypes,
     /// Layer 6: "loses [ability]", the ability at this index of the affected permanent's
     /// own face, as a static ability of that permanent says it of itself.
     LoseAbility(AbilityIx),
@@ -573,6 +573,7 @@ impl Modification {
             | Modification::ModifyPtBy { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
@@ -633,6 +634,7 @@ impl Modification {
             | Modification::DefinePt { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)
@@ -694,6 +696,7 @@ impl Modification {
             | Modification::MultiplyPt { .. }
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

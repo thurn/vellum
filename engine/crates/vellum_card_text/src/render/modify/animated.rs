@@ -192,6 +192,7 @@ impl Ctx {
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseNonManaAbilities
+                | Modification::LoseCreatureTypes
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
                 | Modification::LoseKeywords(_)

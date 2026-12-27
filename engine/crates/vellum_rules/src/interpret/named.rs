@@ -366,6 +366,8 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasPhyrexianMana
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)

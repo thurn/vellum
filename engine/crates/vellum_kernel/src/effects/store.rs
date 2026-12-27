@@ -118,7 +118,9 @@ impl<L: Layout> Store<L> for Effects<L> {
         )?;
         for e in self.entries.iter() {
             match e.payload {
-                Payload::Copy(values) | Payload::EntryChoice(values) => values.fits::<M>()?,
+                Payload::Copy(values)
+                | Payload::EntryChoice(values)
+                | Payload::SpellCast(values) => values.fits::<M>()?,
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
@@ -237,8 +239,8 @@ impl<L: Layout> Store<L> for Effects<L> {
                 }
                 Affects::Game => {
                     check(
-                        matches!(e.payload, Payload::Mana(_) | Payload::DamageBy(..)),
-                        "a game-wide effect that is no mana change or note of damage",
+                        e.payload.is_of_the_game(),
+                        "a game-wide effect that is no mana change or note of damage or of a spell",
                         None,
                     )?;
                     None
@@ -352,19 +354,6 @@ impl<L: Layout> Store<L> for Effects<L> {
                 e.duration.words()
             ))
         };
-        let damage_source = || {
-            let mut sources = self.of(Kinds::DAMAGE_SOURCE).iter();
-            let e = sources.find(|e| {
-                matches!(
-                    e.payload,
-                    Payload::DamageSource(_) | Payload::DamageToPlayer(..) | Payload::DamageBy(..)
-                )
-            })?;
-            Some(format!(
-                "damage dealt by {} this turn",
-                t.def(e.source).name
-            ))
-        };
         on_objects
             .or_else(permission)
             .or_else(rule_change)
@@ -372,7 +361,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             .or_else(|| self.held_turn_words())
             .or_else(damage)
             .or_else(replacing)
-            .or_else(damage_source)
+            .or_else(|| self.turn_note_words(t))
     }
 }
 

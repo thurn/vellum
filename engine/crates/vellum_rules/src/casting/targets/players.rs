@@ -94,6 +94,8 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)

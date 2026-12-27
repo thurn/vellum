@@ -12941,5 +12941,25 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Ego Erasure",
+    "scenario": [
+      "an artifact creature and a land creature stay what else they are"
+    ],
+    "reason": [
+      "Forge clears a permanent's 'all creature types' only if it also has a ",
+      "listed subtype, so an animated Mutavault keeps every creature type ",
+      "after Ego Erasure removes them."
+    ],
+    "code": [
+      "forge-core/src/main/java/forge/card/CardChangedType.java#applyChanges"
+    ],
+    "cr": [
+      "CR 613.1d (https://yawgatog.com/resources/magic-rules/#R6131d): ",
+      "\"Layer 4: Type-changing effects are applied. These include effects ",
+      "that change an object's card type, subtype, and/or supertype.\""
+    ]
   }
 ]

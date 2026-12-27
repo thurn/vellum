@@ -110,11 +110,15 @@ pub(super) fn combined<L: Layout>(
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
         Filter::GreatestOfController(stat, types) => {
-            extreme_of_controller(s, t, slot, (stat, types), Ordering::Greater)
+            extreme(s, t, slot, (stat, types), Ordering::Greater, true)
+        }
+        Filter::Greatest(stat, types) => {
+            extreme(s, t, slot, (stat, types), Ordering::Greater, false)
         }
         Filter::LeastOfController(stat, types) => {
-            extreme_of_controller(s, t, slot, (stat, types), Ordering::Less)
+            extreme(s, t, slot, (stat, types), Ordering::Less, true)
         }
+        Filter::SameNameAsSpellCastThisTurn => s.shares_name_with_cast(t, s.names_of(t, slot)),
         Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
             share_creature_type(s, t, slot, p)
         }),
@@ -369,21 +373,22 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
 }
 
 /// Whether the permanent in `slot` is one of `types` whose `stat` no other permanent of those
-/// types its controller controls is `beyond`: greater, for
-/// [`Filter::GreatestOfController`], or less, for [`Filter::LeastOfController`], by the layer
-/// results as they stand. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
+/// types is `beyond`: greater, for [`Filter::Greatest`] and [`Filter::GreatestOfController`], or
+/// less, for [`Filter::LeastOfController`], by the layer results as they stand. With `controllers`,
+/// only what its own controller controls is compared. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
 /// it is still among the creatures it is compared with, as are those that die with it. Out of
 /// line: only a game with such a card comes here.
 ///
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 #[cold]
 #[inline(never)]
-fn extreme_of_controller<L: Layout>(
+fn extreme<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     (stat, types): (Stat, vellum_card::Types),
     beyond: Ordering,
+    controllers: bool,
 ) -> bool {
     let compared =
         |slot: L::Slot| s.object(slot).on_battlefield() && s.derived(slot).types.intersects(types);
@@ -393,7 +398,7 @@ fn extreme_of_controller<L: Layout>(
     let (controller, value) = (s.controller(slot), s.filter_stat(t, slot, stat));
     s.battlefield().iter().all(|&other| {
         !compared(other)
-            || s.controller(other) != controller
+            || (controllers && s.controller(other) != controller)
             || s.filter_stat(t, other, stat).cmp(&value) != beyond
     })
 }
@@ -628,6 +633,8 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasPhyrexianMana
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

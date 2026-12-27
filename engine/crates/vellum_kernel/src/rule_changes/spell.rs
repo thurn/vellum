@@ -389,6 +389,8 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
@@ -581,6 +583,8 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

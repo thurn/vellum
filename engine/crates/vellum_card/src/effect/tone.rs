@@ -550,6 +550,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             Modification::Control
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

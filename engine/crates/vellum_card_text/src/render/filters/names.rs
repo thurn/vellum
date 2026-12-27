@@ -5,7 +5,7 @@ use super::Kind;
 use crate::CastNumber;
 use crate::characteristics::Types;
 use crate::effect::{Objects, Players};
-use crate::filter::Filter;
+use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 use crate::render::Ctx;
 use crate::render::conditions::without_you;
@@ -69,6 +69,11 @@ impl Ctx {
             format!("that could enchant {}", self.objects(hosts))
         } else if let Filter::SpellCastOrdinalThisTurn(number) = filter {
             format!("that's {}", nth_spell(number))
+        } else if filter == Filter::SameNameAsSpellCastThisTurn {
+            "with the same name as a spell that was cast this turn".to_owned()
+        } else if let Filter::Greatest(stat, _) = filter {
+            // The noun says which permanents: "each creature with the greatest mana value".
+            format!("with the greatest {}", stat_name(stat))
         } else {
             "that was cast".to_owned()
         }
@@ -144,6 +149,16 @@ impl Ctx {
         let last = words.pop().unwrap_or_default();
         let comma = if words.len() > 1 { "," } else { "" };
         with_article(&format!("{}{comma} or {last}", words.join(", ")))
+    }
+}
+
+/// What the text calls `stat`.
+pub(super) const fn stat_name(stat: Stat) -> &'static str {
+    match stat {
+        Stat::ManaValue => "mana value",
+        Stat::Power => "power",
+        Stat::Toughness => "toughness",
+        Stat::PowerPlusToughness => "total power and toughness",
     }
 }
 

@@ -141,6 +141,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
                 | Payload::DamageBy(..)
+                | Payload::SpellCast(_)
                 | Payload::CardAbility(..)
                 | Payload::Mana(_) => continue,
             };

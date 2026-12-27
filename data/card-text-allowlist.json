@@ -12816,5 +12816,12 @@
       "other",
       "type"
     ]
+  },
+  "Favor of the Mighty": {
+    "reason": "wording",
+    "note": "The renderer names the set as \"creatures\" where Oracle says \"each creature\". The same creatures, all those tied for the greatest mana value, have the same protection.",
+    "diff": [
+      "Favor of the Mighty: [-each creature-] {+creatures+} with the greatest mana value [-has-] {+have+} protection from each color ."
+    ]
   }
 }

@@ -124,6 +124,8 @@ pub(super) fn not_parts(
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::DealtDamageByThisThisTurn
+                | Filter::Greatest(..)
+                | Filter::SameNameAsSpellCastThisTurn
                 | Filter::GreatestOfController(..)
                 | Filter::LeastOfController(..)
                 | Filter::SharesNameWithAnother(_)

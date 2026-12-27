@@ -236,7 +236,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
-        | LayerChange::SetUnnamedCreatureType
+        | LayerChange::LoseCreatureTypes
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
         | LayerChange::Protect { .. }
@@ -358,6 +358,7 @@ fn read<L: Layout>(
         | Modification::MultiplyPt { .. }
         | Modification::LoseAllAbilities
         | Modification::LoseNonManaAbilities
+        | Modification::LoseCreatureTypes
         | Modification::LoseLandTypes
         | Modification::LoseAbility(_)
         | Modification::LoseKeywords(_)
@@ -442,7 +443,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SwitchPt
         | LayerChange::Read { .. }
         | LayerChange::SetSubtype(_)
-        | LayerChange::SetUnnamedCreatureType
+        | LayerChange::LoseCreatureTypes
         | LayerChange::DefinedPt(..)
         | LayerChange::AddProtection(_)
         | LayerChange::Protect { .. }
@@ -618,9 +619,11 @@ fn modify<L: Layout>(
             let kept = d.subtypes.without_types(t.subtypes(), subtype.card_type());
             d.subtypes = kept.with(t.subtypes(), subtype);
         }
-        // The same (CR 205.1a) for a new creature type that no card of the game names, which
-        // the set has no place for: the game's own creature types go.
-        LayerChange::SetUnnamedCreatureType => {
+        // CR 613.1d: "Layer 4: Type-changing effects are applied." The creature types go,
+        // changeling's too if this has the later timestamp, and the other subtypes stay. The same
+        // (CR 205.1a) for a new creature type that no card of the game names, which the set has
+        // no place for.
+        LayerChange::LoseCreatureTypes => {
             d.subtypes = d.subtypes.without_types(t.subtypes(), Types::CREATURE);
         }
         // CR 305.7: "If an effect sets a land's subtype to one or more of the basic land

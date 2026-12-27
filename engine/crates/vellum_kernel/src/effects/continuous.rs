@@ -42,7 +42,9 @@ impl<L: Layout> Continuous<L> {
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::PlayerRuleWith(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
-            Continuous::Mana(_) | Continuous::DamageBy(..) => Affects::Game,
+            Continuous::Mana(_) | Continuous::DamageBy(..) | Continuous::SpellCast(_) => {
+                Affects::Game
+            }
         }
     }
 
@@ -83,6 +85,7 @@ impl<L: Layout> Continuous<L> {
                 Payload::DamageToPlayer(source, n, creatures)
             }
             Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
+            Continuous::SpellCast(values) => Payload::SpellCast(values),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNext(_, skip) => Payload::OneTime(OneTime::Skip(skip)),

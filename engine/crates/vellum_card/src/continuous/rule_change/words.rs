@@ -345,6 +345,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

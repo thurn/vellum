@@ -75,6 +75,8 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Transformed
             | Filter::Nameless
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)

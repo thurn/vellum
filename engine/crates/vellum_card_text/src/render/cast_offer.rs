@@ -33,9 +33,16 @@ impl Ctx {
     ) -> Vec<String> {
         self.may = !terms.mandatory;
         let mut clauses = vec![self.clause(player, ("cast", "casts"), |c| {
-            let mut cast = c.spell_offered(card, terms.spell.copied());
+            // "You may cast a spell from your hand without paying its mana cost if it has the same
+            // name as a spell that was cast this turn", as Twinning Glass says.
+            let same_name = terms.spell == Some(&Filter::SameNameAsSpellCastThisTurn);
+            let kind = terms.spell.copied().filter(|_| !same_name);
+            let mut cast = c.spell_offered(card, kind);
             if terms.free {
                 cast.push_str(" without paying its mana cost");
+            }
+            if same_name {
+                cast.push_str(" if it has the same name as a spell that was cast this turn");
             }
             if let Some(mana) = terms.instead {
                 let paid = super::words::mana_text(mana);

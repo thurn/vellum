@@ -60,6 +60,7 @@ pub mod regeneration;
 mod replacing;
 mod rule_partners;
 mod sets;
+mod spell_names;
 mod store;
 pub mod text;
 mod until_cast;
@@ -192,9 +193,10 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object has dealt the player this much damage this turn, and
     /// how many of its tokens did as creatures ([`State::note_damage_to_player`]).
     DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
-    /// Changes nothing: notes that the object has dealt this much damage this turn, to all
-    /// recipients ([`State::note_damage_by`]).
+    /// Changes nothing: notes how much damage the object dealt this turn ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
+    /// Changes nothing: notes a spell cast this turn, for its names ([`State::note_spell_names`]).
+    SpellCast(Copiable<L>),
     /// Replaces the player's next draw ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
@@ -208,11 +210,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Permanents of these types the player controls during their next untap step stay tapped
     /// (see CR 502.3). The effect names the player because control can change before the step.
     KeepTapped(Seat, vellum_card::Types),
-    /// The next time the permanent adapts, it does so as though it had no +1/+1 counters
-    /// ([`State::adapts_as_bare`]).
+    /// The permanent next adapts as though it had no +1/+1 counters ([`State::adapts_as_bare`]).
     NextAdaptAsBare(Permanent<L>),
-    /// The permanent stays tapped through the player's next untap step, under their control
-    /// then or not (see CR 502.3).
+    /// The permanent stays tapped through the player's next untap step (see CR 502.3).
     KeepObjectTapped(Permanent<L>, Seat),
 }
 
@@ -359,13 +359,13 @@ pub enum Payload<L: Layout = Small> {
     /// The object has dealt the affected player this much damage this turn, and how many of its
     /// tokens did as creatures ([`Continuous::DamageToPlayer`]). It may have left since.
     DamageToPlayer(ObjectRef<L>, L::Count, L::Count),
-    /// The object has dealt this much damage this turn to all recipients
-    /// ([`Continuous::DamageBy`]). It may have left since.
+    /// The object has dealt this much damage this turn ([`Continuous::DamageBy`]).
     DamageBy(ObjectRef<L>, L::Count),
+    /// The copiable values of a spell cast this turn, as it was cast ([`Continuous::SpellCast`]).
+    SpellCast(Copiable<L>),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),
-    /// The copiable values of the permanent chosen as the affected one entered
-    /// ([`Continuous::EntryChoice`]).
+    /// The values of the permanent chosen as the affected one entered ([`Continuous::EntryChoice`]).
     EntryChoice(Copiable<L>),
     /// What happens to the affected player or permanent the next time ([`one_time`]).
     OneTime(OneTime),
@@ -720,6 +720,7 @@ impl<L: Layout> State<L> {
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)
                 | Continuous::DamageBy(..)
+                | Continuous::SpellCast(_)
                 | Continuous::CardAbility(..)
                 | Continuous::EntryChoice(..)
                 | Continuous::ExtraTurn(..) => {}

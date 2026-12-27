@@ -424,6 +424,7 @@ impl Scope<'_> {
                 | Modification::ModifyPtBy { .. }
                 | Modification::LoseAllAbilities
                 | Modification::LoseNonManaAbilities
+                | Modification::LoseCreatureTypes
                 | Modification::LoseLandTypes
                 | Modification::LoseKeywords(_)
                 | Modification::LoseProtection
@@ -598,6 +599,7 @@ impl Scope<'_> {
             | Modification::ModifyPtLarge(..)
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseKeywords(_)
             | Modification::LoseProtection

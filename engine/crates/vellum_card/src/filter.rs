@@ -187,15 +187,11 @@ pub enum Filter {
     /// A permanent of one of these types with the greatest value of this stat among the
     /// permanents of those types its controller controls, or tied for it: Kraven the Hunter's
     /// "a creature an opponent controls with the greatest power among creatures that player
-    /// controls", and Flare of Malice's "a creature or planeswalker with the greatest mana value
-    /// among creatures and planeswalkers they control" ([CR 202.3]): "The mana value of an object
-    /// is a number equal to the total amount of mana in its mana cost, regardless of color." So a
-    /// face-down creature and a token that copies nothing have 0. A "dies" trigger reads it before
-    /// the creature moves ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+    /// controls". A face-down creature and a token that copies nothing have mana value 0 (see
+    /// CR 202.3). A "dies" trigger reads it before the creature moves ([CR 603.10a]): "Some zone-change triggers look back in time. These are
     /// leaves-the-battlefield abilities". So of creatures that die together, each tied for the
     /// greatest passes. An object of none of the types, or off the battlefield, never does.
     ///
-    /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     GreatestOfController(Stat, crate::Types),
     /// [`Filter::GreatestOfController`] with the least value instead of the greatest: Witch-king,
@@ -838,6 +834,11 @@ pub enum Filter {
     CouldEnchant(&'static crate::Objects),
     /// Is the nth spell cast this turn, by all or by its caster, on the stack ([`nth_cast_this_turn`]).
     SpellCastOrdinalThisTurn(crate::CastNumber),
+    /// [`Filter::GreatestOfController`] among the permanents of these types that anyone controls:
+    /// "each creature with the greatest mana value". A static ability may ask for a mana value.
+    Greatest(Stat, crate::Types),
+    /// Has the same name as a spell that anyone cast this turn (see CR 201.2a).
+    SameNameAsSpellCastThisTurn,
 }
 
 mod builders;

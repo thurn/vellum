@@ -389,6 +389,8 @@ impl Ctx {
             Filter::CouldBeTargetedBy(_)
             | Filter::CouldEnchant(_)
             | Filter::WasCast
+            | Filter::Greatest(..)
+            | Filter::SameNameAsSpellCastThisTurn
             | Filter::SpellCastOrdinalThisTurn(_) => noun.suffix(self.which(filter)),
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
@@ -481,12 +483,7 @@ impl Ctx {
                 } else {
                     "greatest"
                 };
-                let stat = match stat {
-                    crate::Stat::ManaValue => "mana value",
-                    crate::Stat::Power => "power",
-                    crate::Stat::Toughness => "toughness",
-                    crate::Stat::PowerPlusToughness => "total power and toughness",
-                };
+                let stat = names::stat_name(stat);
                 let types: Vec<String> = super::words::types(types)
                     .iter()
                     .map(|name| super::words::plural(name))
@@ -503,12 +500,7 @@ impl Ctx {
             Filter::ChosenNumberIs(stats) => {
                 let names: Vec<String> = stats
                     .iter()
-                    .map(|stat| match stat {
-                        crate::Stat::ManaValue => "mana value".to_owned(),
-                        crate::Stat::Power => "power".to_owned(),
-                        crate::Stat::Toughness => "toughness".to_owned(),
-                        crate::Stat::PowerPlusToughness => "total power and toughness".to_owned(),
-                    })
+                    .map(|&stat| names::stat_name(stat).to_owned())
                     .collect();
                 noun.suffix(format!(
                     "with {} equal to the chosen number",

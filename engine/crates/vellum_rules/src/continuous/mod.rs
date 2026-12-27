@@ -332,6 +332,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::ModifyPtLarge(..)
             | Modification::LoseAllAbilities
             | Modification::LoseNonManaAbilities
+            | Modification::LoseCreatureTypes
             | Modification::LoseLandTypes
             | Modification::LoseAbility(_)
             | Modification::LoseKeywords(_)

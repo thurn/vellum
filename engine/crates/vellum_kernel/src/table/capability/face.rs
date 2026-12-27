@@ -97,6 +97,7 @@ impl Capability {
             Self::SpellsCast.bit()
                 | Self::SpellsCastThisGame.bit()
                 | Self::NamedCastsThisGame.bit()
+                | Self::TracksSpellNamesCastThisTurn.bit()
                 | Self::NoncreatureSpellsCast.bit()
                 | Self::SpellColorsCast.bit()
                 | Self::NoncreatureSpellTypesCast.bit()

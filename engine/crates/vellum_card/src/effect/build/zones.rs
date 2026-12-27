@@ -708,6 +708,8 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::HasPhyrexianMana
         | Filter::Renowned
         | Filter::Suspected
+        | Filter::Greatest(..)
+        | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)

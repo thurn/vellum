@@ -693,4 +693,8 @@ with_first_capabilities! {
     /// squad cost was paid ([`vellum_card::Ability::counts_kicks_as_it_enters`]), so an enters
     /// ability keeps that number as it triggers.
     EntersCountingKicks = 296,
+    /// A card asks whether an object has the same name as a spell that was cast this turn
+    /// ([`vellum_card::Filter::SameNameAsSpellCastThisTurn`]), so the names of each spell are noted
+    /// as it is cast ([`crate::State::note_spell_names`]).
+    TracksSpellNamesCastThisTurn = 298,
 }

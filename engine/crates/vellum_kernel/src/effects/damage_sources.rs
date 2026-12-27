@@ -21,6 +21,7 @@ use crate::layout::{Layout, Number as _, Queue as _};
 use crate::object::ObjectRef;
 use crate::state::State;
 use crate::store::Duration;
+use crate::table::GameTable;
 
 use super::{Affects, Continuous, Effects, Kinds, Payload};
 
@@ -151,15 +152,33 @@ impl<L: Layout> State<L> {
 }
 
 impl<L: Layout> Effects<L> {
-    /// Ends the notes of what dealt damage, as the next turn begins. With none, one AND. They are
-    /// on players or the game and change no layer, so the state has nothing to settle.
+    /// What the first note of this turn says, for a checkpoint that can't be taken while there is
+    /// one: which source dealt damage, or which spell was cast.
+    pub(super) fn turn_note_words(&self, t: &GameTable) -> Option<String> {
+        const NOTES: u32 = Kinds::DAMAGE_SOURCE | Kinds::SPELL_CAST;
+        let mut notes = self.of(NOTES).iter();
+        let e = notes.find(|e| e.payload.kind() & NOTES != 0)?;
+        let name = t.def(e.source).name;
+        Some(if matches!(e.payload, Payload::SpellCast(_)) {
+            format!("{name} cast this turn")
+        } else {
+            format!("damage dealt by {name} this turn")
+        })
+    }
+
+    /// Ends the notes of what dealt damage and of which spells were cast ([`super::spell_names`]), as
+    /// the next turn begins. With none, one AND. They are on players or the game and change no
+    /// layer, so the state has nothing to settle.
     #[inline]
-    pub(crate) fn forget_damage_sources(&mut self) {
-        if self.kinds.0 & Kinds::DAMAGE_SOURCE != 0 {
+    pub(crate) fn forget_turn_notes(&mut self) {
+        if self.kinds.0 & (Kinds::DAMAGE_SOURCE | Kinds::SPELL_CAST) != 0 {
             self.end(|e| {
                 !matches!(
                     e.payload,
-                    Payload::DamageSource(_) | Payload::DamageToPlayer(..) | Payload::DamageBy(..)
+                    Payload::DamageSource(_)
+                        | Payload::DamageToPlayer(..)
+                        | Payload::DamageBy(..)
+                        | Payload::SpellCast(_)
                 )
             });
         }

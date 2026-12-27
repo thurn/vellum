@@ -459,6 +459,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Regeneration => Payload::Regeneration,
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::EntryChoice(values) => Payload::EntryChoice(values.relayout()),
+            Payload::SpellCast(values) => Payload::SpellCast(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
             Payload::Control(controller, when) => Payload::Control(controller, when),
             Payload::InPhase(rule, step) => Payload::InPhase(rule, step),
@@ -764,6 +765,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
                 | Payload::DamageBy(..)
+                | Payload::SpellCast(_)
                 | Payload::CardAbility(..)
                 | Payload::Mana(_) => None,
             })
