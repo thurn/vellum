@@ -99,6 +99,29 @@ impl Ctx {
         )
     }
 
+    /// "Put it into your hand, then shuffle. You may put that card onto the battlefield instead of
+    /// putting it into your hand if [condition]", of a card found and revealed
+    /// ([`Found::MayEnterInsteadOfHandIf`]).
+    pub(super) fn may_enter_instead_of_hand(
+        &mut self,
+        player: Players,
+        (put, it): (&str, &str),
+        shuffle: &str,
+        condition: &Condition,
+    ) -> String {
+        let they = if player == Players::You {
+            "You"
+        } else {
+            "They"
+        };
+        let whose = self.possessive(player);
+        let cond = self.condition(*condition);
+        format!(
+            "{put} {it} into {whose} hand, then {shuffle}. {they} may put that card onto the \
+             battlefield instead of putting it into {whose} hand if {cond}"
+        )
+    }
+
     /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of each
     /// of `kinds`, of a search of several zones.
     pub(super) fn one_of_each_of(&mut self, kinds: &[Filter]) -> String {
@@ -156,6 +179,7 @@ impl Ctx {
             | Found::ByType(_)
             | Found::MayEnterElseHand(_)
             | Found::MayEnterTappedIfElseHand(_)
+            | Found::MayEnterInsteadOfHandIf(_)
             | Found::ExileCounting { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. }
@@ -269,6 +293,7 @@ impl Ctx {
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
+                | Found::MayEnterInsteadOfHandIf(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. } => unreachable!("library search only"),
                 Found::DifferentNamesOpponentShuffle { .. } => unreachable!("worded above"),

@@ -480,8 +480,9 @@ impl CostPart {
         )
     }
 
-    /// "Exile X [filter] cards from your graveyard", X announced as the ability is activated
-    /// ([`Measure::ExactlyX`]).
+    /// "Exile X [filter] cards from your graveyard", X announced as the ability is activated, or
+    /// with the spell whose additional cost it is (see CR 107.3a;
+    /// [`Measure::ExactlyX`]).
     pub const fn exile_x_from_graveyard(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Exile,

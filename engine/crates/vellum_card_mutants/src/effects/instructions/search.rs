@@ -3,7 +3,7 @@
 use vellum_card::{Amount, ByType, Effect, ExileMatch, Filter, Found, PutTo, Types};
 
 use super::super::super::Kind;
-use super::super::super::operands::{amounts, amounts_matching, recipients};
+use super::super::super::operands::{amounts, amounts_matching, conditions_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use crate::leak;
@@ -116,6 +116,26 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 };
                 let other = with(Found::MayEnterElseHand(other));
                 add(Kind::SearchFilter, "other card types".to_owned(), other);
+            }
+            // A card that goes to the hand whatever the condition says, or that enters tapped, and
+            // one offered under another condition.
+            if let Found::MayEnterInsteadOfHandIf(condition) = found {
+                let with = |found| Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found,
+                };
+                for (name, found) in [
+                    ("found into hand", Found::RevealToHand),
+                    ("enters tapped", Found::MayEnterTappedIfElseHand(condition)),
+                ] {
+                    add(Kind::SearchFilter, name.to_owned(), with(found));
+                }
+                let build = |c| with(Found::MayEnterInsteadOfHandIf(leak(c)));
+                for (name, changed) in conditions_matching(*condition, &|c| accepted(build(c))) {
+                    add(Kind::EffectCondition, name, build(changed));
+                }
             }
             if let Found::ByType(places) = found {
                 by_type(

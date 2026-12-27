@@ -467,8 +467,8 @@ with_first_capabilities! {
     LimitsCastTargets = 231,
     /// Damage from all sources must be gathered before its results are applied.
     GatherDamage = 232,
-    /// A static ability finds permanents with a keyword or toxic in layer 6, where others may
-    /// give or take it ([`vellum_card::Filter::Keywords`], [`vellum_card::Filter::WithToxic`]).
+    /// A static ability finds permanents with a keyword or toxic in layer 6, or applies as long as
+    /// one has it, where others may give or take it ([`vellum_card::Filter::Keywords`], [`vellum_card::Filter::WithToxic`]).
     ReadsKeywordsInLayer6 = 233,
     /// A static ability's "as long as" compares the counters a player has
     /// ([`crate::static_ability::Inputs::PLAYER_COUNTERS`]), so the poison counters of combat

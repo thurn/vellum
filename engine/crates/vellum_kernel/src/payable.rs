@@ -87,12 +87,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
-        // A count of graveyard cards, or collecting evidence (see CR 701.59a).
+        // A count of graveyard cards, or the X announced for the spell or ability, or collecting
+        // evidence (see CR 701.59a).
         | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::Count(_) | Measure::TotalManaValue(_),
+                measure: Measure::Count(_) | Measure::ExactlyX | Measure::TotalManaValue(_),
                 ..
             }
             // "Exile a creature you control": permanents, which go to exile together.
@@ -176,13 +177,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::Mill(_)
         | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
-        // "Exile X artifact cards from your graveyard", with the X announced for the ability
-        // (see CR 107.3a), or "one or more creature cards", as many as the player likes.
+        // "Exile one or more creature cards from your graveyard", as many as the player likes.
         | CostPart::Chosen(
             CostAction::Exile,
             Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::ExactlyX | Measure::AtLeast(1..),
+                measure: Measure::AtLeast(1..),
                 ..
             }
             // "Exile one or more other artifacts you control with total mana value X".
@@ -762,7 +762,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
     Ok(())
 }
 
-/// Whether a part of `face` that takes the announced X of its caster's cards in hand or
+/// Whether a part of `face` that takes the announced X of its caster's cards or
 /// permanents ([`CostPart::moves_x_objects`]) is the whole additional cost, and no casting option
 /// has such a part or takes anything beside it. X is bounded by the objects that could pay that
 /// part alone, so no other part may take some of them.

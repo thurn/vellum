@@ -10701,5 +10701,41 @@
     "card": "Sphere of the Suns",
     "scenario": "generated 4: spend White mana on the battlefield",
     "gap": "The exporter does not read \"enters tapped and with three charge counters\" as counters the card starts with, so XMage's enters-with effect adds three to the scripted ones."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garruk Relentless",
+    "scenario": "Garruk transforms after the creature he damages removes his loyalty",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. XMage words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garruk Relentless",
+    "scenario": "generated 107: activate ability 1 and on to the next upkeep on the battlefield with three cards in your graveyard",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. XMage words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Garruk Relentless",
+    "scenario": "generated 40: activate ability 1 on the battlefield with a creature of toughness 10",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. XMage words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garruk Relentless",
+    "scenario": "Garruk transforms after the creature he damages removes his loyalty",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. Forge words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garruk Relentless",
+    "scenario": "generated 107: activate ability 1 and on to the next upkeep on the battlefield with three cards in your graveyard",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. Forge words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garruk Relentless",
+    "scenario": "generated 40: activate ability 1 on the battlefield with a creature of toughness 10",
+    "gap": "The Oracle text now says \"Garruk deals 3 damage\", and our script looks for an ability that begins with those words. Forge words it \"Garruk Relentless deals 3 damage\", so the script finds no ability to activate."
   }
 ]

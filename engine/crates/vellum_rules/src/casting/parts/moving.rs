@@ -257,7 +257,7 @@ fn leaving_evidence<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let mut parts = ordered_parts(t, face, costs).skip(usize::from(paying.part));
     let counts = matches!(parts.next(), Some(CostPart::Chosen(_, chosen))
-        if chosen.zone == Zone::Graveyard && matches!(chosen.measure, Measure::Count(_)));
+        if chosen.zone == Zone::Graveyard && matches!(chosen.measure, Measure::Count(_) | Measure::ExactlyX));
     let mut later = ordered_parts(t, face, costs).skip(usize::from(paying.part) + 1);
     if !counts || !later.any(super::graveyard::collects) {
         return able;
@@ -412,8 +412,11 @@ impl<L: Layout> Payment<'_, L> {
                     evidence = true;
                 }
                 CostPart::Chosen(action, chosen) => {
-                    let Measure::Count(n) = chosen.measure else {
-                        unreachable!("a spell's chosen costs are counted");
+                    // "Exile X cards from your graveyard" takes cards that escape can't take too.
+                    let n = match chosen.measure {
+                        Measure::Count(n) => n,
+                        _ if part.moves_x_objects() => self.x,
+                        _ => unreachable!("a spell's chosen costs are counted or take X objects"),
                     };
                     let able =
                         candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;

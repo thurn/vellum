@@ -113,8 +113,9 @@ fn made<L: Layout>(
         if other && maker == slot && s.multiplicity(slot) == 1 {
             continue;
         }
-        let chosen = s.chosen_x(t, maker, &filter);
-        if filter.matches_x(s, t, slot, you, &s.words_of(maker), chosen) {
+        // The value or the player that "of the chosen type" or "enchanted player" names.
+        let named = crate::filter::names_as_x(s, t, maker, &filter);
+        if filter.matches_x(s, t, slot, you, &s.words_of(maker), named) {
             let Up::ToAll(number) = up else {
                 return 1;
             };

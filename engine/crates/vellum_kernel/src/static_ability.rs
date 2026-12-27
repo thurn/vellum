@@ -43,7 +43,8 @@ use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
-    holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
+    holds, reads_counters, reads_keywords, reads_only_controller, reads_results, shared,
+    state_condition, watched,
 };
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static, speaks_of_giver};
 use graveyards::reads_own_power;
@@ -74,7 +75,8 @@ pub enum Unapplied {
     /// Its "as long as" reads something the layers do not have as they apply: anything but
     /// a cost paid for the permanent it is on, the counters on that permanent, whether that
     /// permanent passes a filter, and the number of permanents that pass one, each filter
-    /// one of what the layers read ([`read_by_the_layers`]).
+    /// one of what the layers read ([`read_by_the_layers`]), with that permanent's keywords
+    /// among it only where no part applies before layer 6 ([`Settled`]).
     Condition,
     /// "Power is equal to [amount]" or "toughness is equal to [amount]"
     /// ([`Modification::DefinePt`]) said by anything but a characteristic-defining ability:
@@ -139,7 +141,9 @@ pub fn applied(spec: &LayerSpec) -> Result<(), Unapplied> {
         return Err(Unapplied::Affected);
     }
     match &spec.condition {
-        Some(condition) if !condition::supported(condition) => return Err(Unapplied::Condition),
+        Some(condition) if !condition::supported_once(condition, Settled::before(spec)) => {
+            return Err(Unapplied::Condition);
+        }
         _ => {}
     }
     read_amounts(spec)
@@ -206,7 +210,8 @@ impl Settled {
 }
 
 /// Whether the effect of `spec` begins in layer 6 and affects the permanents with a keyword or
-/// toxic: "creatures you control with first strike have double strike". Then an effect that gives
+/// toxic, "creatures you control with first strike have double strike", or applies while one has
+/// it, "this creature has indestructible as long as it has defender". Then an effect that gives
 /// or takes one in that layer may change what this one applies to, so the layers must look for
 /// such a dependency (see [CR 613.8a]): "applying the other would change the text or the existence of the
 /// first effect, what it applies to, or what it does to any of the things it applies to".
@@ -218,6 +223,7 @@ pub(crate) fn reads_keywords_in_layer_6(spec: &LayerSpec) -> bool {
     spec.affected.walk(&mut |node| {
         asks |= matches!(node, Node::Filter(Filter::Keywords(_) | Filter::WithToxic));
     });
+    asks |= (spec.condition.as_ref()).is_some_and(condition::reads_keywords);
     asks && Settled::before(spec) == Settled::BeforeAbilities
 }
 

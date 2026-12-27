@@ -53,8 +53,8 @@ pub(in crate::casting) struct Share<L: Layout> {
 }
 
 impl<L: Layout> Share<L> {
-    /// Of `parts`, of the cost of the spell of the card in `spell`, whose targets ask for
-    /// evidence `x`.
+    /// Of `parts`, of the cost of the spell of the card in `spell`, with `x` the X it keeps: the
+    /// evidence its targets ask for, or how many cards "exile X cards from your graveyard" takes.
     pub(in crate::casting) fn of(
         s: &State<L>,
         t: &GameTable,
@@ -76,6 +76,9 @@ impl<L: Layout> Share<L> {
             {
                 let able = candidates(s, t, player, spell, *action, chosen);
                 share.count(n.into(), able);
+            } else if chosen.measure == Measure::ExactlyX && chosen.zone == Zone::Graveyard {
+                let able = candidates(s, t, player, spell, *action, chosen);
+                share.count(x.into(), able);
             } else if let Measure::TotalManaValue(n @ 1..) = chosen.measure {
                 share.evidence.push(n);
             }

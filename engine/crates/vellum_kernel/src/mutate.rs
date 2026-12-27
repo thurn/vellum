@@ -198,7 +198,13 @@ impl<L: Layout> State<L> {
         if DEATHTOUCH && !amount.is_zero() {
             o.flags.set_deathtouch(true);
         }
-        if lost_loyalty && self.layer_inputs.contains(Inputs::ANY_COUNTERS) {
+        // Whether the planeswalker's own ability counts them takes the table to say
+        // ([`State::layers_read_counters`]), so a permanent that counts its own counters of any
+        // kind is enough.
+        if lost_loyalty
+            && (self.layer_inputs.contains(Inputs::ANY_COUNTERS)
+                || self.layer_inputs.contains(Inputs::COUNTERS))
+        {
             self.flags.derived_dirty = true;
         }
         Ok(Event::Damage {

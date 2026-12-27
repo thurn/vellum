@@ -776,6 +776,11 @@ impl Ctx {
                         "{library} library for {cards} and {reveal} {it}. {placed}. Then {shuffle}"
                     );
                 }
+                Found::MayEnterInsteadOfHandIf(condition) => {
+                    let reveal = verb("reveal", "reveals");
+                    let placed = c.may_enter_instead_of_hand(player, (put, it), shuffle, condition);
+                    return format!("{library} library for {cards}, {reveal} {it}, {placed}");
+                }
                 Found::ByType(places) => {
                     let reveal = verb("reveal", "reveals");
                     let sorted = c.by_type(player, (put, it), &places);

@@ -799,7 +799,8 @@ pub fn read_layer(modification: Modification) -> Layer {
 /// its amount reads, which the layers compare to find the effects that may depend on
 /// others (see [CR 613.8a]). Gaining and losing abilities are apart: what a face's static
 /// ability rests on is that its permanent has not lost it, which only a removal changes.
-/// Only the filter of an effect that begins in layer 6 or 7 reads keywords or toxic.
+/// Only the filter or the "as long as" of an effect that begins in layer 6 or 7 reads keywords or
+/// toxic.
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]

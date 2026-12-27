@@ -3,12 +3,14 @@
 //! Implements: CR 102.2
 
 use vellum_card::{
-    CardDef, Filter, LayerSpec, Node, Objects, Players, Replaced, Replacement, Rewrite, Zone,
+    CardDef, Filter, Governed, LayerSpec, Node, Objects, Players, Replaced, Replacement, Rewrite,
+    Zone,
 };
 
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
+use crate::table::{Capability, GameTable};
 
 /// Whether the engine reads `players` where no spell or ability is resolving: in a filter, a
 /// trigger or a rule a static ability changes. It reads "you", "each opponent" and "each
@@ -99,6 +101,29 @@ pub fn enchanted_as_x<L: Layout>(s: &State<L>, slot: L::Slot) -> u32 {
     (s.object(slot).enchanted_player()).map_or(0, |player| u32::from(player.get()) + 1)
 }
 
+/// The value of X with which the permanent in `p` reads `objects`, the filter of what its ability
+/// is about: the value it chose as it entered ([`State::chosen_x`]), or the player it enchants for
+/// "creatures enchanted player controls" ([`enchanted_as_x`]). One test of the table while no card
+/// of the game can enchant a player.
+#[inline]
+pub fn names_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
+    if t.can(Capability::PlayerAttachments) && names_enchanted_player(objects) {
+        return enchanted_as_x(s, p);
+    }
+    s.chosen_x(t, p, objects)
+}
+
+/// Whether `filter` asks if enchanted player controls something.
+#[cold]
+#[inline(never)]
+fn names_enchanted_player(filter: &Filter) -> bool {
+    let mut names = false;
+    filter.walk(&mut |node| {
+        names |= matches!(node, Node::Filter(Filter::Whose(Players::Enchanted)));
+    });
+    names
+}
+
 /// Whether `player` is one of the players `players` names, read for `you`. Every reading of
 /// a [`Players`] outside a resolution comes here: the controller or owner of an object
 /// ([`Filter::Whose`]), a player a target may choose, the player of a trigger's event and a
@@ -163,7 +188,7 @@ pub fn is_an_opponent(player: Seat, you: Seat) -> bool {
 /// How many filters of `def` name "enchanted player" where a reader passes the player the Aura
 /// enchants ([`enchanted_as_x`]): [`Filter::AttackingPlayer`] and [`Filter::Whose`] in the set of
 /// permanents a static ability affects, which the layers read, and [`Filter::Whose`] of what
-/// "enters tapped".
+/// "enters tapped" and of the creatures that attack or block if able.
 pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
     let mut found = 0;
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
@@ -192,6 +217,18 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
         }) = ability.replacement()
         {
             objects.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::Whose(Players::Enchanted))
+                ));
+            });
+        }
+        // "Creatures enchanted player controls attack each combat if able." ([`names_as_x`]).
+        if let Some(what @ (Governed::MustAttack(_) | Governed::BlocksAnyIfAble(_))) =
+            ability.rule().map(|rule| rule.what)
+            && let Some(group) = what.group()
+        {
+            group.filter.walk(&mut |node| {
                 found += usize::from(matches!(
                     node,
                     Node::Filter(Filter::Whose(Players::Enchanted))

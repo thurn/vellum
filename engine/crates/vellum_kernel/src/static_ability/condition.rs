@@ -24,8 +24,8 @@ mod library_top;
 mod results;
 mod turns;
 
-pub use after_layers::reads_only_controller;
-pub(crate) use after_layers::supported_after_layers;
+pub use after_layers::{reads_keywords, reads_only_controller};
+pub(crate) use after_layers::{supported_after_layers, supported_once};
 use library_top::asked_of_top;
 pub use results::{reads_results, state_condition};
 use turns::{asks_step, asks_turn, during, during_supported, is_turn_of, turn_of};

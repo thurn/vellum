@@ -4,9 +4,9 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::{Amount, Filter, Objects};
+use vellum_card::{Amount, Objects};
 use vellum_kernel::elsewhere::enters_with_counters;
-use vellum_kernel::filter::enchanted_as_x;
+use vellum_kernel::filter::names_as_x;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::query::Copiable;
 
@@ -22,7 +22,7 @@ use crate::replacement::Move;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::lasting;
 use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State, Zone};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
 /// to the object in `slot` as it enters (see [CR 614.12]): "To determine which replacement
@@ -183,32 +183,6 @@ pub(super) fn given_from_graveyards<L: Layout>(
         }
     }
     Ok(entry)
-}
-
-/// The value of X with which the permanent in `p` reads `objects`, the filter of what its ability
-/// has enter tapped or with counters: the value it chose as it entered ([`State::chosen_x`]), or the
-/// player it enchants for Radiant Restraints's "creatures enchanted player controls"
-/// ([`enchanted_as_x`]). One test of the table while no card of the game can enchant a player.
-#[inline]
-fn names_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
-    if t.can(Capability::PlayerAttachments) && names_enchanted_player(objects) {
-        return enchanted_as_x(s, p);
-    }
-    s.chosen_x(t, p, objects)
-}
-
-/// Whether `filter` asks if enchanted player controls something.
-#[cold]
-#[inline(never)]
-fn names_enchanted_player(filter: &Filter) -> bool {
-    let mut names = false;
-    filter.walk(&mut |node| {
-        names |= matches!(
-            node,
-            vellum_card::Node::Filter(Filter::Whose(vellum_card::Players::Enchanted))
-        );
-    });
-    names
 }
 
 /// The ability of a permanent on the battlefield that has the object in `slot` enter untapped,

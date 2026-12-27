@@ -202,6 +202,12 @@ pub enum Found {
     ///
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     MayEnterTappedIfElseHand(&'static Condition),
+    /// "Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+    /// You may put that card onto the battlefield instead of putting it into your hand if
+    /// [condition].": [`Found::MayEnterTappedIfElseHand`] for a card that enters untapped. The
+    /// condition is read as the card would be put into the hand. A search for one card in one
+    /// library alone. Caravan Vigil.
+    MayEnterInsteadOfHandIf(&'static Condition),
     /// "Exile them. That player shuffles, then draws a card for each card exiled from their
     /// hand this way": the cards found are exiled, and the number of the search is how many
     /// of them left their owner's `from` for exile, which the next instruction reads as
@@ -217,7 +223,9 @@ pub enum Found {
 impl Found {
     /// The condition a found card's destination reads, where it has one.
     pub const fn condition(self) -> Option<&'static Condition> {
-        if let Found::MayEnterTappedIfElseHand(condition) = self {
+        if let Found::MayEnterTappedIfElseHand(condition)
+        | Found::MayEnterInsteadOfHandIf(condition) = self
+        {
             Some(condition)
         } else {
             None
@@ -240,6 +248,7 @@ impl Found {
             Found::OntoBattlefield
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
+                | Found::MayEnterInsteadOfHandIf(_)
                 | Found::OntoBattlefieldAttachedToThis
                 | Found::OntoBattlefieldAttachedToPlayer(_)
                 | Found::ThatCardOntoBattlefield

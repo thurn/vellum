@@ -39,6 +39,10 @@ pub(in crate::continuous::layers) fn existence_reads(
         } else {
             Characteristics::FILTERED
         });
+        // "As long as it has defender", of an effect that begins in layer 6 or after it.
+        if static_ability::reads_keywords(condition) {
+            reads = reads.union(Characteristics::ADDS_ABILITIES);
+        }
     }
     reads
 }

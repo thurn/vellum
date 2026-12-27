@@ -59,7 +59,7 @@ pub(super) fn creature_requirements<L: Layout>(
                         slot,
                         s.controller(maker),
                         &s.words_of(maker),
-                        s.chosen_x(t, maker, &group.filter),
+                        crate::filter::names_as_x(s, t, maker, &group.filter),
                     )
             } else {
                 match rule.what.about() {

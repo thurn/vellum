@@ -626,7 +626,6 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::EXERT,
         CostPart::crew(2),
         CostPart::Loyalty(1),
-        CostPart::exile_x_from_graveyard(Filter::Any),
         CostPart::sacrifice_at_least(CREATURE, 1),
         CostPart::exile_at_least_from_graveyard(CREATURE, 1),
     ] {
@@ -637,6 +636,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
         CostPart::discard_x(),
+        CostPart::exile_x_from_graveyard(Filter::Any),
         CostPart::sacrifice_x(CREATURE),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),
         CostPart::exile(1, Zone::Battlefield, Filter::Any),

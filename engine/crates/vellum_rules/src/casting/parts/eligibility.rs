@@ -274,7 +274,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
     }
 }
 
-/// Whether `player` has the `x` cards in hand or permanents that a part of the additional cost of
+/// Whether `player` has the `x` cards or permanents that a part of the additional cost of
 /// casting `face`, the card in `slot`, takes as the announced X ([`CostPart::moves_x_objects`]).
 /// See [CR 601.2h]: "Partial payments are not allowed. Unpayable costs can't be paid."
 ///

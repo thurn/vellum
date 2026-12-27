@@ -168,8 +168,8 @@ pub(crate) fn within_x_max<L: Layout>(
 }
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}
-/// ([`crate::card::CostPart::spell_waterbend`]), "pay X life", "discard X cards" or "sacrifice X
-/// creatures".
+/// ([`crate::card::CostPart::spell_waterbend`]), "pay X life", "discard X cards", "sacrifice X
+/// creatures" or "exile X cards from your graveyard".
 #[cold]
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {

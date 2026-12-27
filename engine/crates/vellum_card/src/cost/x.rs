@@ -4,15 +4,16 @@ use super::{Chosen, Cost, CostAction, CostPart, Measure, Removed, kinds};
 use crate::counter::CounterKind;
 
 impl CostPart {
-    /// Whether this is "sacrifice X [filter]s" ([`CostPart::sacrifice_x`]) or "discard X cards"
-    /// ([`CostPart::discard_x`]): the parts of a spell's additional cost that take exactly the
+    /// Whether this is "sacrifice X [filter]s" ([`CostPart::sacrifice_x`]), "discard X cards"
+    /// ([`CostPart::discard_x`]) or "exile X cards from your graveyard"
+    /// ([`CostPart::exile_x_from_graveyard`]): the parts of a spell's additional cost that take exactly the
     /// announced X of its caster's objects ([`Measure::ExactlyX`]) and move them.
     #[inline]
     pub const fn moves_x_objects(&self) -> bool {
         matches!(
             self,
             CostPart::Chosen(
-                CostAction::Sacrifice | CostAction::Discard,
+                CostAction::Sacrifice | CostAction::Discard | CostAction::Exile,
                 Chosen {
                     measure: Measure::ExactlyX,
                     ..

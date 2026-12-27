@@ -578,6 +578,7 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 | Found::ByType(_)
                 | Found::MayEnterElseHand(_)
                 | Found::MayEnterTappedIfElseHand(_)
+                | Found::MayEnterInsteadOfHandIf(_)
                 | Found::TappedWithCounters { .. }
                 | Found::OntoBattlefieldWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
@@ -594,7 +595,10 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
         }
         // One question, about one card.
         | Effect::Search {
-            found: Found::MayEnterElseHand(_) | Found::MayEnterTappedIfElseHand(_),
+            found:
+                Found::MayEnterElseHand(_)
+                | Found::MayEnterTappedIfElseHand(_)
+                | Found::MayEnterInsteadOfHandIf(_),
             count: Amount::Fixed(0 | 2..),
             ..
         }
