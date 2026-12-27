@@ -178,26 +178,25 @@ impl Table {
         builder.segment();
         let pose = track.pose_at(motion.t);
         let item = self.ability_item(id, view, Some(motion))?;
-        let object = match motion.finals.ability(id).or(resting) {
-            Some(object) => object,
-            None => {
-                let StackItem::Ability { controller, .. } = item.1 else {
-                    return None;
-                };
-                SceneObject {
-                    pose,
-                    place: Place::Card {
-                        zone: ZoneName::Stack,
-                        side: *controller,
-                        row: None,
-                    },
-                    visible: true,
-                    tapped: false,
-                    copies: item.1.count(),
-                    overlapped: false,
-                    view_index: 0,
-                    partner: None,
-                }
+        let object = if let Some(object) = motion.finals.ability(id).or(resting) {
+            object
+        } else {
+            let StackItem::Ability { controller, .. } = item.1 else {
+                return None;
+            };
+            SceneObject {
+                pose,
+                place: Place::Card {
+                    zone: ZoneName::Stack,
+                    side: *controller,
+                    row: None,
+                },
+                visible: true,
+                tapped: false,
+                copies: item.1.count(),
+                overlapped: false,
+                view_index: 0,
+                partner: None,
             }
         };
         let object = SceneObject {
@@ -340,7 +339,7 @@ fn item_of<'v>(view: &'v PlayerView, object: &SceneObject) -> Option<&'v StackIt
 }
 
 /// The script's motion and the track that moves the ability numbered `id`, if one does.
-fn ability_moving<'v>(id: u32, motion: Option<Motion<'v>>) -> Option<(Motion<'v>, &'v Track)> {
+fn ability_moving(id: u32, motion: Option<Motion<'_>>) -> Option<(Motion<'_>, &Track)> {
     let motion = motion?;
     let track = ability_track(motion.ability_tracks, id)?;
     (!track.segments().is_empty()).then_some((motion, track))
