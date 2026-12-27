@@ -6,9 +6,10 @@
 use vellum_card::{Filter, Words};
 
 use super::Evaluate as _;
+use super::object_as_x;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{State, Zone};
 use crate::table::GameTable;
 
 /// The names an object has, with `None` for each it lacks. A split card off the stack and a Room
@@ -58,4 +59,33 @@ pub(super) fn shares_with_another<L: Layout>(
             && same_name(names, s.names_of(t, other))
             && accepted.matches_wide(s, t, other, you, words, x)
     })
+}
+
+/// Whether the object in `slot` has a name in common with the spell `x` stands for
+/// ([`super::object_as_x`]): the spell a target's "with the same name as that spell" compares with
+/// ([CR 201.2a]). A spell that has left the stack is read as it last was
+/// (see [CR 608.2h]): "if it's no longer in that zone [...] the effect uses the object's last known
+/// information." With no spell, `x` is 0 and nothing passes.
+///
+/// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(super) fn shares_with_spell<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    x: u32,
+) -> bool {
+    let is = |spell| object_as_x(spell) == x;
+    let on_stack = s
+        .in_zone(Zone::Stack)
+        .iter()
+        .find(|&spell| is(s.object_ref(spell)));
+    let theirs = on_stack.map(|spell| s.names_of(t, spell)).or_else(|| {
+        (s.departed_spells().iter())
+            .find(|row| row.entry.spell().is_some_and(is))
+            .map(|row| row.copiable.names(t))
+    });
+    theirs.is_some_and(|theirs| same_name(s.names_of(t, slot), theirs))
 }

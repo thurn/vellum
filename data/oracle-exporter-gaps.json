@@ -9232,5 +9232,23 @@
     "card": "Dovin Baan",
     "scenario": "the emblem and a nonbasic land limit still untap two permanents",
     "gap": "XMage's RestrictionUntapNotMoreThanEffect asks for each pick, the forced ones among them. Vellum takes a permanent that is in every choice unasked, so XMage's pick of it has no answer to take."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brain in a Jar",
+    "scenario": "a jar destroyed in response is read with the counters it had",
+    "gap": "The XMage script stops with its commands unused when the opponent answers the activation with Shatter. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brain in a Jar",
+    "scenario": "a mandatory additional cost is paid for the free spell",
+    "gap": "The XMage script does not answer Lightning Axe's choice between discarding a card and paying {5} on a cast offered as an ability resolves, so no card is discarded. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Harness the Storm",
+    "scenario": "an additional cost of the namesake is paid",
+    "gap": "The XMage script finds no command to cast Lightning Axe, whose additional cost is a choice between discarding a card and paying {5}. Forge plays the scenario."
   }
 ]
