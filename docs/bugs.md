@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Creatures with power less than the number of Islands you control can't block
+  this creature" (Kraken of the Straits) stopped no creature from blocking. A
+  block restriction read its blocker filter with no amount counted, so a counted
+  number was 0. `refused_in_force` now counts it as blockers are declared. Guard:
+  the card's scenario "A creature with power less than your Islands can't block
+  the Kraken". Nothing yet refuses a counted amount in another rule that cannot
+  read it.
 - A card that said "destroy each creature that player controls" as a filter of
   the targeted player's permanents passed the card check, and the engine
   panicked as it resolved with a creature on the battlefield. The check accepted

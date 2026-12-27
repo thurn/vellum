@@ -2,6 +2,9 @@
 //! ability's paragraph in quotation marks.
 
 use super::{Ability, Ctx, GrantIx, Subject, TriggerEvent};
+use crate::ability::Behavior;
+use crate::continuous::Governed;
+use crate::effect::Effect;
 use crate::ZoneSet;
 
 impl Ctx {
@@ -47,7 +50,24 @@ impl Ctx {
         }
         // What a card gains in exile names it "this card", and what a token gains with a link to
         // the card exiled for it names it "this token".
-        let holder = if ability.zones() == ZoneSet::EXILE {
+        // "Enchanted creature has "{2}{R}: Target creature can't block this creature this
+        // turn."": the object of the granted ability is the creature that has it.
+        let blocks_itself = ability.trigger().is_none()
+            && ability.layer().is_none()
+            && self.attached_to() == "enchanted creature"
+            && matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::ChangeRule { rule, .. }
+                        if matches!(
+                            rule.what,
+                            Governed::BlockedBy { attackers: crate::Objects::This, .. }
+                        )
+                )
+            }));
+        let holder = if blocks_itself {
+            crate::render::THIS_CREATURE
+        } else if ability.zones() == ZoneSet::EXILE {
             "this card"
         } else if self.links_what_it_exiles() {
             "this token"

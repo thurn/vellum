@@ -404,6 +404,13 @@ impl Ctx {
         let mut trigger = self.trigger;
         let mut targets = self.targets;
         let mut object = object;
+        // The creature of "when that creature dies this turn" is the one the delayed ability
+        // carries.
+        if matches!(object, Objects::TriggeredOn)
+            && trigger.is_some_and(|trigger| matches!(trigger.subject, Subject::Carried(_)))
+        {
+            object = Objects::Carried;
+        }
         if object == Objects::Carried
             && let Some(carried) = self.carried_object()
         {

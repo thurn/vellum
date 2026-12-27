@@ -444,12 +444,17 @@ impl Ctx {
         };
         let split = format!("{put} {some} {first_text} and {other} {rest_text}");
         if reveal {
+            let and = if (self.wording).is_some_and(|wording| wording.shuffles_apart()) {
+                "and "
+            } else {
+                ""
+            };
             let reveal_verb = if self.may {
                 "reveal"
             } else {
                 self.verb("reveal", "reveals")
             };
-            format!("{reveal_verb} those cards, {split}")
+            format!("{reveal_verb} those cards, {and}{split}")
         } else {
             split
         }

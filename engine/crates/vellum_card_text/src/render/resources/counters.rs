@@ -93,7 +93,14 @@ impl Ctx {
             Some((one, each)) if matches!(count, Amount::Tally(..)) => {
                 format!("{one} {on_what} for each {each}")
             }
-            _ => format!("{counters} {on_what}{equal}"),
+            // "Put a number of +1/+1 counters on this creature equal to ...": a short object
+            // comes before what the number equals.
+            _ => match counters.split_once(" equal to ") {
+                Some((some, amount)) if on && objects == Objects::This => {
+                    format!("{some} {on_what} equal to {amount}{equal}")
+                }
+                _ => format!("{counters} {on_what}{equal}"),
+            },
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
     }

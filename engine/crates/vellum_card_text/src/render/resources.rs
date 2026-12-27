@@ -521,9 +521,11 @@ impl Ctx {
         }
         let text = self.product_text(terms.iter().copied());
         let add = self.clause(player, ("add", "adds"), |_| text.clone());
-        if terms
-            .iter()
-            .any(|term| term.kinds == crate::mana::Kinds::DevotionColor)
+        let chooses = (self.wording).is_some_and(|wording| wording.asks_to_choose_the_color());
+        if chooses
+            || terms
+                .iter()
+                .any(|term| term.kinds == crate::mana::Kinds::DevotionColor)
         {
             return vec!["choose a color".to_owned(), add];
         }
@@ -714,6 +716,17 @@ impl Ctx {
                 self.amount(other)
             ),
             // Every choice of one color, as "X mana of any one color, where X is ...".
+            (Amount::Counters(on, counter), _)
+                if term.uniform
+                    && bits == 0b1_1111
+                    && (self.wording)
+                        .is_some_and(|wording| wording.asks_to_choose_the_color()) =>
+            {
+                format!(
+                    "one mana of that color {}",
+                    self.for_each_counter(on, counter)
+                )
+            }
             (other, _) if term.uniform && bits == 0b1_1111 => {
                 format!("X mana of any one color, where X is {}", self.amount(other))
             }

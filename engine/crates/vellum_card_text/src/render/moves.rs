@@ -581,7 +581,10 @@ impl Ctx {
         self.exiled_one = !several && exiles(found);
         // A player searches their own library, so what you find is yours.
         self.those_yours = player == Players::You;
-        vec![self.clause(player, ("search", "searches"), |c| {
+        let apart = matches!(found, Found::Split { .. })
+            && player == Players::You
+            && (self.wording).is_some_and(|wording| wording.shuffles_apart());
+        let mut clauses = vec![self.clause(player, ("search", "searches"), |c| {
             if let Filter::AnyOf(kinds) = filter
                 && let Some(words) = c.one_of_each(player, kinds, found)
             {
@@ -752,8 +755,15 @@ impl Ctx {
                     return format!("{library} library for {cards} and {reveal} {it}. {sorted}. Then {shuffle}");
                 }
             };
+            if apart {
+                return format!("{library} library for {cards}, {found}");
+            }
             format!("{library} library for {cards}, {found}, then {shuffle}")
-        })]
+        })];
+        if apart {
+            clauses.push("shuffle".to_owned());
+        }
+        clauses
     }
 
     /// "You may put a card you own from outside the game on top of your library".

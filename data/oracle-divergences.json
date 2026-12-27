@@ -11766,5 +11766,56 @@
       "(including the newcomers) are checked for any enters-the-battlefield ",
       "triggers that match the event.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kraken of the Straits",
+    "scenario": [
+      "A creature with power equal to your Islands can block the Kraken"
+    ],
+    "reason": [
+      "Forge script limits blockers with powerLEX, power less than or equal ",
+      "to the Island count, where the card says less than, so a creature ",
+      "whose power equals the count is refused."
+    ],
+    "code": "forge-gui/res/cardsfolder/k/kraken_of_the_straits.txt#powerLEX",
+    "cr": [
+      "CR 509.1b (https://yawgatog.com/resources/magic-rules/#R5091b): \"The ",
+      "defending player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't block, ",
+      "or that it can't block unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of blockers is ",
+      "illegal. A restriction may be created by an evasion ability (a static ",
+      "ability an attacking creature has that restricts what can block it). ",
+      "If an attacking creature gains or loses an evasion ability after a ",
+      "legal block has been declared, it doesn't affect that block. Different ",
+      "evasion abilities are cumulative.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Kraken of the Straits",
+    "scenario": [
+      "generated 10: attack into a creature that can block it on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "Forge script limits blockers with powerLEX, power less than or equal ",
+      "to the Island count, where the card says less than, so a creature ",
+      "whose power equals the count is refused."
+    ],
+    "code": "forge-gui/res/cardsfolder/k/kraken_of_the_straits.txt#powerLEX",
+    "cr": [
+      "CR 509.1b (https://yawgatog.com/resources/magic-rules/#R5091b): \"The ",
+      "defending player checks each creature they control to see whether it's ",
+      "affected by any restrictions (effects that say a creature can't block, ",
+      "or that it can't block unless some condition is met). If any ",
+      "restrictions are being disobeyed, the declaration of blockers is ",
+      "illegal. A restriction may be created by an evasion ability (a static ",
+      "ability an attacking creature has that restricts what can block it). ",
+      "If an attacking creature gains or loses an evasion ability after a ",
+      "legal block has been declared, it doesn't affect that block. Different ",
+      "evasion abilities are cumulative.\""
+    ]
   }
 ]
