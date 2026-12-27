@@ -499,6 +499,9 @@ pub enum Kinds {
     /// resolve at that time, taking into account any applicable replacement effects in any
     /// possible order."
     CouldProduce(&'static Filter),
+    /// Any color that a permanent matching the filter could produce: [`Kinds::CouldProduce`]
+    /// without {C}, which is no color (see CR 105.1). Exotic Orchard.
+    ColorsCouldProduce(&'static Filter),
     /// The colors of the cards exiled with the source by a linked ability.
     ColorsOfExiledWithThis,
     /// This color if a card exiled with the source by a linked ability has it, and otherwise no
@@ -606,6 +609,16 @@ impl Term {
     pub const fn could_produce(filter: &'static Filter) -> Term {
         Term {
             kinds: Kinds::CouldProduce(filter),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// One mana of any color that a permanent matching `filter` could produce
+    /// ([`Kinds::ColorsCouldProduce`]).
+    pub const fn colors_could_produce(filter: &'static Filter) -> Term {
+        Term {
+            kinds: Kinds::ColorsCouldProduce(filter),
             amount: Amount::Fixed(1),
             uniform: false,
         }

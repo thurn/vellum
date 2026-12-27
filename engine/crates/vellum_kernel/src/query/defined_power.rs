@@ -393,7 +393,10 @@ impl<L: Layout> State<L> {
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             // Nor does it remember what created it.
-            Amount::X | Amount::Counters(Objects::Creator, _) => 0,
+            // Nor has it devoured anything.
+            Amount::X | Amount::Counters(Objects::Creator, _) | Amount::Devoured(Objects::This) => {
+                0
+            }
             // see CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
             // of that color among the mana costs of permanents that player controls." Daxos,
             // Blessed by the Sun in a hand reads its owner's devotion to white. A card in a
@@ -419,6 +422,7 @@ impl<L: Layout> State<L> {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
@@ -474,6 +478,7 @@ impl<L: Layout> State<L> {
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_) => unreachable!(
                 "the card table refuses an amount a characteristic-defining ability cannot read"

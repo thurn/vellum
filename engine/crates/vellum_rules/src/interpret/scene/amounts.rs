@@ -330,13 +330,8 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Divided { .. } => 0,
             // The total amount of mana spent to cast each spell (or the spell that became
             // each permanent); 0 for copies or spells cast without spending mana.
-            // See CR 702.82b: "“It devoured” means “sacrificed as a result of its devour
-            // ability as it entered the battlefield.”" The permanent remembers the number.
-            Amount::Devoured(objects) => self.total(
-                objects,
-                |scene, slot| scene.s.devoured_of(slot).to_i64(),
-                |_| 0,
-            ),
+            Amount::Devoured(_) => self.devoured(State::devoured_of),
+            Amount::DevouredMatching(..) => self.devoured(State::devoured_matching_of),
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
             // object’s last known information." What was spent on a spell countered before
             // Prompto Argentum's trigger resolves is read from the row kept as it left.
@@ -405,6 +400,7 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(vellum_card::fraction(whole, divisor, round_up)).unwrap_or(i64::MAX)
             }
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
+            Amount::Least(stat, objects) => self.least(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::UnlockedDoors(objects) => {
                 let doors = self.s.unlocked_doors(self.t, self.objects(*objects));

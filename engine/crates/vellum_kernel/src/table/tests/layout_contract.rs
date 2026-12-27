@@ -261,6 +261,7 @@ fn numbers() {
         (Memo::FirstEntryLastTurn(Seat::P0, 1), 103),
         (Memo::EncodedOn(link), 104),
         (Memo::LoyaltyExtra(Seat::P0), 107),
+        (Memo::DevouredMatching(1), 108),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

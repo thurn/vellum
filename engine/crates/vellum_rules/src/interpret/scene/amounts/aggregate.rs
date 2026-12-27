@@ -6,9 +6,10 @@
 use vellum_card::{BasicLandTypes, Colors, Keywords, Objects, Quality, Stat, Types};
 use vellum_kernel::Number as _;
 
-use super::super::{Scene, distinct};
+use super::super::{Known, Scene, distinct};
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
+use crate::state::State;
 
 impl<L: Layout> Scene<'_, L> {
     /// See [CR 201.2a]: "Two or more objects have the same name if they have at least
@@ -57,20 +58,42 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn greatest(&self, stat: Stat, objects: Objects) -> i64 {
-        let here = self.objects(objects).max(|slot| match stat {
+        let here = self.objects(objects).max(|slot| self.stat_of(stat, slot));
+        let moved = self.moved(objects).map(|known| known_stat(stat, known));
+        here.into_iter().chain(moved).max().unwrap_or(0)
+    }
+
+    /// "The least [stat] among [objects]" ([`vellum_card::Amount::Least`]): the smallest of the
+    /// objects' current values, read as [`Scene::greatest`] reads the largest. Of a power of -1
+    /// and one of 0, -1 is the least.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn least(&self, stat: Stat, objects: Objects) -> i64 {
+        let here = self.objects(objects).min(|slot| self.stat_of(stat, slot));
+        let moved = self.moved(objects).map(|known| known_stat(stat, known));
+        here.into_iter().chain(moved).min().unwrap_or(0)
+    }
+
+    /// The `stat` of the object in `slot` now.
+    fn stat_of(&self, stat: Stat, slot: L::Slot) -> i64 {
+        match stat {
             Stat::Power => self.s.power(self.t, slot).to_i64(),
             Stat::Toughness => self.s.toughness(self.t, slot).to_i64(),
             Stat::ManaValue | Stat::PowerPlusToughness => self.s.filter_stat(self.t, slot, stat),
-        });
-        let moved = self.moved(objects).map(|known| match stat {
-            Stat::Power => known.power.to_i64(),
-            Stat::Toughness => known.toughness.to_i64(),
-            Stat::ManaValue => i64::from(known.mana_value),
-            Stat::PowerPlusToughness => {
-                (known.power.to_i64()).saturating_add(known.toughness.to_i64())
-            }
-        });
-        here.into_iter().chain(moved).max().unwrap_or(0)
+        }
+    }
+
+    /// What this permanent devoured as it entered, by the number that `remembered` reads of it (see
+    /// CR 702.82b): "“It devoured” means “sacrificed as a result of its devour ability as it entered
+    /// the battlefield.”" The enters ability of a permanent that has left carries the number
+    /// (`stack::trigger`'s `entered`; see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn devoured(&self, remembered: fn(&State<L>, L::Slot) -> L::Count) -> i64 {
+        match self.source() {
+            Some(this) => remembered(self.s, this.slot).to_i64(),
+            None => self.subject.info.amount.to_i64(),
+        }
     }
 
     /// "The greatest number of [objects] that have a creature type in common"
@@ -258,5 +281,15 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(names.len()).unwrap_or(i64::MAX)
             }
         }
+    }
+}
+
+/// The `stat` an object that has moved last had (see CR 608.2h).
+fn known_stat<L: Layout>(stat: Stat, known: &Known<L>) -> i64 {
+    match stat {
+        Stat::Power => known.power.to_i64(),
+        Stat::Toughness => known.toughness.to_i64(),
+        Stat::ManaValue => i64::from(known.mana_value),
+        Stat::PowerPlusToughness => (known.power.to_i64()).saturating_add(known.toughness.to_i64()),
     }
 }

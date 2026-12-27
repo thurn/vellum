@@ -12,7 +12,7 @@ mod tallies;
 mod targets;
 mod triggers;
 
-use tallies::{read_this_turn, tally_reader};
+use tallies::{devoured_facts, read_this_turn, tally_reader};
 use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
 
@@ -555,7 +555,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Condition(condition) => facts_of_the_turn(condition),
         Node::Filter(filter) => combat_history(filter),
-        Node::Amount(_) | Node::Objects(_) | Node::Players(_) => Capabilities::NONE,
+        Node::Amount(_) | Node::Objects(_) | Node::Players(_) => devoured_facts(node),
     }
 }
 

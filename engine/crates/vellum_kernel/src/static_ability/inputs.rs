@@ -436,9 +436,11 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
@@ -507,6 +509,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -560,6 +563,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => false,
     }
@@ -592,6 +596,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -648,6 +653,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => false,
     }
@@ -684,6 +690,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -740,6 +747,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => false,
     }

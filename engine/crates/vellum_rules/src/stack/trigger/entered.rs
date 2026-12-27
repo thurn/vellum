@@ -45,6 +45,11 @@ pub(super) fn entered_amount<L: Layout>(
         && counts_convokers(t, of)
     {
         s.convoked_by(object.slot)
+    } else if t.can(Capability::ReadsDevoured)
+        && of.source == Some(object)
+        && let Some(devoured) = devoured_read(s, t, of, object)
+    {
+        devoured
     } else if t.can(Capability::Replicate) {
         squad_amount(s, t, of, object)
     } else {
@@ -216,4 +221,26 @@ fn counts_convokers<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbilit
         counts |= matches!(node, Node::Amount(Amount::Count(Objects::Convoked)));
     });
     counts
+}
+
+/// What the ability counts of what its source devoured, as "it deals damage equal to twice the
+/// number of Goblins it devoured" does ([`Amount::Devoured`], [`Amount::DevouredMatching`]). It
+/// never changes, so the number read as the permanent enters is its last known one (see CR 608.2h).
+#[cold]
+#[inline(never)]
+fn devoured_read<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> Option<L::Count> {
+    let mut read = None;
+    super::ability(t, of).walk(&mut |node| match node {
+        Node::Amount(Amount::Devoured(_)) => read = Some(s.devoured_of(object.slot)),
+        Node::Amount(Amount::DevouredMatching(..)) => {
+            read = Some(s.devoured_matching_of(object.slot));
+        }
+        _ => {}
+    });
+    read
 }

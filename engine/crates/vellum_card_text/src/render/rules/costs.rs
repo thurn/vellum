@@ -634,6 +634,7 @@ impl Ctx {
             | Amount::Half { .. }
             | Amount::Fraction { .. }
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
@@ -641,6 +642,7 @@ impl Ctx {
             | Amount::OfEach(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked

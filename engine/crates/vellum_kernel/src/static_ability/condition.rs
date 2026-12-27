@@ -435,6 +435,7 @@ pub fn shared(condition: &Condition) -> bool {
                 n,
                 Counted::Counters(_)
                     | Counted::AllCounters
+                    | Counted::Devoured
                     | Counted::Others(_)
                     | Counted::OfHostsController(_)
                     | Counted::GraveyardCards(super::GraveyardScope::AttachedController, _)
@@ -583,22 +584,17 @@ fn read_amount<L: Layout>(
     amount: &Amount,
     results: &impl LayerResults,
 ) -> i64 {
+    use crate::layout::Number as _;
     let wide = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
     match counted(amount) {
         None if let Some(filter) = different_powers(amount) => {
             wide(results.different_powers(filter))
         }
         Some(Counted::Number(n)) => i64::from(n),
-        Some(Counted::Counters(kind)) => {
-            use crate::layout::Number as _;
-            s.counters_of(s.battlefield()[at], kind).to_i64()
-        }
+        Some(Counted::Counters(kind)) => s.counters_of(s.battlefield()[at], kind).to_i64(),
         // See CR 122.1: "A counter is a marker placed on an object or player", so one of any kind
         // counts.
-        Some(Counted::AllCounters) => {
-            use crate::layout::Number as _;
-            s.counters(s.battlefield()[at]).total().to_i64()
-        }
+        Some(Counted::AllCounters) => s.counters(s.battlefield()[at]).total().to_i64(),
         Some(Counted::Hand) => i64::from(results.own_hand()),
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
@@ -619,23 +615,17 @@ fn read_amount<L: Layout>(
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
         Some(Counted::OfHostsController(filter)) => wide(results.count_of_hosts_controller(filter)),
-        Some(Counted::Life) => {
-            use crate::layout::Number as _;
-            s.player(results.you()).life().to_i64()
-        }
+        Some(Counted::Life) => s.player(results.you()).life().to_i64(),
         // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
         // 40 in a Commander game.
         Some(Counted::StartingLife) => results.starting_life(),
         Some(Counted::Plus(more, amount)) => {
             i64::from(more).saturating_add(read_amount_cold(s, at, amount, results))
         }
-        Some(Counted::LowestOpposingLife) => {
-            use crate::layout::Number as _;
-            (s.opponents_of(results.you()).in_seat_order())
-                .map(|p| s.player(p).life().to_i64())
-                .min()
-                .unwrap_or(0)
-        }
+        Some(Counted::LowestOpposingLife) => (s.opponents_of(results.you()).in_seat_order())
+            .map(|p| s.player(p).life().to_i64())
+            .min()
+            .unwrap_or(0),
         Some(Counted::PlayerCounters(kind)) => player_counters(s, results.you(), kind),
         // Of several opponents, one alone must have that many.
         Some(Counted::MostOpposingCounters(kind)) => {
@@ -657,6 +647,7 @@ fn read_amount<L: Layout>(
         Some(Counted::CompletedDungeons) => {
             i64::from(s.dungeon_place(results.you()).completed_distinct())
         }
+        Some(Counted::Devoured) => s.devoured_of(s.battlefield()[at]).to_i64(),
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
 }

@@ -112,8 +112,10 @@ pub struct Entry<L: Layout = Small> {
     /// if paid asks: a land being played pays before it moves ([`replacement::cost_to_enter`]).
     pub cost_paid: bool,
     /// The number of permanents it sacrificed to its devour ability as it entered (see
-    /// CR 702.82b), which a permanent whose face asks it remembers ([`Memo::Devoured`]).
+    /// CR 702.82b), remembered in a game with a card that asks ([`Memo::Devoured`]).
     pub devoured: L::Count,
+    /// How many of those passed the filter its face asks about ([`Memo::DevouredMatching`]).
+    pub devoured_matching: L::Count,
     /// The times its spell's multikicker or squad cost was paid (see CR 702.33c and
     /// see CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
     /// abilities checks an intervening "if" that counts them.
@@ -249,7 +251,7 @@ pub(crate) fn arrive<L: Layout>(
         crate::casting::remember_mana_sources(s, slot, entry.spent_from)?;
     }
     if !vellum_kernel::Number::is_zero(entry.devoured) {
-        super::entry_choice::remember_devoured(s, t, slot, entry.devoured)?;
+        super::entry_choice::remember_devoured(s, t, slot, &entry)?;
     }
     if !vellum_kernel::Number::is_zero(entry.kicked) {
         s.remember(slot, Memo::Kicked(entry.kicked))?;

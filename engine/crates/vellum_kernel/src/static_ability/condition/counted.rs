@@ -99,6 +99,9 @@ pub(super) enum Counted {
     /// ability has completed ([`Amount::CompletedDungeonsDistinct`]). Completing one marks the
     /// layer results stale (`State::complete_dungeon`).
     CompletedDungeons,
+    /// The number of creatures the permanent with the ability devoured as it entered
+    /// ([`Amount::Devoured`]), which never changes: "if it devoured a creature".
+    Devoured,
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -212,6 +215,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             colors,
         } => Some(Counted::Devotion(*colors)),
         Amount::CompletedDungeonsDistinct(Players::You) => Some(Counted::CompletedDungeons),
+        Amount::Devoured(Objects::This) => Some(Counted::Devoured),
         Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
             tally_players(*players).map(|players| Counted::Tally(players, *tally))
         }
@@ -236,6 +240,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -292,6 +297,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => None,
     }

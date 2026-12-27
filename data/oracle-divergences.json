@@ -12409,5 +12409,28 @@
       "108.1.) A player may not choose the name of a token unless it's also ",
       "the name of a card.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Voracious Dragon",
+    "scenario": [
+      "generated 38: cast from hand with a Goblin and another creature to ",
+      "sacrifice"
+    ],
+    "reason": [
+      "Forge splits the counted expression at each period before it reads the ",
+      "filter, so \"Devoured Card.Goblin\" becomes \"Devoured Card\" and the ",
+      "ability deals twice the number of all the creatures devoured, not of ",
+      "the Goblins."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java#xCount"
+    ],
+    "cr": [
+      "CR 702.82b (https://yawgatog.com/resources/magic-rules/#R70282b): ",
+      "\"Some objects have abilities that refer to the number of creatures ",
+      "the permanent devoured. 'It devoured' means 'sacrificed as a result of ",
+      "its devour ability as it entered the battlefield.'\""
+    ]
   }
 ]

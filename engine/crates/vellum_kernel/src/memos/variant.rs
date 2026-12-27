@@ -25,6 +25,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x)
+            | Memo::DevouredMatching(x)
             | Memo::Mutated(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
@@ -321,6 +322,7 @@ impl<L: Layout> Memo<L> {
             Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
             Memo::Kicked(times) => Memo::Kicked(number(times)),
             Memo::Devoured(count) => Memo::Devoured(number(count)),
+            Memo::DevouredMatching(count) => Memo::DevouredMatching(number(count)),
             Memo::Mutated(times) => Memo::Mutated(number(times)),
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability.relayout()),

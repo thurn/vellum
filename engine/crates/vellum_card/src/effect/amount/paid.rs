@@ -1,0 +1,103 @@
+//! Whether an amount reads what was paid.
+
+use super::Amount;
+
+impl Amount {
+    /// Whether it reads what a cost took ([`Objects::Paid`]).
+    pub const fn names_paid(&self) -> bool {
+        match self {
+            Amount::TotalPowerPaid => true,
+            Amount::Fixed(_)
+            | Amount::X
+            | Amount::ThatMany
+            | Amount::CountersPaid
+            | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
+            | Amount::DestroyedThisWay
+            | Amount::Carried
+            | Amount::TimesResolvedThisTurn
+            | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::ModesChosen
+            | Amount::ChosenNumber
+            | Amount::TimesReplicated
+            | Amount::TimesKicked
+            | Amount::CrewersThisTurn
+            | Amount::ColorsSpent
+            | Amount::ActivationColorsSpent
+            | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
+            | Amount::SnowManaSpent
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked => false,
+            Amount::Count(objects)
+            | Amount::GreatestSharingCreatureType(objects)
+            | Amount::AbilitiesAmong(_, objects)
+            | Amount::Greatest(_, objects)
+            | Amount::Least(_, objects)
+            | Amount::Distinct(_, objects)
+            | Amount::AllCounters(objects)
+            | Amount::UnlockedDoors(objects)
+            | Amount::DamageTakenThisTurn(objects) => objects.names_paid(),
+            Amount::Times(_, amount)
+            | Amount::Plus(_, amount)
+            | Amount::AtMost(_, amount)
+            | Amount::DividedBy { of: amount, .. }
+            | Amount::Half { of: amount, .. }
+            | Amount::Fraction { of: amount, .. }
+            | Amount::OfEach(amount)
+            | Amount::AsCast(amount) => amount.names_paid(),
+            Amount::Difference(from, less) | Amount::Sum(from, less) => {
+                from.names_paid() || less.names_paid()
+            }
+            Amount::Life(players)
+            | Amount::UnspentMana(players)
+            | Amount::Devotion { players, .. }
+            | Amount::PlayerCounters(players, _)
+            | Amount::ThoseOf(players)
+            | Amount::ShuffledFor(players)
+            | Amount::DiscardedThisWayBy(players)
+            | Amount::Speed(players)
+            | Amount::CompletedDungeonsDistinct(players)
+            | Amount::PlayerCount(players)
+            | Amount::StartingLife(players)
+            | Amount::Tally(players, ..)
+            | Amount::DamageDealtByThisToPlayerThisTurn(players)
+            | Amount::Party(players) => players.names_paid(),
+            Amount::Most(players, amount)
+            | Amount::Fewest(players, amount)
+            | Amount::PlayersWithMore(players, amount) => {
+                players.names_paid() || amount.names_paid()
+            }
+            Amount::PlayersWho(players, condition) => {
+                players.names_paid() || condition.names_paid()
+            }
+            Amount::If {
+                condition,
+                then,
+                otherwise,
+            } => condition.names_paid() || then.names_paid() || otherwise.names_paid(),
+            Amount::Power(objects)
+            | Amount::BasePower(objects)
+            | Amount::Toughness(objects)
+            | Amount::NotedLifeTotal(objects)
+            | Amount::ManaValue(objects)
+            | Amount::Counters(objects, _)
+            | Amount::ManaSpent(objects)
+            | Amount::ColorsSpentOf(objects)
+            | Amount::ManaSpentFrom { objects, .. }
+            | Amount::ManaSpentFromType { objects, .. }
+            | Amount::ColorSpent(objects, _)
+            | Amount::Devoured(objects)
+            | Amount::DevouredMatching(objects, _)
+            | Amount::TimesMutated(objects)
+            | Amount::DamageBySourceThisTurn(objects)
+            | Amount::ExcessDamage(objects)
+            | Amount::TotalToxic(objects)
+            | Amount::ColorsOf(objects)
+            | Amount::ChosenColorsOf(objects)
+            | Amount::AttacksThisTurn(objects)
+            | Amount::CreatureTypesOf(objects) => objects.names_paid(),
+        }
+    }
+}

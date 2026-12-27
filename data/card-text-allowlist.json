@@ -11576,5 +11576,21 @@
       "owner"
     ],
     "order": "sacrifice, exile -> sacrifice, exile, exile"
+  },
+  "Hellkite Hatchling": {
+    "reason": "wording",
+    "note": "What it devoured is settled as it enters and never changes, so \"if it devoured a creature\" and \"as long as it devoured a creature\" give it the keywords for the same time.",
+    "missing": [],
+    "extra": [
+      "long"
+    ]
+  },
+  "Wretched Banquet": {
+    "reason": "wording",
+    "note": "The renderer puts the condition before the instruction and leaves out \"on the battlefield\", where every creature is.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

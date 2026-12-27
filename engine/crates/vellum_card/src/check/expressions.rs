@@ -155,6 +155,7 @@ impl Scope<'_> {
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
             Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
@@ -207,6 +208,7 @@ impl Scope<'_> {
             | Amount::DestroyedThisWay
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
+            | Amount::DevouredMatching(Objects::This, _)
             | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
             Amount::ActivationColorsSpent
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
@@ -276,7 +278,9 @@ impl Scope<'_> {
                 "Amount::ManaSpentFromType outside the object's own spell or enters ability, or a \
                  \"whenever you cast a [card type] spell\" trigger",
             )),
-            Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
+            Amount::Devoured(_) | Amount::DevouredMatching(..) => {
+                Err(Malformed::NotYet("Amount::Devoured of another object"))
+            }
             // The damage prevented (see CR 615.5).
             Amount::Carried
                 if matches!(
@@ -432,6 +436,7 @@ impl Scope<'_> {
             }
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
+            | Amount::Least(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::AbilitiesAmong(_, objects)

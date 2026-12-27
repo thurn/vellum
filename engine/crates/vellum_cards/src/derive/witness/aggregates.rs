@@ -88,11 +88,14 @@ const ODD_CREATURES: Witness = Witness {
     prelude: &[],
 };
 
-/// The witnesses of the greatest and distinct-land-type amounts `def` reads, each once.
+/// The witnesses of the greatest, least and distinct-land-type amounts `def` reads, each once.
 pub(super) fn aggregate_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let (mut greatest, mut domain) = (false, false);
     def.walk(&mut |node| match node {
-        Node::Amount(Amount::Greatest(Stat::Power | Stat::Toughness | Stat::ManaValue, _)) => {
+        Node::Amount(
+            Amount::Greatest(Stat::Power | Stat::Toughness | Stat::ManaValue, _)
+            | Amount::Least(Stat::Power | Stat::Toughness | Stat::ManaValue, _),
+        ) => {
             greatest = true;
         }
         Node::Amount(Amount::Distinct(Quality::BasicLandType, _)) => domain = true,

@@ -93,6 +93,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::DevouredMatching(_)
             | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)

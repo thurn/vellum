@@ -19,6 +19,31 @@ impl Ctx {
         )
     }
 
+    /// "The least power among creatures on the battlefield" ([`crate::Amount::Least`]).
+    pub(super) fn least(&mut self, stat: Stat, objects: Objects) -> String {
+        let stat = stat.name();
+        format!("the least {stat} among {}", self.counted_objects(objects))
+    }
+
+    /// "It has the least power or is tied for least power among creatures on the battlefield": its
+    /// power is at most the least among them.
+    pub(in crate::render) fn has_the_least(
+        &mut self,
+        who: Objects,
+        stat: Stat,
+        among: Objects,
+    ) -> String {
+        let (who, stat) = (self.objects(who), stat.name());
+        let among = self.counted_objects(among);
+        format!("{who} has the least {stat} or is tied for least {stat} among {among}")
+    }
+
+    /// "The number of Goblins it devoured" ([`crate::Amount::DevouredMatching`]).
+    pub(super) fn devoured_matching(&mut self, objects: Objects, filter: Filter) -> String {
+        let those = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("the number of {those} {} devoured", self.objects(objects))
+    }
+
     /// "The greatest number of creatures you control that have a creature type in common"
     /// ([`crate::Amount::GreatestSharingCreatureType`]).
     pub(super) fn greatest_sharing_creature_type(&mut self, objects: Objects) -> String {

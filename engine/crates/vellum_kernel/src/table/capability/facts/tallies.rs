@@ -4,6 +4,7 @@
 
 use vellum_card::{Amount, Condition, Node, Players, Span};
 
+use super::super::{Capabilities, Capability};
 use crate::trackers::Count;
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
@@ -118,5 +119,15 @@ fn read_last_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
 pub(super) fn read_this_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
     if !reads.contains(&(count, Span::ThisTurn)) {
         reads.push((count, Span::ThisTurn));
+    }
+}
+
+/// The capability of an amount that reads what a permanent devoured (see CR 702.82b), and none for
+/// any other `node`.
+pub(super) fn devoured_facts(node: Node<'_>) -> Capabilities {
+    if let Node::Amount(Amount::Devoured(_) | Amount::DevouredMatching(..)) = node {
+        Capability::ReadsDevoured.bit()
+    } else {
+        Capabilities::NONE
     }
 }

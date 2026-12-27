@@ -283,8 +283,8 @@ fn devour_two_sacrificing_three_creatures_enters_with_six_counters() {
     assert_eq!(count_named(&g, BEAR.name), 1, "only theirs is left");
     assert_eq!(
         g.s.devoured_of(devourer),
-        0,
-        "no face of it reads how many it devoured, so nothing is remembered"
+        3,
+        "a card of the game reads the number, and this creature may become a copy of that card"
     );
 }
 

@@ -652,6 +652,7 @@ impl Ctx {
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
+            Amount::DevouredMatching(objects, &filter) => self.devoured_matching(objects, filter),
             Amount::TimesMutated(_) => format!("the number of times {} has mutated", self.this),
             Amount::WereAttached(&filter) => self.number_attached(filter),
             Amount::PlayersAttacked => {
@@ -693,6 +694,7 @@ impl Ctx {
                 round_up,
             } => self.fraction(*of, divisor, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
+            Amount::Least(stat, objects) => self.least(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::UnlockedDoors(objects) => format!(
                 "the number of unlocked doors among {}",

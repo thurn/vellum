@@ -111,6 +111,11 @@ impl Ctx {
             Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
                 self.activation_colors(comparison, right)
             }
+            Condition::Compare(
+                Amount::Power(objects),
+                Comparison::AtMost,
+                Amount::Least(stat @ crate::Stat::Power, among),
+            ) => self.has_the_least(objects, stat, *among),
             Condition::Compare(left, comparison, right) => self
                 .one_is_attacking(left, comparison, right)
                 .unwrap_or_else(|| self.compare(left, comparison, right)),

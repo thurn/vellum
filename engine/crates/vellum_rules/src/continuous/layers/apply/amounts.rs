@@ -53,6 +53,14 @@ pub(super) fn defined<L: Layout>(
             };
             usize::try_from(s.mana_value(t, s.battlefield()[at])).map_err(|_| Full::here())?
         }
+        // "The number of creatures it devoured" (see CR 702.82b), of the permanent with the ability.
+        Amount::Devoured(Objects::This) => {
+            use vellum_kernel::Number as _;
+            let devoured = by
+                .at
+                .map_or(0, |at| s.devoured_of(s.battlefield()[at]).to_i64());
+            usize::try_from(devoured).map_err(|_| Full::here())?
+        }
         // "The total power of the exiled cards used to craft it" (see CR 702.167c), "the exiled
         // creature card's toughness" (see CR 607.2a). A card there whose own ability defines its
         // power counts what the layers so far have left.
@@ -365,6 +373,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -420,6 +429,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => {
             unreachable!("the card table refuses an amount the layers cannot read")

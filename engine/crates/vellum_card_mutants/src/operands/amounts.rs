@@ -1,8 +1,8 @@
 //! Neighbouring values of [`Amount`]s.
 
 use vellum_card::{
-    Amount, CounterKind, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Stat,
-    Subtype, Tally, Types, Zone, ZoneMoves,
+    Amount, CounterKind, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Subtype,
+    Tally, Types, Zone,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -10,6 +10,10 @@ use super::super::{Neighbours, costs, here, leak};
 use super::{
     chooser, conditions_matching, objects, other_counters, other_objects, other_player_counters,
 };
+
+mod devoured;
+mod stats;
+mod zone_moves;
 
 /// An amount one higher and one lower, or with one inner operand changed while preserving the
 /// surrounding formula.
@@ -346,6 +350,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))
             .collect(),
+        Amount::DevouredMatching(which, filter) => devoured::matching(which, *filter),
         // Once, however often it has mutated.
         Amount::TimesMutated(_) => vec![("one".to_owned(), Amount::Fixed(1))],
         Amount::ManaSpent(which) => objects(which)
@@ -444,24 +449,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
-        Amount::Greatest(stat, which) => {
-            let mut out: Neighbours<Amount> = [Stat::Power, Stat::Toughness, Stat::ManaValue]
-                .into_iter()
-                .filter(|&other| other != stat)
-                .map(|other| {
-                    (
-                        format!("greatest {other:?}"),
-                        Amount::Greatest(other, which),
-                    )
-                })
-                .collect();
-            out.extend(
-                counted_objects(*which)
-                    .into_iter()
-                    .map(|(name, which)| (name, Amount::Greatest(stat, leak(which)))),
-            );
-            out
-        }
+        Amount::Greatest(stat, which) => stats::among(stat, which, Amount::Greatest),
+        Amount::Least(stat, which) => stats::among(stat, which, Amount::Least),
         Amount::GreatestSharingCreatureType(which) => {
             let mut out = vec![("count, not sharing a type".to_owned(), Amount::Count(which))];
             out.extend(
@@ -640,9 +629,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 );
             }
             if let Tally::ZoneMoves(moves) = tally {
-                out.extend(zone_moves(who, moves).into_iter().map(|(name, moves)| {
-                    (name, Amount::Tally(who, Tally::ZoneMoves(moves), span))
-                }));
+                out.extend(
+                    zone_moves::other(who, moves)
+                        .into_iter()
+                        .map(|(name, moves)| {
+                            (name, Amount::Tally(who, Tally::ZoneMoves(moves), span))
+                        }),
+                );
             }
             if let Some(other) = tally_neighbour {
                 out.push((format!("Tally::{other:?}"), Amount::Tally(who, other, span)));
@@ -811,49 +804,4 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .collect(),
         _ => Vec::new(),
     }
-}
-
-/// The neighbours of a count of moves between zones: from any zone and not one, a creature exiled
-/// or put into a hand and not one that died, for its owner and not its controller, and of other
-/// objects. Summed over every player, whose move it was makes no difference.
-fn zone_moves(who: Players, moves: ZoneMoves) -> Neighbours<ZoneMoves> {
-    let from = if moves.from.is_some() {
-        None
-    } else {
-        Some(Zone::Battlefield)
-    };
-    let to = if moves.to == Zone::Graveyard {
-        Zone::Hand
-    } else {
-        Zone::Graveyard
-    };
-    let mut out: Neighbours<ZoneMoves> = vec![
-        (format!("from {from:?}"), ZoneMoves { from, ..moves }),
-        (format!("to {to:?}"), ZoneMoves { to, ..moves }),
-        (
-            "counted for its other player".to_owned(),
-            ZoneMoves {
-                controlled: !moves.controlled,
-                ..moves
-            },
-        ),
-    ];
-    let controlled = moves.controlled;
-    out.retain(|(_, other)| {
-        other.is_kept() && (who != Players::EachPlayer || other.controlled == controlled)
-    });
-    let scope = if moves.from == Some(Zone::Battlefield) {
-        Scope::Battlefield
-    } else {
-        Scope::Card
-    };
-    out.extend(
-        filters_in(*moves.filter, scope)
-            .into_iter()
-            .map(|(name, filter)| {
-                let filter = leak(filter);
-                (name, ZoneMoves { filter, ..moves })
-            }),
-    );
-    out
 }

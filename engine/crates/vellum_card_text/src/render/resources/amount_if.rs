@@ -66,11 +66,13 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Half { .. }
             | Amount::Fraction { .. }
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked

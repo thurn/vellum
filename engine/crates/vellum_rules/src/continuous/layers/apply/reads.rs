@@ -86,6 +86,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // The counters on the permanent that the one with the ability is attached to.
             | Amount::AllCounters(Objects::AttachedTo)
             | Amount::AttacksThisTurn(Objects::Those)
+            | Amount::Devoured(Objects::This)
             | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
@@ -163,6 +164,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
@@ -220,7 +222,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Party(_) => Characteristics::FILTERED,
             // Powers and toughnesses are layer 7's results; the card table refuses any other
             // greatest or distinct value in a layer's amount.
-            Amount::Greatest(..) | Amount::Distinct(..) => {
+            Amount::Greatest(..) | Amount::Least(..) | Amount::Distinct(..) => {
                 Characteristics::FILTERED.union(Characteristics::PT)
             }
         }

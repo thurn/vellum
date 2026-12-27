@@ -583,6 +583,17 @@ impl<L: Layout> State<L> {
             .unwrap_or(L::Count::ZERO)
     }
 
+    /// How many of what the permanent in `slot` devoured passed the filter its face asks about
+    /// ([`Memo::DevouredMatching`], see CR 702.82b), 0 if none.
+    #[inline]
+    pub fn devoured_matching_of(&self, slot: L::Slot) -> L::Count {
+        let matching = |memo| match memo {
+            Memo::DevouredMatching(n) => Some(n),
+            _ => None,
+        };
+        (self.memos.find(Kinds::X, slot, matching)).unwrap_or(L::Count::ZERO)
+    }
+
     /// The card the permanent in `slot` really is while a copy effect gives it the values of
     /// another ([`Memo::Really`]), if one does. With no such permanent in the game, one AND.
     #[inline]

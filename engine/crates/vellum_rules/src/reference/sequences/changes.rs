@@ -315,6 +315,9 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::CouldProduce(filter) => {
                 reference_could_produce(s, t, s.controller(slot), filter, words)
             }
+            vellum_card::Kinds::ColorsCouldProduce(filter) => {
+                reference_could_produce(s, t, s.controller(slot), filter, words) & 0b1_1111
+            }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
             vellum_card::Kinds::IfControlsColor(color) => {

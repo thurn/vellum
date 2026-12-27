@@ -640,6 +640,9 @@ pub(super) fn dynamic_kinds<L: Layout>(
     };
     match term.kinds {
         Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
+        Kinds::ColorsCouldProduce(filter) => {
+            colors_could_produce(s, t, s.controller(slot), filter, words)
+        }
         // Its ability is planned apart, a set of colors at a time.
         Kinds::Fixed(_) | Kinds::DifferentColors => 0,
         Kinds::ColorsOfExiledWithThis
@@ -681,7 +684,7 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::ColorsAmong(filter) => colors_among(s, t, s.controller(slot), filter, &words()),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         // Which colors depends on the devotion, which a payment reads color by color.
-        Kinds::CouldProduce(_) | Kinds::DevotionColor => 0,
+        Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) | Kinds::DevotionColor => 0,
     }
 }
 
@@ -719,10 +722,22 @@ pub(super) fn colors_among<L: Layout>(
         .fold(0, |colors, &slot| colors | s.colors(t, slot).0)
 }
 
+/// The colors that permanents matching `filter` could produce, as [`Kinds::ColorsCouldProduce`]
+/// reads them: [`could_produce`] without {C}, which is no color (see CR 105.1).
+pub(super) fn colors_could_produce<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    filter: &Filter,
+    words: &Words,
+) -> u8 {
+    could_produce(s, t, controller, filter, words) & vellum_card::Colors::ALL.0
+}
+
 /// The union of mana types that permanents matching `filter` (evaluated for `controller` with
 /// `words`) could produce ([CR 106.7]), ignoring costs and tapped state and reading only
 /// abilities of the permanents themselves (not `ManaChange::Adds` triggers). Abilities whose
-/// own product is [`Kinds::CouldProduce`] start empty and are iterated to their least fixed
+/// own product is [`Kinds::CouldProduce`] or [`Kinds::ColorsCouldProduce`] start empty and are iterated to their least fixed
 /// point in at most six rounds.
 ///
 /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
@@ -763,7 +778,10 @@ pub(super) fn could_produce<L: Layout>(
                 if amount == 0 {
                     continue;
                 }
-                has_dynamic |= matches!(term.kinds, Kinds::CouldProduce(_));
+                has_dynamic |= matches!(
+                    term.kinds,
+                    Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_)
+                );
                 let words = || s.ability_words(t, slot, ability);
                 kinds |= own_kinds(s, t, slot, term.kinds, &words);
             }
@@ -781,8 +799,12 @@ pub(super) fn could_produce<L: Layout>(
                         continue;
                     }
                     for term in a.product() {
-                        let Kinds::CouldProduce(sub_filter) = term.kinds else {
-                            continue;
+                        let (sub_filter, kept) = match term.kinds {
+                            Kinds::CouldProduce(filter) => (filter, u8::MAX),
+                            Kinds::ColorsCouldProduce(filter) => {
+                                (filter, vellum_card::Colors::ALL.0)
+                            }
+                            _ => continue,
                         };
                         let slot_words = s.ability_words(t, slot, ability);
                         let amount = if let Amount::Fixed(n) = term.amount {
@@ -804,7 +826,7 @@ pub(super) fn could_produce<L: Layout>(
                             if known[j] != 0
                                 && sub_filter.matches(s, t, other, slot_controller, &slot_words)
                             {
-                                added |= known[j];
+                                added |= known[j] & kept;
                             }
                         }
                     }

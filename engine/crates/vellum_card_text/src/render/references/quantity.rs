@@ -92,11 +92,13 @@ impl Ctx {
             | Amount::Difference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked

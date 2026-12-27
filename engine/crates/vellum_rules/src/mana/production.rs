@@ -421,6 +421,9 @@ fn product_amount<L: Layout>(
             Kinds::Fixed(bits) => bits,
             Kinds::DifferentColors => vellum_card::Colors::ALL.0,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
+            Kinds::ColorsCouldProduce(filter) => {
+                changes::colors_could_produce(s, t, player, filter, &words)
+            }
             Kinds::ColorsOfExiledWithThis => linked_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
@@ -488,6 +491,9 @@ fn continue_product<L: Layout>(
             // Those this ability has not made yet.
             Kinds::DifferentColors => vellum_card::Colors::ALL.0 & !production.produced,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
+            Kinds::ColorsCouldProduce(filter) => {
+                changes::colors_could_produce(s, t, player, filter, &words)
+            }
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),

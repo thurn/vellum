@@ -21,6 +21,7 @@
 //! [CR 702.98a]: https://yawgatog.com/resources/magic-rules/#R70298a
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 
+mod devoured;
 mod moves;
 mod processing;
 
@@ -38,6 +39,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
+pub(super) use devoured::remember_devoured;
 use moves::{exile, return_to_hand, sacrifice};
 use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::chosen::ChosenValue;
@@ -103,7 +105,7 @@ fn own_choice<L: Layout, T>(
 /// their events name as their cause, and each one that dies triggers what a creature dying
 /// triggers. The number sacrificed is what the permanent "devoured" ([CR 702.82b]): "“It
 /// devoured” means “sacrificed as a result of its devour ability as it entered the
-/// battlefield.”" It is remembered only by a permanent whose face asks it
+/// battlefield.”" It is remembered only in a game with a card that asks
 /// ([`remember_devoured`]).
 ///
 /// Amplify ([CR 702.38a]): "“Amplify N” means “As this object enters, reveal any number of
@@ -207,17 +209,19 @@ pub(crate) fn for_each<L: Layout>(
         | EntryAction::ReturnToHand => 1,
         EntryAction::Process(n) => u32::from(n),
     };
+    // The objects that can't be picked again. A stack of identical tokens can be, once for each.
     let mut picked = Bitboard::EMPTY;
     if let EntryAction::Process(_) = action
         && (able.is_empty() || !processing::agrees(s, sink, m.slot, player)?)
     {
         return Ok(m);
     }
-    // The cards to reveal in the order they were picked.
+    // Every pick in order.
     let mut order = <L::Queue<L::Slot, OPTIONS>>::default();
     loop {
         let left = able & !picked;
-        if left.is_empty() || picked.count() >= limit {
+        let taken = u32::try_from(order.len()).unwrap_or(u32::MAX);
+        if left.is_empty() || taken >= limit {
             break;
         }
         if let EntryAction::ExileOneFromAnyGraveyard
@@ -225,7 +229,7 @@ pub(crate) fn for_each<L: Layout>(
         | EntryAction::Process(_) = action
         {
             // Exactly as many as the limit.
-            let most = u8::try_from(limit - picked.count()).unwrap_or(u8::MAX);
+            let most = u8::try_from(limit - taken).unwrap_or(u8::MAX);
             let offered = if let EntryAction::Process(_) = action {
                 process::offered(s, t, player, left, most)?
             } else {
@@ -236,8 +240,8 @@ pub(crate) fn for_each<L: Layout>(
                 Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
             match d.candidates.object(answer(s, sink, &d)?) {
                 Some(p) => {
-                    picked.insert(p);
                     order.push(p)?;
+                    moves::use_up(s, &mut picked, order.as_slice(), p);
                 }
                 None => break,
             }
@@ -247,22 +251,23 @@ pub(crate) fn for_each<L: Layout>(
             Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
                 out.push(Opt::Object(p))
             })?;
-            let most = left.count().min(limit - picked.count());
+            let most = (s.count_objects(able) - u64::from(taken)).min(u64::from(limit - taken));
             let most = u16::try_from(most).unwrap_or(u16::MAX);
             let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
                 .about(about);
             match d.candidates.option(answer(s, sink, &d)?) {
                 Some(Opt::Object(p)) => {
-                    picked.insert(p);
                     order.push(p)?;
+                    moves::use_up(s, &mut picked, order.as_slice(), p);
                 }
                 _ => break,
             }
         }
     }
-    if picked.is_empty() {
+    if order.is_empty() {
         return Ok(m);
     }
+    let picked = moves::one_by_one(s, sink, order.as_slice())?;
     let mut chosen = picked.count();
     match action {
         // "If you do": only a permanent that left the battlefield was returned.
@@ -279,6 +284,7 @@ pub(crate) fn for_each<L: Layout>(
             chosen = 1;
         }
         EntryAction::Sacrifice => {
+            m.entry.devoured_matching = devoured::matching(s, t, sink, &m, (player, picked))?;
             sacrifice(s, t, sink, m.slot, picked)?;
             m.entry.devoured = L::Count::try_from_u64(u64::from(chosen)).ok_or(Full::here())?;
         }
@@ -516,35 +522,6 @@ pub(super) fn link_exiled<L: Layout>(
         let cards = Bitboard::single(card);
         let game = &mut Game::new(s, t, sink);
         crate::objects::linked::link(game, cards, source, LinkKind::ExiledWith)?;
-    }
-    Ok(())
-}
-
-/// Has the permanent in `slot`, which devoured `devoured` permanents as it entered, remember
-/// the number if a face of its card asks it ([`vellum_card::Amount::Devoured`], see
-/// CR 702.82b). Out of line: only a permanent that devoured comes here.
-#[cold]
-#[inline(never)]
-pub(super) fn remember_devoured<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    devoured: L::Count,
-) -> Result<(), Full> {
-    let (card, _) = s.definition(slot).record(t);
-    let mut asks = false;
-    for face in t.def(card).faces {
-        for ability in face.abilities {
-            ability.walk(&mut |node| {
-                asks |= matches!(
-                    node,
-                    vellum_card::Node::Amount(vellum_card::Amount::Devoured(_))
-                );
-            });
-        }
-    }
-    if asks {
-        s.remember(slot, crate::state::Memo::Devoured(devoured))?;
     }
     Ok(())
 }

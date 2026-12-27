@@ -605,6 +605,9 @@ fn eval_activation<L: Layout>(
             vellum_card::Kinds::CouldProduce(filter) => {
                 changes::could_produce(s, t, s.controller(slot), filter, &words())
             }
+            vellum_card::Kinds::ColorsCouldProduce(filter) => {
+                changes::colors_could_produce(s, t, s.controller(slot), filter, &words())
+            }
             kinds @ (vellum_card::Kinds::Fixed(_)
             | vellum_card::Kinds::ColorsOfExiledWithThis
             | vellum_card::Kinds::ColorsOfThis

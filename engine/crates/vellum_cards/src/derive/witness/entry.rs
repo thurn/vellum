@@ -2,7 +2,7 @@
 //! devour's and exploit's sacrifices, amplify's reveal, a creature entering after it for
 //! evolve, and the creatures soulbond may pair it with.
 
-use vellum_card::{EntryAction, KeywordEffect, Rewrite, Types};
+use vellum_card::{Amount, EntryAction, KeywordEffect, Node, Rewrite, Types};
 use vellum_engine::card::{Behavior, CardDef, Effect};
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::{ME, Resolve};
@@ -33,6 +33,22 @@ const TWO_CREATURES: Witness = Witness {
     mine: &[
         Permanent::new(props::VANILLA.card),
         Permanent::new(props::FLIER.card),
+    ],
+    theirs: &[],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Devour for a card that counts the Goblins among what it devoured: a Goblin beside a creature that
+/// is none, so that the count is told apart from everything devoured (CR 702.82b).
+const GOBLIN_AND_ANOTHER: Witness = Witness {
+    words: "with a Goblin and another creature to sacrifice",
+    mine: &[
+        Permanent::new(names::RAGING_GOBLIN),
+        Permanent::new(props::VANILLA.card),
     ],
     theirs: &[],
     hand: &[],
@@ -94,7 +110,13 @@ pub(super) fn entry_witnesses(def: &CardDef) -> &'static [&'static Witness] {
         };
         devours || exploits
     });
-    if sacrifices {
+    let mut counts_some = false;
+    def.walk(&mut |node| {
+        counts_some |= matches!(node, Node::Amount(Amount::DevouredMatching(..)));
+    });
+    if counts_some {
+        &[&ONE_CREATURE, &TWO_CREATURES, &GOBLIN_AND_ANOTHER]
+    } else if sacrifices {
         &[&ONE_CREATURE, &TWO_CREATURES]
     } else {
         &[]

@@ -493,7 +493,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::AllCounters(Objects::AttachedTo)
         // "For each of its colors", of that permanent or of each one the ability affects: layer 5
         // has settled them by layer 7, and the attachment marks the results stale.
-        | Amount::ColorsOf(Objects::AttachedTo | Objects::Those) => Ok(()),
+        | Amount::ColorsOf(Objects::AttachedTo | Objects::Those)
+        // "The number of creatures it devoured", which is settled as the permanent enters.
+        | Amount::Devoured(Objects::This) => Ok(()),
         // "The total power of the exiled cards used to craft it" and "the exiled creature card's
         // toughness", stale with the same input.
         Amount::Power(ref objects) | Amount::Toughness(ref objects)
@@ -550,6 +552,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
+        | Amount::DevouredMatching(..)
         | Amount::TimesMutated(_)
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
@@ -605,6 +608,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::WereAttached(_)
         | Amount::ColorSpent(..) | Amount::ManaSpent(_)
         | Amount::Greatest(..)
+        | Amount::Least(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => Err(Unapplied::Amount),
     }

@@ -93,6 +93,19 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::ColorsCouldProduce(filter) => {
+                let controller = run.resolution().entry.controller();
+                let words = run.scene().words();
+                let g = run.game();
+                let colors = super::changes::colors_could_produce(
+                    g.state, g.table, controller, filter, &words,
+                );
+                if colors == 0 {
+                    continue;
+                }
+                debug_assert!(colors & (1 << chosen.index()) != 0);
+                chosen
+            }
             vellum_card::Kinds::CommanderIdentity => {
                 let controller = run.resolution().entry.controller();
                 let bits = run.game().table.commander_identity(controller);

@@ -102,6 +102,7 @@ impl<L: Layout> State<L> {
                     if adds_colorless(term) {
                         return true;
                     }
+                    // `Kinds::ColorsCouldProduce` adds colors alone, whatever it reads.
                     let Kinds::CouldProduce(read) = term.kinds else {
                         continue;
                     };

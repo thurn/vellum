@@ -102,7 +102,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::Chosen => {
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
                     }
-                    Kinds::CouldProduce(_) => 0,
+                    Kinds::CouldProduce(_) | Kinds::ColorsCouldProduce(_) => 0,
                     // Any color: this bounds what the permanent could produce.
                     Kinds::DevotionColor | Kinds::DifferentColors => 0b1_1111,
                 };
@@ -120,8 +120,11 @@ pub(super) fn reference_could_produce<L: Layout>(
                     continue;
                 }
                 for term in a.product() {
-                    let Kinds::CouldProduce(sub) = term.kinds else {
-                        continue;
+                    // A term that asks for colors drops {C}, the sixth bit (see CR 105.1).
+                    let (sub, colors_only) = match term.kinds {
+                        Kinds::CouldProduce(sub) => (sub, false),
+                        Kinds::ColorsCouldProduce(sub) => (sub, true),
+                        _ => continue,
                     };
                     let w = s.ability_words(t, slot, ability);
                     let n = if let Amount::Fixed(n) = term.amount {
@@ -135,7 +138,11 @@ pub(super) fn reference_could_produce<L: Layout>(
                     }
                     for (j, &other) in battlefield.iter().enumerate() {
                         if sub.matches(s, t, other, c, &w) {
-                            extra |= kinds[j];
+                            extra |= if colors_only {
+                                kinds[j] & 0b1_1111
+                            } else {
+                                kinds[j]
+                            };
                         }
                     }
                 }

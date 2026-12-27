@@ -7,11 +7,13 @@ mod counters;
 mod discards;
 mod exiled;
 mod halves;
+mod read_mana;
 mod tokens;
 
 use amount_if::instead_condition;
 use halves::half_of_theirs;
 pub(in crate::render) use halves::part_name;
+use read_mana::more_of_that_type;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -185,6 +187,7 @@ impl Ctx {
             | Amount::Difference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
@@ -192,6 +195,7 @@ impl Ctx {
             | Amount::OfEach(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
@@ -279,11 +283,13 @@ impl Ctx {
             | Amount::Difference(..)
             | Amount::Sum(..)
             | Amount::Greatest(..)
+            | Amount::Least(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
+            | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
@@ -429,11 +435,13 @@ impl Ctx {
                         | Amount::Half { .. }
                         | Amount::Fraction { .. }
                         | Amount::Greatest(..)
+                        | Amount::Least(..)
                         | Amount::Distinct(..)
                         | Amount::Party(_)
                         | Amount::Power(_)
                         | Amount::Toughness(_)
                         | Amount::Devoured(_)
+                        | Amount::DevouredMatching(..)
                         | Amount::TimesMutated(_)
                         | Amount::Divided { .. }
                         | Amount::PlayersAttacked
@@ -589,27 +597,6 @@ impl Ctx {
         parts.join(" and ")
     }
 
-    /// "One mana of any type that a land you control could produce".
-    fn mana_others_could_produce(&mut self, count: &str, filter: crate::filter::Filter) -> String {
-        let kind = super::filters::Kind::Permanent;
-        let what = self.noun(filter, kind).indefinite(kind);
-        format!("{count} mana of any type that {what} could produce")
-    }
-
-    /// "One mana of any color among legendary permanents you control".
-    fn mana_among_permanents(&mut self, count: &str, filter: crate::filter::Filter) -> String {
-        let kind = super::filters::Kind::Permanent;
-        let permanents = self.noun(filter, kind).plural(kind);
-        format!("{count} mana of any color among {permanents}")
-    }
-
-    /// "One mana of any color among legendary creature cards in your graveyard".
-    fn mana_among_graveyard(&mut self, count: &str, filter: crate::filter::Filter) -> String {
-        let kind = super::filters::Kind::Card(None);
-        let cards = self.noun(filter, kind).plural(kind);
-        format!("{count} mana of any color among {cards} in your graveyard")
-    }
-
     /// One term of a mana ability's product ([`Term`]).
     #[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
     fn term(&mut self, term: Term) -> String {
@@ -624,7 +611,11 @@ impl Ctx {
             crate::mana::Kinds::Fixed(bits) => bits,
             crate::mana::Kinds::CouldProduce(filter) => {
                 let count = count(self);
-                return self.mana_others_could_produce(&count, *filter);
+                return self.mana_others_could_produce(&count, "type", *filter);
+            }
+            crate::mana::Kinds::ColorsCouldProduce(filter) => {
+                let count = count(self);
+                return self.mana_others_could_produce(&count, "color", *filter);
             }
             crate::mana::Kinds::CommanderIdentity => {
                 return commander_colors(&count(self));
@@ -768,11 +759,13 @@ impl Ctx {
                 | Amount::Difference(..)
                 | Amount::Sum(..)
                 | Amount::Greatest(..)
+                | Amount::Least(..)
                 | Amount::Distinct(..)
                 | Amount::Party(_)
                 | Amount::Power(_)
                 | Amount::Toughness(_)
                 | Amount::Devoured(_)
+                | Amount::DevouredMatching(..)
                 | Amount::TimesMutated(_)
                 | Amount::Divided { .. }
                 | Amount::PlayersAttacked
@@ -837,24 +830,4 @@ impl Ctx {
 /// What [`crate::mana::Kinds::CommanderIdentity`] says after its count.
 fn commander_colors(count: &str) -> String {
     format!("{count} mana of any color in your commander's color identity")
-}
-
-/// How many mana "add ... mana of that type instead" adds, for a product of one type read from
-/// other permanents ([`Term::could_produce_uniform`]).
-fn more_of_that_type(terms: &[Term]) -> Option<u8> {
-    let [
-        Term {
-            kinds: crate::mana::Kinds::CouldProduce(_),
-            amount:
-                Amount::If {
-                    then: &Amount::Fixed(n),
-                    ..
-                },
-            uniform: true,
-        },
-    ] = *terms
-    else {
-        return None;
-    };
-    Some(n)
 }

@@ -241,8 +241,8 @@ pub enum Memo<L: Layout = Small> {
     /// times, was paid. The count step of casting writes it as the spell is cast; the spell's
     /// copies and the permanent it becomes keep it. Never 0.
     Kicked(L::Count),
-    /// The number of creatures this permanent devoured as it entered. Never 0. No rule
-    /// writes it yet.
+    /// The number of creatures this permanent devoured as it entered. Never 0. Written only in a
+    /// game with [`crate::Capability::ReadsDevoured`].
     Devoured(L::Count),
     /// The opponent who was promised this spell's gift, kept by the spell and then by the
     /// permanent it becomes. No rule writes it yet.
@@ -591,6 +591,9 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::Governed::ExtraLoyaltyActivations`]). One memo for each such activation ([`State::note_extra_loyalty`]). Written only in a game with
     /// such an effect, and ended as the next turn begins.
     LoyaltyExtra(Seat),
+    /// Of what this permanent devoured as it entered, the number that the filter of its face's
+    /// [`vellum_card::Amount::DevouredMatching`] accepted. Never 0.
+    DevouredMatching(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -599,7 +602,11 @@ impl<L: Layout> Memo<L> {
     pub(super) fn kinds(self) -> u32 {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
-            Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) | Memo::Mutated(_) => Kinds::X,
+            Memo::X(_)
+            | Memo::Kicked(_)
+            | Memo::Devoured(_)
+            | Memo::DevouredMatching(_)
+            | Memo::Mutated(_) => Kinds::X,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledFor(_)
@@ -762,6 +769,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EnteredFrom(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
+            | Memo::DevouredMatching(_)
             | Memo::Mutated(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)

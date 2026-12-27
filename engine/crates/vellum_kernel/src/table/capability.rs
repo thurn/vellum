@@ -667,4 +667,8 @@ with_first_capabilities! {
     /// whether it was a creature as it dealt the damage
     /// ([`crate::State::note_damage_to_player`]).
     CountsCreatureDealers = 290,
+    /// A card reads what a permanent devoured ([`vellum_card::Amount::Devoured`],
+    /// [`vellum_card::Amount::DevouredMatching`]), so each permanent that devours remembers the
+    /// number, whatever its own face says, since it may become a copy of that card.
+    ReadsDevoured = 291,
 }

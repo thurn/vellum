@@ -272,6 +272,7 @@ pub(super) fn entering<L: Layout>(
                 | Amount::PlayersWithMore(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
+                | Amount::Least(..)
                 // Count the battlefield before this permanent enters, including when
                 // comparing players' counts. A product can also count pairs of mana spent.
                 | Amount::Most(..)
