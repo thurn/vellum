@@ -756,7 +756,7 @@ def test_a_failing_gate_says_what_the_base_commit_already_had(
     monkeypatch.setattr(bench.paths, "REPO", tmp_path)
     monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
     decide: str = GATE.benchmark.rsplit("::", 1)[0]
-    stored: dict[str, str] = {}
+    stored = {count_gate.count_key(base, calibrated()): summary(decide, 1_020_000)}
     monkeypatch.setattr(bench, "read_stored", stored.get)
     keys: list[str | None] = []
 
@@ -766,18 +766,48 @@ def test_a_failing_gate_says_what_the_base_commit_already_had(
 
     monkeypatch.setattr(bench, "run_count", count)
     args = argparse.Namespace(measure=None, environment=False)
-    assert count_gate.count_gate(args) == 1
+    assert count_gate.count_gate(args) == 0
     assert keys == [count_gate.count_key(head, calibrated())]
-    assert f"no count of the base commit {base[:12]}" in capsys.readouterr().err
-
-    stored[count_gate.count_key(base, calibrated())] = summary(decide, 1_020_000)
-    assert count_gate.count_gate(args) == 1
     said = capsys.readouterr().err
-    assert (
-        f"the base commit {base[:12]} already counted 1,020,000, +20,000 instructions"
-        " (+2.00% of the bar) against the bar; this checkout adds +10,000 instructions"
-        " (+1.00% of the bar)"
-    ) in said
+    assert f"staging base {base[:12]} counted 1,020,000, +20,000 instructions" in said
+    assert "1,020,000 instructions before, 1,030,000 after, +0.980%" in said
+
+    # Tip verification must keep reporting the absolute failure, including in trend data.
+    args.measure = str(tmp_path / "measure.json")
+    assert count_gate.count_gate(args) == 1
+    assert json.loads(Path(args.measure).read_text())["ok"] is False
+    assert keys == [count_gate.count_key(head, calibrated())]
+
+
+def test_workers_share_one_base_and_only_pay_for_their_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    base = commit_file(tmp_path, "base")
+    subprocess.run(
+        ["git", "-C", str(tmp_path), "update-ref", "refs/remotes/origin/staging", base],
+        check=True,
+    )
+    monkeypatch.setattr(bench.paths, "REPO", tmp_path)
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: calibrated())
+    monkeypatch.setattr(bench, "read_stored", lambda _: None)
+    calls: list[str | None] = []
+    values = iter([1_030_200, 1_020_000, 1_030_201])
+
+    def count(*_args: object, root: Path, **_kw: object) -> tuple[int, str]:
+        calls.append(count_gate.measured_commit(root))
+        return 0, summary(GATE.benchmark.rsplit("::", 1)[0], next(values))
+
+    monkeypatch.setattr(bench, "run_count", count)
+    args = argparse.Namespace(measure=None, environment=False)
+    first = commit_file(tmp_path, "at the tolerance")
+    assert count_gate.count_gate(args) == 0
+    assert calls == [first, base]
+    assert "passed within the 1.0% allowance" in capsys.readouterr().err
+    second = commit_file(tmp_path, "one more instruction")
+    assert count_gate.count_gate(args) == 1
+    assert calls == [first, base, second]
+    assert "1,020,000 instructions before, 1,030,201 after" in capsys.readouterr().err
 
 
 def test_a_checkout_edited_during_its_count_stores_nothing(

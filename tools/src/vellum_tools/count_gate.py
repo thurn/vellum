@@ -421,7 +421,9 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
     return "\n".join(lines)
 
 
-def measure(setup: CalibratedGate, commit: str | None) -> tuple[int, str, bool]:
+def measure(
+    setup: CalibratedGate, commit: str | None, *, base: bool = False
+) -> tuple[int, str, bool]:
     """Collect the raw output on this verifier before judging it for this checkout.
     The guest also stores it, but asking the guest again starts another connection,
     sends the sources and can take another place in the queue before the first finishes.
@@ -454,7 +456,7 @@ def measure(setup: CalibratedGate, commit: str | None) -> tuple[int, str, bool]:
 
         if wait:
             print(f"{MARK}collecting count {key}", file=sys.stderr)
-            if measured_commit(paths.REPO) != commit:
+            if not base and measured_commit(paths.REPO) != commit:
                 bench.log("checkout changed while waiting for the count")
                 return CANNOT_RUN, "", False
         cutoff = time.time() - COUNT_DAYS * 86400
@@ -470,12 +472,26 @@ def measure(setup: CalibratedGate, commit: str | None) -> tuple[int, str, bool]:
             bench.log(f"collected count {key} on this verifier")
             return 0, out, True
 
+        root = paths.REPO
+        if base:
+            from . import count_relative
+
+            stored = bench.read_stored(key)
+            if stored and champion_total(stored):
+                return 0, stored, True
+            bench.log(f"counting base commit {commit[:12]}")
+            try:
+                root = count_relative.base_worktree(commit)
+            except (OSError, subprocess.CalledProcessError) as error:
+                bench.log(f"could not check out {commit}: {error}")
+                return CANNOT_RUN, "", False
+            stack.callback(count_relative.remove_worktree, root)
         code, out = bench.run_count(
-            cargo, bench.GATE_NAME, then=tracked_cargo(), key=key
+            cargo, bench.GATE_NAME, then=tracked_cargo(), key=key, root=root
         )
         if code != 0:
             return code, out, False
-        if measured_commit(paths.REPO) != commit or champion_total(out) is None:
+        if measured_commit(root) != commit or not champion_total(out):
             bench.forget_stored(key)
             return 0, out, False
         # Publish only complete output. The OS releases the lock if the owner dies.
@@ -489,6 +505,45 @@ def measure(setup: CalibratedGate, commit: str | None) -> tuple[int, str, bool]:
             except FileNotFoundError:
                 pass
         return 0, out, True
+
+
+def compare_base(setup: CalibratedGate, commit: str | None, out: str) -> int:
+    """Judge a worker over the bar without counting the worker a second time."""
+    from . import count_relative
+
+    base = count_relative.started_from()
+    if base is None:
+        bench.log(
+            "cannot identify the base commit; fetch origin/staging or use --relative BASE"
+        )
+        return 2
+    if base == commit:
+        previous = out
+    else:
+        code, previous, recorded = measure(setup, base, base=True)
+        if code or not recorded:
+            bench.log(f"could not verify the count for base commit {base[:12]}")
+            return code or 2
+    gate = setup.rollout
+    before = count_relative.read_counts(previous, gate.benchmark)
+    after = count_relative.read_counts(out, gate.benchmark)
+    if isinstance(before, str) or isinstance(after, str) or before.rollout <= 0:
+        bench.log("missing or invalid count for the relative comparison")
+        return 2
+    drift = before.rollout - gate.instructions
+    ok, lines = count_relative.judge_relative(gate, before, after)
+    bench.log(
+        f"staging base {base[:12]} counted {before.rollout:,}, {drift:+,} instructions "
+        f"({100 * drift / gate.instructions:+.2f}%) against the bar. "
+        f"This checkout adds {after.rollout - before.rollout:+,} instructions."
+    )
+    for line in lines:
+        bench.log(line)
+    if ok:
+        bench.log(
+            f"passed within the {gate.tolerance_percent}% allowance against the base"
+        )
+    return 0 if ok else 1
 
 
 def count_gate(args: argparse.Namespace) -> int:
@@ -548,12 +603,24 @@ def count_gate(args: argparse.Namespace) -> int:
         bench.log("checkout changed during the count")
         return CANNOT_RUN
     ok, message = judge(gate, measured)
-    bench.log(f"{gate.benchmark}: {message}")
-    if not ok and (share := base_share(setup, commit, measured)) is not None:
+    if not ok and not args.measure:
+        bench.log(
+            f"{gate.benchmark}: {measured:,} instructions exceed the tolerance "
+            f"against the bar of {gate.instructions:,}. Comparing with the base."
+        )
+    else:
+        bench.log(f"{gate.benchmark}: {message}")
+    if (
+        args.measure
+        and not ok
+        and (share := base_share(setup, commit, measured)) is not None
+    ):
         bench.log(share)
         message = f"{message}. {share[0].upper()}{share[1:]}"
     for line in champion_lines(out, measured, tracked):
         bench.log(line)
+    if not ok and not args.measure:
+        return compare_base(setup, commit, out)
     deck_values = champion_counts.per_step_by_deck(
         champion_counts.decide_counts(out), champion_counts.steps_by_pairing(out)
     )
@@ -582,7 +649,7 @@ def count_gate(args: argparse.Namespace) -> int:
 def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser(
         "count-gate",
-        help="fail when the gated benchmark's instruction count rises past its bar",
+        help="compare over-budget instruction counts with the base commit",
     )
     p.add_argument(
         "--measure",

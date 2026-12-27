@@ -662,14 +662,14 @@ def run_count(
     root: Path | None = None,
     key: str | None = None,
 ) -> tuple[int, str]:
-    """Counts with `cargo` in the checkout `root`, by default this one. Only a Linux host
-    counts another checkout: a VM sees this one alone. With a `key`, prints the stored count
+    """Counts with `cargo` in the checkout `root`, by default this one. Gate runs stream the
+    selected checkout to the guest, including detached base worktrees. With a `key`, prints the stored count
     of that name if there is one ([`reusing`])."""
     from . import calibration
     from .deps import CANNOT_RUN
 
     root = paths.REPO if root is None else root
-    if root != paths.REPO and not vm_host.NATIVE:
+    if root != paths.REPO and not vm_host.NATIVE and name != GATE_NAME:
         log("only a Linux host counts a checkout other than this one")
         return 2, ""
     engine = root / "engine"
