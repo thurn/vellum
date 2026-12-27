@@ -686,12 +686,13 @@ impl Holes<'_> {
             } else {
                 Msg::prompt_exile_cost_many(most)
             }),
-            Purpose::ExileOtherCost if matches!(zone, Some(Zone::Graveyard)) => Said {
-                subtitle: Msg::prompt_exile_other_cost_title(one),
-                ..Said::picks(Msg::prompt_choose_title(one))
-            },
+            Purpose::ExileOtherCost if matches!(zone, Some(Zone::Graveyard)) => {
+                Said::chooses(one, Msg::prompt_exile_other_cost_title(one))
+            }
             Purpose::ExileOtherCost => Said::picks(Msg::prompt_exile_other_cost_title(one)),
-            Purpose::Process => Said::picks(Msg::prompt_process_title(one)),
+            // Arena heads its nearest pick, of a card exiled with Currency Converter to put into a
+            // graveyard, "Choose One" over the sentence (3sEoP_s4DQE 20:30.5, 27:06.0).
+            Purpose::Process => Said::chooses(one, Msg::prompt_process_title(one)),
             // A prompt that opens at its second part, the first's picks made, is Arena's
             // "Order Cards" over the end of the library its cards go to.
             Purpose::Arrange if part == Part::Second => Said {
@@ -704,10 +705,9 @@ impl Holes<'_> {
             },
             // Picking cards to keep from a look has a counted heading and the instruction
             // underneath it (SN9QFe2kM4Y 54:07.5, y1U1ASq94mY 18:59.0).
-            Purpose::Arrange if to == Place::Hand && rest == Place::Bottom => Said {
-                subtitle: Msg::prompt_look_hand_title(most),
-                ..Said::picks(Msg::prompt_choose_title(one))
-            },
+            Purpose::Arrange if to == Place::Hand && rest == Place::Bottom => {
+                Said::chooses(one, Msg::prompt_look_hand_title(most))
+            }
             Purpose::Arrange => Said::picks(of_them(to, false, most)),
             // Arena asks a "may" in its card's words. Where the view does not know which effect
             // asks, the title is the asker's name.

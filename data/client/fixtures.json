@@ -195,6 +195,26 @@
       "clicks": ["Counterspell"]
     },
     {
+      "name": "process-two",
+      "board": "process-two",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt process"],
+      "clicks": ["Counterspell", "Stock Up"]
+    },
+    {
+      "name": "process-pile",
+      "board": "process-pile",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt process"]
+    },
+    {
+      "name": "process-owners",
+      "board": "process-owners",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt process"],
+      "clicks": ["Stock Up"]
+    },
+    {
       "name": "targets-sharing-a-type",
       "board": "targets-sharing-a-type",
       "until": "first target decision for seat 0",

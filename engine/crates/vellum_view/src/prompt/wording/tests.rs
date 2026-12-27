@@ -456,21 +456,28 @@ fn cost_picks_name_what_they_take() {
 /// The cost names whose cards they are and where they go, and counts what is left to pick.
 #[test]
 fn a_cost_that_processes_says_whose_cards_and_how_many() {
-    let title = |most| {
+    let said = |most| {
         let prompt = Prompt::new(Purpose::Process).most(most);
         let holes = Holes {
             most,
             ..Holes::default()
         };
-        english(&holes.said(&prompt, Some(Zone::Exile)).title)
+        let said = holes.said(&prompt, Some(Zone::Exile));
+        (english(&said.title), english(&said.subtitle))
     };
     assert_eq!(
-        title(1),
-        "Put a card an opponent owns from exile into that player’s graveyard."
+        said(1),
+        (
+            "Choose One".into(),
+            "Put a card an opponent owns from exile into that player’s graveyard.".into()
+        )
     );
     assert_eq!(
-        title(2),
-        "Put two cards your opponents own from exile into their owners’ graveyards."
+        said(2),
+        (
+            "Choose Two".into(),
+            "Put two cards your opponents own from exile into their owners’ graveyards.".into()
+        )
     );
 }
 

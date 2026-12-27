@@ -940,6 +940,10 @@ prompt-ante-owner =
     .yours = Your Ante
     .theirs = { POSSESSIVE($owner) } Ante
 
+# Composed: the label over each opponent's exiled cards in the tray of a choice among the cards of
+# several opponents. `$owner` is as in `prompt-ante-owner`.
+prompt-exile-owner = { POSSESSIVE($owner) } Exile
+
 # Composed: the tab of a zone in a choice of cards from several zones, where `$count` of the
 # zone's cards are picked, so the player can see picks in a zone not shown (UI Conventions,
 # exception 13).

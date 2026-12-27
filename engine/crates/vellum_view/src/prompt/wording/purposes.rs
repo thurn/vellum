@@ -511,3 +511,13 @@ pub(super) fn counter_name(index: u16) -> &'static str {
         .get(usize::from(index))
         .map_or("+1/+1", |kind| kind.name())
 }
+
+impl Said {
+    /// A pick headed by how many to take, `n`, over what to do with them.
+    pub(super) fn chooses(n: i64, subtitle: Msg) -> Said {
+        Said {
+            subtitle,
+            ..Said::picks(Msg::prompt_choose_title(n))
+        }
+    }
+}
