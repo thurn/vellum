@@ -8814,6 +8814,18 @@
     "gap": "The exiled card is a land, and Forge does not ask whether to deal 0 damage, so the script's answer has no question to meet."
   },
   {
+    "oracle": "forge",
+    "card": "Spark of Creativity",
+    "scenario": "choosing to deal 0 damage gives up playing the exiled land",
+    "gap": "Forge asks its player to pick one of two modes, dealing the damage or playing the card, and the script's answer to a yes or no question about damage has no such question to meet."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spark of Creativity",
+    "scenario": "declining the damage lets the exiled land be played",
+    "gap": "Forge asks its player to pick one of two modes, dealing the damage or playing the card, and the script's answer to a yes or no question about damage has no such question to meet."
+  },
+  {
     "oracle": "xmage",
     "card": "Sequestered Stash",
     "scenario": "generated 11: pay exactly for ability 1 on the battlefield",

@@ -9510,9 +9510,10 @@
   },
   "Spark of Creativity": {
     "reason": "wording",
-    "note": "The renderer leaves out \"Choose target creature\" and names the target where the damage is dealt; \"its mana value\" is the exiled card's.",
+    "note": "The renderer leaves out \"Choose target creature\" and names the target where the damage is dealt; \"its mana value\" is the exiled card's. \"Cards exiled this way\" is the one card exiled, and playing it \"this turn\" is \"until end of turn\".",
     "missing": [
-      "exiled"
+      "end",
+      "until"
     ],
     "extra": []
   },
@@ -9569,6 +9570,20 @@
     "extra": [
       "4",
       "instead"
+    ]
+  },
+  "Pia's Revolution": {
+    "reason": "wording",
+    "note": "\"Return that card unless target opponent has this enchantment deal 3 damage to them\" is \"target opponent may have it deal 3 damage to them. If they don't, return that card\" (CR 118.12a). The card is in your graveyard, so its owner is you.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "may",
+      "not",
+      "owner",
+      "player",
+      "you"
     ]
   }
 }

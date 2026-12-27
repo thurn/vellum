@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a player accepted damage from a "you may have it deal damage" and the
+  damage was then prevented, the engine treated the player as having declined.
+  An opponent who took Risk Factor's damage behind a prevention shield still let
+  its controller draw three cards. The question's code counted accepted damage
+  as done only for the one shape that Combustion Man uses. It now counts any
+  accepted damage, because the clause checks what the player chose "regardless
+  of what events actually occurred" (CR 118.12). Guard: the prevention scenario
+  of Pia's Revolution.
+
+- Declining the damage of Spark of Creativity gave no permission to play the
+  exiled card. The definition named the card with `those()`, which after a "you
+  may" means what that choice did, and so nothing. It now uses
+  `Objects::ExiledThisWay`. Guard: the card's scenario "declining the damage
+  lets the exiled land be played".
+
 - Corpse Explosion dealt 1 damage instead of 2 when it exiled Tarmogoyf from a
   graveyard containing Tarmogoyf and a land card. Paying an exile cost deferred
   `record_paid` until after the card moved to exile, so `entry.paid()` pointed
@@ -43,12 +58,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of
   those two cards and Mob Rule in
   `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
+
 - An ability that carries the objects its trigger was about still moved or
   changed one that had phased out before it resolved: "exile those creatures"
   exiled a phased-out blocker. A permanent that phases out keeps its
   incarnation, and `carried_objects` compared only that. It now leaves out every
   phased-out permanent (CR 702.26b). Guard: the test
   `a_blocker_that_phased_out_is_not_one_of_those_creatures`.
+
 - "Cards exiled with this permanent" were wrong in three cases. An ability that
   resolved after its source had left linked nothing, so Currency Converter's
   last ability found no card to put into the graveyard when the artifact was
@@ -182,6 +199,7 @@ was not found and fixed in the same session. Newest first.
   of triggers never asked. It now asks `State::lost_beyond_mana`. Guard: "a
   merged creature that is a land has no triggers under Blood Sun" in
   `engine/crates/vellum_cards/src/library/nonmana_abilities.rs`.
+
 - One token's ability that exchanged control of "this creature" moved every
   alike token with it. Alike tokens are kept as one object with a count, and
   `exchange_instruction` changed the controller of the whole object. It now
