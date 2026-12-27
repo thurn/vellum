@@ -191,8 +191,8 @@ def relative_gate(base: str | None) -> int:
 
     candidate = None
     try:
-        # An absolute count can leave this checkout's build warm. The owner is only a
-        # hint here: each run still checks it under the lock and measures fresh counts.
+        # Let the checkout whose file times match the restored pack seed the
+        # mirror first. The script checks ownership again under the lock.
         if bench.native_count_owns_target(build, bench.GATE_NAME, paths.REPO):
             candidate = count_checkout()
         bench.log(f"counting {base} in {tree}")

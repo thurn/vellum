@@ -244,22 +244,24 @@ elif program.name == "lucca_counts":
     stamp.parent.mkdir(parents=True)
     stamp.write_text(f"{candidate}\n")
     assert count_gate.count_gate(gate_args()) == 0
-    assert " cargo clean" not in log.read_text()
+    assert log.read_text().count(" cargo clean") == 1
+    assert log.read_text().count(" cargo bench") == 1
+    assert stamp.read_text().strip() == "streamed"
     capsys.readouterr()
     result.write_text(run_output(candidate_count).splitlines()[0])
     log.write_text("")
     assert count_gate.count_gate(gate_args("--relative", "base")) == expected
     warm_report = capsys.readouterr().err
     warm = log.read_text().splitlines()
-    assert [line for line in warm if " cargo clean" in line] == ["base cargo clean"]
+    assert not [line for line in warm if " cargo clean" in line]
+    expected_sides = ["base"] if base_fails else ["base", "candidate"]
     assert [line for line in warm if " lucca_counts " in line] == [
-        f"candidate lucca_counts {GATE.benchmark}",
-        f"candidate lucca_counts {tracked}",
-        f"base lucca_counts {GATE.benchmark}",
-        f"base lucca_counts {tracked}",
+        f"{side} lucca_counts {benchmark}"
+        for side in expected_sides
+        for benchmark in (GATE.benchmark, tracked)
     ]
 
-    # Both sides now build from the shared folder, so neither switch cleans the workspace.
+    # Repeating the comparison also keeps the shared target.
     log.write_text("")
     assert count_gate.count_gate(gate_args("--relative", "base")) == expected
     cold_report = capsys.readouterr().err
@@ -722,5 +724,8 @@ def test_each_finished_benchmark_is_an_advance(
     assert done.returncode == 0
     total = len(count_gate.TRACKED) + 2
     assert said.read_text().splitlines() == [
-        f"count: {n} of {total} benchmarks finished" for n in range(1, total + 1)
+        "build: checking benchmark binaries with Cargo",
+        "count: running benchmarks",
+    ] + [f"count: {n} of {total} benchmarks finished" for n in range(1, total + 1)] + [
+        "measurement finished"
     ]

@@ -1,5 +1,10 @@
 [
   {
+    "label": "Queued instruction counts keep the cloud pack's engine build across checkouts and build all benchmark binaries in one Cargo invocation.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "`ignite run -- just count-gate` defaults to a two-hour limit in the batch class, so a slow count no longer costs a worker its session and a repeated run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

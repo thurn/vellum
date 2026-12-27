@@ -28,6 +28,11 @@ def progress(line: str) -> str:
     return f'echo "{MARK}{line}" >&2'
 
 
+def waiting(message: str) -> str:
+    """Identify the current run even when several places separate it from this waiter."""
+    return f'{message}, held by $(cat "{VM_LOCK}")'
+
+
 def in_turn(queue: str, take: str) -> str:
     """Runs `take`, which waits for `VM_LOCK`, once every run that joined `queue` earlier has the
     lock or is gone. `flock` hands a freed lock to any waiter, so a run once lost its turn to one
@@ -51,9 +56,9 @@ for earlier in $(ls "{folder}" | sort -n); do
       for n in $(ls "{folder}"); do
         if [ "$n" -ge "$earlier" ] && [ "$n" -lt "$place" ]; then ahead=$((ahead + 1)); fi
       done
-      {progress("VM queue: $ahead earlier run(s) still ahead")}
+      {progress(waiting("VM queue: $ahead earlier run(s) still ahead"))}
       while ! flock -w 300 5; do
-        echo "bench: still waiting behind an earlier run" >&2
+        echo "{waiting('bench: still waiting behind an earlier run')}" >&2
       done
     fi
     rm -f -- "{folder}/$earlier"
@@ -65,7 +70,13 @@ rm -f -- "{folder}/$place"
 exec 7>&-"""
 
 
-def locked(script: str, background: bool | None = None, *, wait: bool = True) -> str:
+def locked(
+    script: str,
+    background: bool | None = None,
+    *,
+    wait: bool = True,
+    holder: str = "bench",
+) -> str:
     """`script` holding the VM's lock, which the kernel drops when the shell exits, however. A
     run someone waits for holds `VM_TURN` shared while it waits and runs; a low-priority run
     (`background`, by default `vm_host.background`) takes `VM_LOCK` only while it can hold
@@ -74,10 +85,14 @@ def locked(script: str, background: bool | None = None, *, wait: bool = True) ->
     the order they arrived ([`in_turn`]). With `wait=False`, try both locks once without taking
     a turn ahead of a waiter.
     """
+    # A waiter opens the lock without truncating the current holder's description.
+    # Write through the same inode only after flock grants exclusive access.
+    claim = f'printf \'%s (pid %s)\\n\' {shlex.quote(holder)} "$$" >"{VM_LOCK}"'
     if not wait:
         return f"""exec 8>"{VM_TURN}"
-exec 9>"{VM_LOCK}"
+exec 9>>"{VM_LOCK}"
 if flock -n -x 8 && flock -n 9; then
+  {claim}
   flock -u 8
   {script}
 else
@@ -88,14 +103,15 @@ fi"""
         background = vm_host.background()
     if not background:
         take = f"""if ! flock -n 9; then
-  {progress("VM queue: next in line, waiting for the run that holds the VM")}
+  {progress(waiting("VM queue: next in line, waiting for the VM"))}
   while ! flock -w 300 9; do
-    echo "bench: still waiting for the VM lock" >&2
+    echo "{waiting('bench: still waiting for the VM lock')}" >&2
   done
-fi"""
+fi
+{claim}"""
         return f"""exec 8>"{VM_TURN}"
 flock -s 8
-exec 9>"{VM_LOCK}"
+exec 9>>"{VM_LOCK}"
 {in_turn("waited-for", take)}
 {progress("VM turn: this run holds the VM")}
 {script}"""
@@ -106,16 +122,17 @@ while :; do
     flock -u 8
   fi
   if [ -z "$waited" ]; then
-    {progress("VM queue: the VM is busy or a waited-for run goes first")}
+    {progress(waiting("VM queue: the VM is busy or a waited-for run goes first"))}
     waited=$SECONDS
   elif (( SECONDS - waited >= 300 )); then
-    echo "bench: still waiting for the VM lock" >&2
+    echo "{waiting('bench: still waiting for the VM lock')}" >&2
     waited=$SECONDS
   fi
   sleep 5
-done"""
+done
+{claim}"""
     return f"""exec 8>"{VM_TURN}"
-exec 9>"{VM_LOCK}"
+exec 9>>"{VM_LOCK}"
 {in_turn("low-priority", take)}
 {progress("VM turn: this run holds the VM")}
 {script}"""
@@ -135,12 +152,15 @@ def reusing(script: str, key: str) -> str:
   echo "bench: this commit is already counted; using the stored count" >&2
   cat {stored}
 else"""
+    # A pipeline on the left of && disables errexit throughout the build. Keep
+    # publication separate so a failed sync or compile cannot cache stale output.
     count = f"""{use}
 mkdir -p "{VM_COUNTS}"
 find "{VM_COUNTS}" -type f -mtime +{COUNT_DAYS} -delete
-set -o pipefail
+set -eo pipefail
 {{
 {script}
-}} | tee {stored}.new && mv -f {stored}.new {stored}
+}} | tee {stored}.new
+mv -f {stored}.new {stored}
 fi"""
-    return f"{use}\n{locked(count)}\nfi\n"
+    return f"{use}\n{locked(count, holder=key)}\nfi\n"

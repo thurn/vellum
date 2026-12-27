@@ -285,26 +285,30 @@ limits = { instructions = 110 }
     )
 
 
-def test_the_gate_counts_only_its_benchmark_as_json() -> None:
-    cmd = count_gate.gate_cargo(GATE)
-    assert cmd[cmd.index("--bench") + 1] == "lucca_counts"
-    assert cmd[cmd.index("-p") + 1] == "vellum_bench"
-    harness = cmd[cmd.index("--") + 1 :]
-    assert harness == ["--output-format=json", GATE.benchmark]
+def test_the_calibrated_gate_builds_once_then_measures_in_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def count(
+        cargo: list[str], name: str, *, body: str, key: str | None
+    ) -> tuple[int, str]:
+        assert name == bench.GATE_NAME and key is None
+        assert cargo[cargo.index("-p") + 1] == "vellum_bench"
+        assert body.count("cargo bench") == 1 and "count_jobs=1" in body
+        assert (
+            body.index("build:")
+            < body.index(shlex.join(cargo))
+            < body.index("count:")
+            < body.index("--output-format=json " + shlex.quote(GATE.benchmark))
+            < body.index(
+                "--output-format=json lucca_counts::dandan::shared_deck::forgetful_fish"
+            )
+            < body.index('launch champion_steps "$champion_steps_bin" --bench')
+        )
+        return 0, "measured"
 
-
-def test_the_dandan_benchmark_is_counted_after_the_gated_one_with_no_bar() -> None:
-    cmd, steps = count_gate.tracked_cargo()
-    assert cmd[cmd.index("--bench") + 1] == "lucca_counts"
-    assert cmd[cmd.index("--") + 1 :] == [
-        "--output-format=json",
-        "lucca_counts::dandan::shared_deck::forgetful_fish",
-    ]
-    # `lucca_steps` runs natively for the per-deck table.
-    assert steps[steps.index("--bench") + 1] == "lucca_steps"
-    assert "--" not in steps
-    gate_file = (bench.paths.REPO / count_gate.GATE_FILE).read_text()
-    assert "dandan" not in gate_file.lower()
+    monkeypatch.setattr(bench, "run_count", count)
+    assert count_gate.measure(calibrated(), None) == (0, "measured", False)
+    assert "dandan" not in (bench.paths.REPO / count_gate.GATE_FILE).read_text().lower()
 
 
 def summary(module_path: str, ir: int) -> str:
@@ -469,7 +473,7 @@ class Runs:
         work = f'echo {name} >>"$HOME/order"\n'
         if hold:
             work += 'until [ -e "$HOME/go" ]; do sleep 5; done\n'
-        script = vm_lock.locked(work, background=background)
+        script = vm_lock.locked(work, background=background, holder=name)
         quick = "sleep() { command sleep 0.02; }\n"
         with (self.home / f"{name}.err").open("wb") as said:
             self.live[name] = subprocess.Popen(
@@ -558,7 +562,10 @@ def test_a_queued_run_reports_each_advance_and_then_its_turn(tmp_path: Path) -> 
     runs = Runs(tmp_path)
     for name in ("first", "second", "last"):
         runs.wait_in_line(name)
-    ahead = "VM queue: {} earlier run(s) still ahead"
+    holder = runs.live["holder"].pid
+    ahead = (
+        "VM queue: {} earlier run(s) still ahead, " + f"held by holder (pid {holder})"
+    )
     runs.until(lambda: runs.steps("last") == [ahead.format(2)])
     # A cancelled run leaves the queue, which is an advance for the runs behind it.
     runs.cancel("first")
@@ -594,25 +601,28 @@ def test_the_check_watchdog_sees_a_long_queue_then_a_build(
     for now in range(300, 3601, 300):
         assert watch.relay(waiting)
     assert watch.relay(progress.MARK + "VM turn: this run holds the VM")
+    assert watch.relay(progress.MARK + "build: checking benchmark binaries with Cargo")
     now += 600
     assert watch.relay("   Compiling vellum_rules")
     now += 600
     assert watch.relay("   Compiling vellum_bench")
-    assert watch.timing() == "bench: queue 3600.0 s, running 1200.0 s"
+    assert watch.relay(progress.MARK + "count: running benchmarks")
+    now += 60
+    assert watch.timing() == "bench: queue 3600.0 s, build 1200.0 s, count 60.0 s"
 
     # A stuck guest sends probes forever. None extends the check's idle deadline.
     last_write = now
     for now in range(now + 30, now + 2500, 30):
         for line in (
             "bench: count request still active",
-            "   Compiling vellum_bench",
+            progress.MARK + "count: running benchmarks",
             waiting,
         ):
             if watch.relay(line):
                 last_write = now
         if now - last_write >= 40 * 60:
             break
-    assert now == 3600 + 1200 + 40 * 60
+    assert now == 3600 + 1200 + 60 + 40 * 60
 
 
 def test_a_queue_that_never_moves_stops_extending_the_check(
@@ -659,7 +669,10 @@ def calibrated(
 def test_a_changed_commit_tool_or_calibration_names_another_count() -> None:
     key = count_gate.count_key("c" * 40, calibrated())
     assert key == count_gate.count_key("c" * 40, calibrated())
+    another = calibrated()
+    another.rollout.benchmark = "another::group::*"
     others = [
+        count_gate.count_key("c" * 40, another),
         count_gate.count_key("c" * 12 + "d" * 28, calibrated()),
         count_gate.count_key("c" * 40, calibrated(bar=1_000_001)),
         *(
@@ -702,6 +715,19 @@ def test_a_stored_count_is_reused_and_any_other_key_counts_again(
     status, _, runs = count("three", "echo partial; return 3")
     assert status != 0 and runs == 3
     assert count("three", "echo whole") == (0, "whole\n", 4)
+
+
+def test_a_failed_source_sync_never_runs_or_caches_the_old_build(
+    tmp_path: Path, bash_executable: str
+) -> None:
+    script = vm_lock.reusing("set -e\nfalse\necho stale", "sync")
+    done = subprocess.run(
+        [bash_executable, "-c", "flock() { return 0; }\n" + script],
+        env={**os.environ, "HOME": str(tmp_path)},
+        capture_output=True,
+    )
+    assert done.returncode != 0 and not done.stdout
+    assert not (tmp_path / "bench-counts/sync").exists()
 
 
 @needs_flock

@@ -334,7 +334,7 @@ def lima_count_command(vm: str, where: str, script: str) -> list[str]:
     return ["ssh", "-S", "none", "-F", str(config), f"lima-{vm}", command]
 
 
-def bench_source_script() -> str:
+def bench_source_script(seed: str | None = None) -> str:
     """Receives a checkout under the guest's count lock. Checksums preserve the mtimes of
     unchanged files and give changed files new mtimes, even when switching to an older tree.
     A Linux host ([`NATIVE`]) may have no rsync and no `sudo`, so there `source_mirror.py` does
@@ -343,6 +343,14 @@ def bench_source_script() -> str:
     if NATIVE:
         helper = Path(__file__).with_name("source_mirror.py")
         sync = shlex.join([sys.executable, str(helper)]) + ' "$incoming" "$source"'
+        if seed is not None:
+            # A restored cloud pack can seed the mirror with its own file times.
+            sync = f"""if {seed}; then
+  rm -rf -- "$source"
+  mv "$incoming" "$source"
+else
+  {sync}
+fi"""
     else:
         sync = """if ! command -v rsync >/dev/null; then
   sudo apt-get update -qq

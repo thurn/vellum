@@ -81,30 +81,9 @@ def load_gate(root: Path) -> CalibratedGate:
         raise calibration.SetupError(f"invalid {GATE_FILE.name}: {error}") from error
 
 
-def gate_cargo(gate: Gate) -> list[str]:
-    """Builds and counts only the gated benchmark, printing Gungraun's JSON summary. The gate is
-    a sum over a group, and Gungraun reads the filter as a wildcard pattern (`lucca_counts::decide::*`).
-    """
-    file = gate.benchmark.split("::")[0]
-    return bench.cargo_count_bench(
-        ["--bench", file, "--", "--output-format=json", gate.benchmark]
-    )
-
-
 # The tracked, ungated benchmark: Dandân's decisions (docs/benchmarking.md). Counted in the
 # gate's run and written to the trend beside the gated count, with no bar.
 TRACKED: dict[str, str] = champion_counts.TRACKED
-
-
-def tracked_cargo() -> list[list[str]]:
-    """Builds and counts each tracked benchmark after the gated one, as JSON, then runs
-    `lucca_steps` natively for the per-deck report."""
-    return [
-        bench.cargo_count_bench(
-            ["--bench", name.split("::")[0], "--", "--output-format=json", name]
-        )
-        for name in TRACKED.values()
-    ] + [bench.cargo_count_bench(["--bench", champion_counts.STEPS_BENCH])]
 
 
 def champion_total(out: str) -> int | None:
@@ -187,7 +166,14 @@ def count_key(commit: str, setup: CalibratedGate) -> str:
     counted by the same tools (`setup.runtime` has the Rust, Valgrind and Gungraun versions)
     under the same calibration gives the same count, and a change to any of them needs a new
     one."""
-    parts = (commit, setup.runtime, setup.profile.digest)
+    parts = (
+        commit,
+        setup.runtime,
+        setup.profile.digest,
+        setup.rollout.benchmark,
+        TRACKED,
+        champion_counts.STEPS_BENCH,
+    )
     digest = hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
     return f"{commit[:12]}-{digest[:32]}"
 
@@ -345,6 +331,8 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
     wait = 'wait "$!"' if jobs <= 1 else "wait -n"
     build = shlex.join(parallel_gate_build(rollout))
     lines = [
+        "set -eo pipefail",
+        progress("build: checking benchmark binaries with Cargo"),
         "bins=$(",
         f"  {build} | python3 -c 'import json, sys",
         "for line in sys.stdin:",
@@ -373,6 +361,7 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
     )
     lines.append('test -n "$champion_steps_bin"')
     lines += [
+        progress("count: running benchmarks"),
         'mkdir -p "$GUNGRAUN_HOME"',
         'out=$(mktemp -d "$GUNGRAUN_HOME/run.XXXXXX")',
         "trap 'rm -rf -- \"$out\"' EXIT",
@@ -401,18 +390,19 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         'launch rollouts "$rollout_bin" --bench --output-format=json '
         + shlex.quote(rollout.benchmark)
     )
-    lines.append('launch champion_steps "$champion_steps_bin" --bench')
     for series, name in TRACKED.items():
         lines.append(
             f'launch {series} "${series.replace("-", "_")}_bin" --bench --output-format=json '
             + shlex.quote(name)
         )
     lines += [
+        'launch champion_steps "$champion_steps_bin" --bench',
         "while ((running > 0)); do",
         f"  {wait} || failed=1",
         "  running=$((running - 1))",
         "  advanced",
         "done",
+        progress("measurement finished"),
         'for f in "$out"/*.stderr; do [ -s "$f" ] && cat "$f" >&2; done',
         'for f in "$out"/*.stdout; do [ -s "$f" ] && cat "$f"; done',
         # The script's status is its last command's (avoid `exit` in Ubuntu's login shell).
@@ -428,11 +418,11 @@ def measure(
     The guest also stores it, but asking the guest again starts another connection,
     sends the sources and can take another place in the queue before the first finishes.
     """
-    cargo = gate_cargo(setup.rollout)
+    # Build once, as for a relative count, but measure one benchmark at a time.
+    cargo = parallel_gate_build(setup.rollout)
+    body = parallel_gate_body(setup.rollout, jobs=1)
     if commit is None:
-        code, out = bench.run_count(
-            cargo, bench.GATE_NAME, then=tracked_cargo(), key=None
-        )
+        code, out = bench.run_count(cargo, bench.GATE_NAME, body=body, key=None)
         return code, out, False
 
     key = count_key(commit, setup)
@@ -487,7 +477,7 @@ def measure(
                 return CANNOT_RUN, "", False
             stack.callback(count_relative.remove_worktree, root)
         code, out = bench.run_count(
-            cargo, bench.GATE_NAME, then=tracked_cargo(), key=key, root=root
+            cargo, bench.GATE_NAME, body=body, key=key, root=root
         )
         if code != 0:
             return code, out, False

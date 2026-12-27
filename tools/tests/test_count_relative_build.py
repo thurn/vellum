@@ -4,6 +4,8 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -79,12 +81,10 @@ def small_workspace(repo: Path) -> None:
     git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
 
 
-def test_relative_counts_rebuild_only_what_differs(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """Runs the real script and Cargo on a workspace in which one of two dependencies differs."""
+def native_workspace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path]:
+    """Log rustc's real invocations for each run of the native script."""
     if sys.platform != "linux" or shutil.which("cargo") is None:
         pytest.skip("builds in the native count shell")
     monkeypatch.setattr(bench.vm_host, "NATIVE", True)
@@ -108,6 +108,17 @@ def test_relative_counts_rebuild_only_what_differs(
     monkeypatch.setattr(bench.paths, "REPO", repo)
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
     monkeypatch.setattr(bench, "provision_script", lambda *_: "")
+    return repo, compiled
+
+
+def test_relative_counts_rebuild_only_what_differs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Runs the real script and Cargo on a workspace in which one of two dependencies differs."""
+    compiled: Path
+    repo, compiled = native_workspace(tmp_path, monkeypatch)
     crates = repo / "engine/crates"
 
     def compare() -> tuple[int, str, list[str]]:
@@ -134,6 +145,85 @@ def test_relative_counts_rebuild_only_what_differs(
     assert "1,000,007 instructions before, 1,020,008 after" in verdict
     assert "over the 1.0% tolerance" in verdict
     assert built == ["altered", "altered"]
+
+
+def test_queued_gate_builds_reuse_the_pack_and_recheck_generated_sources(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first, compiled = native_workspace(tmp_path, monkeypatch)
+    crate = first / "engine/crates/altered"
+    (first / "data").mkdir()
+    (first / "data/cost").write_text("12")
+    (crate / "build.rs").write_text("""
+fn main() {
+    println!("cargo:rerun-if-changed=../../../data/cost");
+    let cost = std::fs::read_to_string("../../../data/cost").unwrap();
+    let file = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap()).join("cost.rs");
+    std::fs::write(file, format!("pub const COST: u64 = {cost};")).unwrap();
+}
+""")
+    (crate / "src/lib.rs").write_text('include!(concat!(env!("OUT_DIR"), "/cost.rs"));')
+    other = tmp_path / "other"
+    shutil.copytree(first, other)
+    build: list[str] = count_gate.parallel_gate_build(GATE)
+    body: str = count_gate.parallel_gate_body(GATE, jobs=1)
+    # A restored pack has already built the first checkout in its original location.
+    script = bench.count_script("", build, bench.GATE_NAME, str(first), [])
+    subprocess.run(["bash", "-c", script], cwd=first / "engine", check=True)
+    assert {"altered", "gungraun"} <= set(compiled.read_text().split())
+    compiled.write_text("")
+
+    def measure(root: Path, key: str) -> int | None:
+        code, out = bench.run_count(
+            build, bench.GATE_NAME, body=body, root=root, key=key
+        )
+        assert code == 0
+        return count_gate.champion_total(out)
+
+    # Both requests are in the queue before either can inspect the target.
+    queue = tmp_path / "bench-queue/waited-for"
+    monkeypatch.delenv("VELLUM_LOW_PRIORITY", raising=False)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        with bench.system.file_lock(tmp_path / "bench-count.lock"):
+            runs = []
+            for i, root in enumerate((first, other), 1):
+                future = pool.submit(measure, root, root.name)
+                runs.append(future)
+                deadline = time.monotonic() + 30
+                while not (queue / str(i)).exists():
+                    if future.done():
+                        future.result()
+                    assert time.monotonic() < deadline
+                    time.sleep(0.01)
+        assert [run.result() for run in runs] == [1_000_019, 1_000_019]
+    assert not {"altered", "gungraun"} & set(compiled.read_text().split())
+    assert (tmp_path / "bench-counts/other").is_file()
+    assert compiled.read_text().split().count("lucca_counts") == 1
+
+    # The binaries must read the corpus from the mirror, even without a rebuild.
+    (other / "engine/crates/vellum_bench/corpus").write_text("8")
+    compiled.write_text("")
+    assert measure(other, "corpus") == 1_000_020
+    assert not compiled.read_text()
+
+    # The source is older and the same size. A changed generator input must still
+    # rebuild its consumer, while the unrelated dependency stays warm.
+    cost = other / "data/cost"
+    cost.write_text("34")
+    os.utime(cost, (1000, 1000))
+    compiled.write_text("")
+    assert measure(other, "changed") == 1_000_042
+    built = compiled.read_text().split()
+    assert "altered" in built and "gungraun" not in built
+
+    # A failed generator cannot publish the previous executable's result.
+    cost.write_text("invalid")
+    code, _ = bench.run_count(
+        build, bench.GATE_NAME, body=body, root=other, key="broken"
+    )
+    assert code != 0
+    assert not (tmp_path / "bench-counts/broken").exists()
 
 
 def test_a_mirror_touches_only_what_differs(tmp_path: Path) -> None:

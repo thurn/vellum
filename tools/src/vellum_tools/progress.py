@@ -58,6 +58,10 @@ class CountProgress:
         self.began: float = time.monotonic()
         self.queued: float | None = None
         self.waited = 0.0
+        self.building: float | None = None
+        self.built = 0.0
+        self.counting: float | None = None
+        self.counted = 0.0
         self.advanced: float = self.began
         self.last: str | None = None
 
@@ -80,12 +84,23 @@ class CountProgress:
         elif self.queued is not None:
             self.waited += now - self.queued
             self.queued = None
+        if found.startswith("build:"):
+            self.building = now
+        elif found.startswith("count:") and self.building is not None:
+            self.built += now - self.building
+            self.building = None
+            self.counting = now
+        elif found == "measurement finished" and self.counting is not None:
+            self.counted += now - self.counting
+            self.counting = None
         return True
 
     def timing(self) -> str:
         now = time.monotonic()
         queued = self.waited + (now - self.queued if self.queued is not None else 0)
-        return f"bench: queue {queued:.1f} s, running {now - self.began - queued:.1f} s"
+        build = self.built + (now - self.building if self.building is not None else 0)
+        count = self.counted + (now - self.counting if self.counting is not None else 0)
+        return f"bench: queue {queued:.1f} s, build {build:.1f} s, count {count:.1f} s"
 
 
 def watch_count(command: list[str], root: Path) -> tuple[int, str]:

@@ -11,8 +11,8 @@
   Each worktree builds into a target dir of its own there: Cargo names a path package's
   artifacts the same in every worktree and trusts mtimes, so a shared dir would let one
   worktree link another's code. The gate's target dir is shared, and it builds every checkout
-  from one folder that receives each checkout's files (`run_count`). Runs take turns under a lock in the VM, in the order they
-  arrived.
+  from one folder that receives each checkout's files. Runs take turns under a lock in the
+  VM, in the order they arrived.
 - `count-gate` (`count_gate.py`) judges the champion benchmark's counts from that guest.
 
 Extra arguments go to `cargo bench`: `vl bench -p vellum_bench --bench example_abba`.
@@ -510,24 +510,37 @@ def count_script(
     name: str,
     checkout: str,
     live: list[str],
-    then: list[list[str]] | None = None,
-    source: str = "",
+    stream: bool = False,
     body: str | None = None,
     key: str | None = None,
 ) -> str:
-    """Counts in `name`'s target dir and Gungraun home, as `checkout`'s build, running each
-    command of `then` after `cargo` if it succeeded (or `body` when given). A new target dir
-    copies the gate's warm one; those of worktrees not in `live` go. The gate's home is emptied.
-    With a `key`, the count is stored and reused ([`reusing`]).
-    """
+    """Run Cargo or the gate's build and measurement script under one lock. Only the
+    gate shares a target across checkouts. With a key, store the successful count."""
     target = f"{VM_TARGETS}/{shlex.quote(name)}"
     home = f"{VM_GUNGRAUN}/{shlex.quote(name)}"
     keep = " ".join(shlex.quote(n) for n in sorted({*live, name, GATE_NAME}))
-    owner = shlex.quote(checkout)
+    owner = "streamed" if stream else shlex.quote(checkout)
     profile = shlex.quote(named_profile(cargo) or "bench")
     triple = named_target(cargo)
     target_flag = f" --target {shlex.quote(triple)}" if triple else ""
     stamp = f"{target}/{shlex.quote(count_owner_stamp(cargo))}"
+    source = ""
+    scope = "--workspace"
+    if stream and vm_host.NATIVE and name == GATE_NAME:
+        # Only the pack's checkout has times matched to its artifacts. Decide
+        # under the lock. Cargo does not notice that the benchmark embeds its
+        # old corpus path via CARGO_MANIFEST_DIR, so rebuild that package once.
+        source = f"""restore_pack=false
+clean=(--workspace)
+if [ "$(cat {stamp} 2>/dev/null)" = {shlex.quote(checkout)} ]; then
+  restore_pack=true
+  clean=(-p {BENCH_PACKAGE})
+fi
+"""
+        source += vm_host.bench_source_script(seed="$restore_pack")
+        scope = '"${clean[@]}"'
+    elif stream:
+        source = vm_host.bench_source_script()
     fresh = f"rm -rf -- {home}\n" if name == GATE_NAME else ""
     prepare = f"""shopt -s nullglob
 keep=({keep})
@@ -538,7 +551,7 @@ if [ ! -d {target} ] && [ -d {VM_TARGETS}/{GATE_NAME} ]; then
   cp -a {VM_TARGETS}/{GATE_NAME} {target}
 fi
 if [ "$(cat {stamp} 2>/dev/null)" != {owner} ]; then
-  CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet --workspace --profile {profile}{target_flag} --target-dir {target}
+  CARGO_BUILD_BUILD_DIR={target} cargo clean --quiet {scope} --profile {profile}{target_flag} --target-dir {target}
   mkdir -p {target} && printf '%s\\n' {owner} >{stamp}
 fi
 {fresh}"""
@@ -546,12 +559,7 @@ fi
         # The build directory too, or `build-dir` in `engine/.cargo/config.toml` would put the
         # gate's units in the checkout's shared `target`, under its lock.
         env = f"CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target} GUNGRAUN_HOME={home}"
-        commands = [cargo, *(then or [])]
-        work = " && ".join(
-            f"{progress(f'count: benchmark command {n} of {len(commands)}')} && "
-            f"{env} {shlex.join(c)}"
-            for n, c in enumerate(commands, 1)
-        )
+        work = f"{progress('count: benchmark command')} && {env} {shlex.join(cargo)}"
     else:
         work = (
             f"export CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target}\n"
@@ -563,7 +571,7 @@ fi
     grant = os.environ.get("IGNITE_CORES") if roomy else "1"
     jobs = f"export CARGO_BUILD_JOBS={shlex.quote(grant)}\n" if grant else ""
     script = f"{source}{provision}{jobs}{prepare}{work}\n"
-    return locked(script) if key is None else reusing(script, key)
+    return locked(script, holder=name) if key is None else reusing(script, key)
 
 
 def wsl_ensure(vm: str = VM) -> int:
@@ -656,7 +664,6 @@ def run_count(
     cargo: list[str],
     name: str,
     *,
-    then: list[list[str]] | None = None,
     body: str | None = None,
     capture: bool = True,
     root: Path | None = None,
@@ -665,9 +672,6 @@ def run_count(
     """Counts with `cargo` in the checkout `root`, by default this one. Gate runs stream the
     selected checkout to the guest, including detached base worktrees. With a `key`, prints the stored count
     of that name if there is one ([`reusing`])."""
-    from . import calibration
-    from .deps import CANNOT_RUN
-
     root = paths.REPO if root is None else root
     if root != paths.REPO and not vm_host.NATIVE and name != GATE_NAME:
         log("only a Linux host counts a checkout other than this one")
@@ -681,32 +685,19 @@ def run_count(
     if runner is None:
         log("no gungraun in Cargo.lock")
         return 2, ""
-    # The gate's target dir serves every worktree, and building a mounted one there runs
-    # `cargo clean` when the last count was of another worktree: a rebuild of the whole
-    # workspace on one job, on nearly every count. So the gate's sources are always sent. The
-    # exception is a Linux host whose target this checkout already built, as the cloud pack
-    # leaves it: a count there reuses that build in place.
-    if vm_host.NATIVE:
-        mounted = name != GATE_NAME or native_count_owns_target(cargo, name, root)
-    else:
-        mounted = (
-            name != GATE_NAME
-            and not system.WINDOWS
-            and vm_host.vm_sees(paths.ENGINE, VM)
-        )
-    # Streamed runs sync into a single `$HOME/bench-source` with `rsync --checksum`, which
-    # preserves unchanged mtimes and updates changed ones even across different host worktrees.
-    # A constant owner keeps the Cargo target dir warm instead of running `cargo clean` on
-    # every landing-tree switch.
-    owner = str(root) if mounted else "streamed"
+    # Use one source path even for the first build after restoring a cloud pack.
+    # Otherwise the next checkout has to clean the entire workspace before it can
+    # trust the target. Cargo checks the mirrored inputs and generated dependencies.
+    mounted = name != GATE_NAME and (
+        vm_host.NATIVE or (not system.WINDOWS and vm_host.vm_sees(paths.ENGINE, VM))
+    )
     script = count_script(
         provision_script(toolchain(), runner),
         cargo,
         name,
-        owner,
+        str(root),
         paths.worktree_names(),
-        then=then,
-        source="" if mounted else vm_host.bench_source_script(),
+        stream=not mounted,
         body=body,
         key=key,
     )
