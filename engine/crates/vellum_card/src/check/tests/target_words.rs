@@ -30,6 +30,11 @@ static X_PAID: [Ability; 1] = [Ability::activated(Cost::mana(ManaCost {
 }))
 .targeting(&[X])
 .effect(&TAP)];
+static X_SACRIFICED: [Ability; 1] = [Ability::activated(Cost::of_parts(&[
+    CostPart::sacrifice_x_others(Filter::Any),
+]))
+.targeting(&[X])
+.effect(&TAP)];
 static X_ENTERS: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
     .targeting(&[X])
     .effect(&TAP)];
@@ -127,6 +132,7 @@ fn a_target_for_a_paid_cost_belongs_to_a_spell_with_that_cost() {
 fn x_targets_belong_to_what_announces_x() {
     assert_eq!(checked(&X_SPELL), Ok(()));
     assert_eq!(checked(&X_PAID), Ok(()));
+    assert_eq!(checked(&X_SACRIFICED), Ok(()));
     assert_eq!(checked(&X_ACTIVATED), Err(Malformed::ExactlyX));
     assert_eq!(checked(&X_ENTERS), Ok(()));
     assert_eq!(checked(&X_DIES), Err(Malformed::ExactlyX));

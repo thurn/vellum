@@ -43,6 +43,17 @@ was not found and fixed in the same session. Newest first.
   that only Mastery of the Unseen triggers, its controller gains one life, and
   Dryad Arbor has no such action because it has no mana cost.
   [Fix](https://github.com/thurn/vellum/commit/c6542e2c6a29a188457827a8332729440cc4f34b).
+- An ability that costs mana and "Sacrifice X creatures" offered too small an X
+  to a player who needed one of those creatures for the mana. With Champion of
+  Stray Souls, four Swamps and a Llanowar Elves, X could only be 0, although the
+  Elves can tap for mana and then be sacrificed. `exactly_x_options` in
+  `engine/crates/vellum_rules/src/casting/x_options.rs` kept the X creatures
+  away from the mana, as is right only for creatures that the cost taps. It now
+  does so for tapping alone, and the payment planner still stops a mana ability
+  from sacrificing one of the last X. Guard: "A creature makes mana and is then
+  sacrificed" in the card file of Champion of Stray Souls, and "Chatterfang
+  keeps the Squirrels X counts from Phyrexian Altar" for the planner. No lint
+  covers other costs that keep more permanents from the mana than they must.
 
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a

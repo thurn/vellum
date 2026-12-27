@@ -153,39 +153,20 @@ impl Cost {
     /// The part paid with exactly X objects ([`Measure::ExactlyX`]), or with objects of total
     /// mana value X ([`Measure::TotalManaValueX`]), if it has one.
     #[inline]
-    pub fn exactly_x(&self) -> Option<(CostAction, &'static Chosen)> {
+    pub const fn exactly_x(&self) -> Option<(CostAction, &'static Chosen)> {
         if !self.chooses() {
             return None;
         }
-        self.parts.iter().find_map(|part| match part {
-            CostPart::Chosen(action, chosen)
-                if matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX) =>
+        let parts: &'static [CostPart] = self.parts;
+        let mut i = 0;
+        while i < parts.len() {
+            if let CostPart::Chosen(action, chosen) = &parts[i]
+                && matches!(chosen.measure, Measure::ExactlyX | Measure::TotalManaValueX)
             {
-                Some((*action, chosen))
+                return Some((*action, chosen));
             }
-            CostPart::This(_)
-            | CostPart::Chosen(..)
-            | CostPart::Loyalty(_)
-            | CostPart::LoyaltyX
-            | CostPart::Life(_)
-            | CostPart::LifeFor(_)
-            | CostPart::LifeX
-            | CostPart::GenericFor(_)
-            | CostPart::ManaForOthersInGraveyard(_)
-            | CostPart::OneOf(_)
-            | CostPart::DiscardHand
-            | CostPart::PayCounters(..)
-            | CostPart::PayCountersFor(..)
-            | CostPart::PayCountersX(_)
-            | CostPart::Mill(_)
-            | CostPart::Choose(_)
-            | CostPart::Materials(_)
-            | CostPart::DiscardAtRandom(_)
-            | CostPart::SpendOnlyOnX(_)
-            | CostPart::ItsManaCost
-            | CostPart::GenericMana(_)
-            | CostPart::Granter(_)
-            | CostPart::Behold(_) => None,
-        })
+            i += 1;
+        }
+        None
     }
 }

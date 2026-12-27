@@ -730,7 +730,11 @@ impl Ctx {
             // Harmonize's "up to one untapped creature".
             Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
             Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),
-            Measure::ExactlyX => format!("X {}", noun.plural(kind)),
+            Measure::ExactlyX => format!(
+                "X {}{}",
+                if chosen.other { "other " } else { "" },
+                noun.plural(kind)
+            ),
             Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => return None,
         })
     }

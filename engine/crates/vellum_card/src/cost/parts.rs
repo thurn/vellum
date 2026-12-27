@@ -605,6 +605,20 @@ impl CostPart {
         )
     }
 
+    /// "Sacrifice X other [filter]s": [`CostPart::sacrifice_x`], but never the permanent the cost
+    /// is on.
+    pub const fn sacrifice_x_others(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: true,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Sacrifice N [filter]s", sacrificed together as the cost is paid, as Dread Return's
     /// flashback cost "Sacrifice three creatures". [`CostPart::sacrifice`] is one.
     pub const fn sacrifice_n(filter: Filter, n: u8) -> CostPart {

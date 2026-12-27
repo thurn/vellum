@@ -102,7 +102,8 @@ pub enum Malformed {
     /// [`crate::TargetSpec::different`] where no two targets can be compared by the quality.
     Different,
     /// [`crate::TargetSpec::exactly_x`] on anything but the own target of a spell, of
-    /// an activated ability with {X} in its mana cost or of "When this enters".
+    /// an activated ability whose cost has {X} or a part paid with X objects, or of "When this
+    /// enters".
     ExactlyX,
     /// An [`crate::Ability::x_from_cost`] whose cost does not say what settles X, or a cost that
     /// says it of an ability without it.

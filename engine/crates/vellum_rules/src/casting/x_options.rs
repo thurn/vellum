@@ -466,9 +466,10 @@ fn exactly_x_options<L: Layout>(
     let covers = |x: u64| -> Result<bool, Full> {
         Ok(x <= count
             && can_pay(x)?
-            // A mana ability may sacrifice a permanent too, so X of them are kept back from
-            // the mana, as X to be tapped are.
-            && (!matches!(action, CostAction::Tap | CostAction::Sacrifice)
+            // X permanents to be tapped are kept back from the mana. One to be sacrificed may tap
+            // for mana first, and `can_pay` refuses a mana ability that would sacrifice one of the
+            // last X itself ([`super::activation_payment`]).
+            && (action != CostAction::Tap
                 || mana.is_zero()
                 || parts::tap_beside_mana(
                     s,

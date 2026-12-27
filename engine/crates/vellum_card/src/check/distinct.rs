@@ -51,10 +51,13 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         }
         return Ok(());
     }
-    // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}), and a
-    // permanent's own enters ability has the X of the spell that became it (CR 107.3m).
+    // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}), or in a
+    // part paid with X objects ("Sacrifice X other creatures"), before its targets are chosen (see
+    // CR 601.2b). A permanent's own enters ability has the X of the spell that became it
+    // (CR 107.3m).
     let x = spell
-        || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0)
+        || (matches!(ability.kind(), AbilityKind::Activated)
+            && (ability.cost().mana.x > 0 || ability.cost().exactly_x().is_some()))
         || match ability.trigger() {
             Some(trigger) => {
                 matches!(trigger.event, TriggerEvent::Enters)
@@ -105,8 +108,8 @@ const fn chosen_values(targets: &[TargetSpec]) -> usize {
 }
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
-/// spell's own or one of its modes', those of an activated ability whose mana cost has {X} or those of "When this
-/// enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
+/// spell's own or one of its modes', those of an activated ability whose cost has {X} or a part
+/// paid with X objects, or those of "When this enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
 const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;
     while i < targets.len() {
