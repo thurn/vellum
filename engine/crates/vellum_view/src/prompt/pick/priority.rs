@@ -270,7 +270,8 @@ impl Priority {
                     ..
                 }) if let [ref only @ Way::Offered { index: way, .. }] = ways[..]
                     && !only.is_special_action()
-                    && !self.offered[usize::from(way)].unlocks =>
+                    && !self.offered[usize::from(way)].unlocks
+                    && !self.offered[usize::from(way)].turns_face_up =>
                 {
                     Clicked::Answers(
                         Run::new(Purpose::Priority, [Step::Index(way)]).trading(*slot, *offered),

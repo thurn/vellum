@@ -6152,6 +6152,7 @@ manamorphose/chooses-two-mana-colors-before-drawing
 manamorphose/costs-three-under-trinisphere
 manamorphose/costs-three-under-trinisphere-0
 manamorphose/costs-three-under-trinisphere-ask-2
+manifest-turn-up
 marauding-mako/thoughtseize-targeting-yourself-gives-one-counter-and-cleanup-discards-give-two-in-one-trigger
 marionette-apprentice/a-servo-put-into-a-library-from-the-battlefield-does-not-die-so-nobody-loses-life
 marionette-apprentice/fabricate-accepted-puts-the-counter-on-the-creature-and-creates-no-servo

@@ -547,8 +547,10 @@ fn way_face(
         ButtonId::Option { index } => {
             let candidate = candidates.get(usize::from(index))?;
             match candidate.option {
-                // The affirmative answer offers the front of the card in exile.
-                Candidate::Yes => return printed().or_else(|| faces.face_of(name, 0)),
+                // Show the front for an exiled card or a permanent its controller can turn up.
+                Candidate::Yes | Candidate::TurnFaceUp { .. } => {
+                    return printed().or_else(|| faces.face_of(name, 0));
+                }
                 Candidate::Cast { .. } => return faces.cast_choice_face(object, candidate),
                 // The back face of a card whose faces are both lands.
                 Candidate::PlayLand {

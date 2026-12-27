@@ -613,6 +613,13 @@ pub(super) const COSTS: &[Scenario] = &[
         choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
         Action::Resolve,
     ]),
+    // An automatic payment would reveal the creature on the first click.
+    Scenario::new("manifest-turn-up")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(P0, &[Permanent::new(GRIZZLY_BEARS).manifested()])
+        .battlefield(P0, &[FOREST; 2])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     disguise("disguise-chooser", &[PLAINS; 3]),
     // The face-down cast can't be paid for, and the choice shows it all the same.
     disguise("disguise-chooser-face-up-alone", &[PLAINS; 2]),

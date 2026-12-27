@@ -33,6 +33,7 @@
     "ways-pathway": "card \"Brightclimb Pathway\"",
     "ways-kicker-x": "card \"Thieving Skydiver\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
+    "manifest-turn-up": "card \"Grizzly Bears\"",
     "disguise-chooser": "card \"Unyielding Gatekeeper\"",
     "disguise-chooser-face-up-alone": "card \"Unyielding Gatekeeper\"",
     "evidence-chooser": "card \"Bite Down on Crime\"",
@@ -2274,6 +2275,12 @@
       "board": "gift-promised-resolves",
       "until": "first priority decision for seat 0",
       "where": ["they control 1 Food Token"]
+    },
+    {
+      "name": "manifest-turn-up",
+      "board": "manifest-turn-up",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Grizzly Bears", "press decline", "Grizzly Bears"]
     },
     {
       "name": "disguise-chooser",

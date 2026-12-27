@@ -59,6 +59,8 @@ pub(super) struct Offered {
     /// It unlocks a door of a Room, which a click asks about even where it is the one way to use
     /// the Room: the mana is not spent by a stray click.
     pub(super) unlocks: bool,
+    /// A turn face up must be cancellable before payment reveals the card.
+    pub(super) turns_face_up: bool,
     /// The evidence it collects as its cost.
     evidence: Option<EvidenceView>,
 }
@@ -69,6 +71,7 @@ impl From<&CandidateView> for Offered {
             label: candidate.label.clone(),
             land: matches!(candidate.option, Candidate::PlayLand { .. }),
             unlocks: matches!(candidate.option, Candidate::Unlock { .. }),
+            turns_face_up: matches!(candidate.option, Candidate::TurnFaceUp { .. }),
             evidence: None,
             casting: match &candidate.option {
                 Candidate::Cast { casting_costs, .. } => Some(casting_costs.clone()),
