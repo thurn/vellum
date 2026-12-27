@@ -351,7 +351,13 @@ fn opening_paragraphs(
         lines.push(format!("{} is all colors.", face.name));
     }
     if face.keywords.contains(Keywords::DEVOID) {
-        lines.push("Devoid (This card has no color.)".to_owned());
+        lines.push(
+            if face.wordings.iter().any(|w| w.names_colorlessness()) {
+                format!("{} is colorless.", face.name)
+            } else {
+                "Devoid (This card has no color.)".to_owned()
+            },
+        );
     }
     // Gift is the first line, before an additional cost (Sazacap's Brew).
     lines.extend(ctx.gift_line(face));
@@ -514,6 +520,13 @@ fn append_closing_paragraphs(
     };
     let rest = trailing.minus(SEPARATE_KEYWORD_LINES);
     push_keywords(lines, ctx.words.landwalk(rest));
+    if face.wordings.iter().any(|w| w.names_contraptions()) {
+        lines.push(
+            "If a Rigger you control would assemble a Contraption, it assembles two \
+             Contraptions instead."
+                .to_owned(),
+        );
+    }
     if fuse {
         lines.push("Fuse".to_owned());
     }

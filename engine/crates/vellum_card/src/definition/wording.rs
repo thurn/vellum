@@ -112,6 +112,8 @@ pub struct Wording {
     additional_time: bool,
     that_spell: bool,
     condition_last: bool,
+    says_colorless: bool,
+    assembles_twice: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -148,6 +150,8 @@ impl Wording {
             additional_time: false,
             that_spell: false,
             condition_last: false,
+            says_colorless: false,
+            assembles_twice: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -212,6 +216,44 @@ impl Wording {
     /// ([`Wording::says_condition_last`]).
     pub const fn puts_condition_last(&self) -> bool {
         self.condition_last
+    }
+
+    /// The face's [`crate::Keywords::DEVOID`] is written "[name] is colorless." and not
+    /// "Devoid", as on a card older than the keyword. Either is the same
+    /// characteristic-defining ability
+    /// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)): "Some static abilities
+    /// are characteristic-defining abilities. A characteristic-defining ability conveys
+    /// information about an object's characteristics that would normally be found elsewhere on
+    /// that object". Ghostfire.
+    #[must_use]
+    pub const fn says_it_is_colorless(self) -> Wording {
+        Wording {
+            says_colorless: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "[name] is colorless." ([`Wording::says_it_is_colorless`]).
+    pub const fn names_colorlessness(&self) -> bool {
+        self.says_colorless
+    }
+
+    /// The text ends "If a Rigger you control would assemble a Contraption, it assembles two
+    /// Contraptions instead." Assemble is a keyword action of the Unstable set's silver-bordered
+    /// cards, none of which can be in a game here, so the replacement never has an event to
+    /// replace and no game runs anything for it. Steamflogger Boss.
+    #[must_use]
+    pub const fn says_riggers_assemble_twice(self) -> Wording {
+        Wording {
+            assembles_twice: true,
+            ..self
+        }
+    }
+
+    /// Whether the text ends with the Contraption replacement
+    /// ([`Wording::says_riggers_assemble_twice`]).
+    pub const fn names_contraptions(&self) -> bool {
+        self.assembles_twice
     }
 
     /// This ability refers to its source by the first word of its name.

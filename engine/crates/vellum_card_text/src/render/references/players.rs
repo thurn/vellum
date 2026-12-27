@@ -112,8 +112,9 @@ impl Ctx {
             },
             Players::EachOther(players) => match *players {
                 Players::You => "each other player".to_owned(),
+                // [`Players::EACH_TEAMMATE`]
+                Players::EachPlayer => "each of your teammates".to_owned(),
                 other @ (Players::EachOpponent
-                | Players::EachPlayer
                 | Players::Target(_)
                 | Players::ControllerOf(_)
                 | Players::OwnerOf(_)
