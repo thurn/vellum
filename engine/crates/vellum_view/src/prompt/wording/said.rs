@@ -717,6 +717,9 @@ impl Holes<'_> {
             Purpose::May if self.does == Does::CopyThatSpell => {
                 Said::may(Msg::prompt_may_copy_spell_title())
             }
+            Purpose::May if self.does == Does::AnteTopCard => {
+                Said::may(Msg::prompt_may_ante_title())
+            }
             // Arena answers Vincent Valentine's "you may transform it" with "Transform" and
             // "Decline" (`9NBkUDWlVXc` 34:48.0).
             Purpose::May if self.does == Does::Transform => Said {

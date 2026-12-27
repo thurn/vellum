@@ -755,6 +755,10 @@ prompt-may-return-permanent =
 prompt-may-copy-spell =
     .title = Copy that spell?
 
+# Composed: Arena has no ante. As `prompt-may-shuffle`, for a "may ante the top card".
+prompt-may-ante =
+    .title = Ante the top card of your library?
+
 # Arena: AhTcvQ-lQQQ 2:04.0 ("Shuffle?").
 prompt-may-shuffle =
     .title = Shuffle?

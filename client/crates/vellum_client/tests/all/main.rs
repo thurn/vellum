@@ -5,6 +5,7 @@
 #[path = "../../../../test_data.rs"]
 mod test_data;
 
+mod ante;
 mod app;
 mod audio;
 mod autoplay;

@@ -4,7 +4,8 @@
 //! effect asks, so the question is worded only where the ability has a single "may".
 
 use vellum_card::{
-    Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, StackEffect, TriggerEvent,
+    Ability, Amount, AnteEffect, Arrival, Behavior, Effect, KeywordEffect, Objects, StackEffect,
+    TriggerEvent,
 };
 use vellum_card_text::{render_counters, render_created_tokens};
 use vellum_engine::layout::Queue;
@@ -72,6 +73,9 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
     if returns_permanent(ability) {
         return Some(Does::ReturnPermanent);
     }
+    if offers_ante(ability) {
+        return Some(Does::AnteTopCard);
+    }
     match *only_optional_effect(ability)? {
         Effect::AddCounters {
             objects: Objects::This,
@@ -87,6 +91,25 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
         }
         _ => None,
     }
+}
+
+/// Whether every "may" of `ability` offers to ante the top card of a library, which is the
+/// asked player's own, since only its owner can ante a card (see CR 407.4). A "may" that each
+/// player is asked in turn is among them.
+fn offers_ante(ability: &Ability) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    let antes = |e: &Effect| {
+        matches!(*e, Effect::May { effect, .. } if matches!(
+            *effect,
+            Effect::Keyword(&KeywordEffect::Ante(&AnteEffect::Ante(Objects::LibraryTop {
+                count: &Amount::Fixed(1),
+                ..
+            })))
+        ))
+    };
+    effect.any(&antes) && !effect.any(&|e| matches!(e, Effect::May { .. }) && !antes(e))
 }
 
 /// Whether `ability` has a player choose an object and next has a permanent become a copy of it,
