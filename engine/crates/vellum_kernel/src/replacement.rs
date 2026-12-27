@@ -241,7 +241,9 @@ fn kinds(
                     // combat damage. The step or resolution must be able to pause there.
                     mask = mask | ReplacementKind::Damage;
                 }
+            // The regeneration of its own permanent is found as another effect of a destruction is.
             (Replaced::None, Rewrite::Also)
+            | (Replaced::Destroyed(Objects::This), Rewrite::Regenerate)
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
             | (
@@ -592,7 +594,8 @@ fn kinds(
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
-                | Rewrite::PreventAndTrigger(_),
+                | Rewrite::PreventAndTrigger(_)
+                | Rewrite::PreventAndSourceControllerDraws,
             )
             | (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(_))
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
@@ -816,6 +819,8 @@ fn kinds(
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard

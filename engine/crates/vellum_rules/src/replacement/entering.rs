@@ -425,6 +425,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::CreateInstead(_)
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
+            | Rewrite::PreventAndSourceControllerDraws
+            | Rewrite::Regenerate
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
             | Rewrite::PreventAndExileFromGraveyard

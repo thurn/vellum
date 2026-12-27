@@ -217,6 +217,15 @@ impl PlayerRules {
     /// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
     pub const DAMAGE_AS_INFECT: PlayerRules = PlayerRules(1 << 33);
 
+    /// "All damage is dealt as though its source had wither", of the damage dealt to creatures these
+    /// players control ([CR 120.3d]): "Damage dealt to a creature by a source with wither and/or
+    /// infect causes that source’s controller to put that many -1/-1 counters on that creature." For
+    /// every player it is all damage, since a creature always has a controller and wither changes
+    /// no other damage. The source may be in any zone (see CR 702.80c).
+    ///
+    /// [CR 120.3d]: https://yawgatog.com/resources/magic-rules/#R1203d
+    pub const DAMAGE_AS_WITHER: PlayerRules = PlayerRules(1 << 36);
+
     /// "Play with your hand revealed" ([CR 701.20a]): "To reveal a card, show that card to all
     /// players for a brief time." Every player sees each card in the hand for as long as the rule
     /// lasts, and each card put there later. As Telepathy says of your opponents.

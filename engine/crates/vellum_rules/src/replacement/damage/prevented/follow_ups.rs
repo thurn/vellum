@@ -13,7 +13,7 @@ use crate::state::{Zone, ZoneKey};
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 
-use super::{Cards, On, Prevented};
+use super::{Cards, On, Prevented, Then};
 use crate::bitboard::Bitboard;
 use crate::layout::Queue as _;
 use crate::state::State;
@@ -66,6 +66,35 @@ pub(super) fn exile_from_graveyard<L: Layout>(
         picked.insert((choice.candidates.object(answer)).expect("a card offered to exile"));
     }
     crate::zones::move_all_by(game, player, picked, Zone::Exile, Reason::Effect)
+}
+
+/// Has the controllers of the sources whose damage was prevented draw their cards
+/// ([`Then::Draw`]). When several players draw, each draws all of theirs in turn order
+/// (see CR 121.2c), which matters where they share a library.
+pub(super) fn sources_draw<L: Layout>(
+    game: &mut Game<'_, L>,
+    rows: &[Option<Cards<L>>],
+) -> Result<(), Full> {
+    let draws = |row: &Cards<L>| matches!(row.then, Then::Draw(_));
+    if !rows.iter().flatten().any(draws) {
+        return Ok(());
+    }
+    for player in game.state.players_in_turn_order(game.state.players()) {
+        for row in rows.iter().flatten() {
+            if row.then != Then::Draw(player) {
+                continue;
+            }
+            if let Some(by) = row.by {
+                game.sink.enter_source(|| by);
+            }
+            let done = crate::zones::drawing::draw(game, player, row.amount);
+            if row.by.is_some() {
+                game.sink.leave();
+            }
+            done?;
+        }
+    }
+    Ok(())
 }
 
 /// The spell deals new damage immediately after the prevention (CR 615.5), and is itself the

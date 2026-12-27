@@ -63,6 +63,13 @@ pub(super) fn replacement_capabilities(
     {
         found |= Capability::ReadsSourceStats.bit();
     }
+    // The controller of a source that has left draws, as it last existed (see CR 608.2h).
+    if matches!(
+        replacement.rewrite,
+        Rewrite::PreventAndSourceControllerDraws
+    ) {
+        found |= Capability::RecordsDamageSources.bit();
+    }
     // Making it day as a permanent enters starts day and night, which then change as each
     // turn begins by the spells its previous active player cast (see CR 502.2); the
     // designation is kept among the player marks.

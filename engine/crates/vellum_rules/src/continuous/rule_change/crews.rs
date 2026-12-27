@@ -33,13 +33,15 @@ pub(crate) fn cant_crew<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 /// layer results of now, so a creature that has lost its abilities crews with its power. `purpose`
 /// is what it is tapped for, [`Purpose::Crew`] or [`Purpose::Saddle`]: "crews Vehicles as though its
 /// power were 2 greater" says nothing of a saddle cost ([`CrewPower::PlusToCrew`],
-/// [`CrewPower::ToughnessToCrew`]). One test while no card of the game says it.
+/// [`CrewPower::ToughnessToCrew`]). For any other purpose, a cost that is neither, it is the
+/// creature's power. One test while no card of the game says it.
 ///
 /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
 #[inline]
 pub fn crew_power<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, purpose: Purpose) -> u64 {
     let of_kind = t.rules_of(RuleKind::CrewsWith);
-    let power = if of_kind.is_empty() {
+    let mounts = matches!(purpose, Purpose::Crew | Purpose::Saddle);
+    let power = if of_kind.is_empty() || !mounts {
         s.derived(slot).power.to_i64()
     } else {
         raised_power(s, t, slot, of_kind, purpose)

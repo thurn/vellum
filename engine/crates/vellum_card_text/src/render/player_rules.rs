@@ -92,6 +92,21 @@ impl Ctx {
             };
             clauses.push(format!("{who} can't draw cards"));
         }
+        if changes.contains(PlayerRules::DAMAGE_AS_WITHER) {
+            clauses.push(if players == Players::EachPlayer {
+                "all damage is dealt as though its source had wither".to_owned()
+            } else {
+                let who = self.player(players);
+                let control = if players == Players::You {
+                    "control"
+                } else {
+                    "controls"
+                };
+                format!(
+                    "all damage is dealt to creatures {who} {control} as though its source had wither"
+                )
+            });
+        }
         if changes.contains(PlayerRules::ONE_DRAW_EACH_TURN) {
             clauses.push(self.stated(players, ("can't", "can't"), |_| {
                 "draw more than one card each turn".to_owned()

@@ -213,6 +213,19 @@ fn is_reflexive(ability: &vellum_engine::card::Ability) -> bool {
         .is_some_and(|t| t.event == TriggerEvent::Reflexive)
 }
 
+/// The N of a crew or saddle ability. Another ability may have a cost measured in total power, whose
+/// words say so.
+fn mount_power(ability: &vellum_card::Ability) -> Option<u8> {
+    match ability.cost().measure() {
+        Some(Measure::TotalPower(power))
+            if ability.is_crew() || ability.saddle_value().is_some() =>
+        {
+            Some(power)
+        }
+        _ => None,
+    }
+}
+
 /// [`stack_item`] for a spell known to have been cast for a flashback cost or not, as its
 /// cast said.
 pub(super) fn stack_item_cast<L: Layout>(
@@ -272,10 +285,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     } else {
         Some(vellum_card_text::render_ability_read(ability, &words))
     };
-    let crew = match ability.cost().measure() {
-        Some(Measure::TotalPower(power)) => Some(power),
-        _ => None,
-    };
+    let crew = mount_power(ability);
     // The crew ability on Arena's stack shows just its keyword and cost (UrGalw_f35w 57:11.5),
     // station's only "Station" (`lD1ugQMKlDo 1:04:13.0`, `T3rHEyTB-xw 5:20.7`), and the storm
     // trigger's only "Storm" (`3SEgIYXJgdQ 44:47.5`, `G-0349Izc0U 11:59.0`).

@@ -155,7 +155,9 @@ impl Ctx {
         if ability.is_station() {
             return Some("Station".to_owned());
         }
-        if let Some(Measure::TotalPower(n)) = cost.measure() {
+        if ability.is_crew()
+            && let Some(Measure::TotalPower(n)) = cost.measure()
+        {
             if let Some((_, other)) = cost.crew_alternative() {
                 let payment = self.cost_actions(*other).join(", ");
                 return Some(format!(

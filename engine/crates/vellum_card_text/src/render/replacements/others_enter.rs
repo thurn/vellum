@@ -233,6 +233,12 @@ impl Ctx {
     /// indestructible until end of turn", the body of `ability` being what is done instead.
     pub(super) fn instead_of_destroying(&mut self, objects: Objects, ability: &Ability) -> String {
         let what = self.objects(objects);
+        if ability
+            .replacement()
+            .is_some_and(|r| r.rewrite == Rewrite::Regenerate)
+        {
+            return format!("if {what} would be destroyed, regenerate it");
+        }
         let noun = (what.strip_prefix("enchanted ")).or_else(|| what.strip_prefix("equipped "));
         let noun = noun.unwrap_or("permanent").to_owned();
         let saved = self.attached_said.replace(noun);

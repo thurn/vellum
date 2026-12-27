@@ -6,6 +6,7 @@ mod counted_mana;
 mod counters;
 mod exiles;
 mod prompts;
+mod total_power;
 
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
@@ -502,7 +503,7 @@ impl Ctx {
 
     /// A cost part that acts on objects its payer chooses: "sacrifice another creature",
     /// "exile a blue card from your hand", "tap any number of untapped creatures you
-    /// control with total power 5 or more".
+    /// control with total power 5 or greater".
     #[allow(clippy::too_many_lines, reason = "one arm per action and zone")]
     fn chosen(&mut self, action: CostAction, chosen: Chosen) -> Option<String> {
         if let CostAction::PutCounters(kind, n) = action {
@@ -579,6 +580,9 @@ impl Ctx {
             } else if action == CostAction::Untap {
                 noun.of_yours("tapped");
             }
+        }
+        if let Measure::TotalPower(n) = chosen.measure {
+            return Some(self.total_power(verb, &noun.plural(kind), chosen.other, n));
         }
         let things = (self.one_for_each_kind(chosen, kind))
             .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;

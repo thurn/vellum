@@ -531,6 +531,21 @@ pub(super) fn other_rewrites(
             "one more damage left",
             Rewrite::PreventAllBut(n.saturating_add(1)),
         ),
+        // The damage to the permanent is gone, and nobody draws for it.
+        Rewrite::PreventAndSourceControllerDraws => {
+            out.push((
+                "replacement rewrite",
+                Kind::ReplacementRewrite,
+                "drawing nothing".to_owned(),
+                Replacement::prevents_damage_matching(&vellum_card::DamageMatch {
+                    to: Some(vellum_card::Recipients::Permanents(
+                        vellum_card::Objects::This,
+                    )),
+                    ..vellum_card::DamageMatch::ANY
+                }),
+            ));
+            return;
+        }
         _ => return,
     };
     out.push((

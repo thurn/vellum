@@ -398,8 +398,17 @@ impl ClassifiedTrigger {
             TriggerEvent::AttacksWithOther(filter) => {
                 Self::Attack(AttackTrigger::AttacksWithOther(filter))
             }
+            // A source deals one player one amount at one time, so the damage event to that player
+            // has all of it. Any other number is of all that the source deals.
             TriggerEvent::DealsDamage {
-                at_least: Some(_), ..
+                at_least: Some(_),
+                to:
+                    DealtTo::Anything
+                    | DealtTo::PlayerOrPlaneswalker
+                    | DealtTo::PlayerOrBattle
+                    | DealtTo::Permanent(_)
+                    | DealtTo::SoleTarget(_),
+                ..
             } => Self::DealsTotal,
             TriggerEvent::DealsDamage { dealing, to, .. } => Self::Damage(DamageTrigger::Source {
                 dealing,

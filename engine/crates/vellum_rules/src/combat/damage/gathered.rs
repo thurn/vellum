@@ -20,8 +20,10 @@
 //! ability, a replacement of lethal life loss or one of damage that would reduce a life total below
 //! a number, does this.
 
+use vellum_card::PlayerRules;
 use vellum_kernel::Number as _;
 
+use super::as_counters::{is_dealt_so, players_under};
 use super::excess::Excess;
 use super::life_floor::{self, LifeLoss};
 use super::{Recipient, apply, replaced_stacked};
@@ -284,10 +286,13 @@ impl<L: Layout> Gathered<L> {
         mut before: impl FnMut(&Game<'_, L>, Row<L>) -> T,
         mut dealt: impl FnMut(&mut Game<'_, L>, Row<L>, Option<Seat>, T) -> Result<(), Full>,
     ) -> Result<(), Full> {
-        let infect_players = super::as_counters::infect_players(game)?;
+        // Who is dealt damage as though its source had infect, and whose creatures as though it had
+        // wither, before any of it is dealt.
+        let infect_players = players_under(game, PlayerRules::DAMAGE_AS_INFECT)?;
+        let wither_players = players_under(game, PlayerRules::DAMAGE_AS_WITHER)?;
         let mut losses = self.losses(game, infect_players)?;
         for row in std::mem::take(&mut self.rows) {
-            let (loss, as_infect) = match row.to {
+            let (loss, as_though) = match row.to {
                 Recipient::Player(p) => (
                     losses
                         .iter_mut()
@@ -295,7 +300,10 @@ impl<L: Layout> Gathered<L> {
                         .map(|(_, total)| std::mem::replace(total, LifeLoss::NONE)),
                     Some(infect_players & (1 << p.index()) != 0),
                 ),
-                Recipient::Permanent(_) => (None, None),
+                Recipient::Permanent(_) => {
+                    let withers = is_dealt_so(game.state, wither_players, row.to);
+                    (None, Some(withers))
+                }
             };
             let noted = before(game, row);
             let (amount, to, lifelink) = apply::<L, false>(
@@ -305,7 +313,7 @@ impl<L: Layout> Gathered<L> {
                 row.amount,
                 self.combat,
                 loss,
-                as_infect,
+                as_though,
             )?;
             let row = Row { to, amount, ..row };
             dealt(game, row, lifelink, noted)?;

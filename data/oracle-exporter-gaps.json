@@ -11611,5 +11611,11 @@
     "card": "Knollspine Invocation",
     "scenario": "generated 11: activate ability 0 on the battlefield with a shield counter",
     "gap": "The script discards the card that settles X and never announces X itself, which Forge asks for first, so Forge takes X as 0 and offers only cards with mana value 0."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mossbridge Troll",
+    "scenario": "generated 12: pay ability 1 with a non-artifact creature on the battlefield",
+    "gap": "The exporter names every cost measured in total power \"Crew N\". XMage lists this ability under the words of its cost, so the script finds no ability to activate."
   }
 ]

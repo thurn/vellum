@@ -293,9 +293,10 @@ impl Ability {
                     players.walk(visit);
                     among.walk(visit);
                 }
-                Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent { among: of, .. } => {
-                    of.walk(visit);
-                }
+                Rewrite::EnterAsCopy { of: filter, .. }
+                | Rewrite::ChoosePermanent { among: filter, .. }
+                | Rewrite::EntersTappedUnlessRevealOrControl(filter)
+                | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
                 Rewrite::PutCounterOnControlled { among, kind } => {
                     among.walk(visit);
                     visit(Node::PlacedCounter(*kind));
@@ -314,8 +315,6 @@ impl Ability {
                     visit(Node::PlacedCounter(*counter));
                     if_copied.walk(visit);
                 }
-                Rewrite::EntersTappedUnlessRevealOrControl(filter)
-                | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
                 Rewrite::MayCreateCopiesOf(of)
                 | Rewrite::BecomeCopyOf { of, .. }
                 | Rewrite::EnterAsCopyOf(of) => of.walk(visit),
@@ -394,6 +393,8 @@ impl Ability {
                 | Rewrite::RedirectNext { .. }
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard

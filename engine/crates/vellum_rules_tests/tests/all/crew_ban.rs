@@ -42,7 +42,26 @@ static CUFFS: CardDef = card(
         .abilities(&[Ability::rule_change(&ATTACHED_CANT_CREW)])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS]);
+/// "This creature crews Vehicles as though its power were 2 greater."
+static HELMSMAN: CardDef = card(
+    "Test Helmsman",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::rule_change(&crews_with(
+            Objects::This,
+            CrewPower::PlusToCrew(2),
+        ))])],
+);
+
+static WRETCH: CardDef = card(
+    "Test Wretch",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(-1, 3)],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &VEHICLE, &MOUNT, &ENGINE, &CUFFS, &HELMSMAN, &WRETCH,
+]);
 
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -51,6 +70,8 @@ const DECK: &Decklist = &[
     (2, "Test Mount"),
     (2, "Test Engine"),
     (2, "Test Cuffs"),
+    (2, "Test Helmsman"),
+    (2, "Test Wretch"),
 ];
 
 const fn first_ability(slot: Slot) -> Opt {
@@ -101,4 +122,37 @@ fn a_creature_that_cant_crew_saddles_and_pays_other_costs() {
         let (mut g, payee, _) = game(payee);
         assert!(offers(&mut g, payee));
     }
+}
+
+/// What a creature crews with is for crew costs, so it adds only its power to another cost.
+#[test]
+fn a_cost_that_is_not_crews_counts_a_creatures_own_power() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let vehicle = g.give(me, "Test Vehicle", Zone::Battlefield);
+    let engine = g.give(me, "Test Engine", Zone::Battlefield);
+    let first = g.give(me, "Test Helmsman", Zone::Battlefield);
+    assert!(offers(&mut g, vehicle) && !offers(&mut g, engine));
+    let second = g.give(me, "Test Helmsman", Zone::Battlefield);
+    g.pick(first_ability(engine));
+    while g.current().kind == DecisionKind::ChooseObject {
+        g.choose(Choice(0));
+    }
+    assert!(g.s.object(first).is_tapped() && g.s.object(second).is_tapped());
+}
+
+/// Its power would be taken from the total, so a creature with power below 0 is not offered.
+#[test]
+fn a_creature_with_negative_power_does_not_pay_a_total() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let engine = g.give(me, "Test Engine", Zone::Battlefield);
+    let wretch = g.give(me, "Test Wretch", Zone::Battlefield);
+    let bears = [(); 2].map(|()| g.give(me, "Test Bear", Zone::Battlefield));
+    g.pick(first_ability(engine));
+    if g.current().kind == DecisionKind::ChooseObject {
+        assert!(super::cast::object_index(&g.current(), wretch).is_none());
+        g.pick_object(bears[0]);
+    }
+    assert!(g.s.object(bears[0]).is_tapped());
 }

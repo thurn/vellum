@@ -8,7 +8,9 @@
 //! a permanent can't be regenerated does not stop it, and nothing is tapped or leaves combat.
 //!
 //! An Aura that replaces the destruction with another effect ([`super::destroyed`]) is one more of
-//! those to choose from, so its games come here too.
+//! those to choose from, so its games come here too, and so do those of a permanent whose own
+//! ability regenerates it each time ([`vellum_card::Rewrite::Regenerate`]). That and a regeneration
+//! shield do the same to the permanent, so they are one option, and no shield is used up.
 //!
 //! Implements: CR 702.89
 //!
@@ -21,7 +23,9 @@ use vellum_kernel::Number as _;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use super::destroyed::{self, Instead};
-use super::destruction::{applies, regenerate, remove_shield_counter};
+use super::destruction::{
+    applies, can_be_regenerated, regenerate, regenerate_unshielded, remove_shield_counter,
+};
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
@@ -99,7 +103,9 @@ pub(super) fn destroyed<L: Layout>(
                 }
             };
             saved.insert(slot);
-            if applied == Opt::Done {
+            if applied == Opt::Done && destroyed::regenerates_itself(s, t, slot) {
+                regenerate_unshielded(s, t, sink, permanent)?;
+            } else if applied == Opt::Done {
                 regenerate(s, t, sink, permanent)?;
             } else if applied == Opt::Object(slot) {
                 remove_shield_counter(s, t, sink, permanent)?;
@@ -145,7 +151,8 @@ pub(crate) fn destroyed_for_damage<L: Layout>(
 
 /// The effects that would replace the destruction of `permanent` by `cause`: each Aura with
 /// umbra armor or another such effect on it, one of each group of interchangeable ones, as that Aura; its shield
-/// counters, as the permanent itself; and a regeneration shield, as [`Opt::Done`].
+/// counters, as the permanent itself; and regeneration, by a shield or by the permanent's own
+/// ability, as [`Opt::Done`].
 fn replacements<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -164,8 +171,8 @@ fn replacements<L: Layout>(
         options.push(Opt::Object(slot))?;
     }
     if cause.regeneration == Regeneration::Allowed
-        && s.has_regeneration_shields()
-        && applies(s, t, permanent)
+        && (s.has_regeneration_shields() && applies(s, t, permanent)
+            || destroyed::regenerates_itself(s, t, slot) && can_be_regenerated(s, t, permanent))
     {
         options.push(Opt::Done)?;
     }
@@ -184,7 +191,7 @@ pub(crate) fn saves_from_damage<L: Layout>(
 }
 
 /// The object by which `option` of the permanent in `slot` is remembered: an Aura, or the
-/// permanent itself for its shield counters or its regeneration shield, which a state-based
+/// permanent itself for its shield counters or its regeneration, which a state-based
 /// action never offers together.
 pub(crate) fn named<L: Layout>(option: Opt<L>, slot: L::Slot) -> L::Slot {
     if let Opt::Object(object) = option {

@@ -14,8 +14,8 @@ use sequence::{
 };
 
 use vellum_card::{
-    Ability, AbilityKind, Arrival, Behavior, CounterKind, Effect, Keywords, Objects, Recipients,
-    Types,
+    Ability, AbilityKind, Arrival, Behavior, CounterKind, Effect, Keywords, Objects, PlayerRules,
+    Recipients, Types,
 };
 use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TriggerBatch as _};
@@ -347,7 +347,12 @@ fn resolve_linear<L: Layout>(
             let source = source.expect("checked above");
             let (keywords, lifelink_controller) = damage::source_abilities(s, t, source);
             // The damage of a source with infect or wither puts counters, each copy's apart.
-            if keywords.intersects(Keywords::DAMAGE_AS_COUNTERS) && counters::listened(t) {
+            // So does any source's where the rules have damage dealt as though it had one of them.
+            let as_counters = keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
+                || t.changes_players(PlayerRules::DAMAGE_AS_WITHER);
+            if as_counters
+                && (counters::listened(t) || replaces.replaces(ReplacementKind::Counters))
+            {
                 return Ok(BatchOutcome::PeelOne);
             }
             let deathtouch = keywords.contains(Keywords::DEATHTOUCH);

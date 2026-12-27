@@ -30,8 +30,8 @@ use vellum_kernel::reference::{Permanent, Permanents};
 /// `by_effect`, the destruction is the result of an effect rather than a state-based action,
 /// and a shield counter saves each permanent it is on ([`with_shield_counters`]). With no
 /// shield on any permanent and no card in the game that uses shield counters or has such an
-/// Aura, three ANDs. With umbra armor or another effect of an Aura that replaces a
-/// destruction in the game, [`umbra_armor`] applies all of these, and the Auras that umbra armor
+/// Aura, three ANDs. With umbra armor, another effect of an Aura that replaces a destruction, or
+/// a permanent that regenerates itself in the game, [`umbra_armor`] applies all of these, and the Auras that umbra armor
 /// destroys are among the permanents returned.
 ///
 /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
@@ -148,9 +148,15 @@ fn removes_counter<L: Layout>(
 ///
 /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
 pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) -> bool {
-    if !s.is_shielded(permanent) {
-        return false;
-    }
+    s.is_shielded(permanent) && can_be_regenerated(s, t, permanent)
+}
+
+/// Whether no effect says that `permanent` can't be regenerated.
+pub(super) fn can_be_regenerated<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+) -> bool {
     let bans = t.rules_of(RuleKind::CantBeRegenerated);
     bans.is_empty() || s.effect_rules_on(permanent.into()).common(bans).is_empty()
 }
@@ -191,6 +197,20 @@ pub(super) fn regenerate<L: Layout>(
 ) -> Result<(), Full> {
     let used = s.use_regeneration_shield(permanent);
     debug_assert!(used, "a permanent regenerated with no shield");
+    regenerate_unshielded(s, t, sink, permanent)
+}
+
+/// Regenerates `permanent` in place of destroying it, as an ability of its own says, with no
+/// shield used up (see [CR 701.19b]): "If the effect of a static ability regenerates a permanent,
+/// it replaces destruction with an alternate effect each time that permanent would be destroyed."
+///
+/// [CR 701.19b]: https://yawgatog.com/resources/magic-rules/#R70119b
+pub(super) fn regenerate_unshielded<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
     s.remove_damage(permanent);
     let o = s.object(permanent.slot());
     if o.is_attacking() || o.is_blocking() {

@@ -444,6 +444,16 @@ pub enum Rewrite {
     /// [`Rewrite::PreventAndMill`], the cards are drawn immediately after the damage would have
     /// been dealt (see CR 615.5), and also for damage that can't be prevented (see CR 615.12).
     PreventAndBothDrawHalf,
+    /// Prevents all of the damage ([`Replaced::DamageToThis`]), and the controller of the source that
+    /// would deal it draws that many cards
+    /// ([`Replacement::prevents_damage_and_source_controller_draws`]). As with
+    /// [`Rewrite::PreventAndMill`], the cards are drawn immediately after the damage would have been
+    /// dealt (see CR 615.5). They are as many as the damage "prevented this way", so damage that
+    /// can't be prevented is dealt and draws none.
+    PreventAndSourceControllerDraws,
+    /// Regenerates the permanent instead of its destruction, with no shield made or used up, so it
+    /// does so every time ([`Replacement::regenerates_if_destroyed`]).
+    Regenerate,
     /// The player who would be dealt the damage ([`Replaced::Damage`]) mills that many cards
     /// instead. It prevents nothing, so it applies to damage that can't be prevented too.
     InsteadDamagedPlayerMills,

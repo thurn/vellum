@@ -4,7 +4,8 @@
 //! one that puts a single counter on its own permanent for each
 //! source ([`Rewrite::PreventAndPutCounter`]), one of any permanent, which has players mill that many cards
 //! ([`Rewrite::PreventAndMill`]) or a multiple of it ([`Rewrite::PreventAndMillTimes`]), or one of the permanent that would deal it, which has two
-//! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). An ability of the permanent
+//! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]). The controller of each source of
+//! damage to a permanent may draw that many ([`Rewrite::PreventAndSourceControllerDraws`]). An ability of the permanent
 //! dealt it may instead trigger for that amount ([`Rewrite::PreventAndTrigger`]), or remove up to
 //! that many counters from itself and trigger for the number removed
 //! ([`Rewrite::PreventAndRemoveCounters`]), and a shield may carry out an effect that reads the
@@ -46,7 +47,7 @@ use crate::table::GameTable;
 use crate::zones::counters;
 
 mod follow_ups;
-use follow_ups::{deal_prevented, exile_from_graveyard, exile_top, offer_damage};
+use follow_ups::{deal_prevented, exile_from_graveyard, exile_top, offer_damage, sources_draw};
 
 /// The most permanents and abilities that damage dealt at one time is kept for in `Small`; one
 /// more makes the game continue in `Large`.
@@ -106,6 +107,8 @@ enum Then<L: Layout> {
     ExileFromGraveyard(PlayerSet),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
+    /// This player, who controls the source of the damage, draws that many.
+    Draw(Seat),
     /// This reflexive ability triggers and carries that much, as "When damage is prevented
     /// this way, [effect]" says (see CR 603.12).
     ///
@@ -349,6 +352,23 @@ impl<L: Layout> Prevented<L> {
             return Ok(());
         }
         self.then(by, ability, Then::BothDraw(player), half)
+    }
+
+    /// Adds `amount` damage from `source` that `ability` of the permanent `by` prevented, for the
+    /// source's controller to draw that many cards. Who that is is read now, as the damage is
+    /// prevented, and as the source last existed if it has left (see CR 608.2h). The owner of a card
+    /// in another zone draws, as it has no controller.
+    pub(super) fn source_draws(
+        &mut self,
+        game: &Game<'_, L>,
+        (by, ability): (L::Slot, ObjectAbility),
+        source: ObjectRef<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let s = game.state();
+        let player = crate::combat::damage::source_controller(s, source);
+        let by = (s.object_ref(by), s.controller(by));
+        self.then(by, ability, Then::Draw(player), amount)
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by` prevented, for the reflexive
@@ -601,7 +621,11 @@ impl<L: Layout> Prevented<L> {
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
-                    Then::Trigger(..) | Then::CarryOut(_) | Then::Offer(..) | Then::Deal(..) => 0,
+                    Then::Trigger(..)
+                    | Then::CarryOut(_)
+                    | Then::Offer(..)
+                    | Then::Deal(..)
+                    | Then::Draw(_) => 0,
                 };
                 for _ in 0..times {
                     if let Some(by) = cards.by {
@@ -616,6 +640,7 @@ impl<L: Layout> Prevented<L> {
                             exile_from_graveyard(game, cards.by, player, cards.amount)
                         }
                         Then::BothDraw(_)
+                        | Then::Draw(_)
                         | Then::Trigger(..)
                         | Then::CarryOut(_)
                         | Then::Offer(..)
@@ -628,7 +653,8 @@ impl<L: Layout> Prevented<L> {
                 }
             }
         }
-        Ok(())
+        // In turn order across every ability.
+        sources_draw(game, self.cards.as_slice())
     }
 }
 

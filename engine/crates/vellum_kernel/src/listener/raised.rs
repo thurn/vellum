@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the events that delayed triggers and changes of control wait for.
 
-use vellum_card::{Trigger, TriggerEvent};
+use vellum_card::{DealtTo, Trigger, TriggerEvent};
 
 use crate::event::EventKind;
 
@@ -44,6 +44,11 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         event,
         TriggerEvent::DealsDamage {
             at_least: Some(_),
+            to: DealtTo::Anything
+                | DealtTo::PlayerOrPlaneswalker
+                | DealtTo::PlayerOrBattle
+                | DealtTo::Permanent(_)
+                | DealtTo::SoleTarget(_),
             ..
         }
     ) {

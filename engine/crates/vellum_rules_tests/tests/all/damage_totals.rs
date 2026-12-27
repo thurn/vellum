@@ -1,6 +1,7 @@
 //! "Whenever ~ deals 4 or more damage" counts all the damage its source deals at one time, "a
 //! creature with the greatest power among creatures that player controls dies" reads the
-//! creatures as they last existed on the battlefield (CR 603.10a), and "all damage that would be
+//! creatures as they last existed on the battlefield (CR 603.10a), "deals 6 or more damage to an
+//! opponent" counts what one source deals that player at one time, and "all damage that would be
 //! dealt to you is dealt to enchanted creature instead" (CR 614.9) moves combat damage.
 
 use vellum_card::effect::build::{gain_life, if_then, permanents, sequence, you};
@@ -16,6 +17,7 @@ use crate::facade::card::{
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Recipient;
 use crate::facade::state::Zone;
 use crate::facade::{
     CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Replay, Step, TurnStep, next,
@@ -228,6 +230,75 @@ static PATROL: CardDef =
             ],
         )],
     );
+/// "Whenever this creature deals 6 or more damage to an opponent, you gain 5 life."
+static CALAMITY: Ability = Ability::triggered(
+    &const { Trigger::deals_at_least_to_player(Subject::This, 6).whose(Players::EachOpponent) },
+)
+.effect(&gain_life(you(), 5));
+static GREATER: CardDef = vellum_card::definition::card(
+    "Test Greater Calamity",
+    &[creature("Test Greater Calamity", 6, 6, &[CALAMITY])],
+);
+static LESSER: CardDef = vellum_card::definition::card(
+    "Test Lesser Calamity",
+    &[creature("Test Lesser Calamity", 5, 5, &[CALAMITY])],
+);
+static TWICE: CardDef = vellum_card::definition::card(
+    "Test Double Calamity",
+    &[Face {
+        keywords: Keywords::DOUBLE_STRIKE,
+        ..creature("Test Double Calamity", 3, 3, &[CALAMITY])
+    }],
+);
+static TRAMPLING: CardDef = vellum_card::definition::card(
+    "Test Trampling Calamity",
+    &[Face {
+        keywords: Keywords::TRAMPLE,
+        ..creature("Test Trampling Calamity", 9, 9, &[CALAMITY])
+    }],
+);
+/// Absorbs 4 of the trampling creature's 9 damage.
+static CLIFF: CardDef =
+    vellum_card::definition::card("Test Cliff", &[creature("Test Cliff", 0, 4, &[])]);
+/// "Whenever this creature deals 4 or more damage to a player, you gain 5 life", "{0}: This creature
+/// deals 3 damage to each player" and "{0}: This creature deals 4 damage to each player".
+static SPLASHER: CardDef = vellum_card::definition::card(
+    "Test Splasher",
+    &[creature(
+        "Test Splasher",
+        1,
+        1,
+        &[
+            Ability::triggered(&const { Trigger::deals_at_least_to_player(Subject::This, 4) })
+                .effect(&gain_life(you(), 5)),
+            splash(3),
+            splash(4),
+        ],
+    )],
+);
+
+/// "{0}: This creature deals `amount` damage to each player."
+const fn splash(amount: u8) -> Ability {
+    let cost = vellum_card::Cost::mana(vellum_card::prelude::mana("{0}"));
+    Ability::activated(cost).effect(if amount == 3 {
+        &Effect::DealDamage {
+            to: Recipients::Players(Players::EachPlayer),
+            amount: Amount::Fixed(3),
+        }
+    } else {
+        &Effect::DealDamage {
+            to: Recipients::Players(Players::EachPlayer),
+            amount: Amount::Fixed(4),
+        }
+    })
+}
+/// "If a source would deal damage to a permanent or player, it deals double that damage instead."
+static FURNACE: CardDef = vellum_card::definition::card(
+    "Test Furnace",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::multiplies_damage(2))])],
+);
 static BEAR: CardDef =
     vellum_card::definition::card("Test Bear", &[creature("Test Bear", 2, 2, &[])]);
 static WALL: CardDef =
@@ -235,7 +306,8 @@ static WALL: CardDef =
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BRUISER, &SCRAPPER, &HUNTER, &WRATH, &GUARD, &BEAR, &WALL, &TRICK, &CHASM, &TURTLE,
-    &TRAMPLER, &SWEEP, &SCORCH, &PATROL,
+    &TRAMPLER, &SWEEP, &SCORCH, &PATROL, &GREATER, &LESSER, &TWICE, &TRAMPLING, &CLIFF, &SPLASHER,
+    &FURNACE,
 ]);
 
 const DECK: &Decklist = &[
@@ -254,6 +326,13 @@ const DECK: &Decklist = &[
     (1, SWEEP.name),
     (1, SCORCH.name),
     (1, PATROL.name),
+    (1, GREATER.name),
+    (1, LESSER.name),
+    (1, TWICE.name),
+    (1, TRAMPLING.name),
+    (1, CLIFF.name),
+    (1, SPLASHER.name),
+    (1, FURNACE.name),
 ];
 
 fn game() -> Game {
@@ -540,5 +619,78 @@ fn a_player_whose_damage_is_redirected_is_not_dealt_damage_this_way() {
         let (mine, theirs) = if redirects { (20, 20) } else { (25, 18) };
         assert_eq!(g.s.player(g.me).life(), mine);
         assert_eq!(g.s.player(g.them).life(), theirs);
+    }
+}
+
+/// "6 or more damage to an opponent" counts what one combat damage step deals to the player: not 5,
+/// not 3 in each of two steps, not what a blocker takes, and not what is prevented or dealt to a
+/// creature instead. A doubling of the damage counts.
+#[test]
+fn damage_to_an_opponent_is_compared_with_the_number_each_time() {
+    for (attacker, mine, theirs, life) in [
+        (GREATER.name, None, None, 25),
+        (LESSER.name, None, None, 20),
+        (LESSER.name, Some(FURNACE.name), None, 25),
+        (TWICE.name, None, None, 20),
+        (TWICE.name, Some(FURNACE.name), None, 30),
+        (TRAMPLING.name, None, Some(CLIFF.name), 20),
+        (GREATER.name, None, Some(CHASM.name), 20),
+        (GREATER.name, None, Some(GUARD.name), 20),
+    ] {
+        let mut g = game();
+        on_battlefield(&mut g, true, attacker);
+        for (name, mine) in [(mine, true), (theirs, false)] {
+            if let Some(name) = name {
+                on_battlefield(&mut g, mine, name);
+            }
+        }
+        combat(&mut g, usize::from(theirs == Some(CLIFF.name)));
+        assert_eq!(
+            g.s.player(g.me).life(),
+            life,
+            "{attacker}, {mine:?} and {theirs:?}"
+        );
+    }
+}
+
+/// Noncombat damage counts too, and only damage to an opponent.
+#[test]
+fn noncombat_damage_to_an_opponent_counts_and_no_other_does() {
+    let mut g = game();
+    let source = on_battlefield(&mut g, true, GREATER.name);
+    let turtle = on_battlefield(&mut g, false, TRAMPLER.name);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let from = g.s.object_ref(source);
+    for (to, amount, triggers) in [
+        (Recipient::Player(g.them), 5, 0),
+        (Recipient::Player(g.me), 6, 0),
+        (Recipient::Permanent(g.s.object_ref(turtle)), 6, 0),
+        (Recipient::Player(g.them), 6, 1),
+    ] {
+        let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+        crate::facade::combat::damage::deal(&mut game, from, to, amount, false).unwrap();
+        assert_eq!(g.s.triggers().len(), triggers, "{amount} to {to:?}");
+    }
+    let info = g.s.triggers()[0].info;
+    assert_eq!((info.player(), info.amount), (g.them, 6));
+}
+
+/// Each player dealt damage at one time is compared alone, and each who is dealt enough triggers it.
+#[test]
+fn each_player_dealt_enough_damage_triggers_once() {
+    for (ability, life) in [(1, 20 - 3), (2, 20 - 4 + 5 + 5)] {
+        let mut g = game();
+        let splasher = on_battlefield(&mut g, true, SPLASHER.name);
+        g.pick(Opt::Activate {
+            slot: splasher,
+            ability: crate::facade::card::ObjectAbility::own(ability),
+        });
+        for _ in 0..12 {
+            if g.s.stack().is_empty() && g.s.triggers().is_empty() {
+                break;
+            }
+            g.choose(Choice(0));
+        }
+        assert_eq!(g.s.player(g.me).life(), life);
     }
 }

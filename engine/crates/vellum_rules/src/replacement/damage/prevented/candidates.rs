@@ -33,7 +33,8 @@ pub(super) fn of<'a, L: Layout>(
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndRemoveUpTo(_)
-                | Rewrite::PreventAndTrigger(_)),
+                | Rewrite::PreventAndTrigger(_)
+                | Rewrite::PreventAndSourceControllerDraws),
         } if slot == to.slot
             && a.kind() == AbilityKind::Replacement
             && (replaces == Replaced::DamageToThis || (!combat && preventable)) =>
@@ -94,6 +95,9 @@ pub(in super::super) fn candidates<L: Layout>(
             }
         } else if let (Rewrite::PreventAndTrigger(then), true) = (rewrite, prevents) {
             Change::PreventForTrigger { then }
+        } else if let (Rewrite::PreventAndSourceControllerDraws, true) = (rewrite, prevents) {
+            // As many as the damage prevented this way, which is none of what can't be prevented.
+            Change::PreventForSourceDraw
         } else {
             continue;
         };

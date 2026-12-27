@@ -77,7 +77,7 @@ pub(super) fn source_side<L: Layout>(
         dealing,
         to: toward,
     } = kind;
-    if !counts(dealing, combat) {
+    if !counts(dealing, combat) || !is_enough(s, event, dealt) {
         return None;
     }
     let whose = |player: Seat| is_for(whose, player, you);
@@ -128,6 +128,28 @@ pub(super) fn source_side<L: Layout>(
         )
         | (Toward::Player, Recipient::Permanent(_)) => None,
     }
+}
+
+/// Whether the damage `dealt` to one player is as much as `event` asks, "deals 6 or more damage to an
+/// opponent" ([`Trigger::deals_at_least_to_player`]). One source deals a player one amount at one
+/// time (see CR 510.2), so its damage event has all of it. The combat damage of a stack of tokens is
+/// one event for all of them, and each token is a source of its own share.
+#[inline]
+fn is_enough<L: Layout>(s: &State<L>, event: TriggerEvent, dealt: Dealt<L>) -> bool {
+    use vellum_kernel::UnsignedNumber as _;
+    let TriggerEvent::DealsDamage {
+        at_least: Some(least),
+        ..
+    } = event
+    else {
+        return true;
+    };
+    let tokens = if dealt.combat {
+        crate::combat::damage::tokens_of(s, dealt.source)
+    } else {
+        1
+    };
+    dealt.amount.to_u64() / tokens >= u64::from(least)
 }
 
 /// `info` with the player that `source` attacks in place of the player it dealt combat damage to, for

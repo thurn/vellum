@@ -204,6 +204,8 @@ impl Scope<'_> {
                 | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::PreventAndSourceControllerDraws
+                | Rewrite::Regenerate
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
                 | Rewrite::PreventAndExileFromGraveyard

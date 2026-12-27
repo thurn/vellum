@@ -194,8 +194,9 @@ pub enum TriggerEvent {
     /// With `at_least`, "deals N or more damage" (Spinneret and Spiderling's "deals 4 or more
     /// damage"): it counts all the damage the source deals at one time, to every recipient
     /// ([CR 510.2]): "all combat damage that's been assigned is dealt simultaneously." So it
-    /// triggers once for a combat damage step or an instruction, with the total. Its `to` is
-    /// [`DealtTo::Anything`], and `check` refuses any other.
+    /// triggers once for a combat damage step or an instruction, with the total. With
+    /// [`DealtTo::Player`] it counts what the source deals to one player at one time, and triggers
+    /// once for each player dealt enough ([`Trigger::deals_at_least_to_player`]).
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     ///
