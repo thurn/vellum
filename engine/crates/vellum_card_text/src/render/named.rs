@@ -193,6 +193,13 @@ impl Ctx {
         format!("{OPEN}{object}{said}{CLOSE}")
     }
 
+    /// [`Ctx::carried_subject`], marked as the object the delayed ability carries, so that a
+    /// later "its" can be said of "that creature".
+    pub(super) fn marked_carried_subject(&mut self, filter: crate::Filter) -> String {
+        let said = self.carried_subject(filter);
+        self.naming(Objects::Carried, said)
+    }
+
     /// `text`, a whole paragraph, without its marks and with the recorded words for objects.
     pub(super) fn reworded(&self, text: String) -> String {
         let named = self.named_objects.take();

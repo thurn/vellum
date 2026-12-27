@@ -186,10 +186,7 @@ impl Ctx {
                     self.event_verb(trigger)
                 );
             }
-            Subject::Carried(filter) => {
-                let said = self.carried_subject(filter);
-                ("when", self.naming(crate::Objects::Carried, said))
-            }
+            Subject::Carried(filter) => ("when", self.marked_carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
             // A spell deals damage too (CR 120.1), so a damage source is no permanent.
             Subject::A(crate::Filter::Whose(&Players::You))
