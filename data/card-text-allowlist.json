@@ -12100,5 +12100,64 @@
     "extra": [
       "player"
     ]
+  },
+  "Eldrazi Monument": {
+    "reason": "wording",
+    "note": "\"If you don't\" after a mandatory sacrifice holds exactly when you can't sacrifice a creature.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Explorer's Scope": {
+    "reason": "wording",
+    "note": "The renderer words the look at one card as a dig: you may put a land card from among them onto the battlefield tapped, else it stays on top. That is the same look and the same optional put.",
+    "missing": [],
+    "extra": [
+      "among",
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Turntimber Basilisk": {
+    "reason": "wording",
+    "note": "The requirement lasts until end of turn, as the card says; the renderer says \"this combat\" of any trigger's block requirement.",
+    "missing": [
+      "turn"
+    ],
+    "extra": [
+      "combat"
+    ]
+  },
+  "Grappling Hook": {
+    "reason": "wording",
+    "note": "The requirement lasts until end of turn, as the card says; the renderer says \"this combat\" of any trigger's block requirement.",
+    "missing": [
+      "turn"
+    ],
+    "extra": [
+      "combat"
+    ]
+  },
+  "Khalni Gem": {
+    "reason": "wording",
+    "note": "Effect::Choose picks at most one non-hidden permanent per prompt, so returning two lands is written as two choose-and-return steps.",
+    "missing": [
+      "2"
+    ],
+    "extra": []
+  },
+  "World Queller": {
+    "reason": "wording",
+    "note": "Choosing a card type is mandatory once you accept the may, so the following sacrifice happens if and only if you chose a type.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "chosen"
+    ]
   }
 }
