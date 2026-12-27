@@ -181,6 +181,20 @@ impl Ctx {
             Tally::PlaneswalkerLoyaltyActivations => {
                 format!("the number of loyalty abilities of planeswalkers {who} activated {when}")
             }
+            Tally::SearchedLibrary => format!(
+                "the number of times {who} searched {} library {when}",
+                self.possessive(players)
+            ),
+            Tally::NoncreatureDestroyedByOpponent => format!(
+                "the number of noncreature permanents under {} control that were destroyed {when} by a spell or ability an opponent controlled",
+                self.possessive(players)
+            ),
+            Tally::CreatureSpellCounteredByOpponent => format!(
+                "the number of creature spells {who} cast {when} that were countered by a spell or ability an opponent controlled"
+            ),
+            Tally::DistinctCreaturesDealtDamageTo => {
+                format!("the number of creatures that dealt damage to {who} {when}")
+            }
             Tally::CreaturesEntered => self.entered_amount("creatures", players, when),
             Tally::ArtifactsEntered => self.entered_amount("artifacts", players, when),
             Tally::LandsEntered => self.entered_amount("lands", players, when),

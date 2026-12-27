@@ -564,6 +564,10 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "opponent is equal to 0 .",
         ),
         (
+            "you may pay {0} rather than pay ~'s mana cost .",
+            "you may cast ~ without paying its mana cost .",
+        ),
+        (
             "if you have more life than an opponent , ~ gains flying .",
             "if your life total is greater than the least your life total among each "
             "opponent , ~ gains flying .",

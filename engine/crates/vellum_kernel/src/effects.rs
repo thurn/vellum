@@ -189,9 +189,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
     DamageSource(Seat, ObjectRef<L>),
-    /// Changes nothing: notes that the object has dealt the player this much damage this turn
-    /// ([`State::note_damage_to_player`]).
-    DamageToPlayer(Seat, ObjectRef<L>, L::Count),
+    /// Changes nothing: notes that the object has dealt the player this much damage this turn, and
+    /// how many of its tokens did as creatures ([`State::note_damage_to_player`]).
+    DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
     /// Changes nothing: notes that the object has dealt this much damage this turn, to all
     /// recipients ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
@@ -356,9 +356,9 @@ pub enum Payload<L: Layout = Small> {
     /// Changes a rule of the game for what it affects, by an amount that was read as the effect
     /// began ([`Continuous::RuleBy`]).
     RuleBy(RuleId, u32),
-    /// The object has dealt the affected player this much damage this turn
-    /// ([`Continuous::DamageToPlayer`]). It may have left since.
-    DamageToPlayer(ObjectRef<L>, L::Count),
+    /// The object has dealt the affected player this much damage this turn, and how many of its
+    /// tokens did as creatures ([`Continuous::DamageToPlayer`]). It may have left since.
+    DamageToPlayer(ObjectRef<L>, L::Count, L::Count),
     /// The object has dealt this much damage this turn to all recipients
     /// ([`Continuous::DamageBy`]). It may have left since.
     DamageBy(ObjectRef<L>, L::Count),

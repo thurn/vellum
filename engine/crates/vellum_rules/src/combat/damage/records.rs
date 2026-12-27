@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 702.54a
 
+use super::{tokens_dealing, tokens_of};
 use crate::departed::departed_matches;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -36,6 +37,7 @@ pub(super) fn note_dealt_damage<L: Layout>(
     combat: bool,
 ) -> Result<(), Full> {
     let (s, t) = (&mut *game.state, game.table);
+    let creature = t.can(Capability::CountsCreatureDealers) && is_creature(s, source);
     if combat && t.can(Capability::CombatDamageDealt) {
         if s.is_current(source) && s.object(source.slot).on_battlefield() {
             s.note_damager_kinds(t, player, source.slot)?;
@@ -52,26 +54,59 @@ pub(super) fn note_dealt_damage<L: Layout>(
     s.count_by(t, Count::DamageTaken, player, amount)?;
     s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
     if t.can(Capability::DamageToPlayersBySource) {
-        note_dealer(game.state, source, player, amount)?;
+        note_dealer(game, source, player, amount, creature)?;
     }
     Ok(())
 }
 
+/// Whether `source`, which deals damage, is a creature, or was one as it last existed on the
+/// battlefield (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it from a
+/// public zone to a hidden zone, the effect uses the object's last known information." "A
+/// creature" is a permanent (see CR 109.2), so a creature card in another zone is none, and
+/// neither is a creature spell.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn is_creature<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> bool {
+    if s.is_current(source) && !s.object(source.slot).is_phased_out() {
+        return s.object(source.slot).on_battlefield()
+            && s.derived(source.slot).types.contains(Types::CREATURE);
+    }
+    (s.last_known(source)).is_some_and(|row| row.derived.types.contains(Types::CREATURE))
+}
+
 /// Adds `amount` to the damage `source` has dealt `player` this turn
-/// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]).
+/// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]), and counts the source among the
+/// creatures that dealt them damage the first time it does so as a `creature`
+/// ([`vellum_card::Tally::DistinctCreaturesDealtDamageTo`]). Each token of a stack is a creature
+/// of its own.
 #[cold]
 #[inline(never)]
 fn note_dealer<L: Layout>(
-    s: &mut State<L>,
+    game: &mut Game<'_, L>,
     source: ObjectRef<L>,
     player: Seat,
     amount: L::Count,
+    creature: bool,
 ) -> Result<(), Full> {
+    let s = &mut *game.state;
     let each = each_source_dealt(s, source, amount)?;
-    if each.is_zero() {
+    // Of a stack that dealt less damage than it has tokens, some tokens dealt some.
+    if each.is_zero() && !creature {
         return Ok(());
     }
-    s.note_damage_to_player(source, player, each)
+    let creatures = if creature {
+        let dealers = tokens_dealing::<L>(tokens_of(s, source), amount);
+        L::Count::try_from_u64(dealers).ok_or(Full::here())?
+    } else {
+        L::Count::ZERO
+    };
+    let new = s.note_damage_to_player(source, player, each, creatures)?;
+    if !new.is_zero() {
+        s.count_by(game.table, Count::CreaturesDealingDamage, player, new)?;
+    }
+    Ok(())
 }
 
 /// Adds `amount` to the damage `source` has dealt this turn, to a player or a permanent

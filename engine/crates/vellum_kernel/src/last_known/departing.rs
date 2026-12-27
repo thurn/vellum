@@ -28,6 +28,7 @@ const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ShieldsReadSource,
     Capability::RecordsDamageSources,
     Capability::NoncombatDamageByColor,
+    Capability::CountsCreatureDealers,
     Capability::NotesForSource,
     Capability::CopiesToEnter,
 ]);
@@ -99,6 +100,7 @@ impl<L: Layout> State<L> {
                     Capabilities::any_of([
                         Capability::RecordsDamageSources,
                         Capability::NoncombatDamageByColor,
+                        Capability::CountsCreatureDealers,
                     ])
                 },
             ) || (t.can(Capability::PlayerAttachments)
@@ -203,9 +205,9 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
-    /// A waiting ability can still ask whom its source enchanted or who controlled it as it
-    /// dealt damage (see CR 608.2h): "the effect uses the object’s last known information."
-    /// An ability is on the stack while its costs are paid, so a source sacrificed for
+    /// A waiting ability can still ask whom its source enchanted, who controlled it or whether it
+    /// was a creature as it dealt damage (see CR 608.2h): "the effect uses the object’s last known
+    /// information." An ability is on the stack while its costs are paid, so a source sacrificed for
     /// one is remembered too.
     #[cold]
     #[inline(never)]

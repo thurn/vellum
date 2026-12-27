@@ -510,6 +510,10 @@ fn turn_trackers() {
         Count::Surveils,
         Count::AttackersDeclaredThisCombat,
         Count::PlaneswalkerLoyaltyActivations,
+        Count::LibrarySearches,
+        Count::NoncreaturesDestroyedByOpponents,
+        Count::CreatureSpellsCounteredByOpponents,
+        Count::CreaturesDealingDamage,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

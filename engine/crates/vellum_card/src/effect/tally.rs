@@ -266,6 +266,42 @@ pub enum Tally {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedMatching(&'static Filter),
+    /// The times the player searched their own library: Archive Trap's "if an opponent searched
+    /// their library this turn". A search that found nothing counts, and so does one of only a
+    /// portion of the library ([CR 701.23f]): "If searching a zone is replaced with searching a
+    /// portion of that zone, any other instructions that refer to searching the zone still
+    /// apply." A search of another player's library doesn't, and neither does one that an effect
+    /// said the player can't make. Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
+    SearchedLibrary,
+    /// The noncreature permanents the player controlled that a spell or ability an opponent
+    /// controlled destroyed: Cobra Trap's "if a noncreature permanent under your control was
+    /// destroyed this turn by a spell or ability an opponent controlled". Each is judged as it
+    /// was destroyed, wherever a replacement effect then sent it. One that was sacrificed, or that
+    /// regenerated or was otherwise saved, was not destroyed ([CR 701.8b]): "If a permanent is
+    /// put into its owner’s graveyard for any other reason, it hasn’t been “destroyed.”" Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 701.8b]: https://yawgatog.com/resources/magic-rules/#R7018b
+    NoncreatureDestroyedByOpponent,
+    /// The creature spells the player cast that a spell or ability an opponent controlled
+    /// countered: Summoning Trap's "if a creature spell you cast this turn was countered by a
+    /// spell or ability an opponent controlled". A spell that didn't resolve because its targets
+    /// were illegal wasn't countered, and a copy of a spell wasn't cast ([CR 707.10]): "a copy of
+    /// a spell isn't cast". Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CreatureSpellCounteredByOpponent,
+    /// The creatures that dealt the player damage, combat damage or not, each once however often
+    /// it did and whoever controlled it: Inferno Trap's "if you've been dealt damage by two or
+    /// more creatures this turn". Each source is judged as it deals the damage, by last known
+    /// information if it has left ([CR 120.1]): "An object that deals damage is the source of that
+    /// damage." One that left and returned is another creature (see CR 400.7). Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DistinctCreaturesDealtDamageTo,
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -432,6 +468,10 @@ impl Tally {
                             | Tally::PlusOnePlacedOnOwnCreatures
                             | Tally::CountersRemoved(_)
                             | Tally::ZoneMoves(_)
+                            | Tally::SearchedLibrary
+                            | Tally::NoncreatureDestroyedByOpponent
+                            | Tally::CreatureSpellCounteredByOpponent
+                            | Tally::DistinctCreaturesDealtDamageTo
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

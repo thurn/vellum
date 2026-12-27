@@ -2,17 +2,19 @@
 //!
 //! Implements: CR 701.8, CR 702.12b
 
-use vellum_card::{Keywords, Objects, Regeneration};
+use vellum_card::{Keywords, Objects, Regeneration, Span, Types};
+use vellum_kernel::Number as _;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Reason};
-use crate::state::{State, Zone};
+use crate::state::{Count, State, Zone};
 use crate::table::Capability;
 
 /// Destroys a permanent ([CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)):
@@ -42,12 +44,35 @@ pub fn destroy_all<L: Layout>(
     permanents: Permanents<L>,
     regeneration: Regeneration,
 ) -> Result<(), Full> {
+    destroy_all_by(game, permanents, regeneration, None)
+}
+
+/// [`destroy_all`] by the spell or ability that the player `by` controls. The noncreature
+/// permanents it destroys are counted for their controllers, in a game with a card that asks
+/// ([`vellum_card::Tally::NoncreatureDestroyedByOpponent`]). Those are the ones still destroyed
+/// after the replacement effects, wherever another effect then puts them. An Aura that umbra armor
+/// destroys in place of one of `permanents` is not among them: the umbra armor destroyed it. A
+/// game with no such card pays one load of the table.
+#[inline]
+fn destroy_all_by<L: Layout>(
+    game: &mut Game<'_, L>,
+    permanents: Permanents<L>,
+    regeneration: Regeneration,
+    by: Option<Seat>,
+) -> Result<(), Full> {
     let permanents = permanents.slots();
+    let count = Count::NoncreaturesDestroyedByOpponents;
+    let by = by.filter(|_| game.table.tally_place(count, Span::ThisTurn).is_some());
+    // Read before a replacement effect can change what a permanent is.
+    let noncreatures = by.map(|by| (by, noncreatures(game.state(), permanents)));
     let permanents = game
         .state()
         .permanents_in(permanents & !indestructible(game.state(), permanents));
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let permanents = replacement::destruction(s, t, sink, permanents, regeneration, true)?;
+    if let Some((by, noncreatures)) = noncreatures {
+        note_destroyed(game, permanents & noncreatures, by)?;
+    }
     let (to, reason) = (Zone::Graveyard, Reason::Destroy);
     let entry = Entry::default();
     event::move_batch(
@@ -63,6 +88,37 @@ pub fn destroy_all<L: Layout>(
 #[inline]
 fn indestructible<L: Layout>(s: &State<L>, permanents: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
     permanents.filter(|slot| s.derived(slot).keywords.contains(Keywords::INDESTRUCTIBLE))
+}
+
+/// Those of `permanents` that aren't creatures: an artifact creature is one.
+#[cold]
+#[inline(never)]
+fn noncreatures<L: Layout>(s: &State<L>, permanents: Bitboard<L::Slot>) -> Bitboard<L::Slot> {
+    permanents.filter(|slot| !s.derived(slot).types.contains(Types::CREATURE))
+}
+
+/// Counts each of `destroyed`, noncreature permanents about to leave the battlefield, for its
+/// controller if `by`, who controls the spell or ability that destroys it, is their opponent. Each
+/// token of a stack is a permanent of its own.
+#[cold]
+#[inline(never)]
+fn note_destroyed<L: Layout>(
+    game: &mut Game<'_, L>,
+    destroyed: Bitboard<L::Slot>,
+    by: Seat,
+) -> Result<(), Full> {
+    let s = &mut *game.state;
+    for player in s.opponents_of(by).in_seat_order() {
+        let theirs = destroyed.filter(|slot| s.controller(slot) == player);
+        if theirs.is_empty() {
+            continue;
+        }
+        let tokens: u64 = theirs.sum(|slot| s.multiplicity(slot).max(1));
+        let n = L::Count::try_from_u64(tokens).ok_or(Full::here())?;
+        let count = Count::NoncreaturesDestroyedByOpponents;
+        s.count_by(game.table, count, player, n)?;
+    }
+    Ok(())
 }
 
 /// [`Effect::Destroy`](vellum_card::Effect::Destroy): "Destroy [objects]." A regeneration
@@ -97,7 +153,8 @@ pub(crate) fn instruction<L: Layout>(
             }
         }
     }
-    destroy_all(run.game(), permanents, regeneration)?;
+    let you = run.you();
+    destroy_all_by(run.game(), permanents, regeneration, Some(you))?;
     // A permanent that stayed still supplies its current information (see CR 608.2h):
     // "the effect uses the current information of that object if it's in the public
     // zone it was expected to be in". Both Run::remember and the destruction record

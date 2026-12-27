@@ -71,6 +71,16 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if matches!(tally, Tally::DamageTaken | Tally::NoncombatDamageTaken) {
         return Capability::DealtDamageThisTurn.bit();
     }
+    // Which creatures did is noted with the damage each source dealt a player.
+    if tally == Tally::DistinctCreaturesDealtDamageTo {
+        return Capability::DealtDamageThisTurn.bit()
+            | Capability::DamageToPlayersBySource.bit()
+            | Capability::CountsCreatureDealers.bit();
+    }
+    // A copy of a card is a token, so one that was cast remembers it (see CR 707.12).
+    if tally == Tally::CreatureSpellCounteredByOpponent {
+        return Capability::RemembersCast.bit();
+    }
     if matches!(tally, Tally::NoncombatDamage(_)) {
         return Capability::NoncombatDamageByColor.bit();
     }

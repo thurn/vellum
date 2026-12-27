@@ -476,6 +476,7 @@ mod token_arrival;
 mod token_creator;
 mod tokens_roles;
 mod trackers;
+mod trap_tallies;
 mod triggers;
 mod turn_deeds;
 mod turn_history;

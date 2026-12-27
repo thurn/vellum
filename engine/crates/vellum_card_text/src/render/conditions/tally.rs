@@ -419,6 +419,20 @@ impl Ctx {
                 "{many} creatures left the battlefield under {} control {when}",
                 whose(who, you)
             ),
+            Tally::SearchedLibrary => {
+                format!("{who} searched {} library {many} times {when}", their(you))
+            }
+            Tally::NoncreatureDestroyedByOpponent => format!(
+                "{many} noncreature permanents under {} control were destroyed {when} by a spell or ability an opponent controlled",
+                whose(who, you)
+            ),
+            Tally::CreatureSpellCounteredByOpponent => format!(
+                "{many} creature spells {who} cast {when} were countered by a spell or ability an opponent controlled"
+            ),
+            Tally::DistinctCreaturesDealtDamageTo => format!(
+                "{who}{} dealt damage by {many} creatures {when}",
+                has_done(you, span, "was", "been")
+            ),
             Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
                 entered_noun(tally),
@@ -589,6 +603,18 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             };
             format!("{article} {what} entered the battlefield under {whose} control {when}")
         }
+        Tally::SearchedLibrary => format!("{who} searched {} library {when}", their(you)),
+        Tally::NoncreatureDestroyedByOpponent => format!(
+            "a noncreature permanent under {} control was destroyed {when} by a spell or ability an opponent controlled",
+            whose(who, you)
+        ),
+        Tally::CreatureSpellCounteredByOpponent => format!(
+            "a creature spell {who} cast {when} was countered by a spell or ability an opponent controlled"
+        ),
+        Tally::DistinctCreaturesDealtDamageTo => format!(
+            "{who}{} dealt damage by a creature {when}",
+            has_done(you, span, "was", "been")
+        ),
         Tally::EnteredMatching(_) => format!(
             "a permanent entered under {} control {when}",
             whose(who, you)
@@ -716,6 +742,10 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::CreaturesAttacked
         | Tally::ZoneMoves(_)
         | Tally::CountersRemoved(_)
+        | Tally::SearchedLibrary
+        | Tally::NoncreatureDestroyedByOpponent
+        | Tally::CreatureSpellCounteredByOpponent
+        | Tally::DistinctCreaturesDealtDamageTo
         | Tally::SacrificedMatching(_)
         | Tally::SpellsCastMatching(_) => return None,
     })
@@ -731,6 +761,11 @@ const fn entered_noun(tally: Tally) -> &'static str {
     } else {
         "creature"
     }
+}
+
+/// "Your", or "their" of a player just named: "an opponent searched their library".
+const fn their(you: bool) -> &'static str {
+    if you { "your" } else { "their" }
 }
 
 /// "Your", or "[who]'s", before "control".

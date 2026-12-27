@@ -51,28 +51,45 @@ impl<L: Layout> State<L> {
             .any(|e| e.payload == Payload::DamageSource(object))
     }
 
-    /// Adds `amount` to the damage that `source` has dealt `player` this turn. [`Full`] if the
-    /// Effects store has no room for a first entry, or the sum is past what `L` counts.
+    /// Adds `amount` to the damage that `source` has dealt `player` this turn. `creatures`
+    /// of the source's tokens dealt it as creatures: 1 for a creature that is no stack, and 0 for a
+    /// source that is no creature. Returns how many of those had not dealt the player damage as
+    /// creatures before: one that deals damage twice is still one creature. The tokens of a stack
+    /// may deal damage one at a time, so each time counts others of them until all have. [`Full`]
+    /// if the Effects store has no room for a first entry, or a number is past what `L` counts.
     pub fn note_damage_to_player(
         &mut self,
         source: ObjectRef<L>,
         player: Seat,
         amount: L::Count,
-    ) -> Result<(), Full> {
+        creatures: L::Count,
+    ) -> Result<L::Count, Full> {
+        let tokens = if self.is_current(source) {
+            self.multiplicity(source.slot).max(1)
+        } else {
+            1
+        };
+        let tokens = L::Count::try_from_u64(tokens).ok_or(Full::here())?;
         for e in self.effects.entries.as_mut_slice() {
-            if let Payload::DamageToPlayer(dealer, dealt) = &mut e.payload
+            if let Payload::DamageToPlayer(dealer, dealt, noted) = &mut e.payload
                 && *dealer == source
                 && e.affected == Affects::Player(player)
             {
                 *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
-                return Ok(());
+                // Fewer tokens may be left than were noted, if some were split off since.
+                let known = *noted;
+                *noted = (known.checked_add(creatures).ok_or(Full::here())?)
+                    .min(tokens)
+                    .max(known);
+                return Ok(noted.saturating_sub(known));
             }
         }
         self.start_effect(
             self.card(source.slot),
-            Continuous::DamageToPlayer(player, source, amount),
+            Continuous::DamageToPlayer(player, source, amount, creatures),
             Duration::Indefinite,
-        )
+        )?;
+        Ok(creatures)
     }
 
     /// How much damage `source` has dealt `player` this turn
@@ -83,7 +100,7 @@ impl<L: Layout> State<L> {
     pub fn damage_dealt_to(&self, source: ObjectRef<L>, player: Seat) -> L::Count {
         (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
             .find_map(|e| {
-                if let Payload::DamageToPlayer(dealer, dealt) = e.payload
+                if let Payload::DamageToPlayer(dealer, dealt, _) = e.payload
                     && dealer == source
                     && e.affected == Affects::Player(player)
                 {
@@ -163,11 +180,11 @@ impl<L: Layout> Effects<L> {
             let mut entry = self.entries.as_slice()[i];
             if entry.payload == Payload::DamageSource(from) {
                 entry.payload = Payload::DamageSource(to);
-            } else if let Payload::DamageToPlayer(source, dealt) = entry.payload
+            } else if let Payload::DamageToPlayer(source, dealt, creatures) = entry.payload
                 && source == from
             {
                 // What is noted is what each token of the stack dealt.
-                entry.payload = Payload::DamageToPlayer(to, dealt);
+                entry.payload = Payload::DamageToPlayer(to, dealt, creatures);
             } else if let Payload::DamageBy(source, dealt) = entry.payload
                 && source == from
             {

@@ -662,4 +662,9 @@ with_first_capabilities! {
     /// with the permanent that makes it ([`vellum_card::Filter::shares_card_type_with`]), so the
     /// cost calculation asks each such permanent.
     PricesByLinkedExile = 289,
+    /// A card asks how many creatures dealt a player damage this turn (`vellum_card`'s
+    /// `Tally::DistinctCreaturesDealtDamageTo`), so each source of damage to a player is noted with
+    /// whether it was a creature as it dealt the damage
+    /// ([`crate::State::note_damage_to_player`]).
+    CountsCreatureDealers = 290,
 }

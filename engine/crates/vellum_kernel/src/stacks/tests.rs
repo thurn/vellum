@@ -197,8 +197,11 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     // Each token of a stack that dealt damage this turn dealt it.
     assert!(s.note_damage_source(Seat::P0, s.object_ref(slot)).unwrap());
     let dealer = s.object_ref(slot);
-    s.note_damage_to_player(dealer, Seat::P1, 2).unwrap();
-    s.note_damage_to_player(dealer, Seat::P1, 3).unwrap();
+    // The tokens that deal damage as creatures one at a time are others each time, up to all.
+    let mut dealt =
+        |n, creatures| (s.note_damage_to_player(dealer, Seat::P1, n, creatures)).unwrap();
+    assert_eq!([dealt(1, 0), dealt(1, 1), dealt(3, 2)], [0, 1, 2]);
+    assert_eq!([dealt(0, 1_000_000), dealt(0, 1)], [999_997, 0]);
     s.note_damage_by(dealer, 4).unwrap();
     s.note_damage_by(dealer, 5).unwrap();
     s.flags.derived_dirty = false;
@@ -211,6 +214,8 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     for token in [slot, new_slot] {
         assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P1), 5);
         assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P0), 0);
+        let again = s.object_ref(token);
+        assert_eq!(s.note_damage_to_player(again, Seat::P1, 0, 1).unwrap(), 0);
         assert_eq!(s.damage_dealt_by(s.object_ref(token)), 9);
     }
     assert_eq!(s.multiplicity(slot), 999_999);
