@@ -128,17 +128,16 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => for_controller(RuleKind::ManaAbilitiesCostLife),
-            (Governed::GrantEmerge { spells }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
-                    return Err(Unchecked::Filter);
-                }
-                for_players(RuleKind::GrantEmerge)
-            }
-            (Governed::GrantMadness(cards), When::AsUsual) => {
+            (
+                Governed::GrantEmerge { spells: cards }
+                | Governed::GrantMadness(cards)
+                | Governed::GrantRebound(cards),
+                When::AsUsual,
+            ) => {
                 if !of_a_spells_characteristics(cards) {
                     return Err(Unchecked::Filter);
                 }
-                for_players(RuleKind::GrantMadness)
+                for_players(RuleKind::giving_keyword(&rule.what))
             }
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
@@ -784,6 +783,7 @@ impl RuleKind {
                 | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::GrantMadness(_)
+                | Governed::GrantRebound(_)
                 | Governed::Player(_)
                 | Governed::PlayerProtection(_)
                 | Governed::LoyaltyCosts(_)

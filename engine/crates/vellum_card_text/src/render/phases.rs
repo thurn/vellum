@@ -619,11 +619,7 @@ fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<String> {
     if phases.is_empty() {
         return Vec::new();
     }
-    let added = phases
-        .iter()
-        .map(|&phase| format!("an additional {} phase", name(phase)))
-        .collect::<Vec<_>>()
-        .join(" followed by ");
+    let added = followed_by(phases);
     let this = match after {
         TurnPhase::Combat => String::new(),
         TurnPhase::Beginning | TurnPhase::Main | TurnPhase::Ending => format!("{} ", name(after)),
@@ -640,6 +636,24 @@ fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<String> {
         )];
     }
     vec![format!("after this {this}phase, there is {added}")]
+}
+
+/// "After the second main phase this turn, there is an additional combat phase followed by an
+/// additional main phase" ([`Effect::PhasesAfterSecondMain`]).
+pub(super) fn after_second_main(phases: &[TurnPhase]) -> Vec<String> {
+    vec![format!(
+        "after the second main phase this turn, there is {}",
+        followed_by(phases)
+    )]
+}
+
+/// "An additional combat phase followed by an additional main phase".
+fn followed_by(phases: &[TurnPhase]) -> String {
+    phases
+        .iter()
+        .map(|&phase| format!("an additional {} phase", name(phase)))
+        .collect::<Vec<_>>()
+        .join(" followed by ")
 }
 
 fn name(phase: TurnPhase) -> &'static str {

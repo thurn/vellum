@@ -139,6 +139,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::GrantMadness(_)
+        | Governed::GrantRebound(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)
@@ -611,6 +612,7 @@ impl RuleChange {
                 format!("casting {} with emerge", spells(filter))
             }
             (Governed::GrantMadness(cards), _) => format!("casting {} with madness", spells(cards)),
+            (Governed::GrantRebound(cards), _) => format!("casting {} with rebound", spells(cards)),
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
             }

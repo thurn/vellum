@@ -7,14 +7,17 @@
 use vellum_card::Objects;
 use vellum_card::definition::Shape;
 use vellum_kernel::reference::Spell;
+use vellum_kernel::rule_changes::RuleKind;
 
 use crate::card::{AbilityIx, CastingOption, Castings, CostKeyword, FaceIx, Flow};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
-    AbilityRef, Continuous, Duration, MoveReplacement, StackEntry, State, TriggeredAbility, Zone,
+    AbilityRef, Continuous, Duration, MoveReplacement, ObjectRef, StackEntry, State,
+    TriggeredAbility, Zone,
 };
 use crate::table::{Capabilities, Capability, GameTable};
 
@@ -118,7 +121,7 @@ pub(crate) fn finish_inset<L: Layout>(
 /// nothing more (see CR 702.88c). It carries the card the spell became in exile, which it
 /// casts only if that card is still there (see CR 400.7). It is created only if the card was
 /// exiled: another replacement effect may have put it elsewhere. A spell with no rebound of its
-/// own may have been given it ([`gain_rebound`]).
+/// own may have been given it ([`gain_rebound`], [`rebounds_by_rule`]).
 ///
 /// [CR 702.27a]: https://yawgatog.com/resources/magic-rules/#R70227a
 /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
@@ -148,9 +151,10 @@ fn resolved_elsewhere<L: Layout>(
             u8::try_from(index).expect("a face has fewer than 256 abilities"),
         )))
     } else {
-        s.move_replacements(spell)
+        (s.move_replacements(spell)
             .any(|r| r == MoveReplacement::Rebound)
-            .then_some(TriggeredAbility::given_rebound())
+            || rebounds_by_rule(s, t, sink, spell, entry.controller())?)
+        .then_some(TriggeredAbility::given_rebound())
     };
     let rebound = rebound.filter(|_| {
         // A spell taken from the player who cast it was not cast from its controller's hand.
@@ -198,6 +202,24 @@ fn resolved_elsewhere<L: Layout>(
         crate::bitboard::Bitboard::single(spell.slot),
         None,
     )
+}
+
+/// Whether a permanent gives rebound to `spell`, which `controller` controls, now that its
+/// instructions have been followed ([`vellum_card::Governed::GrantRebound`]). What the spell itself
+/// moved counts: "instant and sorcery spells you control have rebound" must be on the battlefield
+/// as the spell finishes resolving, so the static abilities are worked out again first.
+fn rebounds_by_rule<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    spell: ObjectRef<L>,
+    controller: Seat,
+) -> Result<bool, Full> {
+    if t.rules_of(RuleKind::GrantRebound).is_empty() {
+        return Ok(false);
+    }
+    crate::continuous::layers::refresh(s, t, sink)?;
+    Ok(s.is_given_rebound(t, spell.slot, controller))
 }
 
 /// [`StackEffect::GainsRebound`](vellum_card::StackEffect::GainsRebound): gives rebound to each of

@@ -23,13 +23,21 @@ pub(super) fn step_phases(
 }
 
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
-    let &Effect::AdditionalPhases {
-        after,
-        phases,
-        only,
-    } = effect
-    else {
-        unreachable!("an instruction that adds phases");
+    let (phases, only) = match *effect {
+        Effect::AdditionalPhases { phases, only, .. } => (phases, only),
+        Effect::PhasesAfterSecondMain(phases) => (phases, None),
+        _ => unreachable!("an instruction that adds phases"),
+    };
+    let with = |phases, only| {
+        if let Effect::AdditionalPhases { after, .. } = *effect {
+            Effect::AdditionalPhases {
+                after,
+                phases,
+                only,
+            }
+        } else {
+            Effect::PhasesAfterSecondMain(phases)
+        }
     };
     for (index, phase) in phases.iter().enumerate() {
         let mut changed = phases.to_vec();
@@ -37,11 +45,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         add(
             Kind::SequenceStep,
             format!("omit additional {phase:?} phase at {index}"),
-            Effect::AdditionalPhases {
-                after,
-                phases: leak_slice(changed),
-                only,
-            },
+            with(leak_slice(changed), only),
         );
     }
     for (index, pair) in phases.windows(2).enumerate() {
@@ -53,11 +57,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         add(
             Kind::SequenceStep,
             format!("swap additional phases at {index} and {}", index + 1),
-            Effect::AdditionalPhases {
-                after,
-                phases: leak_slice(changed),
-                only,
-            },
+            with(leak_slice(changed), only),
         );
     }
     let Some(rule) = only else {
@@ -66,21 +66,13 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
     add(
         Kind::SequenceStep,
         "omit the restriction on the added phase".to_owned(),
-        Effect::AdditionalPhases {
-            after,
-            phases,
-            only: None,
-        },
+        with(phases, None),
     );
     for (kind, name, rule) in super::super::super::continuous::rules(rule) {
         add(
             kind,
             format!("added phase: {name}"),
-            Effect::AdditionalPhases {
-                after,
-                phases,
-                only: Some(leak(rule)),
-            },
+            with(phases, Some(leak(rule))),
         );
     }
 }

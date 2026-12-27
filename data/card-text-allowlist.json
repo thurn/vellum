@@ -7102,6 +7102,15 @@
       "triggered"
     ]
   },
+  "Not of This World": {
+    "reason": "wording",
+    "note": "The renderer names the two kinds of ability that \"ability\" covers and says the cost before the effect; the same spells and abilities may be targeted.",
+    "missing": [],
+    "extra": [
+      "activated",
+      "triggered"
+    ]
+  },
   "Vance's Blasting Cannons // Spitfire Bastion": {
     "reason": "wording",
     "note": "The renderer asks whether the exiled card \"was\" nonland, which is the same question about the same card.",

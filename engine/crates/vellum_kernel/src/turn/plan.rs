@@ -135,6 +135,27 @@ impl<L: Layout> TurnPlan<L> {
         Ok(())
     }
 
+    /// Inserts `phases` in order from `index`, which is where a phase ends, and gives the number of
+    /// the first step inserted. Checks that all of them fit before changing the plan.
+    fn insert_phases(&mut self, mut index: usize, phases: &[TurnPhase]) -> Result<u32, Full> {
+        let added = phases.iter().try_fold(0usize, |count, phase| {
+            count.checked_add(phase.steps().len()).ok_or(Full::here())
+        })?;
+        if added > L::Queue::<PlannedStep, CAPACITY>::CAPACITY - self.remaining.len() {
+            return Err(Full::here());
+        }
+        self.next_id
+            .checked_add(u32::try_from(added).map_err(|_| Full::here())?)
+            .ok_or(Full::here())?;
+        let first = self.next_id + 1;
+        for phase in phases {
+            let steps = phase.steps();
+            self.insert(index, steps, true)?;
+            index += steps.len();
+        }
+        Ok(first)
+    }
+
     // The low bits of `played` record the step names. This bit records whether the
     // step just taken was already played this turn.
     const REPEATED: u16 = 1 << 15;
@@ -477,36 +498,62 @@ impl<L: Layout> State<L> {
             return Ok(None);
         }
         assert!(self.has_turn_plan());
-        let plan = &mut self.turn_plan;
-        let added = phases.iter().try_fold(0usize, |count, phase| {
-            count.checked_add(phase.steps().len()).ok_or(Full::here())
-        })?;
-        if added > L::Queue::<PlannedStep, CAPACITY>::CAPACITY - plan.remaining.len() {
-            return Err(Full::here());
-        }
-        plan.next_id
-            .checked_add(u32::try_from(added).map_err(|_| Full::here())?)
-            .ok_or(Full::here())?;
-        let first = plan.next_id + 1;
-        let mut index = plan.phase_end(0);
-        for phase in phases {
-            let steps = phase.steps();
-            plan.insert(index, steps, true)?;
-            index += steps.len();
-        }
-        Ok(Some(first))
+        self.turn_plan
+            .insert_phases(self.turn_plan.phase_end(0), phases)
+            .map(Some)
     }
 
-    /// The number of the first step of the phase after the current one, if that is a combat
-    /// phase, which [`State::step_lies_ahead`] follows. A combat an effect has just added after the
-    /// current phase is that one (see [CR 500.8]): "the most recently created phase will occur
-    /// first."
+    /// Adds `phases` in order after the turn's second main phase, and gives the number of the first
+    /// step added. None if none was, because that phase has ended or the turn will have none.
     ///
-    /// [CR 500.8]: https://yawgatog.com/resources/magic-rules/#R5008
-    pub fn next_phase_if_combat(&self) -> Option<u32> {
+    /// The second main phase is the first postcombat one, even when no combat phase comes before it
+    /// ([CR 505.1a]): "Only the first main phase of the turn is a precombat main phase. All other
+    /// main phases are postcombat main phases." It may be the current phase or still to come. Each
+    /// later insertion comes before the earlier ones (see CR 500.8). Checks that the whole sequence
+    /// fits before changing the plan.
+    ///
+    /// [CR 505.1a]: https://yawgatog.com/resources/magic-rules/#R5051a
+    pub fn insert_phases_after_second_main(
+        &mut self,
+        phases: &[TurnPhase],
+    ) -> Result<Option<u32>, Full> {
+        if phases.is_empty() {
+            return Ok(None);
+        }
+        assert!(self.has_turn_plan());
         let plan = &self.turn_plan;
-        let next = plan.remaining.as_slice().get(plan.phase_end(0))?;
-        (next.name() == TurnStep::BeginningOfCombat).then(|| next.id())
+        let index = if plan.has_played(TurnStep::PostcombatMain) {
+            if self.turn.step != TurnStep::PostcombatMain
+                || plan.played & TurnPlan::<L>::REPEATED != 0
+            {
+                return Ok(None);
+            }
+            plan.phase_end(0)
+        } else {
+            let before = usize::from(!plan.has_played(TurnStep::PrecombatMain));
+            let second = (plan.remaining.iter().enumerate())
+                .filter(|(_, entry)| TurnPhase::of(entry.name()) == TurnPhase::Main)
+                .nth(before);
+            let Some((index, _)) = second else {
+                return Ok(None);
+            };
+            plan.phase_end(index + 1)
+        };
+        self.turn_plan.insert_phases(index, phases).map(Some)
+    }
+
+    /// The number of the first step of the last `phases` phases added to the turn, if they start with
+    /// a combat phase, which [`State::step_lies_ahead`] follows. Asked of phases an effect has just
+    /// added: their steps have the plan's highest numbers, and none of them has been played.
+    pub fn first_step_of_added_combat(&self, phases: u32) -> Option<u32> {
+        let plan = &self.turn_plan;
+        let steps = plan.remaining.as_slice();
+        let last = steps.iter().position(|step| step.id() == plan.next_id)?;
+        let nth = usize::try_from(phases.checked_sub(1)?).ok()?;
+        let first = (steps[..=last].iter().rev())
+            .filter(|step| step.starts_phase)
+            .nth(nth)?;
+        (first.name() == TurnStep::BeginningOfCombat).then(|| first.id())
     }
 
     /// Whether the step numbered `id` in this turn's plan is still to come: it has been neither

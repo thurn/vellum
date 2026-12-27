@@ -357,6 +357,16 @@ impl RuleChange {
         }
     }
 
+    /// "[Spells] you control have rebound" ([`Governed::GrantRebound`]), as "Instant and sorcery
+    /// spells you control have rebound."
+    pub const fn spells_have_rebound(spells: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantRebound(spells),
+            when: When::AsUsual,
+        }
+    }
+
     /// "[Cards] in your hand have warp [cost]" ([`Governed::GrantWarp`]), as "Artifact cards and
     /// red creature cards in your hand have warp {2}{R}."
     pub const fn hand_has_warp(cards: Filter, cost: ManaCost) -> RuleChange {

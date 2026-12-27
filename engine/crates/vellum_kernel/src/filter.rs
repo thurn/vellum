@@ -5,6 +5,7 @@
 
 mod activated;
 mod adventure;
+mod aimed;
 mod amounts;
 mod combined;
 mod cycling;
@@ -19,6 +20,7 @@ mod names;
 mod no_abilities;
 mod parity;
 mod players;
+mod rebound;
 mod shared;
 mod toxic;
 mod warp;
@@ -34,6 +36,7 @@ pub use self::activated::is_mana as is_mana_ability;
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
+pub use self::aimed::ability_targets;
 pub(crate) use self::amounts::reads_mana_value_of;
 pub use self::combined::{
     attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,

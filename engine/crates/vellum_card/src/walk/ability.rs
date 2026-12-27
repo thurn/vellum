@@ -637,6 +637,7 @@ impl crate::RuleChange {
             | Governed::LifeForLess { spells: filter, .. }
             | Governed::CantTargetWhenCasting(filter)
             | Governed::GrantMadness(filter)
+            | Governed::GrantRebound(filter)
             | Governed::GrantEmerge { spells: filter } => {
                 filter.walk(visit);
             }

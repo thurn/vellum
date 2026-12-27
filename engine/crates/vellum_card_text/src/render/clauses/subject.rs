@@ -113,6 +113,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::AdditionalStep(_)
         | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
+        | Effect::PhasesAfterSecondMain(_)
         | Effect::RestartGame { .. }
         | Effect::FirstWilling(..) => None,
         Effect::ForEachPlayer { .. }

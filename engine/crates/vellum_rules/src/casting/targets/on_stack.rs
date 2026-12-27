@@ -9,7 +9,7 @@ use crate::card::{Abilities, TargetSpec};
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{StackEntry, StackItem, State, Zone};
+use crate::state::{ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 use vellum_card::Types;
 
@@ -98,6 +98,32 @@ pub(super) fn abilities<L: Layout>(s: &State<L>, kinds: Abilities, below: usize)
         };
         if kinds.include(triggered) {
             places |= 1 << place;
+        }
+    }
+    places
+}
+
+/// Those of `places`, abilities on the stack, that target what `spec`, "target spell or ability that
+/// targets [something]", asks ([`Filter::Targets`]). What else the filter asks describes the spells
+/// alone. It reads the targets' current state (see CR 115.9b).
+#[cold]
+#[inline(never)]
+pub(super) fn aimed_abilities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spec: &TargetSpec,
+    you: Seat,
+    itself: Itself<L>,
+    source: Option<ObjectRef<L>>,
+    mut places: u64,
+) -> u64 {
+    let words = super::printed_on(s, itself, source);
+    let x = source.map_or(0, |source| filter::source_as_x(source.slot));
+    for (place, entry) in s.stack().iter().enumerate().take(64) {
+        if places & (1 << place) != 0
+            && !filter::ability_targets(s, t, entry, &spec.filter, you, &words, x)
+        {
+            places &= !(1 << place);
         }
     }
     places

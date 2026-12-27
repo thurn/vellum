@@ -642,6 +642,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 let by = (entry.card(), entry.controller());
                 crate::turn::additional_phases(self.game(), by, after, phases, only)?
             }
+            Effect::PhasesAfterSecondMain(phases) => {
+                crate::turn::second_main::phases_after(self.game(), phases)?
+            }
             Effect::ExtraTurn(players, ability) => {
                 continuous::turns::extra_turn_instruction(self, players, ability)?
             }

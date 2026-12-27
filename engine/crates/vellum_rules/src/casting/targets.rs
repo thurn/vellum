@@ -53,7 +53,7 @@ pub use takes::{target_takes, target_tone};
 use carried::controlled_by_carried;
 use compared::compared_with;
 use domain::domain;
-use on_stack::{abilities, ability_domain};
+use on_stack::{abilities, ability_domain, aimed_abilities};
 use protected::{player_targetable, targetable_objects, targetable_players, targeting};
 
 use super::steps::{ability_event, advance, target_spec, top};

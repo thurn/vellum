@@ -15,8 +15,7 @@ use crate::prompt::Shape;
 use crate::{Filter, PickLimit, TurnStep};
 
 impl Scope<'_> {
-    /// One instruction without those it holds: what the check asks of its entry alone, and
-    /// of each of its operands.
+    /// One instruction without those it holds: its entry alone, and each of its operands.
     #[allow(clippy::too_many_lines)] // Each instruction is classified in one match.
     pub(super) const fn instruction(self, effect: &Effect) -> Checked {
         let source = if self.source.is_missing_for(effect) {
@@ -280,7 +279,6 @@ impl Scope<'_> {
                 among,
                 ..
             } if !*optional || !super::movement::hidden_choice(*among) => Err(Malformed::Chosen),
-            // Several objects, picked one at a time: the run of picks the interpreter asks.
             Effect::ChooseCards { prompt, .. }
                 if !matches!(prompt.purpose.shape(), Shape::Pick) =>
             {
@@ -415,8 +413,7 @@ impl Scope<'_> {
                                 && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()
                                     || ((super::trigger::watches_carried(trigger)
-                                        // "Whenever you attack this turn" is about the attack, and
-                                        // what is carried is for the effect alone.
+                                        // About the attack: what is carried is for the effect.
                                         || matches!(
                                             trigger.event,
                                             crate::TriggerEvent::PlayerAttacks(_)
@@ -693,6 +690,7 @@ impl Scope<'_> {
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
             | Effect::AdditionalPhases { .. }
+            | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
             | Effect::OnStack(
                 crate::StackEffect::CounterOpponentsUnlessPaid(_)
@@ -740,7 +738,6 @@ impl Scope<'_> {
                 each.amount(count),
             )
         } else if let Effect::Discard { player, count } = effect {
-            // As for a sacrifice, where a group discards.
             let each = Scope {
                 for_a_player: self.for_a_player || player.is_each(),
                 ..self

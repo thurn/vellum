@@ -8,6 +8,7 @@ mod end;
 pub(crate) use end::end_the_turn;
 
 pub mod paused_step;
+pub(crate) mod second_main;
 pub(crate) mod stops;
 mod unspent;
 mod untap;

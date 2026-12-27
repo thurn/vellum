@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Siren Stormtamer's "counter target spell or ability that targets you or a
+  creature you control" could counter an ability that targeted anything at all.
+  The targets of a "spell or ability" filtered the spells and took every ability
+  on the stack. `aimed_abilities` in
+  `engine/crates/vellum_rules/src/casting/targets/on_stack.rs` now asks an
+  ability what it targets. Guard: `aimed_abilities.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/`. No lint covers it, because most
+  other parts of such a filter do describe the spells alone.
+
 - "Creatures with power less than the number of Islands you control can't block
   this creature" (Kraken of the Straits) stopped no creature from blocking. A
   block restriction read its blocker filter with no amount counted, so a counted
@@ -100,6 +109,7 @@ was not found and fixed in the same session. Newest first.
   whether any seated player matches `whose` in a game with a shared graveyard.
   Guard: "Erebos's Titan triggers when a creature card leaves a shared
   graveyard" in `engine/crates/vellum_cards/src/library/watch_clauses.rs`.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
