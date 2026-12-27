@@ -39,6 +39,8 @@
 //!   the command, so idle work must be safe to restart.
 //! - `land`, and a class with a floor, always get one core while they hold none, even when
 //!   processes outside Ignite fill the machine: their work must make progress.
+//!   A one-core `land` request that has waited [`PAST_POOL_SECONDS`] for a shared core starts
+//!   without one, at most one such grant for every four shared cores (`ledger/admission.rs`).
 //! - A request whose family usually needs more memory than is free waits while something else
 //!   runs.
 //! - A grant can change while its command runs. One that shrinks (a Cargo build that only
@@ -96,7 +98,7 @@ use serde::Serialize;
 
 pub(crate) use admission::Admission;
 pub use adoption::{Adoption, Follow};
-pub use ledger::{AGED_SECONDS, Ledger, RECLAIM_SECONDS, SMALL_CORES, Step};
+pub use ledger::{AGED_SECONDS, Ledger, PAST_POOL_SECONDS, RECLAIM_SECONDS, SMALL_CORES, Step};
 pub use measured::{LEND_WINDOW_SECONDS, RECENT_SECONDS};
 pub use runs::{LONG_RUN_SECONDS, RunGrant};
 pub use urgency::Urgency;

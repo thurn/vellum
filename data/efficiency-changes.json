@@ -4540,5 +4540,10 @@
     "label": "A landing by verdict takes its turn after a recheck of over 4 minutes too, when the commits landed since change nothing that the recheck read. It was refused one for the length of that recheck, although its next pass would find the results in the cache, and went on losing passes to a moving `staging`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing's one-core step that has waited 2 seconds for a shared core starts without one, so it no longer waits for another landing's build to end. In one hour on December 26, 2026, landings waited 79.5 minutes for cores.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

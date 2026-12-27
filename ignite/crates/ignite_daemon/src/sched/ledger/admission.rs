@@ -7,8 +7,9 @@ use ignite_core::ids::TreeId;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 
+use super::super::Grant;
 use super::order::share;
-use super::{Ledger, Step, Waiter};
+use super::{Ledger, PAST_POOL_SECONDS, Step, Waiter};
 
 /// Why a request was left in the queue by this scheduler step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -247,6 +248,14 @@ impl Ledger {
                 0
             };
             let cores = shared + borrowed;
+            if cores + reserved == 0 && !pressed && self.starts_past_pool(waiter, now) {
+                let waiter = self.waiting.remove(index);
+                if let Some(beside) = &waiter.request.beside {
+                    trees.insert(beside.tree.clone());
+                }
+                step.granted.push(self.hold_past_pool(waiter, now));
+                continue;
+            }
             if cores + reserved == 0 {
                 let reason = self.core_blocker(
                     class,
@@ -279,6 +288,29 @@ impl Ledger {
                 .push(self.hold(waiter, cores, reserved, borrowed, now));
         }
         left
+    }
+
+    /// Whether `waiter` is a one-core step of a landing that starts although no shared core
+    /// is free, having waited [`PAST_POOL_SECONDS`]. A landing is guaranteed a core only while no landing holds one, so a lint check
+    /// or other short step waited for another landing's whole build. At most a quarter as many
+    /// such grants as shared cores, and at least one, are held at once, so the machine is
+    /// oversubscribed by no more than that.
+    fn starts_past_pool(&self, waiter: &Waiter, now: Timestamp) -> bool {
+        let most = (self.limits.cores / 4).max(1);
+        waiter.request.class == Class::Land
+            && waiter.request.reserve.is_none()
+            && self.want_of(waiter) == 1
+            && now.seconds_since(waiter.since) >= PAST_POOL_SECONDS
+            && self.held.values().map(|h| h.past_pool).sum::<u32>() < most
+    }
+
+    /// Grants `waiter` one core that the shared cores do not count.
+    fn hold_past_pool(&mut self, waiter: Waiter, now: Timestamp) -> Grant {
+        let grant = self.hold(waiter, 1, 0, 0, now);
+        if let Some(held) = self.held.get_mut(&grant.id) {
+            held.past_pool = 1;
+        }
+        grant
     }
 
     /// Shares `room` shared cores and `loan_room` idle reserve cores among `class`'s growing

@@ -38,6 +38,11 @@ const IDLE_BUSY_LIMIT: f64 = 0.7;
 /// short enough that a build with nothing to compile does not wait for nothing.
 pub const RECLAIM_SECONDS: f64 = 10.0;
 
+/// How long a one-core step of a landing waits for a shared core before it starts past them
+/// ([`Ledger::starts_past_pool`]). A shrinking build gives a core back on the next step, about
+/// a second later, and an idle grant lends its cores, so both get to make room first.
+pub const PAST_POOL_SECONDS: f64 = 2.0;
+
 /// A request not granted yet.
 #[derive(Clone, Debug)]
 struct Waiter {
@@ -82,6 +87,9 @@ struct Held {
     lent: u32,
     /// Of `cores`, those borrowed by an agent or landing from idle tip and express reserves.
     agent_lent: u32,
+    /// Of `cores`, those a small landing step started on past the shared cores
+    /// ([`Ledger::starts_past_pool`]), which they do not count.
+    past_pool: u32,
     /// The reserve the request was made for. A `Reserve::TipBuild` grant is scheduled ahead of
     /// every class ([`Held::rank`]) and never gives cores back for another request.
     reserve: Option<Reserve>,
@@ -108,7 +116,7 @@ impl Held {
         } else {
             self.usage.lendable(self.cores, self.grows_to.is_some())
         };
-        counted.saturating_sub(self.reserved + self.lent + self.agent_lent)
+        counted.saturating_sub(self.reserved + self.lent + self.agent_lent + self.past_pool)
     }
 }
 
@@ -256,6 +264,7 @@ impl Ledger {
                 reserve_grown: 0,
                 lent: 0,
                 agent_lent: 0,
+                past_pool: 0,
                 reserve: None,
                 priority_ticket: None,
                 urgency: None,
@@ -671,7 +680,10 @@ impl Ledger {
     fn granted_cores(&self) -> u32 {
         self.held
             .values()
-            .map(|h| h.cores.saturating_sub(h.reserved + h.lent + h.agent_lent))
+            .map(|h| {
+                h.cores
+                    .saturating_sub(h.reserved + h.lent + h.agent_lent + h.past_pool)
+            })
             .sum()
     }
 

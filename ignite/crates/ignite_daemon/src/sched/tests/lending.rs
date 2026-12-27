@@ -255,7 +255,8 @@ fn a_quiet_reader_lends_its_second_core_to_a_waiting_check() {
         step.granted.iter().map(|g| g.cores).collect::<Vec<_>>(),
         [2, 2]
     );
-    let check = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    // An agent's: a landing's one-core step would start past the shared cores instead.
+    let check = ledger.enqueue(ask(Class::Agent, 1), at(1.0));
     let window = LEND_WINDOW_SECONDS;
     let cpu = run_at(&mut ledger, quiet, 0.11, 0.0, window - 1.0, 0.0);
     run_at(&mut ledger, busy, 1.0, 0.0, window - 1.0, 0.0);

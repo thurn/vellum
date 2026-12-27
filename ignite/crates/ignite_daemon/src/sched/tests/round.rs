@@ -89,7 +89,7 @@ fn a_check_that_finds_the_reserve_full_takes_the_next_shared_core() {
     assert_eq!(ledger.step(at(1.0)).granted.len(), 2);
 
     let agent = ledger.enqueue(ask(Class::Agent, 1), at(2.0));
-    let next = ledger.enqueue(ask(Class::Land, 1), at(3.0));
+    let next = ledger.enqueue(ask(Class::Land, 2), at(3.0));
     let check = ledger.enqueue(on_reserve(Reserve::TipRound, 5), at(4.0));
     assert!(ledger.holds(landing));
     ledger.release(short);

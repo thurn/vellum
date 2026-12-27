@@ -773,6 +773,7 @@ mod outside;
 mod reserve;
 mod round;
 mod runs;
+mod small;
 mod urgency;
 
 /// A verb process asks again for a command after the daemon restarted, passing the moment it
