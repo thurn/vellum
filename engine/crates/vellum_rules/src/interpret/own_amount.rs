@@ -194,6 +194,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         Condition::AttackedBattleThisTurn(Objects::This) => Some(s.attacked_battle_this_turn(slot)),
         Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
         Condition::IsExtraTurn => Some(s.turn().is_extra_turn()),
+        Condition::PlayedLandThisTurn => Some(s.player(s.controller(slot)).lands_played() > 0),
         Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
         Condition::TributeNotPaid => Some(!s.tribute_paid(slot)),
         Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)) => {

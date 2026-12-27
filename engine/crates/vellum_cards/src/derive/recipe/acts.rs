@@ -209,6 +209,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Investigate
         | Act::Enlists
         | Act::Exerts
+        | Act::PaysEcho
         | Act::ActivatesMana => None,
     }
 }

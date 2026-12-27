@@ -596,6 +596,7 @@ impl Ability {
                     | AbilityKind::Mana
                     | AbilityKind::Activated
             ) || matches!(self.kind, AbilityKind::Static) && self.rule.is_some()
+                || self.is_split_second()
                 || self.acts_from_opening_hand()
                 || self.self_cast_zone().is_some()
                 || self.self_play_zone().is_some(),

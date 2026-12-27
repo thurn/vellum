@@ -47,7 +47,12 @@ pub(crate) fn locked<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
             return false;
         };
         s.abilities(t, object.slot).any(|(_, ability)| {
-            let found = ability.is_split_second();
+            // A condition, as "if this spell was kicked", is read of the spell now.
+            let found = ability.is_split_second()
+                && ability.condition().is_none_or(|condition| {
+                    let player = s.controller(object.slot);
+                    crate::interpret::holds_for(s, t, object.slot, player, condition)
+                });
             // Scenario coverage records the spell's split second that locked the game.
             #[cfg(debug_assertions)]
             if found {

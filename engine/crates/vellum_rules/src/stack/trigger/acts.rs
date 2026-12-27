@@ -258,7 +258,9 @@ pub(super) fn acted<L: Layout>(
             object.is_some_and(|object| subject.matches(object, words))
         }
         // The permanent with the mana ability, which has paid no cost yet.
-        Act::ActivatesMana => object.is_some_and(|object| subject.matches(object, words)),
+        Act::ActivatesMana | Act::PaysEcho => {
+            object.is_some_and(|object| subject.matches(object, words))
+        }
         // The champion's own trigger, about the permanent exiled, which has left.
         Act::Champions => {
             by.is_some_and(|by| subject.source == Some(by.slot) && subject.state.is_current(by))

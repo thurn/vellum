@@ -348,6 +348,11 @@ crate::bit_kinds! {
         ///
         /// [CR 702.72c]: https://yawgatog.com/resources/magic-rules/#R70272c
         Champions,
+        /// A permanent's echo cost is paid ([CR 702.30a]), however it was paid: "when this
+        /// creature's echo cost is paid". The permanent is the subject. Shah of Naar Isle.
+        ///
+        /// [CR 702.30a]: https://yawgatog.com/resources/magic-rules/#R70230a
+        PaysEcho,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -400,7 +405,8 @@ impl Act {
             | Act::ActivatesMana
             | Act::CountersSpell
             | Act::ActivatesOutlast
-            | Act::Champions => None,
+            | Act::Champions
+            | Act::PaysEcho => None,
         }
     }
 
@@ -456,6 +462,7 @@ impl Acts {
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
     /// saddled, enlisting, championing, exploring.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)
+        .or(Acts::of(Act::PaysEcho))
         .or(Acts::of(Act::Saddles))
         .or(Acts::of(Act::BecomesCrewed))
         .or(Acts::of(Act::BecomesSaddled))
@@ -583,6 +590,10 @@ impl Trigger {
     pub const fn foretells(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Foretells))
     }
+
+    /// "When this creature's echo cost is paid" ([`Act::PaysEcho`]).
+    pub const ECHO_PAID: Trigger =
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::PaysEcho)), Subject::This);
 
     /// "Whenever [whose] exert a creature" ([`Act::Exerts`]).
     pub const fn exerts(whose: Players) -> Trigger {

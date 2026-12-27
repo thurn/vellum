@@ -298,6 +298,26 @@ impl Scope<'_> {
                     _,
                     Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),
                 ) => self.kicked_counters(),
+                // "For each other spell cast this turn" (`Amount::OTHER_SPELLS_CAST_BY_ANYONE`).
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ Amount::If {
+                        condition: crate::Condition::Cast(Objects::This),
+                        then: Amount::Difference(
+                            Amount::Tally(
+                                Players::EachPlayer,
+                                crate::Tally::SpellsCast,
+                                crate::Span::ThisTurn,
+                            ),
+                            Amount::Fixed(1),
+                        ),
+                        otherwise: Amount::Tally(
+                            Players::EachPlayer,
+                            crate::Tally::SpellsCast,
+                            crate::Span::ThisTurn,
+                        ),
+                    },
+                ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
                     self.amount(amount)

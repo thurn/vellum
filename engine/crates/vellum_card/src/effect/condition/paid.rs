@@ -30,6 +30,7 @@ impl Condition {
             | Condition::CastAnotherOfThisName
             | Condition::CastAnother(_)
             | Condition::EchoDue
+            | Condition::PlayedLandThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer

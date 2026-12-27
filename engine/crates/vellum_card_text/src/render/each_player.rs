@@ -4,6 +4,7 @@
 
 use super::filters::Kind;
 use super::{Ctx, words};
+use crate::ChosenKind;
 use crate::Duration;
 use crate::effect::{
     Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players, PutOnto,
@@ -53,6 +54,9 @@ impl Ctx {
             return vec![format!(
                 "each opponent who doesn't control {object} loses {loses}"
             )];
+        }
+        if let Some(clause) = may_draw_up_to(players, starting_with_you, effect) {
+            return vec![clause];
         }
         if let Some(clauses) = self.cast_from_each_graveyard(players, effect) {
             return clauses;
@@ -428,4 +432,31 @@ fn investigate_for_fuller_hands(players: Players, effect: &Effect) -> Option<Str
     (players == Players::EachOpponent).then(|| {
         "investigate once for each opponent who has more cards in hand than you".to_owned()
     })
+}
+
+/// "Each opponent may draw up to three cards": each in turn chooses a number from zero, then
+/// draws that many.
+fn may_draw_up_to(players: Players, starting_with_you: bool, effect: &Effect) -> Option<String> {
+    let Effect::Sequence(
+        [
+            Effect::ChooseValue {
+                player: Players::ThatPlayer,
+                kind: ChosenKind::Number { min: 0, max },
+                among: None,
+            },
+            Effect::Draw {
+                player: Players::ThatPlayer,
+                count: Amount::ChosenNumber,
+            },
+        ],
+    ) = *effect
+    else {
+        return None;
+    };
+    let who = match players {
+        Players::EachOpponent => "each opponent",
+        Players::EachPlayer => "each player",
+        _ => return None,
+    };
+    (!starting_with_you).then(|| format!("{who} may draw up to {} cards", words::number(*max)))
 }

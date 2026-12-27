@@ -735,6 +735,15 @@ impl Ability {
         }
     }
 
+    /// "If [condition], it has split second": [`Ability::split_second`] only while `condition`
+    /// holds of the spell, as Molten Disaster's "if this spell was kicked".
+    pub const fn split_second_if(condition: &'static Condition) -> Ability {
+        Ability {
+            condition: Some(condition),
+            ..Ability::split_second()
+        }
+    }
+
     /// Whether this is split second ([`Ability::split_second`]).
     pub const fn is_split_second(&self) -> bool {
         matches!(self.of_kind, OfKind::SplitSecond)
