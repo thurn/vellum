@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::Voidwalk
     .abilities(&[
         Ability::spell()
             .target(&TargetSpec::creature())
-            .effect(&sequence(&[exile(target()), delay_with(1, those()), cipher()])),
+            .effect(&sequence(&[
+                exile(target()),
+                delay_with(1, those()),
+                cipher(),
+            ])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
             .effect(&return_to_battlefield(carried_object())),
     ])
