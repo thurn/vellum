@@ -6,9 +6,10 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Marneus Calgar drew a card for every kind of token in one instruction.
-  Card definitions now create the kinds together, and a rules-library scenario
-  checks that Mascot Exhibition triggers only one draw.
+- Marneus Calgar drew a card for every kind of token in one instruction. Card
+  definitions now create the kinds together, and a rules-library scenario checks
+  that Mascot Exhibition triggers only one draw.
+
 - Restricted mana "to cast spells with flashback" (Altar of the Lost) counted
   toward a spell given flashback that was then cast by a graveyard cost of its
   own, and the payment refused it. The check before casting read any grant of
@@ -16,6 +17,7 @@ was not found and fixed in the same session. Newest first.
   `has_flashback` now asks both times for the permission casting would use.
   Guard: none beyond that shared lookup; no card here casts such a spell by a
   second graveyard cost.
+
 - Seasoned Pyromancer made only one Elemental when a player discarded Darksteel
   Colossus and another nonland card. The discard count skipped the Colossus
   because it had shuffled into the library. The engine now keeps the revealed
