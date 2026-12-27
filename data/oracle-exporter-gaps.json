@@ -10183,5 +10183,17 @@
     "card": "Sepulchral Primordial",
     "scenario": "Sepulchral Primordial takes a creature from each opponent's graveyard",
     "gap": "XMage puts every target onto the battlefield without asking, so it has no question for Vellum's choice of which targets to take, and the choice here takes them all."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Boonweaver Giant",
+    "scenario": "an Aura in the graveyard is put onto the battlefield on Boonweaver Giant",
+    "gap": "XMage's class asks of the graveyard and the hand one at a time and always searches the library after both, so our script cannot answer Vellum's one question of which zones to search. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nissa, Worldwaker",
+    "scenario": "generated 47: untap a tapped permanent on the battlefield",
+    "gap": "Vellum picks one of two identical Forests without asking, so the exporter queues no skip, and XMage still asks for up to three more targets. Forge plays it."
   }
 ]

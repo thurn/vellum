@@ -239,7 +239,9 @@ pub(crate) fn zones_instruction<L: Layout>(
             return Ok(Outcome::acted_on(game.state, placed));
         }
     }
-    if zones.contains(&Zone::Library) {
+    // "If you search your library this way, shuffle": a player who chose the library and can't
+    // search it has not searched it (see CR 609.3).
+    if zones.contains(&Zone::Library) && !(either && cant_search_library) {
         shuffle::shuffle(game, owner)?;
     }
     run.keep_found(cards);

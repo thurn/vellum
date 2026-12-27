@@ -156,21 +156,34 @@ def conditionally_takes(exporter: Exporter, source: str) -> bool:
     )
 
 
+# How such a class writes its target and its one question.
+PUT_ONE_WITH_CHOOSE = (
+    (
+        "new TargetCard(Zone.LIBRARY, filter)",
+        "choose(Outcome.PutCreatureInPlay, cards, target,",
+    ),
+    (
+        "new TargetCard(0, 1, Zone.LIBRARY, filter)",
+        "choose(Outcome.PutCardInPlay, cards, target1,",
+    ),
+)
+
+
 def puts_one_looked_at(
     exporter: Exporter, who: str, source: str, pick: tuple[str, str], card: str | None
 ) -> bool:
     """Answers "you may put a creature card from among them onto the battlefield" for a class
-    that asks once which card with `Player.choose` (Vivien's Invocation), where Vellum asks
-    whether to and then which. `pick` is the decision's kind and answer."""
+    that asks once which card with `Player.choose` (Vivien's Invocation, Genesis Hydra), where
+    Vellum asks whether to and then which. `pick` is the decision's kind and answer."""
     dig = exporter.cards.instruction(source, "Dig")
     take = dig.get("take") if dig is not None else None
     if not (
         isinstance(take, dict)
         and take.get("up_to")
         and take.get("count") == 1
-        and xmage_classes.uses(source, "new TargetCard(Zone.LIBRARY, filter)")
-        and xmage_classes.uses(
-            source, "choose(Outcome.PutCreatureInPlay, cards, target,"
+        and any(
+            xmage_classes.uses(source, target) and xmage_classes.uses(source, choose)
+            for target, choose in PUT_ONE_WITH_CHOOSE
         )
     ):
         return False
@@ -547,8 +560,23 @@ def choice_command(
         or searches_a_target_library(exporter, source or "")
         or (purpose == "choose" and chooses_for_each_player(source or ""))
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
+        or (purpose == "arrange" and picks_by_look_effect(exporter.cards, source or ""))
     )
     return "addTarget" if targets else "setChoice"
+
+
+def picks_by_look_effect(cards: Cards, source: str) -> bool:
+    """Whether `source` must take all but one of the cards it looks at, the other staying on
+    top, with XMage's `LookLibraryAndPickControllerEffect`, which asks with `chooseTarget`.
+    Vellum asks that pick as arranging them, and has nothing left to order."""
+    return any(
+        i["kind"] == "Dig"
+        and i.get("rest") == "Top"
+        and isinstance(take := i.get("take"), dict)
+        and not take.get("up_to")
+        and i.get("count") == cast(int, take.get("count", 0)) + 1
+        for i in cards.instructions(source)
+    ) and xmage_classes.uses(source, "LookLibraryAndPickControllerEffect")
 
 
 def decline(

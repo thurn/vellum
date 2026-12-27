@@ -463,6 +463,25 @@ impl Ctx {
             });
             return vec![looks, format!("{chosen}, then {other}")];
         }
+        // Cards everyone saw are shuffled back in a sentence of their own: "Then shuffle the
+        // rest into your library."
+        if rest == LibraryRest::Shuffled && reveals {
+            let shuffle = self.clause(player, ("shuffle", "shuffles"), |c| {
+                format!("the rest into {} library", c.possessive(player))
+            });
+            return vec![looks, takes, format!("then {shuffle}")];
+        }
+        // "Put one of them into your graveyard" of two cards: the other stays where it was, so
+        // nothing is said about it.
+        if rest == LibraryRest::Top
+            && top == 0
+            && let (Taken::Choose(choose), Amount::Fixed(total)) = (take, look)
+            && u16::from(choose.count) + 1 == u16::from(total)
+            && !choose.up_to
+            && choose.to == PutTo::Graveyard
+        {
+            return vec![looks, takes];
+        }
         if rest == LibraryRest::Shuffled {
             let shuffle = self.verb("shuffle", "shuffles");
             return vec![looks, format!("{takes}, then {shuffle}")];

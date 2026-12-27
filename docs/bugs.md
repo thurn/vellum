@@ -10979,3 +10979,10 @@ was not found and fixed in the same session. Newest first.
   `each_token_that_evolves_triggers_for_itself` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint covers other triggers that are queued without a count of tokens.
+- A search of the graveyard, hand and/or library (Boonweaver Giant, Runed Crown)
+  by a player who can't search libraries (Ashiok, Dream Render) shuffled their
+  library when they chose to search everywhere, though the text shuffles only a
+  library searched this way. The shuffle looked at the zones chosen, not at
+  whether the library was searched (`actions/search/zones_searched.rs` in
+  `vellum_rules`). Guard: a scenario in `linked_search_and_attached.rs` in
+  `vellum_cards` that reads the library's order after such a search.
