@@ -89,6 +89,10 @@ pub struct ArtifactFiles {
     budget: u64,
     measure_space: fn(&Path) -> io::Result<u64>,
     mirror: Option<mirror::Mirror>,
+    /// Whether `[hub.mirror]` is configured. The HTTP server leaves running the mirror command to
+    /// upkeep, which knows the repository checkout, so it sets this without attaching a [`Mirror`]
+    /// so uploads can still evict already-mirrored packs when the disk is short.
+    mirror_configured: bool,
     /// How many artifacts of a kind to keep, by kind (`[hub] artifact_keep`).
     keep: BTreeMap<String, u32>,
     /// Uploads currently streaming into temporary files in `dir`, shared across clones so
@@ -127,6 +131,7 @@ impl ArtifactFiles {
             budget,
             measure_space: disk_free_bytes,
             mirror: None,
+            mirror_configured: false,
             keep: BTreeMap::new(),
             state: Arc::default(),
         }
@@ -142,6 +147,15 @@ impl ArtifactFiles {
     #[must_use]
     pub fn with_mirror(mut self, config: &MirrorConfig, root: &Path) -> ArtifactFiles {
         self.mirror = Some(mirror::Mirror::new(config, root));
+        self.mirror_configured = true;
+        self
+    }
+
+    /// Records whether `[hub.mirror]` is configured without attaching a mirror runner, so uploads
+    /// can evict already-mirrored packs when the disk is short.
+    #[must_use]
+    pub fn with_mirror_configured(mut self, configured: bool) -> ArtifactFiles {
+        self.mirror_configured = configured;
         self
     }
 
@@ -219,7 +233,7 @@ impl ArtifactFiles {
     /// go, since downloads still find those at the mirror if the upload then fails, and none
     /// goes unless together they are large enough. Returns whether any was deleted.
     fn evict_mirrored_unlocked(&self, incoming: &str, short: u64) -> io::Result<bool> {
-        let Some(kind) = artifact_kind(incoming).filter(|_| self.mirror.is_some()) else {
+        let Some(kind) = artifact_kind(incoming).filter(|_| self.mirror_configured) else {
             return Ok(false);
         };
         let Some(keep) = self.keep.get(kind) else {

@@ -297,9 +297,11 @@ impl HubServer {
                 &self.database,
                 ignite_core::protocol::artifacts::budget_bytes(self.config.hub.artifact_budget_gb),
             )
-            // Uploads apply the keep rule here; the mirror runs from upkeep, which knows the
-            // repository checkout its command resolves against.
-            .with_keep(self.config.hub.artifact_keep.clone()),
+            // Uploads apply the keep rule and evict already-mirrored packs here when disk is
+            // short; the mirror command itself runs from upkeep, which knows the repository
+            // checkout it resolves against.
+            .with_keep(self.config.hub.artifact_keep.clone())
+            .with_mirror_configured(self.config.hub.mirror.is_some()),
             pool: Mutex::new(Pool {
                 idle: vec![first],
                 open: 1,

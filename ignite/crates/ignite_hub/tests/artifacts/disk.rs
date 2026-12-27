@@ -91,3 +91,36 @@ fn a_full_disk_gives_up_the_mirrored_previous_pack_for_the_next_one() {
     files.wait_for_mirror();
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn server_without_mirror_runner_evicts_mirrored_pack_when_mirror_configured() {
+    let dir = temp("evict-mirror-configured");
+    let store = dir.join("artifacts");
+    let previous = "cloud-target-a.tar.zst";
+    let incoming = "cloud-target-b.tar.zst";
+    let base = ArtifactFiles::new(store.clone(), 100)
+        .with_keep(BTreeMap::from([("cloud-target".to_owned(), 1)]))
+        // A disk of 12 bytes, so the free space follows what the store holds.
+        .with_space_probe(|path| {
+            let used: u64 = fs::read_dir(path)?
+                .map(|entry| entry.and_then(|e| e.metadata()).map(|m| m.len()))
+                .sum::<std::io::Result<u64>>()?;
+            Ok(12 - used)
+        });
+    base.write(previous, &mut &b"oldpack"[..], Some(7)).unwrap();
+    // Simulate the marker written by upkeep's mirror pass.
+    fs::write(store.join(format!(".mirrored-{previous}")), b"").unwrap();
+
+    // Without mirror_configured, the server refuses to evict the mirrored pack.
+    let refused = base.write(incoming, &mut &b"newpack"[..], Some(7));
+    assert!(matches!(refused, Err(Refused::Full(_))));
+    assert_eq!(artifact_names(&base), [previous]);
+
+    // With mirror_configured (matching server.rs), it evicts the mirrored pack and succeeds.
+    let configured = base.with_mirror_configured(true);
+    configured
+        .write(incoming, &mut &b"newpack"[..], Some(7))
+        .unwrap();
+    assert_eq!(artifact_names(&configured), [incoming]);
+    let _ = fs::remove_dir_all(dir);
+}
