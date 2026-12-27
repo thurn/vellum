@@ -11835,5 +11835,47 @@
       "may"
     ],
     "extra": []
+  },
+  "Hedron-Field Purists": {
+    "reason": "wording",
+    "note": "A level can't grant a replacement ability, so each prevention ability states its level range as a condition where the card prints a level symbol.",
+    "missing": [],
+    "extra": [
+      "4",
+      "5",
+      "counter",
+      "fewer",
+      "least",
+      "level"
+    ]
+  },
+  "Hellcarver Demon": {
+    "reason": "wording",
+    "note": "Sacrificing one permanent for each other permanent you control sacrifices all of them, and the spells are cast from the same six cards that were just exiled.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "It That Betrays": {
+    "reason": "wording",
+    "note": "Returning that permanent to the battlefield is putting that card from its owner's graveyard onto it, which a scenario checks for a stolen permanent too.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Jaddi Lifestrider": {
+    "reason": "wording",
+    "note": "Choosing any number, including none, and then tapping them is \"you may tap any number\", and twice that many is 2 life for each creature tapped.",
+    "missing": [
+      "2",
+      "may",
+      "tapped"
+    ],
+    "extra": [
+      "many",
+      "twice"
+    ]
   }
 }

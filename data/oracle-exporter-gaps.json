@@ -10910,5 +10910,23 @@
     "card": "Mire's Toll",
     "scenario": "generated 10: cast from hand",
     "gap": "The generator does not answer XMage's question to the targeted player of which cards to reveal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hellcarver Demon",
+    "scenario": "generated 29: face an opponent attack on the battlefield",
+    "gap": "The script cannot answer XMage's choice of which exiled cards to cast, one after another, and XMage reports a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jaddi Lifestrider",
+    "scenario": "generated 7: cast from hand with filter partners",
+    "gap": "The script names each creature to tap in a choice of its own, and XMage's one target of any number of creatures takes none of them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Joraga Treespeaker",
+    "scenario": "generated 7: spend one mana after ability 0 on the battlefield",
+    "gap": "XMage's test player pays the generic cost with the floating colorless mana where Vellum spends a green mana. Either is legal, and the script does not say which to spend."
   }
 ]
