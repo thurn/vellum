@@ -340,11 +340,20 @@ def test_static_count_benchmarks_build_without_openssl() -> None:
         "x86_64-unknown-linux-musl",
         "--bench",
         "lucca_counts",
-        "--bench",
-        "lucca_steps",
     ]
-    packages = {package(unit["pkg_id"])[0] for unit in unit_graph(build, paths.ENGINE)}
+    graph = unit_graph(build, paths.ENGINE)
+    packages = {package(unit["pkg_id"])[0] for unit in graph}
     assert "openssl-sys" not in packages
+    # Each program linked optimizes the whole engine again, and the scenario checks take
+    # minutes to optimize, so a count builds neither a second program nor those crates.
+    linked = {
+        unit["target"]["name"]
+        for unit in graph
+        if package(unit["pkg_id"])[0] == "vellum_bench"
+        and not {"lib", "custom-build"} & set(unit["target"]["kind"])
+    }
+    assert linked == {"lucca_counts"}
+    assert not {"vellum_scenario", "vellum_card_checks", "vellum_card_mutants"} & packages
 
 
 def test_a_product_of_one_program_compiles_nothing_only_the_other_needs() -> None:

@@ -35,9 +35,6 @@ libc = "0.2.191"
 windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_System_Threading"] }
 
 [dev-dependencies]
-# With its scenarios, as the whole workspace builds it, so that a build of this package's
-# tests alone reuses the whole workspace's build (see vellum_workspace_hack).
-vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 # The corpus tests record the files they read, so Ignite reruns them when one changes.
 vellum_test_files = { path = "../vellum_test_files" }
 
@@ -50,6 +47,10 @@ vellum_words = { path = "../vellum_words", features = ["pseudo"] }
 # Match the workspace's dependency features in host tests. The count benchmarks build
 # as static musl binaries without a C cross-compiler or the hack crate's OpenSSL dependency.
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
+# With its scenarios, as the whole workspace builds it, so that a build of this package's
+# tests alone reuses the whole workspace's build (see vellum_workspace_hack). The count
+# benchmarks play no scenario, and the crates that check them take minutes to optimize.
+vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
 # Timing benchmarks run on the host. Criterion pulls in the `alloca` C build script.
 criterion = "0.8.2"
 
@@ -84,9 +85,11 @@ harness = false
 name = "lucca_abba"
 harness = false
 
-[[bin]]
+# An example and not a binary, because Cargo links a package's binaries whenever it builds one
+# of its benchmarks, and this link optimizes the whole program again.
+[[example]]
 name = "lucca-corpus"
-path = "src/bin/lucca_corpus.rs"
+path = "examples/lucca_corpus.rs"
 
 [[test]]
 name = "allocations"

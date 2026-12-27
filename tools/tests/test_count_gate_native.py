@@ -241,15 +241,17 @@ elif program.name == "cargo":
         else:
             flags = args[args.index("--") + 1:] if "--" in args else ["--bench"]
             os.execv(executable, [executable, *flags])
-elif program.name == "{count_gate.champion_counts.STEPS_BENCH}":
-    print({json.dumps({"pairing": "deck-a--deck-a", "steps": 10})!r})
 elif program.name == "lucca_counts":
     if side == "base" and {base_fails!r}:
         sys.exit(17)
+    flag = "--envs=LUCCA_STEPS="
+    steps = next(arg.removeprefix(flag) for arg in args if arg.startswith(flag))
     if args[-1] == {tracked!r}:
         print({summary(tracked, 500)!r})
     else:
         print(Path("result").read_text())
+        with open(steps, "a") as file:
+            print({json.dumps({"pairing": "deck-a--deck-a", "steps": 10})!r}, file=file)
 """
     binaries = {
         "cargo",
@@ -258,7 +260,6 @@ elif program.name == "lucca_counts":
         "rustup",
         "valgrind",
         "lucca_counts",
-        count_gate.champion_counts.STEPS_BENCH,
     }
     binaries.update(name.split("::")[0] for name in count_gate.TRACKED.values())
     for name in binaries:
@@ -794,7 +795,7 @@ def test_each_finished_benchmark_is_an_advance(
     fake = tmp_path / "bench"
     fake.write_text("#!/bin/sh\nexit 0\n")
     fake.chmod(0o755)
-    files = ("lucca_counts", "lucca_steps")
+    files = ("lucca_counts",)
     built = "\n".join(
         json.dumps(
             {
@@ -816,7 +817,7 @@ def test_each_finished_benchmark_is_an_advance(
     body = count_gate.parallel_gate_body(GATE, 1)
     done = progress.run(["bash", "-c", shell + body], cwd=None, stdout=None)
     assert done.returncode == 0
-    total = len(count_gate.TRACKED) + 2
+    total = len(count_gate.TRACKED) + 1
     assert said.read_text().splitlines() == [
         "build: checking benchmark binaries with Cargo",
         "count: running benchmarks",

@@ -3,7 +3,7 @@
 //! `dandan.json` under `--out`, by default the crate's committed `corpus/`. A fixed seed
 //! rebuilds byte-identical files.
 //!
-//! `ignite run --class batch --grows -- cargo run --profile search -p vellum_bench --bin lucca-corpus -- [--out DIR]`
+//! `ignite run --class batch --grows -- cargo run --profile search -p vellum_bench --example lucca-corpus -- [--out DIR]`
 
 use std::path::PathBuf;
 use std::process::ExitCode;

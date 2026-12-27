@@ -1,8 +1,8 @@
 //! The champion benchmark's decisions (`vellum_bench::lucca`), run natively, as JSON lines:
 //!
 //! - one line per pairing, `{"pairing": "<a>--<b>", "steps": N}`, and one for Dandân,
-//!   `{"pairing": "dandan", ...}`: the engine steps its decisions spent, which the gate tooling
-//!   divides `lucca_counts`' counts by;
+//!   `{"pairing": "dandan", ...}`: the engine steps its decisions spent, as `lucca_counts`
+//!   also reports them to the gate;
 //! - one line per decision kind (and `all`) of the 72 pairing decisions, with the share of
 //!   their steps each phase of the search took ([`vellum_search::Phases`]).
 //!
@@ -14,7 +14,7 @@
 //! by which the benchmark's settings were chosen.
 
 use vellum_bench::lucca::{
-    Kind, MINIATURE, Measured, WORK, Workload, measure_set, reference_threads,
+    Kind, MINIATURE, Measured, WORK, Workload, measure_set, reference_threads, steps_line,
 };
 use vellum_search::{DEEP_WORK, Miniature, Phases};
 
@@ -105,13 +105,7 @@ fn main() {
     for w in &workloads {
         let measured = measure_set(w, work, 1, Some(miniature), &mut || {});
         let steps: u64 = measured.iter().map(|m| m.work).sum();
-        let name = w.set.file.decks.join("--");
-        let name = if w.set.pairing.is_some() {
-            name
-        } else {
-            "dandan".to_owned()
-        };
-        println!("{{\"pairing\": \"{name}\", \"steps\": {steps}}}");
+        println!("{}", steps_line(w, steps));
         if w.set.pairing.is_some() {
             let kinds = w.set.file.positions.iter().map(|p| p.kind);
             bench.extend(kinds.zip(measured));

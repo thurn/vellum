@@ -1,4 +1,4 @@
-//! Playing the champion's games the corpus is cut from, for the `lucca-corpus` binary.
+//! Playing the champion's games the corpus is cut from, for the `lucca-corpus` example.
 //!
 //! Each pairing plays one game of seed [`seed`], the champion (`APP_OPPONENT` at
 //! [`WORK`] engine steps a decision, on one thread, wrapped in `Widening` as the app's

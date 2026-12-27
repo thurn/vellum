@@ -294,16 +294,13 @@ def test_the_calibrated_gate_builds_once_then_measures_in_order(
     ) -> tuple[int, str]:
         assert name == bench.GATE_NAME and key is None
         assert cargo[cargo.index("-p") + 1] == "vellum_bench"
-        assert body.count("cargo bench") == 1 and "count_jobs=1" in body
+        assert body.count("cargo bench") == 1 and f"count_jobs={bench.count_jobs()}" in body
         assert (
             body.index("build:")
             < body.index(shlex.join(cargo))
             < body.index("count:")
-            < body.index("--output-format=json " + shlex.quote(GATE.benchmark))
-            < body.index(
-                "--output-format=json lucca_counts::dandan::shared_deck::forgetful_fish"
-            )
-            < body.index('launch champion_steps "$champion_steps_bin" --bench')
+            < body.index(shlex.quote(GATE.benchmark))
+            < body.index("lucca_counts::dandan::shared_deck::forgetful_fish")
         )
         return 0, "measured"
 
@@ -359,17 +356,17 @@ def test_count_jobs_uses_grant_on_windows_and_caps_lima(
     assert bench.count_jobs() == 1
 
 
-def test_parallel_gate_body_builds_once_and_runs_both_sides_in_parallel() -> None:
+def test_parallel_gate_body_builds_one_program_and_counts_in_parallel() -> None:
     body = count_gate.parallel_gate_body(GATE, jobs=6)
-    assert "--bench lucca_counts --bench lucca_steps --no-run" in body
+    assert "--bench lucca_counts --no-run" in body
     assert (
-        'launch champion-dandan "$champion_dandan_bin" --bench --output-format=json'
+        'run champion-dandan "$champion_dandan_bin" --bench --output-format=json'
         in body
     )
-    assert 'launch champion_steps "$champion_steps_bin" --bench' in body
+    assert "lucca_steps" not in body
+    assert "--cache-sim=no" in body and '"--parallel=$count_jobs"' in body
     assert "lucca_counts::dandan::shared_deck::forgetful_fish" in body
     assert "count_jobs=6" in body
-    assert "wait -n || failed=1" in body
     assert "lucca_counts::decide::*" in body
 
 

@@ -184,6 +184,17 @@ impl Workload {
     }
 }
 
+/// The JSON line that gives the engine steps `w`'s decisions spent, which the gate divides their
+/// instruction count by: `{"pairing": "<a>--<b>", "steps": N}`, with `dandan` for Dandân.
+pub fn steps_line(w: &Workload, steps: u64) -> String {
+    let name = if w.set.pairing.is_some() {
+        w.set.file.decks.join("--")
+    } else {
+        "dandan".to_owned()
+    };
+    format!("{{\"pairing\": \"{name}\", \"steps\": {steps}}}")
+}
+
 /// Each of `w`'s decisions decided by a fresh champion, built before `around` is first called,
 /// at `work` steps on `threads` threads.
 pub fn measure_set(

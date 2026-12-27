@@ -102,7 +102,7 @@ def champion_lines(out: str, total: int, tracked: dict[str, int]) -> list[str]:
     rows = champion_counts.deck_rows(champion_counts.decide_counts(out), steps)
     if not rows:
         lines.append(
-            f"{champion_counts.STEPS_BENCH} reported no steps: no per-deck table"
+            f"{champion_counts.COUNTS_BENCH} reported no steps: no per-deck table"
         )
     else:
         lines += champion_counts.table(rows)
@@ -305,7 +305,6 @@ def parallel_gate_build(rollout: Gate) -> list[str]:
     benches: list[str] = []
     files = [rollout.benchmark.split("::")[0]]
     files += [name.split("::")[0] for name in TRACKED.values()]
-    files.append(champion_counts.STEPS_BENCH)
     for file in dict.fromkeys(files):
         benches += ["--bench", file]
     return bench.cargo_count_bench([*benches, "--no-run", "--message-format=json"])
@@ -321,14 +320,18 @@ def prebuild_command(root: Path) -> list[str]:
     return parallel_gate_build(rollout)
 
 
+# The gate reads only `Ir`, so Callgrind need not simulate the caches, which Gungraun turns on
+# by default and which takes a quarter of the measurement's CPU time.
+CALLGRIND_ARGS = "--callgrind-args=--cache-sim=no"
+
+
 def parallel_gate_body(rollout: Gate, jobs: int) -> str:
-    """Builds the needed benchmark binaries once and runs all requested Callgrind benchmarks
-    (and `lucca_steps`) directly in parallel up to `jobs`, each with its own `GUNGRAUN_HOME`
-    and output files so JSON lines never interleave and Cargo's lock never serializes them.
+    """Builds the needed benchmark binaries once, then runs each requested benchmark in turn,
+    with its own `GUNGRAUN_HOME`. Gungraun runs up to `jobs` of a group's benchmarks at the
+    same time. Each is a process of its own, so its count does not depend on the others. Each
+    appends the steps its decisions spent to one more output file. A base commit whose benchmarks
+    predate that gives no steps, so its count comes without the per-deck table.
     """
-    # With one job the last child is the only one to wait for. This also lets the
-    # progress test run on macOS, whose Bash has no `wait -n`.
-    wait = 'wait "$!"' if jobs <= 1 else "wait -n"
     build = shlex.join(parallel_gate_build(rollout))
     lines = [
         "set -eo pipefail",
@@ -356,10 +359,6 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
             f"{variable}_bin=$(printf '%s\\n' \"$bins\" | awk '$1==\"{name.split('::')[0]}\"{{print $2}}')"
         )
         lines.append(f'test -n "${variable}_bin"')
-    lines.append(
-        f"champion_steps_bin=$(printf '%s\\n' \"$bins\" | awk '$1==\"{champion_counts.STEPS_BENCH}\"{{print $2}}')"
-    )
-    lines.append('test -n "$champion_steps_bin"')
     lines += [
         progress("count: running benchmarks"),
         'mkdir -p "$GUNGRAUN_HOME"',
@@ -368,40 +367,24 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
         f"count_jobs={max(1, jobs)}",
         "cpus=$(nproc)",
         "if ((count_jobs > cpus)); then count_jobs=$cpus; fi",
-        "running=0",
         "counted=0",
         "failed=0",
-        "advanced() {",
-        "  counted=$((counted + 1))",
-        "  " + progress(f"count: $counted of {len(TRACKED) + 2} benchmarks finished"),
-        "}",
-        "launch() {",
+        "run() {",
         '  local tag="$1"; shift',
-        "  while ((running >= count_jobs)); do",
-        f"    {wait} || failed=1",
-        "    running=$((running - 1))",
-        "    advanced",
-        "  done",
-        '  (GUNGRAUN_HOME="$out/$tag" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr") &',
-        "  running=$((running + 1))",
+        '  GUNGRAUN_HOME="$out/$tag" "$@" >"$out/$tag.stdout" 2>"$out/$tag.stderr" || failed=1',
+        "  counted=$((counted + 1))",
+        "  " + progress(f"count: $counted of {len(TRACKED) + 1} benchmarks finished"),
         "}",
     ]
+    counting = f'--bench --output-format=json {CALLGRIND_ARGS} "--parallel=$count_jobs"'
+    counting += ' "--envs=LUCCA_STEPS=$out/champion_steps.stdout"'
     lines.append(
-        'launch rollouts "$rollout_bin" --bench --output-format=json '
-        + shlex.quote(rollout.benchmark)
+        f'run rollouts "$rollout_bin" {counting} {shlex.quote(rollout.benchmark)}'
     )
     for series, name in TRACKED.items():
-        lines.append(
-            f'launch {series} "${series.replace("-", "_")}_bin" --bench --output-format=json '
-            + shlex.quote(name)
-        )
+        variable = series.replace("-", "_")
+        lines.append(f'run {series} "${variable}_bin" {counting} {shlex.quote(name)}')
     lines += [
-        'launch champion_steps "$champion_steps_bin" --bench',
-        "while ((running > 0)); do",
-        f"  {wait} || failed=1",
-        "  running=$((running - 1))",
-        "  advanced",
-        "done",
         progress("measurement finished"),
         'for f in "$out"/*.stderr; do [ -s "$f" ] && cat "$f" >&2; done',
         'for f in "$out"/*.stdout; do [ -s "$f" ] && cat "$f"; done',
@@ -418,9 +401,8 @@ def measure(
     The guest also stores it, but asking the guest again starts another connection,
     sends the sources and can take another place in the queue before the first finishes.
     """
-    # Build once, as for a relative count, but measure one benchmark at a time.
     cargo = parallel_gate_build(setup.rollout)
-    body = parallel_gate_body(setup.rollout, jobs=1)
+    body = parallel_gate_body(setup.rollout, jobs=bench.count_jobs())
     if commit is None:
         code, out = bench.run_count(cargo, bench.GATE_NAME, body=body, key=None)
         return code, out, False

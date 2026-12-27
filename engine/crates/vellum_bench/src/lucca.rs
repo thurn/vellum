@@ -40,6 +40,7 @@ pub mod profile;
 
 pub use decide::{
     MINIATURE, Measured, WORK, Workload, champion, decide, measure_set, reference_threads,
+    steps_line,
 };
 
 /// The decks the pairings are made of, by the keys a start request names them with

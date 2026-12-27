@@ -131,7 +131,7 @@ deck keys in `lucca::PAIRINGS` order, mirrors included), and `dandan.json` for
 Dandân (`forgetful-fish` in `Format::SHARED_DECK`). Each file is
 `{"fixture": "lucca-champion-decisions/v1", "decks": [...], "positions": [...]}`,
 and a position is a `Checkpoint` taken as a turn began, with its seed, turn and
-kind. The `lucca-corpus` binary plays one game per pairing between two
+kind. The `lucca-corpus` example plays one game per pairing between two
 `APP_OPPONENT`s and cuts the positions; a fixed seed rebuilds byte-identical
 files. Dandân has four games and two positions each. A position qualifies from
 turn 4 on, when its checkpoint is clean (the test `vellum_cli::positions` uses).
@@ -190,11 +190,15 @@ by repeating this procedure and recording the new shares here.
   (the champion's softmax rollouts from each reached decision, four apiece),
   `next_apply` (the engine alone, replaying those rollouts' answers) and
   `policy` (the rollout policy alone, on sampled decisions). `just count-gate`
-  counts only `decide` and `dandan`; `just bench-count` counts everything.
+  counts only `decide` and `dandan`, with Callgrind's cache simulation off and
+  as many pairings at the same time as it has cores; `just bench-count` counts
+  everything. With `LUCCA_STEPS` set to a file, each benchmark appends the JSON
+  line `{"pairing": "<a>--<b>", "steps": N}` to it, which the gate divides
+  counts by.
 
-- `lucca_steps` prints one JSON line per pairing,
-  `{"pairing": "<a>--<b>", "steps": N}`, and one for Dandân, which the gate
-  divides counts by. It also prints the share of the steps each search phase
+- `lucca_steps` prints the same line per pairing, and one for Dandân, from a
+  native run. The gate does not build it: linking a benchmark program optimizes
+  the whole engine again, for several CPU-minutes. It also prints the share of the steps each search phase
   took. `-- --reference` searches the 72 pairing decisions at `DEEP_WORK` on
   every core with no miniature and prints each line's largest gap from it;
   `--work`, `--pimc` and `--scoring` try other settings.

@@ -1260,8 +1260,7 @@ def test_the_count_gate_build_is_the_one_a_landing_runs() -> None:
     )
     assert command == [w for w in expected if not w.startswith("--message-format")]
     assert "--no-run" in command
-    for bench_name in ("lucca_counts", "lucca_steps"):
-        assert bench_name in command
+    assert "lucca_counts" in command
 
 
 @pytest.mark.skipif(not ON_LINUX, reason="The pack producer runs on Linux systemd")

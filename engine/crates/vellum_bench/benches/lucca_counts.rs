@@ -3,8 +3,9 @@
 //! of the Legacy decks, counting the champion's two decisions there; the gate is their sum.
 //! `dandan` counts Dandân's eight decisions, as a trend. Only `choose` is counted: loading the
 //! corpus, reaching each decision and building the agents run with collection off, turned on
-//! and off around `choose` with Callgrind's client requests. Divide by the steps `lucca_steps`
-//! prints for the count per step.
+//! and off around `choose` with Callgrind's client requests. Divide by the steps for
+//! the count per step: with `LUCCA_STEPS` set to a file, each benchmark appends its line of them
+//! (`steps_line`), so that the gate need not build `lucca_steps` as well.
 //!
 //! The `profile` group is for `callgrind_annotate` and is not gated: the champion's softmax
 //! rollouts from the reached decisions, the engine alone replaying such rollouts, and the
@@ -15,21 +16,34 @@
 use {
     gungraun::prelude::*,
     gungraun::{Callgrind, EntryPoint},
+    std::fs::OpenOptions,
     std::hint::black_box,
+    std::io::Write as _,
     vellum_bench::callgrind::{Request, client_request},
     vellum_bench::lucca::profile::{self as subjects, Profile},
-    vellum_bench::lucca::{MINIATURE, WORK, Workload, measure_set},
+    vellum_bench::lucca::{MINIATURE, WORK, Workload, measure_set, steps_line},
 };
 
 /// The steps the decisions spent, counting only their `choose`.
 #[cfg(target_os = "linux")]
 fn measure(w: &Workload) -> u64 {
-    measure_set(black_box(w), WORK, 1, Some(MINIATURE), &mut || {
+    let steps = measure_set(black_box(w), WORK, 1, Some(MINIATURE), &mut || {
         client_request(Request::ToggleCollect);
     })
     .iter()
     .map(|m| m.work)
-    .sum()
+    .sum();
+    if let Some(path) = std::env::var_os("LUCCA_STEPS") {
+        // Benchmarks that run at the same time share the file, so each appends in one write.
+        let line = steps_line(w, steps) + "\n";
+        OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .and_then(|mut file| file.write_all(line.as_bytes()))
+            .unwrap_or_else(|e| panic!("LUCCA_STEPS: {e}"));
+    }
+    steps
 }
 
 /// `subject` with collection on, the profile built before.

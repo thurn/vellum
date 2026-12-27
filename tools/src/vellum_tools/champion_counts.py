@@ -1,8 +1,8 @@
 """The champion benchmark's counts and the per-deck report (docs/benchmarking.md).
 
 `lucca_counts` counts the champion's decisions under Callgrind, one benchmark per pairing of the
-Lucca decks in its `decide` group, and `lucca_steps` prints the engine steps those decisions
-spent. The gate is the sum of the `decide` group. A deck's instructions per step are the sum of
+Lucca decks in its `decide` group, and reports the engine steps those decisions spent, as
+`lucca_steps` does from a native run. The gate is the sum of the `decide` group. A deck's instructions per step are the sum of
 counts over the pairings that contain it divided by the sum of their steps, and a mirror (a deck
 against itself) counts once.
 """
@@ -61,7 +61,7 @@ def decide_counts(stdout: str) -> dict[str, int]:
 
 
 def steps_by_pairing(stdout: str) -> dict[str, int]:
-    """The steps each pairing's decisions spent, from `lucca_steps`' JSON lines
+    """The steps each pairing's decisions spent, from the JSON lines of the counts
     (`{"pairing": "a--b", "steps": n}`, and `dandan` for the shared-deck game)."""
     steps: dict[str, int] = {}
     for summary in summaries(stdout):

@@ -25,10 +25,6 @@ def git(repo: Path, *args: str) -> None:
 SMALL_BENCH = """
 fn main() {
     let name = std::env::args().last().unwrap();
-    if env!("CARGO_CRATE_NAME") == "lucca_steps" {
-        println!(r#"{{"pairing": "deck-a--deck-a", "steps": 10}}"#);
-        return;
-    }
     let corpus = concat!(env!("CARGO_MANIFEST_DIR"), "/corpus");
     let read: u64 = std::fs::read_to_string(corpus).unwrap().trim().parse().unwrap();
     let count = gungraun::BASE + altered::COST + read;
@@ -40,7 +36,7 @@ fn main() {
 
 def small_workspace(repo: Path) -> None:
     """A committed Cargo workspace with the count gate's benchmarks and two dependencies."""
-    benches = {"lucca_counts", count_gate.champion_counts.STEPS_BENCH}
+    benches = {"lucca_counts"}
     benches.update(name.split("::")[0] for name in count_gate.TRACKED.values())
     targets = "".join(
         f'[[bench]]\nname = "{name}"\npath = "count.rs"\nharness = false\n'
