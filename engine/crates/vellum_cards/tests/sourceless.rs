@@ -41,11 +41,14 @@ static BASIC_LAND: CardDef = vellum_card::definition::card(
 
 /// A zero-mana creature with every creature type so combat, creature targets, and
 /// subtype-filtered emblem static abilities all have a legal creature on either side of the table.
+/// Elf is also printed so cast triggers for Elf spells see it on the stack, where the
+/// battlefield-only static ability below does not apply.
 static CREATURE: CardDef = vellum_card::definition::card(
     "Sourceless Test Shapeshifter",
     &[Face::EMPTY
         .cost(vellum_card::ManaCost::NONE)
         .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Elf]))
         .keywords(Keywords::CHANGELING)
         .power_toughness(2, 2)
         .abilities(&[Ability::static_ability(&LayerSpec {
