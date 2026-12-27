@@ -26,7 +26,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The mana value of current objects, moved targets and discards revealed into a library
-    /// (see CR 608.2h and CR 701.9c). Each card in the hand has X equal to zero (see CR 107.3g).
+    /// (see CR 608.2h, see CR 701.9c). In hand, X is zero (see CR 107.3g).
     pub(super) fn mana_value_named(&self, objects: Objects) -> i64 {
         let value = self.total(
             objects,
