@@ -9978,5 +9978,77 @@
     "card": "Smoke Teller",
     "scenario": "Smoke Teller's target is blinked before the ability resolves",
     "gap": "The script names the face-down manifested Grizzly Bears as a target. XMage reports that the target was set up and not used. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Armed // Dangerous",
+    "scenario": "generated 30: cast back face and on to the next upkeep from hand with filter partners",
+    "gap": "The harness declares no block for creatures that must block when the script has no block answer, because Vellum declares the only legal blocks without asking. The attacker goes unblocked in Forge."
+  },
+  {
+    "oracle": "forge",
+    "card": "Armed // Dangerous",
+    "scenario": "generated 34: cast fused and on to the next upkeep from hand with filter partners",
+    "gap": "The harness declares no block for creatures that must block when the script has no block answer, because Vellum declares the only legal blocks without asking. The attacker goes unblocked in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breaking // Entering",
+    "scenario": "generated 10: cast fused and on to the next upkeep from hand",
+    "gap": "Entering chooses its creature card without targeting it, and the harness gives XMage no answer for the target dialog that XMage asks it with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Breaking // Entering",
+    "scenario": "generated 16: cast fused from hand with filter partners",
+    "gap": "Entering chooses its creature card without targeting it, and the harness gives XMage no answer for the target dialog that XMage asks it with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Catch // Release",
+    "scenario": "generated 30: cast fused and on to the next upkeep from hand",
+    "gap": "Release chooses what each player sacrifices without targeting, and the harness gives XMage no answer for the target dialog that XMage asks it with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Catch // Release",
+    "scenario": "generated 50: cast back face from hand with names apart",
+    "gap": "Release chooses what each player sacrifices without targeting, and the harness gives XMage no answer for the target dialog that XMage asks it with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Catch // Release",
+    "scenario": "generated 7: cast fused from hand",
+    "gap": "Release chooses what each player sacrifices without targeting, and the harness gives XMage no answer for the target dialog that XMage asks it with."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Far // Away",
+    "scenario": "generated 30: cast fused from hand with two extra creatures",
+    "gap": "XMage's fused split spell reports no targets to the harness, which fails the cast with 'Ability has no targets'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flesh // Blood",
+    "scenario": "generated 27: cast fused from hand with exclusive partners",
+    "gap": "XMage's fused split spell reports no targets to the harness, which fails the cast with 'Ability has no targets'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reap Intellect",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks for a choice that the harness has no answer for while Reap Intellect picks and exiles cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reap Intellect",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks for a choice that the harness has no answer for while Reap Intellect picks and exiles cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reap Intellect",
+    "scenario": "Reap Intellect searches for the name of each card it exiled",
+    "gap": "XMage asks for a choice that the harness has no answer for while Reap Intellect picks and exiles cards."
   }
 ]

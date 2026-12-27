@@ -10476,5 +10476,79 @@
     "diff": [
       "Havengul Lich: {1} : you may cast target creature card [-in-] {+from+} a graveyard this turn . when you cast it this turn , ~ gains all activated abilities of that card until end of turn ."
     ]
+  },
+  "Awe for the Guilds": {
+    "reason": "wording",
+    "note": "A monocolored creature is one with at least one color that isn't multicolored, which is how the renderer words the filter.",
+    "missing": [
+      "monocolored"
+    ],
+    "extra": [
+      "1",
+      "color",
+      "least",
+      "multicolored",
+      "not",
+      "permanent"
+    ]
+  },
+  "Breaking // Entering": {
+    "reason": "wording",
+    "note": "\"A graveyard\" is any player's graveyard, and choosing the card and returning it is putting it onto the battlefield under your control.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Catch // Release": {
+    "reason": "wording",
+    "note": "The renderer lists the five types in its own order, and each player always chooses the permanents they sacrifice.",
+    "missing": [
+      "choice"
+    ],
+    "extra": []
+  },
+  "Flesh // Blood": {
+    "reason": "wording",
+    "note": "The renderer words the X counters as a number equal to the power of the targeted card, which is the card exiled.",
+    "missing": [
+      "exiled",
+      "you"
+    ],
+    "extra": []
+  },
+  "Morgue Burst": {
+    "reason": "wording",
+    "note": "The card returned this way is the targeted creature card, whose power the renderer names as that card's power.",
+    "missing": [
+      "returned"
+    ],
+    "extra": []
+  },
+  "Plasm Capture": {
+    "reason": "wording",
+    "note": "The amount of mana is the countered spell's mana value, which the renderer words as that much.",
+    "missing": [
+      "value"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Reap Intellect": {
+    "reason": "wording",
+    "note": "One search for every name among the exiled cards finds what a search for each would, you choose as the effect's controller, and the player shuffles whether the library was searched or, with no card exiled, not.",
+    "missing": [
+      "exiled",
+      "you"
+    ],
+    "extra": [
+      "among",
+      "if-done",
+      "otherwise"
+    ],
+    "order": "reveal, exile, exile, shuffle -> reveal, exile, exile, shuffle, shuffle"
   }
 }
