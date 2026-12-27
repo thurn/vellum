@@ -90,6 +90,8 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Objects::Discarded`]), with the player who discarded it
     /// ([`vellum_card::Objects::DiscardedBy`]), kept in a game with a card that reads it.
     pub(crate) discarded: Vec<(Seat, ObjectRef<L>)>,
+    /// Discards revealed into a library retain characteristics but cannot be selected there.
+    pub(crate) revealed_discards: Vec<(Seat, super::Copiable<L>)>,
     /// What [`vellum_card::Effect::WithSavedCount`] found, while its body is carried out.
     pub(crate) saved_count: Option<L::Count>,
     /// What the instructions to exile of this resolution exiled
@@ -160,6 +162,7 @@ impl<L: Layout> Default for Registers<L> {
             tapped: Vec::new(),
             milled: Vec::new(),
             discarded: Vec::new(),
+            revealed_discards: Vec::new(),
             saved_count: None,
             exiled: Vec::new(),
             exiled_permanents: Vec::new(),

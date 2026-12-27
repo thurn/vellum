@@ -441,11 +441,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ExiledMatching(filter) => {
                 self.any_was(&self.registers.exiled_permanents, filter)
             }
+            Condition::Is(names @ (Objects::Discarded | Objects::DiscardedBy(_)), filter) => {
+                self.discarded_is(names, filter)
+            }
             Condition::Is(names, filter) => {
-                // Except for its damage history, what a target was is not kept (`Known` holds
-                // no characteristics), so "if it was a [filter]" cannot be asked of one: a
-                // definition that would is refused as it compiles (`vellum_card`'s
-                // `Malformed::LastKnown`).
+                // The definition check rejects filters on moved targets (`Malformed::LastKnown`).
                 debug_assert!(
                     self.moved(names).next().is_none(),
                     "the last known characteristics of a target the effect moved"

@@ -13,6 +13,13 @@ was not found and fixed in the same session. Newest first.
   `has_flashback` now asks both times for the permission casting would use.
   Guard: none beyond that shared lookup; no card here casts such a spell by a
   second graveyard cost.
+- Seasoned Pyromancer made only one Elemental when a player discarded Darksteel
+  Colossus and another nonland card. The discard count skipped the Colossus
+  because it had shuffled into the library. The engine now keeps the revealed
+  card's characteristics and who discarded it separately from the cards an
+  effect can move. A scenario checks for two Elementals, and the
+  `discarded_by` tests compare the types of two players' discards across a
+  shared library shuffle.
 
 - Soul of Emancipation destroyed permanents without giving their controllers
   Angels. The token instruction looked up the targets after they had changed

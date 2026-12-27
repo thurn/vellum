@@ -17,7 +17,27 @@ impl<L: Layout> Scene<'_, L> {
         {
             return self.departed_this(|row| what.count(&row.counters));
         }
-        self.s.count_objects(self.objects(*objects)).to_i64()
+        let current = self.s.count_objects(self.objects(*objects)).to_i64();
+        if self.registers.revealed_discards.is_empty() {
+            return current;
+        }
+        self.revealed_discards(*objects)
+            .fold(current, |n, _| n.saturating_add(1))
+    }
+
+    /// The mana value of current objects, moved targets and discards revealed into a library
+    /// (see CR 608.2h and CR 701.9c). Each card in the hand has X equal to zero (see CR 107.3g).
+    pub(super) fn mana_value_named(&self, objects: Objects) -> i64 {
+        let value = self.total(
+            objects,
+            |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
+            |known| i64::from(known.mana_value),
+        );
+        self.revealed_discards(objects)
+            .fold(value, |sum, (_, card)| {
+                let mana = card.mana_cost(self.t).mana_value_with_x(0);
+                sum.saturating_add(i64::try_from(mana).unwrap_or(i64::MAX))
+            })
     }
 
     /// Reads the source as it last existed on the battlefield, or zero without a snapshot.
