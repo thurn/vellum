@@ -11,6 +11,14 @@ was not found and fixed in the same session. Newest first.
   check now prices the minimum payment and preserves mana restrictions. Guard:
   `smart_stops_check_the_minimum_payment_before_x_is_chosen` in
   `engine/crates/vellum_session_tests/tests/pointless_targets.rs`.
+- The rules crate stopped compiling on the shared branch: one change split the
+  "can't cause you to discard cards or sacrifice permanents" question into one
+  for sacrifices and one for discards, while another added a call to the old
+  name. The optional discard-or-sacrifice payment now asks the question that
+  matches the way being paid, so a rule about sacrifices alone stops no discard.
+  Guard: the compiler reports the missing name, and the `clippy` check builds
+  the crate before a change lands; why both reached the branch is not
+  established.
 
 - Ral Zarek's last ability could trigger abilities that care about winning a
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
