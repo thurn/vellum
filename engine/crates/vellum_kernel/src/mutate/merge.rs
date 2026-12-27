@@ -29,6 +29,7 @@ use crate::event::Sink;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::memos::Memo;
+use crate::object::Flag;
 use crate::players::seated_entries;
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
@@ -55,7 +56,9 @@ impl<L: Layout> State<L> {
         onto: Permanent<L>,
         top: bool,
     ) -> Result<(), Full> {
-        let definition = self.object(card.slot()).card;
+        let component = self.object(card.slot());
+        let definition = component.card;
+        let component_is_token = component.is_token();
         let values: Copiable<L> = self
             .copiable(onto.slot())
             .merged_with(definition, face, top)?;
@@ -78,6 +81,11 @@ impl<L: Layout> State<L> {
         }
         let up = values.face_up();
         self.set_copy(definition, onto, values, crate::store::Duration::Indefinite)?;
+        if top {
+            let original = self.object_mut(onto.slot());
+            let differs = original.is_token() != component_is_token;
+            original.flags.set(Flag::MergedTokenStatusDiffers, differs);
+        }
         if hidden {
             // A copy effect alone leaves a face-down permanent face down; its new top
             // component is what turns it.

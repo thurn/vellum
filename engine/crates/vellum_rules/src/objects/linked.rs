@@ -124,8 +124,8 @@ pub(crate) fn exile_instruction<L: Layout>(
     let permanents = run.permanents_to_exile(cards)?;
     exile::exile(run.game(), taker, cards)?;
     link_exiled(run.game(), found, source)?;
-    run.keep_exiled_permanents(&permanents);
-    let exiled = run.now_exiled(found)?;
+    let mut exiled = run.now_exiled(found)?;
+    exiled.exiled_nontokens = run.keep_exiled_permanents(&permanents);
     run.keep_exiled(exiled.objects);
     Ok(exiled)
 }

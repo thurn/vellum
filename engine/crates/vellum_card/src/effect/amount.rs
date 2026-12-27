@@ -596,6 +596,10 @@ pub enum Amount {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     WereAttached(&'static crate::Filter),
+    /// The number of nontoken permanents the preceding instruction exiled. Token status is
+    /// read from the permanent as it left (CR 608.2h). A merged permanent counts once if its
+    /// top component is a card (CR 731.2d).
+    NontokensExiledThisWay,
 }
 
 impl Amount {
@@ -659,6 +663,7 @@ impl Amount {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -753,6 +758,7 @@ impl Amount {
             | Amount::ThatMany
             | Amount::CountersPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::TimesResolvedThisTurn

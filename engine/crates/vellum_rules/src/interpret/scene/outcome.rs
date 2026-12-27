@@ -17,6 +17,8 @@ use crate::state::State;
 pub(crate) struct Outcome<L: Layout> {
     pub(crate) objects: Bitboard<L::Slot>,
     pub(crate) number: L::Count,
+    /// The nontoken permanents this instruction exiled, counted as they left the battlefield.
+    pub(crate) exiled_nontokens: L::Count,
     pub(crate) did: bool,
     pub(crate) hidden: bool,
     /// The players the instruction singled out: those who didn't win the subgame it played
@@ -33,6 +35,7 @@ impl<L: Layout> Outcome<L> {
     pub(crate) const NOTHING: Outcome<L> = Outcome {
         objects: Bitboard::EMPTY,
         number: L::Count::ZERO,
+        exiled_nontokens: L::Count::ZERO,
         did: false,
         hidden: false,
         players: PlayerSet::NOBODY,
@@ -76,6 +79,10 @@ impl<L: Layout> Outcome<L> {
         Ok(Outcome {
             objects: self.objects | other.objects,
             number: self.number.checked_add(other.number).ok_or(Full::here())?,
+            exiled_nontokens: self
+                .exiled_nontokens
+                .checked_add(other.exiled_nontokens)
+                .ok_or(Full::here())?,
             did: self.did || other.did,
             hidden: self.hidden || other.hidden,
             players: self.players.union(other.players),

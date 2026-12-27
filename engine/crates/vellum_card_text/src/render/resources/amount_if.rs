@@ -51,6 +51,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)

@@ -643,6 +643,9 @@ impl Ctx {
             }) if **players == Players::EachPlayer => {
                 "the total number of cards in all players' hands".to_owned()
             }
+            Amount::NontokensExiledThisWay => {
+                "the number of nontoken permanents exiled this way".to_owned()
+            }
             Amount::Count(objects) => format!("the number of {}", self.tallied(*objects)),
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))

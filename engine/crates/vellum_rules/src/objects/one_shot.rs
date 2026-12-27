@@ -175,7 +175,8 @@ fn exile_each_until_leaves<L: Layout>(
     while let Some(object) = run.state().next_permanent(&mut left) {
         exile_until_leaves(run.game(), object, until)?;
     }
-    run.keep_exiled_permanents(&exiling);
     run.now_exiled(found)?;
-    Ok(run.left_the_battlefield(found))
+    let mut outcome = run.left_the_battlefield(found);
+    outcome.exiled_nontokens = run.keep_exiled_permanents(&exiling);
+    Ok(outcome)
 }

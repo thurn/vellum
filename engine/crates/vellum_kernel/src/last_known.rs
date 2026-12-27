@@ -420,7 +420,8 @@ impl<L: Layout> State<L> {
             references: KnownReferences::new(object, host),
             derived,
             counters: KnownCounts::capture(self.counters(slot))?,
-            flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
+            flags: KnownFlags::when(o.is_token_permanent(), KnownFlags::TOKEN)
+                .union(self.known_marks(slot)),
             helped: Helped::new(self.crewers(slot), self.times_mutated(slot).to_u64())?,
             crewer_kinds: self.crewer_kinds(slot),
             damage_taken: self.damage_taken(slot),

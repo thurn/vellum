@@ -18,13 +18,9 @@ const OTHERS: Objects = Objects::InZoneOf {
     players: &THAT_PLAYER,
     filter: Filter::All(&[creature(), Filter::SameNameAs(&THAT)]),
 };
-// "For each nontoken creature exiled this way" counts creatures, not cards: a merged or melded
-// permanent is one creature of several cards (CR 731.3). So this is the permanents exiled, less
-// the tokens among what reached exile.
-const TOKENS: Objects = matching(&Objects::ExiledThisWay, Filter::Token);
 static INVESTIGATE: KeywordEffect = KeywordEffect::InvestigateTimes {
     player: THAT_PLAYER,
-    times: &Amount::Difference(&Amount::ThoseOf(THAT_PLAYER), &Amount::Count(&TOKENS)),
+    times: &Amount::NontokensExiledThisWay,
     token: &CLUE,
 };
 
@@ -148,6 +144,35 @@ pub mod scenarios {
                 Resolve,
                 ME.has_cards(Zone::Exile, 1),
                 ME.has(Zone::Battlefield, "Clue Token", 0),
+            ]),
+        // A card on top of a token makes a nontoken creature (see CR 731.2d).
+        Scenario::new("Declaration in Stone investigates once for a card mutated over a token")
+            .interaction(&[Card::Gemrazer, Card::RaiseTheAlarm])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[STONE, Card::Gemrazer, Card::RaiseTheAlarm])
+            .actions(&[
+                ME.casts(Card::RaiseTheAlarm),
+                Resolve,
+                MUTATE,
+                Resolve,
+                ME.yes(),
+                ME.casts(STONE),
+                ME.targets(Card::Gemrazer),
+                Resolve,
+                ME.has(Zone::Exile, Card::Gemrazer, 1),
+                ME.has(Zone::Battlefield, "Soldier Token", 1),
+                ME.has(Zone::Battlefield, "Clue Token", 1),
             ]),
         // The player who controls the creature investigates, not its owner or the caster.
         Scenario::new("Declaration in Stone gives the Clue to the creature's controller")

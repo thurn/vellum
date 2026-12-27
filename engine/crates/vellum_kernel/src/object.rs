@@ -62,6 +62,9 @@ pub enum Flag {
     ///
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
     Copy = 1 << 4,
+    /// A merged permanent's top component and its original component differ in token status
+    /// (see CR 731.2d).
+    MergedTokenStatusDiffers = 1 << 5,
     /// Flipped, a status independent of which side of a card is face up (see CR 110.5).
     Flipped = 1 << 7,
 }
@@ -531,6 +534,14 @@ impl<L: Layout> Object<L> {
         self.flags.has(Flag::Token)
     }
 
+    /// Whether the permanent is a token. For a merged permanent this is the status of its
+    /// top component (see CR 731.2d). The slot keeps the original component's token flag for
+    /// zone moves that separate the pile.
+    #[inline]
+    pub(crate) fn is_token_permanent(&self) -> bool {
+        self.is_token() ^ self.flags.has(Flag::MergedTokenStatusDiffers)
+    }
+
     /// What it is doing in combat.
     #[inline]
     pub fn combat(&self) -> &CombatRole<L> {
@@ -750,13 +761,17 @@ impl<L: Layout> std::hash::Hash for Object<L> {
         let (combat_bits, combat_slot) = combat.legacy();
         // Seats P0..=P2 stay in bits 5..=6 so existing state hashes are unchanged; seats
         // P3..=P5 use unused bits 14..=16.
-        let low = u32::from(flags.0 & !ObjectFlags::PLAYER_MASK);
+        let low =
+            u32::from(flags.0 & !(ObjectFlags::PLAYER_MASK | Flag::MergedTokenStatusDiffers.bit()));
+        // The legacy player and combat encodings use bits 5–6 and 8–19. Use bit 20
+        // for the merged permanent's token status while preserving older hashes.
+        let merged_token = u32::from(flags.has(Flag::MergedTokenStatusDiffers)) << 20;
         let player = match flags.attached_player() {
             None => 0,
             Some(p) if p.get() < 3 => u32::from(p.get() + 1) << 5,
             Some(p) => u32::from(p.get() + 1) << 14,
         };
-        (low | player | combat_bits).hash(h);
+        (low | player | combat_bits | merged_token).hash(h);
         damage.hash(h);
         counters.hash(h);
         attached_to.hash(h);

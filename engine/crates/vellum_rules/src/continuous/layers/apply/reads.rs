@@ -142,6 +142,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
+            | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::Carried
             | Amount::ThoseOf(_)
