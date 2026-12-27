@@ -787,15 +787,30 @@ class Exporter:
         named = text if card in p.face_down else f"{source}\t{text}"
         self.activated_text = text
         self.emit(activate_on_stack(self.at(p), who, named, p.spell_on_top()))
-        if text.startswith("Cycling") and not p.taps:
+        if text.startswith("Cycling"):
             # Under New Perspectives with 7+ cards, XMage asks "Pay {0} to cycle?" even when
             # Vellum forced {0} without a cost-choice prompt (such as Cycling {X}{1}{U} with no mana).
+            card_oracle = self.cards.oracle.get(self.cards.printed_name(card), "")
+            paid = self.payment()
+            no_mana_paid = paid is None or (not paid.taps and not paid.mana)
+            has_mana_cycling = bool(
+                re.search(r"Cycling\s+(?!\{0\})(?:\{[^}]+\})+", card_oracle)
+            )
+            has_free_cycling = any(
+                "pay {0} rather than pay the cycling cost" in o.lower()
+                for o in self.cards.oracle.values()
+            )
             next_purpose = (
                 self.trace[self.index + 1].purpose
                 if self.index + 1 < len(self.trace)
                 else None
             )
-            if next_purpose != "cost-choice":
+            if (
+                no_mana_paid
+                and has_mana_cycling
+                and has_free_cycling
+                and next_purpose != "cost-choice"
+            ):
                 self.emit(f'setOptionalChoice({who}, {self.at(p)}, "Yes");')
         if "waterbend {" in text.partition(":")[0].lower():
             if not xmage_waterbend.picks_next(self):

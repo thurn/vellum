@@ -588,7 +588,11 @@ def export(
                         steps.insert(at, replay)
                 if 0 < i < len(trace):
                     steps += resolved_silently(
-                        steps, actions[i - 1], trace[i - 1], position
+                        steps,
+                        actions[i - 1],
+                        trace[i - 1],
+                        position,
+                        before_assert=action["action"] == "Assert",
                     )
                 if position.get("kind") == "Priority":
                     paying = None

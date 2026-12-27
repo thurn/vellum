@@ -353,7 +353,7 @@ def skip_absent_pick(exporter: Exporter, p: Position) -> None:
         who = exporter.player(top["controller"])
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
     elif (
-        "you may exile" in exporter.activated_text.lower()
+        "you may exile" in getattr(exporter, "activated_text", "").lower()
         and not (
             following and following[0].kind in ("ChooseObject", "ChooseUpTo", "YesNo")
         )

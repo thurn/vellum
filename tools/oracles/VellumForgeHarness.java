@@ -1352,13 +1352,7 @@ public final class VellumForgeHarness {
                             && (!head.has("held") || holdsPriority(head)))) {
                 stop = true;
             } else if (head != null && op(head).equals("resolve")) {
-                if (head.has("stack") && game.getStack().size() > head.get("stack").getAsInt()) {
-                    // Vellum auto-resolved an earlier spell on the stack (no player had a response)
-                    // before reaching the assertions and this resolve; let Forge resolve it first.
-                    stop = false;
-                } else {
-                    stop = active || asked || hasChoice(player);
-                }
+                stop = active || asked || hasChoice(player);
             } else if (head != null && op(head).equals("advance")) {
                 stop = (active || asked) && at(head) || hasChoice(player);
             } else {
