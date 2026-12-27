@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   check now prices the minimum payment and preserves mana restrictions. Guard:
   `smart_stops_check_the_minimum_payment_before_x_is_chosen` in
   `engine/crates/vellum_session_tests/tests/pointless_targets.rs`.
+
 - The rules crate stopped compiling on the shared branch: one change split the
   "can't cause you to discard cards or sacrifice permanents" question into one
   for sacrifices and one for discards, while another added a call to the old
@@ -65,11 +66,12 @@ was not found and fixed in the same session. Newest first.
   before. Guard: `the_ability_counts_what_a_creature_that_has_left_devoured` in
   the same file.
 
-- Curse of the Pierced Heart's damage to one of several
-  identical planeswalker tokens would have been marked on the whole stack of them.
-  The new damage choice did not split the chosen token from its stack. It splits it
-  now. Guard: none; only the large game layout stacks tokens, and no card here makes
-  stacked planeswalker tokens.
+- Curse of the Pierced Heart's damage to one of several identical planeswalker
+  tokens would have been marked on the whole stack of them. The new damage
+  choice did not split the chosen token from its stack. It splits it now. Guard:
+  none; only the large game layout stacks tokens, and no card here makes stacked
+  planeswalker tokens.
+
 - Curse of the Pierced Heart's damage to one of several identical planeswalker
   tokens would have been marked on the whole stack of them. The new damage
   choice did not split the chosen token from its stack. It splits it now. Guard:

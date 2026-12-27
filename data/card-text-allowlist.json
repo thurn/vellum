@@ -11755,5 +11755,49 @@
     "extra": [
       "control"
     ]
+  },
+  "Chandra Ablaze": {
+    "reason": "wording",
+    "note": "The renderer says \"those cards are red\" for the one discarded card being red, and \"you may cast up to 255 spells from among\" for casting any number, a cap no graveyard reaches.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "255",
+      "among",
+      "may",
+      "spell",
+      "up",
+      "you"
+    ]
+  },
+  "Pyromancer Ascension": {
+    "reason": "wording",
+    "note": "\"The same name as your graveyard\" compares with the cards in your graveyard, as the filter's zone says.",
+    "missing": [
+      "card"
+    ],
+    "extra": []
+  },
+  "Quest for Pure Flame": {
+    "reason": "wording",
+    "note": "\"If a source you control would deal damage\" and \"if any source you control would deal damage\" both cover every source you control.",
+    "missing": [
+      "any"
+    ],
+    "extra": []
+  },
+  "Quest for the Holy Relic": {
+    "reason": "wording",
+    "note": "The renderer says \"return it ... under its owner's control attached to\" for putting the found card onto the battlefield attached; the card is in your library, so you control it, and it is attached to a creature you choose.",
+    "missing": [
+      "attach",
+      "battlefield"
+    ],
+    "extra": [
+      "attached",
+      "owner"
+    ],
+    "order": "sacrifice, attach, shuffle -> sacrifice, shuffle"
   }
 }
