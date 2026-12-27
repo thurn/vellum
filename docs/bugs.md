@@ -68,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   Guard: "encoding on a creature that already lost its abilities still grants
   the trigger" in `engine/crates/vellum_cards/src/library/cipher.rs`, and the
   reference calculation of grants, which now includes encoded cards.
+
 - While Back from the Brink was being written, it could be activated with mana
   that needed the card it exiles. Molt Tender makes mana by exiling a card from
   the graveyard, and the check of what a creature card costs counted the card
