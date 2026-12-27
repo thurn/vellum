@@ -206,8 +206,10 @@ pub fn divides_among<L: Layout>(
     division(state, table, entry, spec).is_some()
 }
 
-/// Whether `spec` divides X among its targets, so at least one target must be chosen whenever
-/// X is positive (see CR 601.2d).
+/// Asks how many targets the player chooses for `spec`. An amount divided among them, X
+/// included, limits only how many there may be, since each receives at least one (see
+/// CR 601.2d). "Any number of targets" still allows none (see CR 115.6): "A spell or ability
+/// that requires targets may allow zero targets to be chosen."
 pub(super) fn target_count_decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -236,12 +238,7 @@ pub(super) fn target_count_decision<L: Layout>(
     {
         most = most.min(total_of(s, t, entry, total)?.to_u8_saturating());
     }
-    let min = if spec.up_to_x && matches!(division(s, t, entry, c.spec), Some((_, DividedTotal::X)))
-    {
-        1.min(most)
-    } else {
-        spec.minimum
-    };
+    let min = spec.minimum;
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
     if most > min && target_costs::priced(t) && entry.spell().is_some() {
         // Only the numbers of targets whose total cost is payable, as the targets change it.

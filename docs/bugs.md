@@ -20,6 +20,14 @@ was not found and fixed in the same session. Newest first.
   regenerate creatures. It now excludes the spell's target. The scenario "Spell
   mastery shields each creature once" deals lethal damage twice to both
   creatures after the draw.
+- A spell or ability that divides X damage or counters "among any number of
+  targets" made its controller choose at least one target when X was 1 or more.
+  With Rolling Thunder and an X of 1, the player could not choose no target,
+  which CR 115.6 allows. `target_count_decision` in
+  `engine/crates/vellum_rules/src/casting/divide.rs` read "each of these targets
+  must receive at least one" as if it demanded a target. The fewest targets now
+  always comes from the card's `TargetSpec`. Guard:
+  `a_positive_x_may_be_divided_among_no_targets` in the rules tests.
 
 - While Crawling Sensation was being written, a land creature whose death
   Hushbringer silenced still counted as that turn's first land to arrive, so a

@@ -418,13 +418,13 @@ fn rolling_thunder_x_3_splits_between_creature_and_player() {
 
     g.pick(cast(thunder));
     g.pick(Opt::Number(3));
-    // With X = 3, 0 targets is not legal; 1..=3 are offered.
+    // Each target receives at least 1 of the 3 damage, so there are at most 3; none is legal.
     let d = g.decide();
     assert_eq!(d.kind, DecisionKind::TargetCount);
     let counts: Vec<_> = (0..d.len())
         .filter_map(|i| d.candidates.option(Choice(i as u16)))
         .collect();
-    assert_eq!(counts, [Opt::Number(1), Opt::Number(2), Opt::Number(3)]);
+    assert_eq!(counts, [0, 1, 2, 3].map(Opt::Number));
     g.pick(Opt::Number(2));
     g.pick(Opt::Object(a));
     g.pick(Opt::Player(g.them));
@@ -436,6 +436,28 @@ fn rolling_thunder_x_3_splits_between_creature_and_player() {
 
     assert_eq!(g.s.object(a).damage(), 2);
     assert_eq!(g.s.player(g.them).life(), life_before - 1);
+}
+
+/// "Any number of targets" allows none (CR 115.6), even where the only other choice is to target
+/// one creature.
+#[test]
+fn a_positive_x_may_be_divided_among_no_targets() {
+    let mut g = game();
+    g.give(g.me, RED_LAND.name, Zone::Battlefield);
+    let a = g.give(g.them, BEAR_A.name, Zone::Battlefield);
+    let thunder = g.give(g.me, THUNDER.name, Zone::Hand);
+    let life = [g.me, g.them].map(|seat| g.s.player(seat).life());
+
+    g.pick(cast(thunder));
+    g.pick(Opt::Number(1));
+    assert_eq!(g.decide().kind, DecisionKind::TargetCount);
+    g.pick(Opt::Number(0));
+    assert!(g.s.stack()[0].targets.is_empty());
+    g.pass_both();
+
+    assert_eq!(g.s.object(a).damage(), 0);
+    assert_eq!([g.me, g.them].map(|seat| g.s.player(seat).life()), life);
+    assert_eq!(g.s.object(thunder).zone(), Zone::Graveyard);
 }
 
 #[test]
