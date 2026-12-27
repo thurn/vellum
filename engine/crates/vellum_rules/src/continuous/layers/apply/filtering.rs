@@ -130,6 +130,12 @@ pub(super) fn passes<L: Layout>(
             .at
             .and_then(|at| s.chosen(s.battlefield()[at])?.card_name(t))
             .is_some_and(|name| s.has_name(t, s.battlefield()[i], name)),
+        // "Each creature with mana value of the chosen quality": the mana value is of the mana
+        // cost, a copiable value that no layer after the first changes.
+        Filter::Chosen(ChosenKind::Parity) => by
+            .at
+            .and_then(|at| s.chosen(s.battlefield()[at]))
+            .is_some_and(|value| value.is_parity_of(s.mana_value(t, s.battlefield()[i]))),
         // The value the ability's permanent chose as it entered (see CR 607.2d: "The second
         // ability refers only to a choice made as a result of the first ability."), compared
         // with the layer results so far. An effect of a resolved spell has no such permanent.

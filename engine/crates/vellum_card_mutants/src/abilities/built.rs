@@ -5,7 +5,7 @@ use vellum_card::{Ability, Amount, Cost, Effect, ManaSet, Players};
 
 use crate::{Kind, leak, leak_slice};
 
-/// "Only once each turn" for an ability that triggers twice, or is activated three times.
+/// "Only once each turn" for an ability that triggers twice, or is activated twice or three times.
 pub(super) fn limit_neighbour(
     ability: &Ability,
     add: &mut impl FnMut(&'static str, Kind, String, Ability),

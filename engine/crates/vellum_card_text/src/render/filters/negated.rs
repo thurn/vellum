@@ -195,6 +195,9 @@ impl Ctx {
                 "that don't have an Adventure".to_owned(),
             ),
             Filter::HasForetell => noun.suffix("without foretell".to_owned()),
+            Filter::Chosen(crate::ChosenKind::Parity) => {
+                noun.suffix("without mana value of the chosen quality".to_owned());
+            }
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"

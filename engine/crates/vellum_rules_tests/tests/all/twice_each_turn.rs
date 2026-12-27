@@ -1,11 +1,13 @@
 //! "This ability triggers only twice each turn." (`Limit::TwiceEachTurn`) on an ability that
 //! permanents grant, as Nadu, Winged Wisdom's does, and the limit of an ability that another
-//! card grants beside it. Each time an ability triggers, its controller gains 1 life.
+//! card grants beside it. Each time an ability triggers, its controller gains 1 life. The same limit
+//! on an activated ability says "Activate no more than twice each turn."
 
 use vellum_card::prelude::*;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
+use crate::facade::card::ObjectAbility;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
@@ -40,6 +42,15 @@ static ONCE: CardDef = card(
         .abilities(&[Ability::static_ability(&GRANT)])
         .grants(&[TARGETED.triggers_once_each_turn()])],
 );
+/// "{0}: You gain 1 life. Activate no more than twice each turn."
+static OUTLET: CardDef = card(
+    "Test Twice Outlet",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .effect(&GAIN)
+            .activate_twice_each_turn()])],
+);
 static CREATURE: CardDef = card(
     "Test Twice Creature",
     &[Face {
@@ -60,12 +71,13 @@ static AIM: CardDef = card(
             .effect(&gain_life(Players::You, 0))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &TWICE, &ONCE, &CREATURE, &AIM]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &TWICE, &ONCE, &OUTLET, &CREATURE, &AIM]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (2, TWICE.name),
     (1, ONCE.name),
+    (2, OUTLET.name),
     (2, CREATURE.name),
     (9, AIM.name),
 ];
@@ -133,4 +145,26 @@ fn an_ability_another_card_grants_has_its_own_limit() {
     g.give(g.me, ONCE.name, Zone::Battlefield);
     let creature = g.give(g.me, CREATURE.name, Zone::Battlefield);
     assert_eq!(aims(&mut g, creature), [2, 1, 0, 0]);
+}
+
+/// Each of two permanents counts its own activations, one still on the stack included, and the
+/// count starts again on each player's turn.
+#[test]
+fn an_activated_ability_is_offered_twice_each_turn() {
+    let mut g = game();
+    let outlets: [Slot; 2] = std::array::from_fn(|_| g.give(g.me, OUTLET.name, Zone::Battlefield));
+    let [first, second] = outlets.map(|slot| Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(0),
+    });
+    g.pick(first);
+    g.pick(first);
+    assert!(index_of(&g.current(), first).is_none());
+    assert!(index_of(&g.current(), second).is_some());
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(g.them);
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(g.me);
+    g.pick(first);
+    assert!(index_of(&g.current(), first).is_some());
 }
