@@ -268,6 +268,11 @@ impl Evaluate for Filter {
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
             Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),
+            // A target's "with the same name as that spell": X is the spell the ability
+            // triggered on.
+            Filter::SameNameAs(vellum_card::Objects::TriggeredOn) => {
+                names::shares_with_spell(s, t, slot, x)
+            }
             // Only a resolution names the other objects or chooses a name, and its interpreter
             // reads them itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.

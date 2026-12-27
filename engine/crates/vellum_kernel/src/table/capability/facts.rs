@@ -438,9 +438,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ManaValueAmount.bit()
                 | Capability::ReadsBlocks.bit()
         }
-        // The card types of a spell that left the stack before the ability resolved.
+        // The card types or name of a spell that left the stack before the ability resolved.
         Node::Filter(
-            Filter::SharesCardTypeWith(Objects::TriggeredOn) | Filter::CouldBeTargetedBy(_),
+            Filter::SharesCardTypeWith(Objects::TriggeredOn)
+            | Filter::CouldBeTargetedBy(_)
+            | Filter::SameNameAs(Objects::TriggeredOn),
         ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
         // The creature types of a source that left before its ability resolved (see CR 608.2h).
         Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {

@@ -2,6 +2,8 @@
 //!
 //! Implements: none. The parent chooses targets by the filters that read it.
 
+use vellum_card::{Filter, Objects};
+
 use crate::card::TargetSpec;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -32,7 +34,11 @@ pub(super) fn compared_with<L: Layout>(
     {
         return Some(u64::from(player.get()) + 1);
     }
-    if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
+    if t.can(Capability::ReadsDepartedTriggeringSpell) && names_triggering(&spec.filter) {
+        // "With the same name as that spell" reads the spell the ability triggered on, on the
+        // stack or as it last was (see CR 608.2h).
+        Some((itself.triggered_on).map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
         source_power(s, t, source).map(u64::from)
     } else if t.can(Capability::BoundsTargets)
         && let Some(amount) = spec.filter.reads_amount()
@@ -66,6 +72,18 @@ pub(super) fn compared_with<L: Layout>(
         })
     } else {
         Some(x)
+    }
+}
+
+/// Whether a target's filter compares names with what its ability triggered on, itself or
+/// through a filter it is made of.
+fn names_triggering(filter: &Filter) -> bool {
+    if let Filter::Not(filter) = filter {
+        names_triggering(filter)
+    } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters.iter().any(names_triggering)
+    } else {
+        matches!(filter, Filter::SameNameAs(Objects::TriggeredOn))
     }
 }
 
