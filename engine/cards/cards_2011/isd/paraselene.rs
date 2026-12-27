@@ -33,7 +33,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // A mutated enchantment creature is one enchantment made of two cards.
         Scenario::new("a destroyed mutated creature counts once")
-            .interaction(&[Card::Gemrazer])
+            .interaction(&[Card::Gemrazer, Card::CourserOfKruphix])
             .battlefield(
                 P0,
                 &[

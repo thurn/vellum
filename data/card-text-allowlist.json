@@ -5531,18 +5531,6 @@
       "planeswalker"
     ]
   },
-  "Culling Ritual": {
-    "reason": "wording",
-    "note": "Adding X mana in any combination of the two colors, X being the number destroyed, is adding one of either color for each permanent destroyed.",
-    "missing": [
-      "destroyed"
-    ],
-    "extra": [
-      "any",
-      "combination",
-      "many"
-    ]
-  },
   "Devouring Tendrils": {
     "reason": "wording",
     "note": "The creature or planeswalker the delayed trigger watches is the second target, the permanent you don't control.",

@@ -36,10 +36,14 @@ impl Ctx {
 
     /// Life gained, after what the instruction before did where the amount counts that.
     pub(super) fn gain_life(&mut self, player: Players, amount: Amount) -> String {
+        // A destruction's "for each" counts permanents. `ThatMany` after one counts cards, two
+        // for a merged creature, so it is not worded this way.
         if amount == Amount::DestroyedThisWay
-            && let Some(cause) = self.life_cause()
+            && let Some(noun) = self.destroyed_this_way.take()
         {
-            return self.stated(player, ("gain", "gains"), |_| cause);
+            return self.stated(player, ("gain", "gains"), |_| {
+                format!("1 life for each {noun} destroyed this way")
+            });
         }
         if amount == Amount::ThatMany {
             if let Some(cards) = self.shuffled_this_way.take() {
@@ -47,8 +51,8 @@ impl Ctx {
                     format!("life equal to {cards}")
                 });
             }
-            if let Some(cause) = self.life_cause() {
-                return self.stated(player, ("gain", "gains"), |_| cause);
+            if let Some(cause) = self.lost_this_way.take() {
+                return self.stated(player, ("gain", "gains"), |_| cause.to_owned());
             }
         }
         self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))
@@ -211,15 +215,6 @@ impl Ctx {
         Some(format!(
             "each player returns {cards} from their graveyard to the battlefield"
         ))
-    }
-
-    /// What a [`Amount::ThatMany`] or [`Amount::DestroyedThisWay`] of life gained is for,
-    /// after a loss of life or a destruction of every permanent of a kind.
-    fn life_cause(&mut self) -> Option<String> {
-        if let Some(noun) = self.destroyed_this_way.take() {
-            return Some(format!("1 life for each {noun} destroyed this way"));
-        }
-        self.lost_this_way.take().map(str::to_owned)
     }
 
     /// Records the kind of permanent a return of every one of them to its owner's hand names.
