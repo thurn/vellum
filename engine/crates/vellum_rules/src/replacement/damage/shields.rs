@@ -3,9 +3,13 @@
 //!
 //! Implements: none. Matches shields under the rules its parent module declares.
 
-use vellum_card::{ColorWords, Filter, Governed, Objects, Players, Prevention, Recipients, Words};
+use vellum_card::{
+    ColorWords, Filter, Governed, Objects, Players, Prevention, Recipients, Replaced, Replacement,
+    Rewrite, Words,
+};
 use vellum_kernel::filter::Evaluate as _;
 
+use super::modifiers::accepts;
 use super::{Candidate, Change, Damage, Key, Recipient, accepts_source, affected, body_of};
 use crate::card::Effect;
 use crate::continuous::rule_change;
@@ -394,6 +398,50 @@ pub(super) fn prevented_by_rules<L: Layout>(
             add(Candidate {
                 key: Key::Ability(slot, ability),
                 change: Change::PreventAll,
+                at: 0,
+                shown: Some(slot),
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// Adds the abilities of the players' emblems that prevent all but some of the damage `p`, which can
+/// be prevented (see [CR 114.4]): "Abilities of emblems function in the command zone." "You" is the
+/// player with the emblem (see [CR 114.2]): "The emblem is both owned and controlled by that player."
+/// `sources` tokens of a stack deal the damage together, or 1. Damage that is no more than what the
+/// ability leaves waits for an effect that makes it more, as beside a permanent's ability.
+///
+/// [CR 114.2]: https://yawgatog.com/resources/magic-rules/#R1142
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[cold]
+#[inline(never)]
+pub(super) fn limited_by_emblems<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+    sources: u64,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    for &slot in s.in_game_order(t, s.emblem_slots())?.as_slice() {
+        for (ability, a) in s.abilities(t, slot) {
+            let Some(&Replacement {
+                replaces: Replaced::Damage(matching),
+                rewrite: Rewrite::PreventAllBut(n),
+            }) = a.replacement()
+            else {
+                continue;
+            };
+            let left = u64::from(n).saturating_mul(sources);
+            if vellum_kernel::UnsignedNumber::to_u64(p.amount) <= left
+                || !accepts(s, t, matching, slot, p)
+            {
+                continue;
+            }
+            crate::coverage::hit(a);
+            add(Candidate {
+                key: Key::Ability(slot, ability),
+                change: Change::PreventAllBut(n),
                 at: 0,
                 shown: Some(slot),
             })?;

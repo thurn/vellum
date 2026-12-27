@@ -303,6 +303,8 @@ static TABLE: CardTable = CardTable::new(&[
     &sources::TORCH,
     &MILLER,
     &all_but::WARD,
+    &all_but::WARD_GIVER,
+    &all_but::WARD_EMBLEM,
     &one_counter::HALO,
     &gains::BONUS,
     &all_block::KRAKEN,
@@ -325,6 +327,7 @@ const DECK: &Decklist = &[
     (4, "Test Torch"),
     (4, "Gain Bonus"),
     (1, all_but::WARD.name),
+    (1, all_but::WARD_GIVER.name),
     (4, "Kraken"),
     (4, "Prowler"),
 ];

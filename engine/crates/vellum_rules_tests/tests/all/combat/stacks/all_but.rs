@@ -28,6 +28,32 @@ pub(super) static WARD: CardDef = CardDef {
     tokens: &[],
 };
 
+/// An emblem with the ability of [`WARD`].
+pub(super) static WARD_EMBLEM: CardDef = CardDef {
+    name: "Test Ward Emblem",
+    shape: Shape::Single,
+    faces: &[Face {
+        abilities: WARD.faces[0].abilities,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "When this enchantment enters, you get" the emblem.
+pub(super) static WARD_GIVER: CardDef = CardDef {
+    name: "Test Ward Giver",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&vellum_card::Trigger::ENTERS).effect(
+            &vellum_card::effect::build::get_emblem(Players::You, &WARD_EMBLEM),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[&WARD_EMBLEM],
+};
+
 /// A shield of the defending player that prevents the next 3 damage.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Shielded {
@@ -41,9 +67,17 @@ enum Shielded {
 /// The life of a player with [`WARD`] and `shielded` attacked by a stack of five 2/2 tokens, who
 /// applies [`WARD`] first when asked.
 fn after_five_knights(shielded: Shielded) -> i64 {
+    with_ward(shielded, |g, defender| g.put_card(defender, WARD.name))
+}
+
+/// [`after_five_knights`] where `put` gives the player the ability, and says what has it.
+fn with_ward(
+    shielded: Shielded,
+    put: fn(&mut LargeGame, crate::facade::ids::Seat) -> LargeSlot,
+) -> i64 {
     let mut g = LargeGame::new(1);
     let (attacker, defender) = (g.attacker, g.defender());
-    let ward = g.put_card(defender, WARD.name);
+    let ward = put(&mut g, defender);
     let stack = g.put_token_stack(attacker, &KNIGHT_TOKEN, 5);
     if shielded != Shielded::No {
         let from = if shielded == Shielded::Shown {
@@ -101,4 +135,44 @@ fn a_stack_whose_damage_is_replaced_at_once_deals_1_for_each_token() {
 #[test]
 fn a_shield_that_cannot_be_shown_prevents_what_is_left() {
     assert_eq!(after_five_knights(Shielded::Hidden), 18);
+}
+
+/// The slot of the emblem [`WARD_EMBLEM`] that `player` gets.
+fn give_emblem(g: &mut LargeGame, player: crate::facade::ids::Seat) -> LargeSlot {
+    let emblem: LargeCardIx = g.t.index_named(WARD_EMBLEM.name).unwrap();
+    g.s.add_emblem(player, emblem).unwrap();
+    g.s.emblem_object(player, 0).unwrap().slot
+}
+
+/// An emblem says it from the command zone ([CR 114.4]), of a stack of tokens as a permanent does,
+/// and is offered beside a shield.
+///
+/// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
+#[test]
+fn an_emblem_leaves_1_damage_of_each_token_of_a_stack() {
+    assert_eq!(with_ward(Shielded::No, give_emblem), 15);
+    assert_eq!(with_ward(Shielded::Shown, give_emblem), 18);
+}
+
+/// Only the player with the emblem is protected, and two emblems prevent no more than one.
+#[test]
+fn two_emblems_leave_what_one_does() {
+    let twice = |g: &mut LargeGame, player| {
+        give_emblem(g, player);
+        give_emblem(g, player)
+    };
+    assert_eq!(with_ward(Shielded::No, twice), 15);
+    let attackers = |g: &mut LargeGame, _| give_emblem(g, g.attacker);
+    assert_eq!(with_ward(Shielded::No, attackers), 10);
+}
+
+/// A game in which nobody can get such an emblem looks for none as damage is dealt.
+#[test]
+fn only_a_game_with_such_an_emblem_has_the_capability() {
+    use crate::facade::table::Capability;
+
+    assert!(LargeGame::new(1).t.can(Capability::EmblemLimitsDamage));
+    let deck: &Decklist = &[(40, "Plains"), (1, WARD.name)];
+    let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [deck, deck]).unwrap();
+    assert!(!t.can(Capability::EmblemLimitsDamage));
 }

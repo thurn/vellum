@@ -10880,5 +10880,17 @@
     "card": "Hex Parasite",
     "scenario": "generated 36: pay exactly for ability 0 on the battlefield",
     "gap": "The harness does not get Forge to activate the {X}{B/P} ability when the board holds exactly that payment."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ajani Steadfast",
+    "scenario": "The emblem before Dictate of the Twin Gods leaves 2 damage, and after it 1",
+    "gap": "Forge names the emblem \"Emblem \u2014 Ajani Steadfast\". The harness's chooseSingleReplacementEffect looks for Vellum's name for it, \"Ajani Steadfast Emblem\", finds neither effect, and leaves the order to Forge's AI, which doubles the damage first."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ajani Steadfast",
+    "scenario": "The emblem before Dictate of the Twin Gods leaves 2 damage, and after it 1",
+    "gap": "XMage names the emblem \"Emblem Ajani\". The exporter answers the order of the two effects with Vellum's name for it, \"Ajani Steadfast Emblem\", which matches neither effect that XMage offers (\"Missing CHOICE def\")."
   }
 ]

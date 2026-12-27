@@ -3578,6 +3578,7 @@ ember-fist-zubera/generated-73-destroy-the-source-with-targets-available-on-the-
 ember-fist-zubera/generated-8-cast-from-hand-with-a-creature-of-toughness-10
 ember-fist-zubera/generated-9-attack-on-the-battlefield
 ember-fist-zubera/two-zubera-that-die-together-each-count-both-and-no-other-creature
+emblem-before-doubler
 emblems
 emerge-sacrifice
 emergent-growth/a-blocker-chooses-between-emergent-growth-and-lure

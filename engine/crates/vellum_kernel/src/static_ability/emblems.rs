@@ -3,7 +3,8 @@
 //! Implements: none. Checks the static abilities of emblems for the card table.
 
 use vellum_card::{
-    AbilityKind, Amount, CardDef, Face, LayerSpec, Modification, Objects, Players, Rewrite, Zone,
+    Ability, AbilityKind, Amount, CardDef, Face, Filter, LayerSpec, Modification, Objects, Players,
+    Recipients, Replaced, Replacement, Rewrite, Zone,
 };
 
 use super::Unapplied;
@@ -28,16 +29,19 @@ use super::Unapplied;
 pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
     let mut abilities = emblem.faces.iter().flat_map(|face| face.abilities);
     // Only an emblem's triggered abilities (`vellum_rules`' trigger matching), its activated
-    // abilities (its `casting::legal::activation`), its layer effects, its rules for players and
+    // abilities (its `casting::legal::activation`), its layer effects, its rules for players,
     // what keeps damage from reducing a life total below a number (its `combat::damage::life_floor`)
-    // are read from the command zone: anything else, such as another replacement effect, would do
-    // nothing, so it is refused.
+    // and what prevents all but some of the damage (its `replacement::damage::shields`) are read from
+    // the command zone: anything else, such as another replacement effect, would do nothing, so it is
+    // refused.
     if abilities.any(|ability| match ability.kind() {
         AbilityKind::Triggered | AbilityKind::Activated => false,
         AbilityKind::Static => ability.layer().is_none() && ability.rule().is_none(),
-        AbilityKind::Replacement => !ability
-            .replacement()
-            .is_some_and(|r| matches!(r.rewrite, Rewrite::DamageLifeFloor(_))),
+        AbilityKind::Replacement => {
+            !limits_damage(ability)
+                && !(ability.replacement())
+                    .is_some_and(|r| matches!(r.rewrite, Rewrite::DamageLifeFloor(_)))
+        }
         AbilityKind::Spell | AbilityKind::Mana | AbilityKind::ManaChange => true,
     }) {
         return Err(Unapplied::EmblemAbility);
@@ -80,6 +84,39 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
         }
     }
     check_rules(emblem)
+}
+
+/// Whether `ability`, of an emblem, says "If a source would deal damage to [recipients], prevent all
+/// but N of that damage" in a way the rules read from the command zone: with no condition, and of
+/// recipients that are players or the permanents a filter accepts, since an emblem is no permanent
+/// that could be dealt damage and is attached to none.
+pub fn limits_damage(ability: &Ability) -> bool {
+    let Some(Replacement {
+        replaces: Replaced::Damage(matching),
+        rewrite: Rewrite::PreventAllBut(_),
+    }) = ability.replacement()
+    else {
+        return false;
+    };
+    let players = |players| !matches!(players, Players::Enchanted);
+    let permanents = |objects| {
+        matches!(
+            objects,
+            Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }
+        )
+    };
+    ability.condition().is_none()
+        && !matches!(matching.source, Filter::OneOf(_))
+        && match matching.to {
+            None => true,
+            Some(Recipients::Players(who)) => players(who),
+            Some(Recipients::Permanents(objects)) => permanents(objects),
+            Some(Recipients::Both(who, objects)) => players(who) && permanents(objects),
+            Some(_) => false,
+        }
 }
 
 /// The first rule change of a static ability of `emblem` that nothing reads from the command zone
@@ -340,5 +377,52 @@ mod tests {
             checked(YOUR_CREATURES, &[HASTE, Modification::LoseAllAbilities]),
             Err(Unapplied::EmblemModification)
         );
+    }
+
+    /// An emblem limits damage only with no condition, and only to recipients that are read from the
+    /// command zone: an emblem is no permanent that could be "this" or enchant one.
+    #[test]
+    fn an_emblem_limits_damage_to_players_and_filtered_permanents() {
+        use vellum_card::DamageMatch;
+
+        const YOURS: Objects = Objects::All {
+            zone: Zone::Battlefield,
+            filter: YOUR_CREATURES,
+        };
+        const LEAVES_ONE: fn(Option<Recipients>, Filter) -> Ability = |to, source| {
+            let matching = Box::leak(Box::new(DamageMatch {
+                source,
+                to,
+                combat: None,
+            }));
+            Ability::replacing(Box::leak(Box::new(Replacement::prevents_all_but(
+                matching, 1,
+            ))))
+        };
+        for to in [
+            None,
+            Some(Recipients::Players(Players::You)),
+            Some(Recipients::Permanents(YOURS)),
+            Some(Recipients::Both(Players::You, YOURS)),
+        ] {
+            assert!(limits_damage(&LEAVES_ONE(to, Filter::Any)), "{to:?}");
+        }
+        for to in [
+            Recipients::Players(Players::Enchanted),
+            Recipients::Permanents(Objects::This),
+            Recipients::Permanents(Objects::AttachedTo),
+            Recipients::Both(Players::You, Objects::This),
+        ] {
+            assert!(!limits_damage(&LEAVES_ONE(Some(to), Filter::Any)), "{to:?}");
+        }
+        assert!(!limits_damage(&LEAVES_ONE(
+            None,
+            Filter::OneOf(&Objects::This)
+        )));
+        let other: &'static Replacement = Box::leak(Box::new(Replacement::prevents_some_damage(
+            &DamageMatch::ANY,
+            1,
+        )));
+        assert!(!limits_damage(&Ability::replacing(other)));
     }
 }

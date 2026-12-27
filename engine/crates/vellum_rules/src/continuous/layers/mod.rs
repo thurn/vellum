@@ -221,6 +221,9 @@ fn recompute<L: Layout>(
     if t.can(Capability::GrantsDamageReplacement) && granted::replaces_damage(&s, t) {
         replacing |= Replaces::kind(ReplacementKind::Damage);
     }
+    if t.can(Capability::EmblemLimitsDamage) && emblems::limit_damage(&s, t) {
+        replacing |= Replaces::kind(ReplacementKind::Damage);
+    }
     // What the static abilities read that no layer writes, so that a mutator of one of
     // them marks the results stale: in a game with no card that reads any, nothing. A
     // permanent that lost its abilities keeps its inputs, which costs a recompute too many

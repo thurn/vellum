@@ -1,14 +1,16 @@
 //! Boards that show designations: a player's, such as the city's blessing, and a permanent's.
 
 use vellum_card_names::names::{
-    BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, DARK_RITUAL, DARKSTEEL_COLOSSUS, FOREST,
-    GRISELBRAND, GRIZZLY_BEARS, ISLAND, J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER,
-    MOUNTAIN, NULL_ROD, OCELOT_PRIDE, PLAINS, REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK, SWAMP,
-    THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE, WALKING_SARCOPHAGUS,
+    AJANI_STEADFAST, BURNOUT_BASHTRONAUT, CASE_OF_THE_CRIMSON_PULSE, DARK_RITUAL,
+    DARKSTEEL_COLOSSUS, DICTATE_OF_THE_TWIN_GODS, FOREST, GRISELBRAND, GRIZZLY_BEARS, ISLAND,
+    J_JONAH_JAMESON, LIGHTNING_BOLT, LOOT_THE_PATHFINDER, MOUNTAIN, NULL_ROD, OCELOT_PRIDE, PLAINS,
+    REKI_THE_HISTORY_OF_KAMIGAWA, SHOCK, SWAMP, THE_SOUL_STONE, URZA_LORD_HIGH_ARTIFICER, VITALIZE,
+    WALKING_SARCOPHAGUS,
 };
+use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, Pick, Scenario};
+use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 
 use super::shorthand::LANDS;
 
@@ -41,6 +43,28 @@ pub(super) const DESIGNATIONS: &[Scenario] = &[
         .hand(P0, &[PLAINS])
         .library(P0, LANDS)
         .library(P1, LANDS),
+    // You have the emblem of Ajani Steadfast beside Dictate of the Twin Gods and deal damage to
+    // yourself: you choose which of the two changes the damage first, one of them no permanent.
+    Scenario::new("emblem-before-doubler")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(AJANI_STEADFAST).counters(CounterKind::Loyalty, 7),
+                Permanent::new(DICTATE_OF_THE_TWIN_GODS),
+                Permanent::new(MOUNTAIN),
+            ],
+        )
+        .hand(P0, &[SHOCK])
+        .library(P0, LANDS)
+        .battlefield(P1, &[ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P0, AJANI_STEADFAST, 2),
+            Action::Resolve,
+            Action::cast(P0, SHOCK),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+        ]),
     // The power and toughness of the creature to suspect leave its label no room beside them.
     Scenario::new("suspected")
         .at(3, P0, TurnStep::PrecombatMain)

@@ -1665,6 +1665,13 @@
       "until": "first priority decision for seat 0 from turn 5"
     },
     {
+      "name": "emblem-before-doubler",
+      "board": "emblem-before-doubler",
+      "stops": { "autoReplacement": false },
+      "until": "first chooseObject decision for seat 0",
+      "where": ["2 candidates"]
+    },
+    {
       "name": "kaito-emblem",
       "board": "kaito-emblem",
       "until": "first attacker decision for seat 0"

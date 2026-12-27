@@ -576,6 +576,9 @@ fn candidates<L: Layout>(
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
         modifiers::changed(s, t, p, (preventable, sources), &mut add)?;
+        if preventable && t.can(Capability::EmblemLimitsDamage) {
+            shields::limited_by_emblems(s, t, p, sources, &mut add)?;
+        }
         modifiers::redirected(s, t, p, &mut add)?;
     }
     if s.has_damage_effects() {

@@ -11,7 +11,8 @@ use vellum_engine::layout::Queue;
 use vellum_engine::state::{CounterKind, Memo, ObjectMarks, ObjectRef, Pending, StackEntry};
 use vellum_engine::table::Capability;
 use vellum_engine::{
-    Decision, GameTable, Layout, Observation, Outcome, Seat, SlotId, Small, State, Zone, ZoneKey,
+    Choice, Decision, GameTable, Layout, Observation, Opt, Outcome, Seat, SlotId, Small, State,
+    Zone, ZoneKey,
 };
 
 use super::{
@@ -271,10 +272,12 @@ pub fn player_view_after<L: Layout>(
     }
 }
 
-/// The objects of the view that are outside the game: a copy the viewer is asked to cast
-/// ([`offered_copy`]) and the cards they may play from there ([`playable_from_outside`]).
+/// The objects of the view that no list of a zone holds: a copy the viewer is asked to cast
+/// ([`offered_copy`]), the emblems they are asked to choose among ([`offered_emblems`]) and the
+/// cards they may play from outside the game ([`playable_from_outside`]).
 fn outside_the_game<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
     let mut objects = offered_copy(drawing, moment);
+    objects.extend(offered_emblems(drawing, moment));
     objects.extend(playable_from_outside(drawing));
     objects
 }
@@ -316,6 +319,33 @@ fn offered_copy<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> V
         object.zone() == Zone::Nowhere && object.is_token()
     });
     outside.map(|slot| drawing.object(slot)).collect()
+}
+
+/// The emblems that the open question offers the viewer, as the choice of which effect changes
+/// damage first does (see CR 616.1). An emblem is otherwise no object the view shows, only a name
+/// among its player's emblems, and the prompt needs its card to hold it up in the tray. It is drawn in
+/// no zone, as an offered copy is, since a player's command zone lists cards that lie on the table
+/// and the script moves.
+fn offered_emblems<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
+    let Moment::Deciding(_, d, _) = moment else {
+        return Vec::new();
+    };
+    let emblems = drawing.obs.shown().emblem_slots();
+    if emblems.is_empty() {
+        return Vec::new();
+    }
+    let options = (0..d.len()).filter_map(|i| d.candidates.option(Choice::at(i)));
+    let offered = options.filter_map(|option| match option {
+        Opt::Object(slot) if emblems.contains(slot) => Some(slot),
+        _ => None,
+    });
+    offered
+        .map(|slot| {
+            let mut emblem = drawing.object(slot);
+            emblem.zone = ZoneName::Nowhere;
+            emblem
+        })
+        .collect()
 }
 
 fn add_battlefield_objects<L: Layout>(
