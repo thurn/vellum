@@ -51,7 +51,7 @@ pub(super) fn add_kind<L: Layout>(
     kinds.push((what, count, kept))
 }
 
-/// Creates the listed kinds in one event (see CR 701.7a and CR 608.2f).
+/// Creates the listed kinds in one event (see CR 701.7a and see CR 608.2f).
 pub(crate) fn create_group<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Players,
