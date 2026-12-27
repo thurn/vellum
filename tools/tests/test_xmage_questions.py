@@ -7,7 +7,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_classes
+from vellum_tools import xmage_classes, xmage_devour
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
@@ -16,6 +16,7 @@ from vellum_tools.xmage_guards import refuse_payment_taken_unasked
 from vellum_tools.xmage_java import Json
 from vellum_tools.xmage_mana_choice import combination_amounts
 from vellum_tools.xmage_payment import cast_choices
+from vellum_tools.xmage_trace import Position
 
 
 def test_a_payment_says_how_a_combination_of_mana_is_divided() -> None:
@@ -127,3 +128,66 @@ def test_a_tax_xmage_collects_without_asking_is_refused(
         return
     with pytest.raises(Unsupported):
         refuse_payment_taken_unasked("Spell Syphon", text)
+
+
+DESPOILER = "Ulamog's Despoiler"
+
+
+def queued_for_processing(
+    answers: list[Json], forced: list[Json] | None = None
+) -> list[str]:
+    """What XMage is told of `answers`, Vellum's yes or no and picks as the permanent enters, and
+    of the picks `forced` that followed without a question."""
+    position = SimpleNamespace(
+        purpose=None,
+        stack=[{"name": DESPOILER}],
+        object_name=lambda card: card,
+        forced=[],
+    )
+    after = SimpleNamespace(**{**vars(position), "forced": forced or []})
+    text = (
+        "As this creature enters, you may put two cards your opponents own from exile into "
+        "their owners' graveyards."
+    )
+    lines: list[str] = []
+    taken: set[int] = set()
+    actions: list[Json] = [
+        {"action": "Answer", "player": 0, **answer} for answer in answers
+    ]
+    exporter = SimpleNamespace(
+        actions=actions,
+        trace=[*(position for _ in answers), after],
+        index=0,
+        taken=taken,
+        faces=SimpleNamespace(oracle={DESPOILER: text}),
+        emit=lines.append,
+    )
+    asked = [(action, position) for action in actions]
+    for action, at in [*asked, *((answer, after) for answer in forced or [])]:
+        if id(action) not in taken:
+            assert xmage_devour.answered(
+                cast(Exporter, exporter), "playerA", action, cast(Position, at)
+            )
+    return lines
+
+
+def test_exiled_cards_put_into_graveyards_are_one_target_and_no_yes_or_no() -> None:
+    yes: Json = {"purpose": "may", "pick": {"pick": "Yes"}}
+    bears: Json = {
+        "purpose": "process",
+        "pick": {"pick": "Card", "card": "Grizzly Bears"},
+    }
+    mountain: Json = {
+        "purpose": "process",
+        "pick": {"pick": "Card", "card": "Mountain"},
+    }
+    picks = [bears, mountain]
+    assert queued_for_processing([yes, *picks]) == [
+        'addTarget(playerA, "Grizzly Bears^Mountain");'
+    ]
+    # Where no choice was left, Vellum's last picks were made without a question.
+    together = ['addTarget(playerA, "Grizzly Bears^Mountain");']
+    assert queued_for_processing([yes, picks[0]], picks[1:]) == together
+    assert queued_for_processing([yes], picks) == together
+    with pytest.raises(Unsupported):
+        queued_for_processing([{"purpose": "may", "pick": {"pick": "No"}}])

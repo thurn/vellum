@@ -654,6 +654,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # graveyard" and "Tap an untapped Wizard you control", as the card's text goes
             # on: the count and the filter's words are left to the text.
             return ", ".join([*words, cast(str, part["action"])])
+        if part["action"] == "Process":
+            # "Put a card an opponent owns from exile into that player's graveyard".
+            return ", ".join([*words, "Put"])
         if part.get("of") == "Granter":
             # "Exile The Dominion Bracelet" and "Tap Fishing Pole", the permanent that
             # granted the ability: its name is left to the card's text.

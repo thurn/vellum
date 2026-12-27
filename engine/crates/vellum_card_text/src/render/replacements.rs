@@ -162,6 +162,9 @@ impl Ctx {
                     self.exile_one_from_any_graveyard(&this, *filter)
                 }
                 crate::EntryAction::ReturnToHand => self.returns_as_it_enters(&this, per, *filter),
+                crate::EntryAction::Process(n) => {
+                    super::abilities::processes_as_it_enters(&this, n, per)
+                }
             },
             (_, Rewrite::Tribute(n)) => {
                 self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)

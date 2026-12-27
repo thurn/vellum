@@ -44,7 +44,7 @@ mod permanent_costs;
 mod said;
 mod soulbond;
 pub(super) use commander::says_the_next;
-pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
+pub(super) use entry::{fabricate_choice, may_add_counter_clauses, processes_as_it_enters};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
 pub(super) use said::removes_its_source;

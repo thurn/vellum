@@ -1,8 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, Draws, Duration, EntryAction, Filter, Governed, LayerSpec, Modification, Objects,
-    Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
+    Ability, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects, Replaced,
+    Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -463,7 +463,7 @@ pub(super) fn replacements(
     } = replacement.rewrite
     {
         out.extend(
-            for_each_rewrite(action, per, filter)
+            modifications::for_each_rewrite(action, per, filter)
                 .into_iter()
                 .map(|(name, r)| {
                     (
@@ -491,45 +491,6 @@ pub(super) fn replacements(
         }));
     }
     noted("Rewrite", &replacement.rewrite, out.len() - events);
-    out
-}
-
-/// The neighbours of "enters with `per` +1/+1 counters for each [`filter`] sacrificed/revealed"
-/// (devour, amplify): another count, and the filter's neighbours.
-fn for_each_rewrite(action: EntryAction, per: u8, filter: &'static Filter) -> Neighbours<Rewrite> {
-    let mut out: Neighbours<Rewrite> = costs::unsigned(per)
-        .filter(|&n| n >= 1)
-        .map(|n| {
-            (
-                n.to_string(),
-                Rewrite::ForEach {
-                    action,
-                    per: n,
-                    filter,
-                },
-            )
-        })
-        .collect();
-    let scope = match action {
-        EntryAction::Sacrifice | EntryAction::ReturnToHand => targets::Scope::Battlefield,
-        EntryAction::RevealFromHand
-        | EntryAction::ExileFromGraveyard
-        | EntryAction::ExileOneFromAnyGraveyard => targets::Scope::Card,
-    };
-    out.extend(
-        targets::filters_in(*filter, scope)
-            .into_iter()
-            .map(|(name, changed)| {
-                (
-                    name,
-                    Rewrite::ForEach {
-                        action,
-                        per,
-                        filter: leak(changed),
-                    },
-                )
-            }),
-    );
     out
 }
 

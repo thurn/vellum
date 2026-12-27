@@ -3286,8 +3286,12 @@ recordings do not show them.
   for the exact number, a pick can be taken back, and "Cancel" takes back the
   cast. With one way to pay nothing is asked. Each card then flies from exile to
   its owner's graveyard before the spell resolves, and one that a replacement
-  keeps in exile stays there. The other players see the spell and those moves
-  alone.
+  keeps in exile stays there. The cost of an ability, as Cryptic Cruiser's, asks
+  the same way. An effect that offers it, as Ulamog's Nullifier's, and a
+  permanent that offers it as it enters, as Ulamog's Despoiler, first ask over
+  "Take Action" and "Decline", only while there are enough cards, and Undo at
+  the chooser goes back to that question. The other players see the spell and
+  those moves alone.
 - **Proliferate.** Proliferate is a pick of players and permanents with
   counters, built from the multi-pick that sacrifice and discard use: the
   players' avatars and the permanents with counters are highlighted, titled

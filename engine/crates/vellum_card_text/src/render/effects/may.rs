@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::clauses::prefix;
 use crate::Found;
 use crate::continuous::{Duration, Modification};
-use crate::cost::{Cost, CostAction, CostPart, Removed};
+use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
@@ -82,6 +82,15 @@ impl Ctx {
                 };
                 (("sacrifice", "sacrifices"), format!("{things}{choice}"))
             }
+            [
+                CostPart::Chosen(
+                    CostAction::Process,
+                    Chosen {
+                        measure: Measure::Count(n),
+                        ..
+                    },
+                ),
+            ] => (("put", "puts"), super::super::costs::processed(*n)),
             [CostPart::Chosen(CostAction::Exile, chosen)] => {
                 let cards = self.exiled_cards(*chosen);
                 if cost.mana.is_zero() {

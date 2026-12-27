@@ -5,7 +5,8 @@
 use core::cell::Cell;
 
 use vellum_card::{
-    Behavior, Effect, Filter, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
+    Behavior, CostPart, Effect, Filter, Governed, ManaRestriction, Objects, Recipients, Rider,
+    RuleChange,
 };
 
 use super::keywords::keyword_grants;
@@ -104,6 +105,13 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             }) {
                 found |= Capability::PlayerCounters.bit();
             }
+            found |= Capabilities::when(
+                effect.any(&|instruction| {
+                    matches!(instruction, Effect::MayPay { cost, .. }
+                        if cost.parts().iter().any(CostPart::processes))
+                }),
+                Capability::ProcessesExiled,
+            );
             // Ninjutsu's "put this card onto the battlefield ... attacking" the same player or
             // planeswalker as the creature its cost returned, which paying the cost remembers.
             if effect.enters_attacking_what_cost_attacked() {

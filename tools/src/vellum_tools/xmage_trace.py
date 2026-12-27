@@ -491,6 +491,17 @@ def resolution_skips(
         and (not following or following[0].purpose != "may-pay")
     ):
         yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
+    # A trigger that is optional for the cards it takes from exile (`EntersBattlefieldTriggeredAbility`
+    # with its `optional`) asks whether to use it even where there are too few, and Vellum doesn't.
+    paid = cast(Json, (may_pay or {}).get("cost") or {}).get("parts")
+    if (
+        may_pay is not None
+        and any(
+            part.get("action") == "Process" for part in cast(list[Json], paid or [])
+        )
+        and (not following or following[0].purpose != "may")
+    ):
+        yield f'setOptionalChoice({player(top["controller"])}, {at}, "No");'
     if not cards.search_by_each_player(name):
         return
     if actions and actions[0].get("kind") == "ChooseUpTo":

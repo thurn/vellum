@@ -292,6 +292,18 @@ fn choice_keyword_line(replacement: &Replacement, reminder: bool) -> Option<Stri
     })
 }
 
+/// "As this creature enters, you may put two cards your opponents own from exile into their owners'
+/// graveyards. If you do, this creature enters with four +1/+1 counters on it"
+/// ([`crate::EntryAction::Process`]).
+pub(in crate::render) fn processes_as_it_enters(this: &str, n: u8, counters: u8) -> Vec<String> {
+    let cards = crate::render::costs::processed(n);
+    let counters = counted(counters, "+1/+1 counter", "+1/+1 counters");
+    vec![
+        format!("as {this} enters, you may put {cards}"),
+        format!("if you do, {this} enters with {counters} on it"),
+    ]
+}
+
 /// Riot's or unleash's rule as clauses, for a replacement no keyword line says: "you may
 /// have this creature enter with an additional +1/+1 counter on it", and "if you don't, it
 /// gains haste" for keywords given otherwise.

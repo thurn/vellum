@@ -593,8 +593,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::DEALT_DAMAGE_BY_CARRIED`]), so a permanent also remembers a source
     /// that had left the battlefield before it dealt the damage ([`crate::Memo::DamagedBy`]).
     DamagedByCarried = 272,
-    /// A cost puts cards from exile into their owners' graveyards ([`vellum_card::CostPart::process`]),
-    /// so cards exiled face down together remember that they were (see CR 406.4).
+    /// A cost, or a permanent as it enters, puts cards from exile into their owners' graveyards
+    /// ([`vellum_card::CostPart::process`], [`vellum_card::EntryAction::Process`]), so cards exiled face down together remember that they were (see CR 406.4).
     ProcessesExiled = 273,
     /// A permanent can offer to reveal its controller's first draw each turn.
     RevealFirstDraw = 274,

@@ -156,8 +156,8 @@ impl<L: Layout> State<L> {
     /// The cards still in exile that were exiled face down in the same event as the card in
     /// `slot`, that card among them: the pile it was put in (see [CR 406.4]): "Face-down cards in
     /// exile should be kept in separate piles based on when they were exiled and how they were
-    /// exiled." `slot` alone where nothing else was exiled with it. Only a game whose costs choose
-    /// among such piles keeps them ([`crate::table::Capability::ProcessesExiled`]).
+    /// exiled." `slot` alone where nothing else was exiled with it. Only a game in which a
+    /// player chooses among such piles keeps them ([`crate::table::Capability::ProcessesExiled`]).
     ///
     /// [CR 406.4]: https://yawgatog.com/resources/magic-rules/#R4064
     #[cold]

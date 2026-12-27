@@ -71,7 +71,7 @@ mod substitutes;
 pub(super) use substitutes::substitute;
 use substitutes::substitute_options;
 mod player_counters;
-mod process;
+pub(crate) mod process;
 use player_counters::pay_with_player;
 mod removal;
 mod source;

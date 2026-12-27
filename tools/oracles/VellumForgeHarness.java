@@ -4930,6 +4930,7 @@ public final class VellumForgeHarness {
                         ? run.new ScriptedSacrifice(sac, picks) : part);
                 ability.setPayCosts(payment);
             }
+            scriptProcess(ability);
             // "You may sacrifice any number of other creatures. If you do, draw that many cards" is a
             // cost of the trigger in Forge, X creatures, and its AI chooses X. Vellum's picks say
             // which creatures, and how many.
@@ -6384,8 +6385,41 @@ public final class VellumForgeHarness {
             return assigned;
         }
 
+        /**
+         * "You may put two cards your opponents own from exile into their owners' graveyards. If you
+         * do, ..." is a cost of the trigger in Forge, whose AI takes the cards with the greatest
+         * power. Replays the cards Vellum's player picked, or leaves the cost where Vellum asked
+         * nothing because there were no more cards than it takes.
+         */
+        private void scriptProcess(SpellAbility ability) {
+            if (ability.getPayCosts() == null || !run.isAnswerFor(run.peekPastAsserts(), player, "process")) {
+                return;
+            }
+            ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+            for (JsonObject pick = run.takeFor(player, "process"); pick != null;
+                    pick = run.takeFollowingFor(player, "process")) {
+                picks.add(pick);
+            }
+            Cost payment = ability.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostExiledMoveToGrave moving
+                    ? run.new ScriptedProcess(moving, picks) : part);
+            ability.setPayCosts(payment);
+        }
+
         @Override
         public boolean playTrigger(Card host, WrappedAbility wrapper, boolean isMandatory) {
+            // "As this creature enters, you may put two cards your opponents own from exile into their
+            // owners' graveyards" is a trigger in Forge that uses no stack, and its AI decides whether
+            // to pay. Vellum asks that first and then for the cards.
+            Cost entering = wrapper.getWrappedAbility().getPayCosts();
+            if (wrapper.getTrigger().isStatic() && entering != null && entering.hasSpecificCostType(CostExiledMoveToGrave.class)) {
+                JsonObject may = run.takeFor(player, "may");
+                if (may == null || !may.get("pick").getAsString().equals("Yes")) {
+                    return false;
+                }
+                scriptProcess(wrapper.getWrappedAbility());
+                return ComputerUtil.playNoStack(wrapper.getActivatingPlayer(), wrapper, getGame(), true);
+            }
             boolean scripted = false;
             for (SpellAbility part = wrapper.getWrappedAbility(); part != null; part = part.getSubAbility()) {
                 scripted |= part.usesTargeting();
@@ -6548,13 +6582,15 @@ public final class VellumForgeHarness {
                 } else if (!sa.isCopied() && sa instanceof WrappedAbility wrapped
                         && wrapped.getWrappedAbility().getPayCosts() != null
                         && wrapped.getWrappedAbility().getPayCosts().getCostParts().stream()
-                                .anyMatch(part -> part instanceof CostForage)) {
+                                .anyMatch(part -> part instanceof CostForage || part instanceof CostExiledMoveToGrave)) {
                     // Forge's AI leaves a trigger whose cost it would not pay off the stack.
-                    // Whether to forage is asked as the trigger resolves.
+                    // Whether to forage, or to put exiled cards into their owners' graveyards, is
+                    // asked as the trigger resolves. Its only target was chosen without a question.
                     if (run.mode == Run.Mode.RESOLVE && !run.onStack(run.resolving)) {
                         // Stop at the next priority with the trigger on the stack, as above.
                         run.stopped = true;
                     }
+                    run.chooseTargets(player, sa);
                     ComputerUtil.playStack(sa, player, getGame());
                 } else {
                     super.orderAndPlaySimultaneousSa(List.of(sa));

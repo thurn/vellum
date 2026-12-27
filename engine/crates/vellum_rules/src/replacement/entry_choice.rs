@@ -22,10 +22,12 @@
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 
 mod moves;
+mod processing;
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
+use crate::casting::parts::process;
 use crate::continuous::{layers, rule_change};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::filter::Evaluate;
@@ -122,6 +124,10 @@ fn own_choice<L: Layout, T>(
 /// filter accepts (see [CR 614.12a]). The card is exiled with the permanent ([`link_exiled`],
 /// see [CR 607.2b]), and no counters are added (`per` is 0).
 ///
+/// "As this enters, you may put two cards your opponents own from exile into their owners'
+/// graveyards" ([`EntryAction::Process`]): a yes or no first, then exactly that many cards, and the
+/// counters once for all of them ([`processing`]).
+///
 /// A printed card with devour or amplify enters with no counters of another kind, so the
 /// counters join any +1/+1 counters it already enters with. Out of line: only a game with a card
 /// that chooses as it enters comes here.
@@ -184,14 +190,21 @@ pub(crate) fn for_each<L: Layout>(
             Prompt::new(Purpose::ReturnToHandCost),
             Bitboard::single(m.slot),
         ),
+        EntryAction::Process(_) => (Prompt::new(Purpose::Process), Bitboard::single(m.slot)),
     };
     // How many it may choose in all.
     let limit = match action {
         EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
         EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
         EntryAction::ExileOneFromAnyGraveyard | EntryAction::ReturnToHand => 1,
+        EntryAction::Process(n) => u32::from(n),
     };
     let mut picked = Bitboard::EMPTY;
+    if let EntryAction::Process(_) = action
+        && (able.is_empty() || !processing::agrees(s, sink, m.slot, player)?)
+    {
+        return Ok(m);
+    }
     // The cards to reveal in the order they were picked.
     let mut order = <L::Queue<L::Slot, OPTIONS>>::default();
     loop {
@@ -199,14 +212,17 @@ pub(crate) fn for_each<L: Layout>(
         if left.is_empty() || picked.count() >= limit {
             break;
         }
-        if matches!(action, EntryAction::ExileOneFromAnyGraveyard) {
-            let d = Decision::objects(
-                player,
-                DecisionKind::ChooseObject,
-                collapse(s, left),
-                prompt.most(1),
-            )
-            .about(about);
+        if let EntryAction::ExileOneFromAnyGraveyard | EntryAction::Process(_) = action {
+            // Exactly as many as the limit.
+            let most = u8::try_from(limit - picked.count()).unwrap_or(u8::MAX);
+            let offered = if let EntryAction::Process(_) = action {
+                process::offered(s, t, player, left, most)?
+            } else {
+                collapse(s, left)
+            };
+            let prompt = prompt.most(u16::from(most));
+            let d =
+                Decision::objects(player, DecisionKind::ChooseObject, offered, prompt).about(about);
             match d.candidates.object(answer(s, sink, &d)?) {
                 Some(p) => {
                     picked.insert(p);
@@ -244,6 +260,12 @@ pub(crate) fn for_each<L: Layout>(
             if chosen == 0 {
                 return Ok(m);
             }
+        }
+        // A card that a replacement keeps in exile was still put into a graveyard as far as "if you
+        // do" asks.
+        EntryAction::Process(_) => {
+            processing::pay(s, t, sink, m.slot, player, picked, able)?;
+            chosen = 1;
         }
         EntryAction::Sacrifice => {
             sacrifice(s, t, sink, m.slot, picked)?;
@@ -399,8 +421,8 @@ pub(crate) fn holds_to_reveal<L: Layout>(
 
 /// The objects `player` may choose for the [`Rewrite::ForEach`] of the permanent in `slot`:
 /// the other permanents they control that `filter` accepts, to sacrifice, the cards in their
-/// hand it accepts with the permanent as "this", to reveal, or the cards in their graveyard it
-/// accepts, to exile. None is the permanent itself or
+/// hand it accepts with the permanent as "this", to reveal, the cards in their graveyard it
+/// accepts, to exile, or the cards their opponents own in exile. None is the permanent itself or
 /// another object of `batch`, which enters at the same time (CR 702.38a).
 fn candidates<L: Layout>(
     s: &State<L>,
@@ -441,6 +463,7 @@ fn candidates<L: Layout>(
                 p != slot && s.controller(p) == player && filter.matches(s, t, p, player, &words)
             })
             .collect(),
+        EntryAction::Process(n) => processing::candidates(s, slot, player, n, batch),
         EntryAction::ExileFromGraveyard => {
             let graveyard = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
             graveyard.filter(|card| {

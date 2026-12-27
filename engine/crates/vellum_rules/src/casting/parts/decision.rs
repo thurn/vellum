@@ -98,7 +98,7 @@ pub(super) fn choices<L: Layout>(
         completable
     };
     if action == CostAction::Process {
-        return Ok(super::process::offered(s, c.player, completable, left));
+        return super::process::offered(s, t, c.player, completable, left);
     }
     Ok(match (chosen.measure, chosen.zone) {
         (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard) => {

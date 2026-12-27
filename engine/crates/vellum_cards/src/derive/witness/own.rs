@@ -85,15 +85,31 @@ pub(in crate::derive) fn with_exiled_choices(
     Some(scenario)
 }
 
-/// The position with cards in exile for a spell whose cost puts cards opponents own from there into
-/// their graveyards ([`CostPart::process`]). The opponent owns one more than the cost takes, so
-/// that the caster chooses, and player 0 owns another, which can't pay.
+/// Whether a face puts cards opponents own from exile into their graveyards: as its additional cost,
+/// as an ability's cost or as an ability offers it ([`CostPart::process`]), or as it enters
+/// ([`vellum_card::EntryAction::Process`]).
+fn processes(face: &vellum_card::Face) -> bool {
+    let offers = |effect: &Effect| {
+        matches!(effect, Effect::MayPay { cost, .. }
+            if cost.parts().iter().any(CostPart::processes))
+    };
+    (face.additional_cost.iter()).any(CostPart::processes)
+        || (face.abilities.iter().chain(face.grants)).any(|ability| {
+            (ability.cost().parts().iter()).any(CostPart::processes)
+                || (ability.replacement()).is_some_and(vellum_card::Replacement::processes)
+                || matches!(ability.body(), Behavior::Data(effect) if effect.any(&offers))
+        })
+}
+
+/// The position with cards in exile for a card that puts cards opponents own from there into their
+/// graveyards ([`processes`]). The opponent owns one more than any card takes, so that its player
+/// chooses, and player 0 owns another, which can't be one.
 pub(in crate::derive) fn with_opponents_exile(
     def: &CardDef,
     place: Place,
     start: &Scenario,
 ) -> Option<Scenario> {
-    if place != Place::Hand || !(def.front().additional_cost.iter()).any(CostPart::processes) {
+    if !matches!(place, Place::Hand | Place::Battlefield(_)) || !processes(def.front()) {
         return None;
     }
     let mut scenario = *start;

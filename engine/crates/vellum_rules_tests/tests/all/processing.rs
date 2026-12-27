@@ -1,18 +1,20 @@
-//! "Put N cards your opponents own from exile into their owners' graveyards" as an additional cost
-//! ([`CostPart::process`]), with test-only cards: when it can be paid, that its cards are different
-//! ones, and that a card exiled face down stands for the pile it is in (CR 406.4).
+//! "Put N cards your opponents own from exile into their owners' graveyards" as an additional cost,
+//! as the cost of an ability, as an effect offers it ([`CostPart::process`]) and as a permanent enters
+//! ([`vellum_card::EntryAction::Process`]), with test-only cards: when it can be paid, that its cards
+//! are different ones, and that a card exiled face down stands for the pile it is in (CR 406.4).
 
 use vellum_card::ObjectAbility;
 use vellum_card::effect::build::{
-    exile, gain_life, permit_cast, sequence, those, top_of_library, you,
+    exile, gain_life, if_then, if_you_do, may_pay_cost, onto_battlefield_under, permit_cast,
+    put_onto_battlefield, sacrifice, sequence, this, those, top_of_library, you,
 };
 use vellum_card::prelude::*;
 
 use super::LAND;
-use super::cast::{Game, cast, object_index};
+use super::cast::{Game, cast, index_of, object_index};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
-use crate::facade::state::Zone;
+use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, Decklist, Opt, Profile};
 
 const SPELL: Face = Face {
@@ -84,14 +86,77 @@ static WARD: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&ONE, &TWO, &VAULT, &THIEF, &WARD, &LAND]);
+/// "{0}, Put a card an opponent owns from exile into that player's graveyard: You gain 1 life." and
+/// "{0}: You may put two cards your opponents own from exile into their owners' graveyards. If you
+/// do, you gain 1 life." and the second again after "Sacrifice this artifact."
+static ENGINE: CardDef = card(
+    "Test Engine",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::of_parts(&[CostPart::process(1)]))
+                .effect(&gain_life(you(), 1)),
+            Ability::activated(Cost::NONE).effect(&sequence(&[
+                may_pay_cost(you(), Cost::of_parts(&[CostPart::process(2)])),
+                if_then(if_you_do(), &gain_life(you(), 1)),
+            ])),
+            Ability::activated(Cost::NONE).effect(&sequence(&[
+                sacrifice(this()),
+                may_pay_cost(you(), Cost::of_parts(&[CostPart::process(2)])),
+                if_then(if_you_do(), &gain_life(you(), 1)),
+            ])),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "As this creature enters, you may put two cards your opponents own from exile into their owners'
+/// graveyards. If you do, this creature enters with four +1/+1 counters on it."
+static ENTRANT: CardDef = card(
+    "Test Entrant",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(5),
+        toughness: Some(5),
+        abilities: &[Ability::replacing(&Replacement::process_as_enters(2, 4))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "{0}: Put all creature cards in exile onto the battlefield under your control."
+static GATE: CardDef = card(
+    "Test Gate",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&put_onto_battlefield(
+            &onto_battlefield_under(
+                Objects::All {
+                    zone: vellum_card::Zone::Exile,
+                    filter: Filter::Types(Types::CREATURE),
+                },
+                you(),
+            ),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &ONE, &TWO, &VAULT, &THIEF, &WARD, &LAND, &ENGINE, &ENTRANT, &GATE,
+]);
 const DECK: &Decklist = &[
     (15, "Test One"),
     (4, "Test Two"),
     (4, "Test Vault"),
     (4, "Test Thief"),
     (4, "Test Ward"),
-    (29, "Test Land"),
+    (20, "Test Land"),
+    (3, "Test Engine"),
+    (4, "Test Entrant"),
+    (2, "Test Gate"),
 ];
 
 fn game() -> Game {
@@ -272,4 +337,212 @@ fn a_card_kept_in_exile_has_paid_and_is_a_new_object() {
     assert!(!g.s.object(moved[0].slot).face().is_face_down());
     assert!(g.s.object(stayed[0].slot).face().is_face_down());
     assert_eq!(g.s.exiled_face_down_with(stayed[0].slot).count(), 1);
+}
+
+fn activate(slot: Slot, index: u8) -> Opt {
+    Opt::Activate {
+        slot,
+        ability: ObjectAbility::own(index),
+    }
+}
+
+/// Whether the open priority decision offers ability `index` of the permanent in `slot`.
+fn offers(g: &mut Game, slot: Slot, index: u8) -> bool {
+    index_of(&g.current(), activate(slot, index)).is_some()
+}
+
+/// Puts `n` lands their opponent owns into exile.
+fn exiled(g: &mut Game, n: usize) -> Vec<Slot> {
+    (0..n)
+        .map(|_| g.give(g.them, LAND.name, Zone::Exile))
+        .collect()
+}
+
+fn in_graveyard(g: &Game, cards: &[Slot]) -> usize {
+    (cards.iter())
+        .filter(|&&card| g.s.object(card).zone() == Zone::Graveyard)
+        .count()
+}
+
+/// The yes or no that comes before any card is picked.
+fn asks_whether(g: &mut Game) -> bool {
+    g.current().prompt.purpose == Purpose::May
+}
+
+#[test]
+fn an_ability_that_costs_a_card_moves_it_as_it_is_activated() {
+    let mut g = game();
+    let engine = g.give(g.me, ENGINE.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Exile);
+    assert!(
+        !offers(&mut g, engine, 0),
+        "its own player's card can't pay"
+    );
+    let mut cards = exiled(&mut g, 1);
+    cards.push(g.give(g.them, ONE.name, Zone::Exile));
+    g.pick(activate(engine, 0));
+    assert_eq!(g.current().prompt.purpose, Purpose::Process);
+    assert_eq!(in_graveyard(&g, &cards), 0);
+    g.pick_object(cards[0]);
+    assert_eq!(g.s.stack().len(), 1);
+    assert_eq!(in_graveyard(&g, &cards), 1);
+}
+
+/// One card is not enough for two, so nothing is asked, and "if you do" does not hold.
+#[test]
+fn an_effect_offers_the_cost_only_while_it_can_be_paid() {
+    let mut g = game();
+    let engine = g.give(g.me, ENGINE.name, Zone::Battlefield);
+    let before = g.s.player(g.me).life();
+    for n in 0..2 {
+        let cards = exiled(&mut g, n);
+        g.pick(activate(engine, 1));
+        g.pass_both();
+        assert!(!asks_whether(&mut g), "with {n} cards");
+        assert_eq!(in_graveyard(&g, &cards), 0);
+    }
+    assert_eq!(g.s.player(g.me).life(), before);
+}
+
+/// The source is gone by the time its ability offers the cost, which changes nothing.
+#[test]
+fn a_yes_takes_exactly_two_cards_even_once_the_source_has_left() {
+    for index in [1, 2] {
+        let mut g = game();
+        let engine = g.give(g.me, ENGINE.name, Zone::Battlefield);
+        let before = g.s.player(g.me).life();
+        let cards = exiled(&mut g, 1);
+        let other = g.give(g.them, ONE.name, Zone::Exile);
+        let third = g.give(g.them, TWO.name, Zone::Exile);
+        g.pick(activate(engine, index));
+        g.pass_both();
+        assert!(asks_whether(&mut g));
+        g.pick(Opt::Yes);
+        assert_eq!(g.current().prompt.most, 2);
+        g.pick_object(third);
+        assert_eq!(in_graveyard(&g, &[third]), 0, "both move together");
+        assert_eq!(g.current().prompt.most, 1);
+        assert!(
+            object_index(&g.current(), third).is_none(),
+            "picked already"
+        );
+        g.pick_object(cards[0]);
+        assert_eq!(in_graveyard(&g, &[cards[0], third]), 2);
+        assert_eq!(g.s.object(other).zone(), Zone::Exile);
+        assert_eq!(g.s.player(g.me).life(), before + 1);
+    }
+}
+
+#[test]
+fn a_no_leaves_the_cards_and_an_exact_number_is_taken_without_a_pick() {
+    let mut g = game();
+    let engine = g.give(g.me, ENGINE.name, Zone::Battlefield);
+    let before = g.s.player(g.me).life();
+    let cards = exiled(&mut g, 2);
+    g.pick(activate(engine, 1));
+    g.pass_both();
+    g.pick(Opt::No);
+    assert_eq!(in_graveyard(&g, &cards), 0);
+    assert_eq!(g.s.player(g.me).life(), before);
+    g.pick(activate(engine, 1));
+    g.pass_both();
+    g.pick(Opt::Yes);
+    assert_eq!(in_graveyard(&g, &cards), 2);
+    assert_eq!(g.s.player(g.me).life(), before + 1);
+}
+
+/// Casts an Entrant and passes until it resolves or asks.
+fn enter(g: &mut Game) -> Slot {
+    let entrant = g.give(g.me, ENTRANT.name, Zone::Hand);
+    g.pick(cast(entrant));
+    g.pass_both();
+    entrant
+}
+
+fn counters(g: &Game, slot: Slot) -> u32 {
+    assert_eq!(g.s.object(slot).zone(), Zone::Battlefield);
+    g.s.counters_of(slot, CounterKind::PlusOne).into()
+}
+
+#[test]
+fn a_permanent_enters_with_its_counters_once_for_all_the_cards() {
+    let mut g = game();
+    let mut cards = exiled(&mut g, 1);
+    let without = enter(&mut g);
+    assert_eq!(counters(&g, without), 0, "one card is too few to be asked");
+    cards.push(g.give(g.them, ONE.name, Zone::Exile));
+    cards.push(g.give(g.them, TWO.name, Zone::Exile));
+    let declined = enter(&mut g);
+    assert!(asks_whether(&mut g));
+    g.pick(Opt::No);
+    assert_eq!(counters(&g, declined), 0);
+    assert_eq!(in_graveyard(&g, &cards), 0);
+    let paid = enter(&mut g);
+    g.pick(Opt::Yes);
+    assert_eq!(g.current().prompt.purpose, Purpose::Process);
+    assert_ne!(g.s.object(paid).zone(), Zone::Battlefield);
+    g.pick_object(cards[2]);
+    g.pick_object(cards[0]);
+    assert_eq!(counters(&g, paid), 4);
+    assert_eq!(in_graveyard(&g, &cards), 2);
+    assert_eq!(g.s.object(cards[1]).zone(), Zone::Exile);
+}
+
+/// "The card becomes a new object and remains in exile", and the permanent has its counters.
+#[test]
+fn cards_kept_in_exile_count_as_a_permanent_enters() {
+    let mut g = game();
+    g.give(g.them, WARD.name, Zone::Battlefield);
+    let cards = exiled(&mut g, 2);
+    let before: Vec<_> = cards.iter().map(|&card| g.s.object_ref(card)).collect();
+    let entrant = enter(&mut g);
+    g.pick(Opt::Yes);
+    assert_eq!(counters(&g, entrant), 4);
+    for (card, before) in cards.into_iter().zip(before) {
+        assert_eq!(g.s.object(card).zone(), Zone::Exile);
+        assert!(!g.s.is_current(before));
+    }
+}
+
+/// Two permanents that enter from exile together take neither themselves nor each other, and what
+/// the first took is not there for the second.
+#[test]
+fn permanents_that_enter_together_share_out_the_cards() {
+    let mut g = game();
+    let gate = g.give(g.me, GATE.name, Zone::Battlefield);
+    let entrants = [(); 2].map(|()| g.give(g.them, ENTRANT.name, Zone::Exile));
+    let mut cards = exiled(&mut g, 1);
+    cards.push(g.give(g.them, ONE.name, Zone::Exile));
+    cards.push(g.give(g.them, TWO.name, Zone::Exile));
+    g.pick(activate(gate, 0));
+    g.pass_both();
+    assert!(asks_whether(&mut g));
+    g.pick(Opt::Yes);
+    for entrant in entrants {
+        assert!(object_index(&g.current(), entrant).is_none());
+    }
+    g.pick_object(cards[0]);
+    g.pick_object(cards[1]);
+    let mut all = entrants.map(|entrant| counters(&g, entrant));
+    all.sort_unstable();
+    assert_eq!(all, [0, 4]);
+    assert_eq!(in_graveyard(&g, &cards), 2);
+}
+
+/// Each timing keeps the piles of face-down cards, and one card stands for each pile.
+#[test]
+fn a_permanent_that_enters_takes_random_cards_of_a_pile() {
+    let mut g = game();
+    let vault = g.give(g.them, VAULT.name, Zone::Battlefield);
+    let kept = face_down_pile(&mut g, vault);
+    let pile = face_down_pile(&mut g, vault);
+    let entrant = enter(&mut g);
+    g.pick(Opt::Yes);
+    assert_eq!(offered_of(&mut g, pile).len(), 2);
+    g.pick_object(pile[0]);
+    assert_eq!(offered_of(&mut g, pile).len(), 1);
+    g.pick_object(pile[1]);
+    assert_eq!(in_graveyard(&g, &pile), 2);
+    assert_eq!(in_graveyard(&g, &kept), 0);
+    assert_eq!(counters(&g, entrant), 4);
 }
