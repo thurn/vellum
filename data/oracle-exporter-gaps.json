@@ -11809,5 +11809,23 @@
     "card": "Soulblast",
     "scenario": "generated 18: cast from hand with filter partners",
     "gap": "The harness's script reports 'Forge did not play' Soulblast: Forge never puts the spell on the stack with its additional cost of sacrificing all creatures (Sac<All/Creature>), with or without creatures. XMage plays this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mangara of Corondor",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "The script names the ability by the Oracle text beginning '{T}: Exile Mangara and', which XMage's test player does not find among Mangara's abilities."
+  },
+  {
+    "oracle": "forge",
+    "card": "Barbed Shocker",
+    "scenario": "generated 26: deal noncombat damage with Psionic Gift on the battlefield",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Barbed Shocker",
+    "scenario": "generated 51: stay back while another creature hits on the battlefield",
+    "gap": "Forge discards a whole hand without asking which card goes first, where Vellum asks, so the script's answer is reported as never asked for."
   }
 ]

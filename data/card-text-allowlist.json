@@ -13034,5 +13034,26 @@
       "player"
     ],
     "extra": []
+  },
+  "Children of Korlis": {
+    "reason": "wording",
+    "note": "\"The life you've lost this turn\" and \"the amount of life you lost this turn\" are the same total of life lost.",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Pendelhaven Elder": {
+    "reason": "wording",
+    "note": "A 1/1 creature is a creature with power 1 and toughness 1, which is how the renderer says it.",
+    "missing": [
+      "1/1"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "power",
+      "toughness"
+    ]
   }
 }
