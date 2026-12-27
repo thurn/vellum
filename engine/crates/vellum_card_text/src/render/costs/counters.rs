@@ -1,11 +1,11 @@
 //! Costs paid with life or the payer's own counters, energy above all: "{E}{E}", "X {E}" and "an
 //! amount of {E} equal to its mana value" (see CR 107.14).
 
-use crate::{CounterKind, Zone};
 use crate::cost::{Cost, CostPart, Removed};
 use crate::effect::{Amount, Objects};
 use crate::render::Ctx;
 use crate::render::words::{counted, list, mana_text, number};
+use crate::{CounterKind, Zone};
 
 /// The least energy that Oracle text says as a number before one symbol.
 const WORDED_ENERGY: u8 = 6;
