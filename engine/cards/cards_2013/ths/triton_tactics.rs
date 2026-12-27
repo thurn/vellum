@@ -35,5 +35,62 @@ pub static CARD: CardDef = Printed::TritonTactics
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TACTICS: &str = Card::TritonTactics;
+    /// Deathtouch kills its blocker through the +0/+3.
+    const RATS: &str = Card::TyphoidRats;
+
+    /// A creature that was blocked stays tapped through its controller's next untap step, even
+    /// though its blocker died before the end of combat.
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Triton Tactics taps what a targeted blocker that died had blocked")
+            .battlefield(P0, &[RATS])
+            .battlefield(P1, &[Prop::ColorlessCreature, Card::Island])
+            .hand(P1, &[TACTICS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(RATS),
+                ME.passes(),
+                THEM.chooses(DecisionKind::Blocker, Prop::ColorlessCreature),
+                advance_to(1, TurnStep::DeclareBlockers),
+                ME.passes(),
+                THEM.casts(TACTICS),
+                THEM.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                THEM.targets(Prop::ColorlessCreature),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                THEM.controls(Prop::ColorlessCreature, 0),
+                ME.tapped(RATS, 1),
+            ]),
+        Scenario::new("Triton Tactics with one of two blockers dead taps both creatures blocked")
+            .battlefield(P0, &[RATS, Prop::GreenWhiteCreature])
+            .battlefield(
+                P1,
+                &[Prop::ColorlessCreature, Prop::GreenCreature, Card::Island],
+            )
+            .hand(P1, &[TACTICS])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(RATS),
+                ME.attacks_with(Prop::GreenWhiteCreature),
+                ME.passes(),
+                THEM.chooses(DecisionKind::Blocker, Prop::ColorlessCreature),
+                THEM.chooses(DecisionKind::BlockTarget, RATS),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                THEM.chooses(DecisionKind::BlockTarget, Prop::GreenWhiteCreature),
+                advance_to(1, TurnStep::DeclareBlockers),
+                ME.passes(),
+                THEM.casts(TACTICS),
+                THEM.answers(DecisionKind::TargetCount, Pick::Number { n: 2 }),
+                THEM.targets(Prop::ColorlessCreature),
+                THEM.targets(Prop::GreenCreature),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                THEM.controls(Prop::ColorlessCreature, 0),
+                THEM.controls(Prop::GreenCreature, 1),
+                ME.tapped(RATS, 1),
+                ME.tapped(Prop::GreenWhiteCreature, 1),
+            ]),
+    ];
 }
