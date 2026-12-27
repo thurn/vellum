@@ -368,6 +368,7 @@ pub(super) fn entering<L: Layout>(
             // its cost or sacrifice what it devours ([`super::paying_to_enter`]). The card table holds no other rewrite of entering.
             Rewrite::EnterAsCopy { .. }
             | Rewrite::EnterAsCopyWithCounter { .. }
+            | Rewrite::EnterAsCopyWithCounters { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }

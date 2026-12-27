@@ -306,6 +306,7 @@ impl Rewrite {
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
+                | Rewrite::EnterAsCopyWithCounters { .. }
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::RevealOrControlCounter { .. }
                 | Rewrite::EntersTappedUnlessRevealOrControl(_)

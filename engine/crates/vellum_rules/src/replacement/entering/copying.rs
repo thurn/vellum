@@ -76,8 +76,12 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         };
         let chosen = copy_again(s, t, sink, proposal, chosen, None)?;
         listing = chosen.copied;
-        // A starting loyalty is the copied permanent's even when it is 0.
-        if !vellum_kernel::Number::is_zero(chosen.x) || chosen.values.0.starts_with_loyalty_x(t) {
+        // A starting loyalty is the copied permanent's even when it is 0. So is the X of a copy
+        // that enters with counters for the X cast: the copied permanent's abilities see 0.
+        if chosen.replaces_x
+            || !vellum_kernel::Number::is_zero(chosen.x)
+            || chosen.values.0.starts_with_loyalty_x(t)
+        {
             proposal.entry.x = chosen.x;
         }
         // "Enter tapped as a copy": tapped only if it copies something.
@@ -85,7 +89,7 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         // It enters with the counters, so what replaces the counters a permanent enters with,
         // which is applied after this, applies to them (see CR 707.9e).
         if let Some((kind, n)) = chosen.counters {
-            (proposal.entry).enters_with(kind, L::Count::from(n))?;
+            (proposal.entry).enters_with(kind, n)?;
         }
         for &(kind, types) in chosen.type_counters.0 {
             if chosen.type_counters.1.intersects(types) {
@@ -138,7 +142,7 @@ fn copy_again<L: Layout>(
         before,
     };
     let mut entry = proposal.entry;
-    if !vellum_kernel::Number::is_zero(chosen.x) {
+    if chosen.replaces_x || !vellum_kernel::Number::is_zero(chosen.x) {
         entry.x = chosen.x;
     }
     // A face-down object is no copy (see CR 708.10).
@@ -151,6 +155,9 @@ fn copy_again<L: Layout>(
         return Ok(chosen);
     };
     next.tapped |= chosen.tapped;
+    // The earlier copy's counters are lost with it (see CR 707.9e), but the X the later one's
+    // abilities see is still not the one cast.
+    next.replaces_x |= chosen.replaces_x;
     copy_again(s, t, sink, proposal, next, Some(&applied))
 }
 
@@ -273,7 +280,8 @@ pub(crate) fn shown_with_face<L: Layout>(
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
 /// may have it enter as one and its prospective controller chooses a permanent
-/// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`]): those of the chosen permanent, with their own exceptions, and
+/// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`],
+/// [`Rewrite::EnterAsCopyWithCounters`]): those of the chosen permanent, with their own exceptions, and
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
@@ -345,9 +353,11 @@ fn copy_to_enter<L: Layout>(
         copied,
         ability: offer.ability,
         tapped: offer.tapped,
+        replaces_x: offer.counted.is_some(),
         counters: (offer.counter_with(s, t, copied, d.player))
-            .map(|kind| (kind, 1))
-            .or(if_creature),
+            .map(|kind| (kind, L::Count::from(1)))
+            .or(if_creature.map(|(kind, n)| (kind, L::Count::from(n))))
+            .or(offer.counted_with(entry)),
         type_counters: (offer.type_counters, types),
     }))
 }
@@ -411,6 +421,9 @@ struct Offer<L: Layout> {
     counter: Option<(CounterKind, &'static Filter)>,
     /// One counter for each of these whose types the permanent entering as the copy would have.
     type_counters: &'static [(CounterKind, Types)],
+    /// The counters it enters with as the chosen copy, and how many
+    /// ([`Rewrite::EnterAsCopyWithCounters`]).
+    counted: Option<(CounterKind, &'static Amount)>,
 }
 
 impl<L: Layout> Offer<L> {
@@ -453,6 +466,7 @@ impl<L: Layout> Offer<L> {
                     duration,
                     counter: None,
                     type_counters,
+                    counted: None,
                 }
             } else if let Rewrite::EnterAsCopyWithCounter {
                 of,
@@ -471,6 +485,21 @@ impl<L: Layout> Offer<L> {
                     duration: vellum_card::Duration::Indefinite,
                     counter: Some((counter, if_copied)),
                     type_counters: &[],
+                    counted: None,
+                }
+            } else if let Rewrite::EnterAsCopyWithCounters { of, kind, count } = rewrite {
+                Offer {
+                    own,
+                    ability,
+                    of,
+                    zone: Zone::Battlefield,
+                    tapped: false,
+                    except: None,
+                    when_you_do: None,
+                    duration: vellum_card::Duration::Indefinite,
+                    counter: None,
+                    type_counters: &[],
+                    counted: Some((kind, count)),
                 }
             } else {
                 return None;
@@ -522,6 +551,19 @@ impl<L: Layout> Offer<L> {
     ) -> Option<CounterKind> {
         let (kind, if_copied) = self.counter?;
         (if_copied.matches(s, t, copied, player, &crate::card::Words::NONE)).then_some(kind)
+    }
+
+    /// The counters it enters with as the chosen copy, counted for the object that enters as
+    /// `entry` says: its X is the one it was cast with, and 0 if it was not cast (see CR 107.3m).
+    fn counted_with(&self, entry: Entry<L>) -> Option<(CounterKind, L::Count)> {
+        let (kind, count) = self.counted?;
+        // The card table holds no count but a fixed number and X.
+        let n = if let Amount::Fixed(n) = *count {
+            L::Count::from(n)
+        } else {
+            entry.x
+        };
+        Some((kind, n))
     }
 
     /// The values of a copy of the object in `copied` with the replacement's exception, the
@@ -641,8 +683,10 @@ struct ChosenCopy<L: Layout> {
     /// Whether the copy enters tapped, as "enter tapped as a copy" says.
     tapped: bool,
     /// The counters it enters with and how many, as an exception to the copy
-    /// ([`Offer::counter_with`], [`CopyChange::IfCreature`]).
-    counters: Option<(CounterKind, u8)>,
+    /// ([`Offer::counter_with`], [`CopyChange::IfCreature`], [`Offer::counted_with`]).
+    counters: Option<(CounterKind, L::Count)>,
+    /// Whether [`ChosenCopy::x`] is the entry's X even when it is 0.
+    replaces_x: bool,
     /// [`Offer::type_counters`], with the types the copy would have.
     type_counters: (&'static [(CounterKind, Types)], Types),
 }

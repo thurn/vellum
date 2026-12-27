@@ -470,7 +470,9 @@ fn copies_as_it_enters(ability: &Ability) -> bool {
     ability.replacement().is_some_and(|replacement| {
         matches!(
             replacement.rewrite,
-            Rewrite::EnterAsCopy { .. } | Rewrite::EnterAsCopyWithCounter { .. }
+            Rewrite::EnterAsCopy { .. }
+                | Rewrite::EnterAsCopyWithCounter { .. }
+                | Rewrite::EnterAsCopyWithCounters { .. }
         )
     })
 }

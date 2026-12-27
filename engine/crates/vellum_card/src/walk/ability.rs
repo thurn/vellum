@@ -312,6 +312,11 @@ impl Ability {
                     among.walk(visit);
                     visit(Node::PlacedCounter(*kind));
                 }
+                Rewrite::EnterAsCopyWithCounters { of, kind, count } => {
+                    of.walk(visit);
+                    visit(Node::PlacedCounter(*kind));
+                    count.walk(visit);
+                }
                 Rewrite::EnterAsCopyWithCounter {
                     of,
                     counter,

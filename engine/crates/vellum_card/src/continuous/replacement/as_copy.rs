@@ -1,11 +1,11 @@
 //! Replacements that have a permanent enter as a copy of another object.
 
 use super::{Replacement, Rewrite};
-use crate::CounterKind;
 use crate::continuous::Duration;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{AbilityIx, ExceptIx};
+use crate::{Amount, CounterKind};
 
 impl Replacement {
     /// "You may have this enter as a copy of any [permanent the filter accepts] on the
@@ -57,6 +57,28 @@ impl Replacement {
             counter,
             if_copied,
         })
+    }
+
+    /// "You may have this enter as a copy of any [permanent the filter accepts] on the
+    /// battlefield, except it enters with [`count`] additional [`kind`] counters on it", as
+    /// "X additional +1/+1 counters": the X the spell was cast with, or 0 if none was cast
+    /// ([CR 107.3m]): "the value of X for that ability is the same as the value of X for that
+    /// spell". To the abilities of the permanent copied X is 0, as Altered Ego's ruling
+    /// says. The counters are an
+    /// additional effect, no copiable value ([CR 707.9e]): "Some replacement effects that
+    /// generate copy effects include an exception that's an additional effect rather than a
+    /// modification of the affected object's characteristics." One whose controller copies
+    /// nothing gets none. The rules are otherwise those of [`Replacement::enter_as_copy`].
+    /// `count` is [`Amount::X`] or [`Amount::Fixed`].
+    ///
+    /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    pub const fn enter_as_copy_with_counters(
+        of: &'static Filter,
+        kind: CounterKind,
+        count: &'static Amount,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopyWithCounters { of, kind, count })
     }
 
     /// [`Replacement::enter_as_copy`] "except it enters with an additional [kind] counter on it

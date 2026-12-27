@@ -331,10 +331,19 @@ pub(super) fn counter_rewrites(
 /// enters untapped for "enter tapped as a copy", and for a copy of a card, one of a permanent
 /// instead. A copy that enters with a counter under a condition ([`Rewrite::EnterAsCopyWithCounter`])
 /// is one with no counter, one that always has it, and one that has it when the condition fails.
+/// One with a counted number of counters ([`Rewrite::EnterAsCopyWithCounters`]) is one with none.
 pub(super) fn copy_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
 ) {
+    if let Rewrite::EnterAsCopyWithCounters { of, .. } = replacement.rewrite {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            "an exact copy".to_owned(),
+            Replacement::enter_as_copy(of, None),
+        ));
+    }
     if let Rewrite::EnterAsCopyWithCounter {
         of,
         counter,
