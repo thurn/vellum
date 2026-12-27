@@ -390,6 +390,9 @@ fn kinds(
             (Replaced::Enters { .. }, Rewrite::ToZone(instead)) if instead != Zone::Battlefield => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::Entry;
             }
+            (Replaced::Enters { not_cast: false, .. }, Rewrite::EntersWithCountersAs(..)) => {
+                mask = mask | ReplacementKind::Counters | ReplacementKind::EntersWithType;
+            }
             // "Each other creature you control enters with an additional +1/+1 counter on it":
             // counters placed on the entering object, applied with the other replacements of
             // counters as it enters.
@@ -411,7 +414,6 @@ fn kinds(
                         ..
                     }),
                 )
-                | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersTapped,
             ) => {
                 mask = mask | ReplacementKind::Counters;
