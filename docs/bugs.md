@@ -82,6 +82,7 @@ was not found and fixed in the same session. Newest first.
   it. Guard: "a green creature's ability still helps Gaea's Revenge once the
   creature died" in `engine/crates/vellum_cards/src/library/source_colors.rs`.
   No lint covers a new rule change that reads the source of an ability.
+
 - Altered Ego cast with X=2 could copy Quicksilver Gargantuan, then use the
   Gargantuan's own copy ability on Endless One, and the Endless One entered with
   2 counters of its own. An `{X}` of a copied creature is 0. Only the first copy
