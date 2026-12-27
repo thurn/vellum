@@ -4608,7 +4608,6 @@
     ],
     "extra": [
       "0",
-      "1",
       "2",
       "2",
       "3",
@@ -4617,6 +4616,7 @@
       "4",
       "5",
       "6",
+      "monocolored",
       "otherwise"
     ],
     "order": "sacrifice, exile, shuffle, activate -> sacrifice, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, exile, shuffle, activate"
@@ -9770,18 +9770,6 @@
     ],
     "extra": []
   },
-  "Ultimate Price": {
-    "reason": "wording",
-    "note": "A monocolored creature is one that is exactly one color.",
-    "missing": [
-      "monocolored"
-    ],
-    "extra": [
-      "1",
-      "color",
-      "exactly"
-    ]
-  },
   "Oath of Gideon": {
     "reason": "wording",
     "note": "The Oath is not a planeswalker, so \"each other planeswalker you control\" is every planeswalker you control.",
@@ -10391,6 +10379,16 @@
     "note": "\"That permanent is an enchantment\" and \"It's an enchantment\" both speak of the one permanent the ability just put onto the battlefield.",
     "diff": [
       "Arbiter of the Ideal: inspired — whenever ~ becomes untapped , reveal the top card of your library . if it's an artifact , creature , or land card , you may put it onto the battlefield with a manifestation counter on it . [-that permanent is-] {+it's+} an enchantment in addition to its other types ."
+    ]
+  },
+  "Silumgar Assassin": {
+    "reason": "wording",
+    "note": "Creatures with greater power being unable to block it is the same restriction as it being unable to be blocked by them.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
     ]
   }
 }

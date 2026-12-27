@@ -9,17 +9,17 @@ use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
 use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Types, Zone};
 
-/// Whether `amount` is the count of creatures you control, which `lose_life` writes as
-/// "1 life for each creature you control".
+/// Whether `amount` is the count of creatures you control, attacking or not, which `lose_life`
+/// writes as "1 life for each creature you control".
 fn is_creatures_you_control(amount: Amount) -> bool {
     matches!(
         amount,
         Amount::Count(Objects::All {
             zone: Zone::Battlefield,
             filter: Filter::All(parts),
-        }) if parts.len() == 2
-            && parts.contains(&Filter::Types(Types::CREATURE))
+        }) if parts.contains(&Filter::Types(Types::CREATURE))
             && parts.contains(&Filter::Whose(&Players::You))
+            && (parts.len() == 2 || parts.len() == 3 && parts.contains(&Filter::Attacking))
     )
 }
 
@@ -74,7 +74,14 @@ impl Ctx {
 
     /// Life lost, noted for a gain of that much after it.
     pub(super) fn lose_life(&mut self, player: Players, amount: Amount) -> String {
-        self.lost_this_way = true;
+        // "Target opponent loses 1 life for each attacking creature you control. You gain
+        // that much life."
+        let one_loser = matches!(player, Players::Target(_));
+        self.lost_this_way = Some(if one_loser && is_creatures_you_control(amount) {
+            "that much life"
+        } else {
+            "life equal to the life lost this way"
+        });
         self.destroyed_this_way = None;
         self.stated(player, ("lose", "loses"), |c| {
             // "Target opponent loses half their life, rounded up."
@@ -207,8 +214,7 @@ impl Ctx {
         if let Some(noun) = self.destroyed_this_way.take() {
             return Some(format!("1 life for each {noun} destroyed this way"));
         }
-        std::mem::take(&mut self.lost_this_way)
-            .then(|| "life equal to the life lost this way".to_owned())
+        self.lost_this_way.take().map(str::to_owned)
     }
 
     /// Records the kind of permanent a return of every one of them to its owner's hand names.
@@ -266,7 +272,7 @@ impl Ctx {
 
     /// Records the kind of permanent a destruction of every one of them names.
     pub(super) fn note_destroyed(&mut self, objects: Objects) {
-        self.lost_this_way = false;
+        self.lost_this_way = None;
         self.destroyed_this_way = None;
         self.destroyed_target = None;
         if let Objects::Target(n) = objects

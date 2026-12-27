@@ -51,6 +51,10 @@ impl Ctx {
             && counted_kind == kind
         {
             format!("all {name} counters")
+        } else if on && self.where_x && self.says_x(count) {
+            // "Put X +1/+1 counters on target creature you control, where X is the number of
+            // +1/+1 counters on this creature."
+            format!("X {name} counters")
         } else if on
             && count == Amount::Counters(Objects::This, kind)
             && self

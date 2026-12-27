@@ -79,6 +79,23 @@ static NOT_WEAKER_THAN_THIS: RuleChange = blocked_by(
 static ONE_THIS_TURN: RuleChange =
     blocked_by(Objects::Target(SpecIx::new(0)), BlockedBy::AtMost(1));
 
+static NOT_LESSER: RuleChange = blocked_by(Objects::This, BlockedBy::LesserPower);
+static NOT_GREATER: RuleChange = blocked_by(Objects::This, BlockedBy::GreaterPower);
+
+static PROTECTOR: CardDef = creature!(
+    "Test Protector",
+    2,
+    1,
+    Keywords::NONE,
+    &[Ability::rule_change(&NOT_LESSER)]
+);
+static ASSASSIN: CardDef = creature!(
+    "Test Assassin",
+    2,
+    1,
+    Keywords::NONE,
+    &[Ability::rule_change(&NOT_GREATER)]
+);
 static CHAMPION: CardDef = creature!(
     "Test Champion",
     3,
@@ -222,6 +239,8 @@ static CARDS: CardTable = CardTable::new(&[
     &WEAKNESS,
     &HERDER,
     &BANNER,
+    &PROTECTOR,
+    &ASSASSIN,
 ]);
 
 const DECK: &Decklist = &[
@@ -242,6 +261,8 @@ const DECK: &Decklist = &[
     (1, "Test Weakness"),
     (1, "Test Herder"),
     (1, "Test Banner"),
+    (1, "Test Protector"),
+    (1, "Test Assassin"),
 ];
 
 fn game() -> Game {
@@ -481,4 +502,22 @@ fn blocks_match_the_enumerating_reference() {
         });
         verify_all_paths(&g.s, &g.t);
     }
+}
+
+/// A creature of equal power may block either way. Only the weaker is refused by "creatures
+/// with power less than", and only the stronger by "greater power".
+#[test]
+fn a_power_restriction_allows_equal_power() {
+    let (g, attackers, blockers) = board(
+        &["Test Protector", "Test Assassin"],
+        &["Test Herder", "Test Bear", "Test Ogre"],
+    );
+    let may = |attacker: usize| -> Vec<bool> {
+        blockers
+            .iter()
+            .map(|&blocker| can_block(&g.s, &g.t, blocker, attackers[attacker]))
+            .collect()
+    };
+    assert_eq!(may(0), [false, true, true], "weaker than the Protector");
+    assert_eq!(may(1), [true, true, false], "stronger than the Assassin");
 }

@@ -146,8 +146,14 @@ impl Ctx {
         if changes.contains(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN) {
             let who = self.player(players);
             let whose = self.possessive(players);
+            // "You may look at face-down creatures you don't control any time."
+            let theirs = if self.wording.is_some_and(|w| w.says_not_yours()) {
+                format!("{who} don't control")
+            } else {
+                format!("{whose} opponents control")
+            };
             clauses.push(format!(
-                "{who} may look at face-down creatures {whose} opponents control any time"
+                "{who} may look at face-down creatures {theirs} any time"
             ));
         }
     }

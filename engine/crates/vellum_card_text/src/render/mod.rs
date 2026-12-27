@@ -351,9 +351,9 @@ struct Ctx {
     /// The target that another target creature fights, which a later sentence names by its
     /// whole description: two creatures were named, so "that creature" would not say which.
     fought: Option<crate::index::SpecIx>,
-    /// Whether the instruction before lost a player life, for the life gained for it
-    /// ([`Amount::ThatMany`]): "life equal to the life lost this way".
-    lost_this_way: bool,
+    /// What the life gained for a loss of life by the instruction before is called
+    /// ([`Amount::ThatMany`]): "life equal to the life lost this way" or "that much life".
+    lost_this_way: Option<&'static str>,
     /// The kind of permanent the instruction before destroyed every one of, for the life
     /// gained for them ([`Amount::ThatMany`]): "1 life for each creature destroyed this way".
     destroyed_this_way: Option<String>,
@@ -616,7 +616,7 @@ impl Ctx {
             carried_as: None,
             dealt_damage_this_way: false,
             fought: None,
-            lost_this_way: false,
+            lost_this_way: None,
             destroyed_this_way: None,
             destroyed_target: None,
             excess_named: false,
@@ -686,7 +686,7 @@ impl Ctx {
         self.paid_x = false;
         self.dealt_damage_this_way = false;
         self.fought = None;
-        self.lost_this_way = false;
+        self.lost_this_way = None;
         self.destroyed_this_way = None;
         self.destroyed_target = None;
         self.excess_named = false;

@@ -97,6 +97,7 @@ pub struct Wording {
     /// The ability, one the face has or one it grants.
     pub ability: FaceAbility,
     names_you: bool,
+    not_yours: bool,
     duration_first: bool,
     short_name: bool,
     if_you_pay: bool,
@@ -124,6 +125,7 @@ impl Wording {
         Wording {
             ability,
             names_you: false,
+            not_yours: false,
             duration_first: false,
             short_name: false,
             if_you_pay: false,
@@ -216,6 +218,21 @@ impl Wording {
             names_you: true,
             ..self
         }
+    }
+
+    /// The text calls what its controller's opponents control what "you don't control", as
+    /// Keeper of the Lens does of face-down creatures.
+    #[must_use]
+    pub const fn says_you_dont_control(self) -> Wording {
+        Wording {
+            not_yours: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "you don't control" ([`Wording::says_you_dont_control`]).
+    pub const fn says_not_yours(&self) -> bool {
+        self.not_yours
     }
 
     /// The text names "you" in these instructions only, counted from 0 in the order it says

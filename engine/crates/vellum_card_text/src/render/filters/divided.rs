@@ -325,11 +325,30 @@ impl Ctx {
             "one or two".to_owned()
         };
         let names = if let Filter::AnyOf(filters) = spec.filter {
-            let alternatives: Vec<_> = filters
-                .iter()
-                .map(|&f| self.noun(f, kind).plural(kind))
-                .collect();
-            list(&alternatives, "and/or")
+            let mut nouns: Vec<_> = filters.iter().map(|&f| self.noun(f, kind)).collect();
+            // "Creatures and/or planeswalkers your opponents control": a controller that
+            // every alternative has is said once.
+            let shared = nouns
+                .first()
+                .and_then(|noun| noun.suffixes.last())
+                .map(|suffix| suffix.text(true).to_owned())
+                .filter(|said| {
+                    said.ends_with(" control")
+                        && nouns
+                            .iter()
+                            .all(|noun| noun.suffixes.last().is_some_and(|s| s.text(true) == said))
+                });
+            if shared.is_some() {
+                for noun in &mut nouns {
+                    noun.suffixes.pop();
+                }
+            }
+            let alternatives: Vec<_> = nouns.iter().map(|noun| noun.plural(kind)).collect();
+            let named = list(&alternatives, "and/or");
+            match shared {
+                Some(said) => format!("{named} {said}"),
+                None => named,
+            }
         } else {
             // "Creatures and/or planeswalkers your opponents control".
             noun.phrase_joined(kind, true, "and/or")

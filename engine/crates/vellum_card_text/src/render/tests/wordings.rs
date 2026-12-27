@@ -3,12 +3,12 @@
 use crate::SpecIx;
 use crate::definition::Face;
 use crate::prelude::{
-    Ability, Amount, CounterKind, Effect, Filter, LayerSpec, Modification, Objects, Players,
-    Recipients, RuleChange, SpellCost, Subtype, TargetSpec, Trigger, Types, Wording, Zone,
-    move_counter, sacrifice, sacrifice_chosen, this,
+    Ability, Amount, CounterKind, Effect, Filter, Governed, LayerSpec, Modification, Objects,
+    PlayerRules, Players, Recipients, RuleChange, SpellCost, Subtype, TargetSpec, Trigger, Types,
+    When, Wording, Zone, move_counter, sacrifice, sacrifice_chosen, target_player, this,
 };
 use crate::render::tests::one_face;
-use crate::render::{render, render_ability};
+use crate::render::{render, render_ability, render_card_filter, render_divided_recipients};
 
 static CREATURES: Amount = Amount::Count(&Objects::All {
     zone: Zone::Battlefield,
@@ -579,5 +579,148 @@ fn colored_and_monocolored_permanents_are_worded_as_printed() {
     assert_eq!(
         render_ability(&Ability::spell().effect(&MONOCOLORED)),
         "Sacrifice a monocolored permanent."
+    );
+}
+
+/// Foul-Tongue Shriek's loss is "1 life for each" creature, gained back as "that much life".
+/// Each opponent losing it is a different instruction, and keeps "the life lost this way".
+#[test]
+fn a_counted_loss_by_one_player_is_gained_as_that_much_life() {
+    static ATTACKERS: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+            Filter::Attacking,
+        ]),
+    });
+    static OPPONENT: TargetSpec = TargetSpec::opponent();
+    static ONE: Effect = Effect::Sequence(&[
+        Effect::LoseLife {
+            player: target_player(),
+            amount: ATTACKERS,
+        },
+        Effect::GainLife {
+            player: Players::You,
+            amount: Amount::ThatMany,
+        },
+    ]);
+    static EACH: Effect = Effect::Sequence(&[
+        Effect::LoseLife {
+            player: Players::EachOpponent,
+            amount: ATTACKERS,
+        },
+        Effect::GainLife {
+            player: Players::You,
+            amount: Amount::ThatMany,
+        },
+    ]);
+    let one = render_ability(&Ability::spell().target(&OPPONENT).effect(&ONE));
+    assert!(
+        one.contains("loses 1 life for each attacking creature you control"),
+        "{one}"
+    );
+    assert!(one.contains("that much life"), "{one}");
+    let each = render_ability(&Ability::spell().effect(&EACH));
+    assert!(each.contains("the life lost this way"), "{each}");
+}
+
+/// Servant of the Scale calls the dying creature's counters X. Without that, they are "its"
+/// counters, moved as they are.
+#[test]
+fn counters_called_x_say_what_x_is() {
+    static CREATURE: TargetSpec = TargetSpec::permanent(Filter::Types(Types::CREATURE));
+    static PUT: Effect = Effect::AddCounters {
+        objects: Objects::Target(SpecIx::new(0)),
+        kind: CounterKind::PlusOne,
+        count: Amount::Counters(Objects::This, CounterKind::PlusOne),
+    };
+    let dies = Ability::triggered(&Trigger::DIES)
+        .target(&CREATURE)
+        .effect(&PUT);
+    let called_x = render_ability(&dies.where_x());
+    assert!(called_x.contains("put X +1/+1 counters"), "{called_x}");
+    assert!(called_x.contains("where X is the number of"), "{called_x}");
+    let unnamed = render_ability(&dies);
+    assert!(unnamed.contains("put its +1/+1 counters"), "{unnamed}");
+}
+
+/// Dragonlord Atarka says once who controls both kinds it divides damage among. Two different
+/// controllers are each said.
+#[test]
+fn divided_damage_says_a_shared_controller_once() {
+    static SHARED: Filter = Filter::AnyOf(&[
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+        Filter::All(&[
+            Filter::Types(Types::PLANESWALKER),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+    ]);
+    static MIXED: Filter = Filter::AnyOf(&[
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+        Filter::All(&[
+            Filter::Types(Types::PLANESWALKER),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+    ]);
+    let say = |filter| {
+        render_divided_recipients(
+            TargetSpec::permanent(filter).range(0, 5),
+            5,
+            &crate::Words::default(),
+            true,
+        )
+    };
+    assert_eq!(
+        say(SHARED),
+        "any number of target creatures and/or planeswalkers your opponents control"
+    );
+    assert_eq!(
+        say(MIXED),
+        "any number of target creatures you control and/or planeswalkers your opponents control"
+    );
+}
+
+/// Ultimate Price's one color is "monocolored". Two colors are counted.
+#[test]
+fn one_color_is_monocolored() {
+    static ONE: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::ColorCount(1)]);
+    static TWO: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::ColorCount(2)]);
+    let say = |filter| render_card_filter(filter, &crate::Words::default());
+    assert_eq!(say(ONE), "a monocolored creature card");
+    assert_eq!(say(TWO), "a creature card that's exactly two colors");
+}
+
+/// Keeper of the Lens says "you don't control" where Found Footage says "your opponents
+/// control" of the same permission.
+#[test]
+fn a_card_may_call_its_opponents_creatures_ones_you_dont_control() {
+    static LOOK: RuleChange = RuleChange {
+        players: Players::You,
+        what: Governed::Player(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN),
+        when: When::AsUsual,
+    };
+    static KEEPER: &[Ability] = &[Ability::rule_change(&LOOK)];
+    static MARKED: &[Wording] = &[Wording::of(0).says_you_dont_control()];
+    let say = |wordings| {
+        let face = Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(KEEPER)
+            .wordings(wordings);
+        render(Box::leak(Box::new(one_face(
+            "Probe",
+            Box::leak(Box::new([face])),
+        ))))
+    };
+    assert_eq!(
+        say(MARKED),
+        "You may look at face-down creatures you don't control any time."
+    );
+    assert_eq!(
+        say(&[]),
+        "You may look at face-down creatures your opponents control any time."
     );
 }

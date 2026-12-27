@@ -9,9 +9,13 @@ use crate::Filter;
 /// Adds what `filter`, one of the five, says to `noun`: an adjective before it, or for an Aura
 /// its controller or the filter's reader controls, "enchanted by an Aura you control" after it.
 pub(super) fn add(noun: &mut Noun, filter: Filter) {
+    // "Monocolored creature": exactly one color has a word of its own.
+    if filter == Filter::ColorCount(1) {
+        noun.adjectives.push("monocolored".to_owned());
+        return;
+    }
     if let Filter::ColorCount(n) = filter {
         let count = match n {
-            1 => "one color".to_owned(),
             2 => "two colors".to_owned(),
             3 => "three colors".to_owned(),
             4 => "four colors".to_owned(),
