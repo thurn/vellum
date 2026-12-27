@@ -579,6 +579,17 @@ pub(in crate::replacement) fn shown<L: Layout>(
     t: &GameTable,
     card: L::Card,
 ) -> Result<Option<L::Slot>, crate::fixed::Full> {
+    shown_of(s, t, card, None)
+}
+
+/// [`shown`], with a card that `player` owns before any other, if one is named: two players' effects
+/// of the same card are then shown as two cards.
+pub(in crate::replacement) fn shown_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    card: L::Card,
+    player: Option<Seat>,
+) -> Result<Option<L::Slot>, crate::fixed::Full> {
     let mut public = s.zone(ZoneKey::Stack);
     for player in s.players().in_seat_order() {
         for zone in [Zone::Battlefield, Zone::Graveyard, Zone::Exile] {
@@ -588,6 +599,10 @@ pub(in crate::replacement) fn shown<L: Layout>(
     let mut copies = public.filter(|slot| s.card_behind(slot) == Some(card));
     if copies.is_empty() {
         copies = public.filter(|slot| s.object(slot).is_token() && s.card_really_is(slot) == card);
+    }
+    let own = copies.filter(|slot| player.is_some() && s.object(slot).owner() == player);
+    if !own.is_empty() {
+        copies = own;
     }
     Ok(s.in_game_order(t, copies)?.as_slice().first().copied())
 }

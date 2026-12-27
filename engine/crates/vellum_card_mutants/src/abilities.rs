@@ -484,6 +484,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.limit() == vellum_card::Limit::ThriceEachTurn {
         changed = changed.activate_three_times_each_turn();
     }
+    if ability.limit() == vellum_card::Limit::TwiceEachTurn && changed.trigger().is_none() {
+        changed = changed.activate_twice_each_turn();
+    }
     changed = match ability.timing() {
         Timing::YourTurn => changed.during_your_turn(),
         Timing::YourUpkeep => changed.during_your_upkeep(),
@@ -662,6 +665,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::UntilThisCardCastFromExile
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::WhileSource(_) => return None,
     };

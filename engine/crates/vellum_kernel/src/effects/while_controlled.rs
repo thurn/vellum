@@ -30,7 +30,11 @@
 //!
 //! "For as long as that land has a blight counter on it" binds an effect to the counters of what
 //! it affects (see CR 611.2b): an effect of [`Duration::WhileCounter`] ends at a state-based
-//! check once that permanent has none ([`State::end_without_counters`]).
+//! check once that permanent has none ([`State::end_without_counters`]), and as it phases out.
+//!
+//! "For as long as that creature is enchanted" binds an effect to any quality of what it affects:
+//! an effect of [`Duration::WhileMatches`] ends once that permanent no longer passes the filter its
+//! card names ([`State::end_unmatched`]), and as it phases out.
 //!
 //! "For as long as it remains tapped" binds an effect to what it affects the same way: an effect
 //! of [`Duration::WhileTapped`] ends at a state-based check once that permanent is untapped
@@ -46,7 +50,10 @@
 //!
 //! Implements: none. Stores the effects for the rules that say when they end.
 
+use vellum_card::Words;
+
 use crate::bitboard::Bitboard;
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::{Layout, Number as _, Queue};
 use crate::memos::ObjectMarks;
@@ -146,7 +153,12 @@ impl<L: Layout> State<L> {
     /// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
     pub(crate) fn end_held_by_phasing(&mut self, phasing: Bitboard<L::Slot>) {
         self.end_held(|slot, _| phasing.contains(slot));
-        self.end_while_tapped(|slot| phasing.contains(slot));
+        self.end_lapsed(&|_, e| {
+            matches!(
+                e.duration,
+                Duration::WhileTapped | Duration::WhileCounter | Duration::WhileMatches
+            ) && (e.affected.as_object()).is_some_and(|o| phasing.contains(o.slot))
+        });
     }
 
     /// Ends each effect of [`Duration::WhileTapped`] whose permanent is untapped now (see
@@ -154,25 +166,24 @@ impl<L: Layout> State<L> {
     /// permanent is tapped again. Says whether any ended. The rules call it as they call
     /// [`State::end_unbound`].
     pub fn end_untapped(&mut self) -> bool {
-        let ended: Bitboard<L::Slot> = (self.effects.entries.iter())
-            .filter(|e| e.duration == Duration::WhileTapped)
-            .filter_map(|e| e.affected.as_object())
-            .map(|o| o.slot)
-            .filter(|&slot| !self.object(slot).is_tapped())
-            .collect();
-        !ended.is_empty() && self.end_while_tapped(|slot| ended.contains(slot))
+        self.end_lapsed(&|s, e| {
+            e.duration == Duration::WhileTapped
+                && (e.affected.as_object()).is_some_and(|o| !s.object(o.slot).is_tapped())
+        })
     }
 
-    /// Ends each effect of [`Duration::WhileTapped`] on a permanent that `ends` accepts.
-    fn end_while_tapped(&mut self, ends: impl Fn(L::Slot) -> bool) -> bool {
-        let lapsed = |e: &ContinuousEffect<L>| {
-            e.duration == Duration::WhileTapped
-                && e.affected.as_object().is_some_and(|o| ends(o.slot))
-        };
-        if !self.effects.entries.iter().any(lapsed) {
+    /// Ends each effect that `lapsed` says has ended, and says whether any did. Each effect it
+    /// asks about is on one permanent and has a timestamp that no other effect of its duration has
+    /// (`vellum_rules`' `start_on_set`).
+    fn end_lapsed(&mut self, lapsed: &dyn Fn(&Self, &ContinuousEffect<L>) -> bool) -> bool {
+        let ended: Vec<(u16, Duration)> = (self.effects.entries.iter())
+            .filter(|e| lapsed(self, e))
+            .map(|e| (e.timestamp, e.duration))
+            .collect();
+        if ended.is_empty() {
             return false;
         }
-        let done = self.effects.end(|e| !lapsed(e));
+        let done = (self.effects).end(|e| !ended.contains(&(e.timestamp, e.duration)));
         self.settle_ended(done);
         done.any
     }
@@ -233,24 +244,37 @@ impl<L: Layout> State<L> {
     /// that ended never starts again, even if the permanent gets such a counter back. Says
     /// whether any ended. The rules call it as they call [`State::end_unbound`].
     pub fn end_without_counters(&mut self, t: &GameTable) -> bool {
-        let mut ended: Vec<u16> = Vec::new();
-        for e in self.effects.entries.iter() {
-            if e.duration == Duration::WhileCounter
-                && let Some(object) = e.affected.as_object()
-                && t.kept_by_counter(e.source)
-                    .is_none_or(|kind| self.counters_of(object.slot, kind).is_zero())
-            {
-                ended.push(e.timestamp);
-            }
-        }
-        if ended.is_empty() {
-            return false;
-        }
-        // Each permanent's effect has a timestamp of its own (`vellum_rules`' `start_on_set`).
-        let done = (self.effects)
-            .end(|e| !(e.duration == Duration::WhileCounter && ended.contains(&e.timestamp)));
-        self.settle_ended(done);
-        done.any
+        self.end_lapsed(&|s, e| {
+            e.duration == Duration::WhileCounter
+                && (e.affected.as_object()).is_some_and(|object| {
+                    (t.kept_by_counter(e.source))
+                        .is_none_or(|kind| s.counters_of(object.slot, kind).is_zero())
+                })
+        })
+    }
+
+    /// Ends each effect of [`Duration::WhileMatches`] on a permanent that no longer passes the
+    /// filter the effect's source card names (see CR 611.2b in the module's comment). One that
+    /// ended never starts again, even if the permanent passes again. Says whether any ended. The
+    /// rules call it with the layer results fresh, as they call [`State::end_unbound`], and also as
+    /// permanents leave the battlefield and attachments move, so that a creature whose only Aura
+    /// leaves and returns in one resolution was not enchanted in between.
+    #[cold]
+    #[inline(never)]
+    pub fn end_unmatched(&mut self, t: &GameTable) -> bool {
+        self.end_lapsed(&|s, e| {
+            e.duration == Duration::WhileMatches
+                && (e.affected.as_object())
+                    .is_some_and(|object| !s.keeps_matching(t, e.source, object.slot))
+        })
+    }
+
+    /// Whether the permanent in `slot` passes the filter that keeps an effect of `card` going
+    /// ([`GameTable::kept_by_filter`]). The definition check refuses a filter that names a player.
+    pub fn keeps_matching(&self, t: &GameTable, card: L::Card, slot: L::Slot) -> bool {
+        t.kept_by_filter(card).is_some_and(|filter| {
+            filter.matches(self, t, slot, self.controller(slot), &Words::NONE)
+        })
     }
 
     /// Makes the permanents of `slots` no longer suspected (see CR 701.60a), and ends each effect of
@@ -355,6 +379,7 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextCombat
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
+                            | Duration::WhileMatches
                             | Duration::WhileHolderAttached => false,
                         }
                 })

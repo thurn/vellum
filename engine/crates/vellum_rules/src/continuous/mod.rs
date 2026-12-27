@@ -15,7 +15,7 @@ use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
-mod bound;
+pub(crate) mod bound;
 mod by_choice;
 mod chosen;
 pub mod combat_rules;
@@ -109,10 +109,14 @@ pub fn start_on_set<L: Layout>(
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
 }
 
-/// Whether what keeps an effect of `duration` going is a permanent it is on, by its own counters
-/// or its being suspected. Each permanent then has an effect of its own, which ends by itself.
+/// Whether what keeps an effect of `duration` going is a permanent it is on, by its own counters,
+/// its being suspected or another quality of its own. Each permanent then has an effect of its own,
+/// which ends by itself.
 const fn ends_by_permanent(duration: Duration) -> bool {
-    matches!(duration, Duration::WhileCounter | Duration::WhileSuspected)
+    matches!(
+        duration,
+        Duration::WhileCounter | Duration::WhileSuspected | Duration::WhileMatches
+    )
 }
 
 /// Starts an effect with `changes` on each of `permanents` alone ([`ends_by_permanent`]).
@@ -537,6 +541,9 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "For as long as it remains tapped" (see CR 611.2b): the state-based checks end it once
         // the permanent it is on has untapped.
         vellum_card::Duration::WhileAffectedTapped => Duration::WhileTapped,
+        // "For as long as that creature is enchanted" (see CR 611.2b): the state-based checks, and
+        // each move of an attachment, end it once the permanent no longer is.
+        vellum_card::Duration::WhileAffectedMatches(_) => Duration::WhileMatches,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         // "Until this card is cast from exile": the card in exile holds it ([`until_cast`]).
         vellum_card::Duration::UntilThisCardCastFromExile => Duration::UntilCastFromExile,

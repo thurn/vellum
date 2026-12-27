@@ -1,7 +1,9 @@
-//! Replacements of a player's next draw that a resolved spell or ability started, in the Effects
+//! Replacements of a player's next draw, or of each of their draws for a time, that a resolved spell or ability started, in the Effects
 //! store: "the next time they would draw a card this turn, instead they exile the top card of
 //! their library" (see [CR 614.1a]): "Effects that use the word 'instead' are replacement
-//! effects." Each is one entry on the player, and the draw it replaces uses it up.
+//! effects." Each is one entry on the player. The draw it replaces uses it up, unless it replaces
+//! each draw ("until end of turn, if target player would draw a card, instead ..."): that one ends
+//! with its duration.
 //!
 //! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 //!
@@ -32,6 +34,8 @@ pub struct NextDraw<L: Layout> {
     /// The instruction's place among those of its kind in that ability
     /// ([`vellum_card::Ability::next_draw_part`]).
     pub part: u8,
+    /// Whether it replaces each draw until its duration ends, and not only the next one.
+    pub each_draw: bool,
 }
 
 impl<L: Layout> NextDraw<L> {
@@ -46,6 +50,7 @@ impl<L: Layout> NextDraw<L> {
             face: self.face,
             ability: self.ability,
             part: self.part,
+            each_draw: self.each_draw,
         }
     }
 }
@@ -67,7 +72,7 @@ impl<L: Layout> State<L> {
         self.effects.kinds.0 & Kinds::NEXT_DRAW != 0
     }
 
-    /// The replacements of `player`'s next draw, in the order they began.
+    /// The replacements of `player`'s next draw, those of each draw among them, in the order they began.
     pub fn next_draws(&self, player: Seat) -> impl Iterator<Item = NextDrawAt<L>> + '_ {
         (self.effects.of(Kinds::NEXT_DRAW).iter()).filter_map(move |e| {
             match (e.affected, e.payload) {

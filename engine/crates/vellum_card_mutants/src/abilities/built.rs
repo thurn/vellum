@@ -1,11 +1,11 @@
 //! Neighbours that a builder of the vocabulary makes: another activation limit, and another product
 //! of a mana ability whose mana goes to a chosen player.
 
-use vellum_card::{Ability, Amount, Cost, Effect, ManaSet, Players};
+use vellum_card::{Ability, AbilityKind, Amount, Cost, Effect, ManaSet, Players};
 
 use crate::{Kind, leak, leak_slice};
 
-/// "Only once each turn" for an ability that triggers twice, or is activated three times.
+/// "Only once each turn" for an ability that triggers twice, or is activated two or three times.
 pub(super) fn limit_neighbour(
     ability: &Ability,
     add: &mut impl FnMut(&'static str, Kind, String, Ability),
@@ -15,12 +15,12 @@ pub(super) fn limit_neighbour(
         vellum_card::Limit::TwiceEachTurn | vellum_card::Limit::ThriceEachTurn
     ) {
         let once = ability.once_instead_of_several();
-        add(
-            "limit",
-            Kind::TriggerCondition,
-            "once each turn".to_owned(),
-            once,
-        );
+        let kind = if ability.kind() == AbilityKind::Triggered {
+            Kind::TriggerCondition
+        } else {
+            Kind::AbilityCondition
+        };
+        add("limit", kind, "once each turn".to_owned(), once);
     }
 }
 

@@ -219,12 +219,12 @@ pub(super) fn modify_neighbours(
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextTurn],
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat | Duration::ControllersNextCombat => &[Duration::EndOfTurn],
-        // A duration bound to the source lasting for good shows once the source leaves, and
-        // one until another card is exiled as that card is. One that a counter or an
-        // attachment keeps going shows once the counter is gone or the attachment moves.
+        // Lasting for good shows once what the duration follows is gone: the source, a counter, an
+        // attachment, or the card until which it lasts.
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
+        | Duration::WhileAffectedMatches(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile => &[Duration::Indefinite],

@@ -337,6 +337,12 @@ impl Malformed {
             Malformed::WhileAffectedHas => {
                 "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`"
             }
+            Malformed::WhileAffectedMatches => {
+                "`Duration::WhileAffectedMatches` (\"for as long as that creature is enchanted\") works only with `Effect::Modify`, and takes only `Filter::Enchanted { ours: false }` and `Filter::Equipped`"
+            }
+            Malformed::LastingDraws => {
+                "`build::replace_draws_until` takes only `Duration::EndOfTurn`, `EndOfYourNextTurn`, `UntilYourNextTurn` and `Indefinite`"
+            }
             Malformed::WhileAffectedTapped => {
                 "`Duration::WhileAffectedTapped` (\"for as long as it remains tapped\", of what the effect is on) works only with an `Effect::ChangeRule` about permanents"
             }

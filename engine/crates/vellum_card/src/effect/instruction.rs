@@ -585,10 +585,11 @@ pub enum Effect {
         replacement: &'static crate::Replacement,
         duration: Duration,
     },
-    /// "The next time [player] would draw a card this turn, instead [effect]" (a draw shield).
+    /// A replacement of a player's next draw this turn, or each: `build::replace_draws_until`.
     ReplaceNextDraw {
         player: Players,
         instead: &'static Effect,
+        lasting: Option<Duration>,
     },
     /// "[Objects] gain flashback or harmonize": `build::gain_flashback`, `build::gain_harmonize`.
     GainGraveyardCast {

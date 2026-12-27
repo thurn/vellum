@@ -196,6 +196,9 @@ impl Ctx {
                 format!("until {} is cast from exile", self.this)
             }
             (Some(Duration::WhileAffectedHas(kind)), _) => super::words::while_it_has(kind, "it"),
+            (Some(Duration::WhileAffectedMatches(filter)), _) => {
+                super::while_it_has::while_it_is(filter, "it")
+            }
             (Some(Duration::WhileAffectedTapped), _) => {
                 "for as long as it remains tapped".to_owned()
             }

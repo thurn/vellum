@@ -633,6 +633,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::WhileAffectedHas(kind) => {
             format!(" {}", while_it_has(kind, "it"))
         }
+        crate::continuous::Duration::WhileAffectedMatches(filter) => {
+            format!(" {}", super::while_it_has::while_it_is(filter, "it"))
+        }
         crate::continuous::Duration::WhileAffectedTapped => {
             " for as long as it remains tapped".to_owned()
         }

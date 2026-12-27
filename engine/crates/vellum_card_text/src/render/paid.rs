@@ -727,10 +727,11 @@ pub(super) const fn and_only_once(limit: crate::ability::Limit) -> &'static str 
     }
 }
 
-/// " Activate no more than three times each turn.", for an ability whose limit is a number of
+/// " Activate no more than twice each turn." or "... three times each turn.", for an ability whose limit is a number of
 /// activations above one.
 pub(super) const fn no_more_than(limit: crate::ability::Limit) -> &'static str {
     match limit.most_activations() {
+        Some(2) => " Activate no more than twice each turn.",
         Some(3) => " Activate no more than three times each turn.",
         _ => "",
     }

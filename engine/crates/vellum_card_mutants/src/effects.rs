@@ -174,11 +174,19 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |decline| Effect::FirstWilling(players, accept, decline)),
             );
         }
-        Effect::ReplaceNextDraw { player, instead } => {
+        Effect::ReplaceNextDraw {
+            player,
+            instead,
+            lasting,
+        } => {
             child(
                 instead,
                 format!("{at}, instead of the draw"),
-                Rc::new(move |instead| Effect::ReplaceNextDraw { player, instead }),
+                Rc::new(move |instead| Effect::ReplaceNextDraw {
+                    player,
+                    instead,
+                    lasting,
+                }),
             );
         }
         Effect::ForEachObject { objects, effect } => {

@@ -227,6 +227,7 @@ mod tests {
             Duration::ControllersNextCombat,
             Duration::ControllersNextTurn,
             Duration::WhileStaticApplies,
+            Duration::WhileMatches,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

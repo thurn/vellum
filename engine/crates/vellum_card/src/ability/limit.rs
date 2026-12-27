@@ -43,7 +43,8 @@ pub enum Limit {
     ///
     /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
     Once,
-    /// Of a triggered ability, "This ability triggers only twice each turn."
+    /// "Activate no more than twice each turn." ([`Ability::activate_twice_each_turn`]), as Vampire
+    /// Bats says, or of a triggered ability "This ability triggers only twice each turn."
     /// ([`Ability::triggers_twice_each_turn`]), as the one Nadu, Winged Wisdom gives.
     TwiceEachTurn,
     /// "Activate no more than three times each turn." ([CR 602.5b]), as Manaforge Cinder says
@@ -97,11 +98,12 @@ impl Limit {
 
     /// The most times an activated ability with this limit is activated in a turn, where it says
     /// so and nothing else about when: "Activate only once each turn" or "Activate no more than
-    /// three times each turn".
+    /// twice each turn", or three times.
     #[inline]
     pub const fn most_activations(self) -> Option<u8> {
         match self {
             Limit::OnceEachTurn => Some(1),
+            Limit::TwiceEachTurn => Some(2),
             Limit::ThriceEachTurn => Some(3),
             Limit::None
             | Limit::Boast
@@ -109,7 +111,6 @@ impl Limit {
             | Limit::PowerUp
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
-            | Limit::TwiceEachTurn
             | Limit::Once => None,
         }
     }
@@ -143,6 +144,22 @@ impl Ability {
             "only an activated or mana ability is activated three times each turn"
         );
         self.limited(Limit::ThriceEachTurn)
+    }
+
+    /// "Activate no more than twice each turn." ([`Limit::TwiceEachTurn`]): each activation counts
+    /// as it begins, whoever makes it, even if the ability is countered. The restriction belongs to
+    /// this ability of this permanent, as that of [`Ability::once_each_turn`] does. Vampire Bats.
+    ///
+    /// # Panics
+    ///
+    /// If this is not an activated ability.
+    #[must_use]
+    pub const fn activate_twice_each_turn(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability is activated twice each turn"
+        );
+        self.limited(Limit::TwiceEachTurn)
     }
 
     /// "Activate only once." ([`Limit::Once`]); with [`Ability::only_if`], "Activate only if

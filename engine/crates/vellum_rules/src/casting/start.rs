@@ -810,6 +810,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileAttached
         | vellum_card::Duration::WhileAffectedHas(_)
         | vellum_card::Duration::WhileAffectedTapped
+        | vellum_card::Duration::WhileAffectedMatches(_)
         | vellum_card::Duration::UntilThisCardCastFromExile
         | vellum_card::Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::ControllersNextCombat

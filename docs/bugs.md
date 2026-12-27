@@ -48,6 +48,21 @@ was not found and fixed in the same session. Newest first.
   whose condition reads a choice that its source never made now doesn't trigger
   (`reads_an_unmade_choice` in `vellum_rules/src/stack/trigger/state.rs`), for
   every kind of choice. Guard: the card's scenario with `Mirrorweave`.
+- A land that `Ultima, Origin of Oblivion` had blighted still made only {C}
+  after it phased out and in, because its counter stayed. An effect "for as long
+  as" that tracks a permanent ends when the permanent phases out (CR 702.26f),
+  but phasing ended only the effects bound to a tapped permanent or to a source.
+  It now ends every effect whose duration follows the permanent it is on. Guard:
+  `phasing_out_ends_the_effect_though_the_counters_stay` in
+  `engine/crates/vellum_rules_tests/tests/all/counter_durations.rs`. No type
+  makes a new duration of this sort name itself in `State::end_held_by_phasing`.
+
+- A player whose next draw two other players had each replaced with the same
+  card was never asked which effect applies first (CR 616.1), and the first
+  always did. The choice showed both effects as the same object, so the second
+  was dropped. Each is now shown as the card its own player owns. Guard:
+  `a_player_whom_two_others_hijack_chooses_who_draws` in
+  `engine/crates/vellum_rules_tests/tests/all/each_draw_replaced.rs`.
 
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The

@@ -68,6 +68,11 @@ impl Ctx {
             return vec![self.modify_while_it_has(objects, modifications, kind)];
         }
         let text = self.modify_lasting(objects, modifications, duration);
+        if let Duration::WhileAffectedMatches(filter) = duration {
+            let who = self.affected_again(objects);
+            let lasts = crate::render::while_it_has::while_it_is(filter, &who);
+            return vec![format!("{text} {lasts}")];
+        }
         if let Some(text) = crate::render::combined::leading_duration(&text, duration) {
             return vec![text];
         }

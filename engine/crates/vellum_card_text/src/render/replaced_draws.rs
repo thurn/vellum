@@ -4,7 +4,7 @@
 use super::Ctx;
 use super::words::{number, ordinal};
 use crate::ability::Ability;
-use crate::continuous::Draws;
+use crate::continuous::{Draws, Duration};
 use crate::effect::{Effect, Players};
 use vellum_card::Rewrite;
 
@@ -154,6 +154,34 @@ impl Ctx {
             };
             *first =
                 format!("the next time {who} would draw a card this turn, instead {they}{first}");
+        }
+        clauses
+    }
+
+    /// "Until end of turn, if target player would draw a card, instead that player skips that draw
+    /// and you draw a card" ([`Effect::ReplaceNextDraw`] of each draw), then what follows it. What
+    /// another player does instead follows the draw being skipped (see CR 614.10).
+    pub(super) fn each_draw(
+        &mut self,
+        player: Players,
+        instead: &Effect,
+        duration: Duration,
+    ) -> Vec<String> {
+        let who = self.would_draw(player);
+        let lasts = self.duration_prefix(duration);
+        let mut clauses = self.effect(instead);
+        if let Some(first) = clauses.first_mut() {
+            let does = if first.starts_with("that player ") {
+                first.clone()
+            } else {
+                let you = if first.starts_with("draw ") {
+                    "you "
+                } else {
+                    ""
+                };
+                format!("that player skips that draw and {you}{first}")
+            };
+            *first = format!("{lasts}if {who} would draw a card, instead {does}");
         }
         clauses
     }

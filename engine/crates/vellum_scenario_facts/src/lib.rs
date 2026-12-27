@@ -635,8 +635,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             };
             walk(effect, &inner, out);
         }
-        // "The next time they would draw a card this turn, instead", then what they do.
-        Effect::ReplaceNextDraw { player, instead } => {
+        // "The next time they would draw a card this turn, instead", then what they do, or the same of
+        // each draw.
+        Effect::ReplaceNextDraw {
+            player, instead, ..
+        } => {
             out.push(Instruction {
                 player: Some(players_name(&player, shape)),
                 ..instruction("ReplaceNextDraw", shape)

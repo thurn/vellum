@@ -7,7 +7,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Draws, Duration, Effect, Players, Prompt};
+use vellum_card::{Draws, Duration, Effect, Prompt};
 
 use super::{MOST, answer};
 use crate::bitboard::Bitboard;
@@ -121,8 +121,8 @@ pub(crate) struct CycledDraw<L: Layout> {
 pub(crate) enum DrawnInstead<L: Layout> {
     /// What a static ability of a permanent says.
     Static(DrawReplacement<L>),
-    /// What a resolved spell or ability said of the player's next draw
-    /// ([`Effect::ReplaceNextDraw`]).
+    /// What a resolved spell or ability said of the player's next draw, or of each of their draws
+    /// for a time ([`Effect::ReplaceNextDraw`]).
     Next(NextDrawAt<L>),
 }
 
@@ -136,7 +136,7 @@ impl<L: Layout> DrawnInstead<L> {
             (DrawnInstead::Next(a), DrawnInstead::Next(b)) => {
                 let of = |r: &NextDrawAt<L>| {
                     let i = r.instead;
-                    (r.source, i.you, i.face, i.ability, i.part)
+                    (r.source, i.you, i.face, i.ability, i.part, i.each_draw)
                 };
                 of(a) == of(b)
             }
@@ -150,28 +150,36 @@ impl<L: Layout> DrawnInstead<L> {
     fn shown(&self, s: &State<L>, t: &GameTable) -> Result<Option<L::Slot>, Full> {
         match self {
             DrawnInstead::Static(r) => Ok(Some(r.permanent.slot())),
-            DrawnInstead::Next(r) => super::damage::shown(s, t, r.source),
+            DrawnInstead::Next(r) => super::damage::shown_of(s, t, r.source, Some(r.instead.you)),
         }
     }
 }
 
-/// [`Effect::ReplaceNextDraw`]: starts one effect for each of `players`, which replaces the first
-/// card they would draw this turn with `instead`. The player who controls the spell or ability
+/// [`Effect::ReplaceNextDraw`]: starts one effect for each player `effect` names, which replaces the
+/// first card they would draw this turn with what it says, or each card they would draw while it
+/// lasts. The player who controls the spell or ability
 /// stays "you" in it, whatever becomes of its source.
 #[cold]
 #[inline(never)]
 pub(crate) fn next_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    players: Players,
-    instead: &'static Effect,
+    effect: &'static Effect,
 ) -> Result<Outcome<L>, Full> {
+    let &Effect::ReplaceNextDraw {
+        player: players,
+        instead,
+        lasting,
+    } = effect
+    else {
+        unreachable!("only a replacement of draws comes here");
+    };
     let entry = &run.resolution().entry;
     let (by, you, card) = (entry.object(), entry.controller(), entry.card());
     let (face, ability) = (entry.face(), entry.ability());
     let part = super::damage::ability_of(run.game().table, card, face, ability)
         .and_then(|ability| ability.next_draw_part(instead))
         .expect("the instruction is in the ability it came from");
-    let duration = crate::continuous::lasting(Duration::EndOfTurn, you);
+    let duration = crate::continuous::lasting(lasting.unwrap_or(Duration::EndOfTurn), you);
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let next = NextDraw {
@@ -180,6 +188,7 @@ pub(crate) fn next_instruction<L: Layout>(
             face,
             ability,
             part,
+            each_draw: lasting.is_some(),
         };
         crate::continuous::start(
             game,
@@ -296,7 +305,8 @@ pub(crate) fn draw_count<L: Layout>(
 }
 
 /// The replacement of `player`'s next draw that applies now, if any, by a permanent or by an
-/// effect of a resolved spell or ability ([`State::next_draws`]), which this uses up. It
+/// effect of a resolved spell or ability ([`State::next_draws`]), which this uses up unless it
+/// replaces each draw. It
 /// replaces a draw from an empty library too ([CR 614.11]): "Some effects replace card draws.
 /// These effects are applied even if no cards could be drawn because there are no cards in the
 /// affected player's library."
@@ -349,6 +359,9 @@ pub(crate) fn draw<L: Layout>(
     }
     match &chosen {
         Ok(Some(DrawnInstead::Static(r))) => crate::coverage::hit(r.ability),
+        // One that replaces each draw stays until its duration ends, and what it does instead
+        // runs with it recorded as applied.
+        Ok(Some(DrawnInstead::Next(r))) if r.instead.each_draw => {}
         Ok(Some(DrawnInstead::Next(r))) => game.state.use_up_next_draw(player, r),
         Ok(None) | Err(_) => {}
     }
@@ -395,7 +408,10 @@ fn next_replacement<L: Layout>(
         }
     }
     for next in s.next_draws(player) {
-        found.push(Some(DrawnInstead::Next(next)))?;
+        // See CR 614.5: one that replaced this draw, or a draw this one replaced, is spent for it.
+        if !game.sink.applied_draws.contains(&next.timestamp) {
+            found.push(Some(DrawnInstead::Next(next)))?;
+        }
     }
     let Some(&Some(first)) = found.as_slice().first() else {
         return Ok(None);

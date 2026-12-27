@@ -609,9 +609,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
-            Effect::ReplaceNextDraw { player, instead } => {
-                replacement::next_instruction(self, player, instead)?
-            }
+            Effect::ReplaceNextDraw { .. } => replacement::next_instruction(self, effect)?,
             Effect::ReplaceUntil {
                 replacement,
                 duration,

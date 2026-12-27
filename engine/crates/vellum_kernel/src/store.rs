@@ -113,6 +113,11 @@ pub enum Duration {
     /// "enchanted creature is a copy of the chosen creature" makes. The rules say which apply now
     /// each time they recompute the layers ([`State::settle_entry_copies`]).
     WhileStaticApplies,
+    /// "For as long as that creature is enchanted" (see CR 611.2b), of a layer change on one
+    /// permanent: it ends once that permanent no longer passes a filter ([`State::end_unmatched`])
+    /// or phases out. The filter is the one the effect's source card names
+    /// ([`GameTable::kept_by_filter`]), which has no room in this byte.
+    WhileMatches,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -204,7 +209,8 @@ impl Duration {
             | Duration::WhileSuspected
             | Duration::ControllersNextCombat
             | Duration::ControllersNextTurn
-            | Duration::WhileStaticApplies => false,
+            | Duration::WhileStaticApplies
+            | Duration::WhileMatches => false,
         }
     }
 
@@ -214,7 +220,11 @@ impl Duration {
     #[inline]
     #[must_use]
     pub const fn may_not_begin(self) -> bool {
-        self.bound_to_source() || matches!(self, Duration::WhileCounter | Duration::WhileTapped)
+        self.bound_to_source()
+            || matches!(
+                self,
+                Duration::WhileCounter | Duration::WhileTapped | Duration::WhileMatches
+            )
     }
 
     /// The variant's number, which the hash writes first, as the derived hash did.
@@ -238,6 +248,7 @@ impl Duration {
             Duration::ControllersNextCombat => 15,
             Duration::WhileStaticApplies => 16,
             Duration::ControllersNextTurn => 17,
+            Duration::WhileMatches => 18,
         }
     }
 
@@ -278,6 +289,7 @@ impl Duration {
             Duration::ControllersNextCombat => "during its controller's next combat".to_owned(),
             Duration::ControllersNextTurn => "during its controller's next turn".to_owned(),
             Duration::WhileStaticApplies => "while its source is attached to it".to_owned(),
+            Duration::WhileMatches => "while it is as its source says".to_owned(),
         }
     }
 }

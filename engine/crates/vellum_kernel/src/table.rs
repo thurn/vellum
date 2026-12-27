@@ -23,11 +23,11 @@ use crate::subtypes::{GameSubtypes, SubtypeNumbers};
 use listeners::{Indexed, found_where_they_work};
 use lists::{Lists, gather_extra, gather_lists};
 
+mod affected_durations;
 mod ante;
 mod capability;
 mod cards;
 mod counted_mana;
-mod counter_durations;
 mod dungeons;
 mod face_facts;
 mod goals;
@@ -269,9 +269,9 @@ pub struct GameTable {
     batches: bool,
     /// [`GameTable::for_ante`].
     stakes: ante::Stakes,
-    /// Per game index of a card with an effect that lasts while what it affects has a counter,
-    /// the kind of counter ([`GameTable::kept_by_counter`]).
-    kept_by_counter: Vec<(usize, vellum_card::CounterKind)>,
+    /// Per game index of a card with an effect that lasts while what it affects has a counter or
+    /// passes a filter, which ([`GameTable::kept_by_counter`], [`GameTable::kept_by_filter`]).
+    kept_by: Vec<(usize, affected_durations::Keeps)>,
     /// The names resolving effects set, numbered ([`GameTable::resolved_name`]).
     resolved_names: Vec<&'static str>,
     /// The protections that stored effects name by number ([`GameTable::protection`]).
@@ -542,7 +542,7 @@ impl GameTable {
             })
             .collect();
         let stakes = ante::of_cards(&defs, &held);
-        let kept_by_counter = counter_durations::of(&defs);
+        let kept_by = affected_durations::of(&defs);
         let resolved_names = resolved_names::of(&defs);
         let protections = crate::protection::of(&defs);
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
@@ -604,7 +604,7 @@ impl GameTable {
             additional_face_names,
             batches: true,
             stakes,
-            kept_by_counter,
+            kept_by,
             resolved_names,
             protections,
             goals: goals::Goals::default(),

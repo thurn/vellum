@@ -431,9 +431,15 @@ fn rewrite(
             starting_with_you,
             effect,
         }),
-        Effect::ReplaceNextDraw { player, instead } => {
-            inner(instead).map(|instead| Effect::ReplaceNextDraw { player, instead })
-        }
+        Effect::ReplaceNextDraw {
+            player,
+            instead,
+            lasting,
+        } => inner(instead).map(|instead| Effect::ReplaceNextDraw {
+            player,
+            instead,
+            lasting,
+        }),
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
         Effect::WithSavedCount(count, body) => {
             inner(body).map(|body| Effect::WithSavedCount(count, body))

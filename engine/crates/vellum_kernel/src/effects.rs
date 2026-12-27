@@ -197,7 +197,7 @@ pub enum Continuous<L: Layout = Small> {
     DamageBy(ObjectRef<L>, L::Count),
     /// Changes nothing: notes a spell cast this turn, for its names ([`State::note_spell_names`]).
     SpellCast(Copiable<L>),
-    /// Replaces the player's next draw ([`next_draw`]).
+    /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
