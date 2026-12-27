@@ -4,6 +4,7 @@ mod browser;
 mod graveyards;
 mod heading;
 mod lands;
+mod owners;
 pub(crate) use lands::stands_in_toggle_slot;
 mod proposal;
 mod question;
@@ -134,6 +135,7 @@ impl Feature for PromptBar {
                     .children(browser::toggle(prompt, hud))
                     .children(lands::buttons(prompt, hud))
                     .children(graveyards::tabs(prompt, hud))
+                    .children(owners::boxes(prompt, hud))
             }
         } else {
             view::waiting(hud).unwrap_or_else(holder)

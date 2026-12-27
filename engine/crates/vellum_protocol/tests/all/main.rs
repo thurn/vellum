@@ -62,6 +62,7 @@ fn each_prompt_purpose_round_trips_as_its_name() {
             count: None,
             about: Vec::new(),
             from: None,
+            tray_groups: Vec::new(),
             marks: Vec::new(),
             unmarked_clicks: Vec::new(),
             previews: Vec::new(),

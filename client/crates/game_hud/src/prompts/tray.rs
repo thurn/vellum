@@ -10,7 +10,7 @@
 use game_table::words::Words;
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{
-    ButtonId, PartName, Pile, PlaceName, PromptView, Purpose, ShapeBody,
+    ButtonId, PartName, Pile, PlaceName, PromptView, Purpose, ShapeBody, TrayGroup,
 };
 use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
 use vellum_protocol::script::OwnStep;
@@ -26,20 +26,32 @@ use kit_base::tokens::{color, space};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Anchor, Element, Justify, row, text};
 
+/// The most piles a tray holds: one for each player of a game.
+const MOST_PILES: usize = 6;
+const IN_ORDER: [usize; MOST_PILES] = [0, 1, 2, 3, 4, 5];
+
+/// `first` and then `empty` for the rest of the piles.
+fn filled<T: Copy, const N: usize>(first: [T; N], empty: T) -> [T; MOST_PILES] {
+    let mut all = [empty; MOST_PILES];
+    all[..N].copy_from_slice(&first);
+    all
+}
+
 /// The cards a prompt holds up, pile by pile, borrowed from its state, so that comparing two
 /// states allocates nothing: one pile or two, how many cards each of two must come to hold,
-/// where the prompt says, and how two are laid out.
+/// where the prompt says, and how two are laid out. A pick's tray grouped by owner holds a
+/// pile for each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Piles<'a> {
-    cards: [&'a [ObjectId]; 2],
-    rooms: [Option<u16>; 2],
-    /// The index of each held pile in `ShapeBody::Split::piles` (identity `[0, 1]` when both
-    /// piles are shown, or `[1, 0]` with `count == 1` when the first pile is closed and empty).
-    indices: [usize; 2],
+    cards: [&'a [ObjectId]; MOST_PILES],
+    rooms: [Option<u16>; MOST_PILES],
+    /// The index of each held pile in `ShapeBody::Split::piles` (in order when every pile is
+    /// shown, or starting at 1 with `count == 1` when the first pile is closed and empty).
+    indices: [usize; MOST_PILES],
     count: usize,
     kind: Kind,
     /// Which side of each pile's cards shows.
-    turned: [Turned; 2],
+    turned: [Turned; MOST_PILES],
     /// What the library the cards come from shows over it.
     symbol: PileSymbol,
 }
@@ -81,6 +93,7 @@ enum Kind {
     PutBack,
     Stacked,
     Choice,
+    Owned,
 }
 
 /// Which side of the cards of `pile` shows.
@@ -161,6 +174,31 @@ impl<'a> Piles<'a> {
         )
     }
 
+    /// One pile of `cards`, face up.
+    fn one(cards: &'a [ObjectId], kind: Kind) -> Self {
+        Self {
+            cards: filled([cards], &[]),
+            rooms: [None; MOST_PILES],
+            indices: IN_ORDER,
+            count: 1,
+            kind,
+            turned: [Turned::Up; MOST_PILES],
+            symbol: PileSymbol::Eye,
+        }
+    }
+
+    /// A pile for each of a pick's groups, its box as wide as its own cards rather than the
+    /// whole tray's.
+    fn owned(groups: &'a [TrayGroup]) -> Self {
+        let mut piles = Self::one(&[], Kind::Owned);
+        piles.count = groups.len().min(MOST_PILES);
+        for (index, group) in groups.iter().take(MOST_PILES).enumerate() {
+            piles.cards[index] = &group.cards;
+            piles.rooms[index] = u16::try_from(group.cards.len()).ok();
+        }
+        piles
+    }
+
     /// The cards `prompt` holds up: a pick's non-empty tray, a split's two piles, or the cards
     /// a yes or no or a choice among answers is about, unless the choice is among the ways to
     /// use a card, which shows the card once a way instead (`super::mode`), or the doors of a Room,
@@ -181,17 +219,11 @@ impl<'a> Piles<'a> {
         {
             return None;
         }
-        let one = |cards: &'a [ObjectId], kind| Self {
-            cards: [cards, &[]],
-            rooms: [None; 2],
-            indices: [0, 1],
-            count: 1,
-            kind,
-            turned: [Turned::Up; 2],
-            symbol: PileSymbol::Eye,
-        };
         let closed_empty = |pile: &Pile| pile.closed && pile.cards.is_empty();
         match &prompt.body {
+            ShapeBody::Pick { tray, .. } if !tray.is_empty() && !prompt.tray_groups.is_empty() => {
+                Some(Self::owned(&prompt.tray_groups))
+            }
             ShapeBody::Pick { tray, .. } if !tray.is_empty() => {
                 let tabs = (prompt.buttons.iter())
                     .any(|button| matches!(button.id, ButtonId::ShowZone { .. }));
@@ -222,16 +254,18 @@ impl<'a> Piles<'a> {
                 } else {
                     Kind::Pick
                 };
-                Some(one(tray, kind))
+                Some(Self::one(tray, kind))
             }
-            ShapeBody::YesNo { about, .. } if !about.is_empty() => Some(one(about, Kind::Boxes)),
+            ShapeBody::YesNo { about, .. } if !about.is_empty() => {
+                Some(Self::one(about, Kind::Boxes))
+            }
             // Both piles are shown, also when one is empty.
             ShapeBody::Mode { piles, .. } if !piles.is_empty() => match &piles[..] {
                 [first, second] => Some(Self {
-                    cards: [&first.cards, &second.cards],
+                    cards: filled([&first.cards, &second.cards], &[]),
                     count: 2,
-                    turned: [turned(first), turned(second)],
-                    ..one(&[], Kind::Choice)
+                    turned: filled([turned(first), turned(second)], Turned::Up),
+                    ..Self::one(&[], Kind::Choice)
                 }),
                 _ => None,
             },
@@ -241,10 +275,10 @@ impl<'a> Piles<'a> {
                     && !unlocks_beside(prompt)
                     && modal_selection(prompt).is_none() =>
             {
-                Some(one(about, Kind::Boxes))
+                Some(Self::one(about, Kind::Boxes))
             }
             ShapeBody::Catalog { about, .. } if !about.is_empty() => {
-                Some(one(about, Kind::under_list(prompt)))
+                Some(Self::one(about, Kind::under_list(prompt)))
             }
             ShapeBody::Split { piles } => match &piles[..] {
                 [first, second] if closed_empty(first) || closed_empty(second) => {
@@ -254,22 +288,22 @@ impl<'a> Piles<'a> {
                         (first, 0)
                     };
                     Some(Self {
-                        cards: [&shown.cards, &[]],
-                        rooms: [shown.exactly, None],
-                        indices: [index, 1 - index],
+                        cards: filled([&shown.cards], &[]),
+                        rooms: filled([shown.exactly], None),
+                        indices: filled([index, 1 - index], 0),
                         count: 1,
                         kind: Kind::SingleBox,
-                        turned: [turned(shown), Turned::Up],
+                        turned: filled([turned(shown)], Turned::Up),
                         symbol: PileSymbol::Eye,
                     })
                 }
                 [first, second] => Some(Self {
-                    cards: [&first.cards, &second.cards],
-                    rooms: [first.exactly, second.exactly],
-                    indices: [0, 1],
+                    cards: filled([&first.cards, &second.cards], &[]),
+                    rooms: filled([first.exactly, second.exactly], None),
+                    indices: IN_ORDER,
                     count: 2,
                     kind: Kind::of(prompt.purpose, first, second),
-                    turned: [turned(first), turned(second)],
+                    turned: filled([turned(first), turned(second)], Turned::Up),
                     symbol: symbol(prompt.purpose),
                 }),
                 _ => None,
@@ -310,6 +344,7 @@ impl<'a> Piles<'a> {
             Kind::PutBack => TrayKind::PutBack,
             Kind::Stacked => TrayKind::Stacked,
             Kind::Choice => TrayKind::Choice,
+            Kind::Owned => TrayKind::Owned,
             Kind::Fan => {
                 let all = || piles.iter().rev().flat_map(|pile| pile.iter().copied());
                 let kept: &[ObjectId] = match up.map(|up| &up.kind) {

@@ -44,6 +44,10 @@ pub struct PromptView {
     /// Whose pile is in the tray for a prompt with pile buttons. Otherwise, whose cards the
     /// prompt is among and where they lie, taken from `about` or the first offered object.
     pub from: Option<Lies>,
+    /// The cards of a pick's tray, group by group in the order they are laid out, where the
+    /// prompt says whose each card is. Empty where it says nothing, and then left off the wire.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tray_groups: Vec<TrayGroup>,
     /// The mark on each card, ability and player that has one, at most one each, in no
     /// order.
     pub marks: Vec<Marked>,
@@ -85,6 +89,7 @@ impl PromptView {
             count: None,
             about: Vec::new(),
             from: None,
+            tray_groups: Vec::new(),
             marks: Vec::new(),
             unmarked_clicks: Vec::new(),
             previews: Vec::new(),
@@ -178,6 +183,13 @@ impl From<Part> for PartName {
 pub struct Lies {
     pub player: Side,
     pub zone: ZoneName,
+}
+
+/// Some of the cards of a pick's tray, under words that say what they share.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrayGroup {
+    pub label: Msg,
+    pub cards: Vec<ObjectId>,
 }
 
 /// The words of a prompt's buttons, from the wording table, for a UI that holds the prompt's

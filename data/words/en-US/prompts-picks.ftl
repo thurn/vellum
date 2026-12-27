@@ -923,6 +923,12 @@ prompt-zone-tab =
     .your-graveyard = Your Graveyard
     .opponent-graveyard = Opponent Graveyard
 
+# Composed: Arena has no ante. The label over each player's anted cards in the tray of a target
+# among them. `$owner` is `hud-notices-opponent`, or `hud-shortcut-seat` for a later opponent.
+prompt-ante-owner =
+    .yours = Your Ante
+    .theirs = { POSSESSIVE($owner) } Ante
+
 # Composed: the tab of a zone in a choice of cards from several zones, where `$count` of the
 # zone's cards are picked, so the player can see picks in a zone not shown (UI Conventions,
 # exception 13).

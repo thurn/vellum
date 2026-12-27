@@ -15,6 +15,7 @@ use vellum_engine::state::Pending;
 use vellum_engine::{Layout, SlotId as _};
 use vellum_messages::Msg;
 
+use super::super::open::evidence_needed;
 use super::{Objects, Opens, Tabs, card, evidence::Evidence, object};
 use crate::prompt::held::{Table, offered};
 use crate::prompt::{Lies, ObjectId, PartName};
@@ -83,10 +84,9 @@ impl Objects {
         // A cost that asks for card types among the cards takes any number of them.
         let types_need = types_asked(table).filter(|_| exile_cost && in_graveyard);
         let resolving = matches!(table.s.pending(), Pending::Resolving(_));
-        let evidence =
-            super::super::open::evidence_needed(table.record, table.shown, table.t, resolving)
-                .filter(|_| in_graveyard)
-                .map(|need| Evidence::open(table, &cards, need));
+        let evidence = evidence_needed(table.record, table.shown, table.t, resolving)
+            .filter(|_| in_graveyard)
+            .map(|need| Evidence::open(table, &cards, need));
         let most = match opens {
             Opens::Instead(_) => table.record.most.min(all),
             _ if types_need.is_some() => all,
@@ -137,6 +137,7 @@ impl Objects {
             eligible,
             tray,
             tabs,
+            owners: Vec::new(),
             type_picks,
             types_need,
             least: match at_least {

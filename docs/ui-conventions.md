@@ -2634,7 +2634,10 @@ recordings do not show them.
   and out of ante as they do for exile, without the exile effect. The opening
   antes fly before the hands are dealt. A card that lets a player ante asks
   "Ante the top card of your library?" with Take Action and Decline, as other
-  optional effects do.
+  optional effects do. A target among anted cards, as Darkpact's, holds every
+  card it can take up in one tray, with a box for each player whose cards they
+  are, headed "Your Ante" or "Opponent's Ante". No player's cards are hidden
+  behind a tab, since an ante is usually only a card or two.
 - **An Aura that takes control.** No Aura that gains control of what it enchants
   is in the recordings. Control Magic resolves as any Aura does: it flies from
   the stack to the creature and settles behind it in the creature's row. Then
