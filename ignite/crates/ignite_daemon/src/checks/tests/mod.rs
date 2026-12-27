@@ -283,6 +283,10 @@ impl TreeSource for FakeTrees {
         Some(self.dir.clone())
     }
 
+    fn toolchain(&self, _path: &Path) -> Option<String> {
+        Some("1.0".to_owned())
+    }
+
     fn tracked(&self, _path: &Path) -> Result<Vec<String>> {
         if !self.tracked.is_empty() {
             return Ok(self.tracked.clone());

@@ -57,6 +57,11 @@ impl Checks {
             .map_err(|e| Error::Invalid(format!("the manifests of tree {tree}: {e}")))?;
         let tracked = self.trees.tracked(&path)?;
         let mut settings = self.settings.clone();
+        // Updating the main checkout during a train used to change every check key even
+        // though the train still built with the compiler pinned in its own checkout.
+        if let Some(version) = self.trees.toolchain(&path) {
+            settings.toolchain = version;
+        }
         if let Some(own) = own {
             settings.declared = own.families.keys().cloned().collect();
             settings.manifest = own;

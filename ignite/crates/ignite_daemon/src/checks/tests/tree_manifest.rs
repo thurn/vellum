@@ -49,6 +49,20 @@ fn ran_the_trees_family(world: &World) {
 }
 
 #[test]
+fn a_compiler_update_in_main_preserves_the_train_keys() {
+    let world = held_world();
+    tree_declares(&world, TREE_MANIFEST);
+    let keys = |checks: &Checks| {
+        let set = checks.regression_checks(&world.ctx, &tree()).unwrap();
+        assert_eq!(set.checks.len(), 2);
+        set.checks.into_iter().map(|c| c.key).collect::<Vec<_>>()
+    };
+    let mut newer = world.checks.settings.clone();
+    newer.toolchain = "2.0".to_owned();
+    assert_eq!(keys(&world.checks), keys(&world.checks.with_settings(newer)));
+}
+
+#[test]
 fn running_named_checks_uses_the_trees_manifests() {
     let world = held_world();
     tree_declares(&world, TREE_MANIFEST);

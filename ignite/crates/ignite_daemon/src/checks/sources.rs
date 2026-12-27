@@ -32,6 +32,10 @@ pub trait TreeSource: Send + Sync {
     fn tree_of(&self, cwd: &Path) -> Option<TreeId>;
     /// The tree's working directory.
     fn path(&self, tree: &TreeId) -> Option<PathBuf>;
+    /// The compiler selected in this tree. Sources without a checkout use the runner's version.
+    fn toolchain(&self, _path: &Path) -> Option<String> {
+        None
+    }
     /// Every file git tracks in the tree, relative to it with `/` separators.
     fn tracked(&self, path: &Path) -> Result<Vec<String>>;
     /// The packages of the Cargo workspaces the command can use.
@@ -61,6 +65,10 @@ impl TreeSource for DirectoryTrees {
 
     fn path(&self, tree: &TreeId) -> Option<PathBuf> {
         TreeFacts::path(self, tree)
+    }
+
+    fn toolchain(&self, path: &Path) -> Option<String> {
+        Some(crate::main::toolchain(path))
     }
 
     fn tracked(&self, path: &Path) -> Result<Vec<String>> {
