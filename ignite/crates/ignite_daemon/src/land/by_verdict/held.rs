@@ -40,7 +40,8 @@ impl Landing {
         if checks.is_empty() {
             return CheckRun::default();
         }
-        self.gate.verify_held(ctx, tree, checks, &[], options, Some(reads))
+        self.gate
+            .verify_held(ctx, tree, checks, &[], options, Some(reads))
     }
 }
 

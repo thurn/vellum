@@ -587,7 +587,11 @@ impl Checks {
             }
             // A gate's scope of packages the filterset leaves out or that have no tests: the
             // listing would compile them and list nothing.
-            None if kept.is_none() && scope.as_ref().is_some_and(|s| family.lists_none_of(s, &tree.graph)) => {
+            None if kept.is_none()
+                && scope
+                    .as_ref()
+                    .is_some_and(|s| family.lists_none_of(s, &tree.graph)) =>
+            {
                 Ok(Listing {
                     partial: false,
                     checks: Vec::new(),

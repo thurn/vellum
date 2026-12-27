@@ -2,7 +2,7 @@
 //! meter observes each command, including retries, and only the owner's build CPU.
 
 use super::grace::Grace;
-use super::scope_packages::{edited_packages, scoped_always_product, listed_members};
+use super::scope_packages::{edited_packages, listed_members, scoped_always_product};
 use super::{
     BTreeMap, BTreeSet, CachedResult, CheckName, CheckRun, Checks, Context, Family, GateChanges,
     GatePlan, Item, OpenTree, Outcome, Prepared, RunOptions, TreeId, plan,

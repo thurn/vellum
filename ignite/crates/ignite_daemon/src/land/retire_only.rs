@@ -120,7 +120,9 @@ impl Landing {
             tree: held.tree.clone(),
             path: held.path.clone(),
         };
-        let run = self.gate.verify_held(ctx, &tree, &[], &families, options, None);
+        let run = self
+            .gate
+            .verify_held(ctx, &tree, &[], &families, options, None);
         off.note_listings(&run);
     }
 
@@ -149,9 +151,9 @@ impl Landing {
         let restore_checks = off.checks_to_restore();
         let retire_families = off.retire_families();
         steps::step(format!("verifying held checks in {}", held.tree));
-        let run = self
-            .gate
-            .verify_held(ctx, tree, &restore_checks, &retire_families, options, None);
+        let run =
+            self.gate
+                .verify_held(ctx, tree, &restore_checks, &retire_families, options, None);
         if steps::stop_requested() {
             return Err(super::stopped());
         }
