@@ -24,7 +24,7 @@ impl Scope<'_> {
             ),
             both(
                 super::targets_filter::trigger_subject(self.ability),
-                super::costs::x_from_cost(self.face, self.ability),
+                super::chosen_costs::x_from_cost(self.face, self.ability),
             ),
         ) {
             return Err(error);

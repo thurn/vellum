@@ -1,6 +1,7 @@
 //! Whether a cost has no mana, whether its parts and terms go with its mana, whether an optional
 //! payment or ward can ask for it, and whether a rule change is one a definition may hold.
 
+use super::chosen_costs::{discards, takes_several};
 use super::{Checked, Malformed, Scope};
 use crate::cost::{Chosen, CostAction, CostPart, Measure, Removed};
 use crate::effect::{Objects, PermitStatus};
@@ -509,68 +510,6 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
     Ok(())
 }
 
-/// Whether an ability whose X its cost settles ([`crate::Ability::x_from_cost`]) has the cost
-/// that says it, and no other ability's cost compares a sacrificed permanent with an X it does
-/// not announce ([`Malformed::XFromCost`]).
-pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checked {
-    let cost = ability.cost();
-    // A spell's part is in its face's additional cost.
-    let spell = matches!(ability.kind(), crate::AbilityKind::Spell) && ability.takes_x_from_cost();
-    let parts = if spell {
-        face.additional_cost
-    } else {
-        cost.parts()
-    };
-    let mut settled = 0;
-    let mut chosen = 0;
-    let mut i = 0;
-    while i < parts.len() {
-        let part = &parts[i];
-        if let CostPart::Chosen(
-            CostAction::Sacrifice,
-            Chosen {
-                zone: Zone::Battlefield,
-                measure: Measure::Count(1),
-                filter,
-                ..
-            },
-        ) = part
-            && filter.equal_to_x().is_some()
-        {
-            settled += 1;
-        }
-        if matches!(
-            part,
-            CostPart::Chosen(..)
-                | CostPart::Materials(_)
-                | CostPart::OneOf(_)
-                | CostPart::Choose(_)
-        ) {
-            chosen += 1;
-        }
-        i += 1;
-    }
-    let fits = if ability.takes_x_from_cost() {
-        settled == 1
-            && chosen == 1
-            && (if spell {
-                face.cost.x == 0 && face.casting.is_empty() && parts.len() == 1
-            } else {
-                no_mana(cost)
-            })
-            && !cost.pays_x_life()
-            && cost.pays_x_counters().is_none()
-            && cost.removes_counted().is_none()
-    } else {
-        settled == 0
-    };
-    if fits {
-        Ok(())
-    } else {
-        Err(Malformed::XFromCost)
-    }
-}
-
 /// [`generic_x`] of the costs a face lists: its additional cost, beside its mana cost, and each
 /// of its casting options that may tap for mana.
 pub(super) const fn face_generic_x(face: &Face) -> Checked {
@@ -764,6 +703,7 @@ impl Scope<'_> {
     /// between such, for each of the times, or `life` life is lost.
     pub(super) const fn cost_each_time(self, cost: &Cost, life: u8) -> Checked {
         match cost.parts() {
+            [CostPart::OneOf(alternatives)] if takes_several(alternatives) => Err(Malformed::Cost),
             [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
             _ => Err(Malformed::Cost),
         }
@@ -776,7 +716,9 @@ impl Scope<'_> {
             return Err(malformed);
         }
         match (may_pay_cost(cost), cost.parts()) {
-            (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
+            (Err(_), [CostPart::OneOf(alternatives)])
+                if no_mana(cost) && !takes_several(alternatives) =>
+            {
                 self.either_cost(alternatives)
             }
             (Ok(()), [CostPart::LifeFor(amount) | CostPart::GenericFor(amount)]) => {
@@ -787,11 +729,32 @@ impl Scope<'_> {
     }
 
     /// A choice among the costs of [`CostPart::OneOf`] paid as an effect resolves: each one
-    /// discard from hand or one sacrifice from the battlefield.
+    /// discard from hand or one sacrifice from the battlefield. Of an "unless", a discard may
+    /// take several cards ([`takes_several`]).
     const fn either_cost(self, alternatives: &[Cost]) -> Checked {
+        // A discard of several cards is the only discard among them, so that the card picked
+        // first says which alternative is being paid.
+        if takes_several(alternatives) && discards(alternatives) > 1 {
+            return Err(Malformed::Cost);
+        }
         let mut i = 0;
         while i < alternatives.len() {
             match alternatives[i].parts() {
+                [
+                    CostPart::Chosen(
+                        CostAction::Discard,
+                        Chosen {
+                            zone: Zone::Hand,
+                            filter,
+                            other: false,
+                            measure: Measure::Count(2..),
+                        },
+                    ),
+                ] => {
+                    if let Err(malformed) = self.filter(filter) {
+                        return Err(malformed);
+                    }
+                }
                 [CostPart::Chosen(..)] => {
                     if let Err(malformed) = self.resolution_cost(&alternatives[i]) {
                         return Err(malformed);

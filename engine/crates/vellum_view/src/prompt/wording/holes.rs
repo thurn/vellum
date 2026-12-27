@@ -52,6 +52,8 @@ pub enum Does {
     /// The choice of the permanent sacrificed for the spell's emerge cost, or of the objects its
     /// caster gives up for a lower cost.
     Emerge,
+    /// The sacrifice or discard asked about discards this many cards.
+    DiscardSeveral(u8),
     /// The chooser can pick only an opponent.
     ChooseOpponent,
     /// An entering permanent asks for the color it will remember.

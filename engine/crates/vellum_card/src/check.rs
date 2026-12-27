@@ -31,6 +31,7 @@ mod ante;
 mod attack_costs;
 mod casting;
 mod choices;
+mod chosen_costs;
 mod coin_flips;
 mod costs;
 mod scope;

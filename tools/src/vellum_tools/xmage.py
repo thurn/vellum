@@ -807,7 +807,12 @@ class Exporter:
         if "waterbend {" in text.partition(":")[0].lower():
             if not xmage_waterbend.picks_next(self):
                 xmage_waterbend.stop(self, who, p)
-        xmage_costs.settled_x(self, who)
+        # XMage reads the X of a discard from the target, and asks only the X of a sacrifice.
+        if not any(
+            part["action"] == "Discard"
+            for part in xmage_counters.cost_parts(self, written, how, index)
+        ):
+            xmage_costs.settled_x(self, who)
         if ability := self.cards.ability(written, how, index):
             instructions = cast("list[Json]", ability.get("instructions", []))
             xmage_division.queue(self, instructions, who, p)

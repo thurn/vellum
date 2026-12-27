@@ -9,10 +9,11 @@
 //! chosen is not revealed until it is discarded, so the pick is a hidden one
 //! ([`choices::hidden_pick`], see CR 101.4). It is asked even when one object is offered,
 //! since the player may always decline, and not at all when they have no permanent the cost
-//! takes and no card in hand.
+//! takes and no card in hand. Where a discard takes several cards, only a hand that holds as
+//! many offers one, and the rest are chosen after the first.
 
 use vellum_card::{
-    Amount, Chosen, Cost, CostAction, CostPart, Effect, Filter, Players, Recipients,
+    Amount, Chosen, Cost, CostAction, CostPart, Effect, Filter, Measure, Players, Recipients,
 };
 use vellum_kernel::Number as _;
 
@@ -67,18 +68,33 @@ fn choose_either<L: Layout>(
     // "Can't be sacrificed" (see CR 118.3).
     let controlled = rule_change::sacrificable(state, run.scene().t, controlled);
     let mut candidates = Bitboard::EMPTY;
+    // The fewest cards in hand that a discard among them takes.
+    let mut fewest = u32::MAX;
     for cost in alternatives {
-        let [CostPart::Chosen(action, Chosen { filter, .. })] = cost.parts() else {
+        let [
+            CostPart::Chosen(
+                action,
+                Chosen {
+                    filter, measure, ..
+                },
+            ),
+        ] = cost.parts()
+        else {
             continue;
         };
-        let from = if *action == CostAction::Sacrifice {
-            controlled
-        } else {
-            hand
-        };
-        candidates |= accepted(run, player, *filter, from & !chosen);
+        if *action == CostAction::Sacrifice {
+            candidates |= accepted(run, player, *filter, controlled & !chosen);
+            continue;
+        }
+        let takes = several(*measure);
+        fewest = fewest.min(takes);
+        let cards = accepted(run, player, *filter, hand & !chosen);
+        // A player can't pay a cost without all of it (see CR 118.3).
+        if cards.count() >= takes {
+            candidates |= cards;
+        }
     }
-    if candidates.is_empty() && (hand & !chosen).is_empty() {
+    if candidates.is_empty() && (hand & !chosen).count() < fewest {
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
@@ -91,6 +107,47 @@ fn choose_either<L: Layout>(
         )?));
     }
     Ok(Some(slot))
+}
+
+/// How many cards a discard of `measure` takes.
+fn several(measure: Measure) -> u32 {
+    if let Measure::Count(n) = measure {
+        u32::from(n)
+    } else {
+        1
+    }
+}
+
+/// The cards `player` gives after `first`, a card of theirs, for a discard that takes several:
+/// all of them, `first` among them.
+fn rest_of_discard<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    alternatives: &[Cost],
+    first: L::Slot,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut given = Bitboard::single(first);
+    if run.state().object(first).zone() != Zone::Hand {
+        return Ok(given);
+    }
+    let discard = alternatives.iter().find_map(|cost| match cost.parts() {
+        [CostPart::Chosen(CostAction::Discard, chosen)] => Some(chosen),
+        _ => None,
+    });
+    let Some(&Chosen {
+        filter, measure, ..
+    }) = discard
+    else {
+        return Ok(given);
+    };
+    while given.count() < several(measure) {
+        let state = run.state();
+        let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+        let left = accepted(run, player, filter, hand & !given);
+        let (game, resolution) = run.resolving();
+        given.insert(discard::choose_one_of(game, resolution, player, left)?);
+    }
+    Ok(given)
 }
 
 /// Discards the cards among `chosen`, then sacrifices the permanents among them. The rules do
@@ -137,7 +194,8 @@ pub(super) fn unless_either<L: Layout>(
     let Some(slot) = choose_either(run, player, alternatives, Bitboard::EMPTY, prompt)? else {
         return Ok(false);
     };
-    give_up(run, Bitboard::single(slot))?;
+    let given = rest_of_discard(run, player, alternatives, slot)?;
+    give_up(run, given)?;
     Ok(true)
 }
 

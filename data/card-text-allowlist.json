@@ -9972,5 +9972,13 @@
       "control",
       "owner"
     ]
+  },
+  "Remorseless Punishment": {
+    "reason": "wording",
+    "note": "The renderer says \"they\" for the card's \"that player\"; both are the targeted opponent, who makes the choice.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

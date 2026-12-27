@@ -9504,5 +9504,11 @@
     "card": "Whims of the Fates",
     "scenario": "each player sacrifices one of three piles that are alike",
     "gap": "XMage's test player finds the permanents of the second pile by name among the target's possible targets, which `TargetSecondPilePermanent` does not narrow to those outside the first pile. It puts the same Mountain into both piles, so its three piles are not alike and chance changes the outcome. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kozilek, the Great Distortion",
+    "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
+    "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
   }
 ]

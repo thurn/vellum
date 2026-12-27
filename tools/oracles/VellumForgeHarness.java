@@ -4732,7 +4732,22 @@ public final class VellumForgeHarness {
             return new CostPayment(cost, sa).payComputerCosts(new AiCostDecision(player, sa, true) {
                 @Override
                 public PaymentDecision visit(CostDiscard discard) {
-                    return pay(ZoneType.Hand, discard.getType());
+                    int amount = Integer.parseInt(discard.getAmount());
+                    if (amount == 1) {
+                        return pay(ZoneType.Hand, discard.getType());
+                    }
+                    List<Card> left = new ArrayList<>(CardLists.getValidCards(player.getCardsIn(ZoneType.Hand),
+                            discard.getType().split(";"), player, sa.getHostCard(), sa));
+                    CardCollection chosen = new CardCollection();
+                    JsonObject next = pick;
+                    while (chosen.size() < amount) {
+                        // Vellum asks nothing about the last card that can be chosen.
+                        Card card = next == null ? left.get(0) : (Card) run.resolvePick(next, List.copyOf(left));
+                        left.remove(card);
+                        chosen.add(card);
+                        next = chosen.size() < amount ? run.takeFor(player, "discard") : null;
+                    }
+                    return PaymentDecision.card(chosen);
                 }
 
                 @Override

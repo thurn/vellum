@@ -376,7 +376,15 @@ impl<L: Layout> Runner<L> {
             picked_from: BTreeMap::new(),
             left: d.prompt.most,
         };
-        for slot in (0..d.len()).filter_map(|i| d.candidates.object(Choice::at(i))) {
+        // A pick from a hidden zone lists its objects as options, after its end.
+        let offered = (0..d.len()).map(Choice::at).filter_map(|choice| {
+            let listed = d.candidates.option(choice);
+            d.candidates.object(choice).or(match listed {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            })
+        });
+        for slot in offered {
             let (zone, offered) = match self.s.object(slot).zone() {
                 Zone::Battlefield => ("permanents", &mut gives.permanents),
                 Zone::Graveyard => ("graveyard", &mut gives.graveyard),
