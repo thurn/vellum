@@ -485,8 +485,10 @@ impl Objects {
             // A cost of one or more ends only once it has its least.
             Opens::Picks | Opens::Instead(_) => {
                 (self.ends
-                    && (!matches!(self.purpose, Purpose::Sacrifice | Purpose::ExileCost)
-                        || self.least == 0))
+                    && (!matches!(
+                        self.purpose,
+                        Purpose::Sacrifice | Purpose::ExileCost | Purpose::Delve
+                    ) || self.least == 0))
                     || self.may_target
                     || self.purpose == Purpose::Retarget
             }

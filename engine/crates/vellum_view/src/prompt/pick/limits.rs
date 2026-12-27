@@ -30,6 +30,10 @@ pub(super) fn ends<L: Layout>(
 /// The least that "sacrifice one or more artifacts", "exile one or more creature cards from your
 /// graveyard" or craft's "exile one or more Dinosaurs" takes, where the prompt pays such a part of a cost ([`Measure::AtLeast`]).
 fn takes_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u16> {
+    // Delve counts the cards needed to leave a payable mana cost.
+    if purpose == Purpose::Delve {
+        return Some(table.record.count);
+    }
     if !matches!(purpose, Purpose::Sacrifice | Purpose::ExileCost) {
         return None;
     }

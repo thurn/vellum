@@ -898,6 +898,13 @@
       "clicks": ["Dauthi Voidwalker", "Thundertrap Trainer", "press confirm"]
     },
     {
+      "name": "graveyard-delve",
+      "board": "graveyard-delve",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Treasure Cruise"],
+      "clicks": ["Treasure Cruise", "Oust", "Plains", "Plains", "Counterspell", "press confirm"]
+    },
+    {
       "name": "graveyard-delve-convoke",
       "board": "graveyard-delve-convoke",
       "until": "first priority decision for seat 0",

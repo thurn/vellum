@@ -10,7 +10,7 @@ use vellum_cards::names::{
     ABHORRENT_OCULUS, ALPHARAEL_DREAMING_ACOLYTE, COUNTERSPELL, CURRENCY_CONVERTER,
     ELITE_SPELLBINDER, GURMAG_ANGLER, ISLAND, MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MURKTIDE_REGENT,
     NETHERGOYF, OUST, PLAINS, REPRIEVE, SNAPCASTER_MAGE, STOCK_UP, SUBTLETY, SWAMP,
-    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TRINKET_MAGE, TUNDRA,
+    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TREASURE_CRUISE, TRINKET_MAGE, TUNDRA,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Seat, TurnStep};
@@ -1034,6 +1034,34 @@ const DELVING_ALL: Scenario = Scenario::new("delve with a choice of cards")
     .graveyard(P0, &[ISLAND, COUNTERSPELL, OUST])
     .library(P0, &[PLAINS; 6])
     .library(P1, &[PLAINS; 6]);
+
+/// Six Islands pay {5}{U}. The caster can keep any one of the three cards.
+#[test]
+fn treasure_cruise_can_delve_two_of_three_cards() {
+    const CRUISE: Scenario = Scenario::new("partial delve")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[TREASURE_CRUISE])
+        .battlefield(P0, &[ISLAND; 6])
+        .graveyard(P0, &[PLAINS, COUNTERSPELL, OUST])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6]);
+    let mut play = Play::scenario(&CRUISE);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    assert!(play.decision().prompt.is(Purpose::Delve));
+    let cards = play.view.players.you().graveyard.clone();
+    let one = play.on(cards[0]).unwrap();
+    assert!(one.contains("confirm(Submit 1)"), "{one}");
+    let two = play.on(cards[2]).unwrap();
+    assert!(two.contains("confirm[Submit 2]"), "{two}");
+    assert_eq!(play.on(cards[2]).unwrap(), one);
+    play.on(cards[1]).unwrap();
+    assert_eq!(play.view.players.you().graveyard, cards);
+    play.press(ButtonId::Confirm);
+    assert!(!play.decision().prompt.is(Purpose::Delve));
+    assert_eq!(play.object(cards[0]).zone, ZoneName::Exile);
+    assert_eq!(play.object(cards[1]).zone, ZoneName::Exile);
+    assert_eq!(play.object(cards[2]).zone, ZoneName::Graveyard);
+}
 
 /// Submit with every card of the graveyard picked answers the Delve prompt. The engine offers
 /// any card that keeps the cost payable, two at each of the first picks here, so every pick
