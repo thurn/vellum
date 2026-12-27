@@ -1,41 +1,12 @@
 //! Read an instruction and visit the instructions it can run.
 
+mod branches;
 mod needs;
 
-use super::{Condition, Effect};
-use crate::continuous::{Modification, RuleChange};
-use crate::cost::Cost;
+pub(crate) use branches::Branches;
 
-/// The instructions an effect can run, with the condition or cost that controls them.
-pub(crate) enum Branches<'a> {
-    Sequence(&'static [Effect]),
-    /// The branches of an [`Effect::OneOf`], of which it runs the one its player chooses.
-    OneOf(&'static [Effect]),
-    If {
-        condition: &'a Condition,
-        then: &'static Effect,
-        otherwise: Option<&'static Effect>,
-    },
-    May(&'static Effect),
-    Unless(&'static Effect, &'a Cost),
-    /// An effect in which [`super::Players::ThatPlayer`] is a player the instruction names.
-    ForEachPlayer(&'static Effect),
-    ForEachObject(&'static Effect),
-    /// An [`Effect::Repeat`]'s body, with what keeps it going or counts its passes, if any.
-    Repeat {
-        body: &'static Effect,
-        condition: Option<&'static Condition>,
-        action: Option<&'static Effect>,
-        times: Option<&'static super::Amount>,
-    },
-    /// The body of [`Effect::ExileUntil`] or [`Effect::ForEachColor`], or after a discover.
-    Within(&'static Effect),
-    /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
-    Table(&'static [Effect], &'static [super::DieResult]),
-    /// What a [`super::CoinFlips`] does for the flips won, for those lost, and if all were won.
-    Flips([&'static Effect; 3]),
-    Single,
-}
+use super::Effect;
+use crate::continuous::{Modification, RuleChange};
 
 impl Effect {
     /// How it reaches other instructions, if it contains any.
@@ -92,6 +63,10 @@ impl Effect {
             Effect::Choice(super::ChoiceEffect::FlipCoinsRange(flips)) => {
                 Branches::Flips(flips.outcomes())
             }
+            Effect::Choice(super::ChoiceEffect::FlipPair {
+                both_heads,
+                both_tails,
+            }) => Branches::Flips([both_heads, both_tails, &Effect::NOTHING]),
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }

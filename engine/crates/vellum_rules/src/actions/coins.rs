@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 705.2, CR 705.3
 
-use vellum_card::{Amount, ChosenKind, CoinFlips, Objects, Players};
+use vellum_card::{Amount, ChosenKind, CoinFlips, Effect, Objects, Players};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -181,4 +181,45 @@ pub(crate) fn flip_for_each<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), tails))
+}
+
+/// [`ChoiceEffect::FlipPair`](vellum_card::ChoiceEffect::FlipPair): two coins, then what is done
+/// if both came up heads or both tails. Only the face matters, so no player wins or loses a flip
+/// (see [CR 705.2]) and nothing triggers on one: the flips are only shown. An effect that has the
+/// player's coins come up heads does so here too
+/// ([CR 705.3](https://yawgatog.com/resources/magic-rules/#R7053)). The outcome is the heads.
+///
+/// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_pair<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    both_heads: &'static Effect,
+    both_tails: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let heads_for_sure = crate::replacement::wins_flips(run.game(), player)?;
+    let mut heads = 0;
+    for _ in 0..2 {
+        let game = run.game();
+        let won = heads_for_sure || chance::flip(game.state, game.sink, player)?;
+        game.sink.note(Event::CoinFlip {
+            player,
+            won,
+            source,
+        });
+        heads += u32::from(won);
+    }
+    let outcome = Outcome::of(Bitboard::EMPTY, heads)?;
+    match heads {
+        2 => run.carry_out_after(outcome, both_heads)?,
+        0 => run.carry_out_after(outcome, both_tails)?,
+        _ => {}
+    }
+    Ok(outcome)
 }

@@ -8818,5 +8818,11 @@
     "card": "Sequestered Stash",
     "scenario": "generated 11: pay exactly for ability 1 on the battlefield",
     "gap": "XMage asks whether to put a card on the library before it asks which one. The script names only the card that Vellum picked, so XMage moves nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Haphazard Bombardment",
+    "scenario": "A counter removed in response leaves Haphazard Bombardment too few",
+    "gap": "XMage stops with the script's steps unrun (\"Player PlayerA must have 0 actions but found 65\") once the opponent sacrifices Vampire Hexmage with the end step trigger on the stack; the cause on XMage's side was not determined. Vellum and Forge agree that nothing is destroyed."
   }
 ]

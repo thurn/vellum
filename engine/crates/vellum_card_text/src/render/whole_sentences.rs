@@ -5,6 +5,7 @@
 
 use super::Ctx;
 use super::words::list;
+use crate::characteristics::Keywords;
 use crate::effect::{Amount, CastFace, ChoiceEffect, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
@@ -15,6 +16,7 @@ impl Ctx {
         self.controller_sacrifices_and_draws(effects)
             .or_else(|| self.play_or_cast_top_card(effects))
             .or_else(|| self.tails_destroyed(effects))
+            .or_else(|| Self::aimed_one_destroyed(effects))
     }
 
     /// "Flip a coin for each creature that isn't a Demon, Devil, or Imp. Destroy each creature
@@ -34,6 +36,31 @@ impl Ctx {
             self.choice(flip),
             "destroy each creature whose coin comes up tails".to_owned(),
         ])
+    }
+
+    /// "Destroy one of those permanents at random": one with a counter, of those the ability's
+    /// condition counted, passing over any that is indestructible.
+    fn aimed_one_destroyed(effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ChooseAtRandom(Objects::All {
+                filter:
+                    Filter::All(
+                        [
+                            Filter::All([_, Filter::WithCounter(Some(_))]),
+                            Filter::Not(Filter::Keywords(Keywords::INDESTRUCTIBLE)),
+                        ],
+                    ),
+                ..
+            }),
+            Effect::Destroy {
+                objects: Objects::Those,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec!["destroy one of those permanents at random".to_owned()])
     }
 
     /// "Hold for Ransom's controller sacrifices it and draws a card", in an ability that an

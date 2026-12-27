@@ -269,6 +269,15 @@ pub(super) fn effect_neighbours(
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             coin_flip_children(*flips, at, out);
         }
+        Effect::Choice(ChoiceEffect::FlipPair {
+            both_heads,
+            both_tails,
+        }) => {
+            let heads: Rebuild = Rc::new(move |heads| Effect::flip_pair(heads, both_tails));
+            visit_child(both_heads, &format!("{at}, both heads"), &heads, out);
+            let tails: Rebuild = Rc::new(move |tails| Effect::flip_pair(both_heads, tails));
+            visit_child(both_tails, &format!("{at}, both tails"), &tails, out);
+        }
         _ => {}
     }
 }
@@ -476,6 +485,10 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
             .chain(results.iter().flat_map(|result| result.effect))
             .collect(),
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => flips.outcomes().to_vec(),
+        Effect::Choice(ChoiceEffect::FlipPair {
+            both_heads,
+            both_tails,
+        }) => vec![both_heads, both_tails],
         _ => Vec::new(),
     }
 }

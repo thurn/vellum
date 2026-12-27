@@ -792,3 +792,45 @@ fn troubling_tribbles_double_past_the_slots_of_a_large_game() {
         );
     }
 }
+
+#[test]
+fn choosing_four_permanents_takes_four_tokens_of_a_stack() {
+    let (t, mut s) = large_game(
+        &[(1, names::HAPHAZARD_BOMBARDMENT), (10, names::MOUNTAIN)],
+        &[(1, names::MONASTERY_MENTOR), (20, names::PLAINS)],
+    );
+    put_token_stack(&t, &mut s, Seat::P1, "Monk Token", 10);
+    let spell = put_card(
+        &t,
+        &mut s,
+        Seat::P0,
+        names::HAPHAZARD_BOMBARDMENT,
+        Zone::Hand,
+    );
+    for _ in 0..6 {
+        let library = s.library(Seat::P0).iter().copied();
+        let mountain = library
+            .chain(s.hand_by_definition(Seat::P0).as_slice().iter().copied())
+            .find(|&slot| s.definition_name(&t, slot) == names::MOUNTAIN)
+            .expect("a Mountain to put down");
+        s.board().place(mountain, Zone::Battlefield).unwrap();
+    }
+
+    let d = decide(&t, &mut s);
+    choose(
+        &t,
+        &mut s,
+        &d,
+        |opt| matches!(opt, Opt::Cast { slot, .. } if slot == spell),
+    );
+    resolve_stack(&t, &mut s);
+
+    let aimed: u64 = s
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| s.counters(slot).get(CounterKind::Aim) > 0)
+        .map(|slot| s.multiplicity(slot))
+        .sum();
+    assert_eq!(aimed, 4);
+}

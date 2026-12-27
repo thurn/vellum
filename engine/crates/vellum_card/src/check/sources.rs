@@ -19,7 +19,9 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::MarkAbilityUsed
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
-            | Effect::Choice(crate::ChoiceEffect::FlipCoinsRange(_))
+            | Effect::Choice(
+                crate::ChoiceEffect::FlipCoinsRange(_) | crate::ChoiceEffect::FlipPair { .. }
+            )
             | Effect::ExileLinked(_)
             | Effect::Dig {
                 take: crate::Taken::ExiledOneOfEachType,

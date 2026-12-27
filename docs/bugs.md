@@ -82,6 +82,12 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint finds the class, because damage to "each creature" is rightly marked
   on the whole slot.
+- "Choose N permanents" took whole stacks of identical tokens unasked: with ten
+  Monk tokens in one stack, a player told to choose four got all ten. The
+  shortcut for "no more candidates than asked for" counted the places on the
+  battlefield, and a stack holds many tokens in one. It now counts the objects.
+  Guard: the test `choosing_four_permanents_takes_four_tokens_of_a_stack`. No
+  type stops the class, since a `Bitboard` counts places.
 
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
@@ -10077,6 +10083,7 @@ was not found and fixed in the same session. Newest first.
   chosen. checks the draw. color is chosen. draw. color is chosen. checks the
   draw. checks the draw. draw. color is chosen. checks the draw. color is
   chosen. draw. color is chosen. checks the draw. checks the draw.
+  draw. draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

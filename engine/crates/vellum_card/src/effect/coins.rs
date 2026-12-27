@@ -1,5 +1,6 @@
 //! Flipping a number of coins its player chooses
-//! ([`ChoiceEffect::FlipCoinsRange`](super::ChoiceEffect::FlipCoinsRange)).
+//! ([`ChoiceEffect::FlipCoinsRange`](super::ChoiceEffect::FlipCoinsRange)), or two whose faces
+//! matter ([`ChoiceEffect::FlipPair`](super::ChoiceEffect::FlipPair)).
 
 use super::{ChoiceEffect, Effect};
 
@@ -62,5 +63,13 @@ impl Effect {
     /// done about them.
     pub const fn flip_coins(flips: &'static CoinFlips) -> Effect {
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips))
+    }
+
+    /// [`ChoiceEffect::FlipPair`]: "flip two coins", and what is done when they agree.
+    pub const fn flip_pair(both_heads: &'static Effect, both_tails: &'static Effect) -> Effect {
+        Effect::Choice(ChoiceEffect::FlipPair {
+            both_heads,
+            both_tails,
+        })
     }
 }

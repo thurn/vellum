@@ -1,7 +1,65 @@
 //! Whether an instruction, or one it holds, reads what a cost took.
 
+use super::Operands;
 use crate::effect::{Amount, Branches, Effect};
 use crate::filter::Filter;
+
+impl Operands<'_> {
+    /// Whether any of them reads what a cost took ([`Objects::Paid`]).
+    pub const fn names_paid(&self) -> bool {
+        // Every field by name, so that a new one is read here too.
+        let Operands {
+            players,
+            others,
+            objects,
+            to,
+            amount,
+            size,
+            filter,
+            also,
+            condition,
+            parts,
+        } = *self;
+        let players = match players {
+            Some(players) => players.names_paid(),
+            None => false,
+        };
+        let others = match others {
+            Some(players) => players.names_paid(),
+            None => false,
+        };
+        let objects = match objects {
+            Some(objects) => objects.names_paid(),
+            None => false,
+        } || match to {
+            Some(objects) => objects.names_paid(),
+            None => false,
+        };
+        let amount = match amount {
+            Some(amount) => amount.names_paid(),
+            None => false,
+        } || match size {
+            // "An X/X token, where X is the sacrificed creature's toughness".
+            Some(size) => size.names_paid(),
+            None => false,
+        };
+        // "Mana value equal to 1 plus the sacrificed artifact's", "shares a card type with" it.
+        let filter = filter_names_paid(filter) || filter_names_paid(also);
+        let condition = match condition {
+            Some(condition) => condition.names_paid(),
+            None => false,
+        };
+        let mut dealt = false;
+        let mut i = 0;
+        while i < parts.len() {
+            let (to, amount) = &parts[i];
+            let recipients = to.operands();
+            dealt = dealt || amount.names_paid() || recipients.names_paid();
+            i += 1;
+        }
+        players || others || objects || amount || filter || condition || dealt
+    }
+}
 
 impl Effect {
     /// Whether it reads what a cost of its spell or ability took ([`Objects::Paid`]), which

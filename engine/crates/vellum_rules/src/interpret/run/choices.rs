@@ -107,6 +107,10 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::FlipCoinForEach { among } => {
             Ok(crate::actions::coins::flip_for_each(run, among)?)
         }
+        ChoiceEffect::FlipPair {
+            both_heads,
+            both_tails,
+        } => crate::actions::coins::flip_pair(run, both_heads, both_tails),
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             graveyard::keep_and_exile_rest(run, players, keep)
         }

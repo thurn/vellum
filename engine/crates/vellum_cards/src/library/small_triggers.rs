@@ -1,9 +1,10 @@
 //! Triggers on giving a gift ([CR 702.174c](https://yawgatog.com/resources/magic-rules/#R702174c)),
 //! at the second main phase, and on combat damage by a creature that an ability watches.
 
-use vellum_card::{Castings, FaceIx};
+use vellum_card::{Castings, CounterKind, FaceIx};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Scenario};
+use vellum_scenario::prelude::{DecisionKind, P2, Pick};
+use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -162,6 +163,140 @@ pub const FROG_WARD: &[Scenario] =
         ]),
     ];
 
+const BOMBARD: &str = names::HAPHAZARD_BOMBARDMENT;
+const DOLL: &str = names::STUFFY_DOLL;
+const HEXMAGE: &str = names::VAMPIRE_HEXMAGE;
+const TREASON: &str = names::ACT_OF_TREASON;
+const BEARS: &str = names::GRIZZLY_BEARS;
+const GIANT: &str = names::HILL_GIANT;
+const PEST: &str = names::CHANCE_ENCOUNTER;
+
+/// Seven Mountains: Haphazard Bombardment, and Act of Treason's third mana after it is cast a
+/// turn later.
+const MOUNTAINS: [&str; 7] = [names::MOUNTAIN; 7];
+
+/// "Choose four nonenchantment permanents you don't control and put an aim counter on each of
+/// them. At the beginning of your end step, if two or more permanents you don't control have an
+/// aim counter on them, destroy one of those permanents at random."
+pub const AIMED: &[Scenario] = &[
+    Scenario::new("Haphazard Bombardment aims at all there are and passes over an indestructible")
+        .interaction(&[DOLL])
+        .hand(P0, &[BOMBARD])
+        .battlefield(P0, &MOUNTAINS)
+        .battlefield(P1, &[DOLL, BEARS])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            ME.counters(BOMBARD, CounterKind::Aim, 0),
+            THEM.counters(DOLL, CounterKind::Aim, 1),
+            THEM.counters(BEARS, CounterKind::Aim, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.controls(DOLL, 1),
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Haphazard Bombardment does not trigger with one permanent aimed at")
+        .hand(P0, &[BOMBARD])
+        .battlefield(P0, &MOUNTAINS)
+        .battlefield(P1, &[BEARS])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            THEM.counters(BEARS, CounterKind::Aim, 1),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            THEM.controls(BEARS, 1),
+        ]),
+    Scenario::new("A counter removed in response leaves Haphazard Bombardment too few")
+        .interaction(&[HEXMAGE])
+        .hand(P0, &[BOMBARD])
+        .battlefield(P0, &MOUNTAINS)
+        .battlefield(P1, &[BEARS, GIANT, HEXMAGE])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::End),
+            ME.passes(),
+            THEM.activates(HEXMAGE, 0),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.counters(BEARS, CounterKind::Aim, 0),
+            THEM.counters(GIANT, CounterKind::Aim, 1),
+            stack(0),
+            THEM.controls(BEARS, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+    Scenario::new("A stolen permanent is no longer one Haphazard Bombardment can destroy")
+        .interaction(&[TREASON])
+        .hand(P0, &[BOMBARD, TREASON])
+        .battlefield(P0, &[names::MOUNTAIN; 9])
+        .battlefield(P1, &[BEARS, GIANT])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            ME.casts(TREASON),
+            ME.targets(BEARS),
+            Resolve,
+            ME.passes(),
+            ME.answers(DecisionKind::Attacker, Pick::Done),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            ME.controls(BEARS, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+    Scenario::new("Haphazard Bombardment aims at four of the permanents that are no enchantment")
+        .interaction(&[PEST, DOLL])
+        .hand(P0, &[BOMBARD])
+        .battlefield(P0, &MOUNTAINS)
+        .battlefield(P1, &[DOLL, BEARS, GIANT, names::FOREST, names::SWAMP, PEST])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            ME.picks(DOLL),
+            ME.picks(BEARS),
+            ME.picks(names::FOREST),
+            ME.picks(names::SWAMP),
+            THEM.counters(GIANT, CounterKind::Aim, 0),
+            THEM.counters(PEST, CounterKind::Aim, 0),
+            THEM.counters(BEARS, CounterKind::Aim, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.has_cards(Zone::Graveyard, 1),
+            THEM.controls(GIANT, 1),
+        ]),
+    Scenario::new("Haphazard Bombardment counts the permanents of every opponent together")
+        .interaction(&[DOLL])
+        .seats(3)
+        .hand(P0, &[BOMBARD])
+        .battlefield(P0, &MOUNTAINS)
+        .battlefield(P1, &[DOLL])
+        .battlefield(P2, &[BEARS])
+        .library(P0, &[names::ISLAND])
+        .actions(&[
+            ME.casts(BOMBARD),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::End),
+            Resolve,
+            THEM.controls(DOLL, 1),
+            Action::assert(Assertion::Controls {
+                player: P2,
+                card: BEARS,
+                count: 0,
+            }),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -169,4 +304,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (MENTOR, SECOND_MAIN),
     (LURKER, WATCHED),
     (LURKER, FROG_WARD),
+    (BOMBARD, AIMED),
 ];

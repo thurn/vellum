@@ -3,6 +3,7 @@
 use serde::Serialize;
 use vellum_card::{Cost, CostAction, CostPart, Measure, Removed};
 
+use super::parts::mana_text;
 use super::variant;
 
 /// A cost: its mana in Scryfall's notation, then its other parts in the order printed.
@@ -285,4 +286,12 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             ..PartFacts::default()
         },
     }
+}
+
+/// Mana-only cost facts for an optional resolution payment.
+pub(super) fn mana_cost_facts(mana: vellum_card::ManaCost) -> Option<CostFacts> {
+    mana_text(mana).map(|mana| CostFacts {
+        mana: Some(mana),
+        parts: Vec::new(),
+    })
 }

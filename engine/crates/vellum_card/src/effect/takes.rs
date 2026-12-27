@@ -62,6 +62,10 @@ impl Effect {
                 let [won, lost, all] = flips.outcomes();
                 won.takes(target, how) || lost.takes(target, how) || all.takes(target, how)
             }
+            Effect::Choice(super::ChoiceEffect::FlipPair {
+                both_heads,
+                both_tails,
+            }) => both_heads.takes(target, how) || both_tails.takes(target, how),
             Effect::If {
                 then, otherwise, ..
             } => {

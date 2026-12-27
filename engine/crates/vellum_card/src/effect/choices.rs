@@ -213,6 +213,13 @@ pub enum ChoiceEffect {
     /// The next instruction acts on those whose coin came up tails, at once, as
     /// [`Objects::Those`](super::Objects::Those). Rakdos, the Showstopper.
     FlipCoinForEach { among: Objects },
+    /// "Flip two coins. If both coins come up heads, [do this]. If both coins come up tails, [do
+    /// that]", with no winner of either flip (see CR 705.2), so nothing triggers on one. Nothing
+    /// is done when the coins differ. Two-Headed Giant.
+    FlipPair {
+        both_heads: &'static super::Effect,
+        both_tails: &'static super::Effect,
+    },
     /// "Each opponent chooses two cards in their graveyard and exiles the rest": each of
     /// `players`, in turn order from the active player ([CR 101.4]), chooses `keep` cards in
     /// their own graveyard, and then every other card in those graveyards is exiled at once. A

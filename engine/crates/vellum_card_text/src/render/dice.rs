@@ -49,6 +49,17 @@ impl Ctx {
         text
     }
 
+    /// "Flip two coins. If both coins come up heads, ... If both coins come up tails, ..."
+    /// ([`ChoiceEffect::FlipPair`](crate::effect::ChoiceEffect::FlipPair)).
+    pub(super) fn flip_pair(&mut self, both_heads: &Effect, both_tails: &Effect) -> String {
+        let heads = self.effect(both_heads).join(". ");
+        let tails = self.effect(both_tails).join(". ");
+        format!(
+            "flip two coins. If both coins come up heads, {heads}. If both coins come up tails, \
+             {tails}"
+        )
+    }
+
     /// What is done for each flip won or lost, said of one flip.
     fn for_each_flip(&mut self, effect: &Effect) -> String {
         let one = match *effect {

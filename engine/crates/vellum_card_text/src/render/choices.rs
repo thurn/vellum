@@ -170,6 +170,10 @@ impl Ctx {
                 "flip a coin until you lose a flip".to_owned()
             }
             &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
+            ChoiceEffect::FlipPair {
+                both_heads,
+                both_tails,
+            } => self.flip_pair(both_heads, both_tails),
             &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => self.keeps(players, keep),
             &ChoiceEffect::ExileOneOfOwn { player, zones } => self.exiles_own(player, zones),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {

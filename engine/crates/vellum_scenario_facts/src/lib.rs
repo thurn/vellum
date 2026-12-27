@@ -21,14 +21,13 @@ mod parts;
 mod targets;
 use names::{amount_value, announced_amount, objects_name, players_name, rule_fact, variant};
 use parts::{
-    KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, mode_targets, take_fact,
-    target_facts,
+    KeyedFacts, casting_facts, keyed_facts, mana_facts, mode_targets, take_fact, target_facts,
 };
 #[cfg(test)]
 mod tests;
 
 pub use costs::{CostFacts, PartFacts};
-use costs::{cost_facts, part_facts};
+use costs::{cost_facts, mana_cost_facts, part_facts};
 pub use targets::TargetFacts;
 
 /// One card: its faces, front first.
@@ -593,6 +592,14 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(effect, shape, out);
             }
         }
+        Effect::Choice(vellum_card::ChoiceEffect::FlipPair {
+            both_heads,
+            both_tails,
+        }) => {
+            out.push(instruction("FlipCoins", shape));
+            walk(both_heads, shape, out);
+            walk(both_tails, shape, out);
+        }
         Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,
@@ -824,14 +831,6 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         _ => {}
     }
     out
-}
-
-/// Mana-only cost facts for an optional resolution payment.
-fn mana_cost_facts(mana: vellum_card::ManaCost) -> Option<CostFacts> {
-    mana_text(mana).map(|mana| CostFacts {
-        mana: Some(mana),
-        parts: Vec::new(),
-    })
 }
 
 /// The keyword of a special action taken from the hand.

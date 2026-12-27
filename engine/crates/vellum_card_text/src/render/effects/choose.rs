@@ -144,6 +144,22 @@ impl Ctx {
             self.clause(player, ("choose", "chooses"), |c| {
                 let cards = c.count_of(count, "card", "cards");
                 let among_said = c.objects(among);
+                // "Choose four nonenchantment permanents you don't control": permanents are
+                // no cards.
+                if player == Players::You
+                    && matches!(
+                        among,
+                        Objects::All {
+                            zone: crate::Zone::Battlefield,
+                            ..
+                        }
+                    )
+                    && let crate::Amount::Fixed(n @ 2..) = count
+                {
+                    let n = super::super::words::number(n);
+                    let permanents = among_said.strip_prefix("all ").unwrap_or(&among_said);
+                    return format!("{n} {permanents}");
+                }
                 // "Each player chooses three nonland permanents they control".
                 if player != Players::You
                     && let crate::Amount::Fixed(n @ 2..) = count

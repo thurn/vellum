@@ -44,7 +44,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::FlipUntilLoss
-        | ChoiceEffect::FlipCoinForEach { .. } => Ok(()),
+        | ChoiceEffect::FlipCoinForEach { .. }
+        | ChoiceEffect::FlipPair { .. } => Ok(()),
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
             if *keep > 0 {

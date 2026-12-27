@@ -351,6 +351,12 @@ impl Effect {
                 .fold(ToneAcc::None, |acc, effect| {
                     acc.merge(effect.tone_acc(target, kind))
                 }),
+            Effect::Choice(crate::ChoiceEffect::FlipPair {
+                both_heads,
+                both_tails,
+            }) => both_heads
+                .tone_acc(target, kind)
+                .merge(both_tails.tone_acc(target, kind)),
             Effect::OneOf(effects) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
                 acc.merge(effect.tone_acc(target, kind))
             }),

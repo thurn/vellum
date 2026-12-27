@@ -1,10 +1,12 @@
 //! Flipping a coin ([CR 705](https://yawgatog.com/resources/magic-rules/#R705)) and rolling a
 //! die ([CR 706](https://yawgatog.com/resources/magic-rules/#R706)).
 
+use vellum_card::CounterKind;
 use vellum_engine::TurnStep;
 use vellum_engine::Zone;
+use vellum_scenario::prelude::{DecisionKind, Pick};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props, tokens};
 
@@ -152,6 +154,75 @@ const ADVANTAGE: &[Scenario] = &[Scenario::new("An ignored die triggers nothing"
         THEM.life(19),
     ])];
 
+const TWINS: &str = names::TWO_HEADED_GIANT;
+const LUCK: &str = names::CHANCE_ENCOUNTER;
+
+/// Two-Headed Giant attacks past `blockers` with Chance Encounter watching, on a seed whose two
+/// coins come up as the test says. Flips with no winner give it no luck counter (see CR 705.2).
+const fn giant_attacks(name: &'static str, seed: u64, then: &'static [Action]) -> Scenario {
+    Scenario::new(name)
+        .seed(seed)
+        .interaction(&[LUCK])
+        .battlefield(P0, &[TWINS, LUCK])
+        .battlefield(P1, &[props::VANILLA.card])
+        .library(P0, &[names::ISLAND])
+        .library(P1, &[names::ISLAND])
+        .actions(then)
+}
+
+/// "Flip two coins. If both coins come up heads, ... If both coins come up tails, ...": one
+/// scenario for each way they can fall.
+pub const TWO_COINS: &[Scenario] = &[
+    giant_attacks(
+        "Two heads give double strike and no coin flip is won",
+        HEADS_HEADS,
+        &[
+            ME.attacks_with(TWINS),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(12),
+            ME.counters(LUCK, CounterKind::Luck, 0),
+        ],
+    ),
+    giant_attacks(
+        "Two tails give menace, so one creature cannot block",
+        TAILS_TAILS,
+        &[
+            ME.attacks_with(TWINS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(16),
+            ME.counters(LUCK, CounterKind::Luck, 0),
+        ],
+    ),
+    giant_attacks(
+        "Heads then tails give neither",
+        HEADS_TAILS,
+        &[
+            ME.attacks_with(TWINS),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(16),
+            ME.counters(LUCK, CounterKind::Luck, 0),
+        ],
+    ),
+    giant_attacks(
+        "Tails then heads give neither",
+        TAILS_HEADS,
+        &[
+            ME.attacks_with(TWINS),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(16),
+            ME.counters(LUCK, CounterKind::Luck, 0),
+        ],
+    ),
+];
+
+const HEADS_HEADS: u64 = 1;
+const TAILS_TAILS: u64 = 2;
+const HEADS_TAILS: u64 = 0;
+const TAILS_HEADS: u64 = 4;
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -159,4 +230,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ARCANE_INVESTIGATOR, ROLL_D20_TABLE),
     (TRAP, TARGET_BEFORE_ROLL),
     (names::PIXIE_GUIDE, ADVANTAGE),
+    (TWINS, TWO_COINS),
 ];

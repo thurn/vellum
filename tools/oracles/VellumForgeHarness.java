@@ -268,19 +268,26 @@ public final class VellumForgeHarness {
      * rolls each die with {@code MyRandom.getRandom().nextInt(sides) + 1} in
      * {@code RollDiceEffect}, with no question to the player before it. MyRandom wraps this source
      * in one that draws each value from {@link #nextInt()}: a boolean from its top bit, and a
-     * bounded int from its top 31 bits as {@link Random#nextInt(int)} uses them.
+     * bounded int from its top 31 bits as {@link Random#nextInt(int)} uses them. A flip that
+     * nobody calls ({@code NoCall$}) is drawn in {@code FlipCoinEffect} with no question before
+     * it, so its coin lands as Vellum's next one did.
      */
     static final class FlipRandom extends Random {
         private static final String ROLLER = "forge.game.ability.effects.RollDiceEffect";
+        private static final String FLIPPER = "forge.game.ability.effects.FlipCoinEffect";
         private static final StackWalker WALKER = StackWalker.getInstance();
 
         private Boolean next;
         // Vellum's die rolls, in order, or null when the dump has no trace of them.
         private final ArrayDeque<JsonObject> rolls;
 
-        FlipRandom(long seed, ArrayDeque<JsonObject> rolls) {
+        // Vellum's coin flips, in order, or null when the dump has no trace of them.
+        private final ArrayDeque<JsonObject> flips;
+
+        FlipRandom(long seed, ArrayDeque<JsonObject> rolls, ArrayDeque<JsonObject> flips) {
             super(seed);
             this.rolls = rolls;
+            this.flips = flips;
         }
 
         void force(boolean result) {
@@ -294,17 +301,21 @@ public final class VellumForgeHarness {
                 next = null;
                 return value;
             }
-            if (rolling()) {
+            if (drawnBy(ROLLER)) {
                 return roll();
+            }
+            if (drawnBy(FLIPPER)) {
+                return uncalledFlip();
             }
             return super.nextInt();
         }
 
         /**
-         * Whether Forge is rolling a die: whether RollDiceEffect itself draws this value, its die
-         * roll being the only draw it makes, rather than code it runs, such as a shuffle.
+         * Whether {@code effect} itself draws this value, rather than code it runs, such as a
+         * shuffle. A die roll is the only draw RollDiceEffect makes, and a coin flip the only
+         * one FlipCoinEffect makes.
          */
-        private static boolean rolling() {
+        private static boolean drawnBy(String effect) {
             return WALKER.walk(frames -> frames
                     .map(StackWalker.StackFrame::getClassName)
                     .filter(c -> !c.equals(FlipRandom.class.getName())
@@ -312,8 +323,20 @@ public final class VellumForgeHarness {
                             && !c.equals("java.util.Random")
                             && !c.startsWith("jdk.internal.util.random."))
                     .findFirst()
-                    .map(ROLLER::equals)
+                    .map(effect::equals)
                     .orElse(false));
+        }
+
+        /** The value whose top bit is Vellum's next flip (CR 705.2). */
+        private int uncalledFlip() {
+            if (flips == null) {
+                throw new Unsupported("a coin flip, and the dump has no trace of Vellum's flips");
+            }
+            JsonObject flip = flips.poll();
+            if (flip == null) {
+                throw new StepFailed("Forge flips a coin Vellum did not flip");
+            }
+            return flip.get("won").getAsBoolean() ? Integer.MIN_VALUE : 0;
         }
 
         /**
@@ -612,7 +635,8 @@ public final class VellumForgeHarness {
             result.addProperty("name", scenario.get("name").getAsString());
             try {
                 game = newGame();
-                random = new FlipRandom(scenario.get("seed").getAsLong(), scenario.has("rolls") ? rolls : null);
+                random = new FlipRandom(scenario.get("seed").getAsLong(), scenario.has("rolls") ? rolls : null,
+                        scenario.has("flips") ? flips : null);
                 MyRandom.setRandom(random);
                 if (scenario.has("flips")) {
                     for (JsonElement flip : scenario.getAsJsonArray("flips")) {

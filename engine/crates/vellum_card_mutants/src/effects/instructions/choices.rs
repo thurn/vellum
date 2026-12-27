@@ -60,7 +60,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         // A removal of other counters, or flips of other permanents, is another card.
         | ChoiceEffect::RemoveAnyCountersAmong { .. }
         | ChoiceEffect::FlipUntilLoss
-        | ChoiceEffect::FlipCoinForEach { .. } => {}
+        | ChoiceEffect::FlipCoinForEach { .. }
+        | ChoiceEffect::FlipPair { .. } => {}
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             let build = |players, keep| {
                 Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })

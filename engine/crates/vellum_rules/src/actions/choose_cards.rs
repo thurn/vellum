@@ -94,7 +94,8 @@ pub(crate) fn cards_instruction<L: Layout>(
         };
         return any_number(run, player, (candidates, kinds), count, (limit, prompt));
     }
-    if count >= candidates.count() {
+    // Identical tokens may share a place, so it is the objects that are counted.
+    if u64::from(count) >= run.state().count_objects(candidates) {
         return Ok(Outcome::acted_on(run.state(), candidates));
     }
     let (game, resolution) = run.resolving();
