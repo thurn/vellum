@@ -559,6 +559,14 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "~ deals damage equal to the number of cards they've drawn this turn.",
             "~ deals damage equal to the number of cards they drew this turn.",
         ),
+        (
+            "At the beginning of the first upkeep, each opponent mills seven cards.",
+            "At the beginning of the next upkeep, each opponent mills seven cards.",
+        ),
+        (
+            "~ has infect as long as an opponent is poisoned.",
+            "~ has infect as long as the greatest the number of your poison counters among each opponent is at least 1.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

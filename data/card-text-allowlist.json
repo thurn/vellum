@@ -9324,16 +9324,6 @@
     ],
     "extra": []
   },
-  "Providence": {
-    "reason": "wording",
-    "note": "At the beginning of the next upkeep after opening-hand reveal is the first upkeep of the game.",
-    "missing": [
-      "first"
-    ],
-    "extra": [
-      "next"
-    ]
-  },
   "Bloodhall Priest": {
     "reason": "wording",
     "note": "Two separate enters and attacks triggers with the same intervening-if condition and 2 damage effect mean the same as one combined 'enters or attacks' trigger.",
@@ -11685,5 +11675,39 @@
     "extra": [
       "opponent"
     ]
+  },
+  "Chained Throatseeker": {
+    "reason": "wording",
+    "note": "A player is poisoned if they have one or more poison counters.",
+    "missing": [
+      "poisoned"
+    ],
+    "extra": [
+      "1",
+      "counter",
+      "least",
+      "poison"
+    ]
+  },
+  "Hex Parasite": {
+    "reason": "wording",
+    "note": "+X/+0 where X is the number of counters just removed is +1/+0 for each counter removed this way.",
+    "missing": [
+      "+1/+0",
+      "removed",
+      "x"
+    ],
+    "extra": [
+      "+x/+0",
+      "many"
+    ]
+  },
+  "Chancellor of the Tangle": {
+    "reason": "wording",
+    "note": "A player's first main phase of the game is the next first main phase of theirs after the opening hand.",
+    "missing": [
+      "game"
+    ],
+    "extra": []
   }
 }

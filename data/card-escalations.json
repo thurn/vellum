@@ -14,11 +14,6 @@
     "rule": "CR 609.4b",
     "text": "You may spend mana as though it were mana of any color."
   },
-  "Deceiver Exarch": {
-    "mechanic": "modal triggered ability (modes chosen as the trigger goes on the stack)",
-    "rule": "CR 700.2b",
-    "text": "When this creature enters, choose one —\n• Untap target permanent you control.\n• Tap target permanent an opponent controls."
-  },
   "Unbound Flourishing": {
     "mechanic": "a trigger on activating a mana ability, and copying that ability onto the stack",
     "rule": "CR 605.3b",
