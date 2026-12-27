@@ -454,6 +454,7 @@ pub(in crate::derive) fn matches(
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn

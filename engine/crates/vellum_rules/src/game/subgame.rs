@@ -91,7 +91,7 @@ pub(crate) fn instruction<L: Layout>(
     let result = resolution.play_subgame(game)?;
     let players = game.state.players();
     Ok(InstructionOutcome {
-        subgame_nonwinners: players.filter(|player| result != Outcome::Win(player)),
+        players: players.filter(|player| result != Outcome::Win(player)),
         did: true,
         ..InstructionOutcome::NOTHING
     })

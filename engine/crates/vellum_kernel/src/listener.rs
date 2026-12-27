@@ -553,6 +553,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
         | Players::DealtCombatDamageByThisThisTurn

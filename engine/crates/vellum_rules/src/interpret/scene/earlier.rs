@@ -36,4 +36,12 @@ impl<L: Layout> Scene<'_, L> {
             .map(|player| self.s.damage_dealt_to(source, player).to_i64())
             .sum()
     }
+
+    /// How much damage the ability's source has dealt this turn to every player and permanent: the
+    /// source as it was, even once it has left (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn dealt_by_this_in_all(&self) -> i64 {
+        (self.subject.of.source).map_or(0, |source| self.s.damage_dealt_by(source).to_i64())
+    }
 }

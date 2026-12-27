@@ -577,6 +577,10 @@ impl Ctx {
             Amount::DamageTakenThisTurn(Objects::This) => {
                 "the amount of damage dealt to it this turn".to_owned()
             }
+            Amount::DamageBySourceThisTurn(_) => format!(
+                "the amount of damage {} has dealt this turn",
+                self.this_word()
+            ),
             Amount::AttacksThisTurn(objects) => {
                 format!(
                     "the number of times {} attacked this turn",

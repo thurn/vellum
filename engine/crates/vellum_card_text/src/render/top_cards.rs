@@ -228,6 +228,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)

@@ -69,6 +69,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
         Players::SubgameNonwinners
         | Players::Unable
         | Players::SacrificedThisWay
+        | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_) => SIMPLE
             .into_iter()
@@ -284,6 +285,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay
+        | Players::DamagedThisWay
         | Players::Unpaid
         | Players::DidntDiscard(_)
         | Players::DealtCombatDamageByThisThisTurn

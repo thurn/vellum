@@ -479,6 +479,14 @@ pub enum Players {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisWay,
+    /// "Each player dealt damage this way": the players dealt positive damage by the preceding
+    /// instruction. A player whose damage was all prevented is none of them ([CR 615.6]): "If
+    /// damage that would be dealt is prevented, it never happens." A player dealt it in place of
+    /// another is one, and neither depends on what became of the player's life total. Chandra,
+    /// Roaring Flame.
+    ///
+    /// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
+    DamagedThisWay,
     /// The players to whom the ability's source dealt combat damage this turn, only as whose
     /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
     /// damage by this creature this turn" (Steel Hellkite). A source that has left the
@@ -705,6 +713,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
@@ -746,6 +755,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn

@@ -284,6 +284,11 @@ impl Ctx {
                 let to = self.player(players);
                 Some(format!("it has dealt {n} or more damage to {to} this turn"))
             }
+            // "If Chandra has dealt 3 or more damage this turn".
+            Amount::DamageBySourceThisTurn(_) if comparison == Comparison::AtLeast => {
+                let this = self.this_word();
+                Some(format!("{this} has dealt {n} or more damage this turn"))
+            }
             Amount::Fewest(players, inner) => {
                 super::fewest::fewest_has(players, *inner, comparison, n)
             }
@@ -388,6 +393,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)

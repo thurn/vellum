@@ -19,7 +19,10 @@ pub(crate) struct Outcome<L: Layout> {
     pub(crate) number: L::Count,
     pub(crate) did: bool,
     pub(crate) hidden: bool,
-    pub(crate) subgame_nonwinners: PlayerSet,
+    /// The players the instruction singled out: those who didn't win the subgame it played
+    /// ([`vellum_card::Players::SubgameNonwinners`]), or those it dealt damage
+    /// ([`vellum_card::Players::DamagedThisWay`]).
+    pub(crate) players: PlayerSet,
     /// The card an [`vellum_card::Effect::RevealUntil`] stopped at, which
     /// [`Objects::LastOfThose`] names. Every other instruction leaves it `None`.
     pub(crate) last: Option<L::Slot>,
@@ -32,7 +35,7 @@ impl<L: Layout> Outcome<L> {
         number: L::Count::ZERO,
         did: false,
         hidden: false,
-        subgame_nonwinners: PlayerSet::NOBODY,
+        players: PlayerSet::NOBODY,
         last: None,
     };
 
@@ -75,7 +78,7 @@ impl<L: Layout> Outcome<L> {
             number: self.number.checked_add(other.number).ok_or(Full::here())?,
             did: self.did || other.did,
             hidden: self.hidden || other.hidden,
-            subgame_nonwinners: self.subgame_nonwinners.union(other.subgame_nonwinners),
+            players: self.players.union(other.players),
             last: other.last.or(self.last),
         })
     }

@@ -41,7 +41,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::KeepTapped(player, _)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
-            Continuous::Mana(_) => Affects::Game,
+            Continuous::Mana(_) | Continuous::DamageBy(..) => Affects::Game,
         }
     }
 
@@ -77,6 +77,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::NextDraw(_, instead) => Payload::NextDraw(instead),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
             Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),
+            Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNextStep(_, step) => Payload::OneTime(OneTime::SkipStep(step)),

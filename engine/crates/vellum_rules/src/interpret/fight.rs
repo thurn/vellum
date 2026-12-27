@@ -6,6 +6,7 @@
 use vellum_card::{Objects, Recipients, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::damage;
 use crate::combat::damage::excess::Excess;
@@ -87,11 +88,13 @@ pub(crate) fn instruction<L: Layout>(
         excess.note(lethal, dealt, to)?;
         Ok((to, dealt))
     };
+    let mut to_players = PlayerSet::NOBODY;
     let dealt = if a == b {
         let dealt = deal(first, first, count::<L>(from_first.saturating_mul(2))?)?;
         if let Some(mut gathered) = gathered {
             gathered.deal_of_several(run.game(), &mut excess, None)?;
         }
+        damage::note_player::<L>(&mut to_players, dealt.1, dealt.0);
         deal_total(run, first, dealt)?;
         dealt.1.to_u64()
     } else {
@@ -100,6 +103,9 @@ pub(crate) fn instruction<L: Layout>(
         let other = deal(second, first, to_first)?;
         if let Some(mut gathered) = gathered {
             gathered.deal_of_several(run.game(), &mut excess, None)?;
+        }
+        for (to, dealt) in [one, other] {
+            damage::note_player::<L>(&mut to_players, dealt, to);
         }
         deal_total(run, first, one)?;
         deal_total(run, second, other)?;
@@ -112,7 +118,10 @@ pub(crate) fn instruction<L: Layout>(
     if run.game().table.listens_anywhere().hears(EventKind::Fights) {
         offer_fight(run, fought)?;
     }
-    Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
+    Ok(Outcome {
+        players: to_players,
+        ..Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)?
+    })
 }
 
 /// Offers the fight to the abilities that trigger as a creature fights: once for each creature in
@@ -250,6 +259,7 @@ fn deal_each_to_itself<L: Layout>(
         hits.push((ObjectRef::from(source), count::<L>(power)?))?;
     }
     let mut damaged = Bitboard::EMPTY;
+    let mut to_players = PlayerSet::NOBODY;
     let mut total = L::Count::default();
     let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
     let mut at_once = begin_at_once(run, hits.as_slice().len());
@@ -280,6 +290,7 @@ fn deal_each_to_itself<L: Layout>(
         of_source.add(to, dealt)?;
         totals.push(of_source);
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        damage::note_player::<L>(&mut to_players, dealt, to);
         if let Recipient::Permanent(permanent) = to
             && !dealt.is_zero()
         {
@@ -323,7 +334,10 @@ fn deal_each_to_itself<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    Ok(Outcome::of_count(damaged, total))
+    Ok(Outcome {
+        players: to_players,
+        ..Outcome::of_count(damaged, total)
+    })
 }
 
 /// The instruction names the sources (see [CR 120.2b]): "The spell or ability will
@@ -388,6 +402,7 @@ fn deal_from_each<L: Layout>(
     }
     let mut total = L::Count::default();
     let mut shielded = false;
+    let mut to_players = PlayerSet::NOBODY;
     let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
     let mut at_once = begin_at_once(run, hits.as_slice().len());
     let mut gathered = gathered(run);
@@ -401,6 +416,7 @@ fn deal_from_each<L: Layout>(
         // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
         if let Some(gathered) = &mut gathered {
             let (dealt, to) = gathered.add(game, source.into(), to, n, 1, true)?;
+            damage::note_player::<L>(&mut to_players, dealt, to);
             total = total.checked_add(dealt).ok_or_else(Full::here)?;
             let mut of_source = SourceTotal::new(source.into());
             of_source.add(to, dealt)?;
@@ -411,6 +427,7 @@ fn deal_from_each<L: Layout>(
         let together = prevented.as_mut();
         let (dealt, to, shield) =
             damage::dealt(game, source.into(), to, n, false, shielded, together)?;
+        damage::note_player::<L>(&mut to_players, dealt, to);
         // What shield counters another permanent, dealt the damage instead, has lost is kept
         // with what was prevented.
         shielded |= shield && to == Recipient::Permanent(target.into());
@@ -426,7 +443,10 @@ fn deal_from_each<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
+    Ok(Outcome {
+        players: to_players,
+        ..Outcome::of_count(Bitboard::single(target.slot()), total)
+    })
 }
 
 /// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
@@ -473,7 +493,7 @@ fn deal_from_to_any<L: Layout>(
     }
     let mut total = L::Count::default();
     let mut damaged = Bitboard::EMPTY;
-    let mut to_players = false;
+    let mut to_players = PlayerSet::NOBODY;
     // The damage of all the sources is dealt at the same time, so what abilities count of the
     // damage they prevent is one total.
     let mut prevented = None;
@@ -494,7 +514,7 @@ fn deal_from_to_any<L: Layout>(
                     at_once.add(game.state, game.table, source, to, dealt)?;
                 }
                 // A permanent may have been dealt it instead (see CR 614.9).
-                to_players |= !dealt.is_zero() && matches!(to, Recipient::Player(_));
+                damage::note_player::<L>(&mut to_players, dealt, to);
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
@@ -508,6 +528,7 @@ fn deal_from_to_any<L: Layout>(
                     at_once.before(game.state, game.table, source, to);
                 }
                 let (dealt, to) = gain.deal(game, source, to, n)?;
+                damage::note_player::<L>(&mut to_players, dealt, to);
                 if notes {
                     let game = run.game();
                     at_once.add(game.state, game.table, source, to, dealt)?;
@@ -530,15 +551,19 @@ fn deal_from_to_any<L: Layout>(
         prevented.put(run.game())?;
     }
     offer_at_once(run, at_once)?;
-    run.dealt_to_player(to_players);
+    run.dealt_to_player(!to_players.is_empty());
     let dealt = Outcome::of_count(damaged, total);
     // "If a player is dealt damage this way" asks about the players, when there are any.
     let did = if players.is_some() {
-        to_players
+        !to_players.is_empty()
     } else {
         dealt.did
     };
-    Ok(Outcome { did, ..dealt })
+    Ok(Outcome {
+        did,
+        players: to_players,
+        ..dealt
+    })
 }
 
 /// Begins the damage that `sources` sources deal at once ([`AtOnce`]).

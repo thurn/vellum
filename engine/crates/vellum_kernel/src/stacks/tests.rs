@@ -182,6 +182,8 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     let dealer = s.object_ref(slot);
     s.note_damage_to_player(dealer, Seat::P1, 2).unwrap();
     s.note_damage_to_player(dealer, Seat::P1, 3).unwrap();
+    s.note_damage_by(dealer, 4).unwrap();
+    s.note_damage_by(dealer, 5).unwrap();
     s.flags.derived_dirty = false;
 
     let mut sink = Sink::recording();
@@ -192,6 +194,7 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     for token in [slot, new_slot] {
         assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P1), 5);
         assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P0), 0);
+        assert_eq!(s.damage_dealt_by(s.object_ref(token)), 9);
     }
     assert_eq!(s.multiplicity(slot), 999_999);
     assert_eq!(s.multiplicity(new_slot), 1);

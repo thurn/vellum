@@ -140,6 +140,7 @@ impl<L: Layout> State<L> {
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
+                | Payload::DamageBy(..)
                 | Payload::CardAbility(..)
                 | Payload::Mana(_) => continue,
             };

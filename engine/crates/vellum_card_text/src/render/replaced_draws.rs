@@ -164,6 +164,7 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn

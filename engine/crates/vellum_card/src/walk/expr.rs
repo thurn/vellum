@@ -238,6 +238,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::DamagedThisWay
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
@@ -352,6 +353,7 @@ impl Amount {
                 otherwise.walk(visit);
             }
             Amount::Power(objects)
+            | Amount::DamageBySourceThisTurn(objects)
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)

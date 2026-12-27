@@ -282,6 +282,13 @@ impl<L: Layout> Relayout for Payload<L> {
                 },
                 number(amount),
             ),
+            Payload::DamageBy(source, amount) => Payload::DamageBy(
+                ObjectRef {
+                    slot: slot(source.slot),
+                    incarnation: source.incarnation,
+                },
+                number(amount),
+            ),
             Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::Prevent(Shield {
                 limit,
@@ -462,6 +469,7 @@ impl<L: Layout> State<L> {
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)
+                | Payload::DamageBy(..)
                 | Payload::CardAbility(..)
                 | Payload::Mana(_) => None,
             })

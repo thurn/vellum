@@ -8,7 +8,8 @@
 //!
 //! [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
 
-use vellum_card::{Comparison, Players, Span, Tally};
+use vellum_card::{Comparison, CounterKind, Players, Span, Tally};
+use vellum_kernel::Number as _;
 
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -61,6 +62,16 @@ impl<L: Layout> Scene<'_, L> {
         let any = (self.s.with_departed_actors(players, named).in_seat_order())
             .any(|player| self.s.tally_happened(self.t, tally, span, player));
         Some(any == happened)
+    }
+
+    /// The counters of this kind on the players named by the amount (see CR 122.1).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn player_counter_total(&self, players: Players, kind: CounterKind) -> i64 {
+        self.players(players)
+            .in_seat_order()
+            .map(|player| self.s.player_counters_of(player, kind).to_i64())
+            .sum()
     }
 }
 
