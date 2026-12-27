@@ -1,0 +1,89 @@
+//! Whether a keyword action helps or harms the target it acts on.
+
+use super::{ToneAcc, attached_face_tone, is_target_obj, is_target_recipient, next_time, tone_if};
+use crate::effect::{AnteEffect, KeywordEffect, Recipients};
+use crate::index::SpecIx;
+use crate::target::TargetTone;
+
+pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
+    match *kw {
+        // It can no longer block.
+        KeywordEffect::ExileFaceDown(objects)
+        | KeywordEffect::ExileFaceDownLinked(objects)
+        | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
+        | KeywordEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }
+        | KeywordEffect::CloakShuffled(objects)
+        | KeywordEffect::CloakShuffledTapped(objects)
+        | KeywordEffect::ManifestShuffled(objects)
+        | KeywordEffect::Detain(objects)
+        | KeywordEffect::Ante(&AnteEffect::Ante(objects))
+        | KeywordEffect::Suspect(objects) => {
+            tone_if(is_target_obj(objects, target), TargetTone::Harmful)
+        }
+        KeywordEffect::Connive { objects, .. }
+        | KeywordEffect::Endure { objects, .. }
+        | KeywordEffect::ReturnFaceDown(objects)
+        | KeywordEffect::Unsuspect(objects)
+        | KeywordEffect::RepeatDamageWatch(objects, _)
+        | KeywordEffect::RemoveFromCombat(objects)
+        | KeywordEffect::BecomeRenowned(objects) => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        KeywordEffect::DestroyThenDamageByPower { objects, player } => tone_if(
+            is_target_obj(objects, target)
+                || is_target_recipient(Recipients::Players(player), target),
+            TargetTone::Harmful,
+        ),
+        KeywordEffect::NextTime(next) => next_time::tone(next, target),
+        KeywordEffect::ExtraTurn(extra) => next_time::extra_turn(extra.player, target),
+        KeywordEffect::CreateAttached { token, to, .. } => {
+            if is_target_obj(to, target) {
+                match attached_face_tone(token.front()) {
+                    Some(tone) => ToneAcc::One(tone),
+                    None => ToneAcc::None,
+                }
+            } else {
+                ToneAcc::None
+            }
+        }
+        // Whether a new owner helps or harms depends on who owned the card before.
+        KeywordEffect::Ante(
+            &(AnteEffect::ReturnFromAnte { .. }
+            | AnteEffect::BecomeOwner { .. }
+            | AnteEffect::ExchangeWithLibraryTop(_)
+            | AnteEffect::ExchangeOwnership { .. }),
+        )
+        | KeywordEffect::Bolster { .. }
+        | KeywordEffect::Learn(_)
+        | KeywordEffect::Clash { .. }
+        | KeywordEffect::Fabricate { .. }
+        | KeywordEffect::Exploit
+        | KeywordEffect::Populate { .. }
+        | KeywordEffect::Incubate { .. }
+        | KeywordEffect::Investigate { .. }
+        | KeywordEffect::InvestigateTimes { .. }
+        | KeywordEffect::Echo
+        | KeywordEffect::Pair { .. }
+        | KeywordEffect::Blight { .. }
+        | KeywordEffect::Harness
+        | KeywordEffect::Cipher
+        | KeywordEffect::GainSuspend(_)
+        | KeywordEffect::GainInExile(_)
+        | KeywordEffect::LinkExiled { .. }
+        | KeywordEffect::NextSpellCantBeCountered(_)
+        | KeywordEffect::NextSpellHas(..)
+        | KeywordEffect::NextSpellCostsLess(..)
+        | KeywordEffect::NextSpellMayFlash(_)
+        | KeywordEffect::NextResolveToHand { .. }
+        | KeywordEffect::BecomeSaddled(_)
+        | KeywordEffect::Behold { .. }
+        | KeywordEffect::WishOntoLibrary { .. }
+        | KeywordEffect::ChooseRandomNumber { .. }
+        | KeywordEffect::CollectEvidenceX(_)
+        | KeywordEffect::ExileAndCollectEvidence { .. } => ToneAcc::None,
+    }
+}

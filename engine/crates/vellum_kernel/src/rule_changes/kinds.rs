@@ -41,6 +41,7 @@ impl RuleKind {
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
+                | RuleKind::CombatCostOn
                 | RuleKind::ChooseBlocks
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
@@ -100,7 +101,10 @@ impl RuleKind {
     /// only the permanents whose condition holds.
     #[inline]
     pub(super) const fn costs_in_combat(self) -> bool {
-        matches!(self, RuleKind::AttackCost | RuleKind::BlockCost)
+        matches!(
+            self,
+            RuleKind::AttackCost | RuleKind::BlockCost | RuleKind::CombatCostOn
+        )
     }
 
     /// Whether a change of this kind is a combat requirement or restriction, or a cost to
@@ -132,6 +136,7 @@ impl RuleKind {
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost
+                | RuleKind::CombatCostOn
                 | RuleKind::ChooseBlocks
                 | RuleKind::AttacksOthers
                 | RuleKind::AttacksHostsController
@@ -145,7 +150,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 15] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 16] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -161,6 +166,7 @@ impl RuleKind {
         RuleKind::BlocksAnyIfAble,
         RuleKind::AssignsCombatDamage,
         RuleKind::AttackCostPart,
+        RuleKind::CombatCostOn,
     ];
 
     /// Whether a resolving effect may start a change of this kind about a permanent

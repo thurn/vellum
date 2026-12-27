@@ -537,6 +537,71 @@ pub(crate) fn block_cost<L: Layout>(
     })
 }
 
+/// Whether some card of the game makes attacking or blocking cost mana on specific creatures
+/// ([`RuleKind::CombatCostOn`]).
+#[inline]
+pub(crate) fn combat_cost_on_possible(t: &GameTable) -> bool {
+    !t.rules_of(RuleKind::CombatCostOn).is_empty()
+}
+
+/// What attacking or blocking with the creature in `slot` costs its controller from per-creature
+/// combat cost rules ([`RuleKind::CombatCostOn`]), as "Enchanted creature can't attack or block unless its controller pays {3}." says: the sum over every permanent attached
+/// to `slot` that makes such a rule (see [CR 508.1h], see [CR 509.1d]). Zero, after one test,
+/// in a game with no such card.
+///
+/// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+/// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+#[inline]
+pub(crate) fn combat_cost_on<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<ManaCost, Full> {
+    let kind = t.rules_of(RuleKind::CombatCostOn);
+    if kind.is_empty() {
+        return Ok(ManaCost::NONE);
+    }
+    combat_cost_on_creature(s, t, slot, kind)
+}
+
+#[cold]
+#[inline(never)]
+fn combat_cost_on_creature<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: Rules,
+) -> Result<ManaCost, Full> {
+    let mut total = ManaCost::NONE;
+    for id in kind.iter() {
+        let Governed::CombatCostOn(_, cost) = t.rule(id).what else {
+            unreachable!("a rule change of the kind that makes a creature's combat cost mana");
+        };
+        for maker in attached_makers(s, t, slot, id) {
+            total = add_checked(total, times::<u8>(cost, s.multiplicity(maker))?)?;
+        }
+    }
+    Ok(total)
+}
+
+/// Whether some creature `player` controls costs mana to attack or block with
+/// ([`combat_cost_on`]). A cost too large to count is one.
+#[inline]
+pub(crate) fn any_combat_cost_on<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    combat_cost_on_possible(t) && any_combat_cost_on_player(s, t, player)
+}
+
+#[cold]
+#[inline(never)]
+fn any_combat_cost_on_player<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    s.battlefield().iter().any(|&maker| {
+        s.object(maker).attached_to().is_some_and(|host| {
+            s.controller(host) == player
+                && combat_cost_on(s, t, host).map_or(true, |cost| !cost.is_zero())
+        })
+    })
+}
+
 /// [`attack_cost`] while a cost to attack `defending` is in force: the permanents that make
 /// one of `in_force` for them, each counted once for each such rule it makes. A rule change
 /// is numbered once for the game, so the permanents are counted, not the rules. With

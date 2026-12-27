@@ -24,6 +24,7 @@ use crate::table::GameTable;
 
 mod additional;
 mod filtered;
+mod paid;
 mod search;
 mod single;
 use search::best_block;
@@ -153,7 +154,12 @@ fn grouped<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
 }
 
 /// The attackers and already declared blockers, which are the same for every proposed pick.
+#[derive(Clone)]
 pub(super) struct BlockBoard<L: Layout> {
+    player: crate::ids::Seat,
+    /// The undeclared creatures that cost mana of their own to block with, which no completion
+    /// adds ([`paid`]).
+    unpaid: Bitboard<L::Slot>,
     pub(super) attackers: Bitboard<L::Slot>,
     tracked: Vec<(L::Slot, TrackedAttacker)>,
     /// Each requirement of a creature to block one attacker, as (blocker, attacker): the
@@ -194,6 +200,8 @@ impl<L: Layout> BlockBoard<L> {
             must_block.union(must_be_blocked).union(filtered)
         };
         let mut board = Self {
+            player,
+            unpaid: paid::costing(s, t, player),
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
             pairs: Vec::new(),
@@ -322,7 +330,7 @@ impl<L: Layout> BlockBoard<L> {
     /// The done option and candidate blockers from which a maximal declaration is reachable.
     #[cold]
     #[inline(never)]
-    pub(super) fn options(
+    fn options_within(
         &self,
         s: &State<L>,
         t: &GameTable,
@@ -353,7 +361,7 @@ impl<L: Layout> BlockBoard<L> {
     /// The prospective targets for a chosen blocker that reach its best legal completion.
     #[cold]
     #[inline(never)]
-    pub(super) fn targets(
+    fn targets_within(
         &self,
         s: &State<L>,
         t: &GameTable,

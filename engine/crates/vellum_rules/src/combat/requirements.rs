@@ -169,13 +169,19 @@ pub(super) fn attack_options<L: Layout>(
         let done = chosen.count <= limit
             && !(chosen.count == 1 && chosen.sole_alone)
             && chosen.obeyed >= goal;
+        let allows =
+            |pick: AttackPick<L::Slot>| match hosts.best(&board, s, t, Some(pick), costs)? {
+                Some(n) => Ok(n >= goal),
+                // The completions counted add only creatures that can attack for free. One that owes a
+                // cost is company too for a creature that can't attack alone.
+                None if pick.alone && chosen.count == 0 && limit > 1 && goal == 0 => {
+                    Ok(!always_pay.is_empty() && attackable::payable(s, t, pick.slot)?)
+                }
+                None => Ok::<_, Full>(false),
+            };
         let mut kept = Bitboard::EMPTY;
         for &pick in &board.eligible {
-            if attackers.contains(pick.slot)
-                && hosts
-                    .best(&board, s, t, Some(pick), costs)?
-                    .is_some_and(|n| n >= goal)
-            {
+            if attackers.contains(pick.slot) && allows(pick)? {
                 kept.insert(pick.slot);
             }
         }
@@ -183,9 +189,7 @@ pub(super) fn attack_options<L: Layout>(
             if always_pay.contains(slot)
                 && attackers.contains(slot)
                 && attackable::payable(s, t, slot)?
-                && hosts
-                    .best(&board, s, t, Some(rules(slot)?), costs)?
-                    .is_some_and(|n| n >= goal)
+                && allows(rules(slot)?)?
             {
                 kept.insert(slot);
             }
@@ -335,7 +339,9 @@ pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, playe
         .copied()
         .filter(|&slot| is_blockable(s.object(slot).attack_target()))
         .collect();
-    blockers_against(s, t, player, attackers).next().is_some() && block_cost::most(s, t, player) > 0
+    block_cost::most(s, t, player) > 0
+        && blockers_against(s, t, player, attackers)
+            .any(|slot| block_cost::pays_for_its_own(s, t, player, slot))
 }
 
 fn is_blockable<L: Layout>(target: Option<AttackTarget<L>>) -> bool {

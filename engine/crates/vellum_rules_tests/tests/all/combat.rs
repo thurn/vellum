@@ -917,6 +917,7 @@ mod attacked_damage;
 mod block_cost;
 mod block_partners;
 mod combat_roles;
+mod creature_cost;
 mod creature_planeswalkers;
 mod damage_assignment;
 mod goad;

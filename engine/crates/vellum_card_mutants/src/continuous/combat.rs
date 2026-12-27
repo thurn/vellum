@@ -504,6 +504,14 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 )
             })
             .collect(),
+        G::CombatCostOn(objects, cost) => costs::unsigned(cost.generic)
+            .map(|generic| {
+                (
+                    format!("combat cost {generic}"),
+                    G::CombatCostOn(objects, ManaCost { generic, ..cost }),
+                )
+            })
+            .collect(),
         _ => unreachable!("a combat rule"),
     }
 }

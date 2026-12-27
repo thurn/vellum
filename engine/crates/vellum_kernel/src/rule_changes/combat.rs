@@ -232,6 +232,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::BlockCost)
         }
+        // Per-creature combat cost on an enchanted or equipped creature, read at declaration.
+        Governed::CombatCostOn(Objects::AttachedTo, cost)
+            if cost.x == 0 && cost.hybrid.is_empty() =>
+        {
+            for_controller(rule, RuleKind::CombatCostOn)
+        }
         // Of a blocker and an attacker an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
         Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
@@ -253,6 +259,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CombatLimit { .. }
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
+        | Governed::CombatCostOn(_, _)
         | Governed::ChooseBlocks(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }

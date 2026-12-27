@@ -58,6 +58,7 @@ impl<S: SlotId> SingleAttacker<S> {
                     && (!defending.contains(derived.controller)
                         || !derived.types.contains(Types::CREATURE)))
                 || o.blocks(slot)
+                || board.unpaid.contains(blocker)
                 || rule_change::cant_block(s, t, blocker)
             {
                 continue;

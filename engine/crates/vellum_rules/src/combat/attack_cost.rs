@@ -39,7 +39,8 @@ use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
 use crate::casting::color_for_life::{self, special};
 use crate::continuous::combat_rules::{
-    attack_cost, attack_cost_of, planeswalker_attack_cost, planeswalkers_may_cost, times,
+    any_combat_cost_on, attack_cost, attack_cost_of, combat_cost_on, combat_cost_on_possible,
+    planeswalker_attack_cost, planeswalkers_may_cost, times,
 };
 use crate::continuous::rule_change::as_paid;
 use crate::decision::{Decision, OPTIONS, Opt};
@@ -88,7 +89,9 @@ impl<L: Layout> AttackCosts<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn of(s: &State<L>, t: &GameTable) -> Result<Option<AttackCosts<L>>, Full> {
-        if t.rules_of(RuleKind::AttackCost).is_empty() {
+        if t.rules_of(RuleKind::AttackCost).is_empty()
+            && !any_combat_cost_on(s, t, s.turn().active())
+        {
             return Ok(None);
         }
         if several_costs(s, t) {
@@ -129,10 +132,15 @@ impl<L: Layout> AttackCosts<L> {
             }
             walker |= protects_battle(s, player);
         }
-        if dearest.is_zero() {
+        let has_on = any_combat_cost_on(s, t, s.turn().active());
+        if dearest.is_zero() && !has_on {
             return Ok(None);
         }
-        let per = easiest(costs.as_slice()).unwrap_or(dearest);
+        let per = if dearest.is_zero() {
+            ManaCost::NONE
+        } else {
+            easiest(costs.as_slice()).unwrap_or(dearest)
+        };
         let attackers = attacking(s);
         Ok(Some(AttackCosts {
             per,
@@ -180,7 +188,7 @@ impl<L: Layout> AttackCosts<L> {
         n: u64,
         attackers: Bitboard<L::Slot>,
     ) -> Result<bool, Full> {
-        if n == 0 {
+        if n == 0 && self.declared.is_none_or(|(_, owed)| owed.is_zero()) {
             return Ok(true);
         }
         let total = match self.declared {
@@ -194,6 +202,9 @@ impl<L: Layout> AttackCosts<L> {
             Err(_) if L::Multiplicity::SUPPORTED => return Ok(false),
             Err(full) => return Err(full),
         };
+        if total.is_zero() {
+            return Ok(true);
+        }
         pays_total(s, t, &self.funds, total, tapping(s, attackers))
     }
 
@@ -269,7 +280,10 @@ fn defending<L: Layout>(s: &State<L>) -> Option<Seat> {
 /// game with a cost that names planeswalkers too, which some other cost may not, or with a
 /// planeswalker that few creatures can attack, so that only those attack for free.
 fn several_costs<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    s.defending_players().count() > 1 || planeswalkers_may_cost(t) || limits_possible(t)
+    s.defending_players().count() > 1
+        || planeswalkers_may_cost(t)
+        || limits_possible(t)
+        || combat_cost_on_possible(t)
 }
 
 /// Whether `player` controls a planeswalker that can be attacked, which creatures may attack
@@ -306,14 +320,22 @@ pub(super) fn attacking_at_a_cost<L: Layout>(
     attackers: Bitboard<L::Slot>,
 ) -> u64 {
     let walkers = planeswalkers_may_cost(t);
-    let paying = attackers.filter(|slot| match s.object(slot).attack_target() {
-        // A player who left as attackers were declared costs nothing to attack.
-        Some(AttackTarget::Player(player)) => s.players().contains(player),
-        Some(AttackTarget::Planeswalker(_)) => walkers,
-        Some(
-            AttackTarget::Battle(_) | AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_),
-        )
-        | None => false,
+    let has_on = combat_cost_on_possible(t);
+    let paying = attackers.filter(|slot| {
+        if has_on && combat_cost_on(s, t, slot).map_or(true, |cost| !cost.is_zero()) {
+            return true;
+        }
+        match s.object(slot).attack_target() {
+            // A player who left as attackers were declared costs nothing to attack.
+            Some(AttackTarget::Player(player)) => s.players().contains(player),
+            Some(AttackTarget::Planeswalker(_)) => walkers,
+            Some(
+                AttackTarget::Battle(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_),
+            )
+            | None => false,
+        }
     });
     s.count_objects(paying)
 }
@@ -372,7 +394,7 @@ fn keep_payable_of_several<L: Layout>(
     t: &GameTable,
     targets: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    if t.rules_of(RuleKind::AttackCost).is_empty() {
+    if t.rules_of(RuleKind::AttackCost).is_empty() && !combat_cost_on_possible(t) {
         return Ok(());
     }
     let Pending::DeclareAttackers {
@@ -445,7 +467,10 @@ fn pays_for_company<L: Layout>(
             {
                 continue;
             }
-            let more = times(attack_cost_of(s, t, place)?, 1)?;
+            let more = plus(
+                times(attack_cost_of(s, t, place)?, 1)?,
+                times(combat_cost_on(s, t, other)?, 1)?,
+            )?;
             let total = plus(owed, more)?;
             if pays_total(s, t, funds, total, tapping(s, both))? {
                 return Ok(true);
@@ -483,10 +508,10 @@ fn pays_attacking<L: Layout>(
     chosen: L::Slot,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    if attack_cost_of(s, t, target)?.is_zero() {
+    let owed = total_with(s, t, attackers, Some((chosen, target)))?;
+    if owed.is_zero() {
         return Ok(true);
     }
-    let owed = total_with(s, t, attackers, Some((chosen, target)))?;
     pays_total(s, t, funds, owed, tapping(s, attackers))
 }
 
@@ -553,11 +578,26 @@ fn total_with<L: Layout>(
             }
         }
     }
+    if combat_cost_on_possible(t) {
+        for &slot in s.battlefield() {
+            if !attackers.contains(slot) {
+                continue;
+            }
+            let on = combat_cost_on(s, t, slot)?;
+            if !on.is_zero() {
+                let count = match moved {
+                    Some((chosen, _)) if chosen == slot && !s.object(slot).is_attacking() => 1,
+                    _ => s.multiplicity(slot),
+                };
+                sum = plus(sum, times(on, count)?)?;
+            }
+        }
+    }
     Ok(sum)
 }
 
 /// Two totals of costs to attack together. [`Full`] if a fixed layout can't count the sum.
-fn plus<N: vellum_kernel::UnsignedNumber>(
+pub(super) fn plus<N: vellum_kernel::UnsignedNumber>(
     a: ManaCost<N>,
     b: ManaCost<N>,
 ) -> Result<ManaCost<N>, Full> {

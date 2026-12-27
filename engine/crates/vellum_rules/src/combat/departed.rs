@@ -241,6 +241,7 @@ pub(crate) fn settle_block_agreement<L: Layout>(
         return blocks_declared(s, t, sink);
     };
     if s.count_objects(block_cost::blockers(s, player)) > u64::from(block_cost::most(s, t, player))
+        || !block_cost::pays_declared(s, t, player)
     {
         withdraw_blocks(s, player);
         return settle_blocks(s, t, sink, None, done, u8::MAX);

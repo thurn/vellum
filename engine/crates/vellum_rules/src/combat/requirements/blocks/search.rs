@@ -216,6 +216,7 @@ pub(super) fn best_block<L: Layout>(
         if !defending.contains(derived.controller)
             || !derived.types.contains(Types::CREATURE)
             || o.is_tapped()
+            || board.unpaid.contains(slot)
             || rule_change::cant_block(s, t, slot)
         {
             continue;
