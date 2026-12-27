@@ -277,6 +277,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sultai Emissary",
+    "scenario": "generated 7: target the source with removal on the battlefield",
+    "gap": "The scenario casts Sink into Stupor at the face-down manifested Island by the card's name. XMage gives a face-down creature no name, so the exporter's target finds nothing."
+  },
+  {
+    "oracle": "xmage",
     "card": "Teferi, Hero of Dominaria",
     "scenario": "generated 2: activate ability 0 on the battlefield",
     "gap": "a choice Vellum leaves out because no answer changes anything, which the oracle asks anyway: untapping up to two lands when none is tapped"
@@ -9282,12 +9288,6 @@
     "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
   },
   {
-    "oracle": "forge",
-    "card": "Spell Queller",
-    "scenario": "an exiled copy of a spell is not there to cast",
-    "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
-  },
-  {
     "oracle": "xmage",
     "card": "Bow of Nylea",
     "scenario": "generated 11: activate ability 1 on the battlefield with a creature of one's own",
@@ -9401,5 +9401,11 @@
     "card": "Veteran Warleader",
     "scenario": "generated 3: activate ability 1 on the battlefield with filter partners",
     "gap": "Forge's harness stops with 'Resolve with an empty stack at step 3' when the script activates the ability that gains a choice of keyword: the exported steps do not fit how Forge resolves it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spell Queller",
+    "scenario": "an exiled copy of a spell is not there to cast",
+    "gap": "The script picks a spell target by name, and a spell and its copy share one. It aims the counterspell at the copy, so the original card is exiled instead."
   }
 ]
