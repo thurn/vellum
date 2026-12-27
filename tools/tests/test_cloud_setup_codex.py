@@ -600,7 +600,12 @@ def test_worker_counts_find_the_prepared_rust_target(fixture: Fixture) -> None:
     setup = fixture.run()
     assert setup.returncode == 0, setup.stderr + setup.stdout
     channel = "1.98.1"
-    target = bench.count_target()
+    # The provisioning script runs in a Linux container. macOS names the same processor
+    # `arm64` where Linux says `aarch64`, so the test names the container's processor itself.
+    target = bench.count_target("aarch64")
+    uname = fixture.shims / "uname"
+    uname.unlink()
+    executable(uname, '#!/bin/sh\n[ "$*" = -m ] && echo aarch64\n')
     libdir = fixture.state / "rustup" / target / "target lib [fixture]"
     libdir.mkdir(parents=True)
     (libdir / "libstd-fixture.rlib").touch()
