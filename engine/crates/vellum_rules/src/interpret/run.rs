@@ -690,7 +690,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         let game = &mut *self.game;
         layers::refresh(game.state, game.table, game.sink)?;
         // The ability is off the stack, so nothing else keeps its source's row (see CR 608.2h).
-        if game.table.can(Capability::ReadsSourceStats)
+        if (game.table).can_either(Capability::ReadsSourceStats, Capability::ReadsChosen)
             && let Some(source) = self.resolving.entry.source()
             && leaving.contains(source.slot)
             && let Some(permanent) = game.state.permanent(source)

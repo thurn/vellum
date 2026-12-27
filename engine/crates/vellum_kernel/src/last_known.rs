@@ -24,6 +24,7 @@
 
 mod announced;
 mod cast;
+mod choice;
 mod departing;
 mod flags;
 mod gift;
@@ -93,6 +94,9 @@ pub struct LastKnown<L: Layout = Small> {
     /// waiting triggers of that ability choose among the others and add theirs
     /// ([`State::modes_chosen_before`]).
     pub modes_chosen: u8,
+    /// The value it had chosen as it entered ([`State::chosen`]), read with
+    /// [`State::chosen_by`].
+    pub(crate) chosen: choice::KnownChoice,
 
     pub copiable: Copiable<L>,
 }
@@ -193,6 +197,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if self.modes_chosen != 0 {
             self.modes_chosen.hash(h);
         }
+        // Hashed only when it chose one, so any other row hashes as it did before.
+        if !self.chosen.is_none() {
+            self.chosen.hash(h);
+        }
         self.copiable.hash(h);
         self.attached_to().hash(h);
         if let Some(player) = self.enchanted_player() {
@@ -269,6 +277,7 @@ impl<L: Layout> LastKnown<L> {
             && self.combat_damaged == other.combat_damaged
             && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
+            && self.chosen == other.chosen
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
             && self.enchanted_player() == other.enchanted_player()
@@ -453,6 +462,7 @@ impl<L: Layout> State<L> {
             combat_damaged: self.combat_damaged(slot),
             combat_history: crate::player_set::CombatHistory::new(self.players_attacked(slot)),
             modes_chosen: 0,
+            chosen: choice::KnownChoice::of(self.chosen(slot)),
 
             copiable: self.copiable(slot),
         };

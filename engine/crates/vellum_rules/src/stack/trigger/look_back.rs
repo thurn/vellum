@@ -67,6 +67,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 Capability::RemembersModes,
                 Capability::ReadsTappedSource,
                 Capability::ExploresAfterLeaving,
+                Capability::ReadsChosen,
             ])
         },
     ) {

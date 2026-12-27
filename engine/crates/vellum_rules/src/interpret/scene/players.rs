@@ -236,14 +236,12 @@ impl<L: Layout> Scene<'_, L> {
                 .map_or(PlayerSet::NOBODY, PlayerSet::only),
             // "The chosen player": the one this resolution chose, else the one the source
             // chose as it entered (see CR 614.12a: "that choice is made before the permanent
-            // enters the battlefield"). A chosen player who has left the game is nobody.
+            // enters the battlefield"), even one that has left since (see CR 608.2h). A chosen player who has left the game is nobody.
             Players::Chosen => match self.registers.chosen.and_then(ChosenValue::player) {
                 Some(seat) if self.s.players().contains(seat) => PlayerSet::only(seat),
                 Some(_) => PlayerSet::NOBODY,
-                None => self
-                    .source()
-                    .filter(|&source| self.s.is_current(source))
-                    .and_then(|source| self.s.chosen_player(source.slot))
+                None => (self.subject.of.source)
+                    .and_then(|source| self.s.player_chosen_by(source))
                     .map_or(PlayerSet::NOBODY, PlayerSet::only),
             },
             // See CR 702.105a: "the player with the most life or tied for most life".

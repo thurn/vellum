@@ -119,8 +119,11 @@ with_first_capabilities! {
     /// A face's filter, modification or mana ability reads a value chosen as the permanent
     /// entered or as the spell resolved as its X (a chosen player, color, card type, basic
     /// land type or name), so the engine computes the chosen value where the face is read. Set
-    /// by "the chosen player" ([`vellum_card::Players::Chosen`]) and by a filter of a chosen
-    /// value other than a name ([`vellum_card::Filter::Chosen`]).
+    /// by "the chosen player" ([`vellum_card::Players::Chosen`]), by "the chosen number"
+    /// ([`vellum_card::Amount::ChosenNumber`]) and by a filter of a chosen value
+    /// ([`vellum_card::Filter::Chosen`]). A permanent that chose a value and that an ability
+    /// waiting or on the stack has as its source keeps its last-known information as it leaves
+    /// the battlefield.
     ReadsChosen = 124,
     /// A face says "Cast this spell only …" or is a legendary spell's (see CR 205.4e), so the
     /// priority decision reads the face's cast condition before it offers the cast.

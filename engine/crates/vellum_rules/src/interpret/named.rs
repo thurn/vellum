@@ -366,7 +366,7 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The value of X for `filter`, which reads a chosen value (see [CR 607.2d]): the value of
     /// its kind this resolution chose ([`vellum_card::Effect::ChooseValue`]), else the one the
-    /// resolution's source chose as it entered, if that source is still the same object.
+    /// resolution's source chose as it entered, even one that has left ([`State::chosen_by`]).
     /// Zero, which nothing passes, without one.
     ///
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
@@ -380,10 +380,8 @@ impl<L: Layout> Scene<'_, L> {
                 Some(seat) if !self.s.players().contains(seat) => 0,
                 _ => value.x(),
             },
-            None => self
-                .source()
-                .filter(|&source| self.s.is_current(source))
-                .map_or(0, |source| self.s.chosen_x(self.t, source.slot, &filter)),
+            None => (self.subject.of.source)
+                .map_or(0, |source| self.s.chosen_x_by(self.t, source, &filter)),
         }
     }
 

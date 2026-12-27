@@ -47,6 +47,14 @@ was not found and fixed in the same session. Newest first.
 - Marneus Calgar drew a card for every kind of token in one instruction. Card
   definitions now create the kinds together, and a rules-library scenario checks
   that Mascot Exhibition triggers only one draw.
+- An ability that reads what its source chose as it entered read nothing once the
+  source had left: Belbe's Portal destroyed in response to its ability put no
+  creature onto the battlefield. The chosen value was forgotten as the permanent
+  left, and its last known information did not include it. That information now
+  keeps the value, `State::chosen_by` reads it, and the source is remembered
+  whenever an ability of it waits or resolves. Guard: `departed_choice.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/`. No lint finds a read of a
+  memo that ignores a departed source.
 
 - Marneus Calgar drew a card for every kind of token in one instruction. Card
   definitions now create the kinds together, and a rules-library scenario checks

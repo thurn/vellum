@@ -151,6 +151,7 @@ mod defender_waiver;
 mod defined_toughness;
 mod delayed;
 mod delved_keywords;
+mod departed_choice;
 mod departed_toughness;
 mod designations;
 mod destruction_replaced;
