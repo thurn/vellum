@@ -18,12 +18,11 @@ static DIG_AND_FIGHT: KeywordEffect = KeywordEffect::DigBothAndFight {
 };
 
 pub static CARD: CardDef = Printed::GuildFeud
-    .abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::Upkeep,
-        Players::You,
-    ))
-    .target(&TargetSpec::opponent())
-    .effect(&Effect::Keyword(&DIG_AND_FIGHT))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .target(&TargetSpec::opponent())
+            .effect(&Effect::Keyword(&DIG_AND_FIGHT)),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

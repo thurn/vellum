@@ -192,9 +192,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         // The two piles are all the cards; the other pile may go to the graveyard, or to the
         // bottom of the library in any order for revealed/separated piles.
         (
-            Taken::RevealedPiles { .. }
-            | Taken::SeparatedBy { .. }
-            | Taken::OpponentSeparatesPiles,
+            Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. } | Taken::OpponentSeparatesPiles,
             rest,
         ) if *top > 0
             || !matches!(

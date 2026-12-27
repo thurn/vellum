@@ -240,7 +240,9 @@ impl Ctx {
             } => {
                 let who = self.player(opponent);
                 let count = super::words::number(look);
-                let card = self.noun(filter, Kind::Card(None)).singular(Kind::Card(None));
+                let card = self
+                    .noun(filter, Kind::Card(None))
+                    .singular(Kind::Card(None));
                 vec![
                     format!(
                         "{who} reveals the top {count} cards of their library, may put a {card} from among them onto the battlefield, then puts the rest into their graveyard"
