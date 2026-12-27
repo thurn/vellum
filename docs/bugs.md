@@ -21,10 +21,10 @@ was not found and fixed in the same session. Newest first.
   after it attacks with vigilance. Kiora Bests the Sea God, Wicked Slumber and
   Aerith Rescue Mission also passed over permanents that were tapped already.
   "It" and "them" after an instruction to tap or untap named only the permanents
-  that turned, not every permanent the instruction named (CR 608.2c). The outcome
-  of both instructions now keeps the two apart (`turned` in
-  `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of those
-  two cards and Mob Rule in
+  that turned, not every permanent the instruction named (CR 608.2c). The
+  outcome of both instructions now keeps the two apart (`turned` in
+  `engine/crates/vellum_rules/src/actions/tap.rs`). Guard: the scenarios of
+  those two cards and Mob Rule in
   `engine/crates/vellum_cards/src/library/taken_and_handed_over.rs`.
 
 - A creature kept tapped by name for one player's next untap step (Sleep) kept
@@ -55,6 +55,7 @@ was not found and fixed in the same session. Newest first.
   asked whether the source's name was banned. It now asks for each ability.
   Guard: the scenario "Revoker stops an ability that an effect gave a card in a
   graveyard".
+
 - "It deals damage equal to its power" read 0 for a creature that a reflexive
   ability carried and that had left the battlefield, so bolting the creature in
   response prevented all of its damage. Amounts had a last-known-information
@@ -9978,13 +9979,11 @@ was not found and fixed in the same session. Newest first.
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
-  draw. color is chosen. checks the draw. color is chosen.
-  draw.
-  color is chosen. checks the draw. color is chosen.
-  draw. color is chosen. checks the draw. checks the draw.
   draw. color is chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen.
+  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. color is
+  chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
