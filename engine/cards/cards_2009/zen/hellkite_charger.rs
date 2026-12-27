@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::HellkiteCharger
         if_then(
             if_you_do(),
             &sequence(&[
-                Effect::Untap(permanents(Filter::All(&[
-                    creature(),
-                    Filter::Attacking,
-                ]))),
+                Effect::Untap(permanents(Filter::All(&[creature(), Filter::Attacking]))),
                 Effect::AdditionalPhases {
                     after: TurnPhase::Combat,
                     phases: &[TurnPhase::Combat],

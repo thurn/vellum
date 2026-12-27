@@ -20,8 +20,10 @@ const THIS_AND_BLOCKING: Objects = Objects::And(
 
 pub static CARD: CardDef = Printed::Gomazoa
     .keywords(Keywords::DEFENDER.union(Keywords::FLYING))
-    .abilities(&[Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&sequence(&[
-        put_into_library(THIS_AND_BLOCKING, LibraryPosition::Top),
-        shuffle(Players::OwnerOf(those())),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&sequence(&[
+            put_into_library(THIS_AND_BLOCKING, LibraryPosition::Top),
+            shuffle(Players::OwnerOf(those())),
+        ])),
+    ])
     .card();
