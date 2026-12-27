@@ -429,6 +429,21 @@ impl Ctx {
         let noun = noun
             .adjectives_only()
             .unwrap_or_else(|| noun.indefinite(kind));
+        // "Equipped creature is a Human or an Angel": the second takes its own article where
+        // it differs from the first's.
+        let noun = if objects == Objects::AttachedTo
+            && let Filter::AnyOf(&[Filter::SubtypeWord(first), Filter::SubtypeWord(second)]) = filter
+        {
+            let first = with_article(first.read(&self.words).name());
+            let second = with_article(second.read(&self.words).name());
+            if first.starts_with("a ") && second.starts_with("an ") {
+                format!("{first} or {second}")
+            } else {
+                noun
+            }
+        } else {
+            noun
+        };
         // "If it was a permanent card": the card the instruction before moved is no longer
         // where it was, so its condition is said in the past.
         let moved = self.asked_as_it_was

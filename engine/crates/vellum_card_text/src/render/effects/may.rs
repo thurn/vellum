@@ -10,7 +10,7 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
-    /// "Tap this creature unless you sacrifice another creature." A definition says it as the
+    /// "Tap this creature unless you sacrifice another creature", or "exile it unless". A definition says it as the
     /// choice and then what follows from declining it, which is what "unless" means ([CR
     /// 118.12a]), because a cost paid for "unless" can't say "another". `None` for any other
     /// instructions.
@@ -27,7 +27,7 @@ impl Ctx {
             },
             Effect::If {
                 condition: Condition::Not(Condition::Did),
-                then: tap @ Effect::Tap(Objects::This),
+                then: lost @ (Effect::Tap(Objects::This) | Effect::Exile(Objects::This)),
                 otherwise: None,
             },
         ] = *effects
@@ -40,10 +40,10 @@ impl Ctx {
         if !chosen.other {
             return None;
         }
-        let tapped = self.effect(tap).join(" ");
+        let lost = self.effect(lost).join(" ");
         let paid = self.may_pay(Players::You, cost).join(" ");
         let paid = paid.strip_prefix("you may ")?;
-        Some(vec![format!("{tapped} unless you {paid}")])
+        Some(vec![format!("{lost} unless you {paid}")])
     }
 
     /// "You may pay {1}", "you may pay an amount of {E} equal to that card's mana value", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped

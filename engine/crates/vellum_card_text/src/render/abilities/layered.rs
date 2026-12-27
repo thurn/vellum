@@ -2,7 +2,7 @@
 
 use super::{Ctx, Kind, Part};
 use crate::continuous::{LayerSpec, Modification};
-use crate::effect::Objects;
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::ids::Zone;
 use crate::render::protection::SaidBy;
 use crate::render::words::keywords;
@@ -31,6 +31,12 @@ impl Ctx {
             && word.read(&self.words).card_type() == crate::Types::LAND
         {
             ("each land".to_owned(), false)
+        } else if layer.affected == Objects::Pair && only_abilities(layer.modifications) {
+            // "Both creatures have flying", where a change to size is said of "each of those
+            // creatures".
+            ("both creatures".to_owned(), true)
+        } else if let Some(one) = self.the_only_one(layer) {
+            (one, false)
         } else if let Some(each) = self.each_of_either_subtype(layer.affected) {
             (each, false)
         } else if let Objects::All {
@@ -97,6 +103,45 @@ impl Ctx {
                 || (matches!(layer.affected, Objects::Other(_)) && who.starts_with("other "));
             (who, plural)
         }
+    }
+
+    /// "That creature gets +3/+1", where the condition is that you control exactly one of the
+    /// permanents the ability affects.
+    fn the_only_one(&mut self, layer: &LayerSpec) -> Option<String> {
+        let Some(Condition::Compare(
+            Amount::Count(&Objects::All {
+                zone: Zone::Battlefield,
+                filter: counted,
+            }),
+            Comparison::Equal,
+            Amount::Fixed(1),
+        )) = layer.condition
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = layer.affected
+        else {
+            return None;
+        };
+        let parts = |filter: crate::Filter| {
+            let parts = filter.conjunction().unwrap_or_default();
+            (parts.iter().copied())
+                .filter(|&part| part != crate::Filter::InZone(Zone::Battlefield))
+                .collect::<Vec<_>>()
+        };
+        let affected = parts(filter);
+        let [kind @ crate::Filter::Types(_), crate::Filter::Whose(Players::You)] = affected[..]
+        else {
+            return None;
+        };
+        if parts(counted) != affected {
+            return None;
+        }
+        let noun = self.noun(kind, Kind::Permanent).singular(Kind::Permanent);
+        Some(format!("that {noun}"))
     }
 
     /// What a static ability's continuous effect does to its affected objects
@@ -324,4 +369,14 @@ fn said_twice(predicate: &str) -> Option<(&str, &str)> {
     let at = predicate.find("each ")?;
     let (change, each) = predicate.split_at(at);
     change.ends_with(" for ").then_some((change, each))
+}
+
+/// Whether a continuous effect only gives keywords and protection.
+fn only_abilities(modifications: &[Modification]) -> bool {
+    (modifications.iter()).all(|modification| {
+        matches!(
+            modification,
+            Modification::AddKeywords(_) | Modification::AddProtection(_)
+        )
+    })
 }

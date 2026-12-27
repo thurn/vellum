@@ -10399,5 +10399,17 @@
     "card": "Reforge the Soul",
     "scenario": "generated 3: draw and cast for miracle option 0 from hand",
     "gap": "Forge never asks the scripted yes or no to reveal the card drawn after a setup in the upkeep, so its game runs to the end before the script's first step. The cause in the harness was not determined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Demonlord of Ashmouth",
+    "scenario": "generated 16: return a creature controlled by a nonowner on the battlefield",
+    "gap": "Our Forge script cannot choose which creature pays for the sacrifice: Forge sacrificed Wetland Sambar where the script picks Geist of the Moors."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lair Delve",
+    "scenario": "generated 3: take the last of 2 cards looked at from hand",
+    "gap": "Our XMage script cannot answer the order in which the revealed cards go to the bottom of the library."
   }
 ]
