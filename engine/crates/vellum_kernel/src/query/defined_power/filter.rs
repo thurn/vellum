@@ -28,6 +28,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn => true,
         Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
         Filter::Any

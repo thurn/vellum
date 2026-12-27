@@ -157,6 +157,7 @@ impl<L: Layout> State<L> {
                 | Memo::CombatDamaged(_)
                 | Memo::Attacks(..)
                 | Memo::Met(..)
+                | Memo::EnteredSinceTurnOf(_)
                 | Memo::CostAttackedPlayer(_)
                 | Memo::CostAttackedPlaneswalker(_)
                 | Memo::PairedWith(_)

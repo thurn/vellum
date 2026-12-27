@@ -703,4 +703,8 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::SameNameAs`] of [`vellum_card::Objects::ExiledWithThis`]), so the
     /// matcher of an entering permanent looks for one that does.
     NamesExiledCards = 299,
+    /// A card asks whether a permanent entered since a player's last turn ended
+    /// ([`vellum_card::Filter::EnteredSinceYourLastTurnEnded`]), so each permanent that enters remembers
+    /// who has ended no turn since ([`crate::Memo::EnteredSinceTurnOf`]).
+    ReadsEntriesSinceTurn = 300,
 }

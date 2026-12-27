@@ -829,6 +829,8 @@ pub enum Filter {
     Greatest(Stat, crate::Types),
     /// Has the same name as a spell that anyone cast this turn (see CR 201.2a).
     SameNameAsSpellCastThisTurn,
+    /// Entered the battlefield since your last turn ended, or this game if none of yours has.
+    EnteredSinceYourLastTurnEnded,
 }
 
 mod builders;

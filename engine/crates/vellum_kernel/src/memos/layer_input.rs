@@ -116,6 +116,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
             | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..)
             | Memo::HeldAsCast(_)

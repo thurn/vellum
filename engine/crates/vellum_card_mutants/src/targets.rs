@@ -544,6 +544,13 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::DealtDamageByThisThisTurn | Filter::DealtNoncombatDamageThisTurn => {
             modified::any_damage()
         }
+        // Entered in this turn alone.
+        Filter::EnteredSinceYourLastTurnEnded => {
+            vec![(
+                "filter entered this turn".to_owned(),
+                Filter::EnteredThisTurn,
+            )]
+        }
         // Blocking still.
         Filter::BlockedThisTurn => vec![("filter blocking".to_owned(), Filter::Blocking)],
         // Put there at any time in the turn, discarded or not.

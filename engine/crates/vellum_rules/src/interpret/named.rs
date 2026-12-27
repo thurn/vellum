@@ -351,6 +351,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::BlockedOrBlockedByMatchingThisTurn(_)
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn
+            | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

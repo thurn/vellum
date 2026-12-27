@@ -22,7 +22,7 @@ use x::x_facts;
 use super::super::TableError;
 use super::keywords::counter_capabilities;
 use super::rule_facts::facts_read_by_rule;
-use super::turn_facts::{combat_history, facts_of_the_turn, tally_capabilities};
+use super::turn_facts::{facts_of_the_turn, object_history, tally_capabilities};
 use super::{Capabilities, Capability};
 use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::memos::Met;
@@ -546,7 +546,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Condition(condition) => facts_of_the_turn(condition),
-        Node::Filter(filter) => combat_history(filter),
+        Node::Filter(filter) => object_history(filter),
         Node::Amount(_) | Node::Objects(_) | Node::Players(_) => devoured_facts(node),
     }
 }

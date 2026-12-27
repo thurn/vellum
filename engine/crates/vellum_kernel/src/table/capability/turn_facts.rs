@@ -51,14 +51,16 @@ pub(super) fn casts_counted_by(node: Node<'_>) -> Option<&'static Filter> {
     }
 }
 
-/// What a filter about what an object did in an earlier combat, or about the combat in progress,
-/// needs a game to keep: which creatures blocked, or which cards were put into a graveyard. None
-/// for any other filter.
-pub(super) fn combat_history(filter: &Filter) -> Capabilities {
+/// What a filter about what an object did in an earlier combat, in the combat in progress or since
+/// a turn ended needs a game to keep: which creatures blocked, which cards were put into a
+/// graveyard, or which permanents entered. None for any other filter.
+pub(super) fn object_history(filter: &Filter) -> Capabilities {
     if *filter == Filter::BlockedThisTurn {
         Capability::ReadsBlockedThisTurn.bit() | Capability::BlockDeclarationRules.bit()
     } else if *filter == Filter::PutIntoGraveyardThisCombat {
         Capability::ReadsCombatArrivals.bit()
+    } else if *filter == Filter::EnteredSinceYourLastTurnEnded {
+        Capability::ReadsEntriesSinceTurn.bit()
     } else {
         Capabilities::NONE
     }

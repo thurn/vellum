@@ -267,6 +267,7 @@ fn numbers() {
         (Memo::EncodedOn(link), 104),
         (Memo::LoyaltyExtra(Seat::P0), 107),
         (Memo::DevouredMatching(1), 108),
+        (Memo::EnteredSinceTurnOf(PlayerSet::only(Seat::P0)), 109),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

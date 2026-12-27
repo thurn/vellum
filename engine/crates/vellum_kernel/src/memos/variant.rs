@@ -123,7 +123,9 @@ impl<L: Layout> Memo<L> {
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
             Memo::FaceDownUnder(knew) | Memo::ExileViewers(knew) => !knew.is_empty(),
-            Memo::CombatDamaged(players) | Memo::Met(players, _) => !players.is_empty(),
+            Memo::CombatDamaged(players)
+            | Memo::Met(players, _)
+            | Memo::EnteredSinceTurnOf(players) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
@@ -296,6 +298,7 @@ impl<L: Layout> Memo<L> {
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),
+            Memo::EnteredSinceTurnOf(players) => Memo::EnteredSinceTurnOf(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
             Memo::ExiledFaceDownWith(link) => Memo::ExiledFaceDownWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),

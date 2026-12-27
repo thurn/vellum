@@ -341,6 +341,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
+        | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
         | Filter::WithCounter(_)
         | Filter::CountersAtLeast(..)

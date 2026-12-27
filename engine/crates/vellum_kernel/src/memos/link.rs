@@ -264,6 +264,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
             | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..)
             | Memo::HeldAsCast(_)

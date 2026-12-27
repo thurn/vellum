@@ -326,6 +326,9 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn begin_turn(&mut self, t: &GameTable) -> Result<Seat, Full> {
         let trackers = self.trackers.next_turn(t, self.turn.active)?;
+        if self.turn.number > 0 && t.can(Capability::ReadsEntriesSinceTurn) {
+            self.note_turn_ended(self.turn.active);
+        }
         if self.turn.starting_draw_later
             && self.turn.number > 0
             && self.turn.active == self.turn.starting_player

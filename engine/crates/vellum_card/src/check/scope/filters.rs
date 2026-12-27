@@ -305,6 +305,7 @@ impl Scope<'_> {
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn
+            | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::ActivatedThisTurn

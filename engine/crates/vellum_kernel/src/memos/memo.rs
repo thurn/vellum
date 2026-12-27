@@ -594,6 +594,13 @@ pub enum Memo<L: Layout = Small> {
     /// Of what this permanent devoured as it entered, the number that the filter of its face's
     /// [`vellum_card::Amount::DevouredMatching`] accepted. Never 0.
     DevouredMatching(L::Count),
+    /// The players who have ended no turn since this permanent entered the battlefield, never
+    /// nobody: for each of them it "entered since your last turn ended"
+    /// ([`vellum_card::Filter::EnteredSinceYourLastTurnEnded`]), as it also does for a player who has not
+    /// ended a turn this game. Written as the permanent enters, only in a game with a card that
+    /// asks ([`crate::Capability::ReadsEntriesSinceTurn`]). Each player leaves the set as their
+    /// turn ends, and the memo ends with the last of them ([`State::note_turn_ended`]).
+    EnteredSinceTurnOf(PlayerSet),
 }
 
 impl<L: Layout> Memo<L> {
@@ -666,6 +673,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::Attacks(..)
             | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
@@ -789,6 +797,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BlockedThisTurn
             | Memo::DeclaredThisCombat
             | Memo::Met(..)
+            | Memo::EnteredSinceTurnOf(_)
             | Memo::FirstEntry(..)
             | Memo::FirstEntryLastTurn(..) => Zone::Battlefield,
             Memo::ExiledWith(_)

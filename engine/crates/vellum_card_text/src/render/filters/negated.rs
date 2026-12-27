@@ -136,6 +136,9 @@ impl Ctx {
             Filter::EnteredUnderYouThisTurn => {
                 noun.suffix("that didn't enter under your control this turn".to_owned());
             }
+            Filter::EnteredSinceYourLastTurnEnded => {
+                noun.suffix("that didn't enter since your last turn ended".to_owned());
+            }
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
             // "That wasn't put there this combat" is said after the graveyard
             // ([`super::super::zone_moves::put_there`]).

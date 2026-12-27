@@ -215,6 +215,7 @@ impl<L: Layout> State<L> {
                 | Memo::CombatDamaged(_)
                 | Memo::Attacks(..)
                 | Memo::Met(..)
+                | Memo::EnteredSinceTurnOf(_)
                 | Memo::Modes(_)
                 | Memo::ColorsSpent(_)
                 | Memo::Drawn

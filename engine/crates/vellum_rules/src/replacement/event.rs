@@ -215,6 +215,9 @@ pub(crate) fn arrive<L: Layout>(
         attach: entry.attach,
     };
     s.arrive(permanent, arrival)?;
+    if t.can(Capability::ReadsEntriesSinceTurn) {
+        s.note_entered(slot)?;
+    }
     if entry.attach.is_some() && t.subtypes().has(Subtype::Equipment).possible() {
         crate::actions::attach::stop_being_a_creature(s, t, permanent)?;
     }

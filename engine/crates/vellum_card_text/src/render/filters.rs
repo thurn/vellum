@@ -428,6 +428,7 @@ impl Ctx {
             | Filter::BlockedThisTurn
             | Filter::AttackedThisCombat
             | Filter::EnteredThisTurn
+            | Filter::EnteredSinceYourLastTurnEnded
             | Filter::EnteredUnderYouThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::DealtDamageToYouThisTurn

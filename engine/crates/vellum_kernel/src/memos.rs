@@ -45,6 +45,7 @@ mod created;
 mod delved;
 mod designation;
 mod doors;
+mod entered;
 mod face_down;
 mod graveyard_cast;
 mod holds;

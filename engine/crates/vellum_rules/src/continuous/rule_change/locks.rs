@@ -451,6 +451,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn
         | Filter::Targets { .. } => true,
         Filter::Not(filter) | Filter::EquippedWith(filter) => reads_its_maker(*filter),

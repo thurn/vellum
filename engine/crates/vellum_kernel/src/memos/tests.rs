@@ -657,3 +657,30 @@ fn a_noted_creature_type_belongs_to_one_permanent_until_it_leaves() {
     assert!(!s.has_noted_type(bear, info, 3));
     assert!(!s.has_noted_type(s.object_ref(slots[0]), info, 3));
 }
+
+/// Each player's own last turn decides what entered since it ended, and a permanent that no turn
+/// has ended for is new to everyone. One that leaves and returns has not entered until it is noted
+/// again (see CR 400.7).
+#[test]
+fn a_permanent_is_new_to_each_player_until_their_own_turn_ends() {
+    let (_, mut s, slots) = bears(2);
+    let since = |s: &State, slot| [Seat::P0, Seat::P1].map(|p| s.entered_since_turn_of(slot, p));
+    assert_eq!(since(&s, slots[0]), [false; 2]);
+    s.note_entered(slots[0]).unwrap();
+    assert_eq!(since(&s, slots[0]), [true; 2]);
+    s.note_turn_ended(Seat::P0);
+    s.note_entered(slots[1]).unwrap();
+    assert_eq!(since(&s, slots[0]), [false, true]);
+    assert_eq!(since(&s, slots[1]), [true; 2]);
+    // An extra turn of the same player ends nothing for the other.
+    s.note_turn_ended(Seat::P0);
+    assert_eq!(since(&s, slots[0]), [false, true]);
+    s.note_turn_ended(Seat::P1);
+    assert_eq!(since(&s, slots[0]), [false; 2]);
+    assert_eq!(since(&s, slots[1]), [false; 2]);
+    s.note_entered(slots[1]).unwrap();
+    s.move_object(&mut Sink::off(), slots[1], Zone::Graveyard, Place::Top)
+        .unwrap();
+    s.board().place(slots[1], Zone::Battlefield).unwrap();
+    assert_eq!(since(&s, slots[1]), [false; 2]);
+}
