@@ -432,7 +432,11 @@ pub(crate) fn unless<L: Layout>(run: &mut Run<'_, '_, L>, instruction: &'static 
 
 /// Whether any of `players` might pay `cost` to an [`Effect::UnlessAny`]. Only a cost of life
 /// alone is judged; any other is taken to be payable.
-pub(crate) fn any_may_pay<L: Layout>(run: &mut Run<'_, '_, L>, players: Players, cost: Cost) -> bool {
+pub(crate) fn any_may_pay<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    cost: Cost,
+) -> bool {
     let [CostPart::Life(n)] = cost.parts() else {
         return true;
     };
@@ -440,8 +444,7 @@ pub(crate) fn any_may_pay<L: Layout>(run: &mut Run<'_, '_, L>, players: Players,
     let state = run.state();
     !cost.mana.is_zero()
         || run.in_turn_order(players).into_iter().any(|player| {
-            !has_left(state, player)
-                && life::can_pay_total(state, table, player, L::Life::from(*n))
+            !has_left(state, player) && life::can_pay_total(state, table, player, L::Life::from(*n))
         })
 }
 
