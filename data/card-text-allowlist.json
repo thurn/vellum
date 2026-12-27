@@ -10392,5 +10392,13 @@
     "diff": [
       "Arbiter of the Ideal: inspired — whenever ~ becomes untapped , reveal the top card of your library . if it's an artifact , creature , or land card , you may put it onto the battlefield with a manifestation counter on it . [-that permanent is-] {+it's+} an enchantment in addition to its other types ."
     ]
+  },
+  "Doors of Durin": {
+    "reason": "wording",
+    "note": "The renderer says \"return it to the battlefield under your control\" for \"put it onto the battlefield\". The card is the one revealed from your own library, so it enters under your control either way.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

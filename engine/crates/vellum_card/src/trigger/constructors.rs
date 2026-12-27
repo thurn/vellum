@@ -2,6 +2,7 @@
 //! own.
 
 use super::{CastNumber, Subject, Trigger, TriggerEvent};
+use crate::characteristics::Types;
 use crate::continuous::{Draws, Duration};
 use crate::counter::CounterKind;
 use crate::effect::{Condition, Players};
@@ -625,6 +626,18 @@ impl Trigger {
             delayed: true,
             ..self
         }
+    }
+
+    /// "When that creature dies this turn", of the creature an [`crate::Effect::Delay`] carries
+    /// ([`crate::effect::build::delay_with`]), however it dies. The creature is one object, so one
+    /// that left and returned is not watched (see CR 400.7), and [`crate::Objects::TriggeredOn`]
+    /// is that creature as it last was. Burn Away.
+    pub const fn carried_dies_this_turn() -> Trigger {
+        Trigger::of(
+            TriggerEvent::Dies,
+            Subject::Carried(Filter::Types(Types::CREATURE)),
+        )
+        .until(Duration::EndOfTurn)
     }
 
     /// "When you next ... this turn". The turn limits which event can trigger the
