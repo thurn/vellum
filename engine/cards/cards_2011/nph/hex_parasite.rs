@@ -21,7 +21,10 @@ pub static CARD: CardDef = Printed::HexParasite
             },
             modify(
                 this(),
-                &[Modification::plus_pt_by(&Amount::ThatMany, &Amount::Fixed(0))],
+                &[Modification::plus_pt_by(
+                    &Amount::ThatMany,
+                    &Amount::Fixed(0),
+                )],
                 Duration::EndOfTurn,
             ),
         ]))])
@@ -34,36 +37,40 @@ pub mod scenarios {
     const PARASITE: &str = Card::HexParasite;
 
     pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new(
-        "an X above the counter count pumps only for the counters removed",
-    )
-    .battlefield(P0, &[PARASITE, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
-    .permanents(P1, &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 2)])
-    .actions(&[
-        ME.activates(PARASITE, 0),
-        ME.x(3),
-        ME.chooses_number(0),
-        ME.targets(Prop::GreenCreature),
-        Resolve,
-        ME.removes_counter(CounterKind::PlusOne),
-        ME.removes_counter(CounterKind::PlusOne),
-        THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
-        ME.pt(PARASITE, 3, 1),
-    ]),
+        Scenario::new("an X above the counter count pumps only for the counters removed")
+            .battlefield(
+                P0,
+                &[PARASITE, Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp],
+            )
+            .permanents(
+                P1,
+                &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 2)],
+            )
+            .actions(&[
+                ME.activates(PARASITE, 0),
+                ME.x(3),
+                ME.chooses_number(0),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.removes_counter(CounterKind::PlusOne),
+                ME.removes_counter(CounterKind::PlusOne),
+                THEM.counters(Prop::GreenCreature, CounterKind::PlusOne, 0),
+                ME.pt(PARASITE, 3, 1),
+            ]),
         Scenario::new("{B/P} is paid with life and one counter of a larger X gives +1/+0")
-        .battlefield(P0, &[PARASITE, Card::Swamp, Card::Swamp, Card::Swamp])
-        .permanents(
-            P1,
-            &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 1)],
-        )
-        .actions(&[
-            ME.activates(PARASITE, 0),
-            ME.x(3),
-            ME.targets(Prop::GreenCreature),
-            Resolve,
-            ME.removes_counter(CounterKind::PlusOne),
-            ME.life(18),
-            ME.pt(PARASITE, 2, 1),
-        ]),
+            .battlefield(P0, &[PARASITE, Card::Swamp, Card::Swamp, Card::Swamp])
+            .permanents(
+                P1,
+                &[Permanent::new(Prop::GreenCreature).counters(CounterKind::PlusOne, 1)],
+            )
+            .actions(&[
+                ME.activates(PARASITE, 0),
+                ME.x(3),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.removes_counter(CounterKind::PlusOne),
+                ME.life(18),
+                ME.pt(PARASITE, 2, 1),
+            ]),
     ];
 }

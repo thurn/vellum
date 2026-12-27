@@ -11,18 +11,13 @@
 
 use crate::prelude::*;
 
-static OPPONENT_TAPS: Trigger = Trigger::tapped_for_mana(
-    vellum_card::Subject::A(land()),
-    Players::EachOpponent,
-);
+static OPPONENT_TAPS: Trigger =
+    Trigger::tapped_for_mana(vellum_card::Subject::A(land()), Players::EachOpponent);
 
 pub static CARD: CardDef = Printed::VorinclexVoiceOfHunger
     .keywords(Keywords::TRAMPLE)
     .abilities(&[
-        Ability::mana_change(&ManaChange::adds(
-            Tapped::Your(land()),
-            Added::TypeProduced,
-        )),
+        Ability::mana_change(&ManaChange::adds(Tapped::Your(land()), Added::TypeProduced)),
         Ability::triggered(&OPPONENT_TAPS).effect(&skip_next_untap(Objects::TriggeredOn)),
     ])
     .card();
