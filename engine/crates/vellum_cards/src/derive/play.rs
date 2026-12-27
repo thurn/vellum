@@ -57,6 +57,8 @@ pub(super) enum Stimulus {
     CastFrom(Seat, &'static str, Zone),
     /// Choose this target if the runner has not already chosen its sole target.
     Aim(Action),
+    /// Resolve the top object on the stack (or advance if the stack is already empty).
+    Resolve,
     /// Pass priority, the stack empty, until the game reaches step `.1` of turn `.0`. Unlike
     /// [`Action::AdvanceTo`], it lets every question on the way be asked: an attacker to
     /// declare, a trigger's target.
@@ -460,7 +462,8 @@ pub(super) fn walk<L: Layout>(
                     | Stimulus::PassPriorityTo(_)
                     | Stimulus::Keep
                     | Stimulus::CastFrom(..)
-                    | Stimulus::Announce,
+                    | Stimulus::Announce
+                    | Stimulus::Resolve,
                 ),
             ) => Action::pass(P0),
             (true, Some(Stimulus::Act(action) | Stimulus::Try(action) | Stimulus::Aim(action)))
@@ -510,6 +513,11 @@ pub(super) fn walk<L: Layout>(
             // The action to take, and whether it carries out the pending stimulus.
             let (action, done) = match pending {
                 Some(Stimulus::Respond(action)) if stack && d.player == P0 => (action, true),
+                Some(Stimulus::Resolve) if stack => (Action::Resolve, true),
+                Some(Stimulus::Resolve) => {
+                    walk.next += 1;
+                    continue;
+                }
                 Some(Stimulus::TryRespond(..)) => (Action::pass(d.decider), false),
                 _ if stack && back.as_ref().is_some_and(|b| b.state().turn().step() != now.step()) => {
                     walk.live = back.expect("a walk to go back to");

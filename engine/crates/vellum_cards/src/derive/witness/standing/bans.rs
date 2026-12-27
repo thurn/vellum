@@ -7,9 +7,9 @@
 //! opponent's turn with the token as player 0's one creature.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Condition, CostAction, CostPart,
-    Effect, Filter, Governed, Keywords, Modification, Objects, Players, Subject, Subtype, Tally,
-    TriggerEvent, Types, When,
+    Ability, AbilityKind, Amount, Behavior, BlockedBy, CardDef, Comparison, Condition, CostAction,
+    CostPart, Effect, Filter, Governed, Keywords, Modification, Objects, Players, Stat, Subject,
+    Subtype, Tally, TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick};
@@ -32,33 +32,7 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
             continue;
         };
         if let Some(ban) = blocking_ban_mode(ability) {
-            for mut opening in resolving(def, place, ability, index) {
-                opening.label = format!("{} and attack past the target", opening.label);
-                let enters = place == Place::Hand
-                    && ability.kind() == AbilityKind::Triggered
-                    && ability.trigger().is_some_and(|t| {
-                        t.event == TriggerEvent::Enters && matches!(t.subject, Subject::This)
-                    });
-                if enters {
-                    opening.stimuli.push(Stimulus::Respond(Action::Resolve));
-                }
-                if let BlockingBan::Mode(mode_idx) = ban {
-                    opening.stimuli.push(Stimulus::Aim(
-                        ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
-                    ));
-                }
-                if ability.targets().iter().any(|t| t.optional && t.count > 1) {
-                    opening.stimuli.push(Stimulus::Aim(
-                        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-                    ));
-                }
-                // Only the opponent's untapped creature could block the coming attack.
-                // Leaving the target unchosen can put the ban on the attacker instead.
-                opening.aim(P0, props::FLIER.card);
-                opening.permanent(P0, props::GREEN_CREATURE.card);
-                attack(&mut opening);
-                out.push(opening);
-            }
+            blocking_ban_openings(def, place, ability, index, ban, out);
         }
         if matches!(place, Place::Battlefield(_)) && makes_unblockable(ability) {
             out.extend(attack_unblockable(def, place, ability, index));
@@ -131,9 +105,65 @@ fn attack(opening: &mut Opening) {
     ]);
 }
 
+#[derive(Clone, Copy)]
 enum BlockingBan {
     Direct,
     Mode(usize),
+}
+
+/// If the ability is an enters trigger cast from hand, finish casting an Aura onto
+/// [`props::VANILLA`] and resolve the spell before aiming the trigger's own target.
+fn resolve_enters(def: &CardDef, place: Place, ability: &Ability, opening: &mut Opening) {
+    if place == Place::Hand && ability.kind() == AbilityKind::Triggered {
+        if board::has_subtype(def.front(), Subtype::Aura) {
+            opening.aim(P0, props::VANILLA.card);
+        }
+        opening.stimuli.push(Stimulus::Resolve);
+    }
+}
+
+fn blocking_ban_openings(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+    ban: BlockingBan,
+    out: &mut Vec<Opening>,
+) {
+    let targets = match ban {
+        BlockingBan::Direct => ability.targets(),
+        BlockingBan::Mode(mode_idx) => ability
+            .modes()
+            .map_or(&[][..], |m| m.modes[mode_idx].targets),
+    };
+    let power_capped = targets
+        .first()
+        .is_some_and(|spec| filter_caps_power(spec.filter));
+    let optional_target = targets.first().is_some_and(|spec| spec.optional);
+    for mut opening in resolving(def, place, ability, index) {
+        opening.label = format!("{} and attack past the target", opening.label);
+        let blocker = if power_capped {
+            board::retain(&mut opening, P1, |p| p.card != props::FLIER.card);
+            opening.permanent(P1, props::COLORLESS_CREATURE.card);
+            props::COLORLESS_CREATURE.card
+        } else {
+            props::FLIER.card
+        };
+        resolve_enters(def, place, ability, &mut opening);
+        if let BlockingBan::Mode(mode_idx) = ban {
+            opening.stimuli.push(Stimulus::Aim(
+                ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
+            ));
+        }
+        if optional_target {
+            opening.stimuli.push(Stimulus::Aim(ME.target_count(1)));
+        }
+        // Only the opponent's untapped creature could block the coming attack.
+        opening.aim(P0, blocker);
+        opening.permanent(P0, props::GREEN_CREATURE.card);
+        attack(&mut opening);
+        out.push(opening);
+    }
 }
 
 fn effect_bans_target_from_blocking(effect: &Effect) -> bool {
@@ -160,6 +190,19 @@ fn blocking_ban_mode(ability: &Ability) -> Option<BlockingBan> {
 /// Whether the ability says that its target can't block.
 fn bans_a_target_from_blocking(ability: &Ability) -> bool {
     blocking_ban_mode(ability).is_some()
+}
+
+/// Whether a target filter puts an upper bound on power, which can exclude [`props::FLIER`].
+fn filter_caps_power(filter: Filter) -> bool {
+    match filter {
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp: Comparison::AtMost | Comparison::LessThan | Comparison::Equal,
+            ..
+        } => true,
+        Filter::All(parts) | Filter::AnyOf(parts) => parts.iter().copied().any(filter_caps_power),
+        _ => false,
+    }
 }
 
 /// Whether the ability says that a creature can't be blocked this turn.

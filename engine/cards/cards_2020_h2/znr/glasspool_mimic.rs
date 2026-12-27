@@ -46,6 +46,7 @@ pub mod scenarios {
     const MIMIC: &str = Card::GlasspoolMimic;
     const DANDAN: &str = Card::Dandan;
     const MIND_BEND: &str = Card::MindBend;
+    const ROBE: &str = Card::RobeOfMirrors;
     const ISLAND: TextWord = TextWord::LandType(Subtype::Island);
     const PLAINS: TextWord = TextWord::LandType(Subtype::Plains);
 
@@ -73,11 +74,12 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, MIMIC, 1),
             ]),
         // Mind Bend changes "Island" to "Plains" in the copy's text, and the copy is still a
-        // Shapeshifter Rogue ([CR 707.9b]). The copy is the newest Dandan, which Mind Bend
-        // targets; the original is never a Rogue, so a Rogue among the two is the copy. A
-        // second Mind Bend in hand keeps P0 at a decision, where the game stops.
+        // Shapeshifter Rogue ([CR 707.9b]). Robe of Mirrors gives the original Dandan shroud
+        // (a layer-6 ability that is not copied, CR 707.2), so Mind Bend's target is
+        // unambiguously the copy regardless of slot order. A second Mind Bend in hand keeps P0
+        // at a decision, where the game stops.
         Scenario::new("a text change on the copy keeps its added subtypes")
-            .interaction(&[DANDAN, MIND_BEND])
+            .interaction(&[DANDAN, MIND_BEND, ROBE])
             .battlefield(
                 P0,
                 &[
@@ -87,11 +89,14 @@ pub mod scenarios {
                     Card::Island,
                     Card::Island,
                     Card::Island,
+                    Card::Island,
                     Card::Plains,
                 ],
             )
-            .hand(P0, &[MIMIC, MIND_BEND, MIND_BEND])
+            .hand(P0, &[ROBE, MIMIC, MIND_BEND, MIND_BEND])
             .actions(&[
+                ME.casts(ROBE),
+                Resolve,
                 ME.casts(MIMIC),
                 Resolve,
                 ME.picks_up_to(DANDAN),
