@@ -586,6 +586,8 @@ impl<L: Layout> State<L> {
             HandScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
             HandScope::Opponents => you.map_or(PlayerSet::NOBODY, |you| self.opponents_of(you)),
             HandScope::Chosen => chosen.map_or(PlayerSet::NOBODY, PlayerSet::only),
+            // The layers name that player themselves. Off the battlefield there is none.
+            HandScope::AttachedController => PlayerSet::NOBODY,
         };
         (players.in_seat_order())
             .map(|seat| usize::try_from(self.hand_size(seat)).unwrap_or(usize::MAX))

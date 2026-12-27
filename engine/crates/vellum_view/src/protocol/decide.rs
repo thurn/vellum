@@ -457,10 +457,15 @@ fn paid_what<L: Layout>(
     (action, chosen, words): (CostAction, &vellum_card::Chosen, vellum_card::Words),
 ) -> Option<String> {
     // What is left to pay with, of the number the cost takes. "One or more artifacts" stays as
-    // it is however many could be picked.
+    // it is however many could be picked, and so does "a Swamp and a Forest" until one is.
     let left = vellum_card::Chosen {
         measure: match chosen.measure {
             measure @ (Measure::AtLeast(_) | Measure::TotalManaValueX) => measure,
+            measure @ Measure::EachOf(kinds)
+                if action == CostAction::Sacrifice && kinds.len() == usize::from(prompt.most) =>
+            {
+                measure
+            }
             Measure::DifferentNames(_) => {
                 Measure::DifferentNames(u8::try_from(prompt.most).unwrap_or(u8::MAX))
             }

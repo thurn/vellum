@@ -107,7 +107,8 @@ impl Limit {
             Purpose::TapCost if vellum_engine::giving_up_any_number(s, table.t).is_some() => {
                 Self::AnyNumber
             }
-            Purpose::ExileCost
+            // "Sacrifice a Swamp and a Forest", and craft's materials of several kinds.
+            Purpose::ExileCost | Purpose::Sacrifice
                 if let Some((_, chosen, words)) =
                     vellum_engine::chosen_cost_being_paid(s, table.t)
                     && let Measure::EachOf(kinds) = chosen.measure =>

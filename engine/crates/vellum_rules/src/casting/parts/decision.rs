@@ -85,6 +85,12 @@ pub(super) fn choices<L: Layout>(
         let able = super::different_names::next(s, t, able, picked, left);
         return Ok(collapse(s, able));
     }
+    if let Measure::EachOf(kinds) = chosen.measure {
+        let (player, itself, words) = (c.player, itself(entry), s.entry_words(entry));
+        let kinds =
+            materials::Kinds::of_permanents(s, t, player, itself, action, chosen, kinds, words);
+        return Ok(collapse(s, kinds.leaving_the_rest(s, picked, able)));
+    }
     let completable = if super::escalate::is(paying.part) {
         super::escalate::completable(s, t, &paying, able)?
     } else {

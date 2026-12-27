@@ -91,3 +91,20 @@ fn an_equipment_names_the_targets_that_lower_its_own_equip_cost() {
          creature."
     );
 }
+
+/// A sacrifice of one permanent of each of several kinds names each kind once.
+#[test]
+fn a_sacrifice_of_one_of_each_kind_lists_the_kinds() {
+    static LANDS: &[CostPart] = &[CostPart::sacrifice_one_of_each(&[
+        Filter::Subtype(Subtype::Swamp),
+        Filter::Subtype(Subtype::Forest),
+    ])];
+    static THREE: &[CostPart] = &[CostPart::sacrifice_one_of_each(&[
+        Filter::Types(Types::ARTIFACT),
+        Filter::Types(Types::CREATURE),
+        Filter::Types(Types::LAND),
+    ])];
+    let cost = |parts| crate::render::render_cost(&Cost::of_parts(parts));
+    assert_eq!(cost(LANDS), "Sacrifice a Swamp and a Forest");
+    assert_eq!(cost(THREE), "Sacrifice an artifact, a creature, and a land");
+}

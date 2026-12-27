@@ -206,8 +206,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                // Or "three artifact tokens with different names".
-                measure: Measure::AtLeast(1..) | Measure::DifferentNames(2..),
+                // Or "three artifact tokens with different names", or "a Swamp and a Forest".
+                measure: Measure::AtLeast(1..) | Measure::DifferentNames(2..) | Measure::EachOf(_),
                 ..
             },
         ) => context == CostContext::Activation,

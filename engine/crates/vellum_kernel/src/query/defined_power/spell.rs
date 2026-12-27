@@ -97,7 +97,7 @@ impl<L: Layout> State<L> {
                 HandScope::All => true,
                 HandScope::Controller => you.is_some_and(|you| self.holds(you, slot)),
                 HandScope::Opponents => you.is_some_and(|you| !self.holds(you, slot)),
-                HandScope::Chosen => false,
+                HandScope::Chosen | HandScope::AttachedController => false,
             })
         } else if zone == Zone::Graveyard {
             graveyard_cards(objects).is_some_and(|(scope, filter)| {

@@ -555,7 +555,8 @@ impl Ctx {
                 noun.of_yours("tapped");
             }
         }
-        let things = Self::chosen_nouns(chosen, &noun, kind)?;
+        let things = (self.one_for_each_kind(chosen, kind))
+            .or_else(|| Self::chosen_nouns(chosen, &noun, kind))?;
         if action == CostAction::ReturnToHand {
             let hand = if chosen.measure == Measure::Count(1) {
                 "its owner's hand"
@@ -682,7 +683,7 @@ impl Ctx {
 
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
         let noun = self.noun(chosen.filter, kind);
-        Self::chosen_nouns(chosen, &noun, kind)
+        (self.one_for_each_kind(chosen, kind)).or_else(|| Self::chosen_nouns(chosen, &noun, kind))
     }
 
     /// As many of `noun` as `chosen` measures: "a creature", "another creature", "two other
@@ -708,12 +709,6 @@ impl Ctx {
                     noun.plural(kind)
                 )
             }
-            // One of each of several kinds, whose names the noun joins.
-            Measure::EachOf(kinds) => format!(
-                "{} {}",
-                number(u8::try_from(kinds.len()).unwrap_or(u8::MAX)),
-                noun.plural(kind)
-            ),
             Measure::AtLeast(0) => format!(
                 "any number of {}{}",
                 if chosen.other { "other " } else { "" },
@@ -736,7 +731,11 @@ impl Ctx {
                 if chosen.other { "other " } else { "" },
                 noun.plural(kind)
             ),
-            Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => return None,
+            // Each kind has a noun of its own ([`Ctx::one_for_each_kind`]).
+            Measure::EachOf(_)
+            | Measure::ForGeneric(_)
+            | Measure::ForGenericX
+            | Measure::ForMana => return None,
         })
     }
 

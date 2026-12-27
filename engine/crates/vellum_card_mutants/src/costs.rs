@@ -263,6 +263,18 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             }));
             out
         }
+        // "Sacrifice a Swamp and a Forest": the kinds are the filter too, and either alone.
+        CostPart::Chosen(CostAction::Sacrifice, chosen)
+            if let Measure::EachOf(kinds) = chosen.measure =>
+        {
+            let mut out = one_of_each(kinds, chosen.zone, CostPart::sacrifice_one_of_each);
+            out.extend(
+                (kinds.iter().enumerate()).map(|(index, &kind)| {
+                    (format!("only kind {index}"), CostPart::sacrifice(kind))
+                }),
+            );
+            out
+        }
         CostPart::Chosen(action, chosen) => chosen_changes(action, chosen),
         // Craft's materials: how many and which filter.
         CostPart::Materials(chosen) => {
@@ -275,7 +287,11 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                     })
                     .collect(),
                 // "A Dinosaur, a Merfolk, a Pirate, and a Vampire": the kinds are the filter too.
-                Measure::EachOf(kinds) => return materials_of_each(kinds),
+                Measure::EachOf(kinds) => {
+                    return one_of_each(kinds, Zone::Graveyard, |kinds| {
+                        CostPart::Materials(vellum_card::Chosen::materials_of_each(kinds))
+                    });
+                }
                 _ => Vec::new(),
             };
             out.extend(chosen_filters(chosen, CostPart::Materials));
@@ -316,13 +332,15 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
     }
 }
 
-/// The neighbours of materials that are one object of each of `kinds`
-/// ([`vellum_card::Chosen::materials_of_each`]): each kind left out, while two are left, and each
-/// kind with its filter changed.
-fn materials_of_each(kinds: &'static [Filter]) -> Neighbours<CostPart> {
-    let build = |kinds: Vec<Filter>| {
-        CostPart::Materials(vellum_card::Chosen::materials_of_each(leak_slice(kinds)))
-    };
+/// The neighbours of a part that takes one object of each of `kinds` in `zone`
+/// ([`Measure::EachOf`]), which `part` makes of the kinds: each kind left out, while two are left,
+/// and each kind with its filter changed.
+fn one_of_each(
+    kinds: &'static [Filter],
+    zone: Zone,
+    part: impl Fn(&'static [Filter]) -> CostPart,
+) -> Neighbours<CostPart> {
+    let build = |kinds: Vec<Filter>| part(leak_slice(kinds));
     let mut out = Vec::new();
     for (index, &kind) in kinds.iter().enumerate() {
         if kinds.len() > 2 {
@@ -330,7 +348,7 @@ fn materials_of_each(kinds: &'static [Filter]) -> Neighbours<CostPart> {
             rest.remove(index);
             out.push((format!("without kind {index}"), build(rest)));
         }
-        let scope = targets::Scope::for_zone(Zone::Graveyard);
+        let scope = targets::Scope::for_zone(zone);
         for (name, changed) in targets::filters_in(kind, scope) {
             let mut kinds = kinds.to_vec();
             kinds[index] = changed;
@@ -384,7 +402,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::ExactlyX
-        // Only craft's materials are one of each kind.
+        // One of each kind changes its kinds ([`one_of_each`]).
         | Measure::EachOf(_)
         | Measure::TotalManaValueX => None,
         // Fixed evidence instead: none, and one more than none.

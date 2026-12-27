@@ -2,6 +2,7 @@
 //! text Oracle prints after it.
 
 use super::{Ability, Ctx, Kind, Measure, capitalized, mana_text};
+use crate::cost::Chosen;
 use crate::filter::Filter;
 use crate::render::words::{counted, list, number};
 
@@ -52,6 +53,20 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "A Swamp and a Forest", where a cost takes one object of each of several kinds
+    /// ([`Measure::EachOf`]). None for any other measure.
+    pub(in crate::render) fn one_for_each_kind(
+        &mut self,
+        chosen: Chosen,
+        kind: Kind,
+    ) -> Option<String> {
+        if let Measure::EachOf(kinds) = chosen.measure {
+            Some(self.material_of_each(kinds, kind))
+        } else {
+            None
+        }
+    }
+
     /// "A Dinosaur, a Merfolk, a Pirate, and a Vampire".
     fn material_of_each(&mut self, filters: &[Filter], kind: Kind) -> String {
         let each: Vec<String> = (filters.iter())

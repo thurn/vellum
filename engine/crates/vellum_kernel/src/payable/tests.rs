@@ -780,6 +780,25 @@ fn an_ability_has_one_part_of_exactly_x_objects() {
     assert_eq!(of(TOTAL_AND_X), Err(Unpayable::Part(TOTAL_AND_X[1])));
 }
 
+/// "Sacrifice a Swamp and a Forest" is one part of an activated ability's cost, which takes both
+/// together. Two parts that each sacrifice a permanent could take the same one, and neither the
+/// ability's effect nor its own sacrifice can name which kind a permanent stood for.
+#[test]
+fn an_ability_sacrifices_one_of_each_of_several_kinds_as_one_part() {
+    static EACH: CostPart = CostPart::sacrifice_one_of_each(&[CREATURE, Filter::Token]);
+    static ALONE: &[CostPart] = &[CostPart::TAP, EACH];
+    static WITH_ITSELF: &[CostPart] = &[CostPart::SACRIFICE, EACH];
+    static APART: &[CostPart] = &[SACRIFICE_A_CREATURE, CostPart::sacrifice(Filter::Token)];
+    static POWERS: Effect = gains(Amount::Power(SACRIFICED));
+    let of = |parts| ability(&activated(Cost::of_parts(parts)));
+    assert_eq!(of(ALONE), Ok(()));
+    assert_eq!(of(WITH_ITSELF), Err(Unpayable::Part(CostPart::SACRIFICE)));
+    assert_eq!(of(APART), Err(Unpayable::Part(APART[1])));
+    let named = activated(Cost::of_parts(ALONE)).effect(&POWERS);
+    assert_eq!(ability(&named), Err(Unpayable::Named));
+    assert!(!supports(&EACH, CostContext::Spell));
+}
+
 /// "Put this creature on the bottom of its owner's library" is a permanent's, of an ability that
 /// chooses nothing else to pay with.
 #[test]

@@ -334,6 +334,7 @@ mod omen;
 mod once_a_turn_offers;
 mod once_each_turn;
 mod one_loyalty;
+mod one_of_each;
 mod opening_hand;
 mod opponent_counts;
 mod opponents_activate;

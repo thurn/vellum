@@ -264,8 +264,12 @@ pub(super) fn defined<L: Layout>(
             s.foretold_cards_owned(Some(by.you))
         }
         Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
-            let chosen = (by.at).and_then(|at| s.chosen_player(s.battlefield()[at]));
-            s.cards_in_hand_scope(scope, Some(by.you), chosen)
+            if scope == HandScope::AttachedController {
+                s.cards_in_hand_scope(HandScope::Controller, hosts_controller(s, by), None)
+            } else {
+                let chosen = (by.at).and_then(|at| s.chosen_player(s.battlefield()[at]));
+                s.cards_in_hand_scope(scope, Some(by.you), chosen)
+            }
         }
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)
@@ -406,23 +410,24 @@ pub(super) fn defined<L: Layout>(
     })
 }
 
-/// Resolves [`GraveyardScope::AttachedController`] to the controller (as layer 2 left it) of the
-/// permanent the ability's source is attached to, or `None` if it is attached to nothing on the
-/// battlefield.
+/// The controller, as layer 2 left it, of the permanent the ability's source is attached to, or
+/// `None` if it is attached to nothing on the battlefield.
+fn hosts_controller<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<Seat> {
+    (by.at)
+        .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+        .and_then(|host| s.battlefield_position(host))
+        .map(|host_at| s.rows()[host_at].controller)
+}
+
+/// Resolves [`GraveyardScope::AttachedController`] to that player's own graveyard
+/// ([`hosts_controller`]).
 fn graveyard_scope<L: Layout>(
     s: &Rederive<'_, L>,
     scope: GraveyardScope,
     by: Reader,
 ) -> (GraveyardScope, Option<Seat>) {
     match scope {
-        GraveyardScope::AttachedController => {
-            let controller = by
-                .at
-                .and_then(|at| s.object(s.battlefield()[at]).attached_to())
-                .and_then(|host| s.battlefield_position(host))
-                .map(|host_at| s.rows()[host_at].controller);
-            (GraveyardScope::Controller, controller)
-        }
+        GraveyardScope::AttachedController => (GraveyardScope::Controller, hosts_controller(s, by)),
         GraveyardScope::All | GraveyardScope::Controller | GraveyardScope::Opponents => {
             (scope, Some(by.you))
         }

@@ -53,8 +53,9 @@ pub enum Measure {
     /// One object for each of these filters, each object standing for one of them, as the craft
     /// materials "a Dinosaur, a Merfolk, a Pirate, and a Vampire" ([CR 702.167a]): "[materials] is
     /// a description of one or more objects." An object two of the filters accept, such as a
-    /// creature with changeling, still stands for one. Only [`Chosen::materials_of_each`] has it,
-    /// with two to [`Measure::MOST_OF_EACH`] filters. Throne of the Grim Captain.
+    /// creature with changeling, still stands for one. Only [`Chosen::materials_of_each`] and
+    /// [`CostPart::sacrifice_one_of_each`] have it, with two to [`Measure::MOST_OF_EACH`] filters.
+    /// Throne of the Grim Captain.
     ///
     /// [CR 702.167a]: https://yawgatog.com/resources/magic-rules/#R702167a
     EachOf(&'static [Filter]),
@@ -124,6 +125,26 @@ impl Chosen {
 }
 
 impl CostPart {
+    /// "Sacrifice a Swamp and a Forest": one permanent for each of `filters`
+    /// ([`Measure::EachOf`]), sacrificed together. A permanent that two of them accept stands for
+    /// one, so two lands that are each a Swamp and a Forest pay it and one does not. Only an
+    /// activated ability's cost has it. Jarad, Golgari Lich Lord.
+    pub const fn sacrifice_one_of_each(filters: &'static [Filter]) -> CostPart {
+        assert!(
+            2 <= filters.len() && filters.len() <= Measure::MOST_OF_EACH,
+            "the rules match permanents to two to four kinds"
+        );
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter: Filter::AnyOf(filters),
+                other: false,
+                measure: Measure::EachOf(filters),
+            },
+        )
+    }
+
     /// "Sacrifice any number of [filter]s", none if the player likes, sacrificed together: Corpse
     /// Cobble's "As an additional cost to cast this spell, sacrifice any number of creatures." The
     /// spell's effect reads their powers as [`crate::Amount::TotalPowerPaid`].

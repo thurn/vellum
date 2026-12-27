@@ -104,6 +104,43 @@ pub(super) struct Kinds<L: Layout> {
 }
 
 impl<L: Layout> Kinds<L> {
+    /// Which objects are of each of `kinds`, where `of` finds those one filter accepts.
+    fn each(kinds: &'static [Filter], of: &dyn Fn(Filter) -> Bitboard<L::Slot>) -> Self {
+        let mut accepted = [Bitboard::EMPTY; Measure::MOST_OF_EACH];
+        for (place, &filter) in accepted.iter_mut().zip(kinds) {
+            *place = of(filter);
+        }
+        Kinds {
+            accepted,
+            count: kinds.len().min(Measure::MOST_OF_EACH),
+        }
+    }
+
+    /// Which of the permanents `player` may take as `chosen`, a part that does `action` to one of
+    /// each of `kinds`, are of each kind: "Sacrifice a Swamp and a Forest". A permanent whose
+    /// types two of the filters accept stands for either, and for one of them.
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the part, its kinds and who pays"
+    )]
+    pub(super) fn of_permanents(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        itself: L::Slot,
+        action: CostAction,
+        chosen: &Chosen,
+        kinds: &'static [Filter],
+        words: Words,
+    ) -> Self {
+        Self::each(kinds, &|filter| {
+            let chosen = Chosen { filter, ..*chosen };
+            candidates_through(s, t, player, itself, action, &chosen, words)
+        })
+    }
+
     /// Which of the objects `player` may exile as `chosen` ([`candidates`]) are of each of
     /// `kinds`.
     pub(super) fn of(
@@ -115,15 +152,10 @@ impl<L: Layout> Kinds<L> {
         kinds: &'static [Filter],
         words: Words,
     ) -> Self {
-        let mut accepted = [Bitboard::EMPTY; Measure::MOST_OF_EACH];
-        for (place, &filter) in accepted.iter_mut().zip(kinds) {
+        Self::each(kinds, &|filter| {
             let chosen = Chosen { filter, ..*chosen };
-            *place = candidates(s, t, player, itself, &chosen, words);
-        }
-        Kinds {
-            accepted,
-            count: kinds.len().min(Measure::MOST_OF_EACH),
-        }
+            candidates(s, t, player, itself, &chosen, words)
+        })
     }
 
     /// Whether every kind can have an object of its own, all of `picked` among them (see
@@ -137,7 +169,7 @@ impl<L: Layout> Kinds<L> {
     /// and in `picked` each slot is one object, a token taken from its stack.
     ///
     /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-    fn completable(&self, s: &State<L>, picked: Bitboard<L::Slot>) -> bool {
+    pub(super) fn completable(&self, s: &State<L>, picked: Bitboard<L::Slot>) -> bool {
         (1_u32..1 << self.count).all(|set| {
             let (mut within, mut outside) = (Bitboard::EMPTY, Bitboard::EMPTY);
             for (i, &accepted) in self.accepted[..self.count].iter().enumerate() {

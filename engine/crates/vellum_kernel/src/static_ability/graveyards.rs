@@ -177,6 +177,9 @@ pub enum HandScope {
     /// "The number of cards in the chosen player's hand": the player the permanent with the
     /// ability chose, so nobody's off the battlefield.
     Chosen,
+    /// "The number of cards in its controller's hand" on an Aura or Equipment: the hand of the
+    /// controller of the permanent the source is attached to.
+    AttachedController,
 }
 
 impl HandScope {
@@ -205,6 +208,8 @@ impl HandScope {
             Some(Self::All)
         } else if matches!(players, Players::Chosen) {
             Some(Self::Chosen)
+        } else if matches!(players, Players::ControllerOf(Objects::AttachedTo)) {
+            Some(Self::AttachedController)
         } else {
             None
         }

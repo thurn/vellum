@@ -14,6 +14,7 @@ use crate::table::GameTable;
 use crate::zones::counters::any;
 
 use super::among::Taken;
+use super::materials::Kinds;
 
 /// The objects `player` may pay a part with: of those in the part's zone that are the
 /// player's, the ones its filter accepts, without `itself`, the object the cost is on, where
@@ -253,8 +254,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         | Measure::ForGeneric(_)
         | Measure::ForGenericX
         | Measure::ForMana => true,
-        Measure::EachOf(_) => {
-            unreachable!("only craft's materials are one of each kind")
+        // "Sacrifice a Swamp and a Forest": a different permanent for each.
+        Measure::EachOf(kinds) => {
+            let kinds = Kinds::of_permanents(s, t, player, itself, action, chosen, kinds, words);
+            kinds.completable(s, Bitboard::EMPTY)
         }
     }
 }
@@ -345,7 +348,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_)
             | Measure::ExactlyX
             | Measure::AtLeast(_)
-            | Measure::DifferentNames(_),
+            | Measure::DifferentNames(_)
+            | Measure::EachOf(_),
         ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::Count(1)) => Purpose::TapCost,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
