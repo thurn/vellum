@@ -531,9 +531,7 @@ fn choose_new_targets<L: Layout>(
         costs: copy.costs(),
         paid: copy.paid(),
     };
-    let qualities = game
-        .table
-        .can(Capability::Hexproof)
+    let qualities = crate::continuous::rule_change::asks_what_targets(game.table)
         .then(|| (what.colors(game.table), what.types(game.table)));
     retarget_copy(game, resolution, controller, copy, modes, qualities, chosen)
 }

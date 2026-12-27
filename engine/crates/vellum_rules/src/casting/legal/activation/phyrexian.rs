@@ -72,7 +72,7 @@ fn plain_symbols<L: Layout>(
     a: &Ability,
     x: u64,
 ) -> Option<u8> {
-    let symbols = own_mana_cost::of(s, t, Some(slot), a).phyrexian();
+    let symbols = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a).phyrexian();
     let spent = spent_by_cost(s, t, slot, a);
     (1..=mana::life_symbols(s, t, player, symbols)).find(|&life| {
         let Ok(cost) = activation_mana_at(s, t, player, slot, a, x, life) else {
@@ -113,7 +113,9 @@ pub(in crate::casting::legal) fn activation_life<L: Layout>(
         return 0;
     };
     let a = source.face(t).ability(index);
-    if own_mana_cost::of(s, t, Some(slot), a).phyrexian() == 0 && !color_for_life::possible(t) {
+    if own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a).phyrexian() == 0
+        && !color_for_life::possible(t)
+    {
         return 0;
     }
     let now = Situation::<L, false>::of(player);

@@ -207,6 +207,17 @@ fn source_colors<L: Layout>(
     source_qualities(s, t, source, itself).0
 }
 
+/// The colors and card types of the spell, or the copy of one, that is choosing targets, and
+/// `None` for an ability ([`source_qualities`]).
+pub(super) fn spell_qualities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: Option<ObjectRef<L>>,
+    itself: Itself<L>,
+) -> Option<(Colors, Types)> {
+    (!itself.is_ability()).then(|| source_qualities(s, t, source, itself))
+}
+
 /// Reads the colors and card types of the ability's source in its original zone, or as it
 /// last was there (see [CR 608.2b]): "If the source of an ability has left the zone it was in, its
 /// last known information is used during this process." A spell is read on the stack

@@ -274,6 +274,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
+        | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)

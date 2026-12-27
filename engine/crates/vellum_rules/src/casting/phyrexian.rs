@@ -98,8 +98,8 @@ pub(super) fn symbols<L: Layout>(
             (cost.phyrexian(), cost.phyrexian_color())
         }
         (_, Some(ability)) => {
-            let source = entry.source().map(|o| o.slot);
-            let mana = super::own_mana_cost::of(s, t, source, face.ability(ability));
+            let ability = face.ability(ability);
+            let mana = super::own_mana_cost::of(s, t, entry.controller(), entry.source(), ability);
             (mana.phyrexian(), mana.phyrexian_color())
         }
         (_, None) => (0, None),

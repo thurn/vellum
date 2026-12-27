@@ -233,9 +233,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
-        // The activation's total cost includes its own mana and any restriction on X.
+        // The activation's total cost includes its own mana, generic mana for an amount and any
+        // restriction on X.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::GenericMana(_)
         // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction Hammer" and
         // "Unattach Toralf's Hammer", of an ability that permanent grants.
         | CostPart::Granter(
@@ -544,6 +546,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::GenericMana(_)
         | CostPart::Granter(_)
         | CostPart::Behold(_) => None,
     });

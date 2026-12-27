@@ -1,8 +1,40 @@
-//! A choice between a sacrifice and mana, offered as an effect resolves.
+//! What a choice of costs chooses among, and a choice between a sacrifice and mana, offered as an
+//! effect resolves.
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::ids::Zone;
 use crate::mana::ManaCost;
+
+impl CostPart {
+    /// The costs a [`CostPart::OneOf`] chooses among, or none for any other part.
+    pub const fn alternatives(&self) -> &'static [Cost] {
+        match self {
+            Self::OneOf(costs) => costs,
+            Self::This(_)
+            | Self::Chosen(..)
+            | Self::Loyalty(_)
+            | Self::LoyaltyX
+            | Self::Life(_)
+            | Self::LifeFor(_)
+            | Self::LifeX
+            | Self::GenericFor(_)
+            | Self::ManaForOthersInGraveyard(_)
+            | Self::DiscardHand
+            | Self::PayCounters(..)
+            | Self::PayCountersFor(..)
+            | Self::PayCountersX(_)
+            | Self::Mill(_)
+            | Self::Choose(_)
+            | Self::Materials(_)
+            | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
+            | Self::ItsManaCost
+            | Self::GenericMana(_)
+            | Self::Granter(_)
+            | Self::Behold(_) => &[],
+        }
+    }
+}
 
 impl Cost {
     /// The two ways of "you may sacrifice a Food or pay {2}{W}", where this cost is that choice

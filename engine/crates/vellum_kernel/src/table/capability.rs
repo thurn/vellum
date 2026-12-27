@@ -392,7 +392,8 @@ with_first_capabilities! {
     /// An effect gives a card in a graveyard or a hand an activated ability
     /// ([`vellum_card::Effect::GrantCardAbility`],
     /// [`vellum_card::Modification::GrantToCards`]), which priority looks for and which may cost
-    /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]).
+    /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]). Or an ability costs mana for
+    /// an amount ([`vellum_card::CostPart::GenericMana`]), which the same reader works out.
     GivesCardAbilities = 199,
     /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),
     /// so what a cost sacrifices keeps whether it was ([`crate::state::LastKnown::was_modified`]).

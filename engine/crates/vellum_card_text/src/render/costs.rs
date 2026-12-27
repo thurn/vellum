@@ -446,6 +446,9 @@ impl Ctx {
             CostPart::Granter(CostAction::Unattach) => format!("unattach {}", self.name),
             CostPart::Granter(_) => format!("exile {}", self.name),
             CostPart::SpendOnlyOnX(_) => return None,
+            // What X is follows the effect (`Ctx::paragraph_here`).
+            CostPart::GenericMana(_) if self.mana_totaled => return None,
+            CostPart::GenericMana(_) => "{X}".to_owned(),
             CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),

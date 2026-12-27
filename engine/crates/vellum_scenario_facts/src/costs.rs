@@ -258,6 +258,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "ItsManaCost".to_owned(),
             ..PartFacts::default()
         },
+        // The oracles work out the amount themselves too.
+        CostPart::GenericMana(_) => PartFacts {
+            action: "GenericMana".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::Granter(done) => PartFacts {
             action: action(done).0,
             of: Some("Granter"),

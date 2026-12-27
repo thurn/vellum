@@ -1,4 +1,5 @@
-//! Conditions, and the amounts they compare, that are read without an interpreter scene.
+//! Conditions, and the amounts they compare, that are read without an interpreter scene, and an
+//! amount read for an object as it was.
 //!
 //! Implements: none. Reads printed numbers, a player's own zone sizes and a spell's X.
 
@@ -6,9 +7,25 @@ use vellum_card::{Amount, Condition, Objects, Players, Zone};
 use vellum_kernel::memos::ObjectMarks;
 
 use crate::filter::Filter;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, Tracker, ZoneKey};
+use crate::state::{ObjectRef, State, Tracker, ZoneKey};
+use crate::table::GameTable;
+
+/// [`super::amount_for`] for `source` as the object it was, though it may have left since: what is linked
+/// to it is still read (see CR 607.2a).
+pub(crate) fn amount_of_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    player: Seat,
+    amount: Amount,
+) -> Result<u32, Full> {
+    let mut subject = super::of_player(s, t, source.slot, player);
+    subject.of.source = Some(source);
+    super::without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
+}
 
 /// The value of `amount` for the player `you`, where it is a printed number, the number of cards
 /// in a zone of their own, or the X announced for the spell in `slot` while it is on the stack

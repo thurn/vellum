@@ -1,8 +1,37 @@
 //! Generic mana payments that depend on a count or another amount.
 
+use std::fmt::Write as _;
+
 use super::{Amount, Ctx, Filter, Kind, Players};
+use crate::Ability;
+use crate::effect::Objects;
 
 impl Ctx {
+    /// The sentence after an ability's effect that says what the {X} of its cost is: "X is the mana
+    /// value of the exiled card." None once the cost is said as the mana it comes to.
+    pub(in crate::render) fn define_cost_x(&mut self, ability: &Ability, text: &mut String) {
+        if self.mana_totaled {
+            return;
+        }
+        for &amount in ability.cost().generic_amounts() {
+            let x = if let Amount::ManaValue(objects) = amount {
+                format!("the mana value of {}", self.objects(objects))
+            } else {
+                self.amount(amount)
+            };
+            let _ = write!(text, " X is {x}.");
+        }
+    }
+
+    /// Whether the ability's cost has an {X} that is the mana value of "the exiled card", which its
+    /// text calls one card throughout though it may be several (see CR 607.3).
+    pub(in crate::render) fn costs_exiled_card(&self) -> bool {
+        self.ability.is_some_and(|ability| {
+            (ability.cost().generic_amounts())
+                .any(|amount| *amount == Amount::ManaValue(Objects::ExiledWithThis))
+        })
+    }
+
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
     /// where X is its power".
     pub(in crate::render) fn generic_for(&mut self, amount: Amount) -> String {

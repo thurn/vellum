@@ -2,7 +2,7 @@
 
 mod counters;
 
-use counters::counter_tone;
+use counters::{counter_tone, pt_tone};
 
 use super::{AnteEffect, Effect, KeywordEffect, Objects, Players, Recipients};
 use crate::Keywords;
@@ -583,17 +583,6 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     }
 }
 
-/// The tone of "gets +X/+Y": none when one number rises and the other falls.
-fn pt_tone(power: i16, toughness: i16) -> ToneAcc {
-    if power >= 0 && toughness >= 0 && (power > 0 || toughness > 0) {
-        ToneAcc::One(TargetTone::Beneficial)
-    } else if power <= 0 && toughness <= 0 && (power < 0 || toughness < 0) {
-        ToneAcc::One(TargetTone::Harmful)
-    } else {
-        ToneAcc::None
-    }
-}
-
 fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
     let mut acc = ToneAcc::None;
     for m in modifications {
@@ -760,6 +749,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CantSearchLibraryByOpponents
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantBeTargetedByOpponents(_)
+        | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantTargetWithAbilities(_)
         | Governed::IgnoreOpponentHexproof
         | Governed::IgnoreOpponentHexproofFor(_)

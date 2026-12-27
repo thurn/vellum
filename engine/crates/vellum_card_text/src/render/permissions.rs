@@ -739,7 +739,7 @@ impl Ctx {
         within_x: bool,
         any_number: bool,
     ) -> Vec<String> {
-        if any_number {
+        if any_number && !(copy && self.costs_exiled_card()) {
             if copy {
                 return self.cast_copies(player, card, terms);
             }

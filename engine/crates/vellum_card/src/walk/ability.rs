@@ -494,6 +494,7 @@ impl CostPart {
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
             CostPart::LifeFor(amount)
             | CostPart::GenericFor(amount)
+            | CostPart::GenericMana(amount)
             | CostPart::PayCountersFor(_, amount) => amount.walk(visit),
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) = action {
@@ -793,6 +794,10 @@ impl crate::RuleChange {
             Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
+            Governed::CantBeTargetedByOpponentsSpells { objects, spells } => {
+                objects.walk(visit);
+                spells.walk(visit);
+            }
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_) | AbilitySources::AttachedTo | AbilitySources::ChosenPermanent | AbilitySources::InZone(_) | AbilitySources::Any,
                 ..

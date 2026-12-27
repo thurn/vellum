@@ -5,7 +5,7 @@
 
 use super::{
     Itself, TargetSet, abilities, ability_domain, amounts, change, controlled_by_carried,
-    restricted, targetable_objects, targetable_players,
+    restricted, spell_qualities, targetable_objects, targetable_players,
 };
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -145,7 +145,7 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
-    within = without_untargetable(s, t, within, you, itself.is_ability());
+    within = without_untargetable(s, t, within, you, &|| spell_qualities(s, t, source, itself));
     if s.may_protect()
         || t.can_any(
             const {

@@ -62,6 +62,7 @@ pub(super) fn ability_payable<L: Layout>(
         // `granter_payable` says whether it is there.
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::GenericMana(_)
         | CostPart::Granter(_) => true,
     });
     payable && parts::has_crew(s, t, player, slot, a, words)
@@ -151,6 +152,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::Behold(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::GenericMana(_)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::Granter(_) => true,
     })

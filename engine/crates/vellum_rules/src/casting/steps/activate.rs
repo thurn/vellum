@@ -103,7 +103,7 @@ pub(crate) fn begin_activate<L: Layout>(
         }),
         Some(captured),
     )?;
-    let mana = own_mana_cost::of(s, t, Some(slot), a);
+    let mana = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a);
     let step = if pays_nothing {
         CastStep::TargetCount
     } else if a.cost().announces_x() || mana.x > 0 {

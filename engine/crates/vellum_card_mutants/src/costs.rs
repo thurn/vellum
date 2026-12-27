@@ -235,6 +235,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::LifeX => vec![("1 life".to_owned(), CostPart::Life(1))],
         CostPart::LifeFor(&amount) => for_amount(amount, CostPart::LifeFor),
+        CostPart::GenericMana(&amount) => for_amount(amount, CostPart::GenericMana),
         CostPart::GenericFor(&amount) => for_amount(amount, CostPart::GenericFor),
         CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_) => {
             own_counters(part)

@@ -54,7 +54,7 @@ use carried::controlled_by_carried;
 use compared::compared_with;
 use domain::domain;
 use on_stack::{abilities, ability_domain};
-use protected::{player_targetable, targetable_objects, targetable_players};
+use protected::{player_targetable, spell_qualities, targetable_objects, targetable_players};
 
 use super::steps::{ability_event, advance, target_spec, top};
 

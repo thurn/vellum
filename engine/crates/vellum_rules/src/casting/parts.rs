@@ -396,6 +396,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
@@ -700,6 +701,7 @@ pub(super) fn pay<L: Layout>(
             // mana of the total cost ([`super::own_mana_cost`]).
             CostPart::Mill(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::SpendOnlyOnX(_) => {}
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction

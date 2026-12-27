@@ -300,6 +300,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::Behold(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_) => 0,
         })
         .sum();

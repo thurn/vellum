@@ -183,6 +183,7 @@ impl Cost {
             | CostPart::DiscardAtRandom(_)
             | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
+            | CostPart::GenericMana(_)
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })

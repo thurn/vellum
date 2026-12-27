@@ -97,13 +97,7 @@ pub enum Governed {
     ///
     /// [CR 504.1]: https://yawgatog.com/resources/magic-rules/#R5041
     DrawDuringDrawStepOf(Players),
-    /// Choosing a card in a graveyard as a target, as "Cards in graveyards can't be the targets of
-    /// spells or abilities." says ([CR 115.1]): "The targets are object(s) and/or player(s) the
-    /// spell or ability will affect." Made with [`When::Never`], and the players are those whose
-    /// spells and abilities it stops. What affects a card in a graveyard without targeting it is not
-    /// stopped. Dennick, Pious Apprentice.
-    ///
-    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    /// Choosing a card in a graveyard as a target. [Rules](opponent_docs#targetgraveyardcards).
     TargetGraveyardCards,
     /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
@@ -824,12 +818,7 @@ pub enum Governed {
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
     SpellXAtMost(&'static Amount),
     /// "You can't choose [a permanent the filter accepts] as this spell's target as you cast it."
-    /// It limits only what the spell may target as it is cast ([CR 601.2c]), so a target that comes
-    /// to match later stays legal, and so does one that an effect gives the spell. It is read off
-    /// the face being cast, never a rule in force: made with
-    /// [`RuleChange::cant_target_when_casting`] on a static ability that works on the stack.
-    ///
-    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [Rules](opponent_docs#canttargetwhencasting).
     CantTargetWhenCasting(Filter),
     /// "It can't phase in for as long as you control this." (see CR 502.1).
     CantPhaseIn(Objects),
@@ -851,6 +840,8 @@ pub enum Governed {
     CantCauseDiscardOrSacrifice,
     /// Matching objects on the battlefield or in graveyards can't be targeted by opponents' spells or abilities ([rules](opponent_docs#cantbetargetedbyopponents)).
     CantBeTargetedByOpponents(Objects),
+    /// Objects can't be the targets of matching spells your opponents control ([rules](opponent_docs#cantbetargetedbyopponentsspells)).
+    CantBeTargetedByOpponentsSpells { objects: Objects, spells: Filter },
     /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).
     CantTargetWithAbilities(Objects),
     /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).

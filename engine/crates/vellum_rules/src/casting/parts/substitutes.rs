@@ -64,6 +64,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::DiscardAtRandom(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::GenericMana(_)
         | CostPart::Granter(_) => None,
     })
 }

@@ -1,4 +1,4 @@
-//! Documentation for opponent-controlled rule restrictions and hexproof bypasses
+//! Documentation for opponent-controlled rule restrictions, bans on targeting and hexproof bypasses
 //! ([`super::Governed`]).
 //!
 //! # `CantSearchLibraryByOpponents`
@@ -19,6 +19,21 @@
 //! spells or abilities, cleanup discards, or state-based actions. Tamiyo, Collector of Tales says
 //! it.
 //!
+//! # `TargetGraveyardCards`
+//!
+//! "Cards in graveyards can't be the targets of spells or abilities." ([CR 115.1]): "The targets
+//! are object(s) and/or player(s) the spell or ability will affect." Made with
+//! [`crate::When::Never`], and the players are those whose spells and abilities it stops. What
+//! affects a card in a graveyard without targeting it is not stopped. Dennick, Pious Apprentice.
+//!
+//! # `CantTargetWhenCasting`
+//!
+//! "You can't choose [a permanent the filter accepts] as this spell's target as you cast it." It
+//! limits only what the spell may target as it is cast ([CR 601.2c]), so a target that comes to
+//! match later stays legal, and so does one that an effect gives the spell. It is read off the face
+//! being cast, never a rule in force: made with [`crate::RuleChange::cant_target_when_casting`] on a
+//! static ability that works on the stack.
+//!
 //! # `CantBeTargetedByOpponents`
 //!
 //! "Lands on the battlefield and land cards in graveyards can't be the targets of spells or
@@ -26,6 +41,19 @@
 //! for [`crate::Players::You`]. Applies to matching battlefield permanents and graveyard cards,
 //! and is not hexproof so effects that ignore hexproof do not bypass it. Tomik, Distinguished
 //! Advokist says it.
+//!
+//! # `CantBeTargetedByOpponentsSpells`
+//!
+//! "[This creature] can't be the target of black or red spells your opponents control."
+//! ([CR 115.1a], [CR 115.1b], [CR 101.2]). Made with [`crate::When::Never`] for
+//! [`crate::Players::You`]. The objects are the permanent with the ability
+//! ([`crate::Objects::This`]) or those `CantBeTargetedByOpponents` takes. It stops each spell those
+//! players control that `spells` accepts, an Aura spell and a copy of a spell included, as its
+//! targets are chosen, changed ([CR 115.7a]) and checked again as it resolves ([CR 608.2b]). The
+//! filter asks only for the spell's colors and card types ([`crate::Filter::accepts_qualities`]),
+//! which a spell has before it is on the stack too, so a spell that is both black and green is a
+//! black spell. Abilities are not stopped, whatever the color of their source. It is not hexproof,
+//! so effects that ignore hexproof do not bypass it. Fiendslayer Paladin says it.
 //!
 //! # `CantTargetWithAbilities`
 //!
@@ -58,9 +86,12 @@
 //!
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 //! [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+//! [CR 115.1a]: https://yawgatog.com/resources/magic-rules/#R1151a
+//! [CR 115.1b]: https://yawgatog.com/resources/magic-rules/#R1151b
 //! [CR 115.1c]: https://yawgatog.com/resources/magic-rules/#R1151c
 //! [CR 115.1d]: https://yawgatog.com/resources/magic-rules/#R1151d
 //! [CR 115.7a]: https://yawgatog.com/resources/magic-rules/#R1157a
+//! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
 //! [CR 701.9]: https://yawgatog.com/resources/magic-rules/#R7019
 //! [CR 701.21]: https://yawgatog.com/resources/magic-rules/#R70121

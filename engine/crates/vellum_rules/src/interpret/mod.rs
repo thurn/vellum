@@ -44,7 +44,7 @@ use crate::table::GameTable;
 
 pub(crate) use keyword::protect_next_spell;
 pub(crate) use may::agrees;
-pub(crate) use own_amount::without_a_scene;
+pub(crate) use own_amount::{amount_of_source, without_a_scene};
 pub use run::Run;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;
