@@ -10,9 +10,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MeletisCharlatan
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP]))
-        .target(&TargetSpec::one(TargetKind::Spell, instant_or_sorcery()))
-        .effect(&copy_spell_for(its_controller(), target()))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP]))
+            .target(&TargetSpec::one(TargetKind::Spell, instant_or_sorcery()))
+            .effect(&copy_spell_for(its_controller(), target())),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
