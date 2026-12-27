@@ -10503,5 +10503,11 @@
     "card": "Wolfhunter's Quiver",
     "scenario": "generated 17: equip creature and activate granted ability on the battlefield",
     "gap": "Both granted abilities start with {T}:, and our script cannot tell Forge which of the two to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Inferno Titan",
+    "scenario": "generated 440: attack a player with less life beside a smaller creature on the battlefield",
+    "gap": "XMage asks for divided damage as target amounts, and the exporter answers with a plain target player, which XMage does not find."
   }
 ]

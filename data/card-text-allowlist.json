@@ -11095,5 +11095,24 @@
       "permanent",
       "type"
     ]
+  },
+  "Druidic Satchel": {
+    "reason": "wording",
+    "note": "The definition names the revealed card as the top card of your library, because the Saproling token becomes what \"it\" names. A card is never both a land and a noncreature, nonland card, so \"otherwise\" changes nothing.",
+    "missing": [],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Skinshifter": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"Activate only once each turn\" on a modal activated ability, which the definition limits with once_each_turn, and it moves \"until end of turn\" to the end of each mode.",
+    "missing": [
+      "activate",
+      "once",
+      "only"
+    ],
+    "extra": [],
+    "order": "activate -> "
   }
 }
