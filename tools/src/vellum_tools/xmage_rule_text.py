@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from .mana_symbols import (
     SELF_REFERENCE,
+    after_card_name,
     cut_card_name,
     nonmana_paragraphs,
     rule_start,
@@ -125,7 +126,13 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         # "{B}: This creature gets +1/+1": XMage writes "{this}" for the reference.
         effect = " {this}" + SELF_REFERENCE.split(rest, maxsplit=1)[1]
     # XMage's rule text keeps `{this}` or uses the full name where Oracle text names it.
-    effect = cut_card_name(effect, cards.printed_name(cards.written_on(card, how)))
+    name = cards.printed_name(cards.written_on(card, how))
+    named = effect
+    effect = cut_card_name(effect, name)
+    if shared and not effect.strip() and (after := after_card_name(named, name)):
+        # Chandra's two "+1:" abilities: "+1: Chandra deals 2 damage to any target" would be
+        # named by its cost alone, which her other one matches first.
+        effect = f" {{this}}{after}"
     return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]
 
 

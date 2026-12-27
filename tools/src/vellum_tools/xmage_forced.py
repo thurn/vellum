@@ -157,6 +157,11 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
             # XMage takes the one creature it could choose from its target queue.
             exporter.answer(answer, p, source)
             return
+        if source is not None and xmage_classes.uses(source, "AmassEffect"):
+            # XMage asks which Army gets the counters only where there are two or more. An
+            # answer left queued for a lone Army would be taken by the next question, such
+            # as the sacrifice that a later spell costs.
+            return
     if (
         asked
         or exporter.may_choose is not None

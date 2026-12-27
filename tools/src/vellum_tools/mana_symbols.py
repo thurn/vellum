@@ -16,17 +16,28 @@ Json = dict[str, object]
 SELF_REFERENCE: re.Pattern[str] = re.compile(r" [Tt]his \w+")
 
 
+def card_names(printed: str) -> list[str]:
+    """How Oracle text can name a card: its full printed name, then its shortened legend name."""
+    short = re.split(r",| the ", printed, maxsplit=1)[0].strip()
+    return [printed, short] if short and short != printed else [printed]
+
+
+def after_card_name(effect: str, printed: str) -> str | None:
+    """What follows the card's name in an `effect` that starts with it, or None where it
+    starts otherwise."""
+    for name in card_names(printed):
+        if match := re.match(rf"\s*{re.escape(name)}(?!\w)", effect):
+            return effect[match.end() :]
+    return None
+
+
 def cut_card_name(effect: str, printed: str) -> str:
     """Truncates `effect` before the card's full printed name or shortened legend name.
 
     XMage's `AbilityImpl.toString()` keeps `{this}` or uses the full card name where
     Oracle text uses the name before `,` or ` the `, so stopping before it matches both.
     """
-    names = [printed]
-    short = re.split(r",| the ", printed, maxsplit=1)[0].strip()
-    if short and short != printed:
-        names.append(short)
-    for name in names:
+    for name in card_names(printed):
         match = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", effect)
         if match is not None:
             effect = effect[: match.start()]

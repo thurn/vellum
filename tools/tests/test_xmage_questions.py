@@ -2,12 +2,13 @@
 mana is divided, which queue a discard comes from, and a scenario that ends before a target is
 chosen."""
 
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_classes, xmage_devour
+from vellum_tools import xmage_choices, xmage_classes, xmage_devour, xmage_forced
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
@@ -191,3 +192,52 @@ def test_exiled_cards_put_into_graveyards_are_one_target_and_no_yes_or_no() -> N
     assert queued_for_processing([yes], picks) == together
     with pytest.raises(Unsupported):
         queued_for_processing([{"purpose": "may", "pick": {"pick": "No"}}])
+
+
+@pytest.mark.parametrize(("color", "yes"), [(3, "true"), (4, "false")])
+def test_a_mana_color_that_xmage_asks_as_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, color: int, yes: str
+) -> None:
+    # Domri, Anarch of Bolas's "Add {R} or {G}" is one question whose yes is red.
+    source = tmp_path / "Domri.java"
+    source.write_text(
+        'if (player.chooseUse(outcome, "Choose a color", null, "Red", "Green", source, game)) {'
+    )
+    monkeypatch.setattr(xmage_classes, "card_source", lambda *_: source)
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        emit=lines.append,
+        mana_distribution=[],
+        cards=SimpleNamespace(combination_colors=lambda _: [3, 4]),
+    )
+    p = SimpleNamespace(purpose="mana-color", mana_choices_remaining=1)
+    xmage_choices.color_choice(
+        cast(Exporter, exporter), "playerA", cast(Position, p), "Domri", color
+    )
+    assert lines == [f"setChoice(playerA, {yes});"]
+
+
+def test_a_lone_army_is_not_queued_as_a_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    # XMage doesn't ask which Army to amass onto when there is one. A queued answer would be
+    # taken by the next question, the creature Village Rites sacrifices.
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, name: name == "AmassEffect")
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        emit=lines.append,
+        taken=set(),
+        scry=None,
+        may_choose=None,
+        conspire_taps_pending=0,
+        last_answer=(None, ""),
+        lines=lines,
+        cards=SimpleNamespace(hidden_pick=lambda _: False),
+    )
+    answer: Json = {
+        "player": 0,
+        "kind": "ChooseObject",
+        "purpose": "choose",
+        "pick": {"pick": "Card", "card": "Orc Army Token"},
+    }
+    p = SimpleNamespace(stack=[{"name": "Orcish Bowmasters"}], forced=[answer])
+    xmage_forced.forced(cast(Exporter, exporter), answer, cast(Position, p))
+    assert lines == []

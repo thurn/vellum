@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json
 from .keyword_bits import CHOSEN_KEYWORDS
 from .xmage_java import COLORS, java_string
@@ -77,6 +78,12 @@ def color_choice(
     exporter: Exporter, who: str, p: Position, resolving: str, color: int
 ) -> None:
     """Answers one pick of a color or of the color of one mana."""
+    if p.purpose == "mana-color" and p.mana_choices_remaining in (None, 1):
+        asked = xmage_classes.yes_no_colors(resolving) if resolving else None
+        if asked is not None and COLORS[color] in asked:
+            yes = "true" if COLORS[color] == asked[0] else "false"
+            exporter.emit(f"setChoice({who}, {yes});")
+            return
     offered = exporter.cards.combination_colors(resolving)
     if p.mana_choices_remaining is None:
         if p.purpose == "mana-color":

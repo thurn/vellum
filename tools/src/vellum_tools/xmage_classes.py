@@ -55,6 +55,21 @@ def uses(card: str, name: str) -> bool:
     return path is not None and name in path.read_text(errors="replace")
 
 
+def yes_no_colors(card: str) -> tuple[str, str] | None:
+    """The two colors that XMage's class for `card` offers as the yes and the no of one
+    question (`chooseUse(..., "Red", "Green", source, game)`), as Domri, Anarch of Bolas
+    does for "Add {R} or {G}"."""
+    path = card_source(card, checkout())
+    if path is None:
+        return None
+    color = r'"(White|Blue|Black|Red|Green)"'
+    asked = re.search(
+        rf"\bchooseUse\([^;{{]*?{color},\s*{color},\s*source,\s*game",
+        path.read_text(errors="replace"),
+    )
+    return (asked[1], asked[2]) if asked else None
+
+
 def takes_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` picks up to one card without a yes or no first."""
     return uses(card, "new TargetCard(0, 1") and not uses(card, "chooseUse")

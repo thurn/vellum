@@ -86,6 +86,7 @@ import forge.game.spellability.OptionalCostValue;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.TargetRestrictions;
+import forge.game.staticability.StaticAbilityMode;
 import forge.game.staticability.StaticAbilityMustBlock;
 import forge.game.trigger.TriggerType;
 import forge.game.trigger.WrappedAbility;
@@ -3192,6 +3193,46 @@ public final class VellumForgeHarness {
             }
         }
 
+        /** Set while `canPayOnStack` asks whether creatures or artifacts could pay for a cast. */
+        boolean probingCast;
+
+        /**
+         * Whether `caster` could pay for `sa` with the convoke or improvise that a permanent gives
+         * the spell once it is on the stack ("Artifact spells you cast have convoke", Chief
+         * Engineer). A player announces a spell, which puts it on the stack, before paying for it
+         * (CR 601.2a, 601.2h), but Forge gives the keyword only there, so a card still in hand
+         * lacks it. `proposed` is the card's copy that has been given the zone it is cast from.
+         */
+        boolean canPayOnStack(SpellAbility sa, Card proposed, Player caster) {
+            boolean given = false;
+            for (Card source : game.getCardsIn(ZoneType.Battlefield)) {
+                for (var ability : source.getStaticAbilities()) {
+                    if (!ability.checkConditions(StaticAbilityMode.Continuous)
+                            || !ability.hasParam("AddKeyword") || !ability.hasParam("Affected")
+                            || !ZoneType.listValueOf(ability.getParamOrDefault("AffectedZone", "Battlefield"))
+                                    .contains(ZoneType.Stack)
+                            || !ability.matchesValidParam("Affected", proposed)) {
+                        continue;
+                    }
+                    for (String keyword : ability.getParam("AddKeyword").split(" & ")) {
+                        if (keyword.equals("Convoke") || keyword.equals("Improvise")) {
+                            proposed.addIntrinsicKeyword(keyword);
+                            given = true;
+                        }
+                    }
+                }
+            }
+            if (!given) {
+                return false;
+            }
+            probingCast = true;
+            try {
+                return ComputerUtilCost.canPayCost(sa.copy(proposed, caster, true), caster, false);
+            } finally {
+                probingCast = false;
+            }
+        }
+
         void check(JsonObject step) {
             JsonObject a = step.getAsJsonObject("assertion");
             String kind = a.get("assert").getAsString();
@@ -3247,7 +3288,8 @@ public final class VellumForgeHarness {
                             if (card.getAllPossibleAbilities(caster, true).stream()
                                     .anyMatch(sa -> sa.isSpell() && sa.canPlay()
                                             && sa.checkRestrictions(proposed, caster)
-                                            && ComputerUtilCost.canPayCost(sa, caster, false)
+                                            && (ComputerUtilCost.canPayCost(sa, caster, false)
+                                                    || canPayOnStack(sa, proposed, caster))
                                             && hasTargets(sa))) {
                                 offered = true;
                                 break;
@@ -6975,6 +7017,18 @@ public final class VellumForgeHarness {
                     tapped.put(card, shard);
                 }
                 return tapped;
+            }
+            if (run.probingCast) {
+                // Forge's AI keeps back the creatures it would rather attack with, though the
+                // question is whether a payment exists. A source of mana is left to make its
+                // mana, because nothing is really tapped here and one would pay twice.
+                List<Card> able = new ArrayList<>();
+                for (Card card : untapped) {
+                    if (card.getManaAbilities().stream().noneMatch(SpellAbility::canPlay)) {
+                        able.add(card);
+                    }
+                }
+                return forge.ai.ComputerUtilMana.getConvokeOrImproviseFromList(manaCost, able, artifacts, creatures);
             }
             boolean asked = run.isAnswerFor(run.peekPastAsserts(), player, "waterbend");
             if (artifacts && creatures && !asked && !sa.isSpell()) {

@@ -70,6 +70,16 @@ def test_a_loyalty_abilitys_text_is_its_loyalty_change_and_first_words() -> None
     assert Cards(described, {}).ability_text("Gadget", "Own", 0) is None
 
 
+def test_an_ability_that_starts_with_the_cards_name_is_told_from_its_twin() -> None:
+    # Chandra, Heart of Fire's second "+1:" starts "Chandra deals". Named by its cost alone, it
+    # would be XMage's first "+1:", which discards the player's hand.
+    oracle = "+1: Discard your hand.\n+1: Gadget deals 2 damage to any target."
+    described: Json = {"Gadget": card(loyalty(0, 1), loyalty(1, 1))}
+    cards = Cards(described, {"Gadget": oracle})
+    texts = [cards.ability_text("Gadget", "Own", i) for i in range(2)]
+    assert texts == ["+1: Discard your hand.", "+1: {this} deals 2"]
+
+
 def test_adding_mana_and_drawing_have_the_same_loyalty_cost() -> None:
     oracle = "+1: Add {R}{R}{R}. Spend this mana only to cast spells.\n+1: Draw a card.\n-3: Scry two."
     described: Json = {"Gadget": card(loyalty(0, 1), loyalty(1, 1), loyalty(2, -3))}
