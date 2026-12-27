@@ -10001,5 +10001,45 @@
       "you"
     ],
     "extra": []
+  },
+  "Elderscale Wurm": {
+    "reason": "wording",
+    "note": "The last ability's \"as long as\" condition is rendered as a leading \"if\", and \"your life total is less than 7\" as \"you have fewer than seven life\".",
+    "missing": [
+      "long"
+    ],
+    "extra": [
+      "fewer"
+    ]
+  },
+  "Mindclaw Shaman": {
+    "reason": "wording",
+    "note": "\"Among those cards\" is the hand the target opponent just revealed, which the render names.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Odric, Master Tactician": {
+    "reason": "wording",
+    "note": "Choosing how creatures block includes choosing which ones block, and \"this combat\" is rendered as \"until end of combat\".",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Stormtide Leviathan": {
+    "reason": "wording",
+    "note": "A creature \"that isn't a permanent with flying or islandwalk\" is a creature without flying or islandwalk.",
+    "missing": [
+      "without"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
   }
 }

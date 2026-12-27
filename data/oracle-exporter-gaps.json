@@ -186,6 +186,12 @@
     "gap": "XMage asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
   },
   {
+    "oracle": "forge",
+    "card": "Serra Avenger",
+    "scenario": "Serra Avenger waits for your fourth turn",
+    "gap": "Forge still offers no cast on turn 7, the caster's fourth turn. Its restriction reads the count of turns the caster has begun, which the replay appears to leave short."
+  },
+  {
     "oracle": "xmage",
     "card": "Stasis",
     "scenario": "sacrificing Stasis in upkeep does not restore that turn's untap",
@@ -9506,12 +9512,6 @@
     "gap": "XMage's test player finds the permanents of the second pile by name among the target's possible targets, which `TargetSecondPilePermanent` does not narrow to those outside the first pile. It puts the same Mountain into both piles, so its three piles are not alike and chance changes the outcome. Forge plays the scenario."
   },
   {
-    "oracle": "forge",
-    "card": "Kozilek, the Great Distortion",
-    "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
-    "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
-  },
-  {
     "oracle": "xmage",
     "card": "Second Harvest",
     "scenario": "Second Harvest copies a token another player owns and you control",
@@ -9522,5 +9522,11 @@
     "card": "Second Harvest",
     "scenario": "Second Harvest copies every token you control at once, creature or not",
     "gap": "XMage's test player stops with scripted actions left over in this scenario, which starts with tokens copied from cards. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kozilek, the Great Distortion",
+    "scenario": "Kozilek's ability is not offered without a card of the spell's mana value",
+    "gap": "Forge offers the ability before it knows the target that sets X, so it can't say that no card matches."
   }
 ]
