@@ -155,6 +155,56 @@ fn a_unit_whose_crate_is_there_under_another_hash_had_its_hash_changed() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Cargo 1.101 writes each unit to `build/<package>/<hash>/out` instead of a shared `deps/`.
+#[test]
+fn a_hash_change_is_found_in_sibling_build_out_directories() {
+    let dir = scratch("build-dir-hash-changed");
+    let old_out = dir.join("build/alpha/aaaa1111/out");
+    let new_out = dir.join("build/alpha/bbbb2222/out");
+    fs::create_dir_all(&old_out).unwrap();
+    fs::write(old_out.join("libalpha-aaaa1111.rlib"), "").unwrap();
+    fs::write(
+        old_out.join("alpha-aaaa1111.d"),
+        format!(
+            "{}/libalpha-aaaa1111.rlib: crates/alpha/src/lib.rs\n",
+            old_out.display()
+        ),
+    )
+    .unwrap();
+
+    let new_out_str = new_out.to_str().unwrap();
+    let unit = |source: &str, extra: &[&str]| {
+        let mut args = vec![
+            "rustc",
+            "--crate-name",
+            "alpha",
+            "--edition=2024",
+            source,
+            "--out-dir",
+            new_out_str,
+            "-C",
+            "extra-filename=-bbbb2222",
+        ];
+        args.extend_from_slice(extra);
+        CompileArgs::parse(&strings(&args)).unwrap()
+    };
+
+    let lib = unit("crates/alpha/src/lib.rs", &["--crate-type", "lib"]);
+    let tests = unit("crates/alpha/src/lib.rs", &["--test"]);
+    let other = unit("crates/other/src/lib.rs", &["--crate-type", "lib"]);
+
+    // Even before the new `out/` exists, the sibling hash is found.
+    assert_eq!(lib.built_before(), Before::HashChanged);
+    assert_eq!(tests.built_before(), Before::New);
+    assert_eq!(other.built_before(), Before::New);
+
+    fs::create_dir_all(&new_out).unwrap();
+    assert_eq!(lib.built_before(), Before::HashChanged);
+    fs::write(new_out.join("alpha-bbbb2222.d"), "").unwrap();
+    assert_eq!(lib.built_before(), Before::Rebuilt);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Cargo leaves object files of each codegen unit beside a unit's outputs; they belong to no
 /// kind of output, so they never make a unit look built before.
 #[test]

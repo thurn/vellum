@@ -518,6 +518,10 @@ impl CompileArgs {
     /// output of the same kind under another hash, whose dependency file names the same root
     /// source file, means Cargo gave the unit a new hash.
     ///
+    /// In Cargo 1.101 and later, each unit writes to its own `build/<package>/<hash>/out`
+    /// directory instead of sharing `deps/`, so other hashes live in sibling `<hash>/out`
+    /// directories under the same package directory.
+    ///
     /// The source file tells apart two crates of one name, such as the integration tests named
     /// `all` of two packages, or two versions of a registry crate (whose sources are in
     /// directories named for the version). The kind tells apart a library and its unit tests,
@@ -528,46 +532,104 @@ impl CompileArgs {
         let Some(dir) = &self.out_dir else {
             return Before::New;
         };
-        let Ok(entries) = fs::read_dir(dir) else {
-            return Before::New;
-        };
-        let mut others: std::collections::BTreeMap<String, Vec<&'static str>> =
-            std::collections::BTreeMap::new();
-        let stem = format!("{}{}", self.crate_name, self.extra_filename);
-        let lib = format!("lib{stem}");
-        for entry in entries.filter_map(Result::ok) {
-            let file = entry.file_name();
-            let file = file.to_string_lossy();
-            // Cargo leaves the hash out of some binaries' names, so a unit's own files are
-            // matched by name before any hash is read.
-            let own_file = [&stem, &lib].iter().any(|prefix| {
-                file.strip_prefix(prefix.as_str())
-                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
-            });
-            if own_file {
-                return Before::Rebuilt;
+        if let Ok(entries) = fs::read_dir(dir) {
+            let stem = format!("{}{}", self.crate_name, self.extra_filename);
+            let lib = format!("lib{stem}");
+            let mut others = std::collections::BTreeMap::new();
+            for entry in entries.filter_map(Result::ok) {
+                let file = entry.file_name();
+                let file = file.to_string_lossy();
+                // Cargo leaves the hash out of some binaries' names, so a unit's own files are
+                // matched by name before any hash is read.
+                let own_file = [&stem, &lib].iter().any(|prefix| {
+                    file.strip_prefix(prefix.as_str())
+                        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+                });
+                if own_file {
+                    return Before::Rebuilt;
+                }
+                self.record_other_output(&mut others, &file);
             }
-            let Some((hash, ext)) = unit_file(&file, &self.crate_name) else {
+            if self.matches_other_output(dir, &others) {
+                return Before::HashChanged;
+            }
+        }
+        for sibling in sibling_out_dirs(dir) {
+            let Ok(entries) = fs::read_dir(&sibling) else {
                 continue;
             };
-            let ext = UNIT_EXTENSIONS.iter().find(|known| **known == ext);
-            others
-                .entry(hash.to_owned())
-                .or_default()
-                .extend(ext.copied());
+            let mut others = std::collections::BTreeMap::new();
+            for entry in entries.filter_map(Result::ok) {
+                let file = entry.file_name();
+                let file = file.to_string_lossy();
+                self.record_other_output(&mut others, &file);
+            }
+            if self.matches_other_output(&sibling, &others) {
+                return Before::HashChanged;
+            }
         }
-        let changed = others.iter().any(|(hash, extensions)| {
+        Before::New
+    }
+
+    fn record_other_output(
+        &self,
+        others: &mut std::collections::BTreeMap<String, Vec<&'static str>>,
+        file: &str,
+    ) {
+        let Some((hash, ext)) = unit_file(file, &self.crate_name) else {
+            return;
+        };
+        let ext = UNIT_EXTENSIONS.iter().find(|known| **known == ext);
+        others
+            .entry(hash.to_owned())
+            .or_default()
+            .extend(ext.copied());
+    }
+
+    fn matches_other_output(
+        &self,
+        dir: &Path,
+        others: &std::collections::BTreeMap<String, Vec<&'static str>>,
+    ) -> bool {
+        others.iter().any(|(hash, extensions)| {
             self.output.among(extensions)
                 && self.source.as_deref().is_none_or(|source| {
                     reads_source(&dir.join(format!("{}-{hash}.d", self.crate_name)), source)
                 })
-        });
-        if changed {
-            Before::HashChanged
-        } else {
-            Before::New
-        }
+        })
     }
+}
+
+/// The sibling `out/` directories of a Cargo 1.101+ per-unit build layout
+/// (`.../build/<package>/<hash>/out`). Empty for the flat `deps/` layout.
+fn sibling_out_dirs(dir: &Path) -> Vec<PathBuf> {
+    if dir.file_name().and_then(OsStr::to_str) != Some("out") {
+        return Vec::new();
+    }
+    let Some(unit_dir) = dir.parent() else {
+        return Vec::new();
+    };
+    let Some(package_dir) = unit_dir.parent() else {
+        return Vec::new();
+    };
+    if package_dir
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(OsStr::to_str)
+        != Some("build")
+    {
+        return Vec::new();
+    }
+    let Ok(entries) = fs::read_dir(package_dir) else {
+        return Vec::new();
+    };
+    entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter(|path| path != unit_dir)
+        .map(|path| path.join("out"))
+        .filter(|out| out.is_dir())
+        .collect()
 }
 
 /// The name a unit is recorded under. An integration test binary is named for its target, and
