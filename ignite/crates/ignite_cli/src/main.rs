@@ -238,12 +238,32 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
     }
 }
 
+/// Supply the limit before dispatch so the scheduler and the stall monitor see
+/// the same declared run. Declaring a limit puts agent work in the batch class.
+fn batch_defaults(args: &mut Vec<String>, prefixes: &[Vec<String>]) {
+    let Ok(run) = ignite_daemon::supervise::parse_run_args(args) else {
+        return;
+    };
+    if !run.declared
+        && prefixes
+            .iter()
+            .any(|p| !p.is_empty() && run.command.starts_with(p))
+    {
+        args.splice(..0, ["--hang-limit".to_owned(), "2h".to_owned()]);
+    }
+}
+
 /// Sends the verb to the machine's daemon, or in a cloud session to the daemon that its commands
 /// start (see [`cloud::send`]).
 fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
     let session = client::session_from_env(|name| std::env::var(name).ok())
         .filter(|_| !client::UNRECORDED_VERBS.contains(&verb));
     let mut request = client::request(verb, raw, current_dir(), session);
+    if verb == "run"
+        && let Ok((_, config)) = config_above(&request.cwd)
+    {
+        batch_defaults(&mut request.args, &config.batch_run);
+    }
     let stacking = matches!(
         cli.command,
         Command::Land {
@@ -468,6 +488,25 @@ mod shim_tests {
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn batch_defaults_match_whole_words_and_keep_explicit_limits() {
+        let prefixes = [args(&["make", "slow"])];
+        let mut run = args(&["--cores", "2", "--", "make", "slow", "--detail"]);
+        super::batch_defaults(&mut run, &prefixes);
+        let parsed = ignite_daemon::supervise::parse_run_args(&run).unwrap();
+        assert!(parsed.declared);
+        assert_eq!(parsed.hang_limit_s, 7200);
+        assert_eq!(parsed.command, args(&["make", "slow", "--detail"]));
+        for original in [
+            args(&["--", "make", "slower"]),
+            args(&["--hang-limit", "1h", "--", "make", "slow"]),
+        ] {
+            let mut run = original.clone();
+            super::batch_defaults(&mut run, &prefixes);
+            assert_eq!(run, original);
+        }
     }
 
     #[test]

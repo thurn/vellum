@@ -85,6 +85,9 @@ impl fmt::Display for Os {
 /// The whole of `ignite.toml`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Config {
+    /// Command prefixes that default to a two-hour batch run.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub batch_run: Vec<Vec<String>>,
     pub repository: Repository,
     pub hub: HubConfig,
     pub gate: Gate,

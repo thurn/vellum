@@ -2,6 +2,9 @@
 # to and the machines that serve it. Check families and build products are in ignite/checks/.
 # See docs/ignite.md.
 
+# A cold comparison may build and count two revisions. Keep it local in cloud.
+batch_run = [["just", "count-gate"]]
+
 [repository]
 remote = "origin"
 # `staging` and `master` are explicit remote branches under `refs/heads/` on the remote, so normal

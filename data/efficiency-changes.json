@@ -1,5 +1,10 @@
 [
   {
+    "label": "`ignite run -- just count-gate` defaults to a two-hour limit in the batch class, so a slow count no longer costs a worker its session and a repeated run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Workers compare over-budget champion counts with a shared base count in one run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -4577,12 +4582,12 @@
     "expect": "down"
   },
   {
-    "label": "Cloud landings reclaim idle count-gate, Clippy and client build outputs before low disk space stops a check or holds up a build.",
+    "label": "In a cloud container, a landing's listing build no longer takes back the core it has just given to a waiting lint check of the same landing, so the check starts within about two seconds instead of when the build ends. From 10:52 PM Pacific on December 26, 2026 to about 1:20 AM the next day, 81 of the 87 minutes that landings' `clippy` commands waited had this cause, and one run of 2 seconds waited 678 s. Judge it by the queued time of `clippy` records of class `land` and verb `land` in `ignite_records`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   },
   {
-    "label": "In a cloud container, a landing's listing build no longer takes back the core it has just given to a waiting lint check of the same landing, so the check starts within about two seconds instead of when the build ends. From 10:52 PM Pacific on December 26, 2026 to about 1:20 AM the next day, 81 of the 87 minutes that landings' `clippy` commands waited had this cause, and one run of 2 seconds waited 678 s. Judge it by the queued time of `clippy` records of class `land` and verb `land` in `ignite_records`.",
+    "label": "Cloud landings reclaim idle count-gate, Clippy and client build outputs before low disk space stops a check or holds up a build.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }

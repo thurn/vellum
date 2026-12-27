@@ -519,6 +519,9 @@ The verbs an agent uses while working:
   A run with `--hang-limit <time>` (seconds, or with `s`, `m` or `h`) uses that
   deadline instead of the default. The 30-minute progress clock starts
   immediately, even before the first line. Progress never extends a deadline.
+  Command prefixes listed in `batch_run` in `ignite.toml` default to a two-hour
+  limit, which schedules agent work as batch from the start. For example,
+  `ignite run -- just count-gate` gets this limit. An explicit limit takes precedence.
 
 - `ignite ticket <verb>` creates, shows, lists, links and comments on tickets.
   `ignite ticket children <epic> --open` lists an epic's unfinished tickets with
