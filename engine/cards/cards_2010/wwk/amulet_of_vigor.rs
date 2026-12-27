@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::AmuletOfVigor
     .abilities(&[Ability::triggered(&TAPPED_ENTERS).effect(&Effect::Untap(that_card()))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

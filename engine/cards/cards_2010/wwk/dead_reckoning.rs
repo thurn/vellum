@@ -27,6 +27,7 @@ pub static CARD: CardDef = Printed::DeadReckoning
         ]))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
