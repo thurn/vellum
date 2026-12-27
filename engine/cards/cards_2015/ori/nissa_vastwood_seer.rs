@@ -54,7 +54,10 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::NissaVastwoodSeer,
     &[
         Printed::NissaVastwoodSeer.abilities(&[
-            when_enters(&may(you(), &search(you(), BASIC_FOREST, Found::RevealToHand))),
+            when_enters(&may(
+                you(),
+                &search(you(), BASIC_FOREST, Found::RevealToHand),
+            )),
             Ability::triggered(&LAND_YOU_CONTROL_ENTERS)
                 .only_if(&SEVEN_OR_MORE_LANDS)
                 .effect(&sequence(&[exile(this()), return_transformed(those())])),
