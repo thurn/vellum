@@ -5,6 +5,7 @@
 //! Other Riggers you control get +1/+0 and have haste.
 //! If a Rigger you control would assemble a Contraption, it assembles two Contraptions instead.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
