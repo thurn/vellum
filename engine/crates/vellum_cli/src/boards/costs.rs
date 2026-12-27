@@ -458,6 +458,27 @@ pub(super) const COSTS: &[Scenario] = &[
         Action::cast(P0, DISRUPTOR_FLUTE),
         choose(P0, DecisionKind::ChooseObject, BRAINSTORM),
     ]),
+    // Either creature can pay for emerge. Eight lands also leave the ordinary cast open.
+    Scenario::new("ways-emerge")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[vellum_card_names::names::TWISTED_RIDDLEKEEPER])
+        .battlefield(
+            P0,
+            &[
+                STRIP_MINE,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                GRIZZLY_BEARS,
+                HILL_GIANT,
+            ],
+        )
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     Scenario::new("ways-dual-kicker")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[WASTESCAPE_BATTLEMAGE])

@@ -73,6 +73,41 @@ fn amass_counts_the_new_armys_power_and_toughness_once() {
     }
 }
 
+/// Generic motion checks allow a flight into a hidden zone. After meld, neither seat
+/// should see the other component follow the combined permanent out of exile.
+#[test]
+fn meld_has_only_one_arrival_from_exile() {
+    use vellum_cards::names::{BRUNA_THE_FADING_LIGHT, GISELA_THE_BROKEN_BLADE};
+    use vellum_scenario::prelude::{Resolve, advance_to};
+
+    const SCENE: Scenario = Scenario::new("Meld at the end step")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[GISELA_THE_BROKEN_BLADE, BRUNA_THE_FADING_LIGHT])
+        .library(P0, &[PLAINS; 2])
+        .library(P1, &[ISLAND; 2])
+        .actions(&[advance_to(1, TurnStep::End), Resolve]);
+    let recorded = views(&SCENE, |_, _, _| {});
+    for seat in 0..2 {
+        let arrivals: Vec<_> = recorded
+            .iter()
+            .filter_map(|views| views[seat].script.as_ref())
+            .flat_map(|script| script.beats.iter().flatten())
+            .filter_map(|step| match &step.act {
+                Act::Fly {
+                    from: ZoneName::Exile,
+                    object,
+                    ..
+                } => Some((object.name.as_deref(), object.zone)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            arrivals,
+            [(Some("Brisela, Voice of Nightmares"), ZoneName::Battlefield)]
+        );
+    }
+}
+
 /// A view's script as text.
 fn written(view: &PlayerView) -> String {
     view.script.as_ref().expect("a view's script").to_string()

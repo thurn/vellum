@@ -50,6 +50,20 @@ pub fn choosing_modes<'a, L: Layout>(
     Some((entry, entry.ability_in(t)?.modes()?, picks))
 }
 
+/// Escalate charges for every mode after the first, whichever one was picked first.
+/// Show the printed instruction once above the modes, including discard and tap costs.
+pub(crate) fn escalate_line<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<String> {
+    let (entry, modal, _) = choosing_modes(t, obs)?;
+    let ability = entry.ability_in(t)?;
+    if !modal.escalates() && ability.escalation_part().is_none() {
+        return None;
+    }
+    render_ability_of(t.def(entry.card()), entry.face(), ability)
+        .lines()
+        .next()
+        .map(str::to_owned)
+}
+
 /// The current target and its one-based position among a spell's chosen mode targets.
 pub fn modal_target<L: Layout>(
     t: &GameTable,

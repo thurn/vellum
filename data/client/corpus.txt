@@ -3521,6 +3521,7 @@ ember-fist-zubera/generated-8-cast-from-hand-with-a-creature-of-toughness-10
 ember-fist-zubera/generated-9-attack-on-the-battlefield
 ember-fist-zubera/two-zubera-that-die-together-each-count-both-and-no-other-creature
 emblems
+emerge-sacrifice
 emergent-growth/a-blocker-chooses-between-emergent-growth-and-lure
 emergent-growth/a-blocker-chooses-between-emergent-growth-and-lure-0
 emergent-growth/cannot-force-one-blocker-against-menace
@@ -3614,6 +3615,7 @@ erayo-soratami-ascendant/a-token-copy-of-a-flipped-erayo-is-an-unflipped-erayo
 erayo-soratami-ascendant/the-fourth-spell-flips-erayo-and-essence-counters-only-a-new-first-spell
 erayo-soratami-ascendant/the-legend-rule-applies-separately-to-the-two-erayo-names
 erayo-soratami-ascendant/two-copies-of-erayos-essence-invoke-the-legend-rule
+escalate-second-mode
 essence-bottle/ability-0
 essence-bottle/ability-1
 essence-bottle/bounced
@@ -10049,6 +10051,7 @@ ways-channel-reduced
 ways-class
 ways-daze
 ways-dual-kicker
+ways-emerge
 ways-force-of-negation
 ways-force-of-negation-own-turn
 ways-force-of-will

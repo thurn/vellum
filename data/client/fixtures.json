@@ -26,6 +26,8 @@
     "casting-plot": "card \"Slickshot Show-Off\"",
     "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
+    "escalate-second-mode": "button \"Destroy target artifact.\"",
+    "ways-emerge": "card \"Twisted Riddlekeeper\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
     "ways-land-face": "card \"Bala Ged Recovery\"",
     "ways-pathway": "card \"Brightclimb Pathway\"",
@@ -2015,6 +2017,25 @@
       "board": "named-spell-cost",
       "until": "first priority decision for seat 1 from turn 4",
       "where": ["castable Brainstorm"]
+    },
+    {
+      "name": "ways-emerge",
+      "board": "ways-emerge",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Twisted Riddlekeeper"],
+      "clicks": ["Twisted Riddlekeeper"]
+    },
+    {
+      "name": "emerge-sacrifice",
+      "board": "ways-emerge",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Twisted Riddlekeeper", "press option 2"]
+    },
+    {
+      "name": "escalate-second-mode",
+      "board": "choice-escalated-mode",
+      "until": "first mode decision for seat 0",
+      "clicks": ["press option 0"]
     },
     {
       "name": "ways-dual-kicker",
