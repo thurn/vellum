@@ -49,7 +49,9 @@ pub enum PermanentRule {
     /// the permanent keeps the rule under a new controller, and a card that leaves and returns is
     /// a new object without it (see CR 400.7). Suncleanser. Or a static ability says it of the
     /// permanents a filter accepts, as [`PermanentRule::CantGetCounters`] is said of one kind:
-    /// "Counters can't be put on artifacts, creatures, enchantments, or lands." Solemnity.
+    /// "Counters can't be put on artifacts, creatures, enchantments, or lands." Solemnity. Or a
+    /// static ability says it of its own permanent, which then enters without counters too: "This
+    /// creature can't have counters put on it." Melira's Keepers.
     ///
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226

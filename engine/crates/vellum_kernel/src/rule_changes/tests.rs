@@ -70,6 +70,19 @@ fn a_ban_on_blocking_is_checked_of_the_creatures_a_reader_can_find() {
         group(Filter::Chosen(vellum_card::ChosenKind::CreatureType)),
         Err(Unchecked::Filter)
     );
+    // "Creatures controlled by that player can't block this turn", of a target or of its controller.
+    let target = Objects::Target(vellum_card::SpecIx::new(0));
+    for players in [
+        Players::Target(vellum_card::SpecIx::new(0)),
+        Players::ControllerOf(target),
+    ] {
+        let zone = vellum_card::Zone::Battlefield;
+        let filter = Filter::Whose(&Players::You);
+        assert_eq!(
+            block(players, Objects::All { zone, filter }, When::Never),
+            Ok(RuleKind::CantBlock)
+        );
+    }
     assert!(!RuleKind::CantBlock.of_players());
     assert_eq!(
         block(Players::EachOpponent, Objects::This, When::Never),

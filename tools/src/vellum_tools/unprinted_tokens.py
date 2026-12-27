@@ -56,6 +56,30 @@ UNPRINTED_TOKENS: dict[str, list[Json]] = {
             ],
         }
     ],
+    "Nested Ghoul": [
+        {
+            "name": "Phyrexian Zombie Token",
+            "oracle_id": "c1a8023e-ee81-5cbd-80e1-cdd03fd6aa94",
+            "scryfall_id": "f6c63001-3ce1-5f25-b9e2-e421db593dbb",
+            "set": "mbs",
+            "collector_number": "",
+            "layout": "token",
+            "artist": "",
+            "keywords": [],
+            "faces": [
+                {
+                    "name": "Phyrexian Zombie Token",
+                    "mana_cost": "",
+                    "type_line": "Token Creature — Phyrexian Zombie",
+                    "oracle_text": "",
+                    "power": "2",
+                    "toughness": "2",
+                    "colors": ["B"],
+                    "side": "front",
+                }
+            ],
+        }
+    ],
 }
 
 # Token type lines that Scryfall has not brought up to date with the Oracle text of the card

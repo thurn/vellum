@@ -160,8 +160,8 @@ impl RuleKind {
                 if !of_a_permanent_or_an_amount(filter) && !super::filters::of_a_permanent_beside_a_target(filter) {
                     return Err(Unchecked::Filter);
                 }
-                // "Other creatures that player controls": read for the target's controller.
-                if let Players::ControllerOf(Objects::Target(_)) = rule.players {
+                // "Creatures controlled by that player": read for the target or for its controller.
+                if let Players::Target(_) | Players::ControllerOf(Objects::Target(_)) = rule.players {
                     return Ok(RuleKind::CantBlock);
                 }
                 for_controller(RuleKind::CantBlock)

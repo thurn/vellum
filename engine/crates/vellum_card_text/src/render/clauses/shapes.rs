@@ -16,6 +16,7 @@ impl Ctx {
     /// A run of instructions said as a whole, if it is one of the shapes below.
     pub(super) fn whole_shape(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.damage_then_losses(effects)
+            .or_else(|| self.either_players_creatures_cant_block(effects))
             .or_else(|| self.opponents_then_you(effects))
             .or_else(|| self.counter_then_double(effects))
             .or_else(|| self.graveyard_the_rest_for_tokens(effects))
