@@ -29,7 +29,7 @@ import re
 import time
 from typing import TYPE_CHECKING
 
-from ... import card_check, paths, progress, system
+from ... import card_check, paths, progress
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
@@ -45,9 +45,7 @@ COMMAND: list[str] = ["cargo", "build", "--keep-going", *paths.CLI_BUILD[2:]]
 
 # Runs the compiled binary directly; its arguments follow. Calling `cargo run` here would pass
 # a single `-p` without `--lib` and recompile under a different fingerprint.
-COMMAND_RUN: list[str] = [
-    str(system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario"))
-]
+COMMAND_RUN: list[str] = [card_check.SCENARIO]
 
 # Where rustc says an error is: `  --> cards/cards_1993/lea/bad_card.rs:4:9`.
 LOCATION: re.Pattern[str] = re.compile(r"^\s*--> (\S+?\.rs):\d+")

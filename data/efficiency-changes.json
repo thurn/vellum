@@ -4740,5 +4740,10 @@
     "label": "A tip round's check that finds every reserved and shared core granted starts on one core after 2 or 10 seconds while the CPU has an idle core. Cygnus's rounds waited 652 minutes for cores in the day to 10:30 AM Pacific on December 27, 2026, while its commands used 9.2 of 16 cores.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "just card check builds the test-profile vellum_scenario once and runs it, instead of a cargo check and a second dev-profile build, and builds no test program for a card file without tests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -3,9 +3,12 @@
 The steps run in order, each through the command that already does it, and the first failure
 stops the rest:
 
-1. `build`: `cargo check` of the one set crate that holds the card, with its scenarios, not the
-   workspace.
-2. `tests`: that crate's tests in the card's own module, if its file has any.
+1. `build`: the card files compile, into the `vellum_scenario` binary that the later steps run.
+   It is the `test`-profile build (`paths.CLI_BUILD`) that `just set check`, the oracle step and
+   the landing checks use. A `cargo run` of its own would compile the engine and every card
+   crate again in the `dev` profile, and leave its binary where theirs was.
+2. `tests`: the set crate's tests in the card's own module, if its file has any. A file with
+   none builds no test program.
 3. `vellum`: the card's scenarios in Vellum's strict runner, `vellum_scenario run --card`: the
    hand-written ones of its file and the rules library's, and the ones generated for it (K3).
    It also fails a scenario that names another handwritten card without declaring it in
@@ -30,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -38,9 +42,26 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from . import card, card_store, card_text, paths, render_diff, set_groups, store_cards
+from . import (
+    card,
+    card_store,
+    card_text,
+    paths,
+    render_diff,
+    set_groups,
+    store_cards,
+    system,
+)
 
 Json = card_store.Json
+
+# The binary that `paths.CLI_BUILD` builds.
+SCENARIO: str = str(system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario"))
+# What makes a card file have tests of its own: a test attribute, or a module or file that it
+# takes from elsewhere and that may hold one.
+TESTS: re.Pattern[str] = re.compile(
+    r"#\[[^\]]*\btest\b|^\s*(?:pub\s+)?mod\s+\w+\s*;|include!", re.MULTILINE
+)
 
 
 @dataclass(frozen=True)
@@ -57,6 +78,8 @@ class Card:
     oracle: tuple[render_diff.Face, ...] = ()
     # Whether its rendered text must be its Oracle text exactly (`card_text.needs_exact_text`).
     exact: bool = False
+    # Whether its file may hold tests (`TESTS`).
+    tested: bool = True
 
 
 @dataclass(frozen=True)
@@ -117,19 +140,19 @@ def first_error(output: str) -> str:
     return (errors or lines or ["no output"])[0 if errors else -1]
 
 
-def build(target: Card) -> Outcome:
-    result = command(
-        ["cargo", "check", "--quiet", "-p", target.crate, "--features", "scenarios"]
-    )
+def build() -> Outcome:
+    result = command(paths.CLI_BUILD)
     output = result.stdout + result.stderr
     if result.returncode != 0:
         return Outcome("fail", first_error(output), output)
-    return Outcome("pass", f"cargo check -p {target.crate}")
+    return Outcome("pass", "vellum_scenario, in the test profile")
 
 
 def tests(target: Card) -> Outcome:
     if target.module is None:
         return Outcome("skip", "no file, so no tests of its own")
+    if not target.tested:
+        return Outcome("pass", f"none in {target.module}")
     result = command(
         [
             "cargo",
@@ -156,23 +179,7 @@ def tests(target: Card) -> Outcome:
 
 
 def scenario_command(action: str, target: Card) -> subprocess.CompletedProcess[str]:
-    return command(
-        [
-            "cargo",
-            "run",
-            "--quiet",
-            "-p",
-            "vellum_cards",
-            "--features",
-            "scenarios",
-            "--bin",
-            "vellum_scenario",
-            "--",
-            action,
-            "--card",
-            target.name,
-        ]
-    )
+    return command([SCENARIO, action, "--card", target.name])
 
 
 def vellum(target: Card) -> Outcome:
@@ -294,7 +301,7 @@ def oracles(target: Card, requires_generated: bool) -> Outcome:
 
 
 def render(target: Card) -> Outcome:
-    found = render_diff.parse(command(render_diff.render_command([target.name])))
+    found = render_diff.parse(command([SCENARIO, "render", "--json", target.name]))
     if isinstance(found, str):
         return Outcome("fail", first_error(found), found)
     if len(found) != 1:
@@ -314,7 +321,7 @@ def render(target: Card) -> Outcome:
 
 def steps(target: Card, no_oracles: bool) -> Iterator[tuple[str, Outcome]]:
     """Run one step at a time so a failure can stop the check."""
-    yield "build", build(target)
+    yield "build", build()
     yield "tests", tests(target)
     yield "vellum", vellum(target)
     report, requires_generated = generated(target)
@@ -365,7 +372,8 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
         return 1
     oracle = tuple(render_diff.oracle_faces(found))
     exact = module is not None and card_text.needs_exact_text(path)
-    target = Card(name, groups.group_of(found), module, oracle, exact)
+    tested = module is not None and bool(TESTS.search(path.read_text(encoding="utf-8")))
+    target = Card(name, groups.group_of(found), module, oracle, exact, tested)
     return check(target, args.no_oracles)
 
 

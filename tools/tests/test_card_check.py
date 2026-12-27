@@ -8,7 +8,15 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_check, card_new, card_store, phase_data, render_diff
+from vellum_tools import (
+    card,
+    card_check,
+    card_new,
+    card_store,
+    paths,
+    phase_data,
+    render_diff,
+)
 
 
 def record(name: str, *faces: dict[str, str]) -> card_store.Json:
@@ -211,7 +219,7 @@ class Commands:
             out = json.dumps({"name": name, "faces": [face]}) + "\n"
         elif "generated" in args:
             out = json.dumps(self.mutations)
-        elif "vellum_scenario" in args:
+        elif args[0] == card_check.SCENARIO:
             out = f"{self.mutations['written']} hand-written, 2 generated, 0 failed\n"
             if failing:
                 out = "fail hand-written: one: action 2: wrong\n1 hand-written, 0 failed\n"
@@ -225,7 +233,8 @@ class Commands:
         return subprocess.CompletedProcess(args, 1 if failing else 0, out, err)
 
     def steps(self) -> list[str]:
-        """Which step each command was: its cargo subcommand, `oracle` or `render`."""
+        """Which step each command was: its cargo subcommand, `oracle`, `render` or the
+        scenario binary's action."""
         return [
             next((w for w in ("generated", "oracle", "render") if w in a), a[1])
             for a in self.ran
@@ -250,17 +259,18 @@ def test_check_runs_each_step_in_order_on_the_cards_crate(
 ) -> None:
     commands = Commands()
     assert check("Counterspell", sources, monkeypatch, commands) == 0
-    assert commands.steps() == ["check", "test", "run", "generated", "oracle", "render"]
-    build, tests, vellum, generated, oracle, render = commands.ran
-    assert build[build.index("-p") + 1] == "cards_1993"
-    assert tests[-2:] == ["--", "lea::counterspell::"]
+    assert commands.steps() == ["build", "run", "generated", "oracle", "render"]
+    build, vellum, generated, oracle, render = commands.ran
+    assert build == paths.CLI_BUILD
+    # Every step runs the one build's binary, never a `cargo run` in another profile.
+    assert {vellum[0], generated[0], render[0]} == {card_check.SCENARIO}
     assert vellum[-3:] == ["run", "--card", "Counterspell"]
     assert generated[-3:] == ["generated", "--card", "Counterspell"]
     assert oracle[-3:] == ["oracle", "Counterspell", "--no-sim"]
     assert render[-3:] == ["render", "--json", "Counterspell"]
     assert capsys.readouterr().out.splitlines() == [
-        "build: pass: cargo check -p cards_1993",
-        "tests: pass: 2 passed",
+        "build: pass: vellum_scenario, in the test profile",
+        "tests: pass: none in lea::counterspell",
         "vellum: pass: 1 hand-written, 2 generated, 0 failed",
         "generated: pass: 1/2 mutants killed, 1 of 2 generated scenarios exported, "
         "3 answers cut, needs hand-written scenarios; "
@@ -275,15 +285,15 @@ def test_check_runs_each_step_in_order_on_the_cards_crate(
 @pytest.mark.parametrize(
     ("fail_on", "ran", "said"),
     [
-        ("check", ["check"], "build: fail: error[E0425]: cannot find value `X`"),
+        ("build", ["build"], "build: fail: error[E0425]: cannot find value `X`"),
         (
             "run",
-            ["check", "test", "run"],
+            ["build", "run"],
             "vellum: fail: fail hand-written: one: action 2",
         ),
         (
             "oracle",
-            ["check", "test", "run", "generated", "oracle"],
+            ["build", "run", "generated", "oracle"],
             "oracles: fail: xmage: 2 pass",
         ),
     ],
@@ -305,6 +315,22 @@ def test_check_stops_at_the_first_failure_and_exits_nonzero(
     assert out.rstrip().endswith(f"failed at {said.split(':')[0]}")
 
 
+def test_a_card_file_with_tests_runs_them_in_its_set_crate(
+    sources: card.Sources,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    path = sources.cards / "cards_1993" / "lea" / "counterspell.rs"
+    path.write_text(COUNTERSPELL + "#[cfg(test)]\nmod tests {}\n")
+    commands = Commands()
+    assert check("Counterspell", sources, monkeypatch, commands, no_oracles=True) == 0
+    assert commands.steps() == ["build", "test", "run", "generated", "render"]
+    tests = commands.ran[1]
+    assert tests[tests.index("-p") + 1] == "cards_1993"
+    assert tests[-2:] == ["--", "lea::counterspell::"]
+    assert "tests: pass: 2 passed" in capsys.readouterr().out
+
+
 def test_no_oracles_skips_xmage_and_forge(
     sources: card.Sources,
     monkeypatch: pytest.MonkeyPatch,
@@ -312,7 +338,7 @@ def test_no_oracles_skips_xmage_and_forge(
 ) -> None:
     commands = Commands()
     assert check("Counterspell", sources, monkeypatch, commands, no_oracles=True) == 0
-    assert commands.steps() == ["check", "test", "run", "generated", "render"]
+    assert commands.steps() == ["build", "run", "generated", "render"]
     assert "oracles: skip: --no-oracles" in capsys.readouterr().out
 
 
@@ -324,7 +350,7 @@ def test_a_card_complete_from_the_store_has_no_tests_of_its_own(
     commands = Commands()
     commands.mutations.update(written=0, survivors=[])
     assert check("Grizzly Bears", sources, monkeypatch, commands, no_oracles=True) == 0
-    assert commands.steps() == ["check", "run", "generated", "render"]
+    assert commands.steps() == ["build", "run", "generated", "render"]
     assert "tests: skip: no file" in capsys.readouterr().out
 
 
