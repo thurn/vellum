@@ -1,0 +1,22 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Smash to Smithereens {1}{R}
+//! Instant
+//!
+//! Destroy target artifact. Smash to Smithereens deals 3 damage to that artifact's controller.
+// End of the generated card header.
+// Provisional (unread a55fea04038a, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::SmashToSmithereens
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::Types(Types::ARTIFACT),
+        ))
+        .effect(&sequence(&[
+            destroy(target()),
+            deal_damage_to(controller_of(target()), 3),
+        ]))])
+    .wordings(&[Wording::of(0).refers(&[(1, Reference::That(ReferenceNoun::Artifact))])])
+    .card();
