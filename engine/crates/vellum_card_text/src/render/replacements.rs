@@ -792,23 +792,6 @@ impl Ctx {
         }
     }
 
-    /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put
-    /// this land onto the battlefield. If you don't, put it into its owner's graveyard."
-    fn enters_unless(
-        &mut self,
-        this: &str,
-        cost: &crate::cost::CostPart,
-        may: bool,
-    ) -> Vec<String> {
-        let may = if may { "you may " } else { "" };
-        let cost = self.cost_part(*cost).unwrap_or_default();
-        vec![
-            format!("if {this} would enter, {may}{cost} instead"),
-            format!("if you do, put {this} onto the battlefield"),
-            "if you don't, put it into its owner's graveyard".to_owned(),
-        ]
-    }
-
     /// A replacement of how many tokens are created or counters are put.
     pub(super) fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
         match replaces {

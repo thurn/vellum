@@ -10,6 +10,23 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put
+    /// this land onto the battlefield. If you don't, put it into its owner's graveyard."
+    pub(super) fn enters_unless(
+        &mut self,
+        this: &str,
+        cost: &crate::cost::CostPart,
+        may: bool,
+    ) -> Vec<String> {
+        let may = if may { "you may " } else { "" };
+        let cost = self.cost_part(*cost).unwrap_or_default();
+        vec![
+            format!("if {this} would enter, {may}{cost} instead"),
+            format!("if you do, put {this} onto the battlefield"),
+            "if you don't, put it into its owner's graveyard".to_owned(),
+        ]
+    }
+
     /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for
     /// each instant and sorcery card exiled with it", where the count follows "on it".
     /// "This creature enters tapped with a stun counter on it": an "enters tapped" replacement
