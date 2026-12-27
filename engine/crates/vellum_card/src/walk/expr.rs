@@ -268,6 +268,7 @@ impl Players {
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

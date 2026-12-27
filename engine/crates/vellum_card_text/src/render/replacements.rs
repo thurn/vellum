@@ -527,6 +527,13 @@ impl Ctx {
                 }
                 clauses
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndRemoveUpTo(kind)) => {
+                let name = kind.name();
+                vec![format!(
+                    "if damage would be dealt to {this}, prevent that damage and remove that many \
+                     {name} counters from it"
+                )]
+            }
             (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
                 let mut clauses = vec![format!(
                     "if damage would be dealt to {this}, prevent that damage"
@@ -643,6 +650,7 @@ impl Ctx {
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndRemoveCounters(..)
+                | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)

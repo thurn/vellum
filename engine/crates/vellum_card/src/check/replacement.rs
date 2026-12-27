@@ -239,7 +239,7 @@ impl Scope<'_> {
                 | Rewrite::PlusAmount(amount)
                 | Rewrite::PreventCounted(amount)
                 | Rewrite::AtLeast(amount) => self.amount(amount),
-                Rewrite::PreventAndRemoveCounters(_, None) => {
+                Rewrite::PreventAndRemoveCounters(_, None) | Rewrite::PreventAndRemoveUpTo(_) => {
                     if matches!(replacement.replaces, Replaced::DamageToThis) {
                         Ok(())
                     } else {

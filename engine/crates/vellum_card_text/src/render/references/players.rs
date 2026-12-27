@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use crate::Types;
-use crate::effect::{Objects, Players};
+use crate::effect::{Objects, Players, TurnDeed};
 use crate::filter::Filter;
 use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};
@@ -23,6 +23,7 @@ impl Ctx {
 
     /// A player as the subject or object of a clause: "you", "each opponent", "target
     /// player" the first time and "that player" after, "its controller".
+    #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(in super::super) fn player(&mut self, players: Players) -> String {
         match players {
             Players::You => "you".to_owned(),
@@ -63,6 +64,12 @@ impl Ctx {
             }
             Players::OpponentsWhoAttackedYou => {
                 "each opponent who attacked you or a planeswalker you control this turn".to_owned()
+            }
+            Players::OpponentsWho(TurnDeed::CastASpell) => {
+                "each opponent who cast a spell this turn".to_owned()
+            }
+            Players::OpponentsWho(TurnDeed::AttackedWithACreature) => {
+                "each opponent who attacked with a creature this turn".to_owned()
             }
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
@@ -116,6 +123,7 @@ impl Ctx {
                 | Players::DealtCombatDamageByThisThisTurn
                 | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
+                | Players::OpponentsWho(_)
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -180,6 +188,7 @@ impl Ctx {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

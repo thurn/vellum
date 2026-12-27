@@ -562,6 +562,7 @@ fn kinds(
                 | Rewrite::PreventAndRemoveOneCounter(_)
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::PreventAndRemoveCounters(..)
+                | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_),
             )
             | (Replaced::NoncombatDamageToThis, Rewrite::PreventAndAddCounters(_))
@@ -774,6 +775,7 @@ fn kinds(
                 | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
                 | Rewrite::InsteadDamagedPlayerMills
                 | Rewrite::PreventAndRemoveCounters(..)
+                | Rewrite::PreventAndRemoveUpTo(_)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)

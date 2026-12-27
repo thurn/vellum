@@ -34,8 +34,11 @@ impl Ctx {
         let kind = kind.name();
         if last {
             format!("when the last {kind} counter is removed from {object}")
-        } else {
+        } else if trigger.batched {
             format!("whenever one or more {kind} counters are removed from {object}")
+        } else {
+            let counter = with_article(&format!("{kind} counter"));
+            format!("whenever {counter} is removed from {object}")
         }
     }
 

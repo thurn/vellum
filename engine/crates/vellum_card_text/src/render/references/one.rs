@@ -37,6 +37,7 @@ impl Ctx {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
         }
     }

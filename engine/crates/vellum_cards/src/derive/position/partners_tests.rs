@@ -96,6 +96,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

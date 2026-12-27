@@ -355,7 +355,7 @@ pub(super) const fn entered_or_cast(ability: &Ability) -> Checked {
 /// more" is about the counters, so any subject may have it, and a number that is reached is at least
 /// one. `None` for any other trigger.
 const fn one_permanents_counters(trigger: &crate::Trigger) -> Option<Checked> {
-    if let TriggerEvent::CountersPut(_) = trigger.event {
+    if let TriggerEvent::CountersPut(_) | TriggerEvent::CountersRemoved(_) = trigger.event {
         return Some(if trigger.batched && trigger.delayed {
             Err(Malformed::BatchedTrigger)
         } else {

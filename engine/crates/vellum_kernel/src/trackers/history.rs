@@ -118,6 +118,23 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The opponents of `you` who did `deed` this turn: cast a spell (`Count::SpellsCast`,
+    /// see CR 601.2) or declared at least one creature as an attacker (`Count::CreaturesAttacked`,
+    /// see CR 508.4). Nobody, in a game no card of which asks.
+    pub fn opponents_who(
+        &self,
+        t: &GameTable,
+        you: Seat,
+        deed: vellum_card::TurnDeed,
+    ) -> PlayerSet {
+        let count = match deed {
+            vellum_card::TurnDeed::CastASpell => Count::SpellsCast,
+            vellum_card::TurnDeed::AttackedWithACreature => Count::CreaturesAttacked,
+        };
+        self.opponents_of(you)
+            .filter(|player| !self.counted(t, count, Span::ThisTurn, player).is_zero())
+    }
+
     /// Whether `player` attacked `defender` themselves this turn, and not only a planeswalker of
     /// theirs ([`State::note_attacked_players`]). False, in a game no card of which asks.
     pub fn attacked_player(&self, t: &GameTable, player: Seat, defender: Seat) -> bool {

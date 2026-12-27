@@ -681,9 +681,29 @@ pub(crate) fn forbidden_by_a_permanent<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::CreaturesCantAttack);
-    !of_kind.is_empty()
+    let by_group = !of_kind.is_empty()
         && (groups::includes(s, t, slot, RuleKind::CreaturesCantAttack)
-            || forbidden_in_this_phase(s, t, slot, of_kind))
+            || forbidden_in_this_phase(s, t, slot, of_kind));
+    by_group || forbidden_for_controller(s, t, slot)
+}
+
+/// Whether a player rule ([`RuleKind::PlayerCantAttack`]) in force for the controller of `slot`
+/// keeps it from attacking (see [CR 508.1c]).
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+#[inline]
+fn forbidden_for_controller<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let of_kind = t.rules_of(RuleKind::PlayerCantAttack);
+    if of_kind.is_empty() {
+        return false;
+    }
+    let controller = s.controller(slot);
+    s.rules_for(controller).common(of_kind).iter().any(|id| {
+        let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
+            return false;
+        };
+        filter.matches(s, t, slot, controller, &vellum_card::Words::NONE)
+    })
 }
 
 /// Whether a restriction that came with this combat phase says the creature in `slot` can't

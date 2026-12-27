@@ -204,10 +204,19 @@ impl Ctx {
         }
     }
 
-    /// "This creature can't attack"
-    /// ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
-    pub(super) fn attack_restriction(&mut self, attackers: Objects, when: When) -> String {
+    /// "This creature can't attack" or "each opponent who cast a spell this turn can't attack
+    /// with creatures" ([CR 508.1c](https://yawgatog.com/resources/magic-rules/#R5081c)).
+    pub(super) fn attack_restriction(
+        &mut self,
+        players: Players,
+        attackers: Objects,
+        when: When,
+    ) -> String {
         let creatures = self.banned_creatures(attackers);
+        if players != Players::You && when == When::Never {
+            let who = self.player(players);
+            return format!("{who} can't attack with {creatures}");
+        }
         match when {
             When::Never => format!("{creatures} can't attack"),
             When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {

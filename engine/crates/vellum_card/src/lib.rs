@@ -106,7 +106,7 @@ pub use effect::{
     LibraryRest, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms,
     PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality, Recipients,
     Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, Throw,
-    TimeOfDay, TransformedAttached, TurnPoint, TwoColorMana, ZoneMoves,
+    TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana, ZoneMoves,
 };
 pub use effect::{ByType, CastBudget, Choose, ChooseTotal, PutTo, Revealed, fraction};
 pub use facts::Quantities;
@@ -200,8 +200,8 @@ pub mod prelude {
         ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span,
         SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
         Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,
-        TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint,
-        TurnStep, TwoColorMana, Types, When, Wording, Zone, ZoneMoves, ZoneSet, card,
+        TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnDeed, TurnPhase,
+        TurnPoint, TurnStep, TwoColorMana, Types, When, Wording, Zone, ZoneMoves, ZoneSet, card,
         card_with_shape, mana,
     };
 }

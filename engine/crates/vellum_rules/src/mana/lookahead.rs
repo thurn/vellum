@@ -360,6 +360,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
             | Rewrite::PreventAndRemoveCounters(..)
+            | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)

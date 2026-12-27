@@ -29,6 +29,19 @@ pub(super) const fn on_any(trigger: &Trigger) -> bool {
     matches!(trigger.event, TriggerEvent::CountersPutOnAny(_))
 }
 
+/// How many times a counter-put or counter-removed trigger fires for `count` counters: once for
+/// each counter, unless the trigger is batched ("one or more") or waits for the last counter
+/// (see [CR 603.2c]).
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+pub(super) fn times<L: Layout>(trigger: &Trigger, count: L::Count) -> u8 {
+    if trigger.batched || matches!(trigger.event, TriggerEvent::LastCounterRemoved(_)) {
+        1
+    } else {
+        vellum_kernel::UnsignedNumber::to_u8_saturating(count)
+    }
+}
+
 /// Whether a trigger on `kind` counters, or on any with `wanted` `None`, fires on `count`
 /// counters of `put` put on `object`. Only a permanent has counters put on it (see
 /// [CR 122.6]): putting counters on an object means "putting counters on that object while

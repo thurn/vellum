@@ -8,6 +8,7 @@ use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 use super::{Checked, Malformed, Scope, Those, both, departed};
 
 impl Scope<'_> {
+    #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(super) const fn players(self, players: &Players) -> Checked {
         match players {
             Players::Enchanted | Players::Chosen | Players::GiftRecipient if self.casting() => {
@@ -40,6 +41,9 @@ impl Scope<'_> {
             )),
             Players::OpponentsWhoAttackedYou => Err(Malformed::NotYet(
                 "the opponents who attacked you other than as those a static ability keeps from casting",
+            )),
+            Players::OpponentsWho(_) => Err(Malformed::NotYet(
+                "the opponents who did something this turn other than in a static rule change",
             )),
             Players::Target(target) => match self.target(*target) {
                 Some(

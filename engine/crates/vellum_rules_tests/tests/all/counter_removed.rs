@@ -2,20 +2,21 @@
 //! vanishing-shaped permanent, a suspend-shaped card in exile and a planeswalker whose loyalty
 //! cost removes its last loyalty counter.
 
-use vellum_card::effect::build::{gain_life, target, you};
+use vellum_card::effect::build::{add_counters, delay_with, gain_life, target, this, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Amount, Cost, Effect, Filter, Objects, Players, Recipients, Subject, TargetSpec,
+    Amount, Cost, CostPart, Effect, Filter, Objects, Players, Recipients, Replacement, Subject,
+    TargetSpec, TurnStep,
 };
 
 use super::LAND;
 use super::cast::Game;
 use super::events::resolve_all;
 use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Trigger, Types};
-use crate::facade::ids::Slot;
+use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::{CounterKind, Zone};
-use crate::facade::{CardTable, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 use vellum_card::ZoneSet;
 
 /// "When the last time counter is removed from this permanent, you gain 1 life."
@@ -100,15 +101,49 @@ static VOLLEY: CardDef = vellum_card::definition::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY]);
+/// Hydra-shaped creature: prevents damage removing that many +1/+1 counters, and whenever a +1/+1
+/// counter is removed from it, puts two +1/+1 counters on it at the beginning of the next end
+/// step, plus an activated ability whose cost removes 2 +1/+1 counters from it.
+static HYDRA: CardDef = vellum_card::definition::card(
+    "Test Hydra",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(0),
+        abilities: &[
+            Ability::replacing(&Replacement::prevents_damage_removing_up_to_that_many(
+                CounterKind::PlusOne,
+            )),
+            Ability::triggered(&Trigger::each_counter_removed(
+                CounterKind::PlusOne,
+                Subject::This,
+            ))
+            .effect(&delay_with(2, this())),
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+                .effect(&add_counters(Objects::Carried, CounterKind::PlusOne, 2)),
+            Ability::activated(Cost::of(
+                vellum_card::ManaCost::NONE,
+                &[CostPart::remove_n(CounterKind::PlusOne, 2)],
+            ))
+            .effect(&gain_life(you(), 1)),
+            Ability::activated(Cost::NONE).effect(&add_counters(this(), CounterKind::MinusOne, 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &FADER, &SUSPENDED, &WALKER, &STEADY, &VOLLEY, &HYDRA]);
 
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (28, LAND.name),
     (2, FADER.name),
     (2, SUSPENDED.name),
     (2, WALKER.name),
     (2, STEADY.name),
     (2, VOLLEY.name),
+    (2, HYDRA.name),
 ];
 
 fn game() -> Game {
@@ -236,4 +271,168 @@ fn loyalty_that_several_sources_remove_at_once_triggers_once() {
         assert_eq!(g.s.counters_of(steady, CounterKind::Loyalty), 7 - creatures);
         assert_eq!(g.s.player(g.me).life(), life + 10 + i16::from(creatures));
     }
+}
+
+/// Advances from `active`'s postcombat main phase through their end step so end-step triggers fire
+/// and resolve.
+fn enter_end_step(active: Seat, g: &mut Game) {
+    let turn = g.s.turn().number();
+    g.at(active, TurnStep::PostcombatMain);
+    while g.s.turn().number() == turn {
+        let d = g.decide();
+        if g.s.turn().number() != turn {
+            break;
+        }
+        if d.kind == DecisionKind::Priority {
+            g.pick(Opt::Pass);
+        } else {
+            g.choose(Choice(0));
+        }
+    }
+}
+
+#[test]
+fn each_counter_removed_triggers_once_per_counter_and_adds_two_at_end_step() {
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 5);
+    remove(&mut g, hydra, CounterKind::PlusOne, 3);
+    assert_eq!(
+        g.s.triggers().len(),
+        3,
+        "three counters make three triggers"
+    );
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 2);
+
+    enter_end_step(g.me, &mut g);
+    assert_eq!(
+        g.s.counters_of(hydra, CounterKind::PlusOne),
+        8,
+        "2 remaining + 6 from three delayed triggers"
+    );
+}
+
+#[test]
+fn each_counter_removed_triggers_from_damage_cost_and_minus_counter_sba() {
+    // 1. Damage prevention (clause 3) removes 2 counters -> 2 triggers -> +4 at end step.
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let fader = g.give(g.them, FADER.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 4);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(fader), g.s.object_ref(hydra));
+    {
+        let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+        crate::facade::combat::damage::deal(
+            &mut game,
+            source,
+            crate::facade::replacement::event::Recipient::Permanent(to),
+            2,
+            false,
+        )
+        .unwrap();
+    }
+    assert_eq!(g.s.triggers().len(), 2, "two counters removed by damage");
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    enter_end_step(g.me, &mut g);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 6);
+
+    // 2. Cost removes 2 counters -> 2 triggers.
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 3);
+    g.pick(Opt::Activate {
+        slot: hydra,
+        ability: ObjectAbility::own(3),
+    });
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 1);
+    enter_end_step(g.me, &mut g);
+    assert_eq!(
+        g.s.counters_of(hydra, CounterKind::PlusOne),
+        5,
+        "1 remaining + 4 from two triggers for removing 2 counters as a cost"
+    );
+
+    // 3. -1/-1 counter SBA (CR 704.5q) removes a +1/+1 counter -> 1 trigger.
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 3);
+    g.pick(Opt::Activate {
+        slot: hydra,
+        ability: ObjectAbility::own(4),
+    });
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 2);
+    enter_end_step(g.me, &mut g);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 4);
+}
+
+#[test]
+fn each_counter_removed_during_end_step_waits_for_next_end_step() {
+    let mut g = game();
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 3);
+    g.at(g.me, TurnStep::End);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+
+    remove(&mut g, hydra, CounterKind::PlusOne, 1);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(
+        g.s.counters_of(hydra, CounterKind::PlusOne),
+        2,
+        "does not trigger during the current end step"
+    );
+
+    enter_end_step(g.them, &mut g);
+    assert_eq!(
+        g.s.counters_of(hydra, CounterKind::PlusOne),
+        4,
+        "triggers at the beginning of the next turn's end step"
+    );
+}
+
+#[test]
+fn each_counter_removed_leaving_before_end_step_and_dying_with_counters() {
+    // Leaves before end step: delayed trigger does nothing.
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 3);
+    remove(&mut g, hydra, CounterKind::PlusOne, 1);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        hydra,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    g.at(g.me, TurnStep::End);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(g.s.object(hydra).zone(), Zone::Graveyard);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 0);
+
+    // Dying with counters: counters are not "removed", so nothing triggers.
+    let mut g = game();
+    g.main(g.me);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    hold(&mut g, hydra, CounterKind::PlusOne, 3);
+    event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        hydra,
+        Zone::Graveyard,
+        Reason::Destroy,
+    )
+    .unwrap();
+    assert!(g.s.triggers().is_empty());
 }

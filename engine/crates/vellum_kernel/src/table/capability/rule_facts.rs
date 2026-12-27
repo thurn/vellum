@@ -83,7 +83,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         };
     }
     found |= Capabilities::when(
-        matches!(rule.what, Governed::MoreSpellsThisTurn(_)),
+        matches!(rule.what, Governed::MoreSpellsThisTurn(_))
+            || matches!(
+                rule.players,
+                vellum_card::Players::OpponentsWho(vellum_card::TurnDeed::CastASpell)
+            ),
         Capability::SpellsCast,
     );
     // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it

@@ -37,10 +37,9 @@ pub(super) fn times<L: Layout>(
             player,
             vellum_kernel::UnsignedNumber::to_u8_saturating(cards),
         ),
-        // "Whenever a +1/+1 counter is put on": once for each counter, unless it says "one or
-        // more".
-        MatchedEvent::CountersPut { count, .. } if !trigger.batched => {
-            vellum_kernel::UnsignedNumber::to_u8_saturating(count)
+        MatchedEvent::CountersPut { count, .. }
+        | MatchedEvent::CountersRemoved { amount: count, .. } => {
+            super::counters::times::<L>(trigger, count)
         }
         // A token stack's lifelink is a life gain event for each token (see CR 702.15e), and a
         // batched stack entry a copy for each copy it stands for.
@@ -77,7 +76,6 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
         | MatchedEvent::Unblocked { .. }
-        | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::DealtDamage { .. }
         | MatchedEvent::Tapped { .. }
         | MatchedEvent::TappedTogether { .. }
@@ -87,7 +85,6 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::LifeLostExactly { .. }
         | MatchedEvent::PlayerLost { .. }
-        | MatchedEvent::CountersPut { .. }
         | MatchedEvent::CountersPutOnPlayer { .. }
         | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::Cycled { .. }

@@ -14,6 +14,38 @@ use vellum_card::{BlockedBy, Governed, Objects, Players, RuleChange, When, Zone}
 use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
 
+/// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`.
+pub(super) const fn cast_spells_players_allowed(
+    players: Players,
+    when: When,
+    supported_players: bool,
+) -> bool {
+    let named = matches!(players, Players::Target(_) | Players::ThatPlayer)
+        || matches!(when, When::Never) && matches!(players, Players::OwnerOf(Objects::Target(_)));
+    let attackers = matches!(when, When::Never)
+        && matches!(
+            players,
+            Players::OpponentsWhoAttackedYou | Players::OpponentsWho(_) | Players::DefendingPlayer
+        );
+    supported_players || named || attackers
+}
+
+/// Classifies `Governed::Attack(Objects::All { zone: Zone::Battlefield, .. })` with
+/// `When::Never`: "you" gives [`RuleKind::CreaturesCantAttack`], and other supported players or
+/// [`Players::OpponentsWho`] give the player rule [`RuleKind::PlayerCantAttack`].
+pub(super) fn of_creatures_cant_attack(
+    players: Players,
+    supported_players: bool,
+) -> Result<RuleKind, Unchecked> {
+    if matches!(players, Players::You) {
+        Ok(RuleKind::CreaturesCantAttack)
+    } else if supported_players || matches!(players, Players::OpponentsWho(_)) {
+        Ok(RuleKind::PlayerCantAttack)
+    } else {
+        Err(Unchecked::Players)
+    }
+}
+
 /// [`RuleKind::of`] for a combat requirement, restriction or cost to attack: the shapes the
 /// combat declarations find, each made with [`When::AsUsual`].
 #[allow(

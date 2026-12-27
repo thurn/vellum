@@ -19,6 +19,7 @@ mod dealt_to;
 mod destroyed;
 mod discarded;
 mod draws;
+mod entering;
 mod entry_choice;
 mod next_enter;
 mod numbers;
@@ -70,34 +71,6 @@ impl Replacement {
     pub const IF_PREVENTED: Replacement = Replacement {
         replaces: Replaced::None,
         rewrite: Rewrite::Also,
-    };
-
-    /// "This enters tapped."
-    pub const ENTERS_TAPPED: Replacement = Replacement::this_enters(Rewrite::EntersTapped);
-
-    /// "[Objects] enter tapped", from a permanent already on the battlefield.
-    pub const fn enter_tapped(objects: &'static Filter) -> Replacement {
-        Replacement {
-            replaces: Replaced::Enters {
-                objects,
-                not_cast: false,
-            },
-            rewrite: Rewrite::EntersTapped,
-        }
-    }
-
-    /// "This enters prepared" (see CR 723.3a).
-    pub const ENTERS_PREPARED: Replacement = Replacement::this_enters(Rewrite::EntersPrepared);
-
-    /// "If it's neither day nor night, it becomes day as this creature enters"
-    /// ([`Rewrite::BecomesDay`]): Firmament Sage's and Brimstone Vandal's.
-    pub const BECOMES_DAY_AS_ENTERS: Replacement = Replacement::this_enters(Rewrite::BecomesDay);
-
-    /// If you would begin your turn while this permanent is tapped, you may skip that turn
-    /// instead. If you do, untap this permanent.
-    pub const SKIP_TURN_TO_UNTAP: Replacement = Replacement {
-        replaces: Replaced::BeginTurn,
-        rewrite: Rewrite::MaySkipTurnToUntap,
     };
 
     /// A replacement of how the permanent with the ability enters.
@@ -640,6 +613,8 @@ pub enum Rewrite {
     /// While this permanent has a counter of this kind, prevent all the damage and remove that many,
     /// or all there are. The reflexive ability at this index, if any, carries the number removed.
     PreventAndRemoveCounters(CounterKind, Option<AbilityIx>),
+    /// Prevent all the damage and remove that many counters of this kind, even with none left.
+    PreventAndRemoveUpTo(CounterKind),
     /// While this permanent has a counter of this kind, prevent all damage to it and remove
     /// one such counter per simultaneous damage event (see CR 615.5). Damage that can't be
     /// prevented is dealt and still removes one counter (see CR 615.12).

@@ -410,6 +410,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
             | Rewrite::PreventAndRemoveCounters(..)
+            | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)

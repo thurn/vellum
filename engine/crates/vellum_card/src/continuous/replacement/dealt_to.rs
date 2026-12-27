@@ -125,6 +125,16 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to this creature, prevent that damage and remove that many [kind]
+    /// counters from it": prevents all the damage even with no such counter left to remove
+    /// ([`Rewrite::PreventAndRemoveUpTo`]). (Protean Hydra)
+    pub const fn prevents_damage_removing_up_to_that_many(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndRemoveUpTo(kind),
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], prevent that damage. When damage is prevented
     /// this way, [effect]" ([`Rewrite::PreventAndTrigger`]), `then` being the place on the face of
     /// the [`crate::Trigger::REFLEXIVE`] ability with that effect. (Phyrexian Vindicator)

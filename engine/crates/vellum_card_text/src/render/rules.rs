@@ -285,7 +285,9 @@ impl Ctx {
             Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
             Governed::BlockAdditionalAmount(who, more) => return self.blocks_counted(who, *more),
             // "This creature can't attack": of the creatures, not of who declares attacks.
-            Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
+            Governed::Attack(attackers) => {
+                return self.attack_restriction(rule.players, attackers, rule.when);
+            }
             // Of the abilities, not of who would activate them.
             Governed::ActivateAbilities {
                 sources: AbilitySources::Named(_),
@@ -366,6 +368,7 @@ impl Ctx {
                         | Players::DealtCombatDamageByThisThisTurn
                         | Players::AttackedByThisTurn(_)
                         | Players::OpponentsWhoAttackedYou
+                        | Players::OpponentsWho(_)
                         | Players::EachOther(_)
                         | Players::Enchanted
                         | Players::DefendingPlayer

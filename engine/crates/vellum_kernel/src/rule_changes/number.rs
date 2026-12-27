@@ -261,6 +261,7 @@ fn number_for(
                     rule.players,
                     vellum_card::Players::Enchanted
                         | vellum_card::Players::OpponentsWhoAttackedYou
+                        | vellum_card::Players::OpponentsWho(_)
                         | vellum_card::Players::DefendingPlayer
                 )
                 || matches!(

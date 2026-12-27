@@ -72,6 +72,13 @@ pub(super) fn tally_reader<'a>(
         } else if let Node::Players(Players::OpponentsWhoAttackedYou) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayers);
+        } else if let Node::Players(Players::OpponentsWho(deed)) = node {
+            *seen = true;
+            let count = match deed {
+                vellum_card::TurnDeed::CastASpell => Count::SpellsCast,
+                vellum_card::TurnDeed::AttackedWithACreature => Count::CreaturesAttacked,
+            };
+            read_this_turn(reads, count);
         } else if let Node::Condition(Condition::AttackedPlayerThisTurn { .. }) = node {
             *seen = true;
             read_this_turn(reads, Count::AttackedPlayersThemselves);

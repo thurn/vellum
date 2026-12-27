@@ -33,6 +33,16 @@ impl Trigger {
     /// [CR 306.8]: https://yawgatog.com/resources/magic-rules/#R3068
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     pub const fn counters_removed(kind: CounterKind, subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::CountersRemoved(kind), subject).batched()
+    }
+
+    /// "Whenever a [kind] counter is removed from [subject]" ([`TriggerEvent::CountersRemoved`]),
+    /// once for each counter removed ([CR 603.2c]): "An ability triggers only once each time its
+    /// trigger event occurs. However, it can trigger repeatedly if one event contains multiple
+    /// occurrences." A permanent that leaves the battlefield has none removed. Protean Hydra.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn each_counter_removed(kind: CounterKind, subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::CountersRemoved(kind), subject)
     }
 

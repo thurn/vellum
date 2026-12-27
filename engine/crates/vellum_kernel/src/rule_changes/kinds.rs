@@ -14,6 +14,7 @@ impl RuleKind {
             RuleKind::CastOnlyAsSorcery
                 | RuleKind::CastAsInstant
                 | RuleKind::CantCast
+                | RuleKind::PlayerCantAttack
                 | RuleKind::CantActivateNamed
                 | RuleKind::CantActivateFiltered
                 | RuleKind::CantActivateMana
@@ -93,6 +94,7 @@ impl RuleKind {
             self,
             RuleKind::CantAttack
                 | RuleKind::CreaturesCantAttack
+                | RuleKind::PlayerCantAttack
                 | RuleKind::CantAttackYou
                 | RuleKind::CantBeAttackedWithPlaneswalkers
         )

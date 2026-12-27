@@ -628,7 +628,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 matches!(
                     rule.what,
                     Governed::Player(_) | Governed::PlayerProtection(_)
-                ) || rule.players == Players::OpponentsWhoAttackedYou
+                ) || matches!(
+                    rule.players,
+                    Players::OpponentsWhoAttackedYou | Players::OpponentsWho(_)
+                )
             });
             if seen && (ability.layer().is_some() || changes_players) {
                 layers = true;

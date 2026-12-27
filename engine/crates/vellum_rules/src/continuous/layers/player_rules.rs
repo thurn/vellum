@@ -225,6 +225,8 @@ pub(crate) fn rule_applies<L: Layout>(
 ) -> bool {
     if matches!(players, Players::OpponentsWhoAttackedYou) {
         s.attackers_of(t, controller).contains(player)
+    } else if let Players::OpponentsWho(deed) = *players {
+        s.opponents_who(t, controller, deed).contains(player)
     } else if matches!(players, Players::DefendingPlayer) {
         defending == Some(player)
     } else {

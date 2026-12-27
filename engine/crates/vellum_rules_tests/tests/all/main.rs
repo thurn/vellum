@@ -466,6 +466,7 @@ mod token_creator;
 mod tokens_roles;
 mod trackers;
 mod triggers;
+mod turn_deeds;
 mod turn_history;
 mod turn_plan;
 mod turn_points;

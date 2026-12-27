@@ -85,7 +85,8 @@ fn other_players(player: Players) -> Neighbours<Players> {
         // And every opponent, whether or not they attacked.
         Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
-        | Players::OpponentsWhoAttackedYou => {
+        | Players::OpponentsWhoAttackedYou
+        | Players::OpponentsWho(_) => {
             vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
         }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
@@ -293,6 +294,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
+        | Players::OpponentsWho(_)
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),

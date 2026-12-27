@@ -8,7 +8,9 @@
 
 use vellum_card::effect::build::sequence;
 use vellum_card::phrases::creature_you_control;
-use vellum_card::prelude::{Governed, RuleChange, When, card};
+use vellum_card::prelude::{
+    Governed, Keywords, LayerSpec, Modification, Objects, RuleChange, When, card,
+};
 use vellum_card::{Amount, Effect, Replacement, Rewrite, Trigger};
 
 use super::LAND;
@@ -92,6 +94,36 @@ static UNPREVENTABLE: CardDef = card(
         when: When::Never,
     })])],
 );
+/// "If damage would be dealt to this creature, prevent that damage and remove that many +1/+1
+/// counters from it."
+static HYDRA: CardDef = card(
+    "Test Hydra",
+    &[Face {
+        abilities: &[Ability::replacing(
+            &Replacement::prevents_damage_removing_up_to_that_many(CounterKind::PlusOne),
+        )],
+        ..creature(0, 0)
+    }],
+);
+/// "Creatures you control get +0/+2."
+static ANTHEM: CardDef = card(
+    "Test Anthem",
+    &[enchantment(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: creature_you_control(),
+        },
+        condition: None,
+        modifications: &[Modification::ModifyPt(0, 2)],
+    })])],
+);
+static TRAMPLER: CardDef = card(
+    "Test Trampler",
+    &[Face {
+        keywords: Keywords::TRAMPLE,
+        ..creature(5, 5)
+    }],
+);
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
@@ -101,15 +133,21 @@ static CARDS: CardTable = CardTable::new(&[
     &OGRE,
     &SCALES,
     &UNPREVENTABLE,
+    &HYDRA,
+    &ANTHEM,
+    &TRAMPLER,
 ]);
 const DECK: &Decklist = &[
-    (20, LAND.name),
+    (16, LAND.name),
     (2, ABSORBER.name),
     (2, REFLECTOR.name),
     (2, BEAR.name),
     (2, OGRE.name),
     (1, SCALES.name),
     (1, UNPREVENTABLE.name),
+    (2, HYDRA.name),
+    (1, ANTHEM.name),
+    (1, TRAMPLER.name),
 ];
 
 /// A Test Absorber of the starting player's attacks and a Test Bear and a Test Ogre block it,
@@ -203,4 +241,137 @@ fn damage_that_cant_be_prevented_triggers_nothing() {
     assert_ne!(g.s.object(reflector).zone(), Zone::Battlefield, "5 damage");
     assert_eq!(g.s.player(g.them).life(), 20);
     assert_eq!(g.s.player(g.me).life(), 20);
+}
+
+#[test]
+fn up_to_prevents_damage_with_no_counters_when_toughness_boosted() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, ANTHEM.name, Zone::Battlefield);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(ogre), g.s.object_ref(hydra));
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let dealt =
+        crate::facade::combat::damage::deal(&mut game, source, Recipient::Permanent(to), 3, false);
+    assert_eq!(dealt.unwrap(), 0);
+    assert_eq!(g.s.object(hydra).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(hydra).damage(), 0);
+    assert_eq!(plus_ones(&g, hydra), 0);
+}
+
+#[test]
+fn up_to_removes_all_counters_and_prevents_all_damage_when_damage_exceeds_counters() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, ANTHEM.name, Zone::Battlefield);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let object = g.s.current(g.s.object_ref(hydra)).unwrap();
+    g.s.add_counters(object, CounterKind::PlusOne, 2, false)
+        .unwrap();
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(ogre), g.s.object_ref(hydra));
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let dealt =
+        crate::facade::combat::damage::deal(&mut game, source, Recipient::Permanent(to), 5, false);
+    assert_eq!(dealt.unwrap(), 0);
+    assert_eq!(plus_ones(&g, hydra), 0);
+    assert_eq!(g.s.object(hydra).damage(), 0);
+}
+
+#[test]
+fn up_to_prevents_damage_from_several_creatures_at_once() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let object = g.s.current(g.s.object_ref(hydra)).unwrap();
+    g.s.add_counters(object, CounterKind::PlusOne, 6, false)
+        .unwrap();
+    let blockers = [BEAR.name, OGRE.name].map(|name| g.give(g.them, name, Zone::Battlefield));
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    let mut declared = false;
+    let mut blocking = blockers.into_iter();
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == TurnStep::PostcombatMain && g.s.stack().is_empty() {
+            break;
+        }
+        match d.kind {
+            DecisionKind::Attacker if !declared => {
+                declared = true;
+                g.pick(Opt::attack(hydra));
+            }
+            DecisionKind::Attacker => g.pick(Opt::Done),
+            DecisionKind::Blocker => match blocking.next() {
+                Some(blocker) => g.pick(Opt::Block(blocker)),
+                None => g.pick(Opt::Done),
+            },
+            DecisionKind::BlockTarget => g.pick_object(hydra),
+            _ => g.choose(Choice(0)),
+        }
+    }
+    assert_eq!(g.s.object(hydra).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(hydra).damage(), 0);
+    assert_eq!(plus_ones(&g, hydra), 1, "6 - (2 + 3)");
+}
+
+#[test]
+fn up_to_unpreventable_damage_is_dealt_and_removes_counters() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, UNPREVENTABLE.name, Zone::Battlefield);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let object = g.s.current(g.s.object_ref(hydra)).unwrap();
+    g.s.add_counters(object, CounterKind::PlusOne, 5, false)
+        .unwrap();
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(ogre), g.s.object_ref(hydra));
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let dealt =
+        crate::facade::combat::damage::deal(&mut game, source, Recipient::Permanent(to), 2, false);
+    assert_eq!(
+        dealt.unwrap(),
+        2,
+        "CR 615.12: unpreventable damage is dealt"
+    );
+    assert_eq!(g.s.object(hydra).damage(), 2);
+    assert_eq!(plus_ones(&g, hydra), 3, "2 counters still removed");
+}
+
+#[test]
+fn up_to_trample_assigns_as_usual() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let trampler = g.give(g.me, TRAMPLER.name, Zone::Battlefield);
+    let hydra = g.give(g.them, HYDRA.name, Zone::Battlefield);
+    let object = g.s.current(g.s.object_ref(hydra)).unwrap();
+    g.s.add_counters(object, CounterKind::PlusOne, 2, false)
+        .unwrap();
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    let mut declared = false;
+    let mut blocked = false;
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == TurnStep::PostcombatMain && g.s.stack().is_empty() {
+            break;
+        }
+        match d.kind {
+            DecisionKind::Attacker if !declared => {
+                declared = true;
+                g.pick(Opt::attack(trampler));
+            }
+            DecisionKind::Blocker if !blocked => {
+                blocked = true;
+                g.pick(Opt::Block(hydra));
+            }
+            DecisionKind::Attacker | DecisionKind::Blocker => g.pick(Opt::Done),
+            DecisionKind::BlockTarget => g.pick_object(trampler),
+            _ => g.choose(Choice(0)),
+        }
+    }
+    assert_eq!(
+        g.s.player(g.them).life(),
+        17,
+        "2 lethal assigned to Hydra, 3 tramples to defending player"
+    );
 }

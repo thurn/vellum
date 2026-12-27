@@ -122,6 +122,7 @@ impl<'a, L: Layout> Drawing<'a, L> {
                     || [
                         RuleKind::CantAttack,
                         RuleKind::CreaturesCantAttack,
+                        RuleKind::PlayerCantAttack,
                         RuleKind::CantBlock,
                     ]
                         .into_iter()

@@ -80,6 +80,7 @@ impl Count {
             | Rewrite::PreventAlwaysAndRemoveOneCounter(_)
             | Rewrite::InsteadDamagedPlayerMills
             | Rewrite::PreventAndRemoveCounters(..)
+            | Rewrite::PreventAndRemoveUpTo(_)
             | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::MayCreateInstead(_)
@@ -142,6 +143,7 @@ impl Ctx {
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

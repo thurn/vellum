@@ -79,6 +79,7 @@ mod terms;
 mod tone;
 mod transformed_attached;
 mod traversal;
+mod turn_deed;
 
 pub use amount::{Amount, DividedTotal, Quality};
 mod fraction;
@@ -123,6 +124,7 @@ pub use throw::Throw;
 pub(crate) use tone::{attached_face_tone, attaches_this_to};
 pub use transformed_attached::TransformedAttached;
 pub(crate) use traversal::Branches;
+pub use turn_deed::TurnDeed;
 
 impl Effect {
     /// No instruction: what an ability that never resolves does, such as a static ability.

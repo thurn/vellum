@@ -541,6 +541,8 @@ pub enum Players {
     ///
     /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
     OpponentsWhoAttackedYou,
+    /// "Each opponent who [did something] this turn" ([`super::TurnDeed`]). Angelic Arbiter.
+    OpponentsWho(super::TurnDeed),
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -777,6 +779,7 @@ impl Players {
             | Players::Enchanted
             | Players::MostLife
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::Chosen => false,
             Players::Target(_)
             | Players::ThatPlayer
@@ -835,6 +838,7 @@ impl Players {
             | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

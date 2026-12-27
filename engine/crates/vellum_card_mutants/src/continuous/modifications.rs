@@ -299,6 +299,9 @@ pub(super) fn counter_rewrites(
                 Rewrite::PreventAndRemoveCounters(other, then)
             });
         }
+        Rewrite::PreventAndRemoveUpTo(kind) => {
+            change_kind(kind, &Rewrite::PreventAndRemoveUpTo);
+        }
         Rewrite::RemoveCounterToUntap(kind) => change_kind(kind, &Rewrite::RemoveCounterToUntap),
         Rewrite::PutCounterOnControlled { among, kind } => {
             change_kind(kind, &|kind| Rewrite::PutCounterOnControlled {
