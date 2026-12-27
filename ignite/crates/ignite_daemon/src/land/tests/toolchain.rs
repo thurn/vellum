@@ -144,7 +144,11 @@ fn a_pin_is_refused_while_a_machine_lacks_a_target_its_old_compiler_has() {
 
     let reply = land(&world, &[]);
 
-    refused(&world, &reply, "other lacks the targets aarch64-linux-android");
+    refused(
+        &world,
+        &reply,
+        "other lacks the targets aarch64-linux-android",
+    );
     assert!(world.gate.checks_runs.lock().unwrap().is_empty());
 }
 
