@@ -929,6 +929,64 @@ fn a_board_of_identical_creatures_attacks_in_one_pick() {
     assert!(taken > 0, "no attack with every Memnite in one pick");
 }
 
+/// The app's opponent plays both seats of games for ante between two decks that each hold the
+/// nine cards of ante. Each game ends without a stall, and the settlement, the cards whose
+/// owner the game changed (see [CR 407.2]), names only cards of the two decks. The opponent
+/// searches on one thread with no clock, so a seed reproduces its game.
+///
+/// [CR 407.2]: https://yawgatog.com/resources/magic-rules/#R4072
+#[test]
+fn the_opponent_plays_games_for_ante_to_their_ends() {
+    const ANTE: [&str; 9] = [
+        names::CONTRACT_FROM_BELOW,
+        names::DEMONIC_ATTORNEY,
+        names::DARKPACT,
+        names::REBIRTH,
+        names::JEWELED_BIRD,
+        names::AMULET_OF_QUOZ,
+        names::BRONZE_TABLET,
+        names::TEMPEST_EFREET,
+        names::TIMMERIAN_FIENDS,
+    ];
+    let deck = |creature: &'static str| -> Vec<(u8, &'static str)> {
+        let mut list: Vec<_> = ANTE.iter().map(|&name| (2, name)).collect();
+        list.extend([(8, names::SWAMP), (8, names::MOUNTAIN), (8, names::FOREST)]);
+        list.push((12, creature));
+        list
+    };
+    let decks = [deck(names::GRIZZLY_BEARS), deck(names::MEMNITE)];
+    let mut t = GameTable::new(
+        Format::CONSTRUCTED,
+        &CARDS,
+        [decks[0].as_slice(), decks[1].as_slice()],
+    )
+    .unwrap();
+    t.play_for_ante();
+    let in_a_deck = |name: &str| decks.iter().flatten().any(|&(_, card)| card == name);
+    let mut settled = 0;
+    for seed in 0..3 {
+        let _game = crate::common::GameSeed::new(seed);
+        let mut s = State::<Large>::deal(&t, seed, Profile::SMART).unwrap();
+        let mut agents = [2 * seed, 2 * seed + 1]
+            .map(|agent_seed| vellum_search::adaptive(&t, agent_seed, 20_000, 1, None));
+        let outcome = play(&t, &mut s, &mut Scratch::new(), &mut agents, |_, d| {
+            assert!(!d.is_empty(), "seed {seed}: {d:?}");
+        });
+        assert!(
+            matches!(outcome, Outcome::Win(_) | Outcome::Draw),
+            "seed {seed}: {outcome:?}"
+        );
+        let settlement = s.settlement();
+        for transfer in &settlement {
+            let name = t.def(transfer.card).name;
+            assert!(in_a_deck(name), "seed {seed}: {name} is in neither deck");
+        }
+        settled += settlement.len();
+    }
+    // A game with a winner settles at least the loser's first ante.
+    assert!(settled > 0, "no game settled a card");
+}
+
 #[test]
 fn legacy_lands_seeded_rollout_games_finish() {
     use vellum_card_names::decks::named;
