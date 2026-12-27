@@ -82,6 +82,10 @@ pub(super) fn combat_words(what: Governed) -> String {
             "attacked, with their planeswalkers, only by creatures whose controller pays {cost:?} \
              for each"
         ),
+        Governed::AttackCostWithPlaneswalkersBy(amount) => format!(
+            "attacked, with their planeswalkers, only by creatures whose controller pays \
+             {amount:?} mana for each"
+        ),
         Governed::AttackCostPart { .. } => {
             "with creatures that attack only if their controller pays a cost".to_owned()
         }
@@ -690,6 +694,7 @@ impl RuleChange {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)

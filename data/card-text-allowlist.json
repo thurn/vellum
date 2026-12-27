@@ -11015,5 +11015,14 @@
     "extra": [
       "become"
     ]
+  },
+  "Tablet of the Guilds": {
+    "reason": "wording",
+    "note": "The trigger's filter is a spell that is at least one of the chosen colors, which is what \"if it's at least one of the chosen colors\" says.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }

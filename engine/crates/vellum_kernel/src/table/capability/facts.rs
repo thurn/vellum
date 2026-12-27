@@ -308,7 +308,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // "That spell's colors" read after the spell left the stack: the kernel keeps them
         // as it leaves (see CR 608.2h).
         // "If that spell is a Lesson" reads the same row.
-        Node::Amount(Amount::ColorsOf(Objects::TriggeredOn))
+        Node::Amount(
+            Amount::ColorsOf(Objects::TriggeredOn) | Amount::ChosenColorsOf(Objects::TriggeredOn),
+        )
         | Node::Condition(Condition::Is(
             Objects::TriggeredOn,
             Filter::SubtypeWord(_) | Filter::HasMutate,

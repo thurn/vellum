@@ -123,6 +123,11 @@ impl Ctx {
                  controller pays {} for each of those creatures",
                 mana_text(cost)
             ),
+            Governed::AttackCostWithPlaneswalkersBy(&amount) => format!(
+                "creatures can't attack {who} or planeswalkers {who} control unless their \
+                 controller pays {{X}} for each of those creatures, where X is {}",
+                self.amount(amount)
+            ),
             // "This creature can't attack unless you return an enchantment you control to its
             // owner's hand."
             Governed::AttackCostPart { creatures, cost } => {

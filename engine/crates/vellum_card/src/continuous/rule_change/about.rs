@@ -258,6 +258,7 @@ impl Governed {
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::BlockCost(_)
             | Governed::ChooseBlocks(_)
             | Governed::MaximumHandSize(_)

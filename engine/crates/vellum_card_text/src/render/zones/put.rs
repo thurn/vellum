@@ -773,6 +773,9 @@ impl Ctx {
                 "it's {kind} with {granted} and it loses all other card types"
             ));
         }
+        if !plural && let Some(colored) = self.colored_as_entering(changed) {
+            return Some(colored);
+        }
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();

@@ -12,6 +12,11 @@ pub enum ChosenKind {
     /// One of the five colors ([CR 105.4](https://yawgatog.com/resources/magic-rules/#R1054)):
     /// "If a player is asked to choose a color, they must choose one of the five colors."
     Color,
+    /// Two different colors, as "As this artifact enters, choose two colors." asks: two
+    /// questions, the second without the first answer. The value is the two colors as one
+    /// [`ChosenKind::Color`] value, which [`crate::Filter::Chosen`] of a color reads. Only a
+    /// permanent that is not a land chooses them as it enters.
+    TwoColors,
     /// One of the five colors, or colorless, as a resolving effect that gives "protection from
     /// colorless or from the color of your choice" asks
     /// ([`crate::Protection::ColorlessOrChosenColor`]). Its last value is colorless, a set of no
@@ -92,7 +97,7 @@ impl ChosenKind {
     /// The purpose the choice is asked with.
     pub const fn purpose(self) -> Purpose {
         match self {
-            ChosenKind::Color => Purpose::Color,
+            ChosenKind::Color | ChosenKind::TwoColors => Purpose::Color,
             ChosenKind::ColorOrColorless => Purpose::ColorOrColorless,
             ChosenKind::CreatureType => Purpose::CreatureType,
             ChosenKind::PlaneswalkerType => Purpose::PlaneswalkerType,

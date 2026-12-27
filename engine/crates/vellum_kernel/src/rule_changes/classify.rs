@@ -190,8 +190,7 @@ impl RuleKind {
             (Governed::RemoveDamageInCleanup(Objects::This), When::Never) => {
                 for_controller(RuleKind::KeepsDamage)
             }
-            // "It can't phase in for as long as ..." as a resolved effect on each permanent it names,
-            // asked of each phased-out permanent as an untap step begins.
+            // "It can't phase in for as long as ...": asked of each phased-out permanent at untap.
             (Governed::CantPhaseIn(Objects::Target(_) | Objects::Those), When::Never) => {
                 for_controller(RuleKind::CantPhaseIn)
             }
@@ -630,6 +629,7 @@ impl RuleKind {
                 | Governed::CombatLimit { .. }
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::AttackCostWithPlaneswalkersBy(_)
                 | Governed::AttackCostPart { .. }
                 | Governed::BlockCost(_)
                 | Governed::CombatCostOn(_, _)

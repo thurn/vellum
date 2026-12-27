@@ -2,8 +2,9 @@
 
 use super::super::clauses::{subject_of, third_person};
 use super::super::{Ctx, words};
+use crate::Filter;
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 
 impl Ctx {
     /// What follows "unless" in "[effect] unless [player] pays [cost]", such as "you discard
@@ -143,6 +144,20 @@ impl Ctx {
             cost,
         } = *instruction
         {
+            // "That player sacrifices it unless they pay {X}": the sacrifice of a permanent
+            // that another player controls, while they still do.
+            if let Effect::If {
+                condition: Condition::WasControlledBy(of, &Players::ThatPlayer),
+                then: &Effect::Sacrifice(Objects::Matching(&moved, Filter::Any)),
+                otherwise: None,
+            } = *effect
+                && of == moved
+                && player == Players::ThatPlayer
+            {
+                let who = self.player(player);
+                let unless = self.unless(player, &who, cost);
+                return vec![format!("{who} sacrifices it unless {unless}")];
+            }
             return self
                 .offered_before_return(effect, player, cost)
                 .unwrap_or_else(|| self.unless_clauses(effect, player, cost));

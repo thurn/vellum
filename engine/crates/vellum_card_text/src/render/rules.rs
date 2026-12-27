@@ -611,6 +611,7 @@ impl Ctx {
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::AttackCostWithPlaneswalkersBy(_)
             | Governed::AttackCostPart { .. }
             | Governed::BlockCost(_)
             | Governed::CombatCostOn(_, _)

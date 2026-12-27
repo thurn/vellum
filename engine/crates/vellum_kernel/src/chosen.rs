@@ -65,6 +65,10 @@ const PARITY_COUNT: u8 = 2;
 /// the five colors.
 const COLORLESS: u8 = 5;
 
+/// Added to a set's bits to number a [`ChosenValue::Color`] of more than one color, which is no
+/// candidate of a question ([`ChosenKind::TwoColors`] asks one color at a time).
+const SEVERAL: u8 = 64;
+
 /// The card types a choice of one offers, in the rules' order (see [CR 205.2a]): "The card
 /// types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred,
 /// land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
@@ -142,7 +146,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
     // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
     // at every question, on the hot path.
     let colors = match kind {
-        ChosenKind::Color => Some(0..COLORLESS),
+        ChosenKind::Color | ChosenKind::TwoColors => Some(0..COLORLESS),
         ChosenKind::ColorOrColorless => Some(0..COLORLESS + 1),
         ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
@@ -163,6 +167,7 @@ pub fn numbers(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_
         ChosenKind::Parity => Some(0..PARITY_COUNT),
         ChosenKind::Anchor => Some(0..t.anchor_count()),
         ChosenKind::Color
+        | ChosenKind::TwoColors
         | ChosenKind::ColorOrColorless
         | ChosenKind::CreatureType
         | ChosenKind::PlaneswalkerType
@@ -255,6 +260,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Player => s.players(),
             ChosenKind::Opponent => s.opponents_of(chooser),
             ChosenKind::Color
+            | ChosenKind::TwoColors
             | ChosenKind::ColorOrColorless
             | ChosenKind::CreatureType
             | ChosenKind::PlaneswalkerType
@@ -275,7 +281,10 @@ impl<L: Layout> ChosenValue<L> {
         let named = (n != ANOTHER).then_some(n);
         Some(match kind {
             ChosenKind::ColorOrColorless if n == COLORLESS => ChosenValue::Color(Colors::NONE),
-            ChosenKind::Color | ChosenKind::ColorOrColorless => {
+            ChosenKind::Color | ChosenKind::ColorOrColorless if n >= SEVERAL => {
+                ChosenValue::Color(Colors(n - SEVERAL))
+            }
+            ChosenKind::Color | ChosenKind::ColorOrColorless | ChosenKind::TwoColors => {
                 ChosenValue::Color(*Colors::EACH.get(usize::from(n))?)
             }
             ChosenKind::Word => {
@@ -317,11 +326,9 @@ impl<L: Layout> ChosenValue<L> {
         let byte = |i: usize| u8::try_from(i).expect("a chosen value's number fits a byte");
         match self {
             ChosenValue::Color(Colors::NONE) => COLORLESS,
-            ChosenValue::Color(color) => byte(
-                (Colors::EACH.iter())
-                    .position(|&c| c == color)
-                    .expect("one color"),
-            ),
+            ChosenValue::Color(color) => {
+                (Colors::EACH.iter().position(|&c| c == color)).map_or(SEVERAL + color.0, byte)
+            }
             ChosenValue::CreatureType(n) | ChosenValue::PlaneswalkerType(n) => n.unwrap_or(ANOTHER),
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
             ChosenValue::Word(n)
@@ -339,10 +346,16 @@ impl<L: Layout> ChosenValue<L> {
     /// card". A player is called by seat, "Player 1"; a session shows the player's name instead.
     pub fn name(self, t: &GameTable) -> String {
         match self {
-            ChosenValue::Color(color) => (Colors::EACH.iter().zip(Colors::NAMES))
-                .find_map(|(&c, name)| (c == color).then_some(name))
-                .unwrap_or("Colorless")
-                .to_owned(),
+            ChosenValue::Color(color) => {
+                let names: Vec<&str> = (Colors::EACH.iter().zip(Colors::NAMES))
+                    .filter_map(|(&c, name)| color.intersects(c).then_some(name))
+                    .collect();
+                if names.is_empty() {
+                    "Colorless".to_owned()
+                } else {
+                    names.join(" and ")
+                }
+            }
             ChosenValue::CreatureType(Some(n)) => t.subtypes().subtype(n).map_or_else(
                 || "Another creature type".to_owned(),
                 |s| s.name().to_owned(),
@@ -461,11 +474,11 @@ impl<L: Layout> ChosenValue<L> {
         }
     }
 
-    /// Whether it is a value: a color is exactly one.
+    /// Whether it is a value: a color is one color, or the two of [`ChosenKind::TwoColors`].
     #[inline]
     pub(crate) fn holds(self) -> bool {
         match self {
-            ChosenValue::Color(color) => color.0.is_power_of_two(),
+            ChosenValue::Color(color) => matches!(color.0.count_ones(), 1 | 2),
             ChosenValue::CreatureType(_)
             | ChosenValue::PlaneswalkerType(_)
             | ChosenValue::Name(_)

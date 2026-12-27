@@ -714,6 +714,9 @@ fn choose_value<L: Layout>(
     if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) {
         return choose::player(s, sink, slot, player, kind);
     }
+    if kind == ChosenKind::TwoColors {
+        return choose::two_colors(s, t, sink, slot, player).map(Some);
+    }
     let mut start = 0;
     loop {
         let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;

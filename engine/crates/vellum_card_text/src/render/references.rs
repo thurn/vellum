@@ -775,6 +775,12 @@ impl Ctx {
             Amount::ColorsOf(objects) => {
                 format!("the number of colors of {}", self.objects(objects))
             }
+            Amount::ChosenColorsOf(objects) => {
+                format!(
+                    "the number of the chosen colors {} is",
+                    self.objects(objects)
+                )
+            }
             Amount::TotalToxic(objects) => {
                 format!("{} total toxic value", self.objects_possessive(objects))
             }

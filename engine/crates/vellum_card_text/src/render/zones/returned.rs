@@ -3,12 +3,33 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::capitalized;
+use super::super::words::{capitalized, list};
 use crate::continuous::Modification;
 use crate::effect::{Objects, Players, PutOnto};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "That creature is a black Zombie in addition to its other colors and types."
+    pub(super) fn colored_as_entering(&self, changed: &[Modification]) -> Option<String> {
+        let [
+            Modification::AddColorWords(colors),
+            Modification::AddSubtypeWord(word),
+        ] = changed
+        else {
+            return None;
+        };
+        let colors = colors.read(&self.words);
+        let colors: Vec<String> = (crate::Colors::EACH.iter().zip(crate::Colors::NAMES))
+            .filter(|&(&color, _)| colors.intersects(color))
+            .map(|(_, name)| name.to_lowercase())
+            .collect();
+        let word = word.read(&self.words).name();
+        Some(format!(
+            "that creature is a {} {word} in addition to its other colors and types",
+            list(&colors, "and")
+        ))
+    }
+
     /// When both branches return the same cards, name them once, then describe what
     /// they are as they enter if the condition holds.
     pub(in crate::render) fn return_as_creatures(

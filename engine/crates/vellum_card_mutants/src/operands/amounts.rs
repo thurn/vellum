@@ -326,7 +326,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }
             out
         }
-        Amount::ColorsOf(which) => objects(which)
+        Amount::ColorsOf(which) | Amount::ChosenColorsOf(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::ColorsOf(which)))
             .collect(),

@@ -11046,3 +11046,10 @@ was not found and fixed in the same session. Newest first.
   chosen. Guard: the two `Acererak the Archlich` scenarios in
   `engine/cards/cards_2012/avr/sigarda_host_of_herons.rs`. No lint covers a new
   path that offers a sacrifice without asking the rule.
+
+- An Aura that said "that player sacrifices it" about the enchanted permanent,
+  as `sacrifice(Objects::AttachedTo)`, sacrificed nothing when an opponent
+  controlled that permanent: the reference names only a permanent that the
+  ability's controller controls. `Soul Tithe` now names it through `matching`,
+  under a condition that "that player" still controls it. Guard: its scenario on
+  an opponent's creature. The fault was found before it landed.
