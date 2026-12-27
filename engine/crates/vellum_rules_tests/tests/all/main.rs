@@ -19,6 +19,7 @@ mod ability_removal;
 mod ability_shield;
 mod act_triggers;
 mod activated_and_transformed;
+mod activated_defending_player;
 mod activation_costs;
 mod activation_limits;
 mod activation_locks;

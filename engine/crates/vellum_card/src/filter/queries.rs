@@ -773,6 +773,9 @@ impl Filter {
         if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             return filters.iter().any(Filter::reads_defending_player);
         }
+        if let Filter::Not(filter) = self {
+            return filter.reads_defending_player();
+        }
         matches!(
             self,
             Filter::Whose(Players::DefendingPlayer) | Filter::Owned(Players::DefendingPlayer)

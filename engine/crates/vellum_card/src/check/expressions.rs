@@ -7,6 +7,34 @@ use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
 use super::{Checked, Malformed, Scope, Those, both, departed};
 
+/// Whether `ability` is one to "Activate only if this creature is attacking".
+const fn activated_while_attacking(ability: &crate::Ability) -> bool {
+    matches!(ability.kind(), crate::AbilityKind::Activated)
+        && matches!(ability.condition(), Some(condition) if requires_attacking(condition))
+}
+
+/// Whether `condition` holds only while this object is attacking.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "only these two conditions can say it"
+)]
+const fn requires_attacking(condition: &crate::Condition) -> bool {
+    match condition {
+        crate::Condition::Is(Objects::This, crate::Filter::Attacking) => true,
+        crate::Condition::All(parts) => {
+            let mut i = 0;
+            while i < parts.len() {
+                if requires_attacking(&parts[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        _ => false,
+    }
+}
+
 impl Scope<'_> {
     #[allow(clippy::too_many_lines, reason = "one arm per Players variant")]
     pub(super) const fn players(self, players: &Players) -> Checked {
@@ -116,6 +144,15 @@ impl Scope<'_> {
                     if matches!(players, Players::DefendingPlayer)
                         && matches!(rule.players, Players::DefendingPlayer)
                         && matches!(rule.what, crate::Governed::CastSpells(_)) =>
+                {
+                    Ok(())
+                }
+                // "Target creature defending player controls" of an ability to activate only
+                // while this creature is attacking (see CR 508.5). Its effect is not read for
+                // that player, who can't be found there once the creature has left combat.
+                (None, None)
+                    if matches!(self.part, super::Part::Targets)
+                        && activated_while_attacking(self.ability) =>
                 {
                     Ok(())
                 }

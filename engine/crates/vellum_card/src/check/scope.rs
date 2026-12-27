@@ -93,6 +93,10 @@ impl Scope<'_> {
     /// a spell reads its filter of spells alone, as "noncreature spell" does.
     pub(super) const fn ability_targets(self) -> Checked {
         let targets = self.ability.targets();
+        let scope = Scope {
+            part: super::Part::Targets,
+            ..self
+        };
         let mut i = 0;
         while i < targets.len() {
             if targets[i].required() > targets[i].count
@@ -133,9 +137,9 @@ impl Scope<'_> {
                 targets[i].kind,
                 TargetKind::Spell | TargetKind::SpellOrAbility
             ) {
-                self.spell_filter(&targets[i].filter)
+                scope.spell_filter(&targets[i].filter)
             } else {
-                self.target_filter(&targets[i].filter)
+                scope.target_filter(&targets[i].filter)
             };
             if let Err(malformed) = filter {
                 return Err(malformed);

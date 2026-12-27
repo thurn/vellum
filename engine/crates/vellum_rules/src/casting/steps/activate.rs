@@ -9,8 +9,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityRef, CastKind, CastStep, Casting, GrantSource, ObjectRef, StackEntry, StackItem, State,
-    Tracker, Zone,
+    AbilityController, AbilityRef, AttackTarget, CastKind, CastStep, Casting, GrantSource,
+    ObjectRef, StackEntry, StackItem, State, Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
@@ -97,7 +97,7 @@ pub(crate) fn begin_activate<L: Layout>(
                 card,
                 face,
                 ability: index,
-                controller: player.into(),
+                controller: controller(s, t, slot, a, player),
             },
             modes: vellum_card::ModePicks::default(),
             paid: granter(s, t, slot, ability, a),
@@ -174,4 +174,38 @@ pub(in crate::casting) fn granter<L: Layout>(
         GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
         GrantSource::Effect(_) | GrantSource::Counter => None,
     }
+}
+
+/// The controller of the ability `a` that `player` activates, with the defending player of the
+/// attacking permanent in `slot` where the targets of the ability are that player's: the ability
+/// keeps it, as it still names that player once the permanent has left combat (see
+/// [CR 508.5](https://yawgatog.com/resources/magic-rules/#R5085)).
+#[inline]
+fn controller<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &crate::card::Ability,
+    player: Seat,
+) -> AbilityController<L> {
+    let controller = AbilityController::from(player);
+    let asks = t.can(Capability::SameName)
+        && a.targets()
+            .iter()
+            .any(|spec| spec.filter.reads_defending_player());
+    if !asks {
+        return controller;
+    }
+    defender_of(s, slot).map_or(controller, |defender| controller.with_defender(defender))
+}
+
+/// The defending player of the attacking creature in `slot`, still the controller of the
+/// planeswalker it attacked once that has left combat (see
+/// [CR 508.5](https://yawgatog.com/resources/magic-rules/#R5085)).
+pub(in crate::casting) fn defender_of<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Seat> {
+    s.defending_player(slot)
+        .or_else(|| match s.object(slot).attack_target() {
+            Some(AttackTarget::RemovedPlaneswalker(player)) => Some(player),
+            _ => None,
+        })
 }
