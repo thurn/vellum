@@ -14,13 +14,13 @@
   {
     "oracle": "xmage",
     "card": "Chaos Orb",
-    "scenario": "generated 10: activate ability 0 on the battlefield with regeneration shields",
+    "scenario": "generated 18: activate ability 0 on the battlefield with regeneration shields hitting",
     "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
   },
   {
     "oracle": "forge",
     "card": "Chaos Orb",
-    "scenario": "generated 10: activate ability 0 on the battlefield with regeneration shields",
+    "scenario": "generated 18: activate ability 0 on the battlefield with regeneration shields hitting",
     "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
   },
   {
@@ -8962,5 +8962,29 @@
     "card": "Godsend",
     "scenario": "Godsend exiles one of two blockers and stops opponents casting its name",
     "gap": "XMage's `GodsendTriggeredAbility` asks for a target as it goes on the stack when there are two creatures or more. The exporter answers the choice only as the ability resolves, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaos Orb",
+    "scenario": "A complete flip that lands on nothing destroys only the source",
+    "gap": "XMage chooses one permanent and rolls a die. It cannot replay a release onto the arranged battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaos Orb",
+    "scenario": "A complete flip that lands on nothing destroys only the source",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "forge",
+    "card": "Falling Star",
+    "scenario": "A flip that lands on nothing damages no creature",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
+  },
+  {
+    "oracle": "forge",
+    "card": "Falling Star",
+    "scenario": "generated 100: cast from hand with a creature of toughness 10 missing with names apart",
+    "gap": "Forge has no matching battlefield layout and cannot replay a release onto the mat."
   }
 ]

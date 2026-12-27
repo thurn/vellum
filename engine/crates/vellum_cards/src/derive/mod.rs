@@ -44,6 +44,7 @@ mod position;
 mod recipe;
 mod runs;
 mod searches;
+mod throws;
 mod token_mana;
 mod touch;
 mod unreached;
@@ -274,27 +275,30 @@ fn play_all(
     }
     let witnesses = witnesses(def);
     for (place, witness, rolled) in dice::with_rolls(def, positions(def, &witnesses)) {
-        // Playing the same actions from a witness can exercise a different ability.
-        let mut seen = BTreeSet::new();
-        let start = dice::rolling(&start(def, place, witness), rolled);
-        let preamble = preamble(def, place);
-        let prelude = witness.map_or(&[][..], |w| w.prelude);
-        let mut words = match witness {
-            Some(w) => format!("{} {}", place.words(), w.words),
-            None => place.words(),
-        };
-        if let Some(result) = rolled {
-            words = format!("{words} rolling {result}");
+        for &(landing, releases) in throws::releases(def) {
+            // Playing the same actions from a witness can exercise a different ability.
+            let mut seen = BTreeSet::new();
+            let start = dice::rolling(&start(def, place, witness), rolled).throws(releases);
+            let preamble = preamble(def, place);
+            let prelude = witness.map_or(&[][..], |w| w.prelude);
+            let mut words = match witness {
+                Some(w) => format!("{} {}", place.words(), w.words),
+                None => place.words(),
+            };
+            if let Some(result) = rolled {
+                words = format!("{words} rolling {result}");
+            }
+            words.push_str(landing);
+            generator.play_openings(
+                place,
+                &start,
+                prelude,
+                &preamble,
+                true,
+                |l| format!("{l} {words}"),
+                &mut seen,
+            );
         }
-        generator.play_openings(
-            place,
-            &start,
-            prelude,
-            &preamble,
-            true,
-            |l| format!("{l} {words}"),
-            &mut seen,
-        );
     }
     let recipe_openings = recipe::openings(def);
     for opening in &recipe_openings {

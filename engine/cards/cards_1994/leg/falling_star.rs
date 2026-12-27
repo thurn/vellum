@@ -121,6 +121,25 @@ pub mod scenarios {
                 THEM.tapped(WURM, 1),
             ]),
         READY
+            .titled("A flip that lands on nothing damages no creature")
+            .interaction(&[WURM])
+            .battlefield(P1, &[WOLF, WURM])
+            .throws(&[Release {
+                x: 100_000,
+                ..CENTER
+            }])
+            .actions(&[
+                ME.casts(STAR),
+                Resolve,
+                ME.chooses_player(THEM),
+                ME.picks(WOLF),
+                ME.chooses_number(0),
+                AFTER,
+                THEM.controls(WOLF, 1),
+                THEM.tapped(WURM, 0),
+                ME.has(Zone::Graveyard, STAR, 1),
+            ]),
+        READY
             .titled("An incomplete flip has no effect")
             .interaction(&[WURM])
             .battlefield(P1, &[WOLF, WURM])
