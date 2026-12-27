@@ -9865,5 +9865,53 @@
     "extra": [
       "other"
     ]
+  },
+  "Awaken the Ancient": {
+    "reason": "wording",
+    "note": "\"In addition to its other types\" is what \"It's still a land\" says, and base power and toughness 7/7 is what being a 7/7 sets.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Chandra's Phoenix": {
+    "reason": "wording",
+    "note": "A red spell or planeswalker you control dealing damage to an opponent is the same event as an opponent being dealt damage by it.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "deal"
+    ],
+    "order": " -> deal"
+  },
+  "Jace's Mindseeker": {
+    "reason": "wording",
+    "note": "The renderer leaves out the kind of spell and \"from among\", which the cast's terms (instant or sorcery only) and the milled cards still enforce.",
+    "missing": [
+      "among",
+      "instant",
+      "sorcery",
+      "spell"
+    ],
+    "extra": []
+  },
+  "Pyromancer's Gauntlet": {
+    "reason": "wording",
+    "note": "The renderer calls the red instant or sorcery spell a source; the filter still asks for a spell on the stack or a planeswalker.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "source"
+    ]
   }
 }
