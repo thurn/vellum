@@ -697,9 +697,9 @@ fn newest_write(folder: &Path) -> SystemTime {
 }
 
 mod ceiling;
+pub(crate) use ceiling::trim_incremental_to_budget;
 pub(super) use ceiling::{
     CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, reclaim_unused_caches,
     size,
 };
-pub(crate) use ceiling::trim_incremental_to_budget;
 pub(crate) use largest::largest_directories;

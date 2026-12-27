@@ -113,7 +113,9 @@ fn trims_oldest_incremental_caches_above_budget_and_keeps_below_budget() {
     let workspace = work.join("update-tree").join("ignite");
     let target = workspace.join(CACHED_TARGET);
     let incremental = target.join("release").join("incremental");
-    let installed = target.join("release").join(format!("ignite{}", std::env::consts::EXE_SUFFIX));
+    let installed = target
+        .join("release")
+        .join(format!("ignite{}", std::env::consts::EXE_SUFFIX));
     let rollback = work.join("ignite.previous");
     fs::create_dir_all(&incremental).unwrap();
     fs::write(&installed, b"installed-binary").unwrap();
