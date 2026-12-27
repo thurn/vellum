@@ -377,17 +377,7 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         library
     };
     let early = early(def, place);
-    // XMage untaps the permanents of the player active as a scenario starts, so in the
-    // opponent's turn theirs start untapped.
-    let opponent: Vec<Permanent> = OPPONENT_PERMANENTS
-        .iter()
-        .chain(opponent_added)
-        .filter(|p| p.card != card)
-        .map(|&p| Permanent {
-            tapped: p.tapped && !early,
-            ..p
-        })
-        .collect();
+    let opponent = opponent_permanents(card, opponent_added, early);
     let at = if early {
         (TURN - 1, P1, TurnStep::PostcombatMain)
     } else {
@@ -419,6 +409,21 @@ pub(super) fn start(def: &'static CardDef, place: Place, witness: Option<&Witnes
         ..PlayerSetup::NEW
     };
     scenario
+}
+
+/// The opponent's permanents other than `card`, with those a witness `added`. `XMage` untaps the
+/// permanents of the player active as a scenario starts, so in the opponent's turn, when the
+/// scenario starts `early`, theirs start untapped.
+fn opponent_permanents(card: &str, added: &[Permanent], early: bool) -> Vec<Permanent> {
+    OPPONENT_PERMANENTS
+        .iter()
+        .chain(added)
+        .filter(|p| p.card != card)
+        .map(|&p| Permanent {
+            tapped: p.tapped && !early,
+            ..p
+        })
+        .collect()
 }
 
 fn opponent_ante(def: &'static CardDef) -> &'static [&'static str] {
