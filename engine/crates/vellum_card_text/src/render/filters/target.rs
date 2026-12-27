@@ -52,6 +52,9 @@ impl Ctx {
                 "",
             ),
         };
+        if let Some(&amount) = spec.up_to_amount {
+            self.x_is = Some(self.amount(amount));
+        }
         if let Some(whole) = self.whole_phrase(spec) {
             return whole;
         }
@@ -531,7 +534,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
 fn how_many(spec: TargetSpec) -> String {
     match (spec.optional, spec.count) {
         (true, _) if spec.up_to_x && spec.x_times == 2 => "up to twice X ".to_owned(),
-        (true, _) if spec.up_to_x => "up to X ".to_owned(),
+        (true, _) if spec.up_to_x || spec.up_to_amount.is_some() => "up to X ".to_owned(),
         (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
         // "Any number of target artifacts": none to as many as there are.
         (true, u8::MAX) if spec.minimum == 0 => "any number of ".to_owned(),

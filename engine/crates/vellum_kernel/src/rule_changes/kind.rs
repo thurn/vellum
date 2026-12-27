@@ -607,6 +607,11 @@ pub enum RuleKind {
     /// mana (see CR 508.1h). Only a static ability makes it. Asked of each creature as attackers
     /// are declared, and of the attackers once they are chosen.
     AttackCostPart,
+    /// The permanent this is on can't be regenerated (see [CR 701.19c]): no regeneration shield
+    /// on it is applied. Only a resolving effect starts it.
+    ///
+    /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
+    CantBeRegenerated,
 }
 
 impl RuleKind {
@@ -614,5 +619,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttackCostPart as usize + 1;
+    pub(super) const COUNT: usize = Self::CantBeRegenerated as usize + 1;
 }

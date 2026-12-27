@@ -41,8 +41,25 @@ def number(answer: Json) -> int:
     return cast(int, cast(Json, answer["pick"])["n"])
 
 
+def waiting(
+    exporter: Exporter, card: str, activated: list[Json]
+) -> tuple[list[Json], int] | None:
+    """The division of X that a trigger of `card` announces once the ability being activated
+    resolves, such as "when this becomes monstrous", with the X it was activated with.
+    """
+    later = [e for e in exporter.cards.instructions(card) if e.get("divided") == "X"]
+    x = next((number(a) for a in announcements(exporter) if a["kind"] == "X"), None)
+    if not later or x is None or any("divided" in effect for effect in activated):
+        return None
+    return later, x
+
+
 def queue(
-    exporter: Exporter, instructions: list[Json], who: str, position: Position
+    exporter: Exporter,
+    instructions: list[Json],
+    who: str,
+    position: Position,
+    x: int | None = None,
 ) -> None:
     """XMage chooses each target together with its share of the announced total.
     `instructions` are those of the spell or activated ability being announced."""
@@ -64,7 +81,7 @@ def queue(
         raise Unsupported("more than one division on the chosen modes")
     divided = chosen[0]["divided"]
     if divided == "X":
-        value = next((number(a) for a in answers if a["kind"] == "X"), None)
+        value = next((number(a) for a in answers if a["kind"] == "X"), x)
         if value is None:
             raise Unsupported("divided effect without an announced X")
         divided = value
@@ -112,7 +129,12 @@ def queue(
 
 def resolving(exporter: Exporter, who: str, position: Position) -> None:
     """XMage asks which permanents get counters distributed on resolution together with the
-    share of each, and asks nothing about a permanent that gets none."""
+    share of each, and asks nothing about a permanent that gets none. A trigger's division
+    that waited for this resolution ([`waiting`]) is announced now."""
+    if exporter.division is not None:
+        instructions, x = exporter.division
+        exporter.division = None
+        queue(exporter, instructions, who, position, x)
     later = cast("list[Json]", exporter.entry["trace"])[exporter.index + 1 :]
     shares = distribution.shares(exporter.cards, position.stack, later)
     if shares is None:

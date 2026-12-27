@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Classifies the filters of rule changes described by card definitions.
 
-use vellum_card::{ChosenKind, Filter, StatValue};
+use vellum_card::{ChosenKind, CostPart, Filter, StatValue};
+
+use super::spell::of_a_spell_whatever_x;
 
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
 /// permanent is and the controller of the permanent that makes the change: no chosen value, no
@@ -285,4 +287,10 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
     }
+}
+
+/// Whether a permission may ask for `parts` beside the other costs of `spells`: spells told by what
+/// they are, whatever the value of X, which is chosen once the cast has begun.
+pub(super) fn paid_beside(spells: Filter, parts: &[CostPart]) -> bool {
+    !parts.is_empty() && of_a_spell_whatever_x(spells)
 }

@@ -182,7 +182,7 @@ impl Ctx {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)
                 if self.targets.get(spec.index())
-                    .is_some_and(|t| t.count > 1 || t.up_to_x || t.exactly_x || t.up_to_carried));
+                    .is_some_and(|t| t.count > 1 || t.up_to_x || t.exactly_x || t.up_to_carried || t.up_to_amount.is_some()));
             said.push_str(if several {
                 " from graveyards"
             } else {

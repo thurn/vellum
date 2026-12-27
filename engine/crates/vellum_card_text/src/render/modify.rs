@@ -345,7 +345,8 @@ impl Ctx {
                     || modifications
                         .iter()
                         .any(|m| matches!(m, Modification::Grant(_)))
-                    || (self.targets.get(n.index())).is_some_and(|spec| spec.count == u8::MAX))
+                    || (self.targets.get(n.index()))
+                        .is_some_and(|spec| spec.count == u8::MAX || spec.up_to_amount.is_some()))
             {
                 " each"
             } else {

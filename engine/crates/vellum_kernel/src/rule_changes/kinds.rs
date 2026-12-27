@@ -186,6 +186,7 @@ impl RuleKind {
                 | RuleKind::BlockAnyNumber
                 | RuleKind::BlockAdditional
                 | RuleKind::CantPhaseIn
+                | RuleKind::CantBeRegenerated
                 | RuleKind::PermanentCantGetAnyCounters
                 | RuleKind::CantActivateOn
                 | RuleKind::ActivatesLoyaltyTwice
