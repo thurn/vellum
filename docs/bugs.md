@@ -10,13 +10,14 @@ was not found and fixed in the same session. Newest first.
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
   `counting_heads_does_not_win_flips` test checks both outcomes.
-- A state trigger about a planeswalker's own loyalty, such as Garruk Relentless's
-  "When Garruk has two or fewer loyalty counters on him, transform him", did not
-  trigger when damage removed the loyalty, because damage marked the layer
-  results stale only for abilities that read other permanents' counters. Damage
-  now does so for a permanent that reads its own too. Debug builds assert that no
-  state trigger began to hold unnoticed (`none_would_trigger`), and the card's
-  scenarios reach that assertion.
+
+- A state trigger about a planeswalker's own loyalty, such as Garruk
+  Relentless's "When Garruk has two or fewer loyalty counters on him, transform
+  him", did not trigger when damage removed the loyalty, because damage marked
+  the layer results stale only for abilities that read other permanents'
+  counters. Damage now does so for a permanent that reads its own too. Debug
+  builds assert that no state trigger began to hold unnoticed
+  (`none_would_trigger`), and the card's scenarios reach that assertion.
 
 - A game never came back from an instruction to repeat a process while a
   condition holds, if the passes stopped changing anything. The loop had no end
