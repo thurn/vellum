@@ -6,10 +6,10 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A replay could untap a creature that had just lost its last stun counter.
-  The save records the board at upkeep, but a rebuild runs the untap step
-  again. The rebuild now marks the active player's tapped permanents to stay
-  tapped for that step. The session test
+- A replay could untap a creature that had just lost its last stun counter. The
+  save records the board at upkeep, but a rebuild runs the untap step again. The
+  rebuild now marks the active player's tapped permanents to stay tapped for
+  that step. The session test
   `a_rebuild_keeps_the_result_of_the_untap_step_once` checks both the saved
   board and the next untap step.
 
