@@ -1008,3 +1008,16 @@ def test_the_greatest_or_tied_for_it_is_at_least_the_greatest() -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
     least = rendered.replace("greater than or equal to", "less than or equal to")
     assert card_words.spoken(oracle) != card_words.spoken(least)
+
+
+def test_a_casting_restriction_and_a_cost_per_life_lost_said_two_ways() -> None:
+    oracle = (
+        "You can't cast ~ unless an opponent lost life this turn. Creature spells you cast "
+        "cost {1} less to cast for each 1 life your opponents have lost this turn."
+    )
+    rendered = (
+        "Cast ~ only if an opponent lost life this turn. Creature spells you cast cost {X} "
+        "less to cast, where X is the amount of life each opponent lost this turn."
+    )
+    assert card_words.difference(compared(oracle, rendered)).same
+

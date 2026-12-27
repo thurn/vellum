@@ -2565,5 +2565,21 @@
       "affect or be affected by anything else in the game. A permanent that ",
       "phases out is removed from combat. (See rule 506.4.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Spiral",
+    "scenario": "generated 2: cast from hand",
+    "kind": "unproven",
+    "reason": [
+      "Forge mills Counterspell, the fifth card of the opponent's library, ",
+      "where the top card is Island. Nothing the spell does shuffles that ",
+      "library, and XMage mills Island as Vellum does."
+    ],
+    "cr": [
+      "CR 701.17a (https://yawgatog.com/resources/magic-rules/#R70117a): ",
+      "\"For a player to mill a number of cards, that player puts that many ",
+      "cards from the top of their library into their graveyard.\""
+    ]
   }
 ]

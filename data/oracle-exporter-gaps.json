@@ -10050,5 +10050,17 @@
     "card": "Reap Intellect",
     "scenario": "Reap Intellect searches for the name of each card it exiled",
     "gap": "XMage asks for a choice that the harness has no answer for while Reap Intellect picks and exiles cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
+  },
+  {
+    "oracle": "forge",
+    "card": "Psychic Spiral",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The spell shuffles its caster's graveyard into their library and the same player then mills, so which cards are milled depends on the order after the shuffle. Each engine shuffles in its own order, and the exporter has no way to script the order a shuffle gives."
   }
 ]

@@ -10550,5 +10550,33 @@
       "otherwise"
     ],
     "order": "reveal, exile, exile, shuffle -> reveal, exile, exile, shuffle, shuffle"
+  },
+  "Destroy the Evidence": {
+    "reason": "wording",
+    "note": "The renderer says the land that ends the reveal goes to its controller's graveyard along with all the other revealed cards, which are the same cards the Oracle text calls those cards.",
+    "missing": [],
+    "extra": [
+      "other",
+      "revealed"
+    ]
+  },
+  "Epic Experiment": {
+    "reason": "wording",
+    "note": "Any number of the instant and sorcery cards among the exiled ones may be cast. A card cast has left exile, so the cards exiled this way that are still there are the ones that weren't cast; they go to their owner's graveyard, which is yours.",
+    "missing": [
+      "weren't"
+    ],
+    "extra": [
+      "any",
+      "owner"
+    ]
+  },
+  "Search Warrant": {
+    "reason": "wording",
+    "note": "Gaining 1 life for each card in the hand is gaining life equal to the number of cards in it.",
+    "missing": [],
+    "extra": [
+      "1"
+    ]
   }
 }
