@@ -1178,3 +1178,11 @@ def test_discarding_another_card_of_a_name_is_discarding_a_card_of_that_name() -
     assert card_words.spoken("discard another card named ~.") == card_words.spoken(
         "discard a card named ~."
     )
+
+
+def test_other_than_a_basic_land_card_is_a_card_that_is_not_one() -> None:
+    assert card_words.spoken(
+        "choose target card in a graveyard other than a basic land card."
+    ) == card_words.spoken(
+        "choose target card in a graveyard that isn't a basic land card."
+    )

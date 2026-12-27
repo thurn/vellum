@@ -235,16 +235,6 @@
       "otherwise"
     ]
   },
-  "Surgical Extraction": {
-    "reason": "wording",
-    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
-    "missing": [
-      "other"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Swift Reconfiguration": {
     "reason": "wording",
     "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
@@ -3810,16 +3800,6 @@
     "note": "The renderer calls the milled cards those cards and names their owner's hand, which is your hand. Saying you may choose any number still allows the same choices, including zero.",
     "diff": [
       "Vivien on the Hunt: +1 : mill five cards [-, then put-] {+. you may return+} any number of {+the+} creature cards [-milled this way into your-] {+among those cards to their owner's+} hand ."
-    ]
-  },
-  "Kotose, the Silent Spider": {
-    "reason": "wording",
-    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
-    "missing": [
-      "other"
-    ],
-    "extra": [
-      "not"
     ]
   },
   "Necrogen Rotpriest": {
@@ -13036,6 +13016,22 @@
     "note": "Nihilith has suspend and the ability works only in exile, so it is suspended exactly when it has a time counter on it.",
     "missing": [
       "suspended"
+    ],
+    "extra": []
+  },
+  "Fa'adiyah Seer": {
+    "reason": "wording",
+    "note": "You drew and revealed the card, so \"the owner of that card discards it\" is you discarding it.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Spellshift": {
+    "reason": "wording",
+    "note": "\"That player\" and \"the player\" are the countered spell's controller, which the renderer says as \"its controller\".",
+    "missing": [
+      "player"
     ],
     "extra": []
   }
