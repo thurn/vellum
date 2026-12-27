@@ -4,6 +4,7 @@
 use crate::common::{pairing, play};
 use vellum_cards::{CARDS, names};
 use vellum_engine::card::ObjectAbility;
+use vellum_engine::state::CounterKind;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Observation, Opt, Outcome, Profile,
     Replay, Scratch, Seat, Slot, State, Step, TurnStep, ZoneKey, apply, next, view,
@@ -326,6 +327,42 @@ fn jace_bounces_only_when_that_saves_him() {
         walker(d) && s.zone(ZoneKey::Of(P0, vellum_engine::Zone::Hand)).count() == 3
     });
     assert_eq!(ability(&t, &s, chosen(&d, c)), Some(2));
+}
+
+/// Nissa enters with the X her spell is cast for, so returning her takes no loyalty she gained.
+/// Jace with one counter more than he is printed with is the better planeswalker to return.
+#[test]
+fn a_planeswalker_with_loyalty_x_has_gained_none_when_bounced() {
+    const SCENARIO: Scenario = Scenario::new("two planeswalkers to return")
+        .at(5, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[names::SINK_INTO_STUPOR])
+        .library(P0, LIBRARY)
+        .permanents(
+            P1,
+            &[
+                Permanent::new(names::NISSA_STEWARD_OF_ELEMENTS).counters(CounterKind::Loyalty, 3),
+                Permanent::new(names::JACE_THE_MIND_SCULPTOR).counters(CounterKind::Loyalty, 4),
+            ],
+        )
+        .library(P1, LIBRARY);
+    let (t, mut s) = arrange(&SCENARIO);
+    let mut x = Scratch::new();
+    let mut expert = ExpertAgent::new(&t, 7);
+    loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended before the target was chosen");
+        };
+        if d.kind == DecisionKind::Target {
+            let shown = *view(&s, &t, &mut x);
+            let c = expert.choose(Observation::new(&shown, P0), &d, AgentDecision(0));
+            let target = d.object_candidates().nth(usize::from(c.index())).unwrap();
+            assert_eq!(name(&t, &s, target), names::JACE_THE_MIND_SCULPTOR);
+            return;
+        }
+        let c = casts(names::SINK_INTO_STUPOR)(&t, &s, &d);
+        apply(&mut s, &t, &mut x, &mut Replay, c);
+    }
 }
 
 /// The lethal check: every flier attacks when together they kill past the one blocker, though

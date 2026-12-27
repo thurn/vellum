@@ -108,6 +108,9 @@ pub(super) fn x_options_with<L: Layout>(
         }
         _ => None,
     };
+    // {0} rather than a cycling cost with {X} makes X 0 (see CR 107.3b), and a larger X is paid as
+    // printed.
+    let zero_is_free = super::cost_choice::free_cycling(s, t, entry).is_some();
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
         if flash_max.is_some_and(|max| x > u64::from(max)) {
             return Ok(false);
@@ -147,10 +150,14 @@ pub(super) fn x_options_with<L: Layout>(
         };
         let mut probe = entry.clone();
         probe.x = x_count;
-        let c = &Casting {
+        let mut c = Casting {
             target_life: raise.life,
             ..*c
         };
+        if zero_is_free && x == 0 {
+            c.pay_nothing();
+        }
+        let c = &c;
         let Ok(cost) = total_cost_raised(s, t, &probe, c, 0, raise.mana) else {
             return Ok(false);
         };

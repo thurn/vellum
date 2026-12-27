@@ -286,7 +286,7 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
-                    CostedAbilities::FreeCycling => cycles_for_nothing(ability),
+                    CostedAbilities::FreeCycling => ability.is_cycling(),
                     CostedAbilities::FirstEachTurn => {
                         let before =
                             || s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
@@ -361,12 +361,6 @@ fn reductions_in_force<L: Layout>(
         }
     }
     out
-}
-
-/// Whether {0} may be paid rather than the cycling cost of `ability`. X is 0 where it is (see
-/// CR 107.3b), so a cost with X is left to be paid as printed.
-fn cycles_for_nothing(ability: &Ability) -> bool {
-    ability.is_cycling() && !ability.cost().announces_x() && ability.cost().mana.x == 0
 }
 
 /// Whether `target` is one that `filter` of the permanent in `maker`, controlled by `you`,

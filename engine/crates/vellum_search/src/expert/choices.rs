@@ -79,14 +79,16 @@ impl<L: Layout> Expert<'_, L> {
             return v + 15;
         }
         // A planeswalker comes back with its printed loyalty: returning it takes the loyalty
-        // it gained and the mana to cast it again.
+        // it gained and the mana to cast it again. One whose printed loyalty is X gained none: its
+        // owner pays for the same loyalty again.
         if self.has_type(slot, Types::PLANESWALKER)
             && let Some(card) = self.obs().card(slot)
         {
             let f = self.p.t.def(card).face(self.obs().object(slot).face());
-            let gained = self.obs().object(slot).counters().loyalty.quantity()
-                - i32::from(f.loyalty.unwrap_or(0));
-            return 6 * gained.max(0) + 4 * i32::from(f.cost.mana_value());
+            let loyalty = self.obs().object(slot).counters().loyalty.quantity();
+            let x = if f.loyalty_x { loyalty.max(0) } else { 0 };
+            let gained = loyalty - x - i32::from(f.starting_loyalty(0));
+            return 6 * gained.max(0) + 4 * (i32::from(f.cost.mana_value()) + x);
         }
         match self.name(slot) {
             // Their Swift Reconfiguration on our creature: returning it frees the creature,

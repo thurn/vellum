@@ -29,7 +29,7 @@ pub(crate) struct CardFeatures {
     pub body: i16,
     /// The face's keyword abilities, such as flying and flash.
     pub keywords: i16,
-    /// A planeswalker face's starting loyalty.
+    /// A planeswalker face's starting loyalty, with an X of [`crate::values::USUAL_X`].
     pub loyalty: i16,
     /// 1 for a land, which is played rather than cast.
     pub land: i16,
@@ -146,7 +146,7 @@ pub(crate) fn features(front: &Face) -> CardFeatures {
         f.body = i16::from(front.power.unwrap_or(0)) + i16::from(front.toughness.unwrap_or(0));
     }
     if is(Types::PLANESWALKER) {
-        f.loyalty = i16::from(front.loyalty.unwrap_or(0));
+        f.loyalty = i16::from(front.starting_loyalty(crate::values::USUAL_X));
     }
     let mut spell = Effects::default();
     let mut others = Effects::default();

@@ -483,7 +483,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
         });
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
-    if rule_change::pays_nothing(s, t, player, slot, a) {
+    if x == 0 && rule_change::pays_nothing(s, t, player, slot, a) {
         let keyworded = mana::Keyworded::asked_of(t, a);
         let paying = mana::Paying::activating(s, t, slot, keyworded).beginning(s, t, slot);
         return (now.funds(s, t))

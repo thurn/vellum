@@ -310,8 +310,8 @@ pub use combat::cant_be_attacked;
 pub use casting::{
     Together, activation_costs_nothing, activation_mana, cast_payable, castable_from_exile,
     castable_from_graveyard, changed_cost_with, choosing_emerge_sacrifice, choosing_materials,
-    chosen_cost_being_paid, converge_x, cost_alternatives, cost_being_cast, cost_from_exile,
-    cost_in_hand, costs_in_hand_change, exact_total_being_paid, forage_objects,
+    chosen_cost_being_paid, converge_x, cost_alternative, cost_alternatives, cost_being_cast,
+    cost_from_exile, cost_in_hand, costs_in_hand_change, exact_total_being_paid, forage_objects,
     giving_up_any_number, graveyard_life_cost, life_cost_for_mana, mana_before_parts, may_tap_more,
     miracle_payable, objects_being_chosen, offered_costs, only_aftermath_from_graveyard,
     payable_responses, permission_met, phyrexian_least_life, pointless, quality_being_beheld,

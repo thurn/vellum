@@ -31,8 +31,9 @@
 //! [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
 
 use vellum_card::{
-    Ability, AbilityIx, Act, FaceAbility, Keywords, ObjectAbility, Prompt, Purpose, Types,
+    Ability, AbilityIx, Act, FaceAbility, Keywords, Limit, ObjectAbility, Prompt, Purpose, Types,
 };
+use vellum_kernel::memos::AbilityKey;
 use vellum_kernel::{Number as _, Seat};
 
 use super::attack_cost::attacking;
@@ -172,6 +173,9 @@ pub(crate) fn mark_exerted<L: Layout>(
 ) -> Result<(), Full> {
     s.unmark(slot, ObjectMarks::EXERT);
     s.mark(slot, ObjectMarks::exerted_by(player))?;
+    if t.can(Capability::AbilityUsedThisTurn) {
+        use_up_exert(s, t, slot)?;
+    }
     if t.listens_anywhere().hears(EventKind::Acted)
         && s.derived(slot).types.intersects(Types::CREATURE)
     {
@@ -181,6 +185,26 @@ pub(crate) fn mark_exerted<L: Layout>(
     Ok(())
 }
 
+/// Uses up, for the turn, each ability of the permanent in `slot` that offers to exert it only "if
+/// this creature hasn't been exerted this turn"
+/// ([`vellum_card::Ability::if_not_exerted_this_turn`]), however it was exerted. The mark of the
+/// exert can't say this, because it lasts until an untap step, which may be skipped.
+fn use_up_exert<L: Layout>(s: &mut State<L>, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+    while let Some(key) = (s.abilities(t, slot))
+        .filter(|(_, ability)| once_each_turn(ability))
+        .map(|(at, _)| AbilityKey::of(at))
+        .find(|&key| !s.ability_used_this_turn(slot, key))
+    {
+        s.mark_ability_used(slot, key)?;
+    }
+    Ok(())
+}
+
+/// Whether `ability` offers to exert its permanent only if it hasn't been exerted this turn.
+fn once_each_turn(ability: &Ability) -> bool {
+    ability.is_exert() && ability.limit() == Limit::OnceEachTurn
+}
+
 /// Exerts the attacker in `attacker` (see CR 701.43d) for the player who controls it
 /// ([`mark_exerted`]). Its linked "when you do" ability triggers and
 /// waits, with the other triggered abilities, until a player would receive priority, so it
@@ -188,7 +212,7 @@ pub(crate) fn mark_exerted<L: Layout>(
 /// removed (see CR 603.3d).
 fn exert<L: Layout>(s: &mut State<L>, t: &GameTable, attacker: L::Slot) -> Result<(), Full> {
     let player = s.controller(attacker);
-    // Found before the mark, which hides an ability offered only to one not yet exerted.
+    // Found before the exert, which uses up an ability offered only to one not yet exerted.
     let offered = exert_ability(s, t, attacker);
     mark_exerted(s, t, attacker, player)?;
     let Some((at, ability, linked)) = offered else {
@@ -240,11 +264,10 @@ fn exert_ability<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, &'static Ability, Option<AbilityIx>)> {
-    // "If this creature hasn't been exerted this turn": the mark of the active player's exert
-    // stays until their next untap step, so it says this turn (see CR 701.43a).
-    let exerted = s.marks(slot).exerter() == Some(s.turn().active());
     (s.abilities(t, slot))
-        .filter(|(_, ability)| !(exerted && ability.limit() == vellum_card::Limit::OnceEachTurn))
+        .filter(|&(at, ability)| {
+            !once_each_turn(ability) || !s.ability_used_this_turn(slot, AbilityKey::of(at))
+        })
         .find_map(|(at, ability)| Some((at, ability, ability.exert_linked()?)))
 }
 

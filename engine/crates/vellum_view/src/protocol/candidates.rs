@@ -84,9 +84,7 @@ pub fn cost_choice_label<L: Layout>(
     obs: Observation<'_, L>,
     index: u8,
 ) -> Option<String> {
-    vellum_engine::cost_alternatives(obs.shown(), t)
-        .get(usize::from(index))
-        .map(vellum_card_text::render_cost)
+    vellum_engine::cost_alternative(obs.shown(), t, index).map(vellum_card_text::render_cost)
 }
 
 /// The way at `index` of forage's two (see CR 701.61a), as its cost is written: exiling cards

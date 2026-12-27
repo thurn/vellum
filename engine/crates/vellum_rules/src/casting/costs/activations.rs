@@ -285,8 +285,8 @@ pub(in crate::casting) fn lock_aimed_reduction<L: Layout>(
     Ok(())
 }
 
-/// Whether {0} is paid rather than the cost of `ability`, as `player` would activate it now
-/// ([`vellum_card::EquipRule::FirstIsFree`],
+/// Whether `player` may pay {0} rather than the cost of `ability`, one without {X}, as they would
+/// activate it now ([`vellum_card::EquipRule::FirstIsFree`],
 /// [`vellum_card::CostedAbilities::FreeCycling`]).
 #[inline]
 pub fn activation_costs_nothing<L: Layout>(
@@ -296,7 +296,7 @@ pub fn activation_costs_nothing<L: Layout>(
     source: L::Slot,
     ability: &Ability,
 ) -> bool {
-    rule_change::pays_nothing(s, t, player, source, ability)
+    ability.cost().mana.x == 0 && rule_change::pays_nothing(s, t, player, source, ability)
 }
 
 /// The effective mana cost of an activation before a value for X has been chosen: X stays a
@@ -342,7 +342,9 @@ fn changed_mana<L: Layout>(
         cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
     }
     let reduces = t.can(Capability::AbilityCostReduction);
-    if reduces && rule_change::pays_nothing(s, t, player, slot, ability) {
+    // {0} makes an X of the cost 0 (see CR 107.3b), so before X is chosen the printed cost stands.
+    let x_is_zero = with.map_or(ability.cost().mana.x == 0, |(x, _)| x == 0);
+    if reduces && x_is_zero && rule_change::pays_nothing(s, t, player, slot, ability) {
         cost = ManaCost::NONE;
     } else if reduces {
         cost = super::super::power_up::powered_up(s, t, slot, ability, cost);

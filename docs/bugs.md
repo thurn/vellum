@@ -65,6 +65,25 @@ was not found and fixed in the same session. Newest first.
   stored on the player, and this one is stored on the creature. It now ends with
   the player. Guard: none, because no decision or view differs.
 
+- Under New Perspectives a cycling cost with {X} could not be paid with {0}, so
+  Shark Typhoon could not be cycled without mana, and Street Wraith's player was
+  never asked whether to pay the 2 life instead. The engine treated "you may pay
+  {0} rather than pay cycling costs" as a change of the cost and not as a
+  choice. An X of 0 is now free, a larger one costs what is printed, and a cost
+  that takes life or an object is asked about. Guard: the scenarios of
+  `engine/cards/cards_2017/akh/new_perspectives.rs`.
+
+- Combat Celebrant was not offered exert on a later turn if no untap step had
+  come since it was last exerted, as under Stasis. "Hasn't been exerted this
+  turn" read the exert mark, which only an untap step clears. The exert now uses
+  the ability up for the turn. Guard: a scenario of
+  `engine/cards/cards_2017/akh/combat_celebrant.rs`.
+
+- With two copies of As Foretold, a spell whose additional cost sacrificed the
+  copy that offered it used up the other copy's offer too. The offer was used up
+  after the costs were paid, when only the other copy was left. It is now used
+  up before they are paid. Guard: the rules tests in `once_a_turn_offers.rs`.
+
 - An exert ability offered only to a creature not yet exerted this turn did not
   trigger its "when you do" ability: the engine marked the creature exerted and
   then looked for the ability, which the mark hides. It now looks first. A

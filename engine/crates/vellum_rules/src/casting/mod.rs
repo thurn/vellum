@@ -78,7 +78,7 @@ pub(crate) use x_options::affordable_x_options;
 
 pub use any_number::giving_up_any_number;
 pub use convoke::card_pays as pays_with_objects;
-pub use cost_choice::cost_alternatives;
+pub use cost_choice::{cost_alternative, cost_alternatives};
 pub(crate) use costs::x_range_start;
 pub use costs::{
     activation_costs_nothing, activation_mana, cast_payable, changed_cost_with,

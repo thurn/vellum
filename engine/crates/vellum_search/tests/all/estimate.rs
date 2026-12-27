@@ -55,6 +55,21 @@ fn a_planeswalker_is_worth_more_than_a_vanilla_creature_of_its_mana_value() {
     assert!(walker > giant);
 }
 
+/// Nissa's printed loyalty is X, which no number on the card says: she was valued as a planeswalker
+/// that enters with none.
+#[test]
+fn a_planeswalker_with_loyalty_x_is_worth_more_than_a_small_creature() {
+    for knowledge in [Knowledge::Estimate, Knowledge::Tuned] {
+        let cards = [names::NISSA_STEWARD_OF_ELEMENTS, "Grizzly Bears"];
+        let deck: Vec<_> = cards.iter().map(|&card| (1, card)).collect();
+        let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [&deck, &deck]).unwrap();
+        let values = CardValues::with(&t, knowledge);
+        let [nissa, bears] =
+            cards.map(|name| values.get(t.index_named::<CardIx>(name).unwrap()).value);
+        assert!(nissa > bears, "{knowledge:?}: {nissa} {bears}");
+    }
+}
+
 #[test]
 fn an_extra_turn_or_combat_is_worth_more_than_a_vanilla_creature_of_its_mana_value() {
     // Final Fortune ({R}{R}) gives an extra turn, Relentless Assault ({2}{R}{R}) an extra

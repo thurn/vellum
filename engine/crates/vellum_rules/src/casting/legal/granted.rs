@@ -291,8 +291,8 @@ fn unused<L: Layout>(
     rule_change::unused_this_turn(s, t, RuleKind::KeyedCost, id, player)
 }
 
-/// Uses up the offer that the spell on top of the stack, which `player` has just cast, was cast
-/// for, if a permanent gives it once each turn ([`Governed::AlternativeCost`],
+/// Uses up the offer that the spell on top of the stack, which `player` has announced and is about
+/// to pay for, is cast for, if a permanent gives it once each turn ([`Governed::AlternativeCost`],
 /// [`Governed::CastFreeOnceEachTurn`]): the first such
 /// permanent whose offer is unused remembers it for the turn, as it would remember using an
 /// ability with that limit. No offer is used up where a rule change without the limit gives the

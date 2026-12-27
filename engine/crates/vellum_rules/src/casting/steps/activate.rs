@@ -15,6 +15,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
 
+use super::super::cost_choice;
 use super::super::costs::lock_activation_changes;
 use super::super::legal;
 use super::super::own_mana_cost;
@@ -76,7 +77,10 @@ pub(crate) fn begin_activate<L: Layout>(
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {
         parts::reveal_activation_source(s, sink, player, slot);
     }
-    let pays_nothing = rule_change::pays_nothing(s, t, player, slot, a);
+    // Of a cycling ability with {X} in its cost, or with a cost a player may prefer to {0}, the
+    // player says later whether they pay {0}.
+    let pays_nothing = rule_change::pays_nothing(s, t, player, slot, a)
+        && !(a.is_cycling() && (a.cost().announces_x() || cost_choice::may_be_preferred(a.cost())));
     let lent_any_color = s.lent_any_color(t, ability);
     rule_change::equip_begun(s, t, player, a)?;
     if !a.is_special_action() {
