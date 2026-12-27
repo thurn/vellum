@@ -42,6 +42,7 @@ fn a_vellum_link_the_host_gives_opens_the_join_card_with_its_code() {
         context: std::ptr::from_ref(&sender).cast_mut().cast(),
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config's strings live for the call, and the callback's sender outlives the
     // app, which is closed below.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -136,6 +137,7 @@ fn a_link_that_starts_the_app_opens_the_multiplayer_page() {
         context: std::ptr::from_ref(&sender).cast_mut().cast(),
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config's strings live for the call, and the callback's sender outlives the
     // app, which is closed below.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -187,6 +189,7 @@ fn a_computer_host_types_composes_and_pastes_into_the_gallerys_search_field() {
         context: std::ptr::from_ref(&sender).cast_mut().cast(),
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config's strings live for the call, and the callback's sender outlives the
     // app, which is closed below.
     let app = unsafe { vellum_client_new(&raw const config) };
@@ -359,6 +362,7 @@ fn a_native_description_moves_without_resetting_and_the_console_edits_locally() 
         context: std::ptr::from_ref(&sender).cast_mut().cast(),
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config lives for the call. The sender outlives the client, which runs
     // on this thread until close. Each input string lives through its call.
     unsafe {

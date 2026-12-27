@@ -68,6 +68,7 @@ fn live_swap_in_a_child_process() {
     let (sender, _woke) = channel();
     let mut config = computer_config(&sender, std::ptr::null());
     config.data_dir = path.as_ptr();
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config, its strings and the handoff bytes outlive the calls that read them,
     // each client is used on this thread only, and the wake sender outlives both clients.
     unsafe {

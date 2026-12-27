@@ -37,6 +37,7 @@ fn a_call_past_the_restart_limit_does_not_end_the_test_process() {
         fixture: std::ptr::null(),
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: the config and path outlive the client, used on this thread.
     unsafe {
         let app = vellum_client_new(&raw const config);

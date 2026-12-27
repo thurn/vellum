@@ -41,6 +41,7 @@ impl TestApp {
             context,
             ..replay_config(&path)
         };
+        vellum_client::ffi::disable_updater_for_test();
         // SAFETY: `config` and its strings live for the call, and `sender` stays boxed on the
         // heap until after `vellum_client_close` in `Drop`.
         let app = unsafe { vellum_client_new(&raw const config) };

@@ -683,6 +683,7 @@ fn panic_on_next_call_emits_recovery_reload_and_starts_in_recovery_mode() {
         mode: VELLUM_MODE_COMPUTER,
         ..replay_config(&path)
     };
+    vellum_client::ffi::disable_updater_for_test();
     // SAFETY: `config` and its strings live for the call.
     let app = unsafe { vellum_client_new(&raw const config) };
     assert!(!app.is_null(), "desktop client starts");

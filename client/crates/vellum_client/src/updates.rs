@@ -28,6 +28,17 @@ pub(crate) const HOST_RUNS_RESUME_CHECK: u32 = VELLUM_INTERFACE_MAJOR << 16 | RE
 /// The host interface minor that added the resume check.
 const RESUME_CHECK_MINOR: u32 = 13;
 
+#[cfg(feature = "tools")]
+thread_local! {
+    static DISABLED_FOR_TEST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Prevents apps started on the calling test thread from polling the release server.
+#[cfg(feature = "tools")]
+pub fn disable_updater_for_test() {
+    DISABLED_FOR_TEST.set(true);
+}
+
 /// The updater for a desktop host whose data folder is `data_dir` (or the installed app's when
 /// the host named none, as the host itself chooses) and whose running version's files are in
 /// `version_dir`. `None` when this build has no update host or key, or the platform has no
@@ -39,7 +50,8 @@ pub(crate) fn start(
     wake: Option<Wakeup>,
     in_game_replays: Option<PathBuf>,
 ) -> Option<(Updater, SwapWatch)> {
-    if cfg!(feature = "test-no-updater") {
+    #[cfg(feature = "tools")]
+    if DISABLED_FOR_TEST.get() {
         return None;
     }
     let base = if data_dir.as_os_str().is_empty() {
