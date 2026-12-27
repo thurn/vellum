@@ -470,6 +470,13 @@ pub enum Condition {
     ///
     /// [CR 702.95d]: https://yawgatog.com/resources/magic-rules/#R70295d
     Paired(Objects),
+    /// "It's paired with a creature with soulbond" ([CR 702.95a]): there is such an object, and
+    /// every one is paired, as [`Condition::Paired`] asks, with a creature that has soulbond now.
+    /// One whose partner has lost its abilities is not. Only a rule change or an ability asks it:
+    /// the layers, which settle what abilities the partner has, can't. Flowering Lumberknot.
+    ///
+    /// [CR 702.95a]: https://yawgatog.com/resources/magic-rules/#R70295a
+    PairedWithSoulbond(Objects),
     /// "If the Ring has tempted you [N] or more times this game" (see CR 701.54c): each of the
     /// players has The Ring emblem at level `at_least` or higher. The emblem stops at level
     /// four, and no printed card counts past four. Frodo, Sauron's Bane and Bilbo's Ring.
@@ -750,6 +757,7 @@ impl Condition {
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
+            | Condition::PairedWithSoulbond(objects)
             | Condition::ShareCardType(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),

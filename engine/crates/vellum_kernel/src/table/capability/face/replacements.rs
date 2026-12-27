@@ -107,6 +107,8 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ActsAsTurnedUp.bit();
     } else if matches!(replacement.replaces, Replaced::Destroyed(_)) {
         found |= Capability::ReplacesDestruction.bit();
+    } else if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_)) {
+        found |= Capability::CopiesToEnter.bit() | Capability::ChoosesAsEnters.bit();
     } else if replacement.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }

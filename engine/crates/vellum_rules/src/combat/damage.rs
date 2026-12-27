@@ -38,6 +38,7 @@ pub(crate) mod loyalty_lost;
 mod one_gain;
 mod one_loyalty;
 mod records;
+mod shared_shield;
 pub(crate) mod shields;
 pub(crate) mod split;
 
@@ -121,6 +122,13 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
 ) -> Result<Gained<L>, Full> {
     if amount.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
+    }
+    let mut together = together;
+    if !combat && preventable {
+        shared_shield::deal_each(game, to, &mut |game, one| {
+            let together = together.as_deref_mut();
+            dealt(game, source, one, amount, false, false, together).map(|_| ())
+        })?;
     }
     let proposal = replacement::Damage {
         source,

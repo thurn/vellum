@@ -23,6 +23,9 @@ pub(super) enum Counted {
     /// The number of permanents the filter accepts but the one with the ability
     /// ([`Objects::Other`]): "as long as you control another Villain".
     Others(Filter),
+    /// The number of permanents the filter accepts that the controller of what this permanent is
+    /// attached to controls: "as long as its controller controls no other creatures".
+    OfHostsController(Filter),
     /// The life total of the controller of the permanent with the ability ("you").
     Life,
     /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
@@ -112,6 +115,11 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             zone: Zone::Battlefield,
             filter,
         })) if read_by_the_layers(*filter) => Some(Counted::Others(*filter)),
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: Players::ControllerOf(Objects::AttachedTo),
+            filter,
+        }) if read_by_the_layers(*filter) => Some(Counted::OfHostsController(*filter)),
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Hand,
             players: Players::You,
@@ -349,5 +357,30 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::EachOther(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use vellum_card::{Comparison, Types};
+
+    use super::super::{inputs_read, reads_results, shared, supported, watched};
+    use super::*;
+    use crate::static_ability::Inputs;
+
+    /// "As long as its controller controls no other creatures", of what an Aura enchants.
+    #[test]
+    fn each_aura_counts_what_its_own_hosts_controller_controls() {
+        static THEIRS: Objects = Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::ControllerOf(Objects::AttachedTo),
+            filter: Filter::Types(Types::CREATURE),
+        };
+        let condition =
+            Condition::Compare(Amount::Count(&THEIRS), Comparison::AtMost, Amount::Fixed(1));
+        assert!(supported(&condition));
+        assert!(reads_results(&condition));
+        assert!(watched(&condition) && !shared(&condition));
+        assert_eq!(inputs_read(&condition), Inputs::NONE);
     }
 }

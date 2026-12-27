@@ -285,6 +285,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesUnattached
             | TriggerEvent::BecomesAttached { .. }
+            | TriggerEvent::EntersAttached(_)
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::EntersAttacking

@@ -85,8 +85,48 @@ static PETRIFIER: CardDef = card(
     }],
 );
 
+/// "This creature can't attack or block unless it's paired with a creature with soulbond."
+static LUMBER: CardDef = card(
+    "Test Lumber",
+    &[Face {
+        keywords: Keywords::HASTE,
+        ..creature(
+            5,
+            5,
+            &[Ability::rule_change(&RuleChange {
+                players: Players::You,
+                what: Governed::AttackOrBlock(Objects::This),
+                when: When::Never,
+            })
+            .only_if(&Condition::Not(&Condition::PairedWithSoulbond(
+                Objects::This,
+            )))],
+        )
+    }],
+);
+/// "Each creature named Test Bonder loses all abilities."
+static HUSH: LayerSpec = LayerSpec {
+    affected: Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Named("Test Bonder"),
+    },
+    condition: None,
+    modifications: &[Modification::LoseAllAbilities],
+};
+static SILENCER: CardDef = card(
+    "Test Silencer",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&HUSH)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &LUMBER,
+    &SILENCER,
     &BONDER,
     &OTHER_BONDER,
     &BEAR,
@@ -103,6 +143,8 @@ const DECK: &Decklist = &[
     (2, ELF.name),
     (1, THIEF.name),
     (1, PETRIFIER.name),
+    (1, LUMBER.name),
+    (1, SILENCER.name),
 ];
 
 fn game() -> Game {
@@ -207,6 +249,26 @@ fn entering_beside_an_unpaired_creature_pairs_them_and_both_get_the_bonus() {
     assert_eq!(g.s.paired_with(bear), Some(bonder));
     assert_eq!(pt(&mut g, bonder), (8, 8));
     assert_eq!(pt(&mut g, bear), (6, 6));
+}
+
+/// The partner must have soulbond now. One that lost its abilities stays paired (see CR 702.95e).
+#[test]
+fn a_creature_that_needs_a_soulbond_partner_attacks_only_beside_one() {
+    let mut g = game();
+    let lumber = mine(&mut g, LUMBER.name);
+    let stopped = |g: &mut Game| {
+        continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+        let seen = crate::facade::Observation::new(&g.s, g.me);
+        crate::facade::combat::attack_refusal(seen, &g.t, lumber).is_some()
+    };
+    assert!(stopped(&mut g), "unpaired");
+    let bonder = enter(&mut g, BONDER.name);
+    pair_with(&mut g, lumber);
+    resolve_all(&mut g);
+    assert!(!stopped(&mut g));
+    mine(&mut g, SILENCER.name);
+    assert!(stopped(&mut g), "the partner lost soulbond");
+    assert_eq!(g.s.paired_with(lumber), Some(bonder));
 }
 
 #[test]

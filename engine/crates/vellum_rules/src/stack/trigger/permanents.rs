@@ -106,6 +106,25 @@ pub(super) fn attachment_changed<L: Layout>(
     fires.then(|| TriggerInfo::new(Some(host), s.controller(host.slot), L::Count::ZERO))
 }
 
+/// Whether a trigger fires as `attachment` enters attached to a permanent `to` accepts
+/// ([`vellum_card::TriggerEvent::EntersAttached`]). Triggers are matched as the move finishes, before
+/// anything can move the attachment (see CR 603.2). The trigger's object is that permanent, and its
+/// player who controls it.
+#[cold]
+#[inline(never)]
+pub(super) fn fires_entering_attached<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    attachment: ObjectRef<L>,
+    to: &Filter,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    let (s, t) = (subject.state, subject.table);
+    let host = s.object(attachment.slot).attached_to()?;
+    let words = words();
+    (subject.matches(attachment, || words) && to.matches(s, t, host, subject.controller, &words))
+        .then(|| TriggerInfo::new(Some(s.object_ref(host)), s.controller(host), L::Count::ZERO))
+}
+
 /// Has `pending`, an ability that triggered as `e` attached an Aura or Equipment, carry that
 /// attachment beside the permanent it is on: "for as long as that Aura is attached to it"
 /// ([`vellum_card::Objects::Carried`]).

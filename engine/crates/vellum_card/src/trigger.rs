@@ -799,6 +799,12 @@ pub enum TriggerEvent {
         to: &'static Filter,
         no_greater_mana_value: bool,
     },
+    /// "When [subject] enters attached to [host]": as [`TriggerEvent::Enters`] of an Aura or Equipment
+    /// that is attached to such a permanent as it enters. Moving onto another permanent later never
+    /// triggers it. The trigger's object is the permanent it entered attached to
+    /// ([`crate::Objects::TriggeredOn`]), wherever the attachment has moved since. Infinite
+    /// Reflection.
+    EntersAttached(&'static Filter),
     /// The attachment became unattached from a permanent. The triggering object is the former host.
     BecomesUnattached,
     /// "Whenever [whose] roll one or more dice" (CR 706.1): fires once per die-rolling event,

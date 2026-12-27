@@ -214,6 +214,7 @@ impl Ctx {
             }
             Condition::HasSingleTarget(objects) => self.single_target(objects, true),
             Condition::Paired(objects) => self.paired(objects, true),
+            Condition::PairedWithSoulbond(objects) => self.paired_with_soulbond(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
             Condition::ExiledMatching(filter) => self.exiled_matching(filter, true),
@@ -548,6 +549,7 @@ impl Ctx {
             }
             Condition::HasSingleTarget(objects) => self.single_target(objects, false),
             Condition::Paired(objects) => self.paired(objects, false),
+            Condition::PairedWithSoulbond(objects) => self.paired_with_soulbond(objects, false),
             Condition::WasControlledBy(objects, players) => {
                 self.was_controlled(objects, players, false)
             }

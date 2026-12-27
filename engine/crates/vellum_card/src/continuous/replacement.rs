@@ -672,7 +672,8 @@ pub enum Rewrite {
     /// many of each of those kinds of counters ... rounded down". One counter becomes none.
     HalveRoundedDown,
     /// They enter as copies of the permanent these name ([`Replaced::NextEnter`],
-    /// [`Replacement::next_enter_as_copies_of`]).
+    /// [`Replacement::next_enter_as_copies_of`]), or the one that the Aura with the ability enchants
+    /// ([`Replaced::Enters`], [`Replacement::enter_as_copies_of_host`]).
     EnterAsCopyOf(Objects),
     /// Keeps the damage from reducing a life total below this ([`Replacement::damage_life_floor`]).
     DamageLifeFloor(u8),

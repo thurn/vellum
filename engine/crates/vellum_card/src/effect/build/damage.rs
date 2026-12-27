@@ -208,6 +208,39 @@ pub const fn deals_prevented_damage() -> Effect {
     }
 }
 
+/// "Prevent the next X damage that would be dealt to you and/or permanents you control this turn. If
+/// damage is prevented this way, [this spell] deals that much damage to any target", as Divine
+/// Deflection says, with `amount` as X. You and your permanents share one shield, which damage to
+/// any of them uses up, and it covers a permanent that you come to control after it begins (see
+/// CR 611.2c). The spell has one target, the "any target" ([`crate::TargetSpec::any_target`]), and
+/// `then` is the place on the face of the ability [`deals_prevented_damage_to_target`]. The rest is
+/// as for [`prevent_next_amount_then`].
+pub const fn prevent_next_amount_to_yours_then(amount: &'static Amount, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Both(
+            Players::You,
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: crate::Filter::Whose(&Players::You),
+            },
+        ),
+        prevention: Prevention::NextAmount(amount),
+        from: None,
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
+    }
+}
+
+/// [`deals_prevented_damage`] of a spell whose only target is the "any target": the effect of the
+/// ability that [`prevent_next_amount_to_yours_then`] names.
+pub const fn deals_prevented_damage_to_target() -> Effect {
+    Effect::DealDamage {
+        to: Recipients::target(SpecIx::new(0)),
+        amount: Amount::Carried,
+    }
+}
+
 /// "Prevent all combat damage that would be dealt to players this turn", as Commencement of
 /// Festivities says: a shield on each player. Damage to permanents, planeswalkers among them, and
 /// damage that isn't combat damage are dealt as usual.

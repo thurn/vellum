@@ -648,7 +648,8 @@ pub fn change_rule_about<L: Layout>(
 /// become copies of it" does, or a card in exile or in a graveyard: a target, as "target creature
 /// card exiled with it" and "target permanent card in your graveyard" name one, or one just chosen
 /// ([`Objects::Those`]), as "you may choose a creature card from among them" does. Or it is the
-/// spell the ability triggered on ([`triggering_spell`]), as "becomes a copy of that spell" says.
+/// spell the ability triggered on ([`triggering_spell`]), as "becomes a copy of that spell" says, or
+/// the permanent it triggered on, as it last was if it has left (see CR 608.2h).
 /// With none of them, nothing happens. The exception at `except` of the resolving ability's face
 /// goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
@@ -690,7 +691,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
             };
             of_object(run.state(), card)
         } else if matches!(of, Objects::TriggeredOn) {
-            let Some(values) = triggering_spell(run) else {
+            let left = (scene.departed_triggered_on_row())
+                .filter(|row| row.was_permanent())
+                .map(|row| row.copiable);
+            let Some(values) = left.or_else(|| triggering_spell(run)) else {
                 return Ok(Outcome::NOTHING);
             };
             // The spell's X is no copiable value of a permanent, whose X is 0 (see CR 107.3m).

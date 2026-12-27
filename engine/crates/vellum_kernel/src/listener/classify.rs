@@ -34,6 +34,8 @@ pub enum EntersTrigger {
     /// ([`TriggerEvent::AbilityTriggers`]): matched as that ability is put on the stack, and
     /// never against the entry itself.
     AbilityTriggers,
+    /// Entered attached to a permanent the filter accepts ([`TriggerEvent::EntersAttached`]).
+    EntersAttached(&'static Filter),
     /// "Enters transformed": with its back face up ([`TriggerEvent::EntersTransformed`]).
     EntersTransformed,
 }
@@ -360,6 +362,7 @@ impl ClassifiedTrigger {
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::EntersCounting(kind) => Self::Enters(EntersTrigger::EntersCounting(kind)),
             TriggerEvent::EntersAttacking => Self::Enters(EntersTrigger::EntersAttacking),
+            TriggerEvent::EntersAttached(host) => Self::Enters(EntersTrigger::EntersAttached(host)),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
             TriggerEvent::Dies | TriggerEvent::DiesTotalingPower => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,

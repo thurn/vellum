@@ -89,6 +89,13 @@ was not found and fixed in the same session. Newest first.
   back. The second copy now keeps the mark. Guard: Altered Ego's scenario
   "copying a copier gives the next creature an X of 0".
 
+- While Divine Deflection was being written, Pyroclasm dealt no damage to any of
+  ten identical tokens behind a shield of 3, because damage to a stack of tokens
+  is replaced once, for one token's amount. Shields of an amount had always been
+  on one permanent until then. Each token is now split from the stack and dealt
+  its own damage for as long as such a shield lasts (CR 615.7). Guard:
+  `a_shared_shield_prevents_damage_to_one_token_after_another`.
+
 - When a player accepted damage from a "you may have it deal damage" and the
   damage was then prevented, the engine treated the player as having declined.
   An opponent who took Risk Factor's damage behind a prevention shield still let

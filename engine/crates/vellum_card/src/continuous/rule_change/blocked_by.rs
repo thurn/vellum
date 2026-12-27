@@ -30,11 +30,18 @@ pub enum BlockedBy {
     /// With a larger minimum, no declaration can block the attacker at all.
     AtMost(u8),
     /// "Can't be blocked by creatures with greater power", compared as blockers are declared:
-    /// the Ring's first ability, Champion of Lambholt, Prehistoric Pet.
+    /// the Ring's first ability, Prehistoric Pet.
     GreaterPower,
     /// "Creatures with power less than this creature's power can't block it", compared as
     /// blockers are declared: Formation Breaker.
     LesserPower,
+    /// "Creatures with power less than this creature's power can't block creatures you control"
+    /// ([CR 509.1b]): each blocker is compared with the permanent whose static ability says it,
+    /// whichever creature attacks, as blockers are declared. Only a static ability about a group of
+    /// attackers says it. Champion of Lambholt.
+    ///
+    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+    SourceLesserPower,
     /// "Can't be blocked as long as defending player controls a [filter]", landwalk of a
     /// quality no keyword names: Trailblazer's Boots' "nonbasic landwalk" ([CR 702.14c]): "A
     /// creature with landwalk can’t be blocked as long as the defending player controls at
@@ -76,8 +83,8 @@ impl BlockedBy {
 
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
-    /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`] and
-    /// [`BlockedBy::DefendingPlayerControls`].
+    /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`], [`BlockedBy::SourceLesserPower`]
+    /// and [`BlockedBy::DefendingPlayerControls`].
     pub const fn is_per_blocker(self) -> bool {
         matches!(
             self,
@@ -85,6 +92,7 @@ impl BlockedBy {
                 | BlockedBy::OnlyMatching(_)
                 | BlockedBy::GreaterPower
                 | BlockedBy::LesserPower
+                | BlockedBy::SourceLesserPower
                 | BlockedBy::DefendingPlayerControls(_)
         )
     }
@@ -100,6 +108,7 @@ impl BlockedBy {
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower
             | BlockedBy::LesserPower
+            | BlockedBy::SourceLesserPower
             | BlockedBy::AllDefendingCreatures => None,
         }
     }

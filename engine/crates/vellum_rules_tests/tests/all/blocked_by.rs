@@ -67,10 +67,25 @@ static YOURS_NOT_WALLS: RuleChange = blocked_by(
     },
     BlockedBy::Matching(&Filter::Subtype(Subtype::Wall)),
 );
+/// "Creatures with power less than this creature's power can't block creatures you control."
+static NOT_WEAKER_THAN_THIS: RuleChange = blocked_by(
+    Objects::All {
+        zone: Zone::Battlefield,
+        filter: creature_you_control(),
+    },
+    BlockedBy::SourceLesserPower,
+);
 /// "Target creature can't be blocked by more than one creature this turn."
 static ONE_THIS_TURN: RuleChange =
     blocked_by(Objects::Target(SpecIx::new(0)), BlockedBy::AtMost(1));
 
+static CHAMPION: CardDef = creature!(
+    "Test Champion",
+    3,
+    3,
+    Keywords::NONE,
+    &[Ability::rule_change(&NOT_WEAKER_THAN_THIS)]
+);
 static RHINO: CardDef = creature!(
     "Test Rhino",
     4,
@@ -190,6 +205,7 @@ static BANNER: CardDef = vellum_card::definition::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
+    &CHAMPION,
     &RHINO,
     &LURING_RHINO,
     &MENACING_RHINO,
@@ -209,6 +225,7 @@ static CARDS: CardTable = CardTable::new(&[
 ]);
 
 const DECK: &Decklist = &[
+    (1, "Test Champion"),
     (2, "Test Rhino"),
     (2, "Test Luring Rhino"),
     (2, "Test Menacing Rhino"),
@@ -297,6 +314,25 @@ fn a_wall_cant_block_a_creature_walls_cant_block_and_a_changeling_is_a_wall() {
     assert!(!can(blockers[0]), "a Wall");
     assert!(!can(blockers[1]), "a changeling has every creature type");
     assert!(can(blockers[2]), "a Bear");
+}
+
+/// Each blocker is compared with the permanent that says it, whichever creature attacks and whether
+/// or not that permanent does.
+#[test]
+fn a_blocker_is_compared_with_the_champion_and_not_with_the_attacker() {
+    let (mut g, attackers, blockers) = board(&[RHINO.name, BEAR.name], &[BEAR.name, OGRE.name]);
+    let (bear, ogre) = (blockers[0], blockers[1]);
+    let can = |g: &Game, b: Slot| [0, 1].map(|a| can_block(&g.s, &g.t, b, attackers[a]));
+    assert_eq!(can(&g, bear), [true, true]);
+    let me = g.me;
+    put(&mut g, me, CHAMPION.name);
+    refresh(&mut g);
+    assert_eq!(can(&g, bear), [false, false], "power 2 against 3");
+    assert_eq!(
+        can(&g, ogre),
+        [true, true],
+        "power 3, though the Rhino has 4"
+    );
 }
 
 /// The restriction is checked as blockers are declared (see CR 509.1b): the blocker's power

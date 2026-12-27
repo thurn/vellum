@@ -341,7 +341,7 @@ pub(super) fn make_kind<L: Layout>(
     let stacked = may_stack
         && count > 1
         && stack::can_stack(t, &what)
-        && !crate::replacement::next_enters_as_copy(s, t);
+        && !crate::replacement::tokens_enter_as_named_copy(s, t);
     for _ in 0..if stacked { 1 } else { count } {
         let free = |s: &State<L>| {
             L::Slot::pool().find(|&slot| {

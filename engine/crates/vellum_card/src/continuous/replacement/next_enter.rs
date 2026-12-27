@@ -59,6 +59,25 @@ impl Replacement {
         }
     }
 
+    /// "[Objects] enter as a copy of enchanted creature" ([CR 614.1c]), a static ability of an Aura:
+    /// each object that enters while the Aura is on the battlefield has the copiable values of what
+    /// the Aura enchants as it enters ([CR 707.2]), as [`Replacement::next_enter_as_copies_of`]
+    /// gives them, and keeps them once the Aura has left. The filter is read for the Aura's
+    /// controller, of the object as it would exist on the battlefield (see CR 614.12). Infinite
+    /// Reflection.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn enter_as_copies_of_host(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EnterAsCopyOf(Objects::AttachedTo),
+        }
+    }
+
     /// The permanent that a replacement started by [`crate::Effect::ReplaceUntil`] has objects
     /// enter as copies of ([`Rewrite::EnterAsCopyOf`]).
     pub(crate) const fn lasting_original(&self) -> Option<&Objects> {

@@ -4,7 +4,27 @@
 
 use super::modifications::about_the_object;
 use super::{Amount, Checked, Filter, Malformed, Objects, Rewrite, Scope};
-use crate::continuous::Duration;
+use crate::continuous::{Duration, Replaced};
+
+/// "Nontoken creatures you control enter as a copy of enchanted creature", of a static ability
+/// ([`crate::Replacement::enter_as_copies_of_host`]): of what its own permanent is attached to, and
+/// of every such object that enters.
+pub(super) const fn static_copies(replaces: Replaced, of: Objects) -> Checked {
+    if matches!(
+        (replaces, of),
+        (
+            Replaced::Enters {
+                not_cast: false,
+                ..
+            },
+            Objects::AttachedTo
+        )
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::Copy)
+    }
+}
 
 impl Scope<'_> {
     /// A lasting replacement of how the next objects that `filter` accepts enter: with a fixed

@@ -131,13 +131,16 @@ impl Ability {
     }
 
     /// Whether the effect creates a token copy of the object this ability triggered on
-    /// ([`Objects::TriggeredOn`]).
+    /// ([`Objects::TriggeredOn`]), or has a permanent become a copy of it.
     pub fn copies_triggered_on(&self) -> bool {
         matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
             matches!(
                 instruction,
                 Effect::CreateCopies {
                     of: Objects::TriggeredOn | Objects::TriggeringSpellTarget,
+                    ..
+                } | Effect::BecomeCopy {
+                    of: Objects::TriggeredOn,
                     ..
                 }
             )

@@ -94,8 +94,8 @@ pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
     choose_player, chosen_to_enter, controls_at_least, copy_question, entering_player,
-    entering_values, few_other_lands, next_enters_as_copy, pay_life_to_enter, shown_with_face,
-    told_to_enter_untapped, values_copied,
+    entering_values, enters_as_named_copy, few_other_lands, pay_life_to_enter, shown_with_face,
+    tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{
@@ -694,7 +694,7 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// permanent leave ([`event::return_may_ask`]), and a permanent spell (`ability` is `None`) may ask
 /// only when its own face makes such a choice ([`Capability::ChoosesAsSpellResolves`],
 /// [`enters_choosing`]), or while an effect has the next permanents enter as copies of another card,
-/// which may ask ([`entering::next_enters_as_copy`]). Every other resolution runs on the state itself, as in a game with no
+/// which may ask ([`entering::enters_as_named_copy`]). Every other resolution runs on the state itself, as in a game with no
 /// such card. A permanent with both a shield counter and a regeneration shield that an effect
 /// would destroy asks its controller which replacement applies ([`destruction`]), so in a game
 /// with shield counters ([`Capability::CounterReplacements`]) a resolution may ask while a
@@ -731,7 +731,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
             && (ability.is_some_and(|a| {
                 a.may_enter_permanent() && body_may_enter_choosing(s, t, entry, a)
             }) || event::return_may_ask(s, t, s.exiled_until_any())
-                || entering::next_enters_as_copy(s, t)))
+                || entering::enters_as_named_copy(s, t)))
         || (t.can(Capability::ChoosesAsSpellResolves)
             && (ability.is_none() || entry.spell().is_some())
             && enters_choosing(s, t, entry))

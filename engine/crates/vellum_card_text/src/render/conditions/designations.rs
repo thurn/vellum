@@ -95,6 +95,11 @@ impl Ctx {
         self.designated(objects, "paired with another creature", is)
     }
 
+    /// "It's paired with a creature with soulbond", or "isn't" (see CR 702.95a).
+    pub(super) fn paired_with_soulbond(&mut self, objects: Objects, is: bool) -> String {
+        self.designated(objects, "paired with a creature with soulbond", is)
+    }
+
     /// "You controlled it", or with `did` false, "you didn't control it": `players` having
     /// controlled `objects` as they last were on the battlefield.
     pub(super) fn was_controlled(

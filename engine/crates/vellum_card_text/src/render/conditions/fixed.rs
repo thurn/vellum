@@ -152,6 +152,9 @@ impl Ctx {
                     let thing = with_article(&self.one_of_counted(*objects));
                     return Some(format!("there's {thing}"));
                 }
+                if let Some(phrase) = self.hosts_controller_controls(*objects, comparison, n) {
+                    return Some(phrase);
+                }
                 if let Objects::InZoneOf {
                     zone: Zone::Hand,
                     players: Players::ThatPlayer,

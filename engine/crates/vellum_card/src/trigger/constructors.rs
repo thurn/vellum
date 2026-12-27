@@ -571,6 +571,11 @@ impl Trigger {
         Trigger::of(event, subject)
     }
 
+    /// "When this enters attached to [host]" ([`TriggerEvent::EntersAttached`]).
+    pub const fn this_enters_attached(host: &'static Filter) -> Trigger {
+        Trigger::of(TriggerEvent::EntersAttached(host), Subject::This)
+    }
+
     /// "Whenever [subject] becomes attached to [to] with mana value less than or equal to that
     /// [subject]'s mana value" ([`TriggerEvent::BecomesAttached`]), as on Eriette, the Beguiler.
     pub const fn becomes_attached_to_no_greater(subject: Subject, to: &'static Filter) -> Trigger {

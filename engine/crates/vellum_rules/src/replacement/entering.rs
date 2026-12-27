@@ -24,7 +24,7 @@ pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
-pub(crate) use named_copies::next_enters_as_copy;
+pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};

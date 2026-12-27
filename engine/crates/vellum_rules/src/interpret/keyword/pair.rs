@@ -17,6 +17,18 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
+
+/// Whether the permanent in `slot` is paired with a creature that has soulbond now
+/// ([`vellum_card::Condition::PairedWithSoulbond`]). A partner that has lost its abilities stays
+/// paired with it (see CR 702.95e) and has soulbond no longer.
+#[cold]
+#[inline(never)]
+pub(crate) fn with_soulbond<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.paired_with(slot)
+        .is_some_and(|partner| s.abilities(t, partner).any(|(_, a)| a.is_soulbond()))
+}
 
 /// [`KeywordEffect::Pair`](vellum_card::KeywordEffect::Pair): soulbond's "you may pair this
 /// creature with [`with`]" ([CR 702.95a]): "“Soulbond” means “When this creature enters, if you

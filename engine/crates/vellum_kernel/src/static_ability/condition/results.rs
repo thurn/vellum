@@ -44,6 +44,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         }
         Condition::Paid(_)
         | Condition::EnteredLastTurnUnder { .. }
+        | Condition::PairedWithSoulbond(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
@@ -165,6 +166,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
         Some(
             Counted::Permanents(_)
                 | Counted::Others(_)
+                | Counted::OfHostsController(_)
                 | Counted::ExiledWithThisTypes
                 | Counted::ExiledWithThis
                 | Counted::Hand

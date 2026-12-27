@@ -185,7 +185,6 @@ impl Scope<'_> {
                 | Rewrite::PreventAllBut(_)
                 | Rewrite::CreateUnder(_)
                 | Rewrite::HalveRoundedDown
-                | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::Minus(_)
                 | Rewrite::AsCounters(_)
@@ -216,6 +215,7 @@ impl Scope<'_> {
                         super::counters::listed_kinds(self.face, kinds)
                     }
                 }
+                Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 Rewrite::ExileSourceAndSetLife(amount)
                 | Rewrite::PlusAmount(amount)

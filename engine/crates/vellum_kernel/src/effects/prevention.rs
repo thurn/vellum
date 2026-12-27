@@ -273,6 +273,10 @@ pub enum ShieldScope {
     /// Damage by the permanent it is on to a player.
     ByToPlayers,
     CombatByToPlayers,
+    /// Damage to the player it is on and to the permanents that player controls as it would be
+    /// dealt, which share the one shield: "Prevent the next X damage that would be dealt to you
+    /// and/or permanents you control this turn."
+    ToYours,
 }
 
 impl ShieldScope {
@@ -300,7 +304,7 @@ impl ShieldScope {
     /// ([`ShieldScope::is_to_players`]).
     pub fn matches(self, to: bool, by: bool, combat: bool) -> bool {
         match self {
-            Self::To => to,
+            Self::To | Self::ToYours => to,
             Self::By | Self::ByToPlayers => by,
             Self::ToAndBy => to || by,
             Self::CombatTo => combat && to,
@@ -512,10 +516,19 @@ impl<L: Layout> State<L> {
         !self.effects.of(Kinds::PREVENTION).is_empty()
     }
 
+    /// Whether `player` has a shield that they share with their permanents
+    /// ([`ShieldScope::ToYours`]).
+    pub fn shares_a_shield(&self, player: Seat) -> bool {
+        (self.effects.of(Kinds::PREVENTION).iter()).any(|e| {
+            e.affected == Affects::Player(player)
+                && matches!(e.payload, Payload::Prevent(shield) if shield.scope == ShieldScope::ToYours)
+        })
+    }
+
     /// The shields that match this damage's recipient, source and combat status, in the
     /// order they began. The rules check the source's properties separately, and read
     /// the filter of each [`ShieldFilter::Permanents`], which is among them whatever permanent
-    /// the damage would be dealt to or by.
+    /// the damage would be dealt to or by. So is each shield of [`ShieldScope::ToYours`].
     pub fn shields_for(
         &self,
         recipient: Subject<L>,
@@ -530,23 +543,24 @@ impl<L: Layout> State<L> {
             .enumerate()
             .filter_map(move |(at, e)| match e.payload {
                 Payload::Prevent(shield)
-                    if match shield.filter {
-                        ShieldFilter::Permanents(_) | ShieldFilter::Linked(_) => {
-                            shield.scope.matches(true, true, combat)
-                        }
-                        ShieldFilter::Any
-                        | ShieldFilter::Source(_)
-                        | ShieldFilter::FromObject(_)
-                        | ShieldFilter::Sources(_)
-                        | ShieldFilter::DealsTo(_)
-                        | ShieldFilter::DealsToPlayer(_)
-                        | ShieldFilter::Then(_) => shield.scope.matches(
-                            e.affected == recipient,
-                            e.affected == source,
-                            combat,
-                        ),
-                    } && (!shield.scope.is_to_players()
-                        || matches!(recipient, Affects::Player(_))) =>
+                    if shield.scope == ShieldScope::ToYours
+                        || match shield.filter {
+                            ShieldFilter::Permanents(_) | ShieldFilter::Linked(_) => {
+                                shield.scope.matches(true, true, combat)
+                            }
+                            ShieldFilter::Any
+                            | ShieldFilter::Source(_)
+                            | ShieldFilter::FromObject(_)
+                            | ShieldFilter::Sources(_)
+                            | ShieldFilter::DealsTo(_)
+                            | ShieldFilter::DealsToPlayer(_)
+                            | ShieldFilter::Then(_) => shield.scope.matches(
+                                e.affected == recipient,
+                                e.affected == source,
+                                combat,
+                            ),
+                        } && (!shield.scope.is_to_players()
+                            || matches!(recipient, Affects::Player(_))) =>
                 {
                     Some(ShieldAt {
                         at,

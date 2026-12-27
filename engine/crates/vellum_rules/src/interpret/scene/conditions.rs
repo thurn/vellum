@@ -17,6 +17,7 @@ use crate::casting;
 use crate::filter::{mana_cost_has_x, matches_outside};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret::keyword;
 use crate::layout::Layout;
 use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
 
@@ -300,6 +301,11 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Paired(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.paired_with(slot).is_some())
+            }
+            Condition::PairedWithSoulbond(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && objects.all(|slot| keyword::with_soulbond(self.s, self.t, slot))
             }
             // See CR 608.2h: a source that has left the battlefield is asked whether it was
             // saddled from the row kept as it left (`look_back::keep_marked_sources`), and one

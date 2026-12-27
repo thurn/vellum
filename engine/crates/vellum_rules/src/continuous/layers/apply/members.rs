@@ -410,10 +410,14 @@ impl<L: Layout> SoFar<'_, '_, L> {
         if scope != GraveyardScope::AttachedController {
             return (scope, Some(self.by.you));
         }
+        (GraveyardScope::Controller, self.hosts_controller())
+    }
+
+    /// The controller, as layer 2 left it, of what the permanent with the ability is attached to.
+    fn hosts_controller(&self) -> Option<Seat> {
         let host = (self.s.object(self.s.battlefield()[self.at]).attached_to())
             .and_then(|host| self.s.battlefield_position(host));
-        let controller = host.map(|at| self.s.rows()[at].controller);
-        (GraveyardScope::Controller, controller)
+        host.map(|at| self.s.rows()[at].controller)
     }
 
     /// [`SoFar::select`] by asking the filter of each permanent in turn.
@@ -444,6 +448,17 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         (self.s.object(slot).attached_to())
             .and_then(|host| self.s.battlefield_position(host))
             .is_some_and(|host| self.passes_at(filter, host))
+    }
+
+    #[cold]
+    fn count_of_hosts_controller(&self, filter: Filter) -> usize {
+        let Some(player) = self.hosts_controller() else {
+            return 0;
+        };
+        (self.s.battlefield().iter().zip(self.s.rows()).enumerate())
+            .filter(|&(i, (_, row))| row.controller == player && self.passes_at(filter, i))
+            .map(|(_, (&slot, _))| usize::try_from(self.s.multiplicity(slot)).unwrap_or(usize::MAX))
+            .fold(0, usize::saturating_add)
     }
 
     fn tally(&self, players: crate::card::Players, tally: crate::card::Tally) -> i64 {
