@@ -1116,3 +1116,9 @@ def test_the_chosen_name_or_type_is_that_name_or_type(kind: str) -> None:
     assert card_words.spoken(
         f"exile all cards with the chosen {kind}."
     ) == card_words.spoken(f"exile all cards with that {said}.")
+
+
+def test_a_pact_upkeep_payment_is_phrasing() -> None:
+    oracle = "pay {2}{b}. if you don't, you lose the game."
+    rendered = "you lose the game unless you pay {2}{b}."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

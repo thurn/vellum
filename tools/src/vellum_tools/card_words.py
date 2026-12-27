@@ -68,6 +68,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
         r"half \1 , then \2 , then \3 . round up each time .",
     ),
+    # A Pact says "pay [cost]. If you don't, you lose the game", which the renderer words
+    # as losing the game unless you pay that cost.
+    (
+        r"\byou lose the game unless you pay ((?:\{[^}]+\} ?)+)\.",
+        r"pay \1. if you don't, you lose the game.",
+    ),
     # An opening-hand card says "the first upkeep", which its delayed trigger says as the
     # next upkeep: nothing has had an upkeep when the card is revealed.
     (
