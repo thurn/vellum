@@ -4700,5 +4700,10 @@
     "label": "When staging moves and Ignite lists card scenarios again with an identical compiled registry and rules, the adapter reuses the last sources dump. It still resolves the current card files and runs every selected check.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Script verifiers keep every moment and seat of a card they play and reuse unchanged fixture replays across train batches.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -24,13 +24,9 @@ The families:
   the engine's files (`digest_inputs` in ignite/checks/script.toml), so an engine edit reruns
   only the checks of the moments whose play it changed.
 
-  The listing's play of a moment is the play its check judges: `script-check` generates the
-  card's moments with the same function, in the same build. So the listing keeps what each play
-  ended in beside the binary (`LISTING`), and `run` answers a moment's check from it when the
-  binary and the data files it reads are the ones the listing played with. Without that, each
-  moment whose digest changed was played a second time to reach the verdict its listing had
-  already seen. Fixture checks, and a moment the kept listing does not hold, still run
-  `script-check`.
+  Ignite shares the listing's names and digests across machines. Each machine keeps the
+  plays it generated, whether at listing or when running another machine's listing. Both
+  commands generate every candidate of a selected card, even for one seat of one moment.
 
 - `script-fixtures`: each fixture's recording, from its human's seat. The listing names the
   card files of a fixed deck when it can account for their catalog dependencies. Other fixtures
@@ -43,11 +39,13 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -70,11 +68,7 @@ CATALOG_DEPENDENCY: re.Pattern[str] = re.compile(
 SEATS = ("yours", "theirs")
 # The longest message a result carries.
 MESSAGE_LIMIT = 300
-# The file beside the debug `vellum_cli` where a listing keeps what each moment's play ended in.
-LISTING = "script-listing.json"
-# The data files in `digest_inputs` of ignite/checks/script.toml that the program may read
-# at run time. The listing also tracks the size and modification time of the binary that
-# Cargo builds from the other inputs, the crates and their build configuration.
+# The files a play can read beyond the built CLI. Each fixture also reads its own row.
 RUNTIME_DATA = (
     "data/card-store.tsv",
     "data/catalogs.json",
@@ -262,13 +256,6 @@ def binary(root: Path) -> Path:
     return paths.built_program(root, "engine/target/debug/vellum_cli")
 
 
-def kept_listing(root: Path) -> Path:
-    """The file a listing keeps its plays in. It is in the checkout even when `binary` is
-    Ignite's copy, because the copy is deleted once a newer build replaces it."""
-    target = Path(os.environ.get("CARGO_TARGET_DIR", root / "engine" / "target"))
-    return target / "debug" / LISTING
-
-
 # `specs-check --digests` prints a seat's line after its moment's `ok` line:
 # `digest <card> / <moment> / <seat> <hex>`, and for a candidate whose play panicked, which is
 # not a moment, a `digest` line and then `panic <card> / <moment> / <seat> <text>`.
@@ -295,54 +282,60 @@ def panics(output: str) -> dict[str, str]:
     }
 
 
-def played_with(root: Path) -> str | None:
-    """What a listing's plays depend on beyond the moments' names: the debug `vellum_cli`'s size
-    and modification time, and a hash of every file under `RUNTIME_DATA`. None when there is no
-    binary."""
-    try:
-        built = binary(root).stat()
-    except FileNotFoundError:
-        return None
-    data = hashlib.sha256()
-    for entry in RUNTIME_DATA:
-        path = root / entry
-        files = sorted(path.rglob("*")) if path.is_dir() else [path]
-        for file in files:
-            if file.is_file():
-                data.update(file.relative_to(root).as_posix().encode() + b"\0")
-                data.update(file.read_bytes())
-    return f"{built.st_size}:{built.st_mtime_ns}:{data.hexdigest()}"
+class Plays:
+    """A verifier's plays across checkouts and snapshots. No database lock spans a CLI call."""
+
+    def __init__(self, root: Path) -> None:
+        self.path: Path = paths.cache_root() / "ignite" / "script-plays.sqlite"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with binary(root).open("rb") as program:
+            key = hashlib.file_digest(program, "sha256")
+        key.update(Path(__file__).read_bytes())
+        for entry in RUNTIME_DATA:
+            path = root / entry
+            files = sorted(path.rglob("*")) if path.is_dir() else [path]
+            for file in files:
+                if file.is_file():
+                    key.update(file.relative_to(root).as_posix().encode() + b"\0")
+                    with file.open("rb") as data:
+                        key.update(hashlib.file_digest(data, "sha256").digest())
+        self.key: str = key.hexdigest()
+        with closing(sqlite3.connect(self.path, timeout=30)) as db:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS plays (build TEXT, name TEXT, value TEXT,"
+                " PRIMARY KEY(build, name)) WITHOUT ROWID"
+            )
+            db.execute("CREATE TABLE IF NOT EXISTS builds (build TEXT UNIQUE)")
+
+    def read(self, names: Iterable[str]) -> dict[str, Any]:
+        found: dict[str, Any] = {}
+        wanted = list(dict.fromkeys(names))
+        with closing(sqlite3.connect(self.path, timeout=30)) as db:
+            for start in range(0, len(wanted), 500):
+                part = wanted[start : start + 500]
+                marks = ",".join("?" * len(part))
+                for name, value in db.execute(
+                    f"SELECT name, value FROM plays WHERE build=? AND name IN ({marks})",
+                    (self.key, *part),
+                ):
+                    found[name] = json.loads(value)
+        return found
+
+    def save(self, entries: dict[str, Any]) -> None:
+        rows = [(self.key, name, json.dumps(value)) for name, value in entries.items()]
+        with closing(sqlite3.connect(self.path, timeout=30)) as db, db:
+            # Keep several train heads and their bases, without accumulating every past build.
+            db.execute("INSERT OR REPLACE INTO builds VALUES (?)", (self.key,))
+            for (old,) in db.execute(
+                "SELECT build FROM builds ORDER BY rowid DESC LIMIT -1 OFFSET 8"
+            ).fetchall():
+                db.execute("DELETE FROM plays WHERE build=?", (old,))
+                db.execute("DELETE FROM builds WHERE build=?", (old,))
+            db.executemany("INSERT OR REPLACE INTO plays VALUES (?,?,?)", rows)
 
 
-def keep_listing(root: Path, plays: dict[str, dict[str, Any]]) -> None:
-    """Keeps `plays` for `run`, with the plays of other cards that a listing
-    of the same build kept before."""
-    key = played_with(root)
-    if key is None:
-        return
-    path = kept_listing(root)
-    kept = load_listing(root, key)
-    scratch = path.with_name(f"{LISTING}.{os.getpid()}")
-    scratch.write_text(json.dumps({"played_with": key, "plays": kept | plays}))
-    scratch.replace(path)
-
-
-def load_listing(root: Path, key: str | None = None) -> dict[str, dict[str, Any]]:
-    """The plays a listing kept with this build and data, by check id without `script:`;
-    empty when there are none or they were kept with another."""
-    key = key or played_with(root)
-    try:
-        kept = json.loads(kept_listing(root).read_text())
-    except (FileNotFoundError, json.JSONDecodeError):
-        return {}
-    return kept["plays"] if key and kept.get("played_with") == key else {}
-
-
-def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
-    """The digest of each moment and seat `specs-check` lists for `cards`, every card if none,
-    and of each candidate's seat whose play panicked, by `<card>/<moment>/<seat>`. What each
-    play ended in is kept for `run`. A failure to run raises, which leaves the family
-    `incomplete`."""
+def generate(root: Path, cards: Sequence[str]) -> dict[str, dict[str, Any]]:
+    """Only a successful specs-check has seen every candidate of the cards it played."""
     done = subprocess.run(
         [str(binary(root)), "specs-check", "--digests", *cards],
         cwd=root / "engine",
@@ -351,16 +344,43 @@ def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
     )
     if done.returncode != 0:
         raise RuntimeError(f"specs-check failed:\n{done.stdout}{done.stderr}")
-    found = digests(done.stdout)
     stopped = panics(done.stdout)
-    keep_listing(
-        root,
-        {
-            check: {"digest": digest, "panic": stopped.get(check)}
-            for check, digest in found.items()
-        },
-    )
-    return found
+    return {
+        check: {"digest": digest, "panic": stopped.get(check)}
+        for check, digest in digests(done.stdout).items()
+    }
+
+
+def moments(root: Path, cards: Sequence[str]) -> dict[str, str]:
+    """Only the unrestricted CLI invocation can establish a full listing. Its index preserves
+    the CLI's order, including panics of dropped candidates after all ordinary moments.
+    """
+    cache = Plays(root)
+    wanted = list(dict.fromkeys(cards))
+    if not wanted:
+        full = cache.read([":all"])
+        if ":all" in full:
+            return full[":all"]
+    groups = cache.read(wanted)
+    missing = [card for card in wanted if card not in groups]
+    if not wanted or missing:
+        plays = generate(root, missing)
+        fresh: dict[str, Any] = {card: {} for card in missing}
+        for check, play in plays.items():
+            fresh.setdefault(check.split("/", 1)[0], {})[check] = play
+        if not wanted:
+            listing = {check: play["digest"] for check, play in plays.items()}
+            cache.save({**fresh, ":all": listing})
+            return listing
+        cache.save(fresh)
+        groups.update(fresh)
+    return {
+        check: play["digest"]
+        for failed in (False, True)
+        for card in wanted
+        for check, play in groups[card].items()
+        if (play["panic"] is not None) == failed
+    }
 
 
 def fixed_deck(source: str, key: str) -> set[str] | None:
@@ -457,6 +477,10 @@ def fixture_check_name(fixture: dict[str, Any]) -> str:
     return f"{FIXTURE_FAMILY}:fixtures/{fixture['name']}/{view}"
 
 
+def fixture_digest(fixture: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(fixture, sort_keys=True).encode()).hexdigest()
+
+
 def fixture_checks(root: Path) -> list[dict[str, Any]]:
     """List each recording from its human's seat, without building the CLI."""
     fixtures = fixture_definitions(root)
@@ -467,9 +491,7 @@ def fixture_checks(root: Path) -> list[dict[str, Any]]:
         name = fixture["name"]
         check: dict[str, Any] = {"check": fixture_check_name(fixture)}
         if counts[name] == 1:
-            check["digest"] = hashlib.sha256(
-                json.dumps(fixture, sort_keys=True).encode()
-            ).hexdigest()
+            check["digest"] = fixture_digest(fixture)
             check["inputs"] = fixed.get(name, [CARDS])
         else:
             # The CLI can record multiple definitions with the same name and seat.
@@ -479,8 +501,8 @@ def fixture_checks(root: Path) -> list[dict[str, Any]]:
 
 
 def script_checks(root: Path, cards: Sequence[str]) -> list[dict[str, Any]]:
-    files = card_files(root)
     wanted = [slug(c) for c in cards]
+    files = known_cards(root, set(wanted))
     unknown = [c for c in wanted if c not in files]
     if unknown:
         raise ValueError(f"no card file for {', '.join(unknown)}")
@@ -516,56 +538,65 @@ def failures(output: str) -> dict[str, str]:
     return {check: clip(" ".join(lines)) for check, lines in found.items()}
 
 
-def answered(
-    names: Sequence[str], root: Path
-) -> tuple[list[dict[str, Any]], list[str]]:
-    """The results of the moment checks among `names` that a kept listing played with this
-    build, a failure with its panic text, and the checks left to run."""
-    plays = load_listing(root)
-    lines: list[dict[str, Any]] = []
-    rest: list[str] = []
-    for name in names:
-        play = plays.get(name.removeprefix("script:"))
-        if play is None:
-            rest.append(name)
-        elif play["panic"] is None:
-            lines.append({"check": name, "outcome": "pass"})
-        else:
-            lines.append({"check": name, "outcome": "fail", "message": play["panic"]})
-    return lines, rest
-
-
 def run_script(
     names: Sequence[str], root: Path, results: Path, family: str = "script"
 ) -> None:
-    """Answers the moment checks a kept listing played (`answered`), and runs the rest through
-    `script-check`, which writes its own result lines to a scratch file; they are copied on
-    without its `seconds`, a failure with its panic text.
-    """
-    known, names = answered(names, root) if family == "script" else ([], names)
-    append(results, known)
+    """Report only this batch, keeping the other seats and moments for subsequent batches."""
     if not names:
         return
+    cache = Plays(root)
+    keys = {name: name for name in names}
+    fixtures: list[dict[str, Any]] = []
+    if family == FIXTURE_FAMILY:
+        fixtures = [
+            row for row in fixture_definitions(root) if fixture_check_name(row) in keys
+        ]
+        for row in fixtures:
+            # Include every matching row, even for duplicate names.
+            keys[fixture_check_name(row)] += ":" + fixture_digest(row)
+    known = cache.read(keys.values())
+    if family == "script":
+        groups = cache.read(
+            name.removeprefix("script:").split("/", 1)[0] for name in names
+        )
+        for name in names:
+            check = name.removeprefix("script:")
+            play = groups.get(check.split("/", 1)[0], {}).get(check)
+            if play is not None:
+                result = {"check": name, "outcome": "pass"}
+                if play["panic"] is not None:
+                    result.update(outcome="fail", message=play["panic"])
+                known[name] = result
+    missing = [name for name in names if keys[name] not in known]
+    if missing:
+        selected = set(missing)
+        rows = [row for row in fixtures if fixture_check_name(row) in selected]
+        lines, completed = replay(missing, root, family, rows)
+        # A failure before the first view has no moment to attach it to. Never cache
+        # the other results of a command with such a failure.
+        unexpected = [line for line in lines if line["check"].endswith(":unwatched")]
+        fresh = {keys.get(line["check"], line["check"]): line for line in lines}
+        if completed and not unexpected and fresh:
+            cache.save(fresh)
+        known.update(fresh)
+        append(results, unexpected)
+    append(results, (known[keys[name]] for name in names if keys[name] in known))
+
+
+def replay(
+    names: Sequence[str], root: Path, family: str, fixtures: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], bool]:
     with tempfile.TemporaryDirectory() as scratch:
         scratch_results = Path(scratch) / "results.jsonl"
-        definitions = root / FIXTURES
-        if family == FIXTURE_FAMILY:
-            # A fixture's replay reads only the definition that its check keys.
-            selected = set(names)
-            fixtures = [
-                fixture
-                for fixture in fixture_definitions(root)
-                if fixture_check_name(fixture) in selected
-            ]
-            definitions = Path(scratch) / "fixtures.json"
-            definitions.write_text(json.dumps({"fixtures": fixtures}), encoding="utf-8")
+        # Only recordings need definitions. A card replay reads none of the fixture file.
+        definitions = Path(scratch) / "fixtures.json"
+        definitions.write_text(json.dumps({"fixtures": fixtures}), encoding="utf-8")
+        filters = [n.removeprefix(f"{family}:") for n in names]
+        if family == "script":
+            # script-check generates a whole card before filtering its output.
+            filters = list(dict.fromkeys(check.split("/", 1)[0] for check in filters))
         done = subprocess.run(
-            [
-                str(binary(root)),
-                "script-check",
-                str(definitions),
-                *[n.removeprefix(f"{family}:") for n in names],
-            ],
+            [str(binary(root)), "script-check", str(definitions), *filters],
             cwd=root / "engine",
             env={**os.environ, "VELLUM_CHECK_RESULTS": str(scratch_results)},
             stdin=subprocess.DEVNULL,
@@ -577,7 +608,7 @@ def run_script(
             # No check was judged, so Ignite records them all as `incomplete`. The run's log
             # is the only place that can say why.
             sys.stderr.write(done.stdout + done.stderr)
-            return
+            return [], False
         lines: list[dict[str, Any]] = []
         for text in scratch_results.read_text().splitlines():
             line = json.loads(text)
@@ -588,7 +619,10 @@ def run_script(
             if line["outcome"] == "fail":
                 result["message"] = panics.get(line["check"], "failed")
             lines.append(result)
-        append(results, lines)
+        # The CLI exits with status 1 after reporting a failed check. A crash or
+        # interruption can leave partial output that must never satisfy a later run.
+        failed = any(line["outcome"] == "fail" for line in lines)
+        return lines, done.returncode == int(failed)
 
 
 def edited_cards(root: Path, encoded: str) -> list[str]:
