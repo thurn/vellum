@@ -11,7 +11,9 @@ use crate::render::words::{list, with_article};
 impl Ctx {
     /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
     fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
-        if let Objects::Other(&Objects::All {
+        if let Some(each) = self.each_by_own_value(layer.affected, layer.modifications) {
+            (each, false)
+        } else if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = layer.affected

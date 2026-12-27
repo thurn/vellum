@@ -660,3 +660,59 @@ def test_support_still_differs_from_other_counters(rendered: str, spell: bool) -
     assert not render_diff.compare(
         name, oracle, [Face(name, rendered, spell=spell)]
     ).matches
+
+
+@pytest.mark.parametrize(
+    ("oracle", "counterexample"),
+    [
+        (
+            "It deals damage to each other creature and each opponent.",
+            "It deals damage to each other and each opponent.",
+        ),
+        (
+            "Spend this mana only to cast an Elf creature spell.",
+            "Spend this mana only to cast an Elf spell.",
+        ),
+        (
+            "Enchanted creature gets +2/+1, has haste, and attacks each combat if able.",
+            "Enchanted creature gets +2/+1 and has haste.",
+        ),
+        (
+            "You draw cards equal to its power and you gain life equal to its toughness.",
+            "You draw cards equal to its power and you gain life equal to its power.",
+        ),
+        (
+            "Those creatures also gain vigilance until end of turn.",
+            "Creatures you control gain vigilance until end of turn.",
+        ),
+        (
+            "That creature enters with two additional +1/+1 counters on it.",
+            "That creature enters with a +1/+1 counter on it.",
+        ),
+        (
+            "Kara also deals X damage to that creature's controller.",
+            "Kara also deals X damage to that creature.",
+        ),
+        (
+            "As long as you control five or more enchantments, each other non-Aura "
+            "enchantment you control is a creature with power and toughness each equal "
+            "to its mana value.",
+            "As long as you control five or more enchantments, each other non-Aura "
+            "enchantment is a creature with power and toughness each equal to its "
+            "mana value.",
+        ),
+        (
+            "You may search your library for an Aura card.",
+            "You may search your library for an enchantment card.",
+        ),
+    ],
+)
+def test_a_missing_participant_or_quantity_still_differs(
+    oracle: str, counterexample: str
+) -> None:
+    name = "Kara's Aid"
+    faces = [Face(name, oracle, spell=True)]
+    assert render_diff.compare(name, faces, faces).matches
+    assert not render_diff.compare(
+        name, faces, [Face(name, counterexample, spell=True)]
+    ).matches

@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   silenced land, but the batch it was compared with did not. The batch now holds
   silenced arrivals too. Guard: the card's scenario "A silenced land death does
   not hide the other land of the batch".
+
 - "Whenever either of those creatures deals combat damage" never triggered for
   an ability that watched two creatures. `watching` in
   `engine/crates/vellum_rules/src/stack/trigger/delayed.rs` compared the source

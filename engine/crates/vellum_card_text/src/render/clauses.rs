@@ -27,6 +27,7 @@ mod exiled_from_hand;
 mod for_each;
 mod instead;
 mod looks;
+mod mastery;
 mod moved;
 mod named_x;
 pub(super) mod pairs;
@@ -95,6 +96,9 @@ impl Ctx {
             return clauses;
         }
         if let Some(clauses) = self.draw_instead_if_blessed(condition, then, otherwise) {
+            return clauses;
+        }
+        if let Some(clauses) = self.adds_under(condition, then, otherwise) {
             return clauses;
         }
         if let Some(clauses) = self.instead_if_paid(condition, then, otherwise) {
@@ -197,6 +201,7 @@ impl Ctx {
         let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
         let saved_do = std::mem::replace(&mut self.after_if_you_do, did);
         let mut clauses = self.effect(then);
+        Self::those_also_gain(previous, then, &mut clauses);
         self.after_if_you_do = saved_do;
         if let Some(saved_target) = saved_target {
             self.named_condition_target = saved_target;

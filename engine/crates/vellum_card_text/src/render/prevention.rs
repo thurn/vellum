@@ -263,7 +263,7 @@ impl Ctx {
                         Filter::All(
                             [
                                 Filter::Types(Types::CREATURE),
-                                Filter::Not(Filter::OneOf(Objects::Carried)),
+                                Filter::Not(Filter::OneOf(Objects::Carried | Objects::Target(_))),
                             ],
                         ),
                 },
