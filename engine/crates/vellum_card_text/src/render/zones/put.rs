@@ -386,6 +386,19 @@ impl Ctx {
             let put = format!("put that card {found} and the rest {rest}");
             return vec![reveal, put];
         }
+        // "Then puts all cards revealed this way into their graveyard": the cards the filter
+        // accepts go where the rest do.
+        if then.found == PutTo::Graveyard && then.rest == LibraryRest::Graveyard {
+            let puts = if player == Players::You {
+                "put"
+            } else {
+                "puts"
+            };
+            let library = self.possessive(player);
+            return vec![format!(
+                "{reveal}, then {puts} all cards revealed this way into {library} graveyard"
+            )];
+        }
         let put = self.clause(player, ("put", "puts"), |c| {
             let found = c.put_to(player, then.found);
             let library = c.possessive(player);

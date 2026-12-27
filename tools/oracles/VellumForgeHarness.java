@@ -2863,6 +2863,13 @@ public final class VellumForgeHarness {
                         && isAnswer(peekPastAsserts(), player, Set.of("Target"))) {
                     min = 1;
                 }
+                // "For each opponent, destroy target ...": Forge's script allows none, where
+                // Vellum requires one of each player who has one, and so asks no count.
+                if (count == null && min == 0 && part.hasParam("TargetsForEachPlayer")
+                        && isAnswer(peekPastAsserts(), player, Set.of("Target"))) {
+                    min = (int) candidates.stream().filter(Card.class::isInstance)
+                            .map(candidate -> ((Card) candidate).getController()).distinct().count();
+                }
                 int wanted = shares.isEmpty() ? (count != null ? count.get("n").getAsInt() : min)
                         : shares.size();
                 List<GameObject> chosen = new ArrayList<>();

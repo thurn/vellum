@@ -10165,5 +10165,23 @@
     "card": "Mirror-Mad Phantasm",
     "scenario": "generated 6: spend one mana after ability 0 on the battlefield",
     "gap": "The ability shuffles Mirror-Mad Phantasm into its owner's library before revealing until it is found. Vellum and Forge shuffle with different PRNGs, so the number of cards revealed into the graveyard and left in the library differs (5/2 vs 2/5)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sepulchral Primordial",
+    "scenario": "Sepulchral Primordial takes a creature from each opponent's graveyard",
+    "gap": "Forge asks one yes-or-no for the whole ability, so the harness cannot answer Vellum's choice of which targets to put onto the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sepulchral Primordial",
+    "scenario": "generated 9: cast from hand with exclusive partners",
+    "gap": "XMage's test player is given no target for the question XMage asks of the one opponent's graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sepulchral Primordial",
+    "scenario": "Sepulchral Primordial takes a creature from each opponent's graveyard",
+    "gap": "XMage puts every target onto the battlefield without asking, so it has no question for Vellum's choice of which targets to take, and the choice here takes them all."
   }
 ]

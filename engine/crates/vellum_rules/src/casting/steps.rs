@@ -30,7 +30,7 @@ use super::phyrexian;
 use super::replicate;
 use super::spent;
 use super::start::{self, Offered};
-use super::targets::{Itself, chosen_type, paid};
+use super::targets::{Itself, chosen_type, paid, target_options};
 
 mod activate;
 mod counts;
@@ -467,13 +467,16 @@ pub(super) fn advance<L: Layout>(
                     if spec.optional {
                         break;
                     }
+                    let fixed = super::targets::restricted::fixed(
+                        s,
+                        spec,
+                        entry.controller(),
+                        entry.x.to_u8_saturating(),
+                    );
                     c.step = CastStep::Target {
-                        left: super::targets::restricted::fixed(
-                            s,
-                            spec,
-                            entry.controller(),
-                            entry.x.to_u8_saturating(),
-                        ),
+                        left: super::targets::restricted::reachable(s, spec, fixed, || {
+                            target_options(s, t, &c)
+                        }),
                     };
                 }
                 if c.step != (CastStep::Target { left: 0 }) {

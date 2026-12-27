@@ -1,5 +1,6 @@
 //! "For each player, choose target permanent that player controls": the grouping of
-//! [`TargetSpec::for_each_player`] with one target required of each player's.
+//! [`TargetSpec::for_each_player`] with one target required of each player's, and of
+//! [`TargetSpec::for_each_opponent`] with one required of each opponent who has one.
 
 use super::{PerPlayer, TargetSpec};
 
@@ -24,8 +25,21 @@ impl TargetSpec {
         }
     }
 
-    /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]),
-    /// where the optional form takes one of each at most.
+    /// Choose exactly one legal permanent controlled by each opponent who has one: "for each
+    /// opponent, destroy target noncreature permanent that player controls". An opponent with
+    /// nothing legal is passed over, and the ability stays on the stack: "If an opponent has any
+    /// legal permanents to target, you must target one of them." Sylvan Primordial.
+    #[must_use]
+    pub const fn one_for_each_opponent(self) -> TargetSpec {
+        TargetSpec {
+            per: PerPlayer::Opponent,
+            ..self.one_for_each_player()
+        }
+    }
+
+    /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]) or
+    /// of each opponent's ([`TargetSpec::one_for_each_opponent`]), where the optional form takes
+    /// one of each at most.
     pub const fn one_each(&self) -> bool {
         self.count == 1 && !self.optional && !matches!(self.per, PerPlayer::No)
     }

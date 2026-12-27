@@ -142,6 +142,9 @@ impl Ctx {
                 if ability.refuses_copies() {
                     clauses.insert(0, "This spell can't be copied".to_owned());
                 }
+                if ability.least_x() > 0 {
+                    clauses.push("X can't be 0".to_owned());
+                }
                 clauses
             }
             AbilityKind::Activated => {

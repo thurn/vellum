@@ -265,10 +265,11 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let least = x_range_start(face, costs, t.keyed_grants(), free);
     let least = if face.cost.x > 0 {
         match (least, library_x()) {
-            (_, 0) => least,
-            // Where no X is announced, X is 0, which is too little.
-            (None, _) => return Some(Refusal::Timing { by: None }),
-            (Some(least), asked) => Some(least.max(asked)),
+            // Unannounced, X is 0: too little for a larger ask or an X that can't be 0.
+            (None, asked) if asked > 0 || super::costs::spell_least_x(face, costs) > 0 => {
+                return Some(Refusal::Timing { by: None });
+            }
+            (least, asked) => least.map(|least| least.max(asked)),
         }
     } else {
         least
