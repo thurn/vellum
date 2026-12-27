@@ -8722,5 +8722,11 @@
     "card": "Tilonalli's Summoner",
     "scenario": "generated 47: attack a player with less life",
     "gap": "XMage's test player stops before it runs the exported actions and leaves 91 of them unexecuted. The cause in the exported script is not known. Forge passes this scenario, and XMage passes the hand-written scenario that pays X."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fabrication Module",
+    "scenario": "Fabrication Module triggers after its energy ability resolves",
+    "gap": "The script names the ability by Vellum's text, and XMage does not find an ability of that name to activate."
   }
 ]

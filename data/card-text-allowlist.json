@@ -9490,5 +9490,13 @@
     "extra": [
       "not"
     ]
+  },
+  "Combustible Gearhulk": {
+    "reason": "wording",
+    "note": "The renderer drops \"have you\" from the choice and words the damage by their mana value; the target opponent decides whether you draw, and the damage is the total mana value of the milled cards.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
   }
 }
