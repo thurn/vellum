@@ -6,8 +6,8 @@
 //! A checkpoint is taken as the upkeep begins, once the untap step is over: the first place
 //! the session sees a turn. A rebuild puts the board back as it stood just before the turn
 //! began and begins the turn, so the untap step and what the turn's beginning triggers happen
-//! again, as they did. Its active player's permanents untapped then are untapped already, so
-//! the untap step changes nothing.
+//! again. Permanents that stayed tapped through that step must stay tapped through its
+//! replay too, even if the step removed their last stun counter.
 //!
 //! What lasts past a turn's beginning off the board (an effect lasting until a player's next
 //! turn, a delayed trigger, a permission to cast) is not recorded: a checkpoint names the first
@@ -441,7 +441,9 @@ impl Checkpoint {
             if b.monstrous {
                 s.make_monstrous(slot).map_err(full)?;
             }
-            if b.skips_next_untap {
+            // The checkpoint already includes the result of this untap step. The step
+            // consumes the mark, leaving the next turn's untap alone (see CR 502.3).
+            if b.skips_next_untap || (b.tapped && b.controller == self.active) {
                 s.mark(slot, ObjectMarks::SKIPS_NEXT_UNTAP).map_err(full)?;
             }
             if let Some(seat) = b.exerted_by {

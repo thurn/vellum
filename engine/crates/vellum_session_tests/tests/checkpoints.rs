@@ -194,6 +194,57 @@ fn every_shared_deck_board_rebuilds_as_it_was() {
     );
 }
 
+/// The active player's first Island stayed tapped when its last stun counter came off.
+/// Rebuilding the upkeep must neither untap it nor remove another counter from the second.
+#[test]
+fn a_rebuild_keeps_the_result_of_the_untap_step_once() {
+    use vellum_cards::names::{ISLAND, KAITO_BANE_OF_NIGHTMARES};
+
+    let start = StartGame {
+        decks: vec![
+            vec![(60, ISLAND.into())],
+            vec![(59, ISLAND.into()), (1, KAITO_BANE_OF_NIGHTMARES.into())],
+        ],
+        ..control(5)
+    };
+    let board: Checkpoint = serde_json::from_value(serde_json::json!({
+        "turn": 3, "active": 0,
+        "players": [
+            {"life": 20, "hand": [], "graveyard": [], "library": 58},
+            {"life": 20, "hand": [], "graveyard": [], "library": 60}
+        ],
+        "battlefield": [
+            {"card": ISLAND, "owner": 0, "controller": 0, "tapped": true},
+            {"card": ISLAND, "owner": 0, "controller": 0, "tapped": true,
+             "counters": [{"kind": "stun", "count": 1}]}
+        ]
+    }))
+    .unwrap();
+    let game = Game::new(&CARDS, &start, SESSION).unwrap();
+    let file = ReplayFile {
+        from: Some(Box::new(board.clone())),
+        log: Vec::new(),
+        ..game.replay().clone()
+    };
+    let (mut again, _) = Game::from_replay(&CARDS, &file, SESSION).unwrap();
+    assert_eq!(first_board(&again), &board);
+    again.set_stand_in("random").unwrap();
+    for _ in 0..100 {
+        while again.next_view().is_some() {}
+        if let Some((_, next)) = checkpoints(again.replay())
+            .into_iter()
+            .find(|(_, c)| c.turn == 5)
+        {
+            assert!(!next.battlefield[0].tapped);
+            assert!(next.battlefield[1].tapped);
+            assert!(next.battlefield[1].counters.is_empty());
+            return;
+        }
+        again.answer_by_stand_in();
+    }
+    panic!("the next turn of the active player");
+}
+
 /// A rebuilt game is dealt with every sideboard card outside the game, so a board loses
 /// nothing to a sideboard none of whose cards has entered the game.
 #[test]

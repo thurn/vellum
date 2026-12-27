@@ -95,6 +95,13 @@ was not found and fixed in the same session. Newest first.
   on one permanent until then. Each token is now split from the stack and dealt
   its own damage for as long as such a shield lasts (CR 615.7). Guard:
   `a_shared_shield_prevents_damage_to_one_token_after_another`.
+- A replay could untap a creature that had just lost its last stun counter. The
+  save records the board at upkeep, but a rebuild runs the untap step again. The
+  rebuild now marks the active player's tapped permanents to stay tapped for
+  that step. The session test
+  `a_rebuild_keeps_the_result_of_the_untap_step_once` checks both the saved
+  board and the next untap step.
+
 - Activating the second of two copies of Soul of Theros in a graveyard could
   exile the first instead, changing which card was on top. The engine grouped
   the copies even when another card lay between them. It now groups graveyard
