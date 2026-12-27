@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   `pay_with_all` for `CostAction::Exile` as well; copying the exiled card
   already falls back to the last-known copiable values in `zones/tokens.rs`.
   Guard: the Tarmogoyf scenario in `library/costs_that_read_payment.rs`.
+
 - Sword-Point Diplomacy asked opponents about its three revealed cards in the
   order the engine held them, so its controller could not choose which card was
   asked about first, as its ruling of September 29, 2017 allows.
@@ -75,6 +76,7 @@ was not found and fixed in the same session. Newest first.
   equal requirements and the declaration counted IDs. The engine now counts each
   effect and ability once, and the reference counts them independently. The
   Declare Dominance and Lure scenarios cover resolved spells and attached Auras.
+
 - In a game with many tokens, when one of several alike tokens that share a slot
   fought, the damage was marked on every token in the slot, so all of them died.
   `interpret::fight::instruction` now splits one token off the slot for each
@@ -82,6 +84,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint finds the class, because damage to "each creature" is rightly marked
   on the whole slot.
+
 - "Choose N permanents" took whole stacks of identical tokens unasked: with ten
   Monk tokens in one stack, a player told to choose four got all ten. The
   shortcut for "no more candidates than asked for" counted the places on the
@@ -10088,26 +10091,22 @@ was not found and fixed in the same session. Newest first.
   draw. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
   checks the draw. checks the draw. draw. color is chosen. checks the draw.
   color is chosen. draw. color is chosen. checks the draw. checks the draw.
-  color is chosen. checks the draw. color is chosen. draw.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw. color is
-  chosen. checks the draw. color is chosen.
-  draw. draw.
-  chosen. checks the draw. checks the draw. color is chosen. checks the draw.
-  color is chosen. chosen. checks the draw. color is chosen. draw. color is
-  chosen. checks the draw. checks the draw. draw. color is chosen. checks the
-  draw. color is chosen. draw. color is chosen. checks the draw. checks the
-  draw. draw.
-  chosen. checks the draw. color is chosen. draw. color is chosen. checks the
-  draw. checks the draw. draw. color is chosen. checks the draw. color is
-  chosen. draw. color is chosen. checks the draw. checks the draw.
-  draw. draw.
   color is chosen. checks the draw. color is chosen. draw. chosen. checks the
   draw. color is chosen. draw. color is chosen. checks the draw. checks the
   draw. draw. color is chosen. checks the draw. color is chosen. draw. color is
   chosen. checks the draw. checks the draw. color is chosen. checks the draw.
-  color is chosen.
+  color is chosen. draw. draw. chosen. checks the draw. checks the draw. color
+  is chosen. checks the draw. color is chosen. chosen. checks the draw. color is
+  chosen. draw. color is chosen. checks the draw. checks the draw. draw. color
+  is chosen. checks the draw. color is chosen. draw. color is chosen. checks the
+  draw. checks the draw. draw. chosen. checks the draw. color is chosen. draw.
+  color is chosen. checks the draw. checks the draw. draw. color is chosen.
+  checks the draw. color is chosen. draw. color is chosen. checks the draw.
+  checks the draw. draw. draw. color is chosen. checks the draw. color is
+  chosen. draw. chosen. checks the draw. color is chosen. draw. color is chosen.
+  checks the draw. checks the draw. draw. color is chosen. checks the draw.
+  color is chosen. draw. color is chosen. checks the draw. checks the draw.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
