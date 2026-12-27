@@ -58,7 +58,8 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 /// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
 /// ([`Amount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
 /// on it ([`Condition::ActivationSpentFrom`]) and what a cost limits its mana to
-/// ([`vellum_card::CastingOption::AlternativeFrom`]). Or a snow permanent, whose mana {S} is
+/// ([`vellum_card::CastingOption::AlternativeFrom`]), as a card type is
+/// ([`Ability::spend_only_mana_from`]). Or a snow permanent, whose mana {S} is
 /// ([`Amount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
 ///
 /// [`ManaMark::SnowOfSpellsColor`] is of the mana spent on a spell and never of mana in a pool: snow
@@ -161,6 +162,9 @@ impl ManaMarks {
             marks.place(ManaMark::Snow);
         }
         for ability in abilities {
+            if let Some(types) = ability.spends_only_mana_from() {
+                marks.place(ManaMark::Types(types));
+            }
             if ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability) {
                 marks.place(ManaMark::Snow);
             }

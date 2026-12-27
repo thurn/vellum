@@ -42,6 +42,7 @@ mod shared_shield;
 pub(crate) mod shields;
 pub(crate) mod split;
 
+use as_counters::deals_counters;
 pub(crate) use as_counters::{
     keep as keep_counters, put_kept as put_kept_counters, source_controller,
 };
@@ -149,7 +150,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     if amount.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
     }
-    let (amount, to, lifelink) = apply::<L, GAIN>(game, source, to, amount, combat, None)?;
+    let (amount, to, lifelink) = apply::<L, GAIN>(game, source, to, amount, combat, None, None)?;
     Ok((amount, to, shielded, lifelink))
 }
 
@@ -188,6 +189,7 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
         replaced.to,
         replaced.amount,
         replaced.combat,
+        None,
         None,
     )?;
     Ok((amount, to, replaced.shielded, lifelink))
@@ -264,6 +266,7 @@ fn apply<L: Layout, const GAIN: bool>(
     amount: L::Count,
     combat: bool,
     combined_loss: Option<LifeLoss<L>>,
+    as_infect: Option<bool>,
 ) -> Result<Dealt<L>, Full> {
     // Read before the damage: a player's lower life total may make a static ability's layer
     // results stale (`Inputs::LIFE`), and lifelink uses the source as it was when it dealt the
@@ -285,10 +288,15 @@ fn apply<L: Layout, const GAIN: bool>(
     let mut battle = false; // whether a permanent dealt damage may be a battle
     // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
     let mut taker = to;
+    let mut player_infect = false;
     let e = match to {
         Recipient::Player(p) => {
-            let infect = keywords.contains(Keywords::INFECT);
-            let hurts = if infect { L::Count::ZERO } else { amount };
+            player_infect = as_counters::player_is_infect(game, p, as_infect)?;
+            let hurts = if keywords.contains(Keywords::INFECT) || player_infect {
+                L::Count::ZERO
+            } else {
+                amount
+            };
             let base = LifeLoss::of_damage(combined_loss, game, p, hurts)?;
             let (e, lost) = deal_to_player(game, source, p, amount, combat, base)?;
             lost_life = lost;
@@ -361,9 +369,14 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some((player, life)) = lost_life {
         life::lost(game.state, game.table, player, life)?;
     }
-    if as_counters && !held_poison::waits(game.table, combat, to) {
+    if (as_counters || player_infect) && !held_poison::waits(game.table, combat, to) {
         let by = as_counters::source_controller(game.state, source);
-        as_counters::damage_counters(game, to, counters_on, amount, keywords, by)?;
+        let kw = if player_infect {
+            keywords.union(Keywords::INFECT)
+        } else {
+            keywords
+        };
+        as_counters::damage_counters(game, to, counters_on, amount, kw, by)?;
     }
     if let Some(lethal) = excess {
         excess::offer(game, lethal, amount)?;
@@ -450,22 +463,6 @@ fn deal_to_player<L: Layout>(
 
 /// A player who lost life to noncombat damage and how much, for the triggers on losing life.
 type LifeLost<L> = Option<(Seat, <L as Layout>::Count)>;
-
-/// Whether infect or wither makes this source deal damage to creatures as -1/-1 counters
-/// ([CR 702.90d]): "If an object is no longer in the zone it’s expected to be in as an effect
-/// causes it to deal damage, its last known information is used to determine whether it had
-/// infect." [CR 702.80b] says the same of wither. Both work from any zone ([CR 702.90e]): "The
-/// infect rules function no matter what zone an object with infect deals damage from." So
-/// does wither ([CR 702.80c]): "The wither rules function no matter what zone an object with
-/// wither deals damage from."
-///
-/// [CR 702.80b]: https://yawgatog.com/resources/magic-rules/#R70280b
-/// [CR 702.80c]: https://yawgatog.com/resources/magic-rules/#R70280c
-/// [CR 702.90d]: https://yawgatog.com/resources/magic-rules/#R70290d
-/// [CR 702.90e]: https://yawgatog.com/resources/magic-rules/#R70290e
-fn deals_counters(keywords: Keywords) -> bool {
-    keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
-}
 
 /// Gives `player`, just dealt combat damage by `source`, poison counters for its toxic
 /// ([CR 702.164c]): "Combat damage dealt to a player by a creature with toxic causes that

@@ -1,6 +1,7 @@
-//! A cost that only mana from permanents of one subtype pays, as "You may pay {R}{G} rather than pay
-//! this spell's mana cost. Spend only mana produced by Treasures to cast it this way" does
-//! (`CastingOption::AlternativeFrom`, see [CR 106.3]): "If mana is produced by an ability, the source
+//! A cost that only mana from permanents of one subtype or card type pays, as "You may pay {R}{G}
+//! rather than pay this spell's mana cost. Spend only mana produced by Treasures to cast it this
+//! way" does (`CastingOption::AlternativeFrom`), and "Spend only mana produced by creatures to cast
+//! this spell" (`Ability::spend_only_mana_from`, see [CR 106.3]): "If mana is produced by an ability, the source
 //! of that mana is the source of that ability".
 //!
 //! The mana such a payment may spend is the mana a mark says such a permanent made ([`super::marked`]).
@@ -24,7 +25,7 @@ use vellum_kernel::mana_memory::marks::{ManaMark, asks_snow_to_cast};
 
 /// Whether only some mana pays for a spell cast as `face` with the options `costs`, so that the
 /// mana the player could make for anything does not say whether they can cast it: the mana of
-/// permanents of one subtype, or of snow permanents for the {S} of a cost.
+/// permanents of one subtype or card type, or of snow permanents for the {S} of a cost.
 #[inline]
 pub(crate) fn limits_mana(t: &GameTable, face: &Face, costs: Castings) -> bool {
     t.can(Capability::MarksMana) && (only_marks(t, face, costs) != 0 || asks_snow_to_cast(face))
@@ -34,9 +35,14 @@ pub(crate) fn limits_mana(t: &GameTable, face: &Face, costs: Castings) -> bool {
 #[cold]
 #[inline(never)]
 fn only_marks(t: &GameTable, face: &Face, costs: Castings) -> u8 {
-    (costs.listed(face))
+    let from_options = (costs.listed(face))
         .filter_map(vellum_card::CastingOption::mana_from)
-        .filter_map(|from| t.mana_mark(ManaMark::Subtype(from)))
+        .filter_map(|from| t.mana_mark(ManaMark::Subtype(from)));
+    let from_abilities = (face.abilities.iter())
+        .filter_map(vellum_card::Ability::spends_only_mana_from)
+        .filter_map(|types| t.mana_mark(ManaMark::Types(types)));
+    from_options
+        .chain(from_abilities)
         .fold(0, |marks, mark| marks | 1 << mark)
 }
 
@@ -77,7 +83,7 @@ impl<L: Layout> Paying<L> {
     ) -> Bitboard<L::Slot> {
         let mut refused = s.zone(ZoneKey::Of(player, Zone::Hand));
         for (slot, _) in crate::mana::sources::controlled(s, player) {
-            if marks_of(s, t, s.object_ref(slot)) & self.only == 0 {
+            if marks_of(s, t, s.object_ref(slot)) & self.only != self.only {
                 refused.insert(slot);
             }
         }
@@ -100,7 +106,7 @@ impl<L: Layout> Paying<L> {
     fn marked_pool(&self, s: &State<L>, player: Seat) -> [L::Mana; KINDS] {
         let mut pool = [L::Mana::ZERO; KINDS];
         for m in s.player(player).marked_mana() {
-            if m.marks & self.only != 0 {
+            if m.marks & self.only == self.only {
                 pool[m.color.index()] += L::Mana::from(m.chosen_type);
             }
         }

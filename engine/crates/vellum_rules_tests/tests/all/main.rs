@@ -355,6 +355,7 @@ mod phyrexian_beside_colors;
 mod play_limits;
 mod player_counter_triggers;
 mod player_counters;
+mod player_poison_and_mana;
 mod plotting;
 mod poison;
 mod preparation;

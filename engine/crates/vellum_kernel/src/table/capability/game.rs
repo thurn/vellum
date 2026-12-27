@@ -43,6 +43,19 @@ pub(in crate::table) fn life_gain_rules(
     )
 }
 
+/// What a game needs in which damage may be dealt to a player as though its source had infect
+/// ([`vellum_card::PlayerRules::DAMAGE_AS_INFECT`]): poison counters, damage dealt at the same time
+/// gathered so that all of it reads the life total before it, and who controlled a source that
+/// has left, who gives the counters (see CR 120.3b).
+pub(in crate::table) fn damage_as_infect(changes: &RuleChanges) -> Capabilities {
+    if !changes.changes_players(vellum_card::PlayerRules::DAMAGE_AS_INFECT) {
+        return Capabilities::NONE;
+    }
+    Capability::PlayerCounters.bit()
+        | Capability::GatherDamage.bit()
+        | Capability::RecordsDamageSources.bit()
+}
+
 /// Whether some rule in the game changes what a spell costs by what it targets, found once here
 /// because every cast the rules list asks.
 pub(in crate::table) fn target_prices(changes: &RuleChanges) -> Capabilities {

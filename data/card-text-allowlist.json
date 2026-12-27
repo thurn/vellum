@@ -10476,5 +10476,16 @@
     "diff": [
       "Havengul Lich: {1} : you may cast target creature card [-in-] {+from+} a graveyard this turn . when you cast it this turn , ~ gains all activated abilities of that card until end of turn ."
     ]
+  },
+  "Phyrexian Unlife": {
+    "reason": "wording",
+    "note": "Rendered condition phrases 0 or less life as having no life, which means the same.",
+    "missing": [
+      "0",
+      "most"
+    ],
+    "extra": [
+      "no"
+    ]
   }
 }

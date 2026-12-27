@@ -34,6 +34,8 @@ struct Source<L: Layout> {
 /// The poison counters to give once the step's damage is dealt.
 pub(crate) struct HeldPoison<L: Layout> {
     sources: Vec<Source<L>>,
+    /// Seats for which damage is dealt as though its source had infect, read before any is dealt.
+    infect_players: u8,
     /// Who gets counters, from whom and how many, in the order the damage was dealt.
     counters: Vec<(Seat, Seat, L::Count)>,
 }
@@ -72,6 +74,7 @@ impl<L: Layout> HeldPoison<L> {
                     }
                 })
                 .collect(),
+            infect_players: super::as_counters::infect_players_mask(s, t),
             counters: Vec::new(),
         })
     }
@@ -92,7 +95,7 @@ impl<L: Layout> HeldPoison<L> {
         if amount.is_zero() {
             return Ok(());
         }
-        if from.infect {
+        if from.infect || (self.infect_players & (1 << player.index()) != 0) {
             self.counters.push((player, from.controller, amount));
         }
         if from.toxic != 0 {

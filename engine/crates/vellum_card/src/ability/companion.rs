@@ -175,6 +175,7 @@ impl Ability {
             | OfKind::CastWhileSearching
             | OfKind::Escape
             | OfKind::CantSpendMana
+            | OfKind::SpendOnlyManaFrom(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity

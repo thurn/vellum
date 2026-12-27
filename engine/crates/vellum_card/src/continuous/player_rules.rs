@@ -13,7 +13,8 @@ use super::Governed;
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
 /// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
-/// bit 31 is not losing for having no life, and bit 32 is foretelling on any player's turn.
+/// bit 31 is not losing for having no life, bit 32 is foretelling on any player's turn,
+/// and bit 33 is being dealt damage as though its source had infect.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u64);
 
@@ -206,6 +207,14 @@ impl PlayerRules {
     ///
     /// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
     pub const FORETELL_ANY_TURN: PlayerRules = PlayerRules(1 << 32);
+
+    /// "All damage is dealt to you as though its source had infect" ([CR 120.3b]): "Damage dealt
+    /// to a player by a source with infect causes that source’s controller to give the player
+    /// that many poison counters." Damage dealt to the player causes no loss of life and instead
+    /// gives that many poison counters.
+    ///
+    /// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
+    pub const DAMAGE_AS_INFECT: PlayerRules = PlayerRules(1 << 33);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

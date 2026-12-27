@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The damage module declares the infect and wither rules.
 
-use vellum_card::Keywords;
+use vellum_card::{Keywords, PlayerRules};
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Permanent;
 
@@ -14,11 +14,87 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::replacement::may_replace_counters;
 use crate::state::{CounterKind, ObjectRef, State};
+use crate::table::GameTable;
 use crate::zones::counters::{self, Putter};
+
+/// Whether infect or wither makes this source deal damage to creatures as -1/-1 counters
+/// (see [CR 702.90d]): "If an object is no longer in the zone it’s expected to be in as an effect
+/// causes it to deal damage, its last known information is used to determine whether it had
+/// infect." See [CR 702.80b] for wither; both work from any zone (see [CR 702.90e], [CR 702.80c]).
+///
+/// [CR 702.80b]: https://yawgatog.com/resources/magic-rules/#R70280b
+/// [CR 702.80c]: https://yawgatog.com/resources/magic-rules/#R70280c
+/// [CR 702.90d]: https://yawgatog.com/resources/magic-rules/#R70290d
+/// [CR 702.90e]: https://yawgatog.com/resources/magic-rules/#R70290e
+pub(super) fn deals_counters(keywords: Keywords) -> bool {
+    keywords.intersects(Keywords::DAMAGE_AS_COUNTERS)
+}
+
+/// Whether damage dealt to `player` is treated as though its source had infect
+/// ([`PlayerRules::DAMAGE_AS_INFECT`], [CR 120.3b]). Zero cost in a game without such a card.
+///
+/// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
+#[inline]
+pub(super) fn damage_as_infect<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    t.changes_players(PlayerRules::DAMAGE_AS_INFECT)
+        && crate::continuous::rule_change::player_rule_any(
+            s,
+            t,
+            player,
+            PlayerRules::DAMAGE_AS_INFECT,
+        )
+}
+
+/// Whether damage dealt to `player` is treated as though its source had infect
+/// ([CR 120.3b]), using the snapshot `as_infect` when already taken for simultaneous damage.
+///
+/// [CR 120.3b]: https://yawgatog.com/resources/magic-rules/#R1203b
+#[inline]
+pub(super) fn player_is_infect<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    as_infect: Option<bool>,
+) -> Result<bool, Full> {
+    if let Some(v) = as_infect {
+        return Ok(v);
+    }
+    if !game.table.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
+        return Ok(false);
+    }
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    Ok(damage_as_infect(game.state, game.table, player))
+}
+
+/// A bitmask of seats for which damage is currently dealt as though its source had infect
+/// ([`PlayerRules::DAMAGE_AS_INFECT`]). Zero with no refresh in a game without such a card.
+#[inline]
+pub(super) fn infect_players<L: Layout>(game: &mut Game<'_, L>) -> Result<u8, Full> {
+    if !game.table.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
+        return Ok(0);
+    }
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    Ok(infect_players_mask(game.state, game.table))
+}
+
+/// [`infect_players`] when layers are already up to date.
+#[inline]
+pub(super) fn infect_players_mask<L: Layout>(s: &State<L>, t: &GameTable) -> u8 {
+    if !t.changes_players(PlayerRules::DAMAGE_AS_INFECT) {
+        return 0;
+    }
+    let mut mask = 0_u8;
+    for seat in s.players().in_seat_order() {
+        if damage_as_infect(s, t, seat) {
+            mask |= 1 << seat.index();
+        }
+    }
+    mask
+}
 
 /// The controller of a source of damage, as it is or as it last existed (see CR 608.2h): a source
 /// with infect or wither is there or has last known information, and so is a permanent whose
-/// ability was waiting as it left, in a game that asks whose sources dealt damage. A card that left
+/// ability was waiting as it left, in a game that asks whose sources dealt damage or deals a
+/// player damage as though its source had infect ([`PlayerRules::DAMAGE_AS_INFECT`]). A card that left
 /// another zone had no controller but its owner.
 #[cold]
 #[inline(never)]

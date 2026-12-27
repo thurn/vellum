@@ -61,6 +61,12 @@ impl GameTable {
         &self.rule_changes.keyed_grants
     }
 
+    /// Whether some card of the game makes one of `changes` to a player.
+    #[inline]
+    pub fn changes_players(&self, changes: vellum_card::PlayerRules) -> bool {
+        self.rule_changes.changes_players(changes)
+    }
+
     /// Whether any card can change the number of land plays or where lands can be played from.
     #[inline]
     pub fn changes_land_plays(&self) -> bool {

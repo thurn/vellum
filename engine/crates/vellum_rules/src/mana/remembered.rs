@@ -791,7 +791,7 @@ pub(crate) fn accepted_entries<L: Layout>(
         if out.len() == MOST_ACCEPTED {
             break;
         }
-        if (paying.only == 0 || mana.marks & paying.only != 0)
+        if (paying.only == 0 || mana.marks & paying.only == paying.only)
             && paying.accepts(s, t, mana.restriction, mana.chosen_type)
             && !out.push_if_room((
                 i,

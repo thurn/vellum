@@ -1,0 +1,47 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Melira, Sylvok Outcast {1}{G}
+//! Legendary Creature — Human Scout, 2/2
+//!
+//! You can't get poison counters.
+//! Creatures you control can't have -1/-1 counters put on them.
+//! Creatures your opponents control lose infect.
+// End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::MeliraSylvokOutcast
+    .abilities(&[
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::GetCounters(CounterKind::Poison),
+            when: When::Never,
+        }),
+        Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::OfPermanents {
+                permanents: permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ])),
+                rule: PermanentRule::CantGetCounters(CounterKind::MinusOne),
+            },
+            when: When::AsUsual,
+        }),
+        Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+            ])),
+            condition: None,
+            modifications: &[Modification::LoseKeywords(Keywords::INFECT)],
+        }),
+    ])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

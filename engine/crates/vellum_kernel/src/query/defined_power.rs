@@ -378,7 +378,12 @@ impl<L: Layout> State<L> {
             Amount::Tally(players, tally, span) => you.map_or(0, |you| {
                 usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
             }),
-            Amount::Power(Objects::ExiledWithThis) => self.exiled_power(t, self.object_ref(slot)),
+            Amount::Power(ref objects) if let Some(cards) = ExiledCards::of(objects) => {
+                self.exiled_total(t, self.object_ref(slot), cards, PtStat::Power)
+            }
+            Amount::Toughness(ref objects) if let Some(cards) = ExiledCards::of(objects) => {
+                self.exiled_total(t, self.object_ref(slot), cards, PtStat::Toughness)
+            }
             Amount::ManaValue(Objects::ExiledWithThis) => {
                 self.exiled_mana_value(t, self.object_ref(slot))
             }
@@ -810,6 +815,7 @@ pub fn basic_land_types_among(has: impl Fn(vellum_card::Subtype) -> bool) -> usi
 
 mod buried;
 mod exiled;
+pub use exiled::{ExiledCards, PtStat};
 mod filter;
 mod signed;
 mod spell;
