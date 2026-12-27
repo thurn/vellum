@@ -243,16 +243,9 @@ impl Effects {
             | Effect::Wish { .. }
             | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_)) => e.cards = 1,
             Effect::Bring(bring) if brings_a_card(bring) => e.cards = 1,
-            Effect::CreateTokens { .. } | Effect::CreateTokensBlocking(_)
-                if let Some((Players::You, token, count)) = instruction.created_tokens() =>
-            {
-                e.tokens = amount(count) * creature_body(token);
-            }
-            Effect::CreateTokensTogether(Players::You, kinds) => {
-                e.tokens = kinds.iter().fold(0i16, |total, &(token, count)| {
-                    total.saturating_add(i16::from(count).saturating_mul(creature_body(token)))
-                });
-            }
+            Effect::CreateTokens { .. }
+            | Effect::CreateTokensBlocking(_)
+            | Effect::CreateTokensTogether(..) => e.tokens = token_body(instruction),
             Effect::Choice(ChoiceEffect::CreateOneOf { tokens }) => {
                 e.tokens = (tokens.iter().copied().map(creature_body).max()).unwrap_or(0);
             }
@@ -356,6 +349,16 @@ fn amount(count: Amount) -> i16 {
 }
 
 /// A token's worth in [`CardFeatures::tokens`]: a creature token's power plus toughness, at
+/// Total creature stats of the tokens this instruction creates for its controller.
+fn token_body(instruction: &Effect) -> i16 {
+    instruction
+        .created_token_kinds()
+        .filter(|(player, _, _)| *player == Players::You)
+        .fold(0i16, |total, (_, token, count)| {
+            total.saturating_add(amount(count).saturating_mul(creature_body(token)))
+        })
+}
+
 /// least 1, and 0 for a token that is no creature, such as a Treasure.
 #[allow(clippy::disallowed_methods, reason = "a token has one face")]
 fn creature_body(token: &CardDef) -> i16 {

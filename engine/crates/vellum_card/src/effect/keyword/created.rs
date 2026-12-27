@@ -68,9 +68,10 @@ impl KeywordEffect {
 impl Effect {
     /// The predefined token kinds this instruction creates, with their recipients and counts.
     pub fn created_token_kinds(&self) -> impl Iterator<Item = (Players, &'static CardDef, Amount)> {
-        let (player, kinds) = match *self {
-            Effect::CreateTokensTogether(player, kinds) => (player, kinds),
-            _ => (Players::You, &[][..]),
+        let (player, kinds) = if let Effect::CreateTokensTogether(player, kinds) = *self {
+            (player, kinds)
+        } else {
+            (Players::You, &[][..])
         };
         self.created_tokens().into_iter().chain(
             kinds
