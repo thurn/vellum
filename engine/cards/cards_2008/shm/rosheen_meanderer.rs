@@ -17,6 +17,6 @@ static COSTS_WITH_X: ManaRestriction = ManaRestriction {
 
 pub static CARD: CardDef = Printed::RosheenMeanderer
     .abilities(&[
-        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 4)).spent_only(&COSTS_WITH_X),
+        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 4)).spent_only(&COSTS_WITH_X)
     ])
     .card();

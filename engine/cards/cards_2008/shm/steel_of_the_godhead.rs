@@ -16,7 +16,10 @@ pub static CARD: CardDef = Printed::SteelOfTheGodhead
         Ability::spell().target(&TargetSpec::creature()),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
-            condition: Some(Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::WHITE))),
+            condition: Some(Condition::Is(
+                Objects::AttachedTo,
+                Filter::Colors(Colors::WHITE),
+            )),
             modifications: &[
                 Modification::ModifyPt(1, 1),
                 Modification::AddKeywords(Keywords::LIFELINK),
@@ -24,7 +27,10 @@ pub static CARD: CardDef = Printed::SteelOfTheGodhead
         }),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
-            condition: Some(Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::BLUE))),
+            condition: Some(Condition::Is(
+                Objects::AttachedTo,
+                Filter::Colors(Colors::BLUE),
+            )),
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
         Ability::rule_change(&RuleChange {
@@ -32,6 +38,9 @@ pub static CARD: CardDef = Printed::SteelOfTheGodhead
             what: Governed::BeBlocked(Objects::AttachedTo),
             when: When::AsUsual,
         })
-        .only_if(&Condition::Is(Objects::AttachedTo, Filter::Colors(Colors::BLUE))),
+        .only_if(&Condition::Is(
+            Objects::AttachedTo,
+            Filter::Colors(Colors::BLUE),
+        )),
     ])
     .card();

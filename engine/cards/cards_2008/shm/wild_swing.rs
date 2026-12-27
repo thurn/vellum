@@ -15,10 +15,7 @@ pub static CARD: CardDef = Printed::WildSwing
             TargetKind::Permanent,
             Filter::Not(&Filter::Types(Types::ENCHANTMENT)),
         ))
-        .effect(&sequence(&[
-            choose_at_random(target()),
-            destroy(those()),
-        ]))])
+        .effect(&sequence(&[choose_at_random(target()), destroy(those())]))])
     .card();
 
 #[cfg(feature = "scenarios")]
