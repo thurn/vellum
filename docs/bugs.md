@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   coin flip. Oracle text counts heads without anyone winning a flip. The coin
   instruction now distinguishes counting faces from winning flips. The
   `counting_heads_does_not_win_flips` test checks both outcomes.
+
 - When several identical tokens had dealt a creature damage and one of them was
   then equipped, that token was no longer taken for a source of the damage, so
   "whenever a creature dealt damage by equipped creature this turn dies" did not
