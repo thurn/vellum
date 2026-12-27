@@ -4555,5 +4555,10 @@
     "label": "An edit to a card file no longer compiles the scenario generator, the rules library's scenarios and the mutation checks again. They were in `vellum_cards`, which every card edit rebuilds, and are now the crate `vellum_card_checks`, which depends on no set crate. In a cloud container with no incremental cache, the `engine-scenario` build after an edit to one card of `cards_2023_h1` took 17 CPU-seconds and 16.5 s on the clock instead of 98 and 67. After an edit to `vellum_card` it took 170 s on the clock instead of 186, with the same CPU time.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Scoped `[product.clippy.compile_inputs]` assigns `data/card-store.tsv`, `data/catalogs.json`, `data/deck-printings.csv`, and `data/set-groups.json` to the crates that read them (`vellum_card_build`, `vellum_card_records`, and `vellum_card_store`), matching `[product.rust-tests.compile_inputs]`. Edits to those files no longer invalidate cached Clippy package builds for unrelated engine crates that do not depend on those readers.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

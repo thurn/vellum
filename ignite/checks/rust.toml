@@ -524,6 +524,13 @@ inputs = [
 ]
 outputs = ["engine/target/clippy"]
 
+# Assign the external compile inputs above to their readers. Daemons without
+# package-scoped compile inputs still hash those paths for every build.
+[product.clippy.compile_inputs]
+vellum_card_build = ["data/card-store.tsv", "data/catalogs.json", "data/set-groups.json"]
+vellum_card_records = ["data/deck-printings.csv"]
+vellum_card_store = ["data/card-store.tsv"]
+
 # The two programs the engine checks run: `vellum_scenario`, which dumps and checks the card
 # scenarios and renders the cards' rules text (the oracle, card-scenarios, card-text and
 # phase-drafts checks), and the command-line tool `vellum_cli` (the script and
