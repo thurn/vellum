@@ -11779,5 +11779,11 @@
     "card": "Skizzik Surger",
     "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
     "gap": "The exporter does not drive XMage's payment of the sacrifice-two-lands echo cost as Vellum paid it, so the graveyards differ."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Voidmage Husher",
+    "scenario": "generated 5: cast in response to an equip ability from hand with an ability to target",
+    "gap": "XMage targets the only activated ability on the stack without asking, so the script's chosen target goes unused and the test player rejects the run."
   }
 ]

@@ -13031,12 +13031,44 @@
       "unless"
     ]
   },
-  "Nihilith": {
+  "Liege of the Pit": {
     "reason": "wording",
-    "note": "Nihilith has suspend and the ability works only in exile, so it is suspended exactly when it has a time counter on it.",
+    "note": "\"A creature other than this creature\" is \"another creature\", and the damage happens exactly when no creature was sacrificed, which the renderer says as \"if you don't\".",
     "missing": [
-      "suspended"
+      "can't",
+      "other"
+    ],
+    "extra": [
+      "another",
+      "not"
+    ]
+  },
+  "Plated Pegasus": {
+    "reason": "wording",
+    "note": "The only source on the stack that deals damage is a spell, and the damage prevented from it is 1 to each permanent or player it would damage.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "source"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Weathered Bodyguards": {
+    "reason": "wording",
+    "note": "\"If this creature is untapped\" is the replacement effect's \"as long as this creature is untapped\".",
+    "missing": [
+      "long"
     ],
     "extra": []
+  },
+  "Zealot il-Vec": {
+    "reason": "wording",
+    "note": "\"Prevent all combat damage that would be dealt by it\" is \"prevent all combat damage it would deal\".",
+    "missing": [],
+    "extra": [
+      "dealt"
+    ],
+    "order": "deal, deal -> deal"
   }
 }

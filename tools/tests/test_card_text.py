@@ -1178,3 +1178,9 @@ def test_discarding_another_card_of_a_name_is_discarding_a_card_of_that_name() -
     assert card_words.spoken("discard another card named ~.") == card_words.spoken(
         "discard a card named ~."
     )
+
+
+def test_a_card_with_a_time_counter_is_suspended() -> None:
+    assert card_words.spoken("activate only if ~ is suspended.") == card_words.spoken(
+        "activate only if ~ has a time counter on it."
+    )
