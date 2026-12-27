@@ -147,7 +147,7 @@ impl Malformed {
                 "`TriggerEvent::CounterThreshold` is made by `Trigger::counter_threshold`, of one counter or more, and is never delayed"
             }
             Malformed::SpellCap => {
-                "`Governed::SpellCap` caps `Filter::Any` at any limit, noncreature spells (`Filter::Not(&Filter::Types(Types::CREATURE))`) at one, or a subtype / negated-subtype filter at any limit: escalate any other cap in `data/card-escalations.json`"
+                "`Governed::SpellCap` caps `Filter::Any` at any limit, spells without a card type (`Filter::Not(&Filter::Types(..))`), or a subtype / negated-subtype filter, each at any limit: escalate any other cap in `data/card-escalations.json`"
             }
             Malformed::BlockedBy => {
                 "`BlockedBy::AtLeast` needs two or more blockers and `BlockedBy::AtMost` one or more: for \"can't be blocked\", use `Governed::BeBlocked`"

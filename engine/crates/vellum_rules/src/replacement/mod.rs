@@ -71,7 +71,7 @@ mod entry_choice;
 pub mod event;
 mod own_move;
 mod paid_entry;
-mod run_asks;
+pub(crate) mod run_asks;
 mod searched;
 use run_asks::{dredge_may_ask, dredge_may_ask_in_step, exile_may_ask};
 use run_asks::{miracle_may_ask, miracle_may_ask_in_step};
@@ -97,7 +97,7 @@ pub(crate) use entering::{
     entering_values, enters_as_named_copy, few_other_lands, pay_life_to_enter, shown_with_face,
     tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
 };
-use entering::{entering, entering_copy, entering_destinations, selected_copy};
+use entering::{entering, entering_as, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{
     adding_counter, for_each, holds_to_reveal, reveal_question, tribute,
 };
@@ -164,7 +164,7 @@ pub(crate) fn moving<L: Layout>(
         return moving_with_replacements(s, t, sink, proposal, statics);
     }
     if proposal.to == Zone::Battlefield {
-        let copied = entering_copy(s, t, sink, &mut proposal)?;
+        let copied = entering_as(s, t, sink, &mut proposal)?;
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
     Ok(proposal)
@@ -261,7 +261,8 @@ type Destinations<S> = Fixed<Option<(Source<S>, Destination<S>)>, MOST>;
 /// of the replacement and/or prevention effects would cause an object to become a copy of
 /// another object as it enters the battlefield, one of them must be chosen." A permanent's
 /// own ability may have it enter under an opponent (CR 616.1b), who is chosen after the copy,
-/// because what it copies decides whether it has that ability. No replacement turns a face
+/// because what it copies decides whether it has that ability. A lasting effect that has it enter
+/// under another player comes before the copy ([`entering_as`]). No replacement turns a face
 /// (CR 616.1d). Apply the remaining candidates
 /// under [CR 616.1e]: "Any of the applicable replacement and/or prevention effects may be chosen."
 /// Where two candidates differ, the affected player chooses which applies first.
@@ -302,7 +303,7 @@ fn moving_with_replacements<L: Layout>(
     loop {
         let to = proposal.to;
         if to == Zone::Battlefield && !checked_copy {
-            copied = entering_copy(s, t, sink, &mut proposal)?;
+            copied = entering_as(s, t, sink, &mut proposal)?;
             checked_copy = true;
         }
         let mut found: Destinations<L::Slot> = Fixed::new();

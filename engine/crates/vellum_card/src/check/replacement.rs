@@ -206,6 +206,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)
@@ -224,6 +225,7 @@ impl Scope<'_> {
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent
+                | Rewrite::EntersUnder(_)
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::PutCounterOnControlled { .. }
                 | Rewrite::LookAtHand(_)

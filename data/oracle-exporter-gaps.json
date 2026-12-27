@@ -11543,5 +11543,11 @@
     "card": "Clarion Ultimatum",
     "scenario": "finds copies of chosen permanents and puts them onto the battlefield tapped",
     "gap": "Forge searches once for all the chosen permanents. The script answers one search per permanent, so Forge finishes the spell before the script's search answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gather Specimens",
+    "scenario": "a player with two opposing Gather Specimens chooses who takes the creature first",
+    "gap": "The script names the replacement effect to apply by its card, and both effects are of a card with that name. XMage takes the other one first, so the creature ends with the other player."
   }
 ]

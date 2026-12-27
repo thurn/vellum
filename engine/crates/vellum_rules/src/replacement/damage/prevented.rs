@@ -46,7 +46,7 @@ use crate::table::GameTable;
 use crate::zones::counters;
 
 mod follow_ups;
-use follow_ups::{deal_prevented, exile_top, offer_damage};
+use follow_ups::{deal_prevented, exile_from_graveyard, exile_top, offer_damage};
 
 /// The most permanents and abilities that damage dealt at one time is kept for in `Small`; one
 /// more makes the game continue in `Large`.
@@ -102,6 +102,8 @@ enum Then<L: Layout> {
     Mill(PlayerSet),
     /// These players each exile that many from the top of their library.
     ExileTop(PlayerSet),
+    /// These players each exile that many cards of their choice from their graveyard.
+    ExileFromGraveyard(PlayerSet),
     /// The permanent's controller and this player each draw that many, which is half the damage.
     BothDraw(Seat),
     /// This reflexive ability triggers and carries that much, as "When damage is prevented
@@ -311,20 +313,20 @@ impl<L: Layout> Prevented<L> {
     }
 
     /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
-    /// to, for `players` to mill `times` that many cards. Damage that can't be prevented counts too (see
+    /// to, for `players` to mill `times` that many cards, or to exile them as `cards` says. Damage that can't be prevented counts too (see
     /// CR 615.12).
     pub(super) fn mill(
         &mut self,
         (by, you): (ObjectRef<L>, Seat),
         ability: ObjectAbility,
-        ((players, times), exiles): ((PlayerSet, u8), bool),
+        ((players, times), cards): ((PlayerSet, u8), super::Taken),
         amount: L::Count,
     ) -> Result<(), Full> {
         let amount = amount.checked_mul(times.into()).ok_or_else(Full::here)?;
-        let then = if exiles {
-            Then::ExileTop(players)
-        } else {
-            Then::Mill(players)
+        let then = match cards {
+            super::Taken::Mill => Then::Mill(players),
+            super::Taken::ExileTop => Then::ExileTop(players),
+            super::Taken::ExileFromGraveyard => Then::ExileFromGraveyard(players),
         };
         self.then((by, you), ability, then, amount)
     }
@@ -593,9 +595,9 @@ impl<L: Layout> Prevented<L> {
             }
             for player in game.state.players_in_turn_order(game.state.players()) {
                 let times = match cards.then {
-                    Then::Mill(players) | Then::ExileTop(players) => {
-                        u8::from(players.contains(player))
-                    }
+                    Then::Mill(players)
+                    | Then::ExileTop(players)
+                    | Then::ExileFromGraveyard(players) => u8::from(players.contains(player)),
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
@@ -610,6 +612,9 @@ impl<L: Layout> Prevented<L> {
                             crate::actions::mill::mill(game, player, cards.amount).map(|_| ())
                         }
                         Then::ExileTop(_) => exile_top(game, player, cards.amount),
+                        Then::ExileFromGraveyard(_) => {
+                            exile_from_graveyard(game, cards.by, player, cards.amount)
+                        }
                         Then::BothDraw(_)
                         | Then::Trigger(..)
                         | Then::CarryOut(_)

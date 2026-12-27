@@ -386,6 +386,7 @@ impl Ability {
                 | Rewrite::LoseThatMuchLife
                 | Rewrite::EntersPrepared
                 | Rewrite::EntersUnderChosenOpponent
+                | Rewrite::EntersUnder(_)
                 | Rewrite::BecomesDay
                 | Rewrite::Compleated
                 | Rewrite::Madness
@@ -395,6 +396,7 @@ impl Ability {
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::PreventHalfRoundedUp
                 | Rewrite::PreventAndExileTop
+                | Rewrite::PreventAndExileFromGraveyard
                 | Rewrite::LeaveOneLoyalty
                 | Rewrite::Prevent(_)
                 | Rewrite::PreventAllBut(_)

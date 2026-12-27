@@ -276,8 +276,8 @@ pub enum Malformed {
     /// [`Effect::PermitCast`].
     UntilAnotherExiled,
     /// A [`crate::Governed::SpellCap`] the engine cannot count. The engine counts every spell
-    /// a player cast this turn, so it can cap all spells at any number, and it notes whether
-    /// the player cast a noncreature spell, so it can cap noncreature spells at one.
+    /// a player cast this turn, those without a card type, such as nonartifact spells, and those
+    /// with or without a subtype, so it can cap each of these at any number.
     SpellCap,
     /// A [`crate::TriggerEvent::CounterThreshold`] of no counters, which are never put, or one
     /// that [`crate::Trigger::counter_threshold`] did not make.

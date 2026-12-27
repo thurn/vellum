@@ -12693,5 +12693,16 @@
     "diff": [
       "Sacellum Godspeaker: {T} [-: reveal-] {+, Reveal+} any number of creature cards with power 5 or greater from your hand [-.-] {+:+} add an amount of {G} equal to {+1 times+} the number of {+the revealed+} card [-revealed thi way-] ."
     ]
+  },
+  "Ethersworn Canonist": {
+    "reason": "wording",
+    "note": "A player who has cast a nonartifact spell this turn can't cast another exactly when that player can't cast more than one nonartifact spell each turn, since the limit counts the spells cast before the permanent entered too.",
+    "missing": [
+      "additional"
+    ],
+    "extra": [
+      "1",
+      "more"
+    ]
   }
 }

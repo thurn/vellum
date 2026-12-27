@@ -101,6 +101,10 @@ pub(super) fn replacement_capabilities(
     ) {
         found |= Capability::FirstFlipsEachTurn.bit();
     }
+    // Which cards to exile for the damage of a mana ability is asked as its activation runs.
+    if replacement.rewrite == vellum_card::Rewrite::PreventAndExileFromGraveyard {
+        found |= Capability::ManaReplacementOrder.bit();
+    }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {
         found |= Capability::ActsAsTransforms.bit();
     } else if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) {

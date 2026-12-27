@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Checks the state-based actions declared by the parent module.
 
-use super::{Causes, end};
+use super::{Causes, end, instead_of_losing};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::{layers, rule_change::player_rule_any};
@@ -58,7 +58,7 @@ pub(crate) fn may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         && reasons(s, t).iter().any(Option::is_some)
 }
 
-fn reasons<L: Layout>(s: &State<L>, t: &GameTable) -> Causes<L> {
+pub(super) fn reasons<L: Layout>(s: &State<L>, t: &GameTable) -> Causes<L> {
     let losses = t.format().losses();
     let mut causes: Causes<L> = Table::filled(None);
     // Each player's cause is their own: the result is the same in any order.
@@ -138,11 +138,12 @@ fn apply_losses<L: Layout>(
         let saved = replace(&mut Game::new(s, t, sink), losers, true)?;
         for player in saved.in_seat_order() {
             causes[player.index()] = None;
-            // The failed draw expires at this check (CR 704.5b). Poison and commander
-            // damage are still present when state-based actions are checked again.
-            s.clear_empty_draw(player);
         }
         if causes.iter().all(Option::is_none) {
+            if s.outcome().is_none() && instead_of_losing::repeats(s, t, sink, saved)? {
+                super::reveal_face_down(s, sink);
+                s.end_game(crate::decision::Outcome::Draw);
+            }
             return Ok(true);
         }
     }
@@ -162,7 +163,7 @@ fn poisoned<L: Layout>(s: &State<L>, player: Seat, most: u8) -> bool {
 /// "Effects that use the word 'instead' are replacement effects."
 ///
 /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
-fn sources<L: Layout>(
+pub(super) fn sources<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -174,7 +175,10 @@ fn sources<L: Layout>(
             (s.controller(slot) == player
                 && matches!(
                     (r.replaces, r.rewrite),
-                    (Replaced::LosingGame(_), Rewrite::ExileSourceAndSetLife(_))
+                    (
+                        Replaced::LosingGame(_),
+                        Rewrite::ExileSourceAndSetLife(_) | Rewrite::Instead
+                    )
                 ))
             .then_some(())
         }) {
@@ -202,7 +206,7 @@ fn also_dies<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bo
 /// as one made during resolution.
 ///
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
-fn choose<L: Layout>(
+pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     options: L::Queue<Opt<L>, OPTIONS>,
@@ -250,7 +254,11 @@ pub(crate) fn explicit<L: Layout>(
 /// Each affected player has one loss, even for several simultaneous reasons. Replacing
 /// it leaves no loss for a second source (see [CR 614.5]: "it gets only one opportunity
 /// to affect an event"). The table admits only the controller's starting life total,
-/// which the format supplies even after the source has left (see CR 103.4).
+/// which the format supplies even after the source has left (see CR 103.4), or instructions of the
+/// ability ([`instead_of_losing`]), whose source stays unless they move it.
+///
+/// A failed draw expires at the check that finds it (see CR 704.5b), before those instructions draw
+/// any card. Poison and commander damage are still there when state-based actions are checked again.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 fn replace<L: Layout>(
@@ -260,12 +268,22 @@ fn replace<L: Layout>(
 ) -> Result<PlayerSet, Full> {
     let mut saved = PlayerSet::NOBODY;
     let mut exile = Bitboard::EMPTY;
+    let mut restored = PlayerSet::NOBODY;
+    let mut instructed = Vec::new();
     for player in game.state.players_in_turn_order(losers) {
         let options = sources(game.state, game.table, player)?;
         let Some(slot) = choose(game, player, options)? else {
             continue;
         };
         saved.insert(player);
+        if state_based {
+            game.state.clear_empty_draw(player);
+        }
+        if let Some(instead) = instead_of_losing::of(game.state, game.table, slot) {
+            instructed.push((player, instead));
+            continue;
+        }
+        restored.insert(player);
         if state_based && also_dies(game.state, game.table, slot)? {
             let mut destinations = L::Queue::<Opt<L>, OPTIONS>::default();
             destinations.push_bounded(Opt::Object(slot));
@@ -290,14 +308,19 @@ fn replace<L: Layout>(
             )?);
         }
     }
+    let mut left_behind = Bitboard::EMPTY;
     if state_based {
         // See CR 704.3: "performs all applicable state-based actions simultaneously as
         // a single event." A creature dying now cannot trigger on the life gain.
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         let (mut dying, tokens, _) = super::doomed(s, t);
-        let extra = super::read_additional_actions(s, t, &mut dying);
+        let mut extra = super::read_additional_actions(s, t, &mut dying);
         if t.can(Capability::Battles) {
             crate::combat::battles::state_actions(s, t, &mut dying)?;
+        }
+        for &(player, _) in &instructed {
+            let doomed = (&mut dying, &mut extra.sacrifices);
+            left_behind |= instead_of_losing::dying_too(s, t, sink, player, doomed)?;
         }
         super::perform(
             s,
@@ -314,8 +337,13 @@ fn replace<L: Layout>(
         zones::move_all(game, exile, Zone::Exile, Reason::Exile)?;
     }
     let total = i64::from(game.table.format().starting_life());
-    for player in game.state.players_in_turn_order(saved) {
+    for player in game.state.players_in_turn_order(restored) {
         life::set_total(game, player, total)?;
+    }
+    for (player, instead) in instructed {
+        if game.state.outcome().is_none() {
+            instead_of_losing::carry_out(game, player, instead, left_behind)?;
+        }
     }
     Ok(saved)
 }

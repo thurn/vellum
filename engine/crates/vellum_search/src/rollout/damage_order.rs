@@ -67,7 +67,8 @@ impl<L: Layout> Policy<'_, L> {
                     // Or it leaves half of what is there, so a multiplier after it has less to
                     // multiply, or exiles cards as one that mills does.
                     | Rewrite::PreventHalfRoundedUp
-                    | Rewrite::PreventAndExileTop,
+                    | Rewrite::PreventAndExileTop
+                    | Rewrite::PreventAndExileFromGraveyard,
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
@@ -120,6 +121,7 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndBothDrawHalf
                     | Rewrite::PreventHalfRoundedUp
                     | Rewrite::PreventAndExileTop
+                    | Rewrite::PreventAndExileFromGraveyard
                     | Rewrite::PreventAndPutCounter(_)),
                 )
                 | (

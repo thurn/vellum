@@ -36,6 +36,23 @@ impl Ctx {
         )
     }
 
+    /// "If damage would be dealt to you, prevent that damage. Exile a card from your graveyard for
+    /// each 1 damage prevented this way" ([`crate::Rewrite::PreventAndExileFromGraveyard`]).
+    pub(in crate::render) fn prevented_to_exile_from_graveyard(
+        &mut self,
+        matching: DamageMatch,
+    ) -> Vec<String> {
+        let damage = damage_kind(matching.combat);
+        let to = matching.to.map_or_else(
+            || "a permanent or player".to_owned(),
+            |to| self.one_recipient(to),
+        );
+        vec![
+            format!("if {damage} would be dealt to {to}, prevent that damage"),
+            "exile a card from your graveyard for each 1 damage prevented this way".to_owned(),
+        ]
+    }
+
     /// "If a source you control would deal damage to an opponent, prevent that damage and each
     /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]), or "if damage would
     /// be dealt to you, prevent that damage and mill twice that many cards"

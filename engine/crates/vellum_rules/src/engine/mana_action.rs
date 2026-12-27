@@ -1,5 +1,6 @@
 //! Replays an explicit action when its mana production asks for a replacement order, or a discard
-//! that it pays or that the cleanup step makes asks which of two madness abilities applies.
+//! that it pays or that the cleanup step makes asks which of two madness abilities applies, or
+//! damage that its mana ability deals asks which cards are exiled for its prevention.
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
@@ -7,9 +8,11 @@ use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::keywords::madness;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Tagged;
+use crate::replacement::run_asks;
 use crate::scratch::Scratch;
 use crate::state::{ColorForLife, ManaAction, ManaActionStart, Pending, State};
 use crate::table::GameTable;
@@ -17,7 +20,8 @@ use crate::table::GameTable;
 use super::{perform_priority, perform_unpaused, questions, resolve};
 
 /// The explicit actions that can encounter a mana replacement question, or any action that may
-/// discard a card of a player for whom that asks a question ([`madness::discard_may_ask`]).
+/// discard a card of a player or deal damage to one for whom that asks a question
+/// ([`payment_may_ask`]).
 pub(super) fn start<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -26,10 +30,10 @@ pub(super) fn start<L: Layout>(
 ) -> Option<ManaAction<L>> {
     let pending = s.pending();
     let option = d.candidates.option(choice);
-    let discards = madness::discard_may_ask(s, t, d.player);
+    let asks = payment_may_ask(s, t, d.player);
     let start = if d.kind == DecisionKind::Priority {
         let option = option?;
-        let pays = discards && matches!(option, Opt::Cast { .. } | Opt::Activate { .. });
+        let pays = asks && matches!(option, Opt::Cast { .. } | Opt::Activate { .. });
         if !pays
             && !matches!(option, Opt::Mana { .. })
             && !matches!(option, Opt::Activate { slot, ability }
@@ -38,7 +42,7 @@ pub(super) fn start<L: Layout>(
             return None;
         }
         ManaActionStart::Priority(d.player, option)
-    } else if discards
+    } else if asks
         || (matches!(
             d.kind,
             DecisionKind::ManaPayment | DecisionKind::PaymentPlan
@@ -62,6 +66,14 @@ pub(super) fn start<L: Layout>(
         choice,
         record: Default::default(),
     })
+}
+
+/// Whether what `player` does to pay a cost may ask them something: a discard, which of two madness
+/// abilities applies ([`madness::discard_may_ask`]), or damage that a mana ability deals to them,
+/// which cards are exiled for its prevention ([`run_asks::exile_for_damage_may_ask`]).
+#[inline]
+pub(super) fn payment_may_ask<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    madness::discard_may_ask(s, t, player) || run_asks::exile_for_damage_may_ask(s, t, player)
 }
 
 pub(super) fn perform<L: Layout>(

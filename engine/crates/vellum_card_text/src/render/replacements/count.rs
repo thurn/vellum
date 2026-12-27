@@ -1,6 +1,6 @@
 //! How a replacement of a number of tokens or counters rewrites it.
 
-use crate::continuous::Rewrite;
+use crate::continuous::{Replaced, Rewrite};
 use crate::effect::Players;
 use crate::render::Ctx;
 use crate::render::words::number;
@@ -18,6 +18,10 @@ pub(in crate::render) enum Count {
 impl Count {
     /// The count `rewrite` makes: a `Plus` of 0 for a rewrite of no number, which no caller
     /// passes.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per rewrite"
+    )]
     pub(in crate::render) fn of(rewrite: Rewrite) -> Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
@@ -93,6 +97,7 @@ impl Count {
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventAllBut(_)
@@ -106,6 +111,7 @@ impl Count {
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
+            | Rewrite::EntersUnder(_)
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::PutCounterOnControlled { .. }
             | Rewrite::LookAtHand(_)
@@ -122,6 +128,64 @@ impl Count {
 }
 
 impl Ctx {
+    /// A replacement of how many tokens are created or counters are put.
+    pub(in crate::render) fn replaced_number(
+        &mut self,
+        replaces: Replaced,
+        count: Count,
+    ) -> String {
+        match replaces {
+            Replaced::Tokens { players, .. } => self.replaced_tokens(players, count),
+            Replaced::Counters {
+                objects,
+                kind,
+                only_effects,
+                by,
+                players,
+            } => self.replaced_counters(objects, kind, only_effects, [by, players], count),
+            Replaced::None
+            | Replaced::TokensOfSubtype { .. }
+            | Replaced::TokensOfSubtypes(_)
+            | Replaced::ModularCounters(_)
+            | Replaced::ThisEnters
+            | Replaced::ThisTransforms
+            | Replaced::ThisTurnedFaceUp
+            | Replaced::Draw(..)
+            | Replaced::DrawOfAny(_)
+            | Replaced::PutInto(..)
+            | Replaced::PutIntoNotCycled(..)
+            | Replaced::Dies(_)
+            | Replaced::Enters { .. }
+            | Replaced::Discarded
+            | Replaced::DiscardedByOpponent
+            | Replaced::ControllerDiscardsByOpponent
+            | Replaced::ThisPutInto(_)
+            | Replaced::ThisDies
+            | Replaced::Learn
+            | Replaced::Destroyed(_)
+            | Replaced::NextEnter(_)
+            | Replaced::BeginTurn
+            | Replaced::BeginExtraTurn(_)
+            | Replaced::ThisUntapsInUntapStep
+            | Replaced::Damage(_)
+            | Replaced::DamageTo(_)
+            | Replaced::Mill(_)
+            | Replaced::GainLife(_)
+            | Replaced::LosingGame(_)
+            | Replaced::LifeReducedToZeroOrLess
+            | Replaced::LoseLife(_)
+            | Replaced::CoinFlips { .. }
+            | Replaced::Explore(_)
+            | Replaced::AllLoyaltyFromDamage(_)
+            | Replaced::Proliferate(_)
+            | Replaced::Surveil(_)
+            | Replaced::SearchLibrary(_)
+            | Replaced::RollDie(_)
+            | Replaced::DamageToThis
+            | Replaced::NoncombatDamageToThis => String::new(),
+        }
+    }
+
     /// "If an effect would create one or more tokens under [players'] control, it creates
     /// [count] instead."
     pub(super) fn replaced_tokens(&mut self, players: Players, count: Count) -> String {

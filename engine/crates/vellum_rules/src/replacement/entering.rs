@@ -23,7 +23,8 @@ mod named_copies;
 pub(super) mod others;
 pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
-pub(super) use copying::entering_copy;
+pub(super) use control::entering_as;
+pub(crate) use control::takers_may_ask;
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
@@ -366,7 +367,7 @@ pub(super) fn entering<L: Layout>(
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
             }
-            // `EntersUnderChosenOpponent` and `EntersAsForm` are applied before these ([`entering_copy`]), after `EnterAsCopy`.
+            // `EntersUnderChosenOpponent` and `EntersAsForm` are applied before these ([`copying::entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]), a copied one of another
             // ability among them (see CR 616.1f). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -379,6 +380,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
+            | Rewrite::EntersUnder(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
@@ -425,6 +427,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::PreventHalfRoundedUp
             | Rewrite::PreventAndExileTop
+            | Rewrite::PreventAndExileFromGraveyard
             | Rewrite::LeaveOneLoyalty
             | Rewrite::Prevent(_)
             | Rewrite::PreventCounted(_)

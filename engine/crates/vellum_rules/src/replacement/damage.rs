@@ -282,19 +282,29 @@ enum Change {
     PreventForTrigger { then: AbilityIx },
     /// Prevents or replaces all of it, and these players each mill that many cards
     /// ([`prevented`]). With `prevents` unset the damage can't be prevented, and the cards are
-    /// milled all the same (see CR 615.12). With `exiles` set the cards are exiled from the top of
-    /// the library instead.
+    /// milled all the same (see CR 615.12). `cards` says whether they exile the cards instead.
     PreventForMill {
         /// Who mills, and how many cards for each damage.
         mills: (crate::PlayerSet, u8),
         prevents: bool,
-        exiles: bool,
+        cards: Taken,
     },
     /// Prevents all of it, and the controller of the permanent with the ability and the player it
     /// would be dealt to each draw half that many cards, rounded down ([`prevented`]). With
     /// `prevents` unset the damage can't be prevented, and the cards are drawn all the same (see
     /// CR 615.12).
     PreventForDraw { prevents: bool },
+}
+
+/// What becomes of the cards that players take for damage prevented.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Taken {
+    /// Milled.
+    Mill,
+    /// Exiled from the top of the library.
+    ExileTop,
+    /// Exiled from the graveyard, of the player's choice.
+    ExileFromGraveyard,
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -437,12 +447,12 @@ fn rewritten<L: Layout>(
             Change::PreventForMill {
                 mills,
                 prevents,
-                exiles,
+                cards,
             } => {
                 if let Key::Ability(by, ability) = c.key {
                     let s = game.state();
                     let by = (s.object_ref(by), s.controller(by));
-                    counters.mill(by, ability, (mills, exiles), p.amount)?;
+                    counters.mill(by, ability, (mills, cards), p.amount)?;
                 }
                 left(prevents)
             }

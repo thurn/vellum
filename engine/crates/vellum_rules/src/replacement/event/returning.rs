@@ -83,6 +83,7 @@ fn any_asks<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>) ->
     !onto_battlefield.is_empty()
         && (t.can(Capability::GrantsEntryChoice)
             || replacement::enters_as_named_copy(s, t)
+            || crate::replacement::entering::takers_may_ask(s, t)
             || !onto_battlefield.filter(asks).is_empty())
 }
 

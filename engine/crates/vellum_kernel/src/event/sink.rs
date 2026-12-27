@@ -228,6 +228,10 @@ pub struct Sink<L: Layout = Small> {
     /// attacking or with counters, but have none of what is each other token's own. Empty but
     /// while they enter.
     pub added: Bitboard<L::Slot>,
+    /// The objects that the instructions being carried out instead of a player losing the game leave
+    /// where they are: those that died in the same event, which so are not shuffled away with the
+    /// rest (`vellum_card`'s `Replacement::IF_YOU_WOULD_LOSE`). Empty but while they are carried out.
+    pub left_behind: Bitboard<L::Slot>,
     /// What is each object's own of the batch under way, where tokens of several kinds enter
     /// together, as copies of several permanents do, or cards each attached to its own host. Empty but while they enter, and without
     /// allocating, as `linked` is: tokens of one kind say it in how they enter.
@@ -348,6 +352,7 @@ impl<L: Layout> Sink<L> {
             looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,
+            left_behind: Bitboard::EMPTY,
             kinds: Vec::new(),
             counters_put: None,
             counters_of_damage: None,
