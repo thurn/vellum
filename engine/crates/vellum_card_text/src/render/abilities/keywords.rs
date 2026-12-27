@@ -324,11 +324,8 @@ pub fn outlast_label(ability: &Ability) -> Option<String> {
 /// "“Outlast [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a
 /// sorcery.”"
 fn outlast(ability: &Ability, reminder: bool) -> Option<String> {
-    let cost = ability.cost();
-    let whole =
-        ability.is_outlast() && ability.condition().is_none() && ability.cost_reduction().is_none();
-    whole.then(|| {
-        let mana = mana_text(cost.mana);
+    ability.is_outlast().then(|| {
+        let mana = mana_text(ability.cost().mana);
         if reminder {
             format!(
                 "Outlast {mana} ({mana}, {{T}}: Put a +1/+1 counter on this creature. Outlast \

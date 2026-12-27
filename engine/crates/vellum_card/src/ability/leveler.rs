@@ -44,7 +44,8 @@ impl Ability {
     /// Whether this is an outlast ability
     /// ([CR 702.107a](https://yawgatog.com/resources/magic-rules/#R702107a)): "“Outlast
     /// [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a
-    /// sorcery.”"
+    /// sorcery.”" One with a condition or a cost reduction of its own says more than the
+    /// keyword does, and is none.
     pub fn is_outlast(&self) -> bool {
         matches!(
             self.body(),
@@ -56,6 +57,8 @@ impl Ability {
         ) && self.timing() == super::Timing::Sorcery
             && self.kind() == super::AbilityKind::Activated
             && self.limit() == super::Limit::None
+            && self.condition().is_none()
+            && self.cost_reduction().is_none()
             && matches!(
                 self.cost().parts(),
                 [crate::CostPart::This(crate::CostAction::Tap)]

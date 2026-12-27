@@ -9812,5 +9812,17 @@
     "card": "Hooded Hydra",
     "scenario": "Two Hooded Hydras that die together each count their own counters",
     "gap": "The script finds which of two same-named triggers to order by looking up the permanent the game started with on the battlefield (setupPermanent in VellumScenarioTest.java). Both permanents have died by the time their triggers are ordered, so the lookup finds none and the script fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Herald of Anafenza",
+    "scenario": "Herald of Anafenza triggers on an outlast ability it was given",
+    "gap": "The harness finds an activated ability by its keyword alone, and the Herald has two that Forge calls Outlast, its own and the one Arcus Acolyte gives it, so the script cannot name the second."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Herald of Anafenza",
+    "scenario": "Herald of Anafenza ignores a copy of its outlast ability",
+    "gap": "The script queues the card's name as the target of Lithoform Engine's ability, and XMage's test player finds an ability on the stack only by its own name, \"stack ability (\" and its rules text, so it reports the target as not used. Forge plays the scenario."
   }
 ]

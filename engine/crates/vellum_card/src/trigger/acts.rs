@@ -187,9 +187,10 @@ crate::bit_kinds! {
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
         /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
         /// ninjutsu ability as [`Act::ActivatesNinjutsu`], a boast ability as
-        /// [`Act::ActivatesBoast`], a loyalty ability as [`Act::ActivatesLoyalty`], and embalm and
-        /// eternalize as [`Act::ActivatesEmbalm`] and [`Act::ActivatesEternalize`], which a trigger
-        /// on this act hears too. Ertha Jo, Frontier Mentor's.
+        /// [`Act::ActivatesBoast`], a loyalty ability as [`Act::ActivatesLoyalty`], an outlast
+        /// ability as [`Act::ActivatesOutlast`], and embalm and eternalize as
+        /// [`Act::ActivatesEmbalm`] and [`Act::ActivatesEternalize`], which a trigger on this act
+        /// hears too. Ertha Jo, Frontier Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
@@ -331,6 +332,15 @@ crate::bit_kinds! {
         ///
         /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
         CountersSpell,
+        /// A player activates an outlast ability ([CR 702.107a]): "“Outlast [cost]” means “[Cost],
+        /// {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery.”" Any ability
+        /// with those words is one ([`crate::Ability::is_outlast`]), whether the permanent prints
+        /// it or an effect gives it. It happens once the costs are paid, as
+        /// [`Act::ActivatesAbility`] says, and is raised alone: a trigger on that act hears it
+        /// too. The permanent with the ability is the subject. Herald of Anafenza's.
+        ///
+        /// [CR 702.107a]: https://yawgatog.com/resources/magic-rules/#R702107a
+        ActivatesOutlast,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -381,7 +391,8 @@ impl Act {
             | Act::ActivatesEternalize
             | Act::Exerts
             | Act::ActivatesMana
-            | Act::CountersSpell => None,
+            | Act::CountersSpell
+            | Act::ActivatesOutlast => None,
         }
     }
 
@@ -415,6 +426,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::of(Act::ActivatesOutlast))
         .or(Acts::GRAVEYARD_COPIES)
         .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::of(Act::PaysLife))
@@ -452,6 +464,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::of(Act::ActivatesOutlast))
         .or(Acts::GRAVEYARD_COPIES);
     /// Activating an eternalize or embalm ability.
     pub const GRAVEYARD_COPIES: Acts =
@@ -493,12 +506,13 @@ impl Acts {
     }
 
     /// Whether the trigger has no object for its subject to name: every act of the set is a
-    /// player's, and none is the activation of an ability, whose permanent a filter may name
-    /// ([`Trigger::activates_ability_of`]).
+    /// player's, and none is the activation of an ability whose permanent the trigger may name
+    /// ([`Trigger::activates_ability_of`], [`Trigger::ACTIVATES_OWN_OUTLAST`]).
     pub const fn of_players(self) -> bool {
         self.within(Acts::PLAYERS)
             && !self.has(Act::ActivatesAbility)
             && !self.has(Act::ActivatesMana)
+            && !self.has(Act::ActivatesOutlast)
     }
 }
 
@@ -654,6 +668,14 @@ impl Trigger {
     pub const fn activates_boast(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesBoast))
     }
+
+    /// "Whenever you activate this creature's outlast ability" ([`Act::ActivatesOutlast`]), one it
+    /// prints or one an effect gives it, and no other creature's: Herald of Anafenza's.
+    pub const ACTIVATES_OWN_OUTLAST: Trigger = Trigger::of(
+        TriggerEvent::Acts(Acts::of(Act::ActivatesOutlast)),
+        Subject::This,
+    )
+    .whose(Players::You);
 
     /// "Whenever [whose] activate an eternalize or embalm ability" ([`Acts::GRAVEYARD_COPIES`]):
     /// Vizier of the Anointed's.

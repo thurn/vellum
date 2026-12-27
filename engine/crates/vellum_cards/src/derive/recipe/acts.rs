@@ -4,7 +4,7 @@
 //! the ways a player bends without a spell: Giant Koi's waterbend and Fire Sages's firebending.
 //! A player solves a Case at the end of their turn.
 
-use vellum_card::{Act, Acts, CardDef, Seat, TimeOfDay};
+use vellum_card::{Act, Acts, CardDef, ManaCost, Seat, TimeOfDay};
 use vellum_engine::TurnStep;
 use vellum_scenario::{Action, P0, P1};
 
@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 29] = [
+pub(super) const ALL: [Act; 30] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -38,6 +38,7 @@ pub(super) const ALL: [Act; 29] = [
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
     Act::ActivatesBoast,
+    Act::ActivatesOutlast,
     Act::ActivatesEmbalm,
     Act::ActivatesEternalize,
     Act::PaysLife,
@@ -136,6 +137,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             "foretell a card",
         )),
         Act::ActivatesBoast => Some(boast(def, place, player, 1)),
+        Act::ActivatesOutlast => outlast(def, place, player),
         // Sacred Cat's first ability is embalm {W}, and Proven Combatant's eternalize {4}{U}{U}.
         Act::ActivatesEmbalm => Some(graveyard_copy(
             def,
@@ -319,6 +321,17 @@ fn activate_other(
     out.stimuli
         .push(Stimulus::Try(Action::activate(player, card, index)));
     out
+}
+
+/// `player` activates the card's own outlast ability, with the lands that pay its cost.
+fn outlast(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening> {
+    let is_outlast = vellum_card::Ability::is_outlast;
+    let price = (def.faces.first()?.abilities.iter()).find(|ability| is_outlast(ability))?;
+    let lands = super::opening::lands_for_mana_spent(price.cost().mana, ManaCost::NONE)?;
+    let mut out = activate_own(def, place, player, "activate outlast", is_outlast)?;
+    let setup = &mut out.start.setup.players[player.index()];
+    setup.permanents = Vec::leak([setup.permanents, &lands].concat());
+    Some(out)
 }
 
 /// `player` activates the card's own ability that `is` picks, a crew or saddle ability, with

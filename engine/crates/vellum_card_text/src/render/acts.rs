@@ -25,6 +25,11 @@ impl Ctx {
             let control = if third { "controls" } else { "control" };
             return format!("whenever a spell or ability {who} {control} counters a spell");
         }
+        if acts.is_only(Act::ActivatesOutlast) && matches!(trigger.subject, Subject::This) {
+            // "Whenever you activate this creature's outlast ability".
+            let activate = if third { "activates" } else { "activate" };
+            return format!("whenever {who} {activate} {}'s outlast ability", self.this);
+        }
         if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
@@ -44,7 +49,7 @@ impl Ctx {
                 } else {
                     format!("{of} that isn't a mana ability")
                 }
-            } else if acts.has(Act::ActivatesLoyalty)
+            } else if (acts.has(Act::ActivatesLoyalty) || acts.has(Act::ActivatesOutlast))
                 && let Subject::A(filter) = trigger.subject
                 && filter != Filter::Any
             {
@@ -236,7 +241,7 @@ fn player_acts(acts: Acts, third: bool) -> String {
     list(&verbs, "or")
 }
 
-/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu, boast,
+/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu, boast, outlast,
 /// eternalize, embalm or loyalty ability, or of any.
 fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
     if acts.has(Act::ActivatesExhaustMana) {
@@ -264,6 +269,13 @@ fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
             "activates a boast ability"
         } else {
             "activate a boast ability"
+        });
+    }
+    if acts.has(Act::ActivatesOutlast) {
+        verbs.push(if third {
+            "activates an outlast ability"
+        } else {
+            "activate an outlast ability"
         });
     }
     let graveyard_copy = match (

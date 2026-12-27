@@ -6,14 +6,17 @@ use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
-    BALDUVIAN_BEARS as BEARS, BITTER_WORK, BURRENTON_SHIELD_BEARERS as SHIELDS, CRAW_WURM,
-    DARK_RITUAL, DEATH_WARD, EPHEMERATE, FATAL_FISSURE, FIRE_LORD_AZULA as AZULA,
-    FIRE_LORD_ZUKO as ZUKO, FIRE_SAGES, FIREBENDER_ASCENSION as ASCENSION,
+    ARCUS_ACOLYTE, BALDUVIAN_BEARS as BEARS, BATTLEGROWTH, BITTER_WORK,
+    BURRENTON_SHIELD_BEARERS as SHIELDS, CRAW_WURM, DARK_RITUAL, DEATH_WARD,
+    ENVOY_OF_THE_ANCESTORS as ENVOY, EPHEMERATE, FATAL_FISSURE, FIRE_LORD_AZULA as AZULA,
+    FIRE_LORD_ZUKO as ZUKO, FIRE_SAGES, FIREBENDER_ASCENSION as ASCENSION, FOREST,
+    HERALD_OF_ANAFENZA as HERALD, HERMETIC_STUDY, ILLUSIONISTS_BRACERS as BRACERS,
     INKLING_SUMMONING as LESSON, ISLAND, JEONG_JEONG_THE_DESERTER as JEONG, LIGHTNING_BOLT as BOLT,
-    MOMENTARY_BLINK as BLINK, MOUNTAIN, PLAINS, SWAMP, SWORDS_TO_PLOWSHARES as SWORDS,
-    SYR_VONDAM_SUNSTAR_EXEMPLAR, UNSUMMON, WRATH_OF_GOD as WRATH,
+    LITHOFORM_ENGINE, MOMENTARY_BLINK as BLINK, MOUNTAIN, PLAINS, STIFLE, SWAMP,
+    SWORDS_TO_PLOWSHARES as SWORDS, SYR_VONDAM_SUNSTAR_EXEMPLAR, UNSUMMON, WRATH_OF_GOD as WRATH,
 };
 
+const WARRIOR: &str = "Warrior Token";
 const VONDAM: &str = SYR_VONDAM_SUNSTAR_EXEMPLAR;
 
 const DEATH: &[Scenario] =
@@ -374,6 +377,154 @@ const DIES_OR_EXILED: &[Scenario] = &[
         ]),
 ];
 
+/// "Whenever you activate this creature's outlast ability" (see CR 702.107a): the creature's own
+/// ability alone, once it is activated and whatever becomes of it, and no other way to tap the
+/// creature or to put a counter on it.
+const OUTLAST: &[Scenario] = &[
+    Scenario::new("Herald of Anafenza makes its Warrior before outlast puts the counter on it")
+        .battlefield(P0, &[HERALD, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(HERALD, 0),
+            stack(2),
+            Resolve,
+            ME.token_pt(WARRIOR, 1, 1),
+            ME.counters(HERALD, CounterKind::PlusOne, 0),
+            Resolve,
+            ME.counters(HERALD, CounterKind::PlusOne, 1),
+            ME.controls(WARRIOR, 1),
+        ]),
+    Scenario::new("Herald of Anafenza ignores a counter from another effect")
+        .interaction(&[BATTLEGROWTH])
+        .battlefield(P0, &[HERALD, FOREST])
+        .hand(P0, &[BATTLEGROWTH])
+        .actions(&[
+            ME.casts(BATTLEGROWTH),
+            Resolve,
+            stack(0),
+            ME.counters(HERALD, CounterKind::PlusOne, 1),
+            ME.controls(WARRIOR, 0),
+        ]),
+    Scenario::new("Herald of Anafenza ignores another ability that taps it")
+        .interaction(&[HERMETIC_STUDY])
+        .battlefield(P0, &[HERALD, ISLAND, ISLAND])
+        .hand(P0, &[HERMETIC_STUDY])
+        .actions(&[
+            ME.casts(HERMETIC_STUDY),
+            Resolve,
+            ME.activates_granted(HERALD, 0),
+            ME.targets_player(THEM),
+            stack(1),
+            Resolve,
+            THEM.life(19),
+            ME.tapped(HERALD, 1),
+            ME.controls(WARRIOR, 0),
+        ]),
+    Scenario::new("A second Herald of Anafenza ignores the first one's outlast ability")
+        .battlefield(P0, &[HERALD, HERALD, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(HERALD, 0),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.tapped(HERALD, 1),
+            ME.controls(WARRIOR, 1),
+        ]),
+    Scenario::new("Herald of Anafenza triggers on an outlast ability it was given")
+        .interaction(&[ARCUS_ACOLYTE])
+        .battlefield(P0, &[HERALD, ARCUS_ACOLYTE, PLAINS])
+        .actions(&[
+            ME.activates_granted(HERALD, 0),
+            stack(2),
+            Resolve,
+            ME.controls(WARRIOR, 1),
+            Resolve,
+            ME.counters(HERALD, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("Herald of Anafenza ignores another creature's outlast ability")
+        .interaction(&[ARCUS_ACOLYTE])
+        .battlefield(P0, &[HERALD, ARCUS_ACOLYTE, PLAINS])
+        .actions(&[
+            ME.activates(ARCUS_ACOLYTE, 0),
+            stack(1),
+            Resolve,
+            ME.counters(ARCUS_ACOLYTE, CounterKind::PlusOne, 1),
+            ME.controls(WARRIOR, 0),
+        ]),
+    Scenario::new(
+        "Herald of Anafenza destroyed with its trigger on the stack still makes a Warrior",
+    )
+    .interaction(&[BOLT])
+    .battlefield(P0, &[HERALD, PLAINS, PLAINS, PLAINS])
+    .battlefield(P1, &[MOUNTAIN])
+    .hand(P1, &[BOLT])
+    .actions(&[
+        ME.activates(HERALD, 0),
+        stack(2),
+        THEM.casts(BOLT),
+        THEM.targets(HERALD),
+        // Neither player has another play, so the whole stack resolves, the Bolt first.
+        stack(0),
+        ME.has(Zone::Graveyard, HERALD, 1),
+        ME.controls(WARRIOR, 1),
+    ]),
+    Scenario::new("Herald of Anafenza keeps its Warrior when its outlast ability is countered")
+        .interaction(&[STIFLE])
+        .battlefield(P0, &[HERALD, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[ISLAND])
+        .hand(P1, &[STIFLE])
+        .actions(&[
+            ME.activates(HERALD, 0),
+            Resolve,
+            ME.controls(WARRIOR, 1),
+            ME.passes(),
+            THEM.casts(STIFLE),
+            stack(0),
+            ME.tapped(HERALD, 1),
+            ME.counters(HERALD, CounterKind::PlusOne, 0),
+            ME.controls(WARRIOR, 1),
+        ]),
+    Scenario::new("Herald of Anafenza ignores a copy of its outlast ability")
+        .interaction(&[LITHOFORM_ENGINE])
+        .battlefield(
+            P0,
+            &[
+                HERALD,
+                LITHOFORM_ENGINE,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+            ],
+        )
+        .actions(&[
+            ME.activates(HERALD, 0),
+            Resolve,
+            ME.controls(WARRIOR, 1),
+            // The outlast ability is the only one to copy.
+            ME.activates(LITHOFORM_ENGINE, 0),
+            stack(0),
+            ME.counters(HERALD, CounterKind::PlusOne, 2),
+            ME.controls(WARRIOR, 1),
+        ]),
+];
+
+/// An outlast ability is still an ability that isn't a mana ability, for a trigger on any of
+/// those.
+const ANY_ABILITY: &[Scenario] =
+    &[
+        Scenario::new("Illusionist's Bracers copies an outlast ability")
+            .interaction(&[ENVOY])
+            .battlefield(P0, &[BRACERS, ENVOY, PLAINS, PLAINS, PLAINS, PLAINS])
+            .actions(&[
+                ME.activates(BRACERS, 1),
+                Resolve,
+                ME.activates(ENVOY, 0),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.counters(ENVOY, CounterKind::PlusOne, 2),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FATAL_FISSURE, DEATH),
     (JEONG, NEXT),
@@ -382,4 +533,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ASCENSION, CAUSE),
     (BITTER_WORK, PLAYER),
     (VONDAM, DIES_OR_EXILED),
+    (HERALD, OUTLAST),
+    (BRACERS, ANY_ABILITY),
 ];
