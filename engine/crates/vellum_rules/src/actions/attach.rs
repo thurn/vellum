@@ -168,6 +168,7 @@ fn enchantable<L: Layout>(
         TargetKind::Permanent
         | TargetKind::PermanentOrPlayer
         | TargetKind::PermanentOrOpponent
+        | TargetKind::DamagedPermanentOrPlayer
         | TargetKind::SpellOrPermanent => zone == crate::state::Zone::Battlefield,
         TargetKind::GraveyardCard => zone == crate::state::Zone::Graveyard,
         TargetKind::GraveyardOrExiledCard => {
@@ -481,6 +482,24 @@ fn several<L: Layout>(
     Ok(Outcome::acted_on(run.state(), moved))
 }
 
+fn is_aura<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    (t.subtypes().has(Subtype::Aura)).of(s.derived(slot).subtypes)
+}
+
+/// Whether the Aura or Equipment in `attachment` may be attached to the permanent in `host`.
+pub(crate) fn may_attach<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attachment: L::Slot,
+    host: L::Slot,
+) -> bool {
+    if is_aura(s, t, attachment) {
+        may_enchant(s, t, attachment, host)
+    } else {
+        may_equip_in(s, t, attachment, host)
+    }
+}
+
 /// Attaches the permanent in `attached` to the one in `host`, if it may be and isn't already. An
 /// Equipment goes only onto a permanent of one of `types`.
 fn attach_one<L: Layout>(
@@ -491,10 +510,7 @@ fn attach_one<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let game = run.game();
     let (s, t) = (&*game.state, game.table);
-    let aura = t
-        .subtypes()
-        .has(Subtype::Aura)
-        .of(s.derived(attached).subtypes);
+    let aura = is_aura(s, t, attached);
     let may = if aura {
         may_enchant(s, t, attached, host)
     } else {

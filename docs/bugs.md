@@ -101,6 +101,27 @@ was not found and fixed in the same session. Newest first.
   tries each such pair. Guard:
   `a_creature_taps_for_the_mana_or_as_one_of_the_pair` in `tap_sharing_type.rs`
   in `vellum_rules_tests`. The fault was found before it landed.
+- The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
+  won the clash. "Those creatures" names what the instruction before acted on,
+  and the clash, which acts on no object, replaced the two tokens with nothing.
+  A clash now leaves "those" as they were. Guard: the scenario "Gilt-Leaf
+  Ambush's Elves have deathtouch after a won clash". No type says which
+  instructions leave "those" alone.
+
+- The Elves of `Gilt-Leaf Ambush` did not gain deathtouch when its controller
+  won the clash. "Those creatures" names what the instruction before acted on,
+  and the clash, which acts on no object, replaced the two tokens with nothing.
+  A clash now leaves "those" as they were. Guard: the scenario "Gilt-Leaf
+  Ambush's Elves have deathtouch after a won clash". No type says which
+  instructions leave "those" alone.
+
+- A player attaching Equipment as an ability resolved, as Gilgamesh,
+  Master-at-Arms has them do, was offered creatures with protection from it.
+  Choosing one did nothing, though a player can't choose an impossible option
+  (CR 608.2d). `possible_hosts` in `vellum_rules/src/interpret/choose.rs` now
+  offers only what the attachment can go on. Guard: every `Purpose::AttachTo`
+  choice goes through it, and the scenario "Nettlevine Blight can't be put on a
+  creature with protection from black".
 
 - `Triton Tactics` did not tap a creature, or keep it from untapping, if the
   targeted creature that blocked it had died before the end of combat. The

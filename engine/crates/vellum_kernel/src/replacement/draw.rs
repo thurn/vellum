@@ -42,6 +42,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::MostLife
         | Players::Who(..)
         | Players::SubgameNonwinners
+        | Players::ClashOpponent
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

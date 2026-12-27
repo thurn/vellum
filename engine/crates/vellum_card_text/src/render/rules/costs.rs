@@ -47,6 +47,7 @@ impl Ctx {
             | Players::Who(..)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

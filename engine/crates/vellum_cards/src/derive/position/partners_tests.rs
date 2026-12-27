@@ -89,6 +89,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             Players::You | Players::EachOpponent => (true, true),
             Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

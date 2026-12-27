@@ -305,10 +305,11 @@ impl Ctx {
                 } else {
                     "controls"
                 };
-                let whose = if player == Players::You {
-                    "your"
-                } else {
-                    "that player's"
+                let whose = match player {
+                    Players::You => "your",
+                    // "Creatures that player controls don't untap during the player's next".
+                    Players::ClashOpponent => "the player's",
+                    _ => "that player's",
                 };
                 vec![format!(
                     "{} {who} {control} don't untap during {whose} next untap step",

@@ -46,6 +46,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::MostLife
         | Players::Who(..)
         | Players::SubgameNonwinners
+        | Players::ClashOpponent
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

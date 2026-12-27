@@ -68,6 +68,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
         Players::SubgameNonwinners
+        | Players::ClashOpponent
         | Players::Unable
         | Players::SacrificedThisWay
         | Players::LostLifeThisTurn
@@ -289,6 +290,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         Players::EachOpponent
         | Players::Target(_)
         | Players::SubgameNonwinners
+        | Players::ClashOpponent
         | Players::Unable
         | Players::OpponentsUnable
         | Players::SacrificedThisWay

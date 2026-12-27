@@ -334,6 +334,7 @@ impl Ctx {
                     .flatten()
             })
             .or_else(|| self.transform_and_attach(effects))
+            .or_else(|| self.sacrificed_and_attached(effects))
             .or_else(|| {
                 self.records_and_or_nothing(0)
                     .then(|| self.tap_and_freeze(effects))

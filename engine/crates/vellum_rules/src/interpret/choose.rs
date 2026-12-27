@@ -36,13 +36,40 @@ pub(super) fn instruction<L: Layout>(
     prompt: Prompt,
     how: (bool, bool),
 ) -> Result<Outcome<L>, Stop> {
-    // "Attach {name} to a Samurai." is about the Equipment the loop is on.
+    // "Attach {name} to a Samurai." is about the Equipment the loop is on, or outside a loop about
+    // the Aura that granted the ability.
     let about = if prompt.purpose == Purpose::AttachTo {
-        run.scene().objects(Objects::Each)
+        let scene = run.scene();
+        let mut about = scene.objects(Objects::Each);
+        if about.is_empty() {
+            about = scene.objects(Objects::Granter);
+        }
+        // One that has left has nothing to be attached to, so nobody is asked.
+        if about.is_empty() {
+            return Ok(Outcome::NOTHING);
+        }
+        about
     } else {
         Bitboard::EMPTY
     };
     about_instruction(run, player, among, prompt, how, about)
+}
+
+/// Those of `hosts` that the Aura or Equipment in `attachment` can be attached to, for a player to
+/// choose from (see CR 608.2d): "The player can't choose an option that's illegal or impossible".
+/// A creature with shroud is one of them, since no target is chosen, and one with protection from
+/// the attachment is not.
+#[cold]
+#[inline(never)]
+fn possible_hosts<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    attachment: L::Slot,
+    hosts: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let (s, t) = (&*game.state, game.table);
+    Ok(hosts.filter(|host| crate::actions::attach::may_attach(s, t, attachment, host)))
 }
 
 /// [`instruction`], whose prompt is about `about`, if it is about anything.
@@ -54,7 +81,12 @@ pub(super) fn about_instruction<L: Layout>(
     (optional, hidden): (bool, bool),
     about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
-    let candidates = run.scene().objects(among);
+    let mut candidates = run.scene().objects(among);
+    if prompt.purpose == Purpose::AttachTo
+        && let Some(attachment) = about.sole()
+    {
+        candidates = possible_hosts(run, attachment, candidates)?;
+    }
     // With nothing to choose, no one is asked who chooses, except for an optional hidden pick
     // whose candidates are filtered in a hidden zone (other players do not know whether any card
     // passes). A mandatory unfiltered hand pick has public hand size, so an empty hand does

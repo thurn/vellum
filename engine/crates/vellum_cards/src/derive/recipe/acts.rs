@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 31] = [
+pub(super) const ALL: [Act; 33] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -46,6 +46,8 @@ pub(super) const ALL: [Act; 31] = [
     Act::Investigate,
     Act::CountersSpell,
     Act::Champions,
+    Act::Clashes,
+    Act::WinsClash,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -209,7 +211,9 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Investigate
         | Act::Enlists
         | Act::Exerts
-        | Act::ActivatesMana => None,
+        | Act::ActivatesMana
+        | Act::Clashes
+        | Act::WinsClash => None,
     }
 }
 

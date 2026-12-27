@@ -57,6 +57,7 @@ mod chosen_blocks;
 mod chosen_counters_and_x_sacrifices;
 pub mod chosen_on_return;
 mod cipher;
+mod clashes_and_granters;
 pub mod cloaks_and_exiles;
 mod clues_and_found;
 pub mod coins;
@@ -460,6 +461,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     clues_and_found::BY_CARD,
     investigations::BY_CARD,
     kept_creatures::BY_CARD,
+    clashes_and_granters::BY_CARD,
     countered_and_activated::BY_CARD,
     choices::BY_CARD,
     chosen_blocks::BY_CARD,

@@ -18,6 +18,32 @@ impl Ctx {
         )
     }
 
+    /// "Sacrifice this permanent and attach Nettlevine Blight to a creature or land you control":
+    /// of an ability an Aura grants, whose next host is chosen as the ability resolves.
+    pub(super) fn sacrificed_and_attached(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            sacrifice @ Effect::Sacrifice(Objects::This),
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::All { filter, .. },
+                optional: false,
+                ..
+            },
+            Effect::Attach {
+                objects: aura @ Objects::Granter,
+                to: Objects::Those,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let sacrifice = self.effect(sacrifice).join(" ");
+        let aura = self.objects(*aura);
+        let kind = Kind::Permanent;
+        let host = self.noun(*filter, kind).indefinite(kind);
+        Some(format!("{sacrifice} and attach {aura} to {host}"))
+    }
+
     /// "Attach an Equipment that was attached to Zack Fair to that creature", a pick and the
     /// attach of what it took; and "you may attach one of them to a Samurai you control", an
     /// optional pick of what was carried, then a pick of its host for each one taken. `None`

@@ -131,7 +131,8 @@ const EXPLORER: &str = names::MERFOLK_BRANCHWALKER;
 /// scries 2 as it enters, Consider surveils 1, Demonic Tutor searches their library, Airbending
 /// Lesson airbends a vanilla creature of theirs and Earthbending Lesson earthbends 4. Merfolk
 /// Branchwalker explores as it enters, Hit the Mother Lode discovers 10, Steady Progress
-/// proliferates and Thraben Inspector investigates as it enters. `None` for an act no spell performs.
+/// proliferates, Thraben Inspector investigates as it enters and Gilt-Leaf Ambush clashes, which
+/// the player wins. `None` for an act no spell performs.
 pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -> Option<Opening> {
     let (label, land, lands, spell) = match act {
         Act::Scry => ("scry", names::PLAINS, 2, names::ERA_OF_ENLIGHTENMENT),
@@ -156,6 +157,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::Discovers => ("discover", names::MOUNTAIN, 7, names::HIT_THE_MOTHER_LODE),
         Act::Proliferates => ("proliferate", names::ISLAND, 3, names::STEADY_PROGRESS),
         Act::Investigate => ("investigate", names::PLAINS, 1, names::THRABEN_INSPECTOR),
+        Act::Clashes | Act::WinsClash => ("win a clash", names::FOREST, 3, names::GILT_LEAF_AMBUSH),
         Act::Crews
         | Act::Saddles
         | Act::Enlists
@@ -200,6 +202,10 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
     match act {
         Act::ExploresLand => out.start = out.start.library(player, &[names::ISLAND; 4]),
         Act::ExploresNonland => out.start = out.start.library(player, &[props::VANILLA.card; 4]),
+        // Their creature card has a higher mana value than the other player's land.
+        Act::Clashes | Act::WinsClash => {
+            out.start = out.start.library(player, &[props::VANILLA.card; 4]);
+        }
         _ => {}
     }
     out.cast(def, player, spell);

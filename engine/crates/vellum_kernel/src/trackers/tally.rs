@@ -250,6 +250,7 @@ impl<L: Layout> State<L> {
             | Players::MostLife
             | Players::Who(..)
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay

@@ -77,6 +77,21 @@ impl Ctx {
         self.object_trigger_text(trigger)
     }
 
+    /// "You win" after "clash with an opponent", or "you won" of the clash the ability triggered
+    /// on, and with `won` false "you lose" and "you didn't win".
+    pub(super) fn won_clash(&self, won: bool) -> String {
+        let earlier = self.trigger.is_some_and(
+            |trigger| matches!(trigger.event, TriggerEvent::Acts(acts) if acts.has(Act::Clashes)),
+        );
+        match (earlier, won) {
+            (false, true) => "you win",
+            (false, false) => "you lose",
+            (true, true) => "you won",
+            (true, false) => "you didn't win",
+        }
+        .to_owned()
+    }
+
     /// The costs an ability asks for {X} in: "that spell's mana cost", "that ability's activation
     /// cost", or both for one that triggers on either.
     pub(super) fn triggering_costs(&self) -> &'static str {
@@ -232,6 +247,8 @@ fn player_acts(acts: Acts, third: bool) -> String {
         (Act::Foretells, "foretell a card", "foretells a card"),
         (Act::Investigate, "investigate", "investigates"),
         (Act::Exerts, "exert a creature", "exerts a creature"),
+        (Act::Clashes, "clash", "clashes"),
+        (Act::WinsClash, "clash and win", "clashes and wins"),
         (
             Act::CompletesDungeon,
             "complete a dungeon",

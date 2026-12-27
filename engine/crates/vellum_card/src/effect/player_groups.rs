@@ -20,4 +20,39 @@ impl Players {
             Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
         )
     }
+
+    /// Whether it reads what a cost took ([`crate::Objects::Paid`]).
+    pub const fn names_paid(&self) -> bool {
+        match self {
+            Players::ControllerOf(objects)
+            | Players::OwnerOf(objects)
+            | Players::AttackedByThisTurn(objects) => objects.names_paid(),
+            Players::EachOther(players) => players.names_paid(),
+            Players::Who(players, condition) => players.names_paid() || condition.names_paid(),
+            Players::You
+            | Players::EachOpponent
+            | Players::EachPlayer
+            | Players::Target(_)
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::ClashOpponent
+            | Players::Unable
+            | Players::OpponentsUnable
+            | Players::SacrificedThisWay
+            | Players::LostLifeThisTurn
+            | Players::TargetOrController(_)
+            | Players::DamagedThisWay
+            | Players::Unpaid
+            | Players::DidntDiscard(_)
+            | Players::DealtCombatDamageByThisThisTurn
+            | Players::OpponentsWhoAttackedYou
+            | Players::OpponentsWho(_)
+            | Players::OpponentsControllingMore(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife => false,
+        }
+    }
 }

@@ -265,3 +265,70 @@ fn a_rollout_leaves_an_opponent_their_least_creature() {
     };
     assert_eq!((picks, left("Test Bear"), left("Test Giant")), (1, 1, 0));
 }
+
+/// Nettlevine Blight's next host is sacrificed in its turn, so a rollout seat moves it onto a land
+/// and not onto its greatest creature.
+#[test]
+fn a_rollout_moves_nettlevine_blight_onto_its_least_permanent() {
+    use vellum_cards::names::{COLOSSAL_DREADMAW, GRIZZLY_BEARS, NETTLEVINE_BLIGHT, SWAMP};
+    const SCENARIO: Scenario = Scenario::new("choosing what Nettlevine Blight enchants next")
+        .battlefield(
+            P0,
+            &[
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                GRIZZLY_BEARS,
+                COLOSSAL_DREADMAW,
+            ],
+        )
+        .hand(P0, &[NETTLEVINE_BLIGHT])
+        .library(P0, &[SWAMP; 8])
+        .library(P1, &[SWAMP; 8]);
+    let mut live = Live::new(&vellum_cards::CARDS, &SCENARIO).unwrap();
+    live.position(Action::pass(P0)).unwrap();
+    let t = live.table();
+    let policy = RolloutPolicy::new(t);
+    let mut s = *live.state();
+    let mut x = Scratch::new();
+    for _ in 0..200 {
+        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let choices = || (0..d.len()).map(Choice::at);
+        let option = |wanted: &dyn Fn(Opt) -> bool| {
+            choices().find(|&c| d.candidates.option(c).is_some_and(wanted))
+        };
+        let moves = d.prompt.purpose == Purpose::AttachTo;
+        let choice = if moves {
+            assert_eq!(d.player, P0);
+            policy.choose(t, observe(&s, t, &mut x, d.decider), &d)
+        } else {
+            option(&|o| matches!(o, Opt::Cast { .. }))
+                .or_else(|| option(&|o| o == Opt::Pass))
+                .or_else(|| {
+                    let bear = |&slot: &Slot| s.definition_name(t, slot) == GRIZZLY_BEARS;
+                    let place = d.object_candidates().position(|slot| bear(&slot));
+                    place.map(Choice::at)
+                })
+                .unwrap_or(Choice(0))
+        };
+        apply(&mut s, t, &mut x, &mut Replay, choice);
+        if moves {
+            next(&mut s, t, &mut x, &mut Replay);
+            let blight = Slot::all()
+                .find(|&slot| {
+                    s.battlefield().contains(&slot)
+                        && s.definition_name(t, slot) == NETTLEVINE_BLIGHT
+                })
+                .expect("the Aura moved");
+            let host = s.object(blight).attached_to().unwrap();
+            assert_eq!(s.definition_name(t, host), SWAMP);
+            return;
+        }
+    }
+    panic!("nobody was asked what the Aura enchants next");
+}

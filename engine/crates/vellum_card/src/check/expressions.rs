@@ -47,6 +47,7 @@ impl Scope<'_> {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::SubgameNonwinners
+            | Players::ClashOpponent
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
@@ -58,7 +59,7 @@ impl Scope<'_> {
             | Players::MostLife
             | Players::LostLifeThisTurn => Ok(()),
             Players::TargetOrController(target) => match self.target(*target) {
-                Some(TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent) => Ok(()),
+                Some(kind) if kind.permanent_or_player() => Ok(()),
                 _ => Err(Malformed::Target),
             },
             Players::Who(of, c) => both(self.players(of), self.condition(c)),
@@ -85,7 +86,8 @@ impl Scope<'_> {
                 Some(
                     TargetKind::Player
                     | TargetKind::PermanentOrPlayer
-                    | TargetKind::PermanentOrOpponent,
+                    | TargetKind::PermanentOrOpponent
+                    | TargetKind::DamagedPermanentOrPlayer,
                 ) => Ok(()),
                 Some(
                     TargetKind::Permanent

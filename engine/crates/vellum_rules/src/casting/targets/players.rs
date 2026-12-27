@@ -162,6 +162,10 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
         TargetKind::PermanentOrPlayer => true,
         // "Permanent or opponent": the filter is for the permanents here too.
         TargetKind::PermanentOrOpponent => filter::is_for(&Players::EachOpponent, player, you),
+        // See CR 608.2b: asked again as the spell resolves.
+        TargetKind::DamagedPermanentOrPlayer => {
+            s.turn_flagged(crate::state::TurnFlag::DealtDamage, player)
+        }
         TargetKind::Permanent
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent
