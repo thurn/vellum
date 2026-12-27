@@ -17,7 +17,7 @@ use kit_base::atlas::shadows::{self, ShadowChain};
 use kit_base::atlas::{AssetReady, GlyphCell, GlyphKey, IconCell};
 use kit_base::paint::MOST_DROP_SHADOWS;
 use kit_base::tokens::type_style;
-use kit_text::text::fonts::ALL;
+use kit_text::text::fonts::{ALL, Font};
 use kit_text::text::glyph_key;
 use swash::FontRef;
 use swash::scale::{Render, ScaleContext, Source};
@@ -39,13 +39,17 @@ const LAST_PAGE: u16 = ATLAS_PAGES - 1;
 /// glyphs requested by laid-out text, including the extra cells for text shadows.
 const PREWARM_LAST_PAGE: u16 = 4;
 
-/// The keys of the printable ASCII characters, space to tilde, of every type style in
+/// The keys of the printable ASCII characters, space to tilde, of every text-font type style in
 /// `kit_base::tokens` at `scale` physical pixels per point, for a host to hand to
-/// [`GlyphWorker::prepare`] before its first frame. A character a font lacks is left out.
+/// [`GlyphWorker::prepare`] before its first frame. Non-text fonts (`Font::Symbols` and
+/// `Font::LocaleNames`) are skipped, and any character a font lacks is left out.
 #[must_use]
 pub fn prepare_latin(scale: f32) -> Vec<GlyphKey> {
     let mut keys = Vec::new();
     for style in type_style::ALL {
+        if matches!(style.font, Font::Symbols | Font::LocaleNames) {
+            continue;
+        }
         let face = style.font.face(style.weight, style.italic);
         let file = &ALL[usize::from(face)];
         let Some(font) = FontRef::from_index(file.data, 0) else {

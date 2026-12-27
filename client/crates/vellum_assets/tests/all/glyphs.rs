@@ -189,10 +189,19 @@ fn familiar_text_still_gets_ink_after_eight_atlas_pages() {
 fn latin_glyphs_cover_every_type_style() {
     let keys = prepare_latin(2.0);
     let printable = usize::from(b'~' - b' ') + 1;
+    let text_styles = kit_base::tokens::type_style::ALL
+        .iter()
+        .filter(|style| !matches!(style.font, Font::Symbols | Font::LocaleNames))
+        .count();
     assert_eq!(
         keys.len(),
-        kit_base::tokens::type_style::ALL.len() * printable,
-        "each bundled text font has all of ASCII, at every type style's size"
+        text_styles * printable,
+        "each bundled text font has all of ASCII, at every text type style's size"
+    );
+    assert!(
+        keys.iter()
+            .all(|key| key.font != Font::Symbols as u8 && key.font != Font::LocaleNames as u8),
+        "non-text fonts are not prewarmed with printable ASCII"
     );
     let title = kit_base::tokens::type_style::TITLE;
     assert!(keys.iter().any(
