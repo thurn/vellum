@@ -11602,5 +11602,69 @@
     "extra": [
       "graveyard"
     ]
+  },
+  "Polymorph": {
+    "reason": "wording",
+    "note": "The player who puts the card and shuffles the rest is the destroyed creature's controller; the renderer names them that way and says the other revealed cards go back into the library.",
+    "missing": [
+      "other",
+      "player",
+      "revealed",
+      "shuffle"
+    ],
+    "extra": [
+      "back",
+      "rest"
+    ],
+    "order": "destroy, reveal, reveal, shuffle -> destroy, reveal, reveal"
+  },
+  "Coat of Arms": {
+    "reason": "wording",
+    "note": "\"All creatures get\" and \"each creature gets\" give every creature the same bonus, counted for that creature, and \"a creature type\" means at least one.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Capricious Efreet": {
+    "reason": "wording",
+    "note": "\"Choose targets at random, destroy it\" destroys one of the chosen targets picked at random, which is what \"destroy one of them at random\" says.",
+    "diff": [
+      "Capricious Efreet: at the beginning of your upkeep , choose target nonland permanent you control and up to two target nonland permanents you don't control [-. destroy one of them-] at random . {+destroy it .+}"
+    ]
+  },
+  "Hive Mind": {
+    "reason": "wording",
+    "note": "\"Each other player than that spell's controller\" is what \"each other player\" means here.",
+    "missing": [],
+    "extra": [
+      "controller"
+    ]
+  },
+  "Lurking Predators": {
+    "reason": "wording",
+    "note": "The revealed card is in your library, so returning it under your control is putting it onto the battlefield, and \"its owner's library\" is your library.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Xathrid Demon": {
+    "reason": "wording",
+    "note": "Sacrificing another creature, then \"if you do\" drain and \"otherwise\" tap and lose 7, is the printed sacrifice and its \"if you can't\" branch.",
+    "missing": [
+      "can't",
+      "other"
+    ],
+    "extra": [
+      "another",
+      "if-done",
+      "otherwise"
+    ],
+    "order": "sacrifice, lose, sacrifice, tap, lose 7 -> sacrifice, lose, tap, lose 7"
   }
 }
