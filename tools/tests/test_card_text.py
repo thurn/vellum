@@ -1020,3 +1020,25 @@ def test_a_casting_restriction_and_a_cost_per_life_lost_said_two_ways() -> None:
         "less to cast, where X is the amount of life each opponent lost this turn."
     )
     assert card_words.difference(compared(oracle, rendered)).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "return any number of permanents you own to your hand .",
+            "return any number of permanents you own to their owners' hands .",
+        ),
+        (
+            "create two 3/3 green Beast creature tokens . if ~ was kicked , create four of"
+            " those tokens instead .",
+            "create two 3/3 green Beast creature tokens . if ~ was kicked , create four 3/3"
+            " green Beast creature tokens instead .",
+        ),
+    ],
+)
+def test_your_own_hand_and_tokens_said_again_are_phrasing(oracle: str, rendered: str) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
+    # A different token the second time is a different instruction.
+    other = rendered.replace("four 3/3 green", "four 1/1 green").replace("you own", "you control")
+    assert not card_words.difference(compared(oracle, other)).same

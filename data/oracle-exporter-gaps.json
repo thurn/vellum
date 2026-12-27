@@ -10485,5 +10485,23 @@
     "card": "Phytotitan",
     "scenario": "Phytotitan waits past a skipped turn for its owner's next upkeep",
     "gap": "the script does not pass XMage the choice to skip a turn with Time Vault, so XMage takes the turn"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sudden Disappearance",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage asks PlayerB to choose a target during the end step in which the exiled permanents return, and our script gives no answer for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wolfhunter's Quiver",
+    "scenario": "generated 15: equip creature and activate granted ability on the battlefield",
+    "gap": "Both granted abilities start with {T}:, and our script cannot tell Forge which of the two to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wolfhunter's Quiver",
+    "scenario": "generated 17: equip creature and activate granted ability on the battlefield",
+    "gap": "Both granted abilities start with {T}:, and our script cannot tell Forge which of the two to activate."
   }
 ]

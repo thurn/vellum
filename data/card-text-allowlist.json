@@ -110,16 +110,6 @@
     ],
     "extra": []
   },
-  "Get Out": {
-    "reason": "wording",
-    "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
-    "missing": [
-      "your"
-    ],
-    "extra": [
-      "owner"
-    ]
-  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
@@ -6526,14 +6516,6 @@
       "many"
     ]
   },
-  "Starnheim Unleashed": {
-    "reason": "wording",
-    "note": "The renderer repeats the token's description where the card says \"of those tokens\".",
-    "missing": [],
-    "extra": [
-      "4/4"
-    ]
-  },
   "Crush the Weak": {
     "reason": "wording",
     "note": "The renderer says \"it\" for each permanent the damage was dealt to, which is the creature dealt damage this way.",
@@ -8826,16 +8808,6 @@
       "zone"
     ]
   },
-  "Leave // Chance": {
-    "reason": "wording",
-    "note": "Every target is a permanent you own, so its owner's hand is your hand.",
-    "missing": [
-      "your"
-    ],
-    "extra": [
-      "owner"
-    ]
-  },
   "Lethal Sting": {
     "reason": "wording",
     "note": "Blight 1 is putting a -1/-1 counter on a creature you control (CR 701.68a).",
@@ -11098,5 +11070,15 @@
     "extra": [
       "player"
     ]
+  },
+  "Sudden Disappearance": {
+    "reason": "wording",
+    "note": "\"That card\" in the delayed return stands for every card the spell exiled, which Oracle calls the exiled cards, and each returns under its own owner's control.",
+    "missing": [
+      "battlefield",
+      "card",
+      "exiled"
+    ],
+    "extra": []
   }
 }
