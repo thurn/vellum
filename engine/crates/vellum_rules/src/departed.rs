@@ -3,7 +3,8 @@
 //!
 //! Implements: none. Reads a filter under its callers' rules.
 
-use vellum_card::{Filter, Subtype, Types, Words};
+use vellum_card::{ChosenKind, Filter, Players, Subtype, Types, Words};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::ids::Seat;
@@ -62,6 +63,16 @@ pub(crate) fn departed_matches_x<L: Layout>(
         }
         // Kept only of what a cost sacrificed (`casting::parts::record_paid`).
         Filter::Modified => row.was_modified(),
+        // The caller passes the value that the ability's source chose as X. A mana value is no
+        // characteristic a row keeps, so a parity or a number is read of the card.
+        Filter::Chosen(kind) if kind != ChosenKind::Parity => ChosenValue::<L>::of_x(kind, x)
+            .is_some_and(|value| value.is_of(t, known.types, known.colors, known.subtypes)),
+        Filter::Chosen(_) | Filter::ChosenNumberIs(_) => {
+            filter.matches_x(s, t, slot, you, words, x)
+        }
+        Filter::Whose(Players::Chosen) => {
+            x.checked_sub(1) == Some(u32::from(known.controller.get()))
+        }
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
         Filter::OwnedByController => {
             (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)
@@ -146,8 +157,6 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DiscardedByYouThisTurn
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::Chosen(_)
-        | Filter::ChosenNumberIs(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasFreerunning

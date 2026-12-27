@@ -367,3 +367,29 @@ fn tokens_created_together_are_listed_in_one_sentence() {
         format!("Create {one}, {one}, and {one}.")
     );
 }
+
+/// Circle of Affliction: a spell of the chosen color deals damage too, so the text says "a source"
+/// where a filter names only a color, and "a creature" where it names one.
+#[test]
+fn what_deals_you_damage_is_a_source_when_only_its_color_is_named() {
+    static CHOSEN: Trigger = Trigger::deals_damage_to(
+        Subject::A(Filter::Chosen(ChosenKind::Color)),
+        Players::You,
+        false,
+    );
+    static RED: Trigger =
+        Trigger::deals_damage_to(Subject::A(Filter::Colors(Colors::RED)), Players::You, false);
+    static CREATURE: Trigger =
+        Trigger::deals_damage_to(Subject::A(creature()), Players::You, false);
+    static DRAWS: Effect = draw(you(), 1);
+    for (trigger, source) in [
+        (&CHOSEN, "a source of the chosen color"),
+        (&RED, "a red source"),
+        (&CREATURE, "a creature"),
+    ] {
+        assert_eq!(
+            render_ability(&Ability::triggered(trigger).effect(&DRAWS)),
+            format!("Whenever {source} deals damage to you, draw a card.")
+        );
+    }
+}

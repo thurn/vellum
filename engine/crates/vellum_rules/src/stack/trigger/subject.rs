@@ -5,7 +5,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Subject, Words};
 use crate::casting::payment_keywords;
-use crate::departed::{departed_matches, explorer_matches};
+use crate::departed::{departed_matches_x, explorer_matches};
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -68,6 +68,9 @@ impl<L: Layout> MatchSubject<'_, L> {
         if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
             return self.state.is_current(object) && self.names_an_exiled_card(object.slot);
         }
+        if self.table.can(Capability::ReadsChosen) && filter.reads_chosen() {
+            return self.matches_chosen(object, filter, &words());
+        }
         self.state.is_current(object)
             && filter.matches(
                 self.state,
@@ -76,6 +79,26 @@ impl<L: Layout> MatchSubject<'_, L> {
                 self.controller,
                 &words(),
             )
+    }
+
+    /// [`MatchSubject::matches`] for a filter that reads a value the ability's source chose
+    /// ([`Filter::reads_chosen`]): "a source of the chosen color", "a creature of the chosen
+    /// type". Nothing passes where the source chose nothing (see [CR 607.5a]): "If an ability refers to
+    /// an undefined choice, that part of the ability won't do anything."
+    ///
+    /// [CR 607.5a]: https://yawgatog.com/resources/magic-rules/#R6075a
+    #[cold]
+    #[inline(never)]
+    fn matches_chosen(&self, object: ObjectRef<L>, filter: &Filter, words: &Words) -> bool {
+        let (s, t, you) = (self.state, self.table, self.controller);
+        let x = self.chosen_x(filter);
+        x != 0 && s.is_current(object) && filter.matches_x(s, t, object.slot, you, words, x)
+    }
+
+    /// The value the ability's source chose, as the X that `filter` reads ([`State::chosen_x`]):
+    /// zero if it chose none, or if the filter reads none.
+    fn chosen_x(&self, filter: &Filter) -> u32 {
+        (self.source).map_or(0, |source| self.state.chosen_x(self.table, source, filter))
     }
 
     /// [`MatchSubject::matches`] for the source of damage, which may have left before it dealt
@@ -117,7 +140,9 @@ impl<L: Layout> MatchSubject<'_, L> {
         };
         self.state.last_known(source).is_some_and(|row| {
             let (s, t, you) = (self.state, self.table, self.controller);
-            departed_matches(s, t, *filter, (source.slot, row), you, &words)
+            let x = self.chosen_x(filter);
+            (x != 0 || !filter.reads_chosen())
+                && departed_matches_x(s, t, *filter, (source.slot, row), you, &words, x)
         })
     }
 

@@ -250,6 +250,9 @@ impl Ctx {
             Subject::A(crate::Filter::Whose(&Players::You)) if or_permanent => {
                 "a source you control".to_owned()
             }
+            Subject::A(filter @ (crate::Filter::Chosen(_) | crate::Filter::ColorWords(_))) => {
+                self.noun(filter, Kind::Source).indefinite(Kind::Source)
+            }
             Subject::A(filter) => self
                 .noun(filter, Kind::Permanent)
                 .indefinite(Kind::Permanent),

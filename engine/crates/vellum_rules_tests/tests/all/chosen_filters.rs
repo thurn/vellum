@@ -6,10 +6,11 @@
 //!
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 
-use vellum_card::effect::build::{dig, may_reveal_into_hand};
+use vellum_card::effect::build::{add_counters, dig, may_reveal_into_hand, this};
 use vellum_card::{
     Amount, Choose, ChosenKind, Colors, CounterKind, Filter, Keywords, LayerSpec, LibraryOrder,
-    Modification, Objects, Players, Subtype, SubtypeWord, Subtypes, Taken, Zone as CardZone,
+    Modification, Objects, Players, Subject, Subtype, SubtypeWord, Subtypes, Taken, Trigger,
+    TriggerEvent, Zone as CardZone,
 };
 use vellum_kernel::chosen::ChosenValue;
 
@@ -81,6 +82,32 @@ static BANNER: CardDef = CardDef {
     }],
     tokens: &[],
 };
+
+/// "As this artifact enters, choose a creature type. Whenever a creature of the chosen type
+/// enters, put a +1/+1 counter on this artifact. Whenever a creature of the chosen type dies, put
+/// two charge counters on this artifact.", as Bloodline Pretender and Species Specialist watch.
+static WATCHER: CardDef = CardDef {
+    name: "Test Watcher",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
+            Ability::triggered(&Trigger::of(TriggerEvent::Enters, CREATURE_OF_THE_TYPE))
+                .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+            Ability::triggered(&Trigger::of(TriggerEvent::Dies, CREATURE_OF_THE_TYPE))
+                .effect(&add_counters(this(), CounterKind::Charge, 2)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+const CREATURE_OF_THE_TYPE: Subject = Subject::A(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Chosen(ChosenKind::CreatureType),
+]));
 
 /// "Creatures you control are Goblins in addition to their other types."
 static GOBLIN_MAKER: CardDef = CardDef {
@@ -170,6 +197,7 @@ static LAND: CardDef = CardDef {
 static CARDS: CardTable = CardTable::new(&[
     &MIMIC,
     &BANNER,
+    &WATCHER,
     &GOBLIN_MAKER,
     &GOBLIN,
     &BEAR,
@@ -180,11 +208,12 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &[(u8, &str)] = &[
     (2, "Test Mimic"),
     (2, "Test Banner"),
+    (2, "Test Watcher"),
     (2, "Test Goblin Maker"),
     (4, "Test Red Goblin"),
     (4, "Test Green Bear"),
     (4, "Test Changeling"),
-    (22, "Test Filler Land"),
+    (20, "Test Filler Land"),
 ];
 
 /// A game in the starting player's first main phase, with that player.
@@ -288,6 +317,68 @@ fn a_permanent_that_chose_nothing_matches_nothing() {
     let red = resolve(&t, &mut s, &mut x, p, "Test Red Goblin", None);
     let shifter = resolve(&t, &mut s, &mut x, p, "Test Changeling", None);
     assert_eq!([counters(&s, red), counters(&s, shifter)], [0, 0]);
+}
+
+/// A trigger's subject reads the type its permanent chose, both of a creature that enters and of
+/// one that dies: with Goblin chosen, a Goblin is counted each time and a Bear never is.
+#[test]
+fn a_trigger_is_about_the_creatures_of_the_chosen_type() {
+    let (t, mut s, p, mut x) = game();
+    let watcher = resolve(&t, &mut s, &mut x, p, "Test Watcher", Some(goblin(&t)));
+    let seen = |s: &State| {
+        [CounterKind::PlusOne, CounterKind::Charge].map(|kind| s.counters_of(watcher, kind))
+    };
+    let red = resolve(&t, &mut s, &mut x, p, "Test Red Goblin", None);
+    let bear = resolve(&t, &mut s, &mut x, p, "Test Green Bear", None);
+    assert_eq!(seen(&s), [1, 0]);
+    for (creature, expected) in [(bear, [1, 0]), (red, [1, 2])] {
+        lethal_damage(&t, &mut s, &mut x, creature);
+        assert_eq!(s.object(creature).zone(), Zone::Graveyard);
+        assert_eq!(seen(&s), expected);
+    }
+}
+
+/// One that chose nothing has no chosen type, so its abilities trigger for no creature (see
+/// CR 607.5a).
+#[test]
+fn a_trigger_whose_permanent_chose_nothing_is_about_nothing() {
+    let (t, mut s, p, mut x) = game();
+    let watcher = to_hand(&t, &mut s, p, "Test Watcher");
+    s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        watcher,
+        Zone::Battlefield,
+        Place::Top,
+    )
+    .unwrap();
+    assert_eq!(s.chosen(watcher), None);
+    let shifter = resolve(&t, &mut s, &mut x, p, "Test Changeling", None);
+    lethal_damage(&t, &mut s, &mut x, shifter);
+    assert_eq!(s.object(shifter).zone(), Zone::Graveyard);
+    assert_eq!(counters(&s, watcher), 0);
+    assert_eq!(s.counters_of(watcher, CounterKind::Charge), 0);
+}
+
+/// Deals 1 damage to the 1/1 creature in `slot`, and passes until nothing is on the stack.
+fn lethal_damage(t: &GameTable, s: &mut State, x: &mut Scratch, slot: Slot) {
+    let object = s.object_ref(slot);
+    let mut game = crate::facade::game::Game::new(s, t, &mut x.events);
+    crate::facade::combat::damage::deal(
+        &mut game,
+        object,
+        crate::facade::replacement::event::Recipient::Permanent(object),
+        1,
+        false,
+    )
+    .unwrap();
+    loop {
+        let d = decide(t, s, x, &mut Replay);
+        assert_eq!(d.kind, DecisionKind::Priority);
+        if s.stack().is_empty() {
+            return;
+        }
+        apply(s, t, x, &mut Replay, index_of(&d, Opt::Pass).unwrap());
+    }
 }
 
 /// A static ability's affected set reads its permanent's chosen color: with red chosen, the

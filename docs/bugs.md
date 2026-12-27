@@ -11554,3 +11554,14 @@ was not found and fixed in the same session. Newest first.
   skipped it as an outlet while the solver planned it, causing a false
   payment-solver disagreement. `is_outlet` now excludes `reveal_mana` abilities.
   Guard: `Sacellum Godspeaker`'s scenario with a power-5 creature card in hand.
+
+- `Circle of Affliction`'s "Whenever a source of the chosen color deals damage
+  to you" never triggered, and neither did `Bloodline Pretender` for a creature
+  of the chosen type that entered or `Species Specialist` for one that died.
+  Only the matcher of a cast passed a trigger's subject the value its source had
+  chosen, and every other one compared the object with no value, which nothing
+  has. `MatchSubject::matches` in `vellum_rules` now reads a chosen color, type
+  or player for them all. A chosen card name is still read only of a cast, and
+  the load check refuses it elsewhere. Guard: `a_trigger_is_about_the_creatures_of_the_chosen_type` in
+  `chosen_filters.rs` in `vellum_rules_tests`, and `Circle of Affliction`'s
+  scenarios, one with a source that was sacrificed before it dealt the damage.
