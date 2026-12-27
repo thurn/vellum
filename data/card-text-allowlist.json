@@ -1,4 +1,15 @@
 {
+  "Abzan Beastmaster": {
+    "reason": "wording",
+    "note": "Controlling a creature whose toughness is the greatest or tied for it means controlling a creature and having the greatest toughness among yours be at least the greatest among all.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "among",
+      "least"
+    ]
+  },
   "Accumulated Knowledge": {
     "reason": "wording",
     "note": "The renderer leaves out \"in all graveyards\", which the count's zone filter still reads across every graveyard.",
@@ -10348,5 +10359,13 @@
       "nontoken",
       "owner"
     ]
+  },
+  "Hungering Yeti": {
+    "reason": "wording",
+    "note": "\"As long as\" and \"if\" state the same condition of the flash permission, checked as the spell is cast.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
   }
 }

@@ -11530,5 +11530,55 @@
       "condition, it still affects that object even if the object has changed ",
       "characteristics.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bloodfire Enforcers",
+    "scenario": [
+      "A split instant and sorcery card gives Bloodfire Enforcers both ",
+      "keywords"
+    ],
+    "reason": [
+      "An else-if skips the sorcery test for a card that is an instant, so a ",
+      "split instant and sorcery card in the graveyard counts only as an ",
+      "instant."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/b/BloodfireEnforcers.java",
+      "#BloodfireEnforcersCondition.apply"
+    ],
+    "cr": [
+      "CR 709.4 (https://yawgatog.com/resources/magic-rules/#R7094): \"In ",
+      "every zone except the stack, the characteristics of a split card are ",
+      "those of its two halves combined.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sage-Eye Avengers",
+    "scenario": "Sage-Eye Avengers compares its last known power after it dies",
+    "reason": [
+      "It reads the power of game.getObject(source), which after the Avengers ",
+      "die is the card in the graveyard with its printed power, not its last ",
+      "known power on the battlefield."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SageEyeAvengers.java#SageEyeAvengersEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]
