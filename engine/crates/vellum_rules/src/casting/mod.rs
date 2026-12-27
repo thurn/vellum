@@ -64,6 +64,7 @@ pub(crate) mod splice;
 mod stack;
 pub mod start;
 mod steps;
+pub(crate) use steps::announce_chosen;
 mod strive;
 mod target_life;
 mod targeted;

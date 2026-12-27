@@ -215,7 +215,7 @@ pub enum PerPlayer {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is a separate word of Oracle text: up to, other, other than that, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent"
+    reason = "each flag is a separate word of Oracle text: up to, other, other than that, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent, chosen at random"
 )]
 pub struct TargetSpec {
     pub kind: TargetKind,
@@ -313,6 +313,9 @@ pub struct TargetSpec {
     /// "That shares a card type with it": only permanents that have a card type of the object
     /// chosen for the spec at this index ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
+    /// "Chosen at random": the game draws this target instead of its controller choosing it
+    /// ([`TargetSpec::at_random`]).
+    pub random: bool,
 }
 
 impl TargetSpec {
@@ -346,7 +349,19 @@ impl TargetSpec {
             attached_to_target: None,
             controlled_by_target: None,
             shares_card_type_with: None,
+            random: false,
         }
+    }
+
+    /// The same spec for "chosen at random", as Goblin Test Pilot's "any target chosen at
+    /// random": as the spell or ability is put on the stack, the target is drawn uniformly from
+    /// those that may be chosen, and nobody is asked. It is a target like any other
+    /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)): "These targets are
+    /// declared as part of the process of putting the spell or ability on the stack."
+    #[must_use]
+    pub const fn at_random(mut self) -> TargetSpec {
+        self.random = true;
+        self
     }
 
     /// The same spec for "cards from their graveyard" after "target player": only cards the

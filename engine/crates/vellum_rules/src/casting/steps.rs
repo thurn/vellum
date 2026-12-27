@@ -44,7 +44,7 @@ pub(crate) use counts::{
     cast_before, from_elsewhere, note_played, own_instants_and_sorceries_before,
 };
 use coverage::{hit_casting_options, hit_graveyard_cast_coverage};
-pub(crate) use question::{decision, perform};
+pub(crate) use question::{announce_chosen, decision, perform};
 
 /// Hides which card the face-down spell in `slot`, just cast from `from`, is from every player
 /// but its caster and those who knew the card there, `knew` (see
@@ -476,8 +476,12 @@ pub(super) fn advance<L: Layout>(
                         ),
                     };
                 }
-                if c.step != (CastStep::Target { left: 0 }) {
-                    break;
+                if let CastStep::Target { left: 1.. } = c.step {
+                    if !spec.random {
+                        break;
+                    }
+                    super::targets::random::announce(s, t, sink, &mut c)?;
+                    continue;
                 }
                 c.spec = c.spec.next();
                 c.step = CastStep::TargetCount;

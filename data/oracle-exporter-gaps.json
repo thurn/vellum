@@ -10146,5 +10146,53 @@
     "card": "Rakshasa Vizier",
     "scenario": "The Vizier still counts a delved card that has left exile",
     "gap": "The exporter puts delve picks on the cast step only for escape and for a cost that forbids mana (`record_payment_pick` in `forge_payment.py`), so Forge is not told which cards an ordinary delve exiles."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be its controller",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be its controller",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be itself",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be itself",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be the opponent",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Goblin Test Pilot",
+    "scenario": "Goblin Test Pilot's target drawn at random can be the opponent",
+    "gap": "Vellum draws the target of the Pilot with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scab-Clan Giant",
+    "scenario": "Scab-Clan Giant fights the creature drawn at random, not one chosen",
+    "gap": "Vellum draws the target of the Giant with a die roll that the scenario fixes. XMage draws it from its own random numbers, so the exporter cannot make it draw the same one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scab-Clan Giant",
+    "scenario": "Scab-Clan Giant fights the creature drawn at random, not one chosen",
+    "gap": "Vellum draws the target of the Giant with a die roll that the scenario fixes. The exporter records no target for it, so the Forge harness cannot make it draw the same one."
   }
 ]

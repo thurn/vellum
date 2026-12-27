@@ -26,8 +26,22 @@ impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
     /// other target nonland permanent" or "two target players"
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
-    #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     pub(in crate::render) fn target_phrase(&mut self, spec: TargetSpec) -> String {
+        // "Any target chosen at random": the words follow the phrase that would name the
+        // target its controller chooses.
+        let mut phrase = self.chosen_phrase(TargetSpec {
+            random: false,
+            ..spec
+        });
+        if spec.random {
+            phrase.push_str(" chosen at random");
+        }
+        phrase
+    }
+
+    /// [`Self::target_phrase`] of a target that its controller chooses.
+    #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
+    fn chosen_phrase(&mut self, spec: TargetSpec) -> String {
         let spec = self.for_each_one(spec);
         let (kind, prefix) = match spec.kind {
             TargetKind::Permanent

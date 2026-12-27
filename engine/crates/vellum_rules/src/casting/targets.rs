@@ -36,6 +36,7 @@ mod on_stack;
 pub(super) mod paid;
 mod players;
 mod protected;
+pub(crate) mod random;
 pub(super) mod restricted;
 mod takes;
 pub(super) mod together;
